@@ -54,7 +54,7 @@ class LoansClientsFragment : Fragment() {
         
         binding.btnAddNewLoanClientEmptyFrag.setOnClickListener {
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.AddLoanActivity")
-            startActivity(intent)
+            (activity as? BaseActivity)?.safeStartToolActivity(intent, "LOANS") ?: startActivity(intent)
         }
         
         // Sincronizar UI con el filtro por defecto
@@ -243,7 +243,7 @@ class LoansClientsFragment : Fragment() {
 
                 tvClientRating.text = stars
                 tvClientInfo.text = "DNI: ${item.doc} | 📱 ${item.phone}"
-                tvClientPendingBalance.text = "Deuda: S/ ${String.format(Locale.US, "%.2f", balance)}"
+                tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, root.context)}"
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
 
                 // Origen de los fondos del préstamo (Personal / Presupuesto / Mixto)

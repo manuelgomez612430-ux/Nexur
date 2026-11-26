@@ -1,41 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/slate_50">
 
-    <!-- GUÍAS PORCENTUALES -->
+    <!-- GUÍAS PORCENTUALES LATERALES -->
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guidelineLeft"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.06" />
+        app:layout_constraintGuide_percent="0.05" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guidelineRight"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.94" />
+        app:layout_constraintGuide_percent="0.95" />
 
-    <!-- FONDO DE CABECERA PREMIUM (MORADO GO MEZ MART) -->
+    <!-- FONDO DE CABECERA CURVADO PREMIUM (GRADIENTE MORADO) -->
     <View
         android:id="@+id/topHeaderBackground"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:background="@color/purple_600"
-        app:layout_constraintBottom_toBottomOf="@id/cardTotalOwed"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:background="@drawable/bg_header_curved_purple"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="@id/headerAnchor" />
 
-    <!-- Cabecera -->
+    <!-- Anchor invisible para que el fondo morado baje exactamente hasta la mitad del card de resumen -->
+    <Space
+        android:id="@+id/headerAnchor"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        app:layout_constraintTop_toBottomOf="@id/headerDebts" />
+
+    <!-- Cabecera Superior -->
     <LinearLayout
         android:id="@+id/headerDebts"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingTop="20dp"
+        android:paddingTop="16dp"
         app:layout_constraintEnd_toEndOf="@id/guidelineRight"
         app:layout_constraintStart_toStartOf="@id/guidelineLeft"
         app:layout_constraintTop_toTopOf="parent">
@@ -50,86 +58,113 @@
                 android:layout_height="40dp"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="#30FFFFFF"
+                app:cardBackgroundColor="#2AFFFFFF"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
-                app:strokeWidth="0dp">
+                app:strokeWidth="1dp"
+                app:strokeColor="#35FFFFFF">
+
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
-                    android:src="@android:drawable/ic_menu_revert"
-                    app:tint="@android:color/white" />
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@android:color/white"
+                    android:contentDescription="Regresar" />
             </com.google.android.material.card.MaterialCardView>
 
-            <ImageButton
+            <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnHelpDebts"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:layout_alignParentEnd="true"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_help"
-                app:tint="@android:color/white" />
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="#2AFFFFFF"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#35FFFFFF">
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:src="@android:drawable/ic_menu_help"
+                    app:tint="@android:color/white"
+                    android:contentDescription="Ayuda" />
+            </com.google.android.material.card.MaterialCardView>
         </RelativeLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:text="Mis Cuentas por Pagar"
             android:textColor="@android:color/white"
-            android:textSize="24sp"
+            android:textSize="23sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Controla tus deudas a proveedores, bancos y servicios."
+            android:textColor="#D8FFFFFF"
+            android:textSize="12.5sp" />
     </LinearLayout>
 
-    <!-- CARD DE RESUMEN -->
+    <!-- CARD DE RESUMEN FINANCIERO -->
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardTotalOwed"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        app:cardBackgroundColor="@color/purple_700"
-        app:cardElevation="8dp"
+        android:layout_marginTop="16dp"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="6dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="#30FFFFFF"
+        app:cardBackgroundColor="@color/purple_800"
         app:layout_constraintEnd_toEndOf="@id/guidelineRight"
         app:layout_constraintStart_toStartOf="@id/guidelineLeft"
-        app:layout_constraintTop_toBottomOf="@id/headerDebts"
-        app:shapeAppearance="@style/ShapeAppearance.App.Card.TopRounded"
-        app:strokeColor="@color/purple_800"
-        app:strokeWidth="1dp">
+        app:layout_constraintTop_toBottomOf="@id/headerDebts">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="18dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:alpha="0.7"
+                android:alpha="0.8"
                 android:text="TOTAL PENDIENTE DE PAGO"
                 android:textColor="@android:color/white"
-                android:textSize="10sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
-                android:letterSpacing="0.1" />
+                android:letterSpacing="0.08" />
 
             <TextView
                 android:id="@+id/tvTotalOwed"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="4dp"
                 android:text="S/ 0.00"
                 android:textColor="@android:color/white"
-                android:textSize="26sp"
-                android:textStyle="bold" />
+                android:textSize="28sp"
+                android:textStyle="bold"
+                tools:text="S/ 1,250.00" />
 
+            <!-- Divisor suave semi-transparente -->
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="#475569"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp" />
+                android:background="#25FFFFFF"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="14dp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -144,21 +179,24 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:alpha="0.6"
                         android:text="HOY"
-                        android:textColor="@android:color/white"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05" />
+
                     <TextView
                         android:id="@+id/tvTotalToday"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:text="S/ 0.00"
                         android:textColor="@android:color/white"
-                        android:textSize="13sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -169,21 +207,24 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:alpha="0.6"
                         android:text="ESTA SEMANA"
-                        android:textColor="@android:color/white"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05" />
+
                     <TextView
                         android:id="@+id/tvTotalWeek"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:text="S/ 0.00"
                         android:textColor="@android:color/white"
-                        android:textSize="13sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -194,21 +235,24 @@
                     android:layout_weight="1"
                     android:gravity="center"
                     android:orientation="vertical">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:alpha="0.6"
                         android:text="ESTE MES"
-                        android:textColor="@android:color/white"
-                        android:textSize="9sp"
-                        android:textStyle="bold" />
+                        android:textColor="#B3FFFFFF"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold"
+                        android:letterSpacing="0.05" />
+
                     <TextView
                         android:id="@+id/tvTotalMonth"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
                         android:text="S/ 0.00"
                         android:textColor="@android:color/white"
-                        android:textSize="13sp"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
@@ -216,54 +260,88 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- LISTADO DE CUENTAS POR PAGAR -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvBusinessDebts"
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="0dp"
-        android:paddingTop="16dp"
+        android:paddingTop="12dp"
         android:clipToPadding="false"
         android:paddingBottom="100dp"
         app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="@id/guidelineRight"
+        app:layout_constraintStart_toStartOf="@id/guidelineLeft"
         app:layout_constraintTop_toBottomOf="@id/cardTotalOwed" />
 
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddBusinessDebt"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="24dp"
-        android:src="@android:drawable/ic_input_add"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@android:color/white"
-        app:backgroundTint="#334155" />
-
-    <!-- Estado vacío -->
+    <!-- ESTADO VACÍO ELEGANTE -->
     <LinearLayout
         android:id="@+id/layoutEmptyDebts"
-        android:layout_width="wrap_content"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
+        android:paddingHorizontal="32dp"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/cardTotalOwed">
-
-        <ImageView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:src="@android:drawable/checkbox_on_background"
-            app:tint="?attr/colorOnSurfaceVariant"
-            android:alpha="0.3" />
+        app:layout_constraintTop_toBottomOf="@id/cardTotalOwed"
+        tools:visibility="visible">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="¡Sin deudas! Todo al día."
-            android:textColor="?attr/colorOnSurfaceVariant"
+            android:text="🎉"
+            android:textSize="54sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="¡Sin deudas pendientes!"
+            android:textColor="@color/slate_900"
+            android:textSize="19sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="260dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="Tu negocio está al día con proveedores y servicios. Registra una nueva cuenta para controlar tus pagos."
+            android:textAlignment="center"
+            android:textColor="@color/slate_500"
+            android:textSize="13sp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnEmptyAddDebt"
+            style="@style/Widget.Material3.Button"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:text="Registrar Cuenta por Pagar"
+            android:textColor="@color/white"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/purple_700"
+            app:cornerRadius="20dp"
+            app:icon="@android:drawable/ic_input_add"
+            app:iconTint="@color/white" />
     </LinearLayout>
+
+    <!-- BOTÓN FLOTANTE NUEVA CUENTA -->
+    <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
+        android:id="@+id/fabAddBusinessDebt"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_margin="24dp"
+        android:text="Nueva Deuda"
+        android:textColor="@color/white"
+        android:textStyle="bold"
+        app:icon="@android:drawable/ic_input_add"
+        app:iconTint="@color/white"
+        app:backgroundTint="@color/purple_700"
+        app:elevation="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

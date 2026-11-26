@@ -132,8 +132,8 @@ class LoansMetricsFragment : Fragment() {
                 lastOverdueCount = overdueClientIds.size
                 
                 withContext(Dispatchers.Main) {
-                    binding.tvMetricsTotalCollected.text = String.format(Locale.US, "S/ %.2f", totalCollected)
-                    binding.tvMetricsTotalProfit.text = String.format(Locale.US, "S/ %.2f", netProfit)
+                    binding.tvMetricsTotalCollected.text = com.gomezmart.app.util.CurrencyManager.format(totalCollected, requireContext())
+                    binding.tvMetricsTotalProfit.text = com.gomezmart.app.util.CurrencyManager.format(netProfit, requireContext())
                 }
             }.collectLatest { }
         }
@@ -232,7 +232,7 @@ class LoansMetricsFragment : Fragment() {
                             setDrawValues(false)
                         }
                         binding.chartMetricsRisk.data = com.github.mikephil.charting.data.PieData(dataSet)
-                        binding.chartMetricsRisk.setCenterText("S/ 0.00\nTotal")
+                        binding.chartMetricsRisk.setCenterText("${com.gomezmart.app.util.CurrencyManager.format(0.0, requireContext())}\nTotal")
                     } else {
                         if (capitalInStreet > 0.1) {
                             entries.add(com.github.mikephil.charting.data.PieEntry(capitalInStreet.toFloat(), "Capital prestado"))
@@ -265,7 +265,7 @@ class LoansMetricsFragment : Fragment() {
                         // El Total es el valor actual del negocio (Capital Inicial + Ganancias - Gastos)
                         // Que es igual a: capitalInStreet + availableBudget + pendingProfit
                         val totalGeneral = capitalInStreet + pendingProfit + availableBudget
-                        binding.chartMetricsRisk.setCenterText("S/ ${String.format(Locale.US, "%.2f", totalGeneral)}\nTotal")
+                        binding.chartMetricsRisk.setCenterText("${com.gomezmart.app.util.CurrencyManager.format(totalGeneral, requireContext())}\nTotal")
                     }
 
                     binding.chartMetricsRisk.apply {

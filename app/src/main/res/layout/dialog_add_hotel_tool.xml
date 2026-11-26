@@ -3,148 +3,443 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardCornerRadius="28dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="0dp"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="8dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/slate_100"
     app:cardBackgroundColor="@color/white">
 
-    <LinearLayout
+    <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Registrar Activo"
-            android:textSize="22sp"
-            android:textStyle="bold"
-            android:textColor="@color/slate_900" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Controla la vida útil de tus suministros."
-            android:textSize="13sp"
-            android:textColor="@color/slate_500"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="20dp" />
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/layoutToolCode"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Código Único (Ej: SAB-001)"
-            app:startIconDrawable="@android:drawable/ic_menu_agenda"
-            android:layout_marginBottom="16dp">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etToolCode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapCharacters" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <com.google.android.material.textfield.TextInputLayout
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Nombre del Activo"
-            app:startIconDrawable="@android:drawable/ic_menu_edit"
-            android:layout_marginBottom="16dp">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etToolName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:inputType="textCapWords" />
-        </com.google.android.material.textfield.TextInputLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="VIDA ÚTIL ESTIMADA"
-            android:textSize="11sp"
-            android:textStyle="bold"
-            android:textColor="@color/slate_400"
-            android:layout_marginBottom="12dp"
-            android:letterSpacing="0.1" />
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:weightSum="2"
-            android:layout_marginBottom="8dp">
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutToolMonths"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
+            <!-- CABECERA CON BOTÓN CERRAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Meses"
-                android:layout_marginEnd="6dp"
-                app:startIconDrawable="@android:drawable/ic_menu_recent_history">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etToolMonths"
-                    android:layout_width="match_parent"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:text="0" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/layoutToolDays"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Días"
-                android:layout_marginStart="6dp">
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/etToolDays"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="number"
-                    android:text="0" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Registrar Activo o Herramienta"
+                        android:textSize="19sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/slate_900" />
 
-        </LinearLayout>
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Controla la vida útil y ubicación de tus equipos."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/slate_500"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
 
-        <TextView
-            android:id="@+id/tvExpiryCalc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="Vence el: --/--/---- (Vida útil: Ilimitada)"
-            android:textSize="12sp"
-            android:textColor="@color/purple_600"
-            android:layout_marginBottom="24dp" />
+                <ImageView
+                    android:id="@+id/btnCloseDialog"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/slate_400"
+                    android:contentDescription="Cerrar" />
+            </LinearLayout>
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="end">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCancelTool"
-                style="@style/Widget.Material3.Button.TextButton"
+            <!-- PLANTILLAS RÁPIDAS (1 TOQUE) -->
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Cancelar"
-                android:textColor="@color/slate_500" />
+                android:text="PLANTILLAS RÁPIDAS (1 TOQUE)"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnSaveTool"
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupTemplates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleLine="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplSabanas"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🛏️ Sábanas"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplToallas"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🛁 Toallas"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplAspiradora"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🧹 Aspiradora"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplTv"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📺 TV / Control"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplHerramienta"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🔧 Herramienta"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- NOMBRE DEL ACTIVO -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutToolName"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:hint="Nombre del Activo (Ej: Aspiradora, Sábanas)"
+                app:startIconDrawable="@android:drawable/ic_menu_edit">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etToolName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- CÓDIGO CON BOTÓN GENERAR AUTOMÁTICO -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="12dp">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutToolCode"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Código Único (Ej: ASP-001)"
+                    app:startIconDrawable="@android:drawable/ic_menu_agenda">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etToolCode"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapCharacters"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGenerateCode"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="52dp"
+                    android:layout_marginStart="8dp"
+                    android:text="⚡ Auto"
+                    android:textSize="12sp"
+                    android:textColor="@color/purple_700"
+                    app:backgroundTint="@color/purple_50"
+                    app:cornerRadius="12dp"
+                    app:icon="@drawable/ic_refresh_24"
+                    app:iconTint="@color/purple_700"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    android:contentDescription="Generar código automático" />
+            </LinearLayout>
+
+            <!-- VIDA ÚTIL ESTIMADA CON CHIPS -->
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
-                android:text="Registrar"
-                android:paddingHorizontal="24dp"
-                app:cornerRadius="16dp"
-                app:backgroundTint="@color/purple_600" />
-        </LinearLayout>
+                android:text="VIDA ÚTIL ESTIMADA"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_600"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
 
-    </LinearLayout>
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupLifespan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLifespanUnlimited"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="♾️ Ilimitada"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLifespan6m"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="6 Meses"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLifespan1y"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="1 Año"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLifespan2y"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2 Años"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLifespanCustom"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚙️ Personalizar"
+                    android:textSize="12sp" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- DURACIÓN PERSONALIZADA (OCULTA POR DEFECTO) -->
+            <LinearLayout
+                android:id="@+id/layoutCustomDuration"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp"
+                android:visibility="gone">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutToolMonths"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Meses"
+                    android:layout_marginEnd="6dp"
+                    app:startIconDrawable="@android:drawable/ic_menu_recent_history">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etToolMonths"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="0" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutToolDays"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Días"
+                    android:layout_marginStart="6dp">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etToolDays"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:text="0" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- CÁLCULO VISUAL DE VENCIMIENTO -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="@drawable/bg_pill_rounded_soft"
+                android:backgroundTint="#F8FAFC"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:layout_marginTop="10dp">
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:src="@drawable/ic_calendar_nights_24"
+                    app:tint="@color/purple_600"
+                    android:contentDescription="@null" />
+
+                <TextView
+                    android:id="@+id/tvExpiryCalc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:text="✓ Vida útil ilimitada (Sin fecha de vencimiento)"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/purple_700" />
+            </LinearLayout>
+
+            <!-- UBICACIÓN O ASIGNACIÓN (OPCIONAL) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="UBICACIÓN / ASIGNACIÓN (OPCIONAL)"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_600"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupLocation"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLocAlmacen"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📦 Almacén Central"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLocPiso1"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="1️⃣ Piso 1"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLocPiso2"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2️⃣ Piso 2"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLocRecepcion"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🛎️ Recepción"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipLocGeneral"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🏨 Uso General"
+                    android:textSize="12sp" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginTop="22dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelTool"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cancelar"
+                    android:textColor="@color/slate_500" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSaveTool"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="12dp"
+                    android:text="Registrar Activo"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="22dp"
+                    app:cornerRadius="14dp"
+                    app:backgroundTint="@color/purple_600" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 </com.google.android.material.card.MaterialCardView>

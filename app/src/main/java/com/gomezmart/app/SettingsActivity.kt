@@ -66,6 +66,29 @@ class SettingsActivity : BaseActivity() {
                 .setPositiveButton("Entendido", null).show()
         }
 
+        binding.etCurrencySymbol.isFocusable = false
+        binding.etCurrencySymbol.isClickable = true
+        binding.etCurrencySymbol.setOnClickListener {
+            showCurrencyChooser()
+        }
+    }
+
+    private fun showCurrencyChooser() {
+        val options = com.gomezmart.app.util.CurrencyManager.ALL_CURRENCIES
+        val labels = options.map { "${it.flagEmoji}  ${it.displayName}" }.toTypedArray()
+        val current = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
+        val currentIndex = options.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Selecciona la moneda de tu negocio 🌎")
+            .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
+                val chosen = options[which]
+                binding.etCurrencySymbol.setText(chosen.symbol)
+                com.gomezmart.app.util.CurrencyManager.setCurrency(this, chosen, syncToCloud = true)
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun loadSettings() {
@@ -93,8 +116,9 @@ class SettingsActivity : BaseActivity() {
         binding.etOwnerName.setText(prefs.getString("${businessType}_owner_name", ""))
         binding.etOwnerDni.setText(prefs.getString("${businessType}_owner_dni", ""))
         
-        // Estos se mantienen globales o automáticos
-        binding.etCurrencySymbol.setText(prefs.getString("${businessType}_currency", "S/"))
+        // Cargar moneda con CurrencyManager
+        val currentCurrency = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
+        binding.etCurrencySymbol.setText(currentCurrency.symbol)
         binding.etSecurityPin.setText(prefs.getString("user_pin", ""))
         binding.switchPublishStore.isChecked = prefs.getBoolean("${businessType}_is_published", false)
 
@@ -156,6 +180,12 @@ class SettingsActivity : BaseActivity() {
                 
                 apply()
             }
+
+            com.gomezmart.app.util.CurrencyManager.setCurrency(
+                this,
+                com.gomezmart.app.util.CurrencyManager.findBySymbol(currency),
+                syncToCloud = true
+            )
             
             // Sincronizar con la nube
             SyncManager(this).syncBusinessSettingsToCloud()

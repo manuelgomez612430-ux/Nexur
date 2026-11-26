@@ -23,6 +23,7 @@ import com.gomezmart.app.data.LoanBudgetEntity
 import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.databinding.ActivityAccountsBinding
 import com.gomezmart.app.databinding.ItemAccountBinding
+import com.gomezmart.app.util.CurrencyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -159,9 +160,9 @@ class AccountsActivity : BaseActivity() {
                 val businessTotal = accounts.filter { it.origin != "PERSONAL" }.sumOf { it.balance }
                 val personalTotal = accounts.filter { it.origin == "PERSONAL" }.sumOf { it.balance }
 
-                binding.tvTotalAccountsBalance.text = String.format(Locale.US, "S/ %.2f", total)
-                binding.tvBusinessAccountsBalance.text = String.format(Locale.US, "S/ %.2f", businessTotal)
-                binding.tvPersonalAccountsBalance.text = String.format(Locale.US, "S/ %.2f", personalTotal)
+                binding.tvTotalAccountsBalance.text = CurrencyManager.format(total, this@AccountsActivity)
+                binding.tvBusinessAccountsBalance.text = CurrencyManager.format(businessTotal, this@AccountsActivity)
+                binding.tvPersonalAccountsBalance.text = CurrencyManager.format(personalTotal, this@AccountsActivity)
 
                 val isEmpty = accounts.isEmpty()
                 binding.layoutEmptyAccounts.visibility = if (isEmpty) View.VISIBLE else View.GONE
@@ -215,7 +216,7 @@ class AccountsActivity : BaseActivity() {
 
     private fun showAccountActionsDialog(account: AccountEntity) {
         val originLabel = if (account.origin == "PERSONAL") "👤 Personal" else "💼 Negocio"
-        val balanceStr = String.format(Locale.US, "S/ %.2f", account.balance)
+        val balanceStr = CurrencyManager.format(account.balance, this)
 
         val options = arrayOf(
             "📋 Ver Movimientos de esta Cuenta",
@@ -261,14 +262,14 @@ class AccountsActivity : BaseActivity() {
                 val clientName = loan?.let { clientsMap[it.clientId]?.name } ?: "Cliente"
                 val total = p.amount + p.lateFeeAmount
                 if (p.type == 1) {
-                    rows.add(AccountMovRow(p.timestamp, "📤 Aumento de préstamo a $clientName", "- S/ ${String.format(Locale.US, "%.2f", total)}"))
+                    rows.add(AccountMovRow(p.timestamp, "📤 Aumento de préstamo a $clientName", "- ${CurrencyManager.format(total, this@AccountsActivity)}"))
                 } else {
-                    rows.add(AccountMovRow(p.timestamp, "📥 Cobro recibido de $clientName", "+ S/ ${String.format(Locale.US, "%.2f", total)}"))
+                    rows.add(AccountMovRow(p.timestamp, "📥 Cobro recibido de $clientName", "+ ${CurrencyManager.format(total, this@AccountsActivity)}"))
                 }
             }
 
             allExpenses.forEach { e ->
-                rows.add(AccountMovRow(e.timestamp, "🧾 Gasto: ${e.concept} (${e.category})", "- S/ ${String.format(Locale.US, "%.2f", e.amount)}"))
+                rows.add(AccountMovRow(e.timestamp, "🧾 Gasto: ${e.concept} (${e.category})", "- ${CurrencyManager.format(e.amount, this@AccountsActivity)}"))
             }
 
             val sorted = rows.sortedByDescending { it.timestamp }
@@ -299,7 +300,7 @@ class AccountsActivity : BaseActivity() {
         }
 
         val etAmount = EditText(this).apply {
-            hint = "Monto en S/ (Ej: 100.00)"
+            hint = "Monto (${CurrencyManager.getSymbol(this@AccountsActivity)}) (Ej: 100.00)"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         val etNote = EditText(this).apply {
@@ -314,7 +315,7 @@ class AccountsActivity : BaseActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setMessage("Saldo actual: S/ ${String.format(Locale.US, "%.2f", account.balance)}")
+            .setMessage("Saldo actual: ${CurrencyManager.format(account.balance, this)}")
             .setView(container)
             .setPositiveButton(if (isDeposit) "Ingresar" else "Retirar") { _, _ ->
                 val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
@@ -342,7 +343,7 @@ class AccountsActivity : BaseActivity() {
                         type = if (isDeposit) "ACCOUNT_DEPOSIT" else "ACCOUNT_WITHDRAW",
                         title = if (isDeposit) "Ingreso a ${account.name}" else "Retiro de ${account.name}",
                         description = note.ifEmpty { if (isDeposit) "Inyección manual de saldo" else "Retiro manual de saldo" },
-                        value = "${if (isDeposit) "+" else "-"} S/ ${String.format(Locale.US, "%.2f", amount)}",
+                        value = "${if (isDeposit) "+" else "-"} ${CurrencyManager.getPrefix(this@AccountsActivity)}${String.format(Locale.US, "%.2f", amount)}",
                         colorHex = if (isDeposit) "#059669" else "#DC2626",
                         iconRes = android.R.drawable.ic_menu_agenda
                     )
@@ -350,7 +351,7 @@ class AccountsActivity : BaseActivity() {
                     SyncManager(this@AccountsActivity).syncLogToCloud(log)
                     SyncManager(this@AccountsActivity).scheduleOfflineSync()
 
-                    Toast.makeText(this@AccountsActivity, "Saldo actualizado: S/ ${String.format(Locale.US, "%.2f", newBalance)}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountsActivity, "Saldo actualizado: ${CurrencyManager.format(newBalance, this@AccountsActivity)}", Toast.LENGTH_SHORT).show()
                 }
             }
             .setNegativeButton("Cancelar", null)
@@ -368,7 +369,7 @@ class AccountsActivity : BaseActivity() {
             setPadding(64, 32, 64, 16)
         }
 
-        val accountLabels = currentAccounts.map { "${it.name} (S/ ${String.format(Locale.US, "%.2f", it.balance)})" }
+        val accountLabels = currentAccounts.map { "${it.name} (${CurrencyManager.format(it.balance, this@AccountsActivity)})" }
 
         val tvFrom = TextView(this).apply {
             text = "Cuenta de Origen (de donde sale):"
@@ -394,7 +395,7 @@ class AccountsActivity : BaseActivity() {
         }
 
         val etAmount = EditText(this).apply {
-            hint = "Monto a transferir (S/)"
+            hint = "Monto a transferir (${CurrencyManager.getSymbol(this@AccountsActivity)})"
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
 
@@ -440,7 +441,7 @@ class AccountsActivity : BaseActivity() {
                         type = "ACCOUNT_TRANSFER",
                         title = "Transferencia entre Cuentas",
                         description = "${fromAcc.name} ➔ ${toAcc.name}",
-                        value = "S/ ${String.format(Locale.US, "%.2f", amount)}",
+                        value = "${CurrencyManager.getPrefix(this@AccountsActivity)}${String.format(Locale.US, "%.2f", amount)}",
                         colorHex = "#6366F1",
                         iconRes = android.R.drawable.ic_popup_sync
                     )
@@ -467,6 +468,12 @@ class AccountsActivity : BaseActivity() {
         val etBank = dialogView.findViewById<EditText>(R.id.etAccountBank)
         val etNumber = dialogView.findViewById<EditText>(R.id.etAccountNumber)
         val etBalance = dialogView.findViewById<EditText>(R.id.etAccountBalance)
+        (etBalance.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.apply {
+            val currPrefix = com.gomezmart.app.util.CurrencyManager.getPrefix(this@AccountsActivity)
+            val currSym = com.gomezmart.app.util.CurrencyManager.getSymbol(this@AccountsActivity)
+            prefixText = currPrefix
+            hint = "Saldo disponible ahora ($currSym)"
+        }
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelAccount)
         val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnSaveAccount)
 
@@ -602,7 +609,7 @@ class AccountsActivity : BaseActivity() {
             with(holder.b) {
                 tvAccountName.text = item.name
                 tvAccountBank.text = if (item.accountNumber.isNotEmpty()) "${item.bankName} • ${item.accountNumber}" else item.bankName
-                tvAccountBalance.text = "S/ ${String.format(Locale.US, "%.2f", item.balance)}"
+                tvAccountBalance.text = CurrencyManager.format(item.balance, holder.itemView.context)
 
                 val bankUpper = item.bankName.uppercase(Locale.ROOT)
                 tvAccountType.text = when {

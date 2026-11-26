@@ -13,6 +13,7 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.CalculationEntity
 import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.databinding.ActivityAsignadorDePreciosBinding
+import com.gomezmart.app.util.CurrencyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -36,6 +37,8 @@ class AsignadorDePreciosActivity : BaseActivity() {
 
         setupCategoriaDropdown()
         setupListeners()
+        (binding.etCostoLote.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
+        binding.layoutCostoTransporte.prefixText = CurrencyManager.getPrefix(this)
         setupAutoCategoryRecognition()
     }
 
@@ -197,11 +200,11 @@ class AsignadorDePreciosActivity : BaseActivity() {
         binding.rowProducto.tvLabel.text = "Producto"
         binding.rowProducto.tvValue.text = binding.etNombreProducto.text.toString()
         binding.rowCostoBase.tvLabel.text = "Costo lote"
-        binding.rowCostoBase.tvValue.text = String.format(Locale.getDefault(), "S/ %.2f", costoLote)
+        binding.rowCostoBase.tvValue.text = CurrencyManager.format(costoLote, this)
         binding.rowTransporte.tvLabel.text = "Transporte"
-        binding.rowTransporte.tvValue.text = String.format(Locale.getDefault(), "S/ %.2f", costoTransporte)
+        binding.rowTransporte.tvValue.text = CurrencyManager.format(costoTransporte, this)
         binding.rowTotalInversion.tvLabel.text = "Inversión Total"
-        binding.rowTotalInversion.tvValue.text = String.format(Locale.getDefault(), "S/ %.2f", inversionTotal)
+        binding.rowTotalInversion.tvValue.text = CurrencyManager.format(inversionTotal, this)
 
         // Por defecto, mostrar el escenario sugerido
         binding.toggleGroupEscenario.check(R.id.btnEscenarioSugerido)
@@ -283,16 +286,16 @@ class AsignadorDePreciosActivity : BaseActivity() {
         val gananciaU = precioRedondeadoActual - costoUnitarioActual
         val gananciaT = gananciaU * unidadesActuales
 
-        binding.tvResultadoPrecioSugerido.text = String.format(Locale.getDefault(), "S/ %.2f", precioRedondeadoActual)
-        binding.tvPrecioExacto.text = String.format(Locale.getDefault(), "Matemáticamente exacto: S/ %.2f", precioExacto)
+        binding.tvResultadoPrecioSugerido.text = CurrencyManager.format(precioRedondeadoActual, this)
+        binding.tvPrecioExacto.text = "Matemáticamente exacto: ${CurrencyManager.format(precioExacto, this)}"
         binding.tvMargenGanancia.text = String.format(Locale.getDefault(), "Margen de este escenario: %.0f%%", margenFinal)
         
         binding.rowGananciaUnidad.tvLabel.text = "Ganancia x unidad"
-        binding.rowGananciaUnidad.tvValue.text = String.format(Locale.getDefault(), "S/ %.2f", gananciaU)
+        binding.rowGananciaUnidad.tvValue.text = CurrencyManager.format(gananciaU, this)
         binding.rowGananciaUnidad.tvValue.setTextColor(resources.getColor(R.color.emerald_600, theme))
 
         binding.rowGananciaTotal.tvLabel.text = "Ganancia total lote"
-        binding.rowGananciaTotal.tvValue.text = String.format(Locale.getDefault(), "S/ %.2f", gananciaT)
+        binding.rowGananciaTotal.tvValue.text = CurrencyManager.format(gananciaT, this)
         binding.rowGananciaTotal.tvValue.setTextColor(resources.getColor(R.color.emerald_600, theme))
     }
 

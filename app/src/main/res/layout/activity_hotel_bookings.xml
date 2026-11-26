@@ -95,7 +95,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:text="Crear Reserva Manual"
-            app:backgroundTint="@color/sky_600"
+            app:backgroundTint="@color/purple_700"
             app:cornerRadius="20dp"
             app:icon="@android:drawable/ic_input_add"
             app:iconTint="@color/white" />
@@ -111,6 +111,6 @@
         android:textColor="@color/white"
         app:icon="@android:drawable/ic_input_add"
         app:iconTint="@color/white"
-        app:backgroundTint="@color/sky_600" />
+        app:backgroundTint="@color/purple_700" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

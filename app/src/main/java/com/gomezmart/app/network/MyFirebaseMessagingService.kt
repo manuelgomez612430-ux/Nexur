@@ -1,6 +1,9 @@
 package com.gomezmart.app.network
 
 import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gomezmart.app.util.NotificationHelper
@@ -9,41 +12,104 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(remoteMessage: RemoteMessage) {
         super.onMessageReceived(remoteMessage)
-        
+
         Log.d("FCM", "Mensaje FCM recibido de: ${remoteMessage.from}")
 
-        // 1. Procesar payload de datos en segundo plano (Data Payload)
+        // 1. Procesar payload de datos (Data Payload)
         if (remoteMessage.data.isNotEmpty()) {
-            val type = remoteMessage.data["type"] ?: "sale"
-            val title = remoteMessage.data["title"] ?: remoteMessage.data["businessName"] ?: "GoMezMart"
-            val message = remoteMessage.data["message"] ?: remoteMessage.data["total"] ?: "Tienes una nueva notificación"
+            val type = (remoteMessage.data["type"] ?: "sale").lowercase()
+            val title = remoteMessage.data["title"]
+                ?: remoteMessage.notification?.title
+                ?: remoteMessage.data["businessName"]
+                ?: "GoMezMart"
+            val message = remoteMessage.data["message"]
+                ?: remoteMessage.notification?.body
+                ?: remoteMessage.data["total"]
+                ?: "Tienes una nueva notificación"
             val chatId = remoteMessage.data["chatId"]
             val senderId = remoteMessage.data["senderId"]
+            val senderPhoto = remoteMessage.data["senderPhoto"]
             val storeId = remoteMessage.data["storeId"]
             val storeName = remoteMessage.data["storeName"]
             val storeType = remoteMessage.data["storeType"]
+            val announcementId = remoteMessage.data["announcementId"]
+
+            val isSystemChannel = type in setOf("system_announcement", "support_reply", "moderation") ||
+                chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" ||
+                senderId == "SYSTEM_NOTIFICATIONS"
+
+            if (isSystemChannel) {
+                val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                    putExtra("chatId", "SYSTEM_ANNOUNCEMENTS_CHAT")
+                    putExtra("senderId", "SYSTEM_NOTIFICATIONS")
+                    setPackage(packageName)
+                }
+                sendBroadcast(localIntent)
+                NotificationHelper.showSystemAnnouncementNotification(
+                    context = applicationContext,
+                    title = title,
+                    message = message,
+                    dedupKey = announcementId
+                )
+                return
+            }
 
             when (type) {
-                "chat", "message" -> NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId)
+                "chat", "message" -> {
+                    val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                        putExtra("chatId", chatId)
+                        putExtra("senderId", senderId)
+                        setPackage(packageName)
+                    }
+                    sendBroadcast(localIntent)
+                    NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId, senderPhoto)
+                }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
                 "sale" -> NotificationHelper.showSaleNotification(applicationContext, message, title)
                 "request" -> NotificationHelper.showRequestNotification(applicationContext, title)
                 "store_update" -> NotificationHelper.showStoreUpdateNotification(applicationContext, title, message, storeId, storeName, storeType)
-                else -> NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId)
+                else -> {
+                    val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                        putExtra("chatId", chatId)
+                        putExtra("senderId", senderId)
+                        setPackage(packageName)
+                    }
+                    sendBroadcast(localIntent)
+                    NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId, senderPhoto)
+                }
             }
             return
         }
-        
+
         // 2. Procesar notificación directa de sistema (Notification Payload)
         remoteMessage.notification?.let {
             val title = it.title ?: "GoMezMart"
             val body = it.body ?: "Nueva notificación recibida"
-            NotificationHelper.showMessageNotification(applicationContext, title, body)
+            val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                setPackage(packageName)
+            }
+            sendBroadcast(localIntent)
+            NotificationHelper.showSystemAnnouncementNotification(applicationContext, title, body)
         }
     }
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
         Log.d("FCM", "Nuevo FCM Token generado: $token")
+        try {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid
+            if (!uid.isNullOrBlank()) {
+                FirebaseFirestore.getInstance()
+                    .collection("users")
+                    .document(uid)
+                    .set(
+                        mapOf(
+                            "fcmToken" to token,
+                            "fcmTokenUpdatedAt" to System.currentTimeMillis()
+                        ),
+                        SetOptions.merge()
+                    )
+            }
+        } catch (_: Exception) {}
     }
 }

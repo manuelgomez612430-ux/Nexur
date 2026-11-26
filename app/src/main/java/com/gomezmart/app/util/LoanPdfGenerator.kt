@@ -114,10 +114,10 @@ class LoanPdfGenerator(private val context: Context) {
         }
 
         val clauses = mutableListOf(
-            "PRIMERA (OBJETO): EL MUTUANTE entrega en calidad de préstamo a EL MUTUATARIO la suma de S/ ${String.format(Locale.US, "%.2f", loan.amount)}.",
+            "PRIMERA (OBJETO): EL MUTUANTE entrega en calidad de préstamo a EL MUTUATARIO la suma de ${CurrencyManager.format(loan.amount, context)}.",
             "SEGUNDA (FORMA Y MEDIO DE ENTREGA): La entrega del dinero se hace efectiva mediante transferencia/depósito/efectivo conforme al D.L. 1529, sirviendo la firma y constancia adjunta como comprobante probatorio suficiente.",
-            "TERCERA (PLAZO Y DEVOLUCIÓN): EL MUTUATARIO se obliga a devolver la totalidad del capital e intereses acumulados por un total de S/ ${String.format(Locale.US, "%.2f", loan.totalToPay)}. El reembolso se realizará bajo la modalidad $freqLabel en ${loan.installmentsCount} cuota(s) según el cronograma adjunto.",
-            "CUARTA (INTERESES Y MORA AUTOMÁTICA): Se acuerda una tasa de interés compensatorio del ${loan.interestRate}%. En caso de incumplimiento o retraso, la mora operará de forma automática sin necesidad de aviso previo, aplicándose una penalidad moratoria diaria de S/ ${String.format(Locale.US, "%.2f", loan.lateFeeAmount)} por día de retraso.",
+            "TERCERA (PLAZO Y DEVOLUCIÓN): EL MUTUATARIO se obliga a devolver la totalidad del capital e intereses acumulados por un total de ${CurrencyManager.format(loan.totalToPay, context)}. El reembolso se realizará bajo la modalidad $freqLabel en ${loan.installmentsCount} cuota(s) según el cronograma adjunto.",
+            "CUARTA (INTERESES Y MORA AUTOMÁTICA): Se acuerda una tasa de interés compensatorio del ${loan.interestRate}%. En caso de incumplimiento o retraso, la mora operará de forma automática sin necesidad de aviso previo, aplicándose una penalidad moratoria diaria de ${CurrencyManager.format(loan.lateFeeAmount, context)} por día de retraso.",
             "QUINTA (INCUMPLIMIENTO, VENCIMIENTO ANTICIPADO Y TÍTULO EJECUTIVO): El incumplimiento de una sola cuota facultará a EL MUTUANTE a dar por vencidos todos los plazos y exigir el pago inmediato del total adeudado. En respaldo de esta obligación, EL MUTUATARIO suscribe en la fecha un Pagaré a la orden de EL MUTUANTE, el cual posee mérito ejecutivo para embargo y acciones judiciales según ley.",
             "SEXTA (JURISDICCIÓN): Para cualquier controversia, las partes renuncian al fuero de sus domicilios y se someten a la competencia de los Jueces y Tribunales del Distrito Judicial correspondiente."
         )
@@ -141,7 +141,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawLine(margin, y + 18f, 550f, y + 18f, linePaint)
         canvas.drawText("CUOTA", margin + 10f, y + 13f, boldPaint.apply { textSize = 9.5f })
         canvas.drawText("FECHA DE VENCIMIENTO", 160f, y + 13f, boldPaint)
-        canvas.drawText("MONTO A PAGAR (S/)", 430f, y + 13f, boldPaint)
+        canvas.drawText("MONTO A PAGAR (${CurrencyManager.getSymbol(context)})", 430f, y + 13f, boldPaint)
         y += 28f
 
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
@@ -149,7 +149,7 @@ class LoanPdfGenerator(private val context: Context) {
             val dueText = if (inst.dueDate > 0L) sdf.format(Date(inst.dueDate)) else "Sin fecha límite"
             canvas.drawText("#${inst.installmentNumber}", margin + 10f, y, bodyPaint.apply { textSize = 9.5f })
             canvas.drawText(dueText, 160f, y, bodyPaint)
-            canvas.drawText("S/ " + String.format(Locale.US, "%.2f", inst.amount), 430f, y, bodyPaint)
+            canvas.drawText(CurrencyManager.format(inst.amount, context), 430f, y, bodyPaint)
             y += 15f
         }
 
@@ -271,7 +271,7 @@ class LoanPdfGenerator(private val context: Context) {
             color = Color.parseColor("#EF4444")
             textAlign = Paint.Align.CENTER 
         }
-        canvas.drawText("S/ ${String.format(Locale.US, "%.2f", totalPending)}", center, y + 115f, amountPaint)
+        canvas.drawText(CurrencyManager.format(totalPending, context), center, y + 115f, amountPaint)
         
         y += 230f
         
@@ -447,7 +447,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawText("IMPORTE TOTAL ABONADO", center, y + 28f, amountLabelPaint)
         
         val amountValPaint = Paint().apply { textSize = 38f; color = Color.parseColor("#059669"); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-        canvas.drawText("S/ ${String.format(Locale.US, "%.2f", paidAmount)}", center, y + 70f, amountValPaint)
+        canvas.drawText(CurrencyManager.format(paidAmount, context), center, y + 70f, amountValPaint)
         
         y += 125f
         
@@ -455,7 +455,7 @@ class LoanPdfGenerator(private val context: Context) {
         val remaining = (installment.amount - installment.amountPaid).coerceAtLeast(0.0)
         if (remaining > 0.01) {
             val remainPaint = Paint().apply { textSize = 13f; color = Color.parseColor("#64748B"); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-            val balanceLabel = if (isSinglePayment) "Saldo pendiente del préstamo: S/ ${String.format(Locale.US, "%.2f", remaining)}" else "Saldo pendiente de esta cuota: S/ ${String.format(Locale.US, "%.2f", remaining)}"
+            val balanceLabel = if (isSinglePayment) "Saldo pendiente del préstamo: ${CurrencyManager.format(remaining, context)}" else "Saldo pendiente de esta cuota: ${CurrencyManager.format(remaining, context)}"
             canvas.drawText(balanceLabel, center, y, remainPaint)
         } else {
             val successTextPaint = Paint().apply { isFakeBoldText = true; textSize = 15f; color = Color.parseColor("#059669"); textAlign = Paint.Align.CENTER }
@@ -496,7 +496,7 @@ class LoanPdfGenerator(private val context: Context) {
         val headPaint = Paint().apply { isFakeBoldText = true; textSize = 13f; color = Color.BLACK }
         canvas.drawText("CLIENTE", 50f, y, headPaint)
         canvas.drawText("CUOTA", 300f, y, headPaint)
-        canvas.drawText("MONTO (S/)", 450f, y, headPaint)
+        canvas.drawText("MONTO (${CurrencyManager.getSymbol(context)})", 450f, y, headPaint)
         y += 10f
         canvas.drawLine(50f, y, 545f, y, Paint().apply { color = Color.BLACK; strokeWidth = 2f })
         y += 30f
@@ -522,7 +522,7 @@ class LoanPdfGenerator(private val context: Context) {
         y += 30f
         canvas.drawRect(350f, y - 20f, 545f, y + 30f, Paint().apply { color = Color.parseColor("#F0FDF4") })
         canvas.drawText("TOTAL ESTIMADO:", 360f, y + 10f, headPaint.apply { color = successColor })
-        canvas.drawText("S/ ${String.format(Locale.US, "%.2f", total)}", 480f, y + 10f, headPaint)
+        canvas.drawText(CurrencyManager.format(total, context), 480f, y + 10f, headPaint)
         
         document.finishPage(page)
         val file = File(context.getExternalFilesDir(null), "Reporte_Cobros_Diario.pdf")

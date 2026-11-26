@@ -64,16 +64,6 @@ class HomeFragment : Fragment() {
         val ctx = context ?: return
         val sm = SyncManager(ctx)
         sm.startRealtimeSalesSync { loadDashboardData() }?.let { registrations.add(it) }
-        sm.startRealtimeUnreadCountSync { count ->
-            if (_binding != null) {
-                if (count > 0) {
-                    homeBinding.tvUnreadBadgeHome.visibility = View.VISIBLE
-                    homeBinding.tvUnreadBadgeHome.text = if (count > 9) "9+" else count.toString()
-                } else {
-                    homeBinding.tvUnreadBadgeHome.visibility = View.GONE
-                }
-            }
-        }?.let { registrations.add(it) }
     }
 
     override fun onStop() {
@@ -87,12 +77,11 @@ class HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         
         // Manejar insets para la cabecera (Edge-to-Edge)
+        // Nota: layoutVentaActions ya está por encima de cardBottomNavContainer (que absorbe el inset inferior),
+        // por lo que no debemos volver a sumarle el inset de la barra de navegación.
         val base = activity as? BaseActivity
         base?.applyWindowInsetsHeight(homeBinding.topHeaderBackground, applyTop = true, applyBottom = false)
         base?.applyWindowInsets(homeBinding.headerTitle, applyTop = true, applyBottom = false)
-        
-        // Manejar Insets para el botón flotante de ventas
-        base?.applyWindowInsetsMargins(homeBinding.layoutVentaActions, applyTop = false, applyBottom = true)
 
         loadUserLogo()
         loadActivityFilters()
@@ -159,10 +148,30 @@ class HomeFragment : Fragment() {
         }
     }
 
+    private var hasPlayedNexiWave = false
+
     override fun onResume() {
         super.onResume()
         updateCollabBadge()
         loadUserLogo()
+        if (_binding != null) {
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            homeBinding.nexiHomeAvatar.isNightMode = hour >= 20 || hour < 6
+            homeBinding.nexiHomeAvatar.startAnimationLoop()
+            if (!hasPlayedNexiWave) {
+                hasPlayedNexiWave = true
+                homeBinding.nexiHomeAvatar.postDelayed({
+                    if (_binding != null && isAdded) {
+                        homeBinding.nexiHomeAvatar.triggerWave(1.6f)
+                    }
+                }, 420L)
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        _binding?.nexiHomeAvatar?.stopAnimationLoop()
     }
 
     private fun updateCollabBadge() {
@@ -187,6 +196,9 @@ class HomeFragment : Fragment() {
         super.onHiddenChanged(hidden)
         if (!hidden) {
             loadDashboardData()
+            _binding?.nexiHomeAvatar?.startAnimationLoop()
+        } else {
+            _binding?.nexiHomeAvatar?.stopAnimationLoop()
         }
     }
 
@@ -224,8 +236,15 @@ class HomeFragment : Fragment() {
         }
         homeBinding.btnInfoDashboard.setOnClickListener { showFinancialInfoDialog() }
         
-        homeBinding.btnMensajesCentral.setOnClickListener { 
-            startToolActivity(Intent(requireContext(), MailboxActivity::class.java)) 
+        homeBinding.cardNexiAssistant.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            com.gomezmart.app.util.NexiSoundManager.playPop(ctx)
+            homeBinding.nexiHomeAvatar.triggerHop(5.2f, 0.34f)
+            homeBinding.nexiHomeAvatar.postDelayed({
+                if (isAdded) {
+                    startToolActivity(Intent(requireContext(), AiChatActivity::class.java))
+                }
+            }, 140L)
         }
 
         homeBinding.btnGastosCentral.setOnClickListener {
@@ -320,14 +339,26 @@ class HomeFragment : Fragment() {
         val businessName = bizPrefs.getString("business_name", "") ?: ""
 
         val userFullName = requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).getString("user_full_name", null) ?: FirebaseAuth.getInstance().currentUser?.displayName ?: "Usuario"
+        val resolvedBizLabel = systemName.ifBlank { businessName }.takeIf { it.isNotBlank() && !it.equals("Mi Negocio", ignoreCase = true) }
+
+        val todayFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-PE"))
+        homeBinding.tvHeaderTodayPill.text = todayFmt.format(Date()).replaceFirstChar { it.uppercase() }
+        val appVer = runCatching {
+            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
+        }.getOrNull()
+        if (!appVer.isNullOrBlank()) {
+            homeBinding.tvVersionFooterMain.text = "GoMezMart POS · v$appVer"
+        }
 
         if (isCollab) {
             val collabName = collabPrefs.getString("collab_name", "Colaborador")
-            homeBinding.tvMainBusinessName.text = "¡Bienvenido, $collabName!"
-            homeBinding.tvWelcomeSubtitle.visibility = View.GONE
+            homeBinding.tvMainBusinessName.text = "¡Hola, $collabName!"
+            homeBinding.tvWelcomeSubtitle.visibility = View.VISIBLE
+            homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel?.let { "Colaborador · $it" } ?: "Modo colaborador"
         } else {
-            homeBinding.tvMainBusinessName.text = "¡Bienvenido, $userFullName!"
-            homeBinding.tvWelcomeSubtitle.visibility = View.GONE
+            homeBinding.tvMainBusinessName.text = "¡Hola, $userFullName!"
+            homeBinding.tvWelcomeSubtitle.visibility = View.VISIBLE
+            homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel ?: "Panel de control"
         }
         
         val currency = bizPrefs.getString("currency_symbol", "S/") ?: "S/"
@@ -352,6 +383,21 @@ class HomeFragment : Fragment() {
                     homeBinding.tvUtilidadHoyMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", totalProfit)}"
                     homeBinding.tvGastosHoyMain.text = "- $currency ${String.format(Locale.getDefault(), "%.2f", totalExpenses)}"
                     homeBinding.tvCapitalMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", capital)}"
+
+                    val formattedSales = "$currency ${String.format(Locale.getDefault(), "%.2f", totalSales)}"
+                    val formattedProfit = "$currency ${String.format(Locale.getDefault(), "%.2f", totalProfit)}"
+                    homeBinding.tvNexiHomeTip.text = when {
+                        totalSales > 0.0 && totalProfit > 0.0 ->
+                            "Llevas $formattedSales en ventas y $formattedProfit de utilidad hoy. ¿Analizamos tus números?"
+                        totalExpenses > 0.0 ->
+                            "Registraste gastos hoy. Pregúntame cómo optimizar tu margen y stock ✨"
+                        else ->
+                            "¿Listo para vender? Pregúntame sobre ventas, stock o finanzas ✨"
+                    }
+                    homeBinding.nexiHomeAvatar.setMood(
+                        if (totalProfit > 0.0) com.gomezmart.app.util.NexiAvatarView.Mood.MONEY_HAPPY
+                        else com.gomezmart.app.util.NexiAvatarView.Mood.IDLE
+                    )
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -394,6 +440,7 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        _binding?.nexiHomeAvatar?.stopAnimationLoop()
         super.onDestroyView()
         _binding = null
     }

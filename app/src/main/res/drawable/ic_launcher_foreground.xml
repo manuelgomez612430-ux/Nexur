@@ -1,8 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:drawable="@drawable/logotipo_de_gomezmart"
-        android:gravity="center"
-        android:width="72dp"
-        android:height="72dp" />
-</layer-list>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android"
+    android:src="@mipmap/ic_launcher_foreground_asset"
+    android:gravity="fill" />

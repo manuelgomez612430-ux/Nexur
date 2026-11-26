@@ -148,6 +148,30 @@
                             </com.google.android.material.card.MaterialCardView>
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/btnReportStoreProfile"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_toStartOf="@id/btnShareStoreProfile"
+                                android:layout_marginEnd="10dp"
+                                android:visibility="gone"
+                                app:cardCornerRadius="20dp"
+                                app:cardElevation="6dp"
+                                app:cardBackgroundColor="@color/white"
+                                app:strokeWidth="0dp"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:contentDescription="Reportar tienda"
+                                android:foreground="?attr/selectableItemBackground">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:text="🚩"
+                                    android:textSize="17sp"
+                                    android:includeFontPadding="false" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/btnShareStoreProfile"
                                 android:layout_width="40dp"
                                 android:layout_height="40dp"
@@ -225,6 +249,18 @@
                                     android:visibility="gone" />
                             </FrameLayout>
                         </com.google.android.material.card.MaterialCardView>
+
+                        <ImageView
+                            android:id="@+id/ivProfileLogoVerifiedSeal"
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="4dp"
+                            android:layout_marginBottom="4dp"
+                            android:elevation="12dp"
+                            android:src="@drawable/ic_verified_official_outlined"
+                            android:contentDescription="Tienda Oficial Verificada"
+                            android:visibility="gone" />
 
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/btnUploadLogoInline"
@@ -399,12 +435,48 @@
 
                                 <ImageView
                                     android:id="@+id/ivVerifiedBadgeStore"
-                                    android:layout_width="24dp"
-                                    android:layout_height="24dp"
-                                    android:layout_marginStart="6dp"
-                                    android:src="@drawable/ic_verified_badge"
+                                    android:layout_width="26dp"
+                                    android:layout_height="26dp"
+                                    android:layout_marginStart="7dp"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:src="@drawable/ic_verified_official"
                                     android:contentDescription="Tienda Oficial Verificada"
                                     android:visibility="gone" />
+                            </LinearLayout>
+
+                            <!-- PÍLDORA INTERACTIVA DE TIENDA VERIFICADA -->
+                            <LinearLayout
+                                android:id="@+id/pillStoreVerified"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center_horizontal"
+                                android:layout_marginTop="6dp"
+                                android:background="@drawable/bg_verified_pill_blue"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:foreground="?attr/selectableItemBackgroundBorderless"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:visibility="gone">
+
+                                <ImageView
+                                    android:layout_width="14dp"
+                                    android:layout_height="14dp"
+                                    android:src="@drawable/ic_verified_official"
+                                    android:contentDescription="@null" />
+
+                                <TextView
+                                    android:id="@+id/tvStoreVerifiedPillLabel"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="5dp"
+                                    android:text="Tienda Verificada por GoMezMart"
+                                    android:textColor="#1D4ED8"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
                             </LinearLayout>
 
                             <!-- RESUMEN DE CALIFICACIÓN (DEBAJO DEL NOMBRE) -->
@@ -1284,10 +1356,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/white"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:clickable="true"
         android:focusable="true"
         android:elevation="24dp"
-        android:visibility="visible">
+        android:visibility="gone"
+        tools:visibility="visible">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -1295,13 +1370,17 @@
             android:layout_gravity="center"
             android:gravity="center"
             android:orientation="vertical"
-            android:paddingHorizontal="32dp">
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:paddingHorizontal="32dp"
+            android:paddingVertical="32dp">
 
             <!-- LOGO REPRESENTATIVO DEL EDITOR DE TIENDA VIRTUAL -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardLoadingLogo"
                 android:layout_width="140dp"
                 android:layout_height="140dp"
+                android:layout_margin="16dp"
                 app:cardCornerRadius="70dp"
                 app:cardElevation="12dp"
                 app:cardBackgroundColor="@color/purple_50"
@@ -1322,7 +1401,7 @@
                 android:id="@+id/tvLoadingTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="12dp"
                 android:gravity="center"
                 android:text="Cargando Editor de Negocio Virtual"
                 android:textColor="@color/slate_900"

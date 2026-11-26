@@ -24,6 +24,7 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.DebtorEntity
 import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.databinding.ActivityDeudoresBinding
+import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.databinding.ItemDeudorBinding
 import com.gomezmart.app.util.DebtorPdfGenerator
 import com.google.android.material.button.MaterialButton
@@ -339,8 +340,8 @@ class DeudoresActivity : BaseActivity() {
             val vencido = list.filter { !it.isDeleted && it.fechaCobro in 1..now }.sumOf { it.deudaTotal }
             val count = list.count { !it.isDeleted }
 
-            binding.tvTotalDeudaGlobal.text = String.format(Locale.getDefault(), "S/ %.2f", total)
-            binding.tvMontoVencidoGlobal.text = String.format(Locale.getDefault(), "S/ %.2f Vencido", vencido)
+            binding.tvTotalDeudaGlobal.text = CurrencyManager.format(total, this@DeudoresActivity)
+            binding.tvMontoVencidoGlobal.text = "${CurrencyManager.format(vencido, this@DeudoresActivity)} Vencido"
             binding.tvCountDeudores.text = "$count deudores activos"
         }
     }
@@ -478,7 +479,7 @@ class DeudoresActivity : BaseActivity() {
                         type = if (existingDebtor == null) "DEBTOR_ADDED" else "DEBTOR_UPDATED",
                         title = if (existingDebtor == null) "Nuevo Deudor" else "Deudor Editado",
                         description = "Cliente: $nombre",
-                        value = "S/ ${String.format(Locale.getDefault(), "%.2f", monto)}",
+                        value = "${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", monto)}",
                         colorHex = "#3B82F6",
                         iconRes = if (existingDebtor == null) android.R.drawable.ic_input_add else android.R.drawable.ic_menu_edit
                     )
@@ -508,7 +509,7 @@ class DeudoresActivity : BaseActivity() {
     private fun showPaymentDialog(deudor: DebtorEntity) {
         val builder = AlertDialog.Builder(this)
         builder.setTitle("Registrar Pago de ${deudor.nombre}")
-        builder.setMessage("¿Cuánto va a pagar el cliente?\nSaldo actual: S/ ${deudor.deudaTotal}")
+        builder.setMessage("¿Cuánto va a pagar el cliente?\nSaldo actual: ${CurrencyManager.format(deudor.deudaTotal, this)}")
         
         val etMonto = EditText(this).apply { 
             hint = "Monto a pagar"
@@ -532,7 +533,7 @@ class DeudoresActivity : BaseActivity() {
                         type = "DEBTOR_PAYMENT",
                         title = "Pago de Deuda",
                         description = "Cliente: ${deudor.nombre}",
-                        value = "+ S/ ${String.format(Locale.getDefault(), "%.2f", pago)}",
+                        value = "+ ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", pago)}",
                         colorHex = "#10B981",
                         iconRes = android.R.drawable.checkbox_on_background
                     )
@@ -558,7 +559,7 @@ class DeudoresActivity : BaseActivity() {
                     type = "DEBTOR_PAYMENT",
                     title = "Deuda Liquidada",
                     description = "Cliente: ${deudor.nombre}",
-                    value = "+ S/ ${String.format(Locale.getDefault(), "%.2f", montoLiquidado)}",
+                    value = "+ ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", montoLiquidado)}",
                     colorHex = "#10B981",
                     iconRes = android.R.drawable.checkbox_on_background
                 )
@@ -598,7 +599,7 @@ class DeudoresActivity : BaseActivity() {
                         type = "DEBTOR_DEBT_INCREASE",
                         title = "Deuda Aumentada",
                         description = "Cliente: ${deudor.nombre}",
-                        value = "- S/ ${String.format(Locale.getDefault(), "%.2f", monto)}",
+                        value = "- ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", monto)}",
                         colorHex = "#F43F5E",
                         iconRes = android.R.drawable.ic_input_add
                     )
@@ -657,7 +658,7 @@ class DeudoresActivity : BaseActivity() {
         }
         
         val startDateStr = if (startDate > 0) sdf.format(Date(startDate)) else "Reciente"
-        val montoStr = String.format(Locale.US, "%.2f", deudor.deudaTotal)
+        val montoStr = CurrencyManager.format(deudor.deudaTotal, this)
 
         val isCollabMode = prefs.getBoolean("is_collaborator_mode", false)
         val writeVerb = if (isCollabMode) "Te escribimos" else "Te escribo"
@@ -678,16 +679,15 @@ class DeudoresActivity : BaseActivity() {
         }
 
         val mensaje = "Hola *${deudor.nombre}*, te saluda *${senderLabel}*. 👋\n\n" +
-               "$writeVerb para recordarte tu deuda/saldo pendiente activo por el monto de *S/ $montoStr*.\n\n" +
+               "$writeVerb para recordarte tu deuda/saldo pendiente activo por el monto de *$montoStr*.\n\n" +
                "📌 *Detalles del Registro:*\n" +
                "• Fecha de Préstamo/Registro: *$startDateStr* ($ageText)\n" +
-               "• Saldo Pendiente: *S/ $montoStr*\n\n" +
+               "• Saldo Pendiente: *$montoStr*\n\n" +
                "$statusSection\n\n" +
                "$thanksVerb mucho tu puntualidad y compromiso. ¡Que tengas un excelente día! 😊"
         
         try {
-            var cleanNumber = deudor.telefono.replace(" ", "").replace("-", "").replace("+", "")
-            val finalNumber = if (cleanNumber.startsWith("51")) cleanNumber else "51$cleanNumber"
+            val finalNumber = CurrencyManager.formatWhatsAppNumber(deudor.telefono, this)
             val url = "https://api.whatsapp.com/send?phone=$finalNumber&text=" + URLEncoder.encode(mensaje, "UTF-8")
             val intent = Intent(Intent.ACTION_VIEW)
             intent.data = Uri.parse(url)
@@ -748,7 +748,7 @@ class DeudoresActivity : BaseActivity() {
             val d = list[position]
             holder.binding.tvDeudorNombre.text = d.nombre
             holder.binding.tvDeudorTelefono.text = if(d.telefono.isBlank()) "Sin número" else d.telefono
-            holder.binding.tvDeudorMonto.text = String.format("S/ %.2f", d.deudaTotal)
+            holder.binding.tvDeudorMonto.text = CurrencyManager.format(d.deudaTotal, holder.itemView.context)
             holder.binding.tvDeudorInicial.text = if(d.nombre.isNotEmpty()) d.nombre[0].uppercaseChar().toString() else "?"
             
             // Asignar color dinámico al avatar basado en el nombre

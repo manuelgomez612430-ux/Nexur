@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.gomezmart.app.databinding.ActivityPdfViewerBinding
 import com.gomezmart.app.databinding.ItemPdfPageBinding
+import com.gomezmart.app.util.CurrencyManager
 import java.io.File
 
 class PdfViewerActivity : BaseActivity() {
@@ -134,8 +135,7 @@ class PdfViewerActivity : BaseActivity() {
             }
 
             if (phone.isNotEmpty()) {
-                var cleanNumber = phone.replace(" ", "").replace("-", "").replace("+", "")
-                if (cleanNumber.length == 9 && !cleanNumber.startsWith("51")) cleanNumber = "51$cleanNumber"
+                val cleanNumber = CurrencyManager.formatWhatsAppNumber(phone, this)
                 intent.setPackage("com.whatsapp")
                 intent.putExtra("jid", "$cleanNumber@s.whatsapp.net")
                 startActivity(intent)

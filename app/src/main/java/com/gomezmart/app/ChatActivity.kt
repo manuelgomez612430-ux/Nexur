@@ -3,8 +3,12 @@ package com.gomezmart.app
 import android.Manifest
 import android.app.Dialog
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import androidx.core.content.ContextCompat
+import com.gomezmart.app.util.NotificationHelper
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.os.Bundle
@@ -78,8 +82,19 @@ class ChatActivity : BaseActivity() {
     private var chatRegistration: ListenerRegistration? = null
     private var chatMetadataRegistration: ListenerRegistration? = null
     private var otherProfileRegistration: ListenerRegistration? = null
+    private var otherRootProfileRegistration: ListenerRegistration? = null
     private var myProfileRegistration: ListenerRegistration? = null
     private val systemChatRegistrations = mutableListOf<ListenerRegistration>()
+    
+    private var isReceiverRegistered = false
+    private val newChatMessageReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val incomingChatId = intent?.getStringExtra("chatId")
+            if (incomingChatId.isNullOrEmpty() || incomingChatId == orderId) {
+                refreshMessagesWithCurrentFilter()
+            }
+        }
+    }
     
     private var isSystemChat: Boolean = false
     private var globalSystemMsgs = listOf<ChatMessage>()
@@ -228,8 +243,14 @@ class ChatActivity : BaseActivity() {
 
     private fun clearNotificationsFromThisUser() {
         if (otherUserId.isNotEmpty()) {
+            NotificationHelper.clearChatHistory(otherUserId)
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
             manager.cancel(otherUserId.hashCode())
+        }
+        if (otherUserName.isNotEmpty()) {
+            NotificationHelper.clearChatHistory(otherUserName)
+            val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.cancel(otherUserName.hashCode())
         }
     }
 
@@ -268,6 +289,11 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun resetUnreadCount() {
+        if (isSystemChat) {
+            SyncManager.markSystemChatAsRead(this)
+            NotificationHelper.clearSystemAnnouncementNotifications(this)
+            return
+        }
         val myUid = auth.currentUser?.uid ?: return
         if (orderId.isNotEmpty() && orderId.contains("_")) { // ID de chat directo siempre tiene guion bajo
             db.collection("direct_chats").document(orderId)
@@ -294,44 +320,57 @@ class ChatActivity : BaseActivity() {
                 }
             }
 
-        // 2. Escuchar el perfil del OTRO usuario
-        otherProfileRegistration = db.collection("users").document(otherUserId).collection("profile").document("info")
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null && snapshot.exists()) {
-                    currentOtherProfile = snapshot.data
-                    
-                    val oName = snapshot.getString("name") ?: "Usuario"
-                    val oPhoto = snapshot.getString("photoUrl") ?: ""
-                    val oTitle = snapshot.getString("businessTitle") ?: "Comprador"
-                    val oBizLogo = snapshot.getString("businessLogoUrl") ?: ""
-                    
-                    otherUserName = oName
+        // 2. Escuchar el perfil del OTRO usuario (tanto en profile/info como en el documento raíz de users)
+        val updateOtherProfile = { snapshot: DocumentSnapshot? ->
+            if (snapshot != null && snapshot.exists()) {
+                currentOtherProfile = snapshot.data
+                
+                val oName = snapshot.getString("name")
+                    ?: snapshot.getString("user_full_name")
+                    ?: snapshot.getString("displayName")
+                    ?: snapshot.getString("fullName")
+                val oPhoto = snapshot.getString("photoUrl")
+                    ?: snapshot.getString("user_photo_url")
+                    ?: snapshot.getString("profilePhoto")
+                val oTitle = snapshot.getString("businessTitle") ?: "Comprador"
+                val oBizLogo = snapshot.getString("businessLogoUrl") ?: snapshot.getString("logoUrl") ?: ""
+                
+                if (!oName.isNullOrBlank()) {
+                    otherUserName = com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(oName)
                     binding.tvChatHeaderName.text = otherUserName
-                    binding.tvChatHeaderRole.text = oTitle
                     binding.tvChatHeaderInitial.text = if (otherUserName.isNotEmpty()) otherUserName[0].uppercaseChar().toString() else "?"
-                    updateRoleColor(oTitle)
-                    
-                    if (oPhoto.isNotEmpty()) {
-                        binding.ivChatHeaderPhoto.visibility = View.VISIBLE
-                        Glide.with(this@ChatActivity).load(oPhoto)
-                            .apply(GlideHelper.getOptions(this@ChatActivity))
-                            .circleCrop().into(binding.ivChatHeaderPhoto)
-                    } else {
-                        binding.ivChatHeaderPhoto.visibility = View.GONE
-                    }
-                    
-                    if (oBizLogo.isNotEmpty()) {
-                        binding.cardChatHeaderBizLogo.visibility = View.VISIBLE
-                        Glide.with(this@ChatActivity).load(oBizLogo)
-                            .apply(GlideHelper.getOptions(this@ChatActivity))
-                            .circleCrop().into(binding.ivChatHeaderBizLogo)
-                    } else {
-                        binding.cardChatHeaderBizLogo.visibility = View.GONE
-                    }
-                    
-                    syncCompleteMetadata()
                 }
+                
+                if (!oTitle.isNullOrBlank()) {
+                    binding.tvChatHeaderRole.text = oTitle
+                    updateRoleColor(oTitle)
+                }
+                
+                if (!oPhoto.isNullOrBlank()) {
+                    binding.ivChatHeaderPhoto.visibility = View.VISIBLE
+                    Glide.with(this@ChatActivity).load(oPhoto)
+                        .apply(GlideHelper.getOptions(this@ChatActivity))
+                        .circleCrop().into(binding.ivChatHeaderPhoto)
+                }
+                
+                if (oBizLogo.isNotEmpty()) {
+                    binding.cardChatHeaderBizLogo.visibility = View.VISIBLE
+                    Glide.with(this@ChatActivity).load(oBizLogo)
+                        .apply(GlideHelper.getOptions(this@ChatActivity))
+                        .circleCrop().into(binding.ivChatHeaderBizLogo)
+                }
+                
+                syncCompleteMetadata()
             }
+        }
+
+        otherProfileRegistration?.remove()
+        otherProfileRegistration = db.collection("users").document(otherUserId).collection("profile").document("info")
+            .addSnapshotListener { snapshot, _ -> updateOtherProfile(snapshot) }
+
+        otherRootProfileRegistration?.remove()
+        otherRootProfileRegistration = db.collection("users").document(otherUserId)
+            .addSnapshotListener { snapshot, _ -> updateOtherProfile(snapshot) }
     }
 
     private fun syncCompleteMetadata() {
@@ -369,7 +408,7 @@ class ChatActivity : BaseActivity() {
         if (myBizLogo.isNotEmpty()) bizLogos[myUid] = myBizLogo
         if (oBizLogo.isNotEmpty()) bizLogos[otherUserId] = oBizLogo
 
-        val data = mapOf(
+        val data = mutableMapOf<String, Any>(
             "participantNames" to names,
             "participantPhotos" to photos,
             "participantEmails" to emails,
@@ -378,6 +417,12 @@ class ChatActivity : BaseActivity() {
             "participantTitles" to titles,
             "participants" to listOf(myUid, otherUserId).sorted()
         )
+        if (isMessageRequestIntent || chatRequestStatus == "PENDING") {
+            data["requestStatus"] = "PENDING"
+            if (chatRequestedBy.isNotEmpty()) {
+                data["requestedBy"] = chatRequestedBy
+            }
+        }
 
         chatRef.set(data, SetOptions.merge())
     }
@@ -751,7 +796,30 @@ class ChatActivity : BaseActivity() {
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
 
-                lastMessagesSnapshot = snapshot.toObjects(ChatMessage::class.java)
+                val rawList = snapshot.documents.mapNotNull { doc ->
+                    try {
+                        val msg = doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+                        if (msg != null && msg.timestamp == null) {
+                            // Asignar tiempo actual para mensajes recién enviados/recibidos pendientes de resolución
+                            msg.copy(timestamp = System.currentTimeMillis())
+                        } else {
+                            msg
+                        }
+                    } catch (ex: Exception) {
+                        null
+                    }
+                }
+
+                // Asegurar orden ascendente riguroso
+                lastMessagesSnapshot = rawList.sortedBy { msg ->
+                    when (val t = msg.timestamp) {
+                        is Timestamp -> t.toDate().time
+                        is Long -> t
+                        is Number -> t.toLong()
+                        else -> System.currentTimeMillis()
+                    }
+                }
+
                 refreshMessagesWithCurrentFilter()
             }
     }
@@ -763,10 +831,11 @@ class ChatActivity : BaseActivity() {
             val msgTs = when (val t = msg.timestamp) {
                 is Timestamp -> t.toDate().time
                 is Long -> t
-                else -> 0L
+                is Number -> t.toLong()
+                else -> System.currentTimeMillis()
             }
             // Filtro estricto: solo mensajes posteriores al borrado
-            msgTs > lastClearedAt || lastClearedAt == 0L
+            lastClearedAt == 0L || msgTs > lastClearedAt
         }
 
         if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) && isDirectChat) {
@@ -778,7 +847,11 @@ class ChatActivity : BaseActivity() {
 
         // AUTO-SCROLL INTELIGENTE Y RÁPIDO
         if (visibleMessages.isNotEmpty()) {
-            binding.rvChatMessages.scrollToPosition(adapter.itemCount - 1)
+            binding.rvChatMessages.post {
+                if (::adapter.isInitialized && adapter.itemCount > 0) {
+                    binding.rvChatMessages.scrollToPosition(adapter.itemCount - 1)
+                }
+            }
         }
     }
 
@@ -802,7 +875,11 @@ class ChatActivity : BaseActivity() {
                 binding.btnShareOptions.visibility = View.GONE
             }
             "PENDING" -> {
-                val isRecipient = chatDocExists && chatRequestedBy.isNotEmpty() && chatRequestedBy != myUid
+                val isRecipient = if (chatRequestedBy.isNotEmpty()) {
+                    chatRequestedBy != myUid
+                } else {
+                    lastMessagesSnapshot.any { it.senderId.isNotEmpty() && it.senderId != myUid }
+                }
                 binding.cardMessageRequestBanner.visibility = View.VISIBLE
                 if (isRecipient) {
                     binding.layoutMessageRequestActions.visibility = View.VISIBLE
@@ -960,7 +1037,19 @@ class ChatActivity : BaseActivity() {
                     else -> 0L
                 }
             }
-        
+
+        val maxTs = allSystemMsgs.maxOfOrNull { msg ->
+            when (val t = msg.timestamp) {
+                is Timestamp -> t.toDate().time
+                is Number -> t.toLong()
+                else -> 0L
+            }
+        } ?: 0L
+        if (!isFinishing && !isDestroyed) {
+            SyncManager.markSystemChatAsRead(this, maxTs)
+            NotificationHelper.clearSystemAnnouncementNotifications(this)
+        }
+
         adapter.submitList(allSystemMsgs)
         if (allSystemMsgs.isNotEmpty()) {
             binding.rvChatMessages.post {
@@ -1009,32 +1098,44 @@ class ChatActivity : BaseActivity() {
         refreshMessagesWithCurrentFilter()
 
         val collection = if (isDirectChat) "direct_chats" else "orders"
-        val myUid = user.uid
 
+        // 1. Guardar mensaje inmediatamente
         db.collection(collection).document(orderId).collection("messages").document(messageId)
             .set(message)
-            .addOnSuccessListener {
-                if (isDirectChat) {
-                    updateChatMetadata(text)
-                    sendNotificationToOtherUser(text)
-                } else {
-                    db.collection("orders").document(orderId)
-                        .update("lastMessage", text, "lastMessageTime", FieldValue.serverTimestamp())
-                }
+            .addOnFailureListener { e ->
+                Log.e("ChatActivity", "Error al enviar mensaje: ${e.message}")
             }
+
+        // 2. Actualizar metadatos y enviar notificación push INMEDIATAMENTE en paralelo sin esperas
+        if (isDirectChat) {
+            updateChatMetadata(text)
+            sendNotificationToOtherUser(text)
+        } else {
+            db.collection("orders").document(orderId)
+                .update("lastMessage", text, "lastMessageTime", FieldValue.serverTimestamp())
+        }
     }
 
     private fun sendNotificationToOtherUser(lastMessage: String) {
         val myUid = auth.currentUser?.uid ?: return
         val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         val myName = prefs.getString("user_full_name", auth.currentUser?.displayName ?: "Usuario") ?: "Usuario"
+        val myPhoto = prefs.getString("user_photo_url", "") ?: ""
+
+        val notifTitle = if (chatRequestStatus == "PENDING" || isMessageRequestIntent) {
+            "📩 Solicitud de mensaje de $myName"
+        } else {
+            "Nuevo mensaje de $myName 💬"
+        }
 
         val notificationMsg = mapOf(
-            "title" to "Nuevo mensaje de $myName 💬",
+            "title" to notifTitle,
             "content" to lastMessage,
             "timestamp" to FieldValue.serverTimestamp(),
             "type" to "CHAT",
-            "senderId" to myUid
+            "senderId" to myUid,
+            "chatId" to orderId,
+            "senderPhoto" to myPhoto
         )
 
         db.collection("users").document(otherUserId).collection("messages").add(notificationMsg)
@@ -1042,11 +1143,12 @@ class ChatActivity : BaseActivity() {
         // Enviar notificación Push instantánea vía Google Play Services (FCM) al usuario destino
         com.gomezmart.app.network.FcmHelper.sendPushNotification(
             targetUserId = otherUserId,
-            title = "Nuevo mensaje de $myName 💬",
+            title = notifTitle,
             message = lastMessage,
             type = "chat",
             chatId = orderId,
-            senderId = myUid
+            senderId = myUid,
+            senderPhoto = myPhoto
         )
     }
 
@@ -1056,7 +1158,7 @@ class ChatActivity : BaseActivity() {
 
         val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         val myName = prefs.getString("user_full_name", auth.currentUser?.displayName ?: "Usuario") ?: "Usuario"
-        val myPhoto = prefs.getString("user_photo_url", "")
+        val myPhoto = prefs.getString("user_photo_url", "") ?: ""
         
         val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val businessType = bizPrefs.getString("business_type", "") ?: ""
@@ -1072,66 +1174,46 @@ class ChatActivity : BaseActivity() {
 
         val otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: ""
         val otherTitle = intent.getStringExtra("OTHER_USER_TITLE") ?: ""
-        
-        val chatRef = db.collection("direct_chats").document(orderId)
         val participants = listOf(myUid, otherUserId).sorted()
         
-        db.runTransaction { transaction ->
-            val snapshot = transaction.get(chatRef)
-            
-            val names = (snapshot.get("participantNames") as? Map<String, String>)?.toMutableMap() ?: mutableMapOf()
-            val photos = (snapshot.get("participantPhotos") as? Map<String, String>)?.toMutableMap() ?: mutableMapOf()
-            val titles = (snapshot.get("participantTitles") as? Map<String, String>)?.toMutableMap() ?: mutableMapOf()
-            val emails = (snapshot.get("participantEmails") as? Map<String, String>)?.toMutableMap() ?: mutableMapOf()
-            val phones = (snapshot.get("participantPhones") as? Map<String, String>)?.toMutableMap() ?: mutableMapOf()
-            val clearedUntil = (snapshot.get("clearedUntil") as? Map<String, Long>)?.toMutableMap() ?: mutableMapOf()
-            val unreadMap = (snapshot.get("unreadCount") as? Map<String, Long>)?.toMutableMap() ?: mutableMapOf()
+        val chatRef = db.collection("direct_chats").document(orderId)
 
-            // Actualizar mi información
-            names[myUid] = myName
-            if (!myPhoto.isNullOrEmpty()) photos[myUid] = myPhoto
-            titles[myUid] = myTitle
-            emails[myUid] = prefs.getString("user_email", auth.currentUser?.email) ?: ""
-            phones[myUid] = prefs.getString("user_phone", "") ?: ""
-            
-            // Actualizar información del destinatario
-            if (otherUserName.isNotEmpty() && otherUserName != "Chat") names[otherUserId] = otherUserName
-            if (!otherPhoto.isNullOrEmpty()) photos[otherUserId] = otherPhoto
-            if (otherTitle.isNotEmpty()) titles[otherUserId] = otherTitle
-
-            // Incrementar contador de mensajes no leídos para el destinatario
-            val currentUnread = unreadMap[otherUserId] ?: 0L
-            unreadMap[otherUserId] = currentUnread + 1L
-            
-            val data = mutableMapOf<String, Any>(
-                "id" to orderId,
-                "participants" to participants,
-                "participantNames" to names,
-                "participantPhotos" to photos,
-                "participantTitles" to titles,
-                "participantEmails" to emails,
-                "participantPhones" to phones,
-                "clearedUntil" to clearedUntil,
-                "unreadCount" to unreadMap,
-                "lastMessage" to lastMessage,
-                "lastMessageTime" to FieldValue.serverTimestamp()
-            )
-
-            val existingStatus = snapshot.getString("requestStatus")
-            if (!snapshot.exists() && isMessageRequestIntent) {
-                data["requestStatus"] = "PENDING"
-                data["requestedBy"] = myUid
-                data["chatType"] = "MESSAGE_REQUEST"
-            } else if (existingStatus == null) {
-                data["requestStatus"] = "ACCEPTED"
-            }
-
-            transaction.set(chatRef, data, SetOptions.merge())
-        }.addOnSuccessListener {
-            Log.d("ChatActivity", "Chat $orderId registrado/actualizado exitosamente para ambos usuarios")
-        }.addOnFailureListener { e ->
-            Log.e("ChatActivity", "Error updating metadata: ${e.message}")
+        val data = mutableMapOf<String, Any>(
+            "id" to orderId,
+            "participants" to participants,
+            "lastMessage" to lastMessage,
+            "lastMessageTime" to FieldValue.serverTimestamp(),
+            "unreadCount.$otherUserId" to FieldValue.increment(1),
+            "participantNames.$myUid" to myName,
+            "participantTitles.$myUid" to myTitle,
+            "participantEmails.$myUid" to (prefs.getString("user_email", auth.currentUser?.email) ?: ""),
+            "participantPhones.$myUid" to (prefs.getString("user_phone", "") ?: "")
+        )
+        if (myPhoto.isNotEmpty()) {
+            data["participantPhotos.$myUid"] = myPhoto
         }
+        if (otherUserName.isNotEmpty() && otherUserName != "Chat") {
+            data["participantNames.$otherUserId"] = otherUserName
+        }
+        if (otherPhoto.isNotEmpty()) {
+            data["participantPhotos.$otherUserId"] = otherPhoto
+        }
+        if (otherTitle.isNotEmpty()) {
+            data["participantTitles.$otherUserId"] = otherTitle
+        }
+
+        if (isMessageRequestIntent || chatRequestStatus == "PENDING") {
+            data["requestStatus"] = "PENDING"
+            data["requestedBy"] = chatRequestedBy.takeIf { it.isNotEmpty() } ?: myUid
+            data["chatType"] = "MESSAGE_REQUEST"
+        } else {
+            data["requestStatus"] = chatRequestStatus
+        }
+
+        chatRef.set(data, SetOptions.merge())
+            .addOnFailureListener { e ->
+                Log.e("ChatActivity", "Error updating chat metadata: ${e.message}")
+            }
     }
 
     private fun openNavigation(lat: Double, lng: Double, address: String) {
@@ -1175,6 +1257,19 @@ class ChatActivity : BaseActivity() {
             }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!isReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                newChatMessageReceiver,
+                IntentFilter("com.gomezmart.app.NEW_CHAT_MESSAGE"),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            isReceiverRegistered = true
+        }
+    }
+
     override fun onResume() {
         super.onResume()
         getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
@@ -1194,11 +1289,22 @@ class ChatActivity : BaseActivity() {
         resetUnreadCount() // Asegurar que al salir se marquen como leídos
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (isReceiverRegistered) {
+            try {
+                unregisterReceiver(newChatMessageReceiver)
+            } catch (_: Exception) {}
+            isReceiverRegistered = false
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         chatRegistration?.remove()
         chatMetadataRegistration?.remove()
         otherProfileRegistration?.remove()
+        otherRootProfileRegistration?.remove()
         myProfileRegistration?.remove()
         systemChatRegistrations.forEach { it.remove() }
         systemChatRegistrations.clear()
@@ -1220,17 +1326,9 @@ class ChatActivity : BaseActivity() {
             // Mantener los locales que están subiendo
             val uploadingOnes = displayItems.filter { it is ChatMessage && it.isUploading }
             
-            val oldSize = displayItems.size
             messages = filteredServer
             refreshDisplayItems(uploadingOnes)
-            
-            // OPTIMIZACIÓN DE CARGA: Si solo se añadieron mensajes al final, usar notifyItemRangeInserted
-            // para evitar parpadeos y pérdida de scroll
-            if (displayItems.size > oldSize && oldSize > 0) {
-                notifyItemRangeInserted(oldSize, displayItems.size - oldSize)
-            } else {
-                notifyDataSetChanged()
-            }
+            notifyDataSetChanged()
         }
 
         fun addTempMessage(msg: ChatMessage) {
@@ -1422,7 +1520,7 @@ class ChatActivity : BaseActivity() {
             val btnOrder = holder.itemView.findViewById<MaterialButton>(R.id.btnProductCardOrder)
 
             tvName?.text = msg.message
-            tvPrice?.text = String.format(Locale.US, "S/ %.2f", msg.productPrice)
+            tvPrice?.text = com.gomezmart.app.util.CurrencyManager.format(msg.productPrice, holder.itemView.context)
             
             if (msg.productPhoto.isNotEmpty() && ivPhoto != null) {
                 Glide.with(holder.itemView.context)
@@ -1686,6 +1784,7 @@ class ChatActivity : BaseActivity() {
         val cardStorage = view.findViewById<View>(R.id.cardChatStorageInfo)
         val tvStorageUsed = view.findViewById<TextView>(R.id.tvStorageUsed)
         val btnDeleteChat = view.findViewById<MaterialButton>(R.id.btnDeleteChat)
+        val btnReportUser = view.findViewById<MaterialButton>(R.id.btnReportUser)
         val btnBlockUser = view.findViewById<MaterialButton>(R.id.btnBlockUser)
 
         val currentPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: ""
@@ -1776,7 +1875,22 @@ class ChatActivity : BaseActivity() {
 
         cardStorage?.visibility = View.VISIBLE
         btnDeleteChat?.visibility = View.VISIBLE
+        val canReportThisUser = !isSystemChat &&
+                otherUserId != "AI_ASSISTANT" &&
+                otherUserId != "SYSTEM_NOTIFICATIONS" &&
+                otherUserId != auth.currentUser?.uid
+        btnReportUser?.visibility = if (canReportThisUser) View.VISIBLE else View.GONE
         btnBlockUser?.visibility = View.VISIBLE
+
+        btnReportUser?.setOnClickListener {
+            dialog.dismiss()
+            com.gomezmart.app.util.ModerationReportHelper.showReportUserDialog(
+                activity = this@ChatActivity,
+                targetUid = otherUserId,
+                targetName = otherUserName,
+                chatId = orderId
+            )
+        }
 
         // Calcular almacenamiento local ocupado
         lifecycleScope.launch(Dispatchers.IO) {

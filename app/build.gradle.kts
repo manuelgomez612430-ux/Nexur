@@ -4,6 +4,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("com.google.gms.google-services")
+    id("com.google.firebase.crashlytics")
 }
 
 android {
@@ -24,8 +25,10 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 65
-        versionName = "1.5.52"
+        versionCode = 74
+        versionName = "1.5.61"
+
+        resourceConfigurations += listOf("es")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
@@ -92,7 +95,13 @@ android {
                 "META-INF/*.kotlin_module",
                 "META-INF/DEPENDENCIES",
                 "META-INF/LICENSE*",
+                "META-INF/license*",
                 "META-INF/NOTICE*",
+                "META-INF/notice*",
+                "META-INF/INDEX.LIST",
+                "META-INF/*.version",
+                "META-INF/AL2.0",
+                "META-INF/LGPL2.1",
                 "META-INF/versions/9/previous-compilation-data.bin"
             )
         }
@@ -157,12 +166,6 @@ dependencies {
     // Mapa Gratuito (Sin necesidad de tarjeta)
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     
-    // CameraX (Necesario solo para funciones específicas de cámara)
-    implementation("androidx.camera:camera-core:1.4.0")
-    implementation("androidx.camera:camera-camera2:1.4.0")
-    implementation("androidx.camera:camera-lifecycle:1.4.0")
-    implementation("androidx.camera:camera-view:1.4.0")
-
     // Imágenes (Optimización)
     implementation(libs.glide)
     annotationProcessor(libs.glide.compiler)
@@ -187,15 +190,11 @@ dependencies {
     implementation("com.google.firebase:firebase-firestore")
     implementation("com.google.firebase:firebase-storage")
     implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.google.firebase:firebase-ai:16.0.0-beta01")
-    // NOTA: El SDK legacy "com.google.ai.client.generativeai:generativeai" se eliminó:
-    // solo se usaba en HotelMetricsFragment con el modelo ya retirado gemini-1.5-flash.
-    // Ahora toda la IA pasa por GeminiHelper + GeminiDirectClient, lo que ahorra
-    // ~2 MB de dex (okhttp/gson/protobuf/play-services duplicados).
-    // NOTA: Firebase App Check se deshabilita a propósito. El token de App Check
-    // devolvía 403 "App attestation failed" y bloqueaba TODAS las consultas a la
-    // IA de Gemini (la petición se quedaba colgada hasta expirar).
+    implementation("com.google.firebase:firebase-appcheck-playintegrity")
+    implementation("com.google.firebase:firebase-appcheck-debug")
 
     // Network (Consultas RUC/DNI)
     implementation("com.squareup.retrofit2:retrofit:2.9.0")

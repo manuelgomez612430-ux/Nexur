@@ -29,7 +29,7 @@ class HistorialAdapter(
         with(holder.binding) {
             tvHistorialNombre.text = item.nombre
             tvHistorialCategoria.text = item.categoria
-            tvHistorialPrecio.text = String.format(Locale.getDefault(), "S/ %.2f", item.precioSugerido)
+            tvHistorialPrecio.text = com.gomezmart.app.util.CurrencyManager.format(item.precioSugerido, root.context)
             tvHistorialUnidades.text = "${item.unidades} uds"
             
             val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())

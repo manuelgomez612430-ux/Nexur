@@ -10,6 +10,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.CashSessionEntity
 import com.gomezmart.app.databinding.ActivityCajaBinding
+import com.gomezmart.app.util.CurrencyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -38,6 +39,7 @@ class CajaActivity : BaseActivity() {
 
         binding.btnBackCaja.setOnClickListener { finish() }
         binding.btnHelpCaja.setOnClickListener { showHelpDialog() }
+        (binding.etCajaMonto.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
         setupNetworkMonitoring()
         setupSyncIndicator()
         checkSession()
@@ -217,8 +219,9 @@ class CajaActivity : BaseActivity() {
                         val date = sdf.format(java.util.Date(s.startTime))
                         val expected = s.initialAmount + s.totalSales - s.totalExpenses
                         val diff = (s.actualAmount ?: 0.0) - expected
-                        val diffStr = if (diff >= 0) "+S/ ${String.format(java.util.Locale.US, "%.2f", diff)}" else "-S/ ${String.format(java.util.Locale.US, "%.2f", Math.abs(diff))}"
-                        "📅 $date\n• Base: S/ ${String.format(java.util.Locale.US, "%.2f", s.initialAmount)} | Real: S/ ${String.format(java.util.Locale.US, "%.2f", s.actualAmount ?: 0.0)}\n• Dif: $diffStr"
+                        val diffPrefix = if (diff >= 0) "+ " else "- "
+                        val diffStr = "$diffPrefix${CurrencyManager.format(Math.abs(diff), this@CajaActivity)}"
+                        "📅 $date\n• Base: ${CurrencyManager.format(s.initialAmount, this@CajaActivity)} | Real: ${CurrencyManager.format(s.actualAmount ?: 0.0, this@CajaActivity)}\n• Dif: $diffStr"
                     }.toTypedArray()
 
                     AlertDialog.Builder(this@CajaActivity)
@@ -243,13 +246,13 @@ class CajaActivity : BaseActivity() {
             
             val expectedInDrawer = session.initialAmount + totalCash - totalExpenses
 
-            binding.tvCajaBase.text = String.format("S/ %.2f", session.initialAmount)
-            binding.tvCajaVentasEfectivo.text = String.format("+ S/ %.2f", totalCash)
-            binding.tvCajaGastos.text = String.format("- S/ %.2f", totalExpenses)
-            binding.tvCajaEsperado.text = String.format("S/ %.2f", expectedInDrawer)
+            binding.tvCajaBase.text = CurrencyManager.format(session.initialAmount, this@CajaActivity)
+            binding.tvCajaVentasEfectivo.text = "+ ${CurrencyManager.format(totalCash, this@CajaActivity)}"
+            binding.tvCajaGastos.text = "- ${CurrencyManager.format(totalExpenses, this@CajaActivity)}"
+            binding.tvCajaEsperado.text = CurrencyManager.format(expectedInDrawer, this@CajaActivity)
             
-            binding.tvCajaDigital.text = String.format("S/ %.2f", totalDigital)
-            binding.tvCajaTarjeta.text = String.format("S/ %.2f", totalCard)
+            binding.tvCajaDigital.text = CurrencyManager.format(totalDigital, this@CajaActivity)
+            binding.tvCajaTarjeta.text = CurrencyManager.format(totalCard, this@CajaActivity)
         }
     }
 
@@ -288,12 +291,12 @@ class CajaActivity : BaseActivity() {
             val diff = physicalAmount - expectedInDrawer
 
             val resultMsg = if (diff == 0.0) "¡Caja perfecta! Todo coincide."
-            else if (diff > 0) "Sobran S/ ${String.format("%.2f", diff)}"
-            else "Faltan S/ ${String.format("%.2f", Math.abs(diff))}"
+            else if (diff > 0) "Sobran ${CurrencyManager.format(diff, this@CajaActivity)}"
+            else "Faltan ${CurrencyManager.format(Math.abs(diff), this@CajaActivity)}"
 
             AlertDialog.Builder(this@CajaActivity)
                 .setTitle("Confirmar Cierre")
-                .setMessage("Resumen Físico:\n- Esperado en cajón: S/ ${String.format("%.2f", expectedInDrawer)}\n- Contado por ti: S/ ${String.format("%.2f", physicalAmount)}\n\n$resultMsg\n\nResumen Digital (Banco):\n- Yape/Plin: S/ ${String.format("%.2f", totalDigital)}\n- Tarjeta: S/ ${String.format("%.2f", totalCard)}\n\n¿Deseas finalizar el día?")
+                .setMessage("Resumen Físico:\n- Esperado en cajón: ${CurrencyManager.format(expectedInDrawer, this@CajaActivity)}\n- Contado por ti: ${CurrencyManager.format(physicalAmount, this@CajaActivity)}\n\n$resultMsg\n\nResumen Digital (Banco):\n- Digital: ${CurrencyManager.format(totalDigital, this@CajaActivity)}\n- Tarjeta: ${CurrencyManager.format(totalCard, this@CajaActivity)}\n\n¿Deseas finalizar el día?")
                 .setPositiveButton("Sí, Cerrar") { _, _ ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         val updatedSession = session.copy(

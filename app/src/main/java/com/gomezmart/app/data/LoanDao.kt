@@ -666,4 +666,19 @@ interface LoanDao {
 
     @Update
     suspend fun updateBudget(budget: LoanBudgetEntity)
+
+    @Query("DELETE FROM loan_clients")
+    suspend fun clearAllClients()
+
+    @Query("DELETE FROM loans")
+    suspend fun clearAllLoans()
+
+    @Query("DELETE FROM loan_installments")
+    suspend fun clearAllInstallments()
+
+    @Query("DELETE FROM loan_payments")
+    suspend fun clearAllPayments()
+
+    @Query("DELETE FROM loan_expenses")
+    suspend fun clearAllExpenses()
 }

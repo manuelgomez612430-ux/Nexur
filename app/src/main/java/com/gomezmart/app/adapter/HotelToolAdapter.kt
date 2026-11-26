@@ -42,7 +42,8 @@ class HotelToolAdapter(
         val tool = getItem(position)
         with(holder.binding) {
             tvToolName.text = tool.name
-            tvToolCode.text = "CÓDIGO: #${tool.code}"
+            val categoryStr = if (!tool.category.isNullOrEmpty()) " • ${tool.category}" else ""
+            tvToolCode.text = "CÓDIGO: #${tool.code}$categoryStr"
 
             // Calcular tiempo de uso
             val now = System.currentTimeMillis()

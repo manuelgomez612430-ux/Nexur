@@ -212,6 +212,46 @@
                             tools:text="✓ Huésped encontrado" />
                     </LinearLayout>
 
+                    <!-- Aviso automático de Etiqueta del Cliente (VIP / ALERTA) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardClientTagBanner"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="#FEF2F2"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#FECACA"
+                        app:strokeWidth="1.5dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvClientTagBannerTitle"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="⚠️ CLIENTE CON ALERTA"
+                                android:textColor="#B91C1C"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvClientTagBannerBody"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Revisar historial antes de hospedar."
+                                android:textColor="#7F1D1D"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
                     <!-- CAMPO 2: Nombre Completo (Único obligatorio) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/layoutGuestName"

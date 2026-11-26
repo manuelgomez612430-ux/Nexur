@@ -1,39 +1,200 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    app:cardBackgroundColor="?attr/colorSurface"
-    app:cardCornerRadius="28dp"
-    app:cardElevation="0dp">
+    app:cardCornerRadius="24dp"
+    app:cardElevation="8dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/slate_100"
+    app:cardBackgroundColor="@color/white">
 
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:overScrollMode="never">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="24dp">
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp">
 
+            <!-- CABECERA CON BOTÓN CERRAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Registrar Cuenta por Pagar"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/slate_900" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Controla tus deudas con proveedores, bancos o servicios."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/slate_500"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btnCloseDialog"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/slate_400"
+                    android:contentDescription="Cerrar" />
+            </LinearLayout>
+
+            <!-- PLANTILLAS RÁPIDAS (1 TOQUE) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nueva Deuda"
-                android:textSize="22sp"
+                android:text="PAGOS FRECUENTES (1 TOQUE)"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
-                android:textColor="@color/purple_600"
-                android:layout_marginBottom="24dp" />
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
 
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupTemplates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleLine="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplLuz"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⚡ Luz"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplAgua"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="💧 Agua"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplInternet"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📶 Internet"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplMercaderia"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📦 Proveedor"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplPrestamo"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🏦 Préstamo"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplAlquiler"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🏠 Alquiler"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipTplSueldo"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="👷 Sueldos"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="14dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- FRECUENCIA DE PAGO -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="¿Cuándo y cómo se paga?"
-                android:textSize="14sp"
+                android:text="¿CUÁNDO Y CÓMO SE PAGA?"
+                android:textSize="10.5sp"
                 android:textStyle="bold"
-                android:textColor="@color/slate_600"
-                android:layout_marginBottom="8dp" />
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
 
             <com.google.android.material.button.MaterialButtonToggleGroup
                 android:id="@+id/toggleDebtRecurrence"
@@ -42,47 +203,54 @@
                 app:singleSelection="true"
                 app:selectionRequired="true"
                 app:checkedButton="@id/btnRecurrenceNone"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="12dp">
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRecurrenceNone"
-                    style="@style/Widget.App.Button.Toggle"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Una vez" />
+                    android:text="Una vez"
+                    android:textSize="13sp" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRecurrenceDaily"
-                    style="@style/Widget.App.Button.Toggle"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Diario" />
+                    android:text="Diario"
+                    android:textSize="13sp" />
+
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnRecurrenceMonthly"
-                    style="@style/Widget.App.Button.Toggle"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="44dp"
                     android:layout_weight="1"
-                    android:text="Mensual" />
+                    android:text="Mensual"
+                    android:textSize="13sp" />
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
-            <!-- Sub-opciones de Mensual -->
+            <!-- SUB-OPCIONES DE MENSUAL -->
             <LinearLayout
                 android:id="@+id/layoutMonthlyType"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:visibility="gone"
-                android:layout_marginBottom="24dp">
+                android:layout_marginBottom="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Tipo de Pago Mensual"
-                    android:textSize="12sp"
+                    android:text="TIPO DE PAGO MENSUAL"
+                    android:textSize="10sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_600"
-                    android:layout_marginBottom="8dp" />
+                    android:layout_marginBottom="6dp"
+                    android:letterSpacing="0.05" />
 
                 <com.google.android.material.button.MaterialButtonToggleGroup
                     android:id="@+id/toggleMonthlySubType"
@@ -91,143 +259,218 @@
                     app:singleSelection="true"
                     app:selectionRequired="true"
                     app:checkedButton="@id/btnMonthlyPerson">
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnMonthlyPerson"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:text="👤 Persona"
-                        android:textSize="11sp" />
+                        android:text="👤 Persona / Banco"
+                        android:textSize="12sp" />
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnMonthlyService"
-                        style="@style/Widget.App.Button.Toggle"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="0dp"
-                        android:layout_height="wrap_content"
+                        android:layout_height="42dp"
                         android:layout_weight="1"
-                        android:text="⚡ Servicio"
-                        android:textSize="11sp" />
+                        android:text="⚡ Servicio Fijo"
+                        android:textSize="12sp" />
                 </com.google.android.material.button.MaterialButtonToggleGroup>
             </LinearLayout>
 
+            <!-- ACREEDOR / PROVEEDOR -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/layoutDebtAcreedor"
-                style="?attr/textInputOutlinedStyle"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="¿A quién se le debe el dinero?"
-                app:startIconDrawable="@android:drawable/ic_menu_my_calendar"
-                android:layout_marginBottom="16dp">
+                android:hint="¿A quién se le debe? (Acreedor / Proveedor) *"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
+                app:startIconDrawable="@drawable/ic_person_24"
+                app:startIconTint="@color/purple_700"
+                android:layout_marginBottom="12dp">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDebtAcreedor"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapWords" />
+                    android:inputType="textCapWords"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- CONCEPTO / DETALLE -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/layoutDebtConcepto"
-                style="?attr/textInputOutlinedStyle"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:hint="Concepto (Ej: Préstamo, Luz, Mercancía) *"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
                 app:startIconDrawable="@android:drawable/ic_menu_edit"
-                android:layout_marginBottom="16dp">
+                app:startIconTint="@color/purple_700"
+                android:layout_marginBottom="12dp">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDebtConcepto"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapSentences" />
+                    android:inputType="textCapSentences"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- FILA DE MONTOS -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:baselineAligned="false"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="12dp">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutDebtMontoTotal"
-                        style="?attr/textInputOutlinedStyle"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="Monto total de la deuda"
-                        app:prefixText="S/ "
-                        android:layout_marginEnd="8dp">
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutDebtMontoTotal"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Monto Total *"
+                    app:boxCornerRadiusBottomEnd="16dp"
+                    app:boxCornerRadiusBottomStart="16dp"
+                    app:boxCornerRadiusTopEnd="16dp"
+                    app:boxCornerRadiusTopStart="16dp"
+                    app:boxStrokeColor="@color/purple_700"
+                    app:prefixText="S/ "
+                    app:prefixTextColor="@color/purple_700"
+                    android:layout_marginEnd="6dp">
+
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etDebtMontoTotal"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal" />
+                        android:inputType="numberDecimal"
+                        android:paddingVertical="14dp"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/layoutDebtMontoCuota"
-                    style="?attr/textInputOutlinedStyle"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:hint="Monto Cuota"
+                    app:boxCornerRadiusBottomEnd="16dp"
+                    app:boxCornerRadiusBottomStart="16dp"
+                    app:boxCornerRadiusTopEnd="16dp"
+                    app:boxCornerRadiusTopStart="16dp"
+                    app:boxStrokeColor="@color/purple_700"
                     app:prefixText="S/ "
-                    app:helperText="Opcional">
+                    app:prefixTextColor="@color/purple_700"
+                    app:helperText="Opcional"
+                    android:layout_marginStart="6dp">
+
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etDebtMontoCuota"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:inputType="numberDecimal" />
+                        android:inputType="numberDecimal"
+                        android:paddingVertical="14dp"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14sp" />
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- SELECTOR DE FECHA (PARA PAGO ÚNICO) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnDebtDatePicker"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="📅 Seleccionar fecha"
-                app:icon="@android:drawable/ic_menu_my_calendar"
-                android:layout_marginBottom="16dp" />
+                android:layout_height="50dp"
+                android:text="📅 Seleccionar fecha de pago"
+                android:textSize="13.5sp"
+                android:textColor="@color/purple_700"
+                app:cornerRadius="16dp"
+                app:strokeColor="@color/purple_200"
+                app:icon="@drawable/ic_calendar_nights_24"
+                app:iconTint="@color/purple_700"
+                android:layout_marginBottom="12dp" />
 
+            <!-- DÍA DEL MES (PARA PAGO MENSUAL) -->
             <com.google.android.material.textfield.TextInputLayout
                 android:id="@+id/layoutDebtMonthlyDay"
-                style="?attr/textInputOutlinedStyle"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Día de cada mes (1-31)"
+                android:hint="Día de cada mes a pagar (1 al 31)"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
+                app:startIconDrawable="@drawable/ic_calendar_nights_24"
+                app:startIconTint="@color/purple_700"
                 android:visibility="gone"
-                android:layout_marginBottom="16dp">
+                android:layout_marginBottom="12dp">
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etDebtMonthlyDay"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:inputType="number"
-                    android:maxLength="2" />
+                    android:maxLength="2"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <!-- BOTONES DE ACCIÓN -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="end"
-                android:layout_marginTop="8dp">
+                android:layout_marginTop="16dp">
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCancelDebt"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
-                    android:layout_height="56dp"
+                    android:layout_height="48dp"
                     android:text="Cancelar"
+                    android:textColor="@color/slate_600"
+                    android:textSize="14sp"
                     android:layout_marginEnd="8dp" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnSaveDebt"
+                    style="@style/Widget.Material3.Button"
                     android:layout_width="wrap_content"
-                    android:layout_height="56dp"
-                    android:text="Guardar Deuda"
+                    android:layout_height="48dp"
+                    android:text="Guardar Cuenta"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
                     android:textStyle="bold"
-                    app:backgroundTint="@color/purple_600"
-                    app:cornerRadius="16dp" />
+                    app:backgroundTint="@color/purple_700"
+                    app:cornerRadius="20dp"
+                    android:paddingHorizontal="24dp" />
             </LinearLayout>
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
+
 </com.google.android.material.card.MaterialCardView>

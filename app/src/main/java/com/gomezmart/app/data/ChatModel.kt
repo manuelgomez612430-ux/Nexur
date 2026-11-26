@@ -12,7 +12,7 @@ data class DirectChat(
     val participantTitles: Map<String, String> = emptyMap(),
     val participantEmails: Map<String, String> = emptyMap(),
     val participantPhones: Map<String, String> = emptyMap(),
-    val unreadCount: Map<String, Int> = emptyMap(),
+    val unreadCount: Map<String, Any> = emptyMap(),
     val lastMessage: String = "",
     val lastMessageTime: Any? = null,
     val clearedUntil: Map<String, Long> = emptyMap(),

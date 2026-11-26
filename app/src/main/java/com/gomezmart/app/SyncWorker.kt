@@ -205,6 +205,10 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             userRef.collection("hotel_room_layouts").document(it.id).delete().await()
             hotel.deleteLayoutHard(it.id)
         }
+        hotel.getDeletedClients().forEach {
+            userRef.collection("hotel_clients").document(it.id).delete().await()
+            hotel.deleteClientHard(it.id)
+        }
         ldb.hotelToolDao().getDeletedTools().forEach {
             userRef.collection("hotel_tools").document(it.id).delete().await()
             ldb.hotelToolDao().deleteToolHard(it.id)
@@ -422,6 +426,11 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
         ldb.hotelDao().getUnsyncedLayouts().forEach {
             userRef.collection("hotel_layouts").document(it.id).set(it, SetOptions.merge()).await()
             ldb.hotelDao().markLayoutSynced(it.id)
+        }
+        ldb.hotelDao().getUnsyncedClients().forEach {
+            val synced = it.copy(isSynced = true)
+            userRef.collection("hotel_clients").document(it.id).set(synced, SetOptions.merge()).await()
+            ldb.hotelDao().markClientSynced(it.id)
         }
         ldb.hotelToolDao().getUnsyncedTools().forEach {
             userRef.collection("hotel_tools").document(it.id).set(it, SetOptions.merge()).await()

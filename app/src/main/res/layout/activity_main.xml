@@ -56,6 +56,8 @@
                     android:id="@+id/layoutCustomNav"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:orientation="horizontal">
 
                     <!-- INICIO -->
@@ -83,6 +85,62 @@
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:textColor="@color/white" />
+                    </LinearLayout>
+
+                    <!-- MENSAJES (POSICIÓN 2 - COINCIDE CON MERCADO) -->
+                    <LinearLayout
+                        android:id="@+id/btnNavMensajes"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:orientation="vertical"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackgroundBorderless">
+
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="34dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false">
+
+                            <TextView
+                                android:id="@+id/tvIconMensajes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="📬"
+                                android:textSize="22sp" />
+
+                            <TextView
+                                android:id="@+id/tvUnreadBadgeMensajes"
+                                android:layout_width="wrap_content"
+                                android:layout_height="20dp"
+                                android:minWidth="20dp"
+                                android:layout_gravity="top|end"
+                                android:paddingStart="4dp"
+                                android:paddingEnd="4dp"
+                                android:background="@drawable/bg_circle_red"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:text="1"
+                                android:textColor="@color/white"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+                        </FrameLayout>
+
+                        <TextView
+                            android:id="@+id/tvLabelMensajes"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Mensajes"
+                            android:textSize="10sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_500" />
                     </LinearLayout>
 
                     <!-- STOCK / HABITACIONES -->
@@ -312,6 +370,15 @@
 
             </androidx.constraintlayout.widget.ConstraintLayout>
         </FrameLayout>
+
+        <!-- COPILOTO PERSISTENTE GLOBAL DE NEXI -->
+        <com.gomezmart.app.util.NexiHotelCompanionView
+            android:id="@+id/nexiHotelCompanionGlobal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|start"
+            android:visibility="gone"
+            tools:visibility="visible" />
 
     </com.gomezmart.app.util.SafeFragmentContainer>
 

@@ -30,6 +30,9 @@ object GeminiDirectClient {
     private var cachedCert: String? = null
 
     private fun apiKey(): String? {
+        if (com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank()) {
+            return com.gomezmart.app.BuildConfig.GEMINI_API_KEY
+        }
         if (cachedApiKey != null) return cachedApiKey
         return try {
             FirebaseApp.getInstance().options.apiKey?.also { cachedApiKey = it }
@@ -73,7 +76,8 @@ object GeminiDirectClient {
         timeoutMs: Int = 25000
     ): String? = withContext(Dispatchers.IO) {
         val key = apiKey() ?: return@withContext null
-        val cert = signingCert(context) ?: return@withContext null
+        val isCustomKey = com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank() && key == com.gomezmart.app.BuildConfig.GEMINI_API_KEY
+        val cert = if (!isCustomKey) signingCert(context) ?: return@withContext null else null
         val pkg = context.packageName
 
         var connection: HttpURLConnection? = null
@@ -86,8 +90,10 @@ object GeminiDirectClient {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json")
                 setRequestProperty("x-goog-api-key", key)
-                setRequestProperty("X-Android-Package", pkg)
-                setRequestProperty("X-Android-Cert", cert)
+                if (!isCustomKey && cert != null) {
+                    setRequestProperty("X-Android-Package", pkg)
+                    setRequestProperty("X-Android-Cert", cert)
+                }
                 setRequestProperty("Accept", "application/json")
             }
 
@@ -139,6 +145,93 @@ object GeminiDirectClient {
             }
         } catch (e: Exception) {
             Log.e(TAG, "❌ Error de red con $model: ${e.javaClass.simpleName}: ${e.message}")
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /**
+     * Envía audio multimodal directamente a Gemini para transcripción y comprensión semántica de alta fidelidad.
+     */
+    suspend fun generateWithAudio(
+        context: Context,
+        model: String,
+        prompt: String,
+        audioBytes: ByteArray,
+        mimeType: String = "audio/mp4",
+        timeoutMs: Int = 30000
+    ): String? = withContext(Dispatchers.IO) {
+        val key = apiKey() ?: return@withContext null
+        val isCustomKey = com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank() && key == com.gomezmart.app.BuildConfig.GEMINI_API_KEY
+        val cert = if (!isCustomKey) signingCert(context) ?: return@withContext null else null
+        val pkg = context.packageName
+
+        var connection: HttpURLConnection? = null
+        try {
+            val url = URL(BASE_URL + model + ":generateContent")
+            connection = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = timeoutMs
+                readTimeout = timeoutMs
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("x-goog-api-key", key)
+                if (!isCustomKey && cert != null) {
+                    setRequestProperty("X-Android-Package", pkg)
+                    setRequestProperty("X-Android-Cert", cert)
+                }
+                setRequestProperty("Accept", "application/json")
+            }
+
+            val base64Audio = android.util.Base64.encodeToString(audioBytes, android.util.Base64.NO_WRAP)
+            val partsArray = JSONArray().apply {
+                put(JSONObject().put("text", prompt))
+                put(
+                    JSONObject().put(
+                        "inlineData",
+                        JSONObject().apply {
+                            put("mimeType", mimeType)
+                            put("data", base64Audio)
+                        }
+                    )
+                )
+            }
+
+            val body = JSONObject().apply {
+                put("contents", JSONArray().put(JSONObject().put("parts", partsArray)))
+                put(
+                    "generationConfig",
+                    JSONObject()
+                        .put("temperature", 0.2)
+                        .put("maxOutputTokens", 2048)
+                )
+            }
+
+            connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+
+            val code = connection.responseCode
+            if (code !in 200..299) {
+                val err = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                Log.e(TAG, "❌ HTTP $code en $model (Audio): ${err.take(400)}")
+                return@withContext null
+            }
+
+            val response = connection.inputStream.bufferedReader().use { it.readText() }
+            val json = JSONObject(response)
+            val candidates = json.optJSONArray("candidates")
+            if (candidates == null || candidates.length() == 0) {
+                Log.e(TAG, "⚠️ Respuesta sin candidatos en $model (Audio)")
+                return@withContext null
+            }
+            val parts = candidates.getJSONObject(0).optJSONObject("content")?.optJSONArray("parts")
+            val text = if (parts != null && parts.length() > 0) {
+                parts.getJSONObject(0).optString("text", "")
+            } else ""
+
+            if (text.isBlank()) null else text
+        } catch (e: Exception) {
+            Log.e(TAG, "❌ Error procesando audio con $model: ${e.message}")
             null
         } finally {
             connection?.disconnect()

@@ -3,6 +3,7 @@ package com.gomezmart.app.fragment
 import android.content.Context
 import com.gomezmart.app.data.HotelRoomLayoutEntity
 import com.gomezmart.app.util.HotelMapView
+import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.MainActivity
 import android.content.Intent
@@ -197,9 +198,20 @@ class HotelRoomsFragment : Fragment() {
         setupRecyclerView()
         setupViewToggle()
         setupListeners()
+        setupNexiCompanion()
         observeRooms()
         observeLayouts()
         checkInitialViewMode()
+    }
+
+    fun refreshNexiVisibility() {
+        if (_binding == null || !isAdded) return
+        binding.nexiHotelCompanionRooms.visibility = View.GONE
+        (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
+    }
+
+    private fun setupNexiCompanion() {
+        binding.nexiHotelCompanionRooms.visibility = View.GONE
     }
 
     private fun checkInitialViewMode() {
@@ -212,6 +224,8 @@ class HotelRoomsFragment : Fragment() {
             binding.cardPhotoReadinessBanner.visibility = View.GONE
             binding.layoutGraphView.visibility = View.VISIBLE
             binding.fabAddRoom.hide()
+            // Nexi permanece disponible en la vista de mapa (solo se esconde al entrar a Editar Pisos)
+            (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
 
             prefs.edit().remove("FORCE_MAP_VIEW").apply()
         }
@@ -226,6 +240,8 @@ class HotelRoomsFragment : Fragment() {
                     binding.cardPhotoReadinessBanner.visibility = View.GONE
                     binding.layoutGraphView.visibility = View.VISIBLE
                     binding.fabAddRoom.hide()
+                    // Nexi sigue disponible en el mapa de habitaciones
+                    (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
                 } else {
                     val isEmpty = adapter.currentList.isEmpty()
                     binding.rvRooms.visibility = if (isEmpty) View.GONE else View.VISIBLE
@@ -233,6 +249,7 @@ class HotelRoomsFragment : Fragment() {
                     binding.layoutGraphView.visibility = View.GONE
                     if (isEmpty) binding.fabAddRoom.hide() else binding.fabAddRoom.show()
                     updatePhotoBannerVisibility()
+                    (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
                 }
             }
         }
@@ -279,23 +296,38 @@ class HotelRoomsFragment : Fragment() {
         val floorsFromRooms = allRooms.map { it.floor }
         val floorsFromLayouts = allLayouts.map { it.floorId }
         val availableFloors = (floorsFromRooms + floorsFromLayouts).distinct().sorted()
-        
+
+        val nexiCompanion = (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()
+
         if (availableFloors.isEmpty()) {
+            nexiCompanion?.animateHideForPrivateSection()
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelMapEditorActivity")
             intent.putExtra("FLOOR_ID", 1)
-            startActivity(intent)
+            view?.postDelayed({
+                if (isAdded) startHotelTool(intent)
+            }, 240L) ?: startHotelTool(intent)
             return
         }
 
+        // Al pulsar "Editar Pisos", Nexi se esconde suavemente para no estorbar
+        nexiCompanion?.animateHideForPrivateSection()
+
         val floorNames = availableFloors.map { "Piso $it" }.toTypedArray()
-        
+        var floorPicked = false
+
         AlertDialog.Builder(requireContext())
             .setTitle("Seleccionar Piso para Editar")
             .setItems(floorNames) { _, which ->
+                floorPicked = true
                 val selectedFloor = availableFloors[which]
                 val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelMapEditorActivity")
                 intent.putExtra("FLOOR_ID", selectedFloor)
-                startActivity(intent)
+                startHotelTool(intent)
+            }
+            .setOnDismissListener {
+                if (!floorPicked && isAdded) {
+                    (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
+                }
             }
             .show()
     }
@@ -591,6 +623,7 @@ class HotelRoomsFragment : Fragment() {
         val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
 
         val dialogBinding = DialogAddRoomBinding.inflate(layoutInflater)
+        dialogBinding.layoutRoomPrice.prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)
         tempRoomPhotoPath = roomToEdit?.photoPath
         var photoCleared = false
 
@@ -824,7 +857,8 @@ class HotelRoomsFragment : Fragment() {
             val textColor = ContextCompat.getColor(ctx, R.color.slate_700)
             quickRates.forEach { rate ->
                 val chip = Chip(ctx).apply {
-                    text = "S/ ${formatRateText(rate)}"
+                    val currSymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(ctx)
+                    text = "$currSymbol ${formatRateText(rate)}"
                     isCheckable = false
                     chipBackgroundColor = bgColor
                     chipStrokeColor = strokeColor
@@ -1452,12 +1486,12 @@ class HotelRoomsFragment : Fragment() {
                     "OCCUPIED" -> {
                         val intent = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity")
                         intent.putExtra("ROOM_ID", room.id); intent.putExtra("ROOM_NUMBER", room.number)
-                        startActivity(intent)
+                        startHotelTool(intent)
                     }
                     "FREE", "DIRTY", "MAINTENANCE", "RESERVED" -> {
                         val i = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelCheckInActivity")
                         i.putExtra("ROOM_ID", room.id); i.putExtra("ROOM_NUMBER", room.number); i.putExtra("BASE_RATE", room.baseRate)
-                        startActivity(i)
+                        startHotelTool(i)
                     }
                 }
             },
@@ -1560,7 +1594,7 @@ class HotelRoomsFragment : Fragment() {
                         "Hospedar Huésped" -> {
                             val i = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelCheckInActivity")
                             i.putExtra("ROOM_ID", room.id); i.putExtra("ROOM_NUMBER", room.number); i.putExtra("BASE_RATE", room.baseRate)
-                            startActivity(i)
+                            startHotelTool(i)
                         }
                         "Limpieza Realizada" -> {
                             val preservedStatus = when (room.status) {
@@ -1571,6 +1605,7 @@ class HotelRoomsFragment : Fragment() {
                             val updatedRoom = room.copy(status = preservedStatus, lastCleaned = System.currentTimeMillis())
                             database.hotelDao().updateRoom(updatedRoom)
                             SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updatedRoom)
+                            (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()?.playCleanSparkleAnimation()
                         }
                         "Solicitar Aseo (Manual)" -> {
                             val updatedRoom = room.copy(lastCleaned = 0L)
@@ -1590,7 +1625,7 @@ class HotelRoomsFragment : Fragment() {
                         "Reportar Falla 🛠️" -> {
                             val intent = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity")
                             intent.putExtra("REPORT_ROOM_ID", room.id)
-                            startActivity(intent)
+                            startHotelTool(intent)
                         }
                         "Editar Información" -> {
                             showRoomDialog(room)
@@ -1609,6 +1644,19 @@ class HotelRoomsFragment : Fragment() {
             }
             .setNegativeButton("Cerrar", null)
             .show()
+    }
+
+    private fun startHotelTool(intent: Intent) {
+        val baseAct = activity as? BaseActivity
+        if (baseAct != null) {
+            baseAct.safeStartToolActivity(intent, "HOTEL")
+        } else {
+            try {
+                startActivity(intent)
+            } catch (e: Exception) {
+                context?.let { Toast.makeText(it, "Error al abrir la opción: ${e.message}", Toast.LENGTH_SHORT).show() }
+            }
+        }
     }
 
     override fun onDestroyView() {

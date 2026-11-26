@@ -152,6 +152,8 @@ class CommitmentsActivity : BaseActivity() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_commitment, null)
         val etDesc = dialogView.findViewById<EditText>(R.id.etCommitmentDesc)
         val etAmount = dialogView.findViewById<EditText>(R.id.etCommitmentAmount)
+        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val autoFreq = dialogView.findViewById<com.google.android.material.textfield.MaterialAutoCompleteTextView>(R.id.autoCompleteCommitmentFreq)
         val btnDate = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCommitmentDate)
         val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelCommitment)
@@ -228,7 +230,7 @@ class CommitmentsActivity : BaseActivity() {
                     type = "COMMITMENT_CREATED",
                     title = "Compromiso Anotado",
                     description = commitment.description,
-                    value = "S/ ${String.format(Locale.US, "%.2f", commitment.amount)}",
+                    value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(this@CommitmentsActivity)}${String.format(Locale.US, "%.2f", commitment.amount)}",
                     colorHex = "#F59E0B",
                     iconRes = android.R.drawable.ic_menu_agenda
                 )

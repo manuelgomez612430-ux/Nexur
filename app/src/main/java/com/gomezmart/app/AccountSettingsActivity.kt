@@ -404,6 +404,8 @@ class AccountSettingsActivity : BaseActivity() {
         )
         binding.tvMessagePrivacyCurrent.text = currentMessagePrivacy.label
         isUpdatingPrivacyUi = false
+
+        updateCurrencyUI()
     }
 
     private fun syncRemoteProfileAndRole() {
@@ -458,6 +460,12 @@ class AccountSettingsActivity : BaseActivity() {
                     .putBoolean("share_contact_with_friends", shareContact)
                     .putString("message_privacy", msgPrivacy.value)
                     .apply()
+
+                val cloudCurrCode = snapshot.getString("currency_code")
+                if (!cloudCurrCode.isNullOrBlank()) {
+                    com.gomezmart.app.util.CurrencyManager.setCurrency(this@AccountSettingsActivity, com.gomezmart.app.util.CurrencyManager.findByCode(cloudCurrCode), syncToCloud = false)
+                    updateCurrencyUI()
+                }
             }
 
         // Determinar Tipo de Cuenta (Rol) en IO con timeout
@@ -691,6 +699,10 @@ class AccountSettingsActivity : BaseActivity() {
             Updater(this).checkAndDownload(autoCheck = false)
         }
 
+        binding.cardViewChangelog.setOnClickListener {
+            com.gomezmart.app.util.ChangelogDialogHelper.show(this)
+        }
+
         binding.cardSignOutAccount.setOnClickListener { showSignOutConfirmationDialog() }
         binding.cardOpenDeleteOptions.setOnClickListener {
             val intent = Intent(this, DeleteDataOrAccountActivity::class.java)
@@ -706,6 +718,34 @@ class AccountSettingsActivity : BaseActivity() {
         binding.layoutMessagePrivacySelector.setOnClickListener {
             showMessagePrivacyDialog()
         }
+        binding.layoutCurrencySelector.setOnClickListener {
+            showCurrencySelectionDialog()
+        }
+    }
+
+    private fun updateCurrencyUI() {
+        val currency = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
+        binding.tvCurrencyFlagEmoji.text = currency.flagEmoji
+        binding.tvCurrencyCurrentDisplay.text = currency.displayName
+    }
+
+    private fun showCurrencySelectionDialog() {
+        val options = com.gomezmart.app.util.CurrencyManager.ALL_CURRENCIES
+        val labels = options.map { "${it.flagEmoji}  ${it.displayName}" }.toTypedArray()
+        val current = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
+        val currentIndex = options.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+
+        AlertDialog.Builder(this)
+            .setTitle("Selecciona tu país y moneda 🌎")
+            .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
+                val chosen = options[which]
+                com.gomezmart.app.util.CurrencyManager.setCurrency(this, chosen, syncToCloud = true)
+                updateCurrencyUI()
+                Toast.makeText(this, "Moneda actualizada a ${chosen.displayName} ✨", Toast.LENGTH_SHORT).show()
+                dialog.dismiss()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun showMessagePrivacyDialog() {

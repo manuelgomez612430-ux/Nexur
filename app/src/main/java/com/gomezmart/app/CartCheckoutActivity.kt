@@ -289,7 +289,7 @@ class CartCheckoutActivity : BaseActivity() {
     private fun updateTotal() {
         val items = CartManager.getItems()
         val total = CartManager.getTotalPrice()
-        binding.tvCheckoutTotal.text = "S/ ${String.format(Locale.US, "%.2f", total)}"
+        binding.tvCheckoutTotal.text = com.gomezmart.app.util.CurrencyManager.format(total, this)
         
         // Actualizar el contador del botón flotante
         FloatingCartHelper.updateBadge()
@@ -342,15 +342,20 @@ class CartCheckoutActivity : BaseActivity() {
         sb.append("--------------------------------\n")
         
         items.forEach { item ->
-            sb.append("• ${item.quantity}x *${item.productName}* - S/ ${String.format(Locale.US, "%.2f", item.total)}\n")
+            sb.append("• ${item.quantity}x *${item.productName}* - ${com.gomezmart.app.util.CurrencyManager.format(item.total, this)}\n")
         }
         
         sb.append("--------------------------------\n")
-        sb.append("*TOTAL A PAGAR: S/ ${String.format(Locale.US, "%.2f", CartManager.getTotalPrice())}*\n\n")
+        sb.append("*TOTAL A PAGAR: ${com.gomezmart.app.util.CurrencyManager.format(CartManager.getTotalPrice(), this)}*\n\n")
         sb.append("Por favor, confírmeme la recepción del pedido. ✅")
 
         val message = sb.toString()
-        val url = "https://api.whatsapp.com/send?phone=$phone&text=${Uri.encode(message)}"
+        val formattedPhone = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(phone, this)
+        val url = if (formattedPhone.isNotEmpty()) {
+            "https://api.whatsapp.com/send?phone=$formattedPhone&text=${Uri.encode(message)}"
+        } else {
+            "https://api.whatsapp.com/send?text=${Uri.encode(message)}"
+        }
         
         try {
             val intent = Intent(Intent.ACTION_VIEW)
@@ -387,9 +392,9 @@ class CartCheckoutActivity : BaseActivity() {
             val item = items[position]
             with(holder.b) {
                 tvCartProductName.text = item.productName
-                tvCartProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", item.price)} c/u"
+                tvCartProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(item.price, root.context)} c/u"
                 tvCartQty.text = item.quantity.toString()
-                tvCartItemTotal.text = "Total: S/ ${String.format(Locale.US, "%.2f", item.total)}"
+                tvCartItemTotal.text = "Total: ${com.gomezmart.app.util.CurrencyManager.format(item.total, root.context)}"
 
                 if (!item.photoUrl.isNullOrEmpty()) {
                     Glide.with(ivCartProductPhoto.context)

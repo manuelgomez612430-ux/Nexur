@@ -34,6 +34,9 @@ interface HotelDao {
     @Query("SELECT * FROM hotel_bookings WHERE isDeleted = 0")
     fun getAllBookings(): Flow<List<HotelBookingEntity>>
 
+    @Query("SELECT * FROM hotel_bookings WHERE isDeleted = 0")
+    suspend fun getAllBookingsOnce(): List<HotelBookingEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertBooking(booking: HotelBookingEntity)
 
@@ -43,11 +46,48 @@ interface HotelDao {
     @Query("SELECT * FROM hotel_bookings WHERE roomId = :roomId AND status = 'CHECKED_IN' AND isDeleted = 0 LIMIT 1")
     suspend fun getActiveBookingForRoom(roomId: String): HotelBookingEntity?
 
+    @Query("SELECT * FROM hotel_bookings WHERE roomId = :roomId AND isDeleted = 0 ORDER BY checkInDate DESC LIMIT 1")
+    suspend fun getLatestBookingForRoom(roomId: String): HotelBookingEntity?
+
     @Query("SELECT * FROM hotel_bookings WHERE guestDoc = :doc AND isDeleted = 0 ORDER BY checkInDate DESC LIMIT 1")
     suspend fun getLastBookingByGuestDoc(doc: String): HotelBookingEntity?
-    
+
+    @Query("SELECT * FROM hotel_bookings WHERE guestDoc = :doc AND isDeleted = 0 ORDER BY timestamp DESC")
+    suspend fun getBookingsByGuestDoc(doc: String): List<HotelBookingEntity>
+
+    @Query("SELECT * FROM hotel_bookings WHERE LOWER(guestName) LIKE '%' || LOWER(:query) || '%' AND isDeleted = 0 ORDER BY timestamp DESC")
+    suspend fun searchBookingsByGuestName(query: String): List<HotelBookingEntity>
+
     @Query("SELECT * FROM hotel_bookings WHERE checkInDate >= :startOfDay AND checkInDate <= :endOfDay AND isDeleted = 0")
     fun getArrivalsForDay(startOfDay: Long, endOfDay: Long): Flow<List<HotelBookingEntity>>
+
+    // --- CLIENTS (REGISTRO DE CLIENTES) ---
+    @Query("SELECT * FROM hotel_clients WHERE isDeleted = 0 ORDER BY CASE WHEN lastVisitTimestamp > 0 THEN lastVisitTimestamp ELSE updatedAt END DESC, name ASC")
+    fun getAllClients(): Flow<List<HotelClientEntity>>
+
+    @Query("SELECT * FROM hotel_clients WHERE isDeleted = 0")
+    suspend fun getAllClientsOnce(): List<HotelClientEntity>
+
+    @Query("SELECT * FROM hotel_clients WHERE id = :id LIMIT 1")
+    suspend fun getClientById(id: String): HotelClientEntity?
+
+    @Query("SELECT * FROM hotel_clients WHERE LOWER(TRIM(doc)) = LOWER(TRIM(:doc)) AND TRIM(doc) != '' AND isDeleted = 0 ORDER BY updatedAt DESC LIMIT 1")
+    suspend fun getClientByDoc(doc: String): HotelClientEntity?
+
+    @Query("SELECT * FROM hotel_clients WHERE LOWER(name) LIKE '%' || LOWER(:query) || '%' AND isDeleted = 0 ORDER BY lastVisitTimestamp DESC, updatedAt DESC")
+    suspend fun searchClientsByName(query: String): List<HotelClientEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClient(client: HotelClientEntity)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertClients(clients: List<HotelClientEntity>)
+
+    @Update
+    suspend fun updateClient(client: HotelClientEntity)
+
+    @Delete
+    suspend fun deleteClient(client: HotelClientEntity)
 
     // --- CHARGES & PAYMENTS ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
@@ -128,6 +168,9 @@ interface HotelDao {
     @Query("SELECT * FROM hotel_room_layouts WHERE isSynced = 0")
     suspend fun getUnsyncedLayouts(): List<HotelRoomLayoutEntity>
 
+    @Query("SELECT * FROM hotel_clients WHERE isSynced = 0")
+    suspend fun getUnsyncedClients(): List<HotelClientEntity>
+
     @Query("UPDATE hotel_rooms SET isSynced = 1 WHERE id = :id")
     suspend fun markRoomSynced(id: String)
 
@@ -145,6 +188,9 @@ interface HotelDao {
 
     @Query("UPDATE hotel_room_layouts SET isSynced = 1 WHERE id = :id")
     suspend fun markLayoutSynced(id: String)
+
+    @Query("UPDATE hotel_clients SET isSynced = 1 WHERE id = :id")
+    suspend fun markClientSynced(id: String)
 
     @Delete
     suspend fun deleteRoom(room: HotelRoomEntity)
@@ -179,6 +225,9 @@ interface HotelDao {
     @Query("SELECT * FROM hotel_room_layouts WHERE isDeleted = 1")
     suspend fun getDeletedLayouts(): List<HotelRoomLayoutEntity>
 
+    @Query("SELECT * FROM hotel_clients WHERE isDeleted = 1")
+    suspend fun getDeletedClients(): List<HotelClientEntity>
+
     @Query("DELETE FROM hotel_rooms WHERE id = :id")
     suspend fun deleteRoomHard(id: String)
 
@@ -196,4 +245,28 @@ interface HotelDao {
 
     @Query("DELETE FROM hotel_room_layouts WHERE id = :id")
     suspend fun deleteLayoutHard(id: String)
+
+    @Query("DELETE FROM hotel_clients WHERE id = :id")
+    suspend fun deleteClientHard(id: String)
+
+    @Query("DELETE FROM hotel_rooms")
+    suspend fun clearAllRooms()
+
+    @Query("DELETE FROM hotel_bookings")
+    suspend fun clearAllBookings()
+
+    @Query("DELETE FROM hotel_charges")
+    suspend fun clearAllCharges()
+
+    @Query("DELETE FROM hotel_payments")
+    suspend fun clearAllPayments()
+
+    @Query("DELETE FROM hotel_maintenance")
+    suspend fun clearAllMaintenance()
+
+    @Query("DELETE FROM hotel_room_layouts")
+    suspend fun clearAllRoomLayouts()
+
+    @Query("DELETE FROM hotel_clients")
+    suspend fun clearAllClients()
 }

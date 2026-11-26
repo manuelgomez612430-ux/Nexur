@@ -1,7 +1,14 @@
 package com.gomezmart.app
 
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.os.Bundle
+import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +23,9 @@ import com.bumptech.glide.Glide
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.databinding.ActivityWelcomeRoleBinding
 import com.gomezmart.app.util.SessionManager
+import com.gomezmart.app.utils.DynamicFeatureModule
+import com.gomezmart.app.utils.DynamicModuleManager
+import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
@@ -24,6 +34,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration.Companion.milliseconds
 
 class WelcomeRoleActivity : BaseActivity() {
 
@@ -58,8 +70,13 @@ class WelcomeRoleActivity : BaseActivity() {
 
         lifecycleScope.launch {
             try {
-                val allEnvironments = withContext(Dispatchers.IO) {
-                    loadAllEnvironments(user)
+                // Timeout amplio de 15 segundos para garantizar que en cualquier red se verifiquen los datos de la nube
+                val allEnvironments = withTimeoutOrNull(15000.milliseconds) {
+                    withContext(Dispatchers.IO) {
+                        loadAllEnvironments(user)
+                    }
+                } ?: withContext(Dispatchers.IO) {
+                    loadLocalEnvironmentsOnly(user)
                 }
 
                 binding.layoutLoadingSystems.visibility = View.GONE
@@ -67,6 +84,7 @@ class WelcomeRoleActivity : BaseActivity() {
                 val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
                 val currentName = appPrefs.getString("user_full_name", user.displayName)
                 val currentEmail = appPrefs.getString("user_email", user.email)
+                val currentRole = appPrefs.getString("user_role", null)
 
                 // Si el perfil aún no tiene nombre y correo válidos, enviarlo a completar su perfil primero
                 if (!SessionManager.isProfileComplete(currentName, currentEmail)) {
@@ -76,27 +94,31 @@ class WelcomeRoleActivity : BaseActivity() {
                 }
 
                 if (allEnvironments.isNotEmpty()) {
-                    // Si tiene 1 o más entornos (negocios propios y/o colaboraciones activas),
-                    // mostrar el selector de entornos con opción de ir al Mercado, a su negocio o a su colaboración.
+                    // Mostrar siempre la pantalla con los datos guardados del usuario y los entornos disponibles
                     showInlineEnvironmentSelection(allEnvironments)
+                } else if (currentRole == "BUYER") {
+                    // Si la cuenta registrada es de comprador y no tiene negocios
+                    saveRoleAndProceed("BUYER")
                 } else {
-                    // Usuario con cuenta y perfil completo, pero sin negocios ni colaboraciones:
-                    // Mostrar las 2 opciones principales: Gestionar mi Negocio o Comprar en Tiendas.
+                    // Cuenta verdaderamente nueva sin negocios ni datos creados aún
                     binding.layoutEnvironmentSelectionContent.visibility = View.GONE
                     binding.layoutRoleSelectionContent.visibility = View.VISIBLE
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("WelcomeRoleActivity", "Error al verificar datos existentes: ${e.message}")
                 binding.layoutLoadingSystems.visibility = View.GONE
-                val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-                val currentName = appPrefs.getString("user_full_name", user.displayName)
-                val currentEmail = appPrefs.getString("user_email", user.email)
-
-                if (!SessionManager.isProfileComplete(currentName, currentEmail)) {
-                    startActivity(Intent(this@WelcomeRoleActivity, ProfileSetupActivity::class.java))
-                    finish()
+                val localEnvs = withContext(Dispatchers.IO) { loadLocalEnvironmentsOnly(user) }
+                if (localEnvs.isNotEmpty()) {
+                    showInlineEnvironmentSelection(localEnvs)
                 } else {
-                    binding.layoutEnvironmentSelectionContent.visibility = View.GONE
-                    binding.layoutRoleSelectionContent.visibility = View.VISIBLE
+                    val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+                    val currentRole = appPrefs.getString("user_role", null)
+                    if (currentRole == "BUYER") {
+                        saveRoleAndProceed("BUYER")
+                    } else {
+                        binding.layoutEnvironmentSelectionContent.visibility = View.GONE
+                        binding.layoutRoleSelectionContent.visibility = View.VISIBLE
+                    }
                 }
             }
         }
@@ -107,8 +129,11 @@ class WelcomeRoleActivity : BaseActivity() {
         val roomDb = AppDatabase.getDatabase(this)
         val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val dynamicManager = DynamicModuleManager(this)
+        val lastActiveType = bizPrefs.getString("business_type", null)
 
         // 0. Sincronizar datos de perfil desde Firestore
+        var rawProfilePhoto = ""
         try {
             var profileDoc = db.collection("users").document(user.uid).collection("profile").document("info").get().await()
             if (!profileDoc.exists()) {
@@ -116,7 +141,7 @@ class WelcomeRoleActivity : BaseActivity() {
             }
             if (profileDoc.exists()) {
                 val name = profileDoc.getString("name") ?: profileDoc.getString("user_full_name") ?: user.displayName ?: ""
-                val photo = profileDoc.getString("photoUrl") ?: profileDoc.getString("user_photo_url") ?: user.photoUrl?.toString() ?: ""
+                rawProfilePhoto = profileDoc.getString("photoUrl") ?: profileDoc.getString("user_photo_url") ?: user.photoUrl?.toString() ?: ""
                 val email = profileDoc.getString("email") ?: profileDoc.getString("user_email") ?: user.email ?: ""
                 val phone = profileDoc.getString("phone") ?: profileDoc.getString("user_phone") ?: ""
                 val dni = profileDoc.getString("dni") ?: profileDoc.getString("user_dni") ?: ""
@@ -124,6 +149,16 @@ class WelcomeRoleActivity : BaseActivity() {
                 val allowDir = profileDoc.getBoolean("allowDirectorySearch") ?: true
                 val shareContact = profileDoc.getBoolean("shareContactWithFriends") ?: false
                 val msgPrivacy = profileDoc.getString("messagePrivacy")
+
+                val googlePhoto = user.providerData.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+                    ?: GoogleSignIn.getLastSignedInAccount(this)?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+                    ?: appPrefs.getString("google_photo_url", null)?.takeIf { it.isNotBlank() }
+
+                if (!googlePhoto.isNullOrBlank()) {
+                    appPrefs.edit().putString("google_photo_url", googlePhoto).apply()
+                }
+
+                val finalUserPhoto = googlePhoto ?: rawProfilePhoto
 
                 val wasVerified = appPrefs.getBoolean("is_profile_verified", false)
                 SessionManager.saveProfileLocally(
@@ -133,7 +168,7 @@ class WelcomeRoleActivity : BaseActivity() {
                     phone = phone,
                     dni = dni,
                     address = address,
-                    photoUrl = photo,
+                    photoUrl = finalUserPhoto,
                     allowDirectorySearch = allowDir,
                     shareContactWithFriends = shareContact,
                     messagePrivacy = msgPrivacy,
@@ -142,152 +177,168 @@ class WelcomeRoleActivity : BaseActivity() {
             }
         } catch (_: Exception) {}
 
-        // 1. Revisar Documento Raíz de Firestore (users/{uid})
+        // Obtener datos del rootDoc (users/{uid})
+        var rootBizType = ""
+        var rootBizName = ""
+        var rootBizLogo: String? = null
         try {
             val rootDoc = db.collection("users").document(user.uid).get().await()
             if (rootDoc.exists()) {
-                val bType = (rootDoc.getString("business_type") ?: rootDoc.getString("businessType") ?: "").uppercase()
-                val bName = rootDoc.getString("business_name") ?: rootDoc.getString("LOANS_name") ?: rootDoc.getString("HOTEL_name") ?: rootDoc.getString("PRODUCTS_name") ?: ""
-
-                if (bType.contains("LOAN")) {
-                    val finalName = if (bName.isNotBlank()) bName else "Sistema de Préstamos"
-                    items.add(EnvironmentItem(id = user.uid, name = finalName, businessType = "LOANS", isCollab = false, isOnline = false))
-                } else if (bType.contains("HOTEL")) {
-                    val finalName = if (bName.isNotBlank()) bName else "Sistema de Hospedaje"
-                    items.add(EnvironmentItem(id = user.uid, name = finalName, businessType = "HOTEL", isCollab = false, isOnline = false))
-                } else if (bType.contains("PRODUCT") || bType.contains("STORE")) {
-                    val finalName = if (bName.isNotBlank()) bName else "Sistema de Tienda"
-                    items.add(EnvironmentItem(id = user.uid, name = finalName, businessType = "PRODUCTS", isCollab = false, isOnline = false))
-                }
+                rootBizType = (rootDoc.getString("business_type") ?: rootDoc.getString("businessType") ?: "").uppercase()
+                rootBizName = rootDoc.getString("business_name") ?: ""
+                rootBizLogo = rootDoc.getString("business_logo_url") ?: rootDoc.getString("logoUrl")
             }
         } catch (_: Exception) {}
 
-        // 2. Cargar Negocios Propios de Firestore (collection "settings")
+        // Obtener documentos de configuración en Firestore (users/{uid}/settings)
+        val settingsDocs = try {
+            db.collection("users").document(user.uid).collection("settings").get().await().documents
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+        // --- 1. EVALUAR SISTEMA DE HOSPEDAJE (HOTEL) ---
+        val localRooms = try { roomDb.hotelDao().getAllRoomsOnce().size } catch (_: Exception) { 0 }
+        val localBookings = try { roomDb.hotelDao().getAllBookingsOnce().size } catch (_: Exception) { 0 }
+        var cloudHotelCount = 0
         try {
-            val settingsSnap = db.collection("users").document(user.uid).collection("settings").get().await()
-            settingsSnap.documents.forEach { doc ->
-                val docId = doc.id.uppercase()
-                val typeFromDoc = (doc.getString("business_type") ?: doc.getString("businessType") ?: docId).uppercase()
-
-                val name = doc.getString("business_name")
-                    ?: doc.getString("name")
-                    ?: doc.getString("${docId}_name")
-                    ?: doc.getString("${typeFromDoc}_name")
-                    ?: doc.getString("LOANS_name")
-                    ?: doc.getString("HOTEL_name")
-                    ?: doc.getString("PRODUCTS_name")
-                    ?: doc.getString("${typeFromDoc}_owner_name")
-                    ?: ""
-
-                val isOnline = doc.getBoolean("is_online") ?: doc.getBoolean("is_online_store") ?: false
-                val logo = doc.getString("business_logo_url") ?: doc.getString("${typeFromDoc}_logo_url")
-
-                val targetType = when {
-                    typeFromDoc.contains("LOAN") || docId.contains("LOAN") -> "LOANS"
-                    typeFromDoc.contains("HOTEL") || docId.contains("HOTEL") -> "HOTEL"
-                    typeFromDoc.contains("PRODUCT") || docId.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
-                    else -> typeFromDoc
-                }
-
-                if (targetType == "LOANS" || targetType == "HOTEL" || targetType == "PRODUCTS") {
-                    val finalName = if (name.isNotEmpty()) name else when (targetType) {
-                        "LOANS" -> "Sistema de Préstamos"
-                        "HOTEL" -> "Sistema de Hospedaje"
-                        else -> "Sistema de Tienda"
-                    }
-                    // Si ya existía por el doc raíz, actualizarlo con los datos más completos de settings (como logo e isOnline)
-                    items.removeAll { !it.isCollab && it.businessType == targetType && it.id == user.uid }
-                    items.add(
-                        EnvironmentItem(
-                            id = user.uid,
-                            name = finalName,
-                            businessType = targetType,
-                            logoUrl = logo,
-                            isCollab = false,
-                            isOnline = isOnline
-                        )
-                    )
-                }
-            }
+            val r = db.collection("users").document(user.uid).collection("hotel_rooms").limit(1).get().await()
+            val b = db.collection("users").document(user.uid).collection("hotel_bookings").limit(1).get().await()
+            cloudHotelCount = r.size() + b.size()
         } catch (_: Exception) {}
 
-        // 3. Revisar colecciones en la nube específicas para PRÉSTAMOS
-        if (items.none { !it.isCollab && it.businessType == "LOANS" }) {
-            try {
-                val cloudLoans = db.collection("users").document(user.uid).collection("loans").limit(1).get().await()
-                val cloudClients = db.collection("users").document(user.uid).collection("loan_clients").limit(1).get().await()
-                val cloudInstallments = db.collection("users").document(user.uid).collection("loan_installments").limit(1).get().await()
-                val cloudPayments = db.collection("users").document(user.uid).collection("loan_payments").limit(1).get().await()
-                val cloudDebtors = db.collection("users").document(user.uid).collection("debtors").limit(1).get().await()
-                val cloudExpenses = db.collection("users").document(user.uid).collection("loan_expenses").limit(1).get().await()
+        val hasHotelData = (localRooms + localBookings + cloudHotelCount) > 0
+        val hotelPref = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() }
+        val hotelSettingDoc = settingsDocs.firstOrNull { it.id.equals("HOTEL", ignoreCase = true) }
 
-                if (!cloudLoans.isEmpty || !cloudClients.isEmpty || !cloudInstallments.isEmpty || !cloudPayments.isEmpty || !cloudDebtors.isEmpty || !cloudExpenses.isEmpty) {
-                    val name = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Préstamos"
-                    items.add(EnvironmentItem(id = user.uid, name = name, businessType = "LOANS", isCollab = false, isOnline = false))
-                }
-            } catch (_: Exception) {}
+        val hotelLogo: String? = hotelSettingDoc?.getString("business_logo_url")
+            ?: hotelSettingDoc?.getString("HOTEL_logo_url")
+            ?: bizPrefs.getString("HOTEL_logo_url", null)?.takeIf { it.isNotBlank() }
+            ?: bizPrefs.getString("business_logo_url", null)?.takeIf { it.isNotBlank() }
+            ?: (if (rootBizType.contains("HOTEL")) rootBizLogo?.takeIf { it.isNotBlank() } else null)
+
+        val hotelName = hotelSettingDoc?.getString("business_name")
+            ?: hotelSettingDoc?.getString("name")
+            ?: hotelSettingDoc?.getString("HOTEL_name")
+            ?: hotelPref
+            ?: (if (rootBizType.contains("HOTEL") && rootBizName.isNotBlank()) rootBizName else null)
+            ?: "Sistema de Hospedaje"
+
+        val isHotelOnline = hotelSettingDoc?.getBoolean("is_online") ?: hotelSettingDoc?.getBoolean("is_online_store") ?: false
+        val isHotelInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL)
+        val isHotelLastUsed = (lastActiveType == "HOTEL")
+
+        if (hasHotelData || hotelSettingDoc != null || !hotelPref.isNullOrBlank() || rootBizType.contains("HOTEL")) {
+            items.add(
+                EnvironmentItem(
+                    id = user.uid,
+                    name = hotelName,
+                    businessType = "HOTEL",
+                    logoUrl = hotelLogo,
+                    isCollab = false,
+                    isOnline = isHotelOnline,
+                    hasData = hasHotelData,
+                    isLastUsed = isHotelLastUsed,
+                    isInstalled = isHotelInstalled
+                )
+            )
         }
 
-        // 4. Revisar colecciones en la nube específicas para HOTEL
-        if (items.none { !it.isCollab && it.businessType == "HOTEL" }) {
-            try {
-                val cloudRooms = db.collection("users").document(user.uid).collection("hotel_rooms").limit(1).get().await()
-                val cloudBookings = db.collection("users").document(user.uid).collection("hotel_bookings").limit(1).get().await()
-                val cloudMaintenance = db.collection("users").document(user.uid).collection("hotel_maintenance").limit(1).get().await()
-                val cloudTools = db.collection("users").document(user.uid).collection("hotel_tools").limit(1).get().await()
-
-                if (!cloudRooms.isEmpty || !cloudBookings.isEmpty || !cloudMaintenance.isEmpty || !cloudTools.isEmpty) {
-                    val name = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Hospedaje"
-                    items.add(EnvironmentItem(id = user.uid, name = name, businessType = "HOTEL", isCollab = false, isOnline = false))
-                }
-            } catch (_: Exception) {}
-        }
-
-        // 5. Revisar colecciones en la nube específicas para PRODUCTOS
-        if (items.none { !it.isCollab && it.businessType == "PRODUCTS" }) {
-            try {
-                val cloudProducts = db.collection("users").document(user.uid).collection("products").limit(1).get().await()
-                val cloudInventory = db.collection("users").document(user.uid).collection("inventory").limit(1).get().await()
-                val cloudSales = db.collection("users").document(user.uid).collection("sales").limit(1).get().await()
-
-                if (!cloudProducts.isEmpty || !cloudInventory.isEmpty || !cloudSales.isEmpty) {
-                    val name = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Tienda"
-                    items.add(EnvironmentItem(id = user.uid, name = name, businessType = "PRODUCTS", isCollab = false, isOnline = false))
-                }
-            } catch (_: Exception) {}
-        }
-
-        // 6. Cargar sistemas con datos locales en Room DB
+        // --- 2. EVALUAR SISTEMA DE PRÉSTAMOS (LOANS) ---
+        val localLoans = try { roomDb.loanDao().getAllLoansOnce().size } catch (_: Exception) { 0 }
+        val localClients = try { roomDb.loanDao().getAllClientsOnce().size } catch (_: Exception) { 0 }
+        val localDebtors = try { roomDb.debtorDao().getAllDebtors().size } catch (_: Exception) { 0 }
+        var cloudLoansCount = 0
         try {
-            val loansCount = roomDb.loanDao().getAllLoansOnce().size
-            val clientsCount = roomDb.loanDao().getAllClientsOnce().size
-            val debtorsCount = roomDb.debtorDao().getAllDebtors().size
-            val hasLoansPref = bizPrefs.getString("LOANS_name", "")?.isNotEmpty() == true
-
-            if ((loansCount > 0 || clientsCount > 0 || debtorsCount > 0 || hasLoansPref) && items.none { !it.isCollab && it.businessType == "LOANS" }) {
-                val name = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Préstamos"
-                items.add(EnvironmentItem(id = user.uid, name = name, businessType = "LOANS", isCollab = false, isOnline = false))
-            }
-
-            val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
-            val hasHotelPref = bizPrefs.getString("HOTEL_name", "")?.isNotEmpty() == true
-
-            if ((roomsCount > 0 || hasHotelPref) && items.none { !it.isCollab && it.businessType == "HOTEL" }) {
-                val name = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Hospedaje"
-                items.add(EnvironmentItem(id = user.uid, name = name, businessType = "HOTEL", isCollab = false, isOnline = false))
-            }
-
-            val productsCount = roomDb.productDao().allProducts.size
-            val salesCount = roomDb.saleDao().allSales.size
-            val hasProductsPref = bizPrefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true
-
-            if ((productsCount > 0 || salesCount > 0 || hasProductsPref) && items.none { !it.isCollab && it.businessType == "PRODUCTS" }) {
-                val name = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Tienda"
-                items.add(EnvironmentItem(id = user.uid, name = name, businessType = "PRODUCTS", isCollab = false, isOnline = false))
-            }
+            val l = db.collection("users").document(user.uid).collection("loans").limit(1).get().await()
+            val c = db.collection("users").document(user.uid).collection("loan_clients").limit(1).get().await()
+            val d = db.collection("users").document(user.uid).collection("debtors").limit(1).get().await()
+            cloudLoansCount = l.size() + c.size() + d.size()
         } catch (_: Exception) {}
 
-        // 7. Cargar Colaboraciones de Firestore (se muestran debajo de los negocios propios)
+        val hasLoansData = (localLoans + localClients + localDebtors + cloudLoansCount) > 0
+        val loansPref = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() }
+        val loansSettingDoc = settingsDocs.firstOrNull { it.id.equals("LOANS", ignoreCase = true) }
+
+        val loansLogo: String? = loansSettingDoc?.getString("business_logo_url")
+            ?: loansSettingDoc?.getString("LOANS_logo_url")
+            ?: bizPrefs.getString("LOANS_logo_url", null)?.takeIf { it.isNotBlank() }
+
+        val loansName = loansSettingDoc?.getString("business_name")
+            ?: loansSettingDoc?.getString("name")
+            ?: loansSettingDoc?.getString("LOANS_name")
+            ?: loansPref
+            ?: (if (rootBizType.contains("LOAN") && rootBizName.isNotBlank()) rootBizName else null)
+            ?: "Sistema de Préstamos"
+
+        val isLoansOnline = loansSettingDoc?.getBoolean("is_online") ?: false
+        val isLoansInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS)
+        val isLoansLastUsed = (lastActiveType == "LOANS")
+
+        if (hasLoansData || loansSettingDoc != null || !loansPref.isNullOrBlank() || rootBizType.contains("LOAN")) {
+            items.add(
+                EnvironmentItem(
+                    id = user.uid,
+                    name = loansName,
+                    businessType = "LOANS",
+                    logoUrl = loansLogo,
+                    isCollab = false,
+                    isOnline = isLoansOnline,
+                    hasData = hasLoansData,
+                    isLastUsed = isLoansLastUsed,
+                    isInstalled = isLoansInstalled
+                )
+            )
+        }
+
+        // --- 3. EVALUAR SISTEMA DE TIENDA (PRODUCTS) ---
+        val localProducts = try { roomDb.productDao().allProducts.size } catch (_: Exception) { 0 }
+        val localSales = try { roomDb.saleDao().allSales.size } catch (_: Exception) { 0 }
+        var cloudProductsCount = 0
+        try {
+            val p = db.collection("users").document(user.uid).collection("products").limit(1).get().await()
+            val s = db.collection("users").document(user.uid).collection("sales").limit(1).get().await()
+            cloudProductsCount = p.size() + s.size()
+        } catch (_: Exception) {}
+
+        val hasProductsData = (localProducts + localSales + cloudProductsCount) > 0
+        val productsPref = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() }
+        val productsSettingDoc = settingsDocs.firstOrNull {
+            it.id.equals("PRODUCTS", ignoreCase = true) || it.id.equals("STORE", ignoreCase = true)
+        }
+
+        val productsLogo: String? = productsSettingDoc?.getString("business_logo_url")
+            ?: productsSettingDoc?.getString("PRODUCTS_logo_url")
+            ?: bizPrefs.getString("PRODUCTS_logo_url", null)?.takeIf { it.isNotBlank() }
+
+        val productsName = productsSettingDoc?.getString("business_name")
+            ?: productsSettingDoc?.getString("name")
+            ?: productsSettingDoc?.getString("PRODUCTS_name")
+            ?: productsPref
+            ?: (if ((rootBizType.contains("PRODUCT") || rootBizType.contains("STORE")) && rootBizName.isNotBlank()) rootBizName else null)
+            ?: "Sistema de Tienda"
+
+        val isProductsOnline = productsSettingDoc?.getBoolean("is_online") ?: productsSettingDoc?.getBoolean("is_online_store") ?: false
+        val isProductsInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS)
+        val isProductsLastUsed = (lastActiveType == "PRODUCTS" || lastActiveType == "STORE")
+
+        if (hasProductsData || productsSettingDoc != null || !productsPref.isNullOrBlank() || rootBizType.contains("PRODUCT") || rootBizType.contains("STORE")) {
+            items.add(
+                EnvironmentItem(
+                    id = user.uid,
+                    name = productsName,
+                    businessType = "PRODUCTS",
+                    logoUrl = productsLogo,
+                    isCollab = false,
+                    isOnline = isProductsOnline,
+                    hasData = hasProductsData,
+                    isLastUsed = isProductsLastUsed,
+                    isInstalled = isProductsInstalled
+                )
+            )
+        }
+
+        // --- 4. COLABORACIONES (access_keys) ---
         try {
             val email = (user.email ?: appPrefs.getString("user_email", ""))?.lowercase()?.trim() ?: ""
             if (email.isNotEmpty()) {
@@ -295,15 +346,24 @@ class WelcomeRoleActivity : BaseActivity() {
                 colabsSnap.documents.forEach { doc ->
                     val ownerId = doc.getString("ownerId") ?: ""
                     if (ownerId.isNotEmpty() && ownerId != user.uid) {
+                        val bType = (doc.getString("businessType") ?: "HOTEL").uppercase()
+                        val mod = when (bType) {
+                            "HOTEL" -> DynamicFeatureModule.HOTEL
+                            "LOANS" -> DynamicFeatureModule.LOANS
+                            else -> DynamicFeatureModule.PRODUCTS
+                        }
                         items.add(
                             EnvironmentItem(
                                 id = ownerId,
                                 name = doc.getString("businessName") ?: "Colaboración",
-                                businessType = (doc.getString("businessType") ?: "HOTEL").uppercase(),
+                                businessType = bType,
                                 logoUrl = doc.getString("collab_business_logo"),
                                 isCollab = true,
                                 role = doc.getString("role") ?: "EQUIPO",
-                                isOnline = true
+                                isOnline = true,
+                                hasData = true,
+                                isLastUsed = (lastActiveType == bType && bizPrefs.getBoolean("is_collaborator_mode", false)),
+                                isInstalled = dynamicManager.isModuleInstalled(mod)
                             )
                         )
                     }
@@ -311,24 +371,120 @@ class WelcomeRoleActivity : BaseActivity() {
             }
         } catch (_: Exception) {}
 
-        // Ordenar: primero los negocios donde es Dueño (!isCollab), y debajo los sistemas donde es Colaborador (isCollab)
+        // Ordenar: primero los negocios donde es Dueño (!isCollab), y debajo los sistemas de Colaboración
         return items
             .distinctBy { "${it.businessType}_${it.id}_${it.isCollab}" }
             .sortedBy { it.isCollab }
     }
 
+    private suspend fun loadLocalEnvironmentsOnly(user: FirebaseUser): List<EnvironmentItem> {
+        val items = mutableListOf<EnvironmentItem>()
+        val roomDb = AppDatabase.getDatabase(this)
+        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val dynamicManager = DynamicModuleManager(this)
+        val lastActiveType = bizPrefs.getString("business_type", null)
+
+        try {
+            val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
+            val hasHotelPref = bizPrefs.getString("HOTEL_name", "")?.isNotEmpty() == true
+            if (roomsCount > 0 || hasHotelPref || lastActiveType == "HOTEL") {
+                val name = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Hospedaje"
+                items.add(
+                    EnvironmentItem(
+                        id = user.uid,
+                        name = name,
+                        businessType = "HOTEL",
+                        logoUrl = bizPrefs.getString("HOTEL_logo_url", null) ?: bizPrefs.getString("business_logo_url", null),
+                        isCollab = false,
+                        isOnline = false,
+                        hasData = roomsCount > 0,
+                        isLastUsed = (lastActiveType == "HOTEL"),
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL)
+                    )
+                )
+            }
+
+            val loansCount = roomDb.loanDao().getAllLoansOnce().size
+            val clientsCount = roomDb.loanDao().getAllClientsOnce().size
+            val debtorsCount = roomDb.debtorDao().getAllDebtors().size
+            val hasLoansPref = bizPrefs.getString("LOANS_name", "")?.isNotEmpty() == true
+            if (loansCount > 0 || clientsCount > 0 || debtorsCount > 0 || hasLoansPref || lastActiveType == "LOANS") {
+                val name = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Préstamos"
+                items.add(
+                    EnvironmentItem(
+                        id = user.uid,
+                        name = name,
+                        businessType = "LOANS",
+                        logoUrl = bizPrefs.getString("LOANS_logo_url", null),
+                        isCollab = false,
+                        isOnline = false,
+                        hasData = (loansCount + clientsCount + debtorsCount) > 0,
+                        isLastUsed = (lastActiveType == "LOANS"),
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS)
+                    )
+                )
+            }
+
+            val productsCount = roomDb.productDao().allProducts.size
+            val salesCount = roomDb.saleDao().allSales.size
+            val hasProductsPref = bizPrefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true
+            if (productsCount > 0 || salesCount > 0 || hasProductsPref || lastActiveType == "PRODUCTS" || lastActiveType == "STORE") {
+                val name = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Tienda"
+                items.add(
+                    EnvironmentItem(
+                        id = user.uid,
+                        name = name,
+                        businessType = "PRODUCTS",
+                        logoUrl = bizPrefs.getString("PRODUCTS_logo_url", null),
+                        isCollab = false,
+                        isOnline = false,
+                        hasData = (productsCount + salesCount) > 0,
+                        isLastUsed = (lastActiveType == "PRODUCTS" || lastActiveType == "STORE"),
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS)
+                    )
+                )
+            }
+        } catch (_: Exception) {}
+        return items
+    }
+
     private fun showInlineEnvironmentSelection(items: List<EnvironmentItem>) {
         val user = auth.currentUser
-        val userPhoto = getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_photo_url", user?.photoUrl?.toString())
-        val userName = getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_full_name", user?.displayName ?: "Usuario Gomezmart")
-        val userEmail = user?.email ?: getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_email", "") ?: ""
+        val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val userName = appPrefs.getString("user_full_name", user?.displayName ?: "Usuario Gomezmart") ?: "Usuario Gomezmart"
+        val userEmail = user?.email ?: appPrefs.getString("user_email", "") ?: ""
 
         binding.tvUserNameInline.text = userName
         binding.tvUserEmailInline.text = userEmail
 
-        if (!userPhoto.isNullOrEmpty()) {
-            binding.ivUserPhotoInline.visibility = View.VISIBLE
-            Glide.with(this).load(userPhoto).circleCrop().into(binding.ivUserPhotoInline)
+        // 1. Extraer foto oficial de Google (desde providerData, GoogleSignIn o AppPrefs)
+        val googlePhoto = user?.providerData?.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+            ?: GoogleSignIn.getLastSignedInAccount(this)?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+            ?: appPrefs.getString("google_photo_url", null)?.takeIf { it.isNotBlank() }
+
+        // 2. Foto guardada localmente
+        val localPhoto = appPrefs.getString("user_photo_url", null)?.takeIf { it.isNotBlank() }
+            ?: user?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
+
+        // 3. Comprobar si localPhoto coincide con el logo de algún negocio mostrado abajo
+        val isBusinessLogo = !localPhoto.isNullOrBlank() && items.any { !it.logoUrl.isNullOrBlank() && it.logoUrl == localPhoto }
+
+        val photoToDisplay = when {
+            !googlePhoto.isNullOrBlank() -> googlePhoto
+            !localPhoto.isNullOrBlank() && !isBusinessLogo -> localPhoto
+            else -> null
+        }
+
+        binding.ivUserPhotoInline.visibility = View.VISIBLE
+        if (!photoToDisplay.isNullOrEmpty()) {
+            Glide.with(this)
+                .load(photoToDisplay)
+                .circleCrop()
+                .placeholder(R.drawable.gomezmart_icon)
+                .into(binding.ivUserPhotoInline)
+        } else {
+            val initials = getInitials(userName)
+            binding.ivUserPhotoInline.setImageBitmap(createInitialsBitmap(initials))
         }
 
         binding.cardUserProfileInline.setOnClickListener {
@@ -359,12 +515,45 @@ class WelcomeRoleActivity : BaseActivity() {
         binding.layoutEnvironmentSelectionContent.visibility = View.VISIBLE
     }
 
+    private fun getInitials(name: String): String {
+        val parts = name.trim().split("\\s+".toRegex()).filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
+            parts.size == 1 && parts[0].isNotEmpty() -> "${parts[0].first().uppercaseChar()}"
+            else -> "GM"
+        }
+    }
+
+    private fun createInitialsBitmap(initials: String): Bitmap {
+        val size = 120
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+
+        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#7C3AED") // Purple 600
+            style = Paint.Style.FILL
+        }
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, bgPaint)
+
+        val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.WHITE
+            textSize = size * 0.42f
+            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val yPos = (canvas.height / 2f - (textPaint.descent() + textPaint.ascent()) / 2f)
+        canvas.drawText(initials, canvas.width / 2f, yPos, textPaint)
+
+        return bitmap
+    }
+
     private fun selectEnvironmentAndLaunch(item: EnvironmentItem) {
         ensureModuleInstalled(item.businessType) {
             val appEdit = getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
             val bizEdit = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
 
             appEdit.putBoolean("is_profile_verified", true)
+            appEdit.putString("last_active_interface", "BUSINESS")
 
             val newTitle: String
             if (item.isCollab) {
@@ -434,6 +623,9 @@ class WelcomeRoleActivity : BaseActivity() {
             val tvName: TextView = view.findViewById(R.id.tvEnvName)
             val tvRole: TextView = view.findViewById(R.id.tvEnvRole)
             val tvType: TextView = view.findViewById(R.id.tvEnvType)
+            val tvDataStatus: TextView = view.findViewById(R.id.tvEnvDataStatus)
+            val tvLastUsed: TextView = view.findViewById(R.id.tvEnvLastUsed)
+            val tvModuleStatus: TextView = view.findViewById(R.id.tvEnvModuleStatus)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -467,14 +659,57 @@ class WelcomeRoleActivity : BaseActivity() {
                 else -> "Tienda de Productos 🛒"
             }
 
+            // Icono oficial del sistema (NUNCA el logo genérico de GM)
+            val defaultSystemLogo = when (item.businessType) {
+                "HOTEL" -> R.drawable.logo_sistema_hoteles
+                "LOANS" -> R.drawable.logo_sistema_prestamos
+                else -> R.drawable.logo_sistema_productos
+            }
+
             if (!item.logoUrl.isNullOrEmpty()) {
                 Glide.with(holder.itemView.context)
                     .load(item.logoUrl)
-                    .centerCrop()
-                    .placeholder(R.drawable.logotipo_de_gomezmart)
+                    .circleCrop()
+                    .placeholder(defaultSystemLogo)
+                    .error(defaultSystemLogo)
                     .into(holder.ivLogo)
             } else {
-                holder.ivLogo.setImageResource(R.drawable.logotipo_de_gomezmart)
+                Glide.with(holder.itemView.context)
+                    .load(defaultSystemLogo)
+                    .circleCrop()
+                    .into(holder.ivLogo)
+            }
+
+            // Indicador de Datos Guardados
+            if (item.hasData) {
+                holder.tvDataStatus.text = "🟢 Con datos"
+                holder.tvDataStatus.setTextColor(Color.parseColor("#047857"))
+                holder.tvDataStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
+            } else {
+                holder.tvDataStatus.text = "⚪ Sin datos"
+                holder.tvDataStatus.setTextColor(Color.parseColor("#64748B"))
+                holder.tvDataStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F1F5F9"))
+            }
+
+            // Indicador de Última Sesión
+            if (item.isLastUsed) {
+                holder.tvLastUsed.visibility = View.VISIBLE
+                holder.tvLastUsed.text = "⚡ Última sesión activa"
+                holder.tvLastUsed.setTextColor(Color.parseColor("#7C3AED"))
+                holder.tvLastUsed.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F3E8FF"))
+            } else {
+                holder.tvLastUsed.visibility = View.GONE
+            }
+
+            // Indicador de Módulo Instalado
+            if (item.isInstalled) {
+                holder.tvModuleStatus.text = "📦 Instalado"
+                holder.tvModuleStatus.setTextColor(Color.parseColor("#0369A1"))
+                holder.tvModuleStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E0F2FE"))
+            } else {
+                holder.tvModuleStatus.text = "⬇️ Descargar"
+                holder.tvModuleStatus.setTextColor(Color.parseColor("#B45309"))
+                holder.tvModuleStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
             }
 
             holder.itemView.setOnClickListener { onItemClick(item) }

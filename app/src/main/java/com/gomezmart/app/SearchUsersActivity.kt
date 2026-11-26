@@ -65,6 +65,8 @@ class SearchUsersActivity : BaseActivity() {
 
     private enum class UserFilter { ALL, FRIENDS, REQUESTS, BUSINESSES, BUYERS }
 
+    override fun shouldShowNexiHotelCompanion(): Boolean = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivitySearchUsersBinding.inflate(layoutInflater)
@@ -466,18 +468,16 @@ class SearchUsersActivity : BaseActivity() {
                     snapshot?.documents?.forEach { doc ->
                         val fUid = doc.id
                         friendUids.add(fUid)
-                        if (!allUsersMap.containsKey(fUid)) {
-                            val name = doc.getString("name") ?: "Amigo"
-                            deduplicateAndAdd(
-                                UserSearchResult(
-                                    uid = fUid,
-                                    name = name,
-                                    photoUrl = doc.getString("photoUrl"),
-                                    businessTitle = doc.getString("businessTitle") ?: "Comprador",
-                                    businessLogoUrl = null
-                                )
+                        val name = doc.getString("name") ?: "Amigo"
+                        deduplicateAndAdd(
+                            UserSearchResult(
+                                uid = fUid,
+                                name = name,
+                                photoUrl = doc.getString("photoUrl"),
+                                businessTitle = doc.getString("businessTitle") ?: "Comprador",
+                                businessLogoUrl = null
                             )
-                        }
+                        )
                     }
                     refreshListView()
                 }
@@ -663,55 +663,88 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     /**
-     * Lógica centralizada para evitar duplicados por UID, Email o Teléfono, conservando los datos más completos.
+     * Lógica centralizada para evitar duplicados por UID, Email, Teléfono o Nombre normalizado, conservando los datos más completos.
      */
     private fun deduplicateAndAdd(user: UserSearchResult) {
         if (user.uid.isEmpty()) return
 
-        val existingByUid = allUsersMap[user.uid]
-        val existingByEmail = if (!user.email.isNullOrBlank()) {
-            allUsersMap.values.find { !it.email.isNullOrBlank() && it.email.equals(user.email, ignoreCase = true) }
-        } else null
-        val existingByPhone = if (!user.phone.isNullOrBlank()) {
-            allUsersMap.values.find { !it.phone.isNullOrBlank() && it.phone == user.phone }
-        } else null
+        val matchingExisting = allUsersMap.values.filter { existing ->
+            existing.uid == user.uid ||
+                (!user.email.isNullOrBlank() && !existing.email.isNullOrBlank() && existing.email.equals(user.email, ignoreCase = true)) ||
+                (!user.phone.isNullOrBlank() && !existing.phone.isNullOrBlank() && existing.phone == user.phone) ||
+                com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                    uid1 = existing.uid, name1 = existing.name, email1 = existing.email, phone1 = existing.phone,
+                    uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
+                )
+        }
 
-        val finalExisting = existingByUid ?: existingByEmail ?: existingByPhone
-
-        if (finalExisting == null) {
-            allUsersMap[user.uid] = user
+        if (matchingExisting.isEmpty()) {
+            allUsersMap[user.uid] = user.copy(name = com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(user.name))
         } else {
-            val mergedName = when {
-                user.name.contains(" ") && !finalExisting.name.contains(" ") -> user.name
-                finalExisting.name.contains("@") && !user.name.contains("@") -> user.name
-                user.name.length > finalExisting.name.length -> user.name
-                else -> finalExisting.name
-            }
-            val mergedPrivacy = if (user.messagePrivacy != MessagePrivacy.EVERYONE_WITH_REQUEST) {
-                user.messagePrivacy
-            } else {
-                finalExisting.messagePrivacy
-            }
-            val updated = finalExisting.copy(
-                name = mergedName,
-                photoUrl = if (!user.photoUrl.isNullOrEmpty()) user.photoUrl else finalExisting.photoUrl,
-                email = if (!user.email.isNullOrEmpty()) user.email else finalExisting.email,
-                phone = if (!user.phone.isNullOrEmpty()) user.phone else finalExisting.phone,
-                businessTitle = if (!user.businessTitle.isNullOrEmpty() && user.businessTitle != "Comprador") user.businessTitle else finalExisting.businessTitle,
-                businessLogoUrl = if (!user.businessLogoUrl.isNullOrEmpty()) user.businessLogoUrl else finalExisting.businessLogoUrl,
-                allowDirectorySearch = finalExisting.allowDirectorySearch && user.allowDirectorySearch,
-                shareContactWithFriends = finalExisting.shareContactWithFriends || user.shareContactWithFriends,
+            val allCandidates = matchingExisting + user
+            allCandidates.forEach { allUsersMap.remove(it.uid) }
+
+            // Seleccionar UID canónico: preferir el que ya sea amigo y tenga foto, o amigo, o con foto
+            val canonicalUid = allCandidates.firstOrNull { friendUids.contains(it.uid) && !it.photoUrl.isNullOrBlank() }?.uid
+                ?: allCandidates.firstOrNull { friendUids.contains(it.uid) }?.uid
+                ?: allCandidates.firstOrNull { !it.photoUrl.isNullOrBlank() }?.uid
+                ?: user.uid
+
+            val bestPhoto = allCandidates.mapNotNull { it.photoUrl }.firstOrNull { it.isNotBlank() } ?: ""
+            val bestEmail = allCandidates.mapNotNull { it.email }.firstOrNull { it.isNotBlank() } ?: ""
+            val bestPhone = allCandidates.mapNotNull { it.phone }.firstOrNull { it.isNotBlank() } ?: ""
+            val bestBizLogo = allCandidates.mapNotNull { it.businessLogoUrl }.firstOrNull { it.isNotBlank() }
+            val bestBizTitle = allCandidates.mapNotNull { it.businessTitle }.firstOrNull { it.isNotBlank() && it != "Comprador" } ?: "Comprador"
+
+            val nameCandidates = allCandidates.map { com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(it.name) }.filter { it.isNotBlank() }
+            val bestName = nameCandidates.firstOrNull { it.contains(" ") && !it.contains("goflo", ignoreCase = true) && !it.contains("@") }
+                ?: nameCandidates.firstOrNull { !it.contains("@") }
+                ?: user.name
+
+            val mergedPrivacy = allCandidates.map { it.messagePrivacy }.firstOrNull { it != MessagePrivacy.EVERYONE_WITH_REQUEST } ?: MessagePrivacy.EVERYONE_WITH_REQUEST
+            val allowDir = allCandidates.all { it.allowDirectorySearch }
+            val shareContact = allCandidates.any { it.shareContactWithFriends }
+
+            val mergedUser = UserSearchResult(
+                uid = canonicalUid,
+                name = bestName,
+                photoUrl = bestPhoto,
+                businessTitle = bestBizTitle,
+                businessLogoUrl = bestBizLogo,
+                email = bestEmail,
+                phone = bestPhone,
+                allowDirectorySearch = allowDir,
+                shareContactWithFriends = shareContact,
                 messagePrivacy = mergedPrivacy
             )
-            allUsersMap[finalExisting.uid] = updated
+            allUsersMap[canonicalUid] = mergedUser
         }
     }
 
     private fun getRelationStatus(uid: String): FriendRelationStatus {
+        val user = allUsersMap[uid]
+        val isFriend = friendUids.contains(uid) || (user != null && friendUids.any { fUid ->
+            fUid == user.uid || (allUsersMap[fUid] != null && com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                uid1 = fUid, name1 = allUsersMap[fUid]?.name, email1 = allUsersMap[fUid]?.email, phone1 = allUsersMap[fUid]?.phone,
+                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
+            ))
+        })
+        val isIncoming = incomingRequestsMap.containsKey(uid) || (user != null && incomingRequestsMap.values.any { req ->
+            req.fromUid == user.uid || com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                uid1 = req.fromUid, name1 = req.fromName, email1 = null, phone1 = null,
+                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
+            )
+        })
+        val isOutgoing = outgoingRequestsMap.containsKey(uid) || (user != null && outgoingRequestsMap.values.any { req ->
+            req.toUid == user.uid || com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                uid1 = req.toUid, name1 = req.toName, email1 = null, phone1 = null,
+                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
+            )
+        })
         return when {
-            friendUids.contains(uid) -> FriendRelationStatus.FRIENDS
-            incomingRequestsMap.containsKey(uid) -> FriendRelationStatus.REQUEST_RECEIVED
-            outgoingRequestsMap.containsKey(uid) -> FriendRelationStatus.REQUEST_SENT
+            isFriend -> FriendRelationStatus.FRIENDS
+            isIncoming -> FriendRelationStatus.REQUEST_RECEIVED
+            isOutgoing -> FriendRelationStatus.REQUEST_SENT
             else -> FriendRelationStatus.NONE
         }
     }
@@ -883,25 +916,47 @@ class SearchUsersActivity : BaseActivity() {
 
         val query = binding.etSearchUserAdd.text.toString().trim()
 
-        // Respetar bloqueos y privacidad de visibilidad en el directorio
-        val visibleUsers = allUsersMap.values
-            .filter { user ->
-                !blockedUids.contains(user.uid) &&
-                    (user.allowDirectorySearch ||
-                        friendUids.contains(user.uid) ||
-                        incomingRequestsMap.containsKey(user.uid) ||
-                        activeChatUids.contains(user.uid))
-            }
+        // Respetar bloqueos, visibilidad y deduplicar en caliente para garantizar un único registro por persona física
+        val visibleUsers = mutableListOf<UserSearchResult>()
+        for (user in allUsersMap.values) {
+            if (blockedUids.contains(user.uid)) continue
+            val isPermitted = user.allowDirectorySearch ||
+                friendUids.contains(user.uid) ||
+                incomingRequestsMap.containsKey(user.uid) ||
+                activeChatUids.contains(user.uid)
+            if (!isPermitted) continue
 
-        val friendsCount = visibleUsers.count { friendUids.contains(it.uid) }
-        val requestsCount = visibleUsers.count { incomingRequestsMap.containsKey(it.uid) }
+            val existingIdx = visibleUsers.indexOfFirst { ex ->
+                com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                    uid1 = ex.uid, name1 = ex.name, email1 = ex.email, phone1 = ex.phone,
+                    uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
+                )
+            }
+            if (existingIdx < 0) {
+                visibleUsers.add(user)
+            } else {
+                val ex = visibleUsers[existingIdx]
+                val preferNew = (friendUids.contains(user.uid) && !friendUids.contains(ex.uid)) ||
+                    (!user.photoUrl.isNullOrBlank() && ex.photoUrl.isNullOrBlank())
+                if (preferNew) {
+                    visibleUsers[existingIdx] = user.copy(
+                        photoUrl = if (!user.photoUrl.isNullOrBlank()) user.photoUrl else ex.photoUrl,
+                        email = if (!user.email.isNullOrBlank()) user.email else ex.email,
+                        phone = if (!user.phone.isNullOrBlank()) user.phone else ex.phone
+                    )
+                }
+            }
+        }
+
+        val friendsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
+        val requestsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
         binding.chipFilterFriends.text = "🤝 Amigos ($friendsCount)"
         binding.chipFilterRequests.text = "📩 Solicitudes ($requestsCount)"
 
         val byCategory = when (currentFilter) {
             UserFilter.ALL -> visibleUsers
-            UserFilter.FRIENDS -> visibleUsers.filter { friendUids.contains(it.uid) }
-            UserFilter.REQUESTS -> visibleUsers.filter { incomingRequestsMap.containsKey(it.uid) }
+            UserFilter.FRIENDS -> visibleUsers.filter { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
+            UserFilter.REQUESTS -> visibleUsers.filter { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
             UserFilter.BUSINESSES -> visibleUsers.filter { isBusinessUser(it) }
             UserFilter.BUYERS -> visibleUsers.filter { !isBusinessUser(it) }
         }
@@ -915,8 +970,8 @@ class SearchUsersActivity : BaseActivity() {
                     (it.businessTitle ?: "").contains(query, ignoreCase = true)
             }
         }.sortedWith(
-            compareByDescending<UserSearchResult> { incomingRequestsMap.containsKey(it.uid) }
-                .thenByDescending { friendUids.contains(it.uid) }
+            compareByDescending<UserSearchResult> { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
+                .thenByDescending { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
                 .thenByDescending { isBusinessUser(it) }
                 .thenBy { it.name.lowercase() }
         )
@@ -929,6 +984,7 @@ class SearchUsersActivity : BaseActivity() {
             UserFilter.BUYERS -> "Compradores"
         }
         binding.tvTitleUserList.text = "$label (${filtered.size})"
+        android.util.Log.d("SearchUsers", "Deduplicated user list (${filtered.size}): " + filtered.map { "${it.name} (${it.uid})" })
 
         adapter.submitList(filtered)
 

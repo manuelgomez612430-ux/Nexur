@@ -2,33 +2,50 @@ package com.gomezmart.app
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
+import android.text.method.PasswordTransformationMethod
 import android.util.Log
 import android.util.Patterns
+import android.view.View
 import android.view.animation.OvershootInterpolator
+import android.widget.Checkable
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.gomezmart.app.databinding.ActivityLoginBinding
 import com.gomezmart.app.util.FavoritesManager
+import com.gomezmart.app.util.NexiAvatarView
+import com.gomezmart.app.util.NexiSoundManager
 import com.gomezmart.app.util.SessionManager
 import com.google.android.gms.auth.api.signin.GoogleSignIn
 import com.google.android.gms.auth.api.signin.GoogleSignInOptions
 import com.google.android.gms.common.api.ApiException
+import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.Calendar
 
 data class EnvironmentItem(
     val id: String,
@@ -37,7 +54,10 @@ data class EnvironmentItem(
     val logoUrl: String? = null,
     val isCollab: Boolean = false,
     val role: String = "EQUIPO",
-    val isOnline: Boolean = false
+    val isOnline: Boolean = false,
+    val hasData: Boolean = false,
+    val isLastUsed: Boolean = false,
+    val isInstalled: Boolean = true
 )
 
 class LoginActivity : BaseActivity() {
@@ -45,6 +65,29 @@ class LoginActivity : BaseActivity() {
     private lateinit var binding: ActivityLoginBinding
     private val auth by lazy { FirebaseAuth.getInstance() }
     private val db by lazy { FirebaseFirestore.getInstance() }
+
+    // Estado interactivo de Nexi (100% preprogramado, coherente y natural)
+    private var speechJob: Job? = null
+    private var idleSleepJob: Job? = null
+    private var tapCooldownJob: Job? = null
+    private var isAuthenticating = false
+    private var isPasswordVisible = false
+    private var hasNotifiedValidEmail = false
+    private var hasNotifiedReadyToSubmit = false
+    private var selectedChipView: TextView? = null
+    private var lastTapAtMs = 0L
+    private var lastTapSpeechAtMs = 0L
+    private var tapStreakCount = 0
+    private var isGiggleActive = false
+    private var isDizzyActive = false
+    private var tapTipIndex = 0
+
+    private val nexiTapResponses = listOf(
+        "¡Aquí estoy si me necesitas! 💜",
+        "¿Dudas? Toca cualquiera de los botones de abajo 👇",
+        "Con Google entras en un segundo ⚡",
+        "Cuando entres, nos vemos adentro del panel ✨"
+    )
 
     private val googleSignInClient by lazy {
         val webClientId = try {
@@ -65,15 +108,31 @@ class LoginActivity : BaseActivity() {
         try {
             val account = task.getResult(ApiException::class.java)
             val idToken = account?.idToken
+            val googlePhoto = account?.photoUrl?.toString()
+            if (!googlePhoto.isNullOrEmpty()) {
+                getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                    .putString("google_photo_url", googlePhoto)
+                    .putString("user_photo_url", googlePhoto)
+                    .apply()
+            }
             if (!idToken.isNullOrEmpty()) {
                 firebaseAuthWithGoogle(idToken)
             } else {
-                Toast.makeText(this, "No se pudo obtener la credencial de Google", Toast.LENGTH_SHORT).show()
+                setAuthLoading(false)
+                nexiReactError("No pude recibir tu cuenta de Google. ¿Probamos otra vez?")
             }
         } catch (e: ApiException) {
             Log.e("LoginActivity", "Google Sign In ApiException code ${e.statusCode}: ${e.message}")
-            if (e.statusCode != 12501) { // 12501 = usuario canceló la selección de cuenta
-                Toast.makeText(this, "Error de Google (${e.statusCode}): ${e.message ?: "Verifica tu conexión y Play Services"}", Toast.LENGTH_LONG).show()
+            setAuthLoading(false)
+            if (e.statusCode == 12501) {
+                nexiSpeak(
+                    message = "Sin problema, tómate tu tiempo 😊",
+                    moodWhileSpeaking = NexiAvatarView.Mood.SPEAKING,
+                    restingMood = NexiAvatarView.Mood.IDLE,
+                    label = "NEXI"
+                )
+            } else {
+                nexiReactError("No pude conectar con Google (${e.statusCode}). Revisa tu red.")
             }
         }
     }
@@ -92,25 +151,556 @@ class LoginActivity : BaseActivity() {
             return
         }
 
+        configureSystemBarsAndInsets()
+        setupNexiHost()
         setupListeners()
+        setupValidationAndFormReactions()
         animateEntry()
-        setupValidation()
     }
 
-    private fun setupValidation() {
-        val watcher = object : TextWatcher {
-            override fun afterTextChanged(s: Editable?) { updateButtonState() }
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+    override fun onResume() {
+        super.onResume()
+        if (::binding.isInitialized) {
+            binding.nexiLoginAvatar.startAnimationLoop()
+            if (!isAuthenticating) {
+                resetIdleTimer()
+            }
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        idleSleepJob?.cancel()
+        tapCooldownJob?.cancel()
+        if (::binding.isInitialized) {
+            binding.nexiLoginAvatar.stopAnimationLoop()
+        }
+    }
+
+    override fun onDestroy() {
+        speechJob?.cancel()
+        idleSleepJob?.cancel()
+        tapCooldownJob?.cancel()
+        if (::binding.isInitialized) {
+            binding.nexiLoginAvatar.stopAnimationLoop()
+        }
+        super.onDestroy()
+    }
+
+    private fun configureSystemBarsAndInsets() {
+        // Fondo superior midnight-indigo oscuro -> íconos blancos nítidos en la barra de estado
+        try {
+            WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+        } catch (_: Exception) {}
+
+        val heroTopBase = (12 * resources.displayMetrics.density).toInt()
+        val formBottomBase = (24 * resources.displayMetrics.density).toInt()
+
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootLoginContainer) { _, insets ->
+            val sysBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+
+            binding.layoutLoginHero.setPadding(
+                binding.layoutLoginHero.paddingLeft,
+                sysBars.top + heroTopBase,
+                binding.layoutLoginHero.paddingRight,
+                binding.layoutLoginHero.paddingBottom
+            )
+
+            val bottomInset = maxOf(sysBars.bottom, ime.bottom)
+            binding.layoutForm.setPadding(
+                binding.layoutForm.paddingLeft,
+                binding.layoutForm.paddingTop,
+                binding.layoutForm.paddingRight,
+                bottomInset + formBottomBase
+            )
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootLoginContainer)
+    }
+
+    private fun setupNexiHost() {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val isNight = hour >= 22 || hour < 6
+        binding.nexiLoginAvatar.isNightMode = isNight
+        binding.nexiLoginAvatar.startAnimationLoop()
+
+        val greeting = when {
+            isNight -> "¡Aún trabajando! 🌙 Aquí te acompaño."
+            hour in 6..11 -> "¡Buenos días! ☀️ ¿Abrimos tu negocio hoy?"
+            hour in 12..18 -> "¡Hola! 👋 Soy Nexi. ¿Listo para continuar?"
+            else -> "¡Buenas noches! ✨ Qué bueno verte por aquí."
         }
 
-        binding.etLoginEmail.addTextChangedListener(watcher)
-        binding.etLoginPassword.addTextChangedListener(watcher)
+        // Saludo inicial animado tras aparecer
+        binding.nexiLoginAvatar.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                binding.nexiLoginAvatar.triggerHop(5.2f, 0.42f)
+                binding.nexiLoginAvatar.triggerWave(2.2f)
+                nexiSpeak(
+                    message = greeting,
+                    moodWhileSpeaking = NexiAvatarView.Mood.SPEAKING,
+                    restingMood = NexiAvatarView.Mood.IDLE,
+                    label = "NEXI"
+                )
+            }
+        }, 360)
+
+        // Interacción directa al tocar a Nexi (estable, sin cambiar texto alborotadamente)
+        binding.nexiLoginAvatar.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            resetIdleTimer()
+
+            val now = SystemClock.elapsedRealtime()
+            val currentMood = binding.nexiLoginAvatar.currentMood
+
+            if (currentMood == NexiAvatarView.Mood.SLEEPING) {
+                resetTapPlayState()
+                lastTapSpeechAtMs = now
+                NexiSoundManager.playPop(this)
+                binding.nexiLoginAvatar.triggerHop(6.5f)
+                nexiSpeak(
+                    message = "¡Ah! Perdón, me distraje un segundo 😅",
+                    moodWhileSpeaking = NexiAvatarView.Mood.SURPRISE,
+                    restingMood = NexiAvatarView.Mood.IDLE,
+                    label = "NEXI"
+                )
+                return@setOnClickListener
+            }
+
+            highlightSelectedChip(null)
+
+            // Si ya está mareado (DIZZY), cualquier toque adicional lo MANTIENE mareado
+            // hasta que el usuario lo deje descansar por completo
+            if (isDizzyActive || currentMood == NexiAvatarView.Mood.DIZZY) {
+                isDizzyActive = true
+                isGiggleActive = false
+                lastTapAtMs = now
+                binding.nexiLoginAvatar.triggerShake()
+                scheduleReturnToIdleAfterPlay(2600L)
+                return@setOnClickListener
+            }
+
+            // Solo reiniciar la racha si no está riéndose y pasó una pausa real (> 2.2s)
+            if (!isGiggleActive && now - lastTapAtMs > 2200L) {
+                tapStreakCount = 0
+            }
+            lastTapAtMs = now
+            tapStreakCount++
+
+            when {
+                // Etapa 2: Muchos toques seguidos (14+) -> se marea y se queda mareado mientras sigas tocando
+                tapStreakCount >= 14 -> {
+                    isDizzyActive = true
+                    isGiggleActive = false
+                    lastTapSpeechAtMs = now
+                    NexiSoundManager.playAlert(this)
+                    binding.nexiLoginAvatar.triggerShake()
+                    nexiSpeak(
+                        message = "¡Ay, me mareé un poquito! 😵‍💫",
+                        moodWhileSpeaking = NexiAvatarView.Mood.DIZZY,
+                        restingMood = NexiAvatarView.Mood.DIZZY,
+                        label = "NEXI",
+                        keepSpeakingMood = true
+                    )
+                    scheduleReturnToIdleAfterPlay(2800L)
+                }
+
+                // Etapa 1: Cosquillas (4 a 13 toques seguidos) -> mantiene risa sin cambiar texto
+                tapStreakCount >= 4 -> {
+                    binding.nexiLoginAvatar.triggerHop(6.8f, 0.34f)
+                    if (!isGiggleActive) {
+                        isGiggleActive = true
+                        lastTapSpeechAtMs = now
+                        NexiSoundManager.playPop(this)
+                        nexiSpeak(
+                            message = "¡Jaja, para que tengo cosquillas! 😆",
+                            moodWhileSpeaking = NexiAvatarView.Mood.GIGGLE,
+                            restingMood = NexiAvatarView.Mood.GIGGLE,
+                            label = "NEXI",
+                            keepSpeakingMood = true
+                        )
+                    } else if (tapStreakCount % 2 == 0) {
+                        NexiSoundManager.playPop(this)
+                    }
+                    scheduleReturnToIdleAfterPlay(2000L)
+                }
+
+                // Toque normal (1 a 3): solo cambia texto si pasó un respiro natural
+                else -> {
+                    binding.nexiLoginAvatar.triggerHop(5.0f, 0.38f)
+                    if (now - lastTapSpeechAtMs >= 1600L) {
+                        lastTapSpeechAtMs = now
+                        NexiSoundManager.playPop(this)
+                        val reply = nexiTapResponses[tapTipIndex % nexiTapResponses.size]
+                        tapTipIndex++
+                        nexiSpeak(
+                            message = reply,
+                            moodWhileSpeaking = NexiAvatarView.Mood.HAPPY,
+                            restingMood = NexiAvatarView.Mood.IDLE,
+                            label = "NEXI"
+                        )
+                    }
+                }
+            }
+        }
+
+        // 3 Chips limpios de confianza
+        binding.chipAskSecurity.setOnClickListener {
+            onTrustChipClicked(
+                chip = binding.chipAskSecurity,
+                mood = NexiAvatarView.Mood.SPARKLE_CLEAN,
+                label = "NEXI · SEGURIDAD",
+                message = "Tus datos se cifran en la nube. Si cambias de celular, no pierdes nada 🛡️",
+                doNod = true
+            )
+        }
+
+        binding.tvSecurityBadge.setOnClickListener {
+            binding.chipAskSecurity.performClick()
+        }
+
+        binding.chipAskGuest.setOnClickListener {
+            onTrustChipClicked(
+                chip = binding.chipAskGuest,
+                mood = NexiAvatarView.Mood.WINK,
+                label = "NEXI · INVITADO",
+                message = "Entras gratis sin cuenta, pero los datos se guardan solo en este teléfono.",
+                doNod = false
+            )
+        }
+
+        binding.chipAskFeatures.setOnClickListener {
+            onTrustChipClicked(
+                chip = binding.chipAskFeatures,
+                mood = NexiAvatarView.Mood.MONEY_HAPPY,
+                label = "NEXI · QUÉ INCLUYE",
+                message = "Hoteles, tiendas, préstamos y tu propia página web en línea ✨",
+                doNod = false
+            )
+        }
+    }
+
+    private fun onTrustChipClicked(
+        chip: TextView,
+        mood: NexiAvatarView.Mood,
+        label: String,
+        message: String,
+        doNod: Boolean
+    ) {
+        if (isAuthenticating) return
+        resetIdleTimer()
+        highlightSelectedChip(chip)
+        NexiSoundManager.playPop(this)
+        if (doNod) binding.nexiLoginAvatar.triggerNod() else binding.nexiLoginAvatar.triggerHop(4.8f)
+
+        nexiSpeak(
+            message = message,
+            moodWhileSpeaking = mood,
+            restingMood = NexiAvatarView.Mood.IDLE,
+            label = label
+        )
+    }
+
+    private fun highlightSelectedChip(active: TextView?) {
+        selectedChipView = active
+        val chips = listOf(
+            binding.chipAskSecurity,
+            binding.chipAskGuest,
+            binding.chipAskFeatures
+        )
+        val white = ContextCompat.getColor(this, R.color.white)
+        val purple = ContextCompat.getColor(this, R.color.purple_700)
+
+        chips.forEach { chip ->
+            val isSelected = chip === active
+            chip.setBackgroundResource(if (isSelected) R.drawable.bg_login_chip_active else R.drawable.bg_login_chip_idle)
+            chip.setTextColor(if (isSelected) purple else white)
+        }
+    }
+
+    private fun setNexiSleepingBubble() {
+        speechJob?.cancel()
+        binding.nexiLoginAvatar.setVoiceLevel(0f)
+        binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.SLEEPING)
+        binding.viewNexiStatusDot.setBackgroundResource(R.drawable.bg_nexi_sleep_dot)
+        binding.tvNexiBubbleLabel.text = "NEXI"
+        binding.tvNexiBubbleLabel.setTextColor(ContextCompat.getColor(this, R.color.slate_400))
+        binding.tvNexiSpeech.setTextColor(ContextCompat.getColor(this, R.color.slate_400))
+        binding.tvNexiSpeech.text = "..."
+        binding.layoutNexiBubble.animate().alpha(0.78f).setDuration(300).start()
+    }
+
+    private fun restoreAwakeBubbleStyle(label: String) {
+        binding.layoutNexiBubble.animate().alpha(1f).setDuration(180).start()
+        binding.viewNexiStatusDot.setBackgroundResource(R.drawable.bg_nexi_online_dot)
+        binding.tvNexiBubbleLabel.text = label
+        binding.tvNexiBubbleLabel.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
+        binding.tvNexiSpeech.setTextColor(ContextCompat.getColor(this, R.color.slate_800))
+    }
+
+    private fun resetTapPlayState() {
+        tapCooldownJob?.cancel()
+        tapStreakCount = 0
+        isGiggleActive = false
+        isDizzyActive = false
+    }
+
+    private fun scheduleReturnToIdleAfterPlay(delayMs: Long) {
+        tapCooldownJob?.cancel()
+        tapCooldownJob = lifecycleScope.launch {
+            delay(delayMs)
+            if (!isAuthenticating && !isFinishing && !isDestroyed) {
+                val mood = binding.nexiLoginAvatar.currentMood
+                if (mood == NexiAvatarView.Mood.GIGGLE || mood == NexiAvatarView.Mood.DIZZY) {
+                    binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.IDLE)
+                    binding.tvNexiBubbleLabel.text = "NEXI"
+                }
+                isGiggleActive = false
+                isDizzyActive = false
+                tapStreakCount = 0
+            }
+        }
+    }
+
+    private fun nexiSpeak(
+        message: String,
+        moodWhileSpeaking: NexiAvatarView.Mood = NexiAvatarView.Mood.SPEAKING,
+        restingMood: NexiAvatarView.Mood = NexiAvatarView.Mood.IDLE,
+        label: String = "NEXI",
+        keepSpeakingMood: Boolean = false
+    ) {
+        speechJob?.cancel()
+        if (moodWhileSpeaking != NexiAvatarView.Mood.GIGGLE && moodWhileSpeaking != NexiAvatarView.Mood.DIZZY) {
+            tapCooldownJob?.cancel()
+            isGiggleActive = false
+            isDizzyActive = false
+        }
+        restoreAwakeBubbleStyle(label)
+        binding.nexiLoginAvatar.setMood(moodWhileSpeaking)
+
+        // Pulso sutil de la burbuja
+        binding.layoutNexiBubble.animate().cancel()
+        binding.layoutNexiBubble.scaleX = 0.97f
+        binding.layoutNexiBubble.scaleY = 0.97f
+        binding.layoutNexiBubble.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(180)
+            .start()
+
+        speechJob = lifecycleScope.launch {
+            val sb = StringBuilder()
+            val animateMouth = moodWhileSpeaking == NexiAvatarView.Mood.SPEAKING
+            for (i in message.indices) {
+                sb.append(message[i])
+                binding.tvNexiSpeech.text = sb.toString()
+                if (animateMouth) {
+                    val voice = if (i % 3 == 0) 0.72f else if (i % 3 == 1) 0.35f else 0.58f
+                    binding.nexiLoginAvatar.setVoiceLevel(voice)
+                }
+                delay(14L)
+            }
+            binding.nexiLoginAvatar.setVoiceLevel(0f)
+
+            if (!keepSpeakingMood && !isAuthenticating) {
+                delay(1100L)
+                if (binding.nexiLoginAvatar.currentMood == moodWhileSpeaking) {
+                    binding.nexiLoginAvatar.setMood(restingMood)
+                    if (restingMood == NexiAvatarView.Mood.IDLE) {
+                        binding.tvNexiBubbleLabel.text = "NEXI"
+                    }
+                }
+            }
+        }
+    }
+
+    private fun resetIdleTimer() {
+        idleSleepJob?.cancel()
+        if (isAuthenticating) return
+        idleSleepJob = lifecycleScope.launch {
+            delay(26_000L)
+            if (!isAuthenticating && !isFinishing && !isDestroyed) {
+                if (binding.nexiLoginAvatar.currentMood != NexiAvatarView.Mood.SLEEPING) {
+                    highlightSelectedChip(null)
+                    setNexiSleepingBubble()
+                }
+            }
+        }
+    }
+
+    private fun setupValidationAndFormReactions() {
+        // Reacción coherente al enfocar Correo
+        binding.etLoginEmail.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus || isAuthenticating) return@setOnFocusChangeListener
+            resetIdleTimer()
+            highlightSelectedChip(null)
+            val currentText = binding.etLoginEmail.text?.toString()?.trim().orEmpty()
+            binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.TYPING_WATCH)
+            updateNexiEmailGaze(currentText.length)
+
+            val prompt = if (Patterns.EMAIL_ADDRESS.matcher(currentText).matches()) {
+                "Perfecto, ahora tu clave"
+            } else {
+                "Te leo 👀"
+            }
+            nexiSpeak(
+                message = prompt,
+                moodWhileSpeaking = NexiAvatarView.Mood.TYPING_WATCH,
+                restingMood = NexiAvatarView.Mood.TYPING_WATCH,
+                label = "NEXI",
+                keepSpeakingMood = true
+            )
+        }
+
+        // Reacción coherente al enfocar Contraseña (¡se tapa los ojitos!)
+        binding.etLoginPassword.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus || isAuthenticating) return@setOnFocusChangeListener
+            resetIdleTimer()
+            highlightSelectedChip(null)
+            if (isPasswordVisible) {
+                binding.nexiLoginAvatar.setLookTarget(0f, 0.55f)
+                nexiSpeak(
+                    message = "¡Ojo! Que nadie mire tu pantalla 😉",
+                    moodWhileSpeaking = NexiAvatarView.Mood.WINK,
+                    restingMood = NexiAvatarView.Mood.WINK,
+                    label = "NEXI · PRIVACIDAD",
+                    keepSpeakingMood = true
+                )
+            } else {
+                nexiSpeak(
+                    message = "No veo nada 🙈",
+                    moodWhileSpeaking = NexiAvatarView.Mood.SHY_HIDE,
+                    restingMood = NexiAvatarView.Mood.SHY_HIDE,
+                    label = "NEXI · PRIVACIDAD",
+                    keepSpeakingMood = true
+                )
+            }
+        }
+
+        // Ícono del ojito de contraseña -> Nexi espía o se vuelve a tapar
+        binding.tilLoginPassword.setEndIconOnClickListener {
+            if (isAuthenticating) return@setEndIconOnClickListener
+            resetIdleTimer()
+            isPasswordVisible = !isPasswordVisible
+
+            val sel = binding.etLoginPassword.selectionEnd.coerceAtLeast(0)
+            binding.etLoginPassword.transformationMethod =
+                if (isPasswordVisible) null else PasswordTransformationMethod.getInstance()
+            val newLen = binding.etLoginPassword.text?.length ?: 0
+            binding.etLoginPassword.setSelection(sel.coerceAtMost(newLen))
+
+            val endIconBtn = binding.tilLoginPassword.findViewById<View>(
+                com.google.android.material.R.id.text_input_end_icon
+            )
+            if (endIconBtn is Checkable) {
+                endIconBtn.isChecked = isPasswordVisible
+            }
+
+            NexiSoundManager.playPop(this)
+            if (isPasswordVisible) {
+                binding.nexiLoginAvatar.setLookTarget(0f, 0.55f)
+                nexiSpeak(
+                    message = "¡Ojo! Que nadie mire tu pantalla 😉",
+                    moodWhileSpeaking = NexiAvatarView.Mood.WINK,
+                    restingMood = NexiAvatarView.Mood.WINK,
+                    label = "NEXI · PRIVACIDAD",
+                    keepSpeakingMood = true
+                )
+            } else {
+                nexiSpeak(
+                    message = "¡Listo, ojos cerrados! 🙈",
+                    moodWhileSpeaking = NexiAvatarView.Mood.SHY_HIDE,
+                    restingMood = NexiAvatarView.Mood.SHY_HIDE,
+                    label = "NEXI · PRIVACIDAD",
+                    keepSpeakingMood = true
+                )
+            }
+        }
+
+        // Seguimiento de mirada en tiempo real al escribir Correo
+        binding.etLoginEmail.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                resetIdleTimer()
+                updateButtonState()
+                if (isAuthenticating) return
+
+                val email = s?.toString()?.trim().orEmpty()
+                if (binding.etLoginEmail.hasFocus()) {
+                    if (binding.nexiLoginAvatar.currentMood != NexiAvatarView.Mood.TYPING_WATCH) {
+                        binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.TYPING_WATCH)
+                        restoreAwakeBubbleStyle("NEXI")
+                        binding.tvNexiSpeech.text = "Te leo 👀"
+                    }
+                    updateNexiEmailGaze(email.length)
+                }
+
+                val isEmailValid = Patterns.EMAIL_ADDRESS.matcher(email).matches()
+                if (isEmailValid && !hasNotifiedValidEmail) {
+                    hasNotifiedValidEmail = true
+                    binding.nexiLoginAvatar.triggerNod()
+                    nexiSpeak(
+                        message = "Perfecto, ahora tu clave",
+                        moodWhileSpeaking = NexiAvatarView.Mood.TYPING_WATCH,
+                        restingMood = NexiAvatarView.Mood.TYPING_WATCH,
+                        label = "NEXI",
+                        keepSpeakingMood = true
+                    )
+                } else if (!isEmailValid) {
+                    hasNotifiedValidEmail = false
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
+
+        // Reacción al escribir Contraseña
+        binding.etLoginPassword.addTextChangedListener(object : TextWatcher {
+            override fun afterTextChanged(s: Editable?) {
+                resetIdleTimer()
+                val readyNow = updateButtonState()
+                if (isAuthenticating) return
+
+                if (binding.etLoginPassword.hasFocus()) {
+                    val expectedMood = if (isPasswordVisible) {
+                        NexiAvatarView.Mood.WINK
+                    } else {
+                        NexiAvatarView.Mood.SHY_HIDE
+                    }
+                    if (binding.nexiLoginAvatar.currentMood != expectedMood) {
+                        binding.nexiLoginAvatar.setMood(expectedMood)
+                    }
+                }
+
+                if (readyNow && !hasNotifiedReadyToSubmit) {
+                    hasNotifiedReadyToSubmit = true
+                    binding.nexiLoginAvatar.triggerNod()
+                    val readyMood = if (isPasswordVisible) NexiAvatarView.Mood.WINK else NexiAvatarView.Mood.SHY_HIDE
+                    nexiSpeak(
+                        message = "Todo listo para entrar 🚀",
+                        moodWhileSpeaking = readyMood,
+                        restingMood = readyMood,
+                        label = "NEXI",
+                        keepSpeakingMood = true
+                    )
+                } else if (!readyNow) {
+                    hasNotifiedReadyToSubmit = false
+                }
+            }
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+        })
 
         updateButtonState()
     }
 
-    private fun updateButtonState() {
+    private fun updateNexiEmailGaze(charCount: Int) {
+        val ratio = (charCount.coerceAtMost(28) / 28f)
+        val lookX = -0.75f + (ratio * 1.50f)
+        binding.nexiLoginAvatar.setLookTarget(lookX, 0.72f)
+    }
+
+    private fun updateButtonState(): Boolean {
         val email = binding.etLoginEmail.text.toString().trim()
         val password = binding.etLoginPassword.text.toString().trim()
 
@@ -118,53 +708,127 @@ class LoginActivity : BaseActivity() {
         val isPasswordValid = password.length >= 6
         val isValid = isEmailValid && isPasswordValid
 
-        binding.btnLoginAction.isEnabled = isValid
+        binding.btnLoginAction.isEnabled = isValid && !isAuthenticating
 
-        val color = if (isValid) {
+        val bgColor = if (isValid) {
             ContextCompat.getColor(this, R.color.purple_600)
         } else {
-            ContextCompat.getColor(this, R.color.slate_300)
+            ContextCompat.getColor(this, R.color.purple_100)
         }
-        binding.btnLoginAction.backgroundTintList = ColorStateList.valueOf(color)
+        val textColor = if (isValid) {
+            ContextCompat.getColor(this, R.color.white)
+        } else {
+            ContextCompat.getColor(this, R.color.purple_700)
+        }
+        binding.btnLoginAction.backgroundTintList = ColorStateList.valueOf(bgColor)
+        binding.btnLoginAction.setTextColor(textColor)
+        binding.btnLoginAction.alpha = if (isValid || isAuthenticating) 1f else 0.65f
+        return isValid
+    }
+
+    private fun setAuthLoading(loading: Boolean, message: String? = null) {
+        isAuthenticating = loading
+        binding.progressLoginAction.visibility = if (loading) View.VISIBLE else View.GONE
+        binding.btnLoginAction.text = if (loading) "" else "Iniciar Sesión"
+        binding.etLoginEmail.isEnabled = !loading
+        binding.etLoginPassword.isEnabled = !loading
+        binding.btnGoogleSignIn.isEnabled = !loading
+        binding.btnContinueGuest.isEnabled = !loading
+        binding.btnToggleLoginMode.isEnabled = !loading
+        binding.btnForgotPassword.isEnabled = !loading
+        updateButtonState()
+
+        if (loading) {
+            idleSleepJob?.cancel()
+            highlightSelectedChip(null)
+            NexiSoundManager.playThinking(this)
+            nexiSpeak(
+                message = message ?: "Un momento, verificando...",
+                moodWhileSpeaking = NexiAvatarView.Mood.THINKING,
+                restingMood = NexiAvatarView.Mood.THINKING,
+                label = "NEXI",
+                keepSpeakingMood = true
+            )
+        } else {
+            resetIdleTimer()
+        }
+    }
+
+    private fun nexiReactOffline() {
+        NexiSoundManager.playAlert(this)
+        binding.nexiLoginAvatar.triggerShake()
+        highlightSelectedChip(null)
+        nexiSpeak(
+            message = "Sin conexión... pero puedes entrar como invitado 📶",
+            moodWhileSpeaking = NexiAvatarView.Mood.OFFLINE_CONFUSED,
+            restingMood = NexiAvatarView.Mood.IDLE,
+            label = "NEXI · SIN RED"
+        )
+    }
+
+    private fun nexiReactError(friendlyMessage: String) {
+        NexiSoundManager.playAlert(this)
+        binding.nexiLoginAvatar.triggerShake()
+        highlightSelectedChip(null)
+        nexiSpeak(
+            message = friendlyMessage,
+            moodWhileSpeaking = NexiAvatarView.Mood.ALERT,
+            restingMood = NexiAvatarView.Mood.IDLE,
+            label = "NEXI"
+        )
     }
 
     private fun animateEntry() {
-        binding.cardLogoContainer.alpha = 0f
-        binding.cardLogoContainer.scaleX = 0.5f
-        binding.cardLogoContainer.scaleY = 0.5f
+        binding.frameNexiHost.alpha = 0f
+        binding.frameNexiHost.scaleX = 0.68f
+        binding.frameNexiHost.scaleY = 0.68f
 
-        binding.cardInfoLogin.alpha = 0f
-        binding.cardInfoLogin.translationY = 100f
+        binding.layoutNexiBubble.alpha = 0f
+        binding.layoutNexiBubble.translationX = 30f
+
+        binding.scrollNexiChips.alpha = 0f
+        binding.scrollNexiChips.translationY = 14f
 
         binding.layoutForm.alpha = 0f
+        binding.layoutForm.translationY = 36f
 
-        binding.cardLogoContainer.animate()
+        binding.frameNexiHost.animate()
             .alpha(1f).scaleX(1f).scaleY(1f)
-            .setDuration(1000)
-            .setInterpolator(OvershootInterpolator(1.2f))
+            .setDuration(560)
+            .setInterpolator(OvershootInterpolator(1.25f))
             .start()
 
-        binding.cardInfoLogin.animate()
+        binding.layoutNexiBubble.animate()
+            .alpha(1f).translationX(0f)
+            .setDuration(420)
+            .setStartDelay(130)
+            .start()
+
+        binding.scrollNexiChips.animate()
             .alpha(1f).translationY(0f)
-            .setDuration(800)
+            .setDuration(380)
             .setStartDelay(200)
             .start()
 
         binding.layoutForm.animate()
-            .alpha(1f)
-            .setDuration(800)
-            .setStartDelay(400)
+            .alpha(1f).translationY(0f)
+            .setDuration(460)
+            .setStartDelay(160)
             .start()
     }
 
     private fun setupListeners() {
         binding.btnToggleLoginMode.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
             startActivity(Intent(this, RegisterActivity::class.java))
         }
 
         binding.btnLoginAction.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            resetIdleTimer()
+
             if (!isNetworkAvailable()) {
-                Toast.makeText(this, "Sin conexión a internet. Verifica tu red.", Toast.LENGTH_LONG).show()
+                nexiReactOffline()
                 return@setOnClickListener
             }
 
@@ -172,7 +836,7 @@ class LoginActivity : BaseActivity() {
             val password = binding.etLoginPassword.text.toString().trim()
 
             if (email.isEmpty() || password.isEmpty()) {
-                Toast.makeText(this, "Completa todos los campos", Toast.LENGTH_SHORT).show()
+                nexiReactError("Falta completar tu correo o contraseña")
                 return@setOnClickListener
             }
 
@@ -180,23 +844,40 @@ class LoginActivity : BaseActivity() {
         }
 
         binding.btnGoogleSignIn.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            resetIdleTimer()
+
             if (!isNetworkAvailable()) {
-                Toast.makeText(this, "Sin conexión a internet. Verifica tu red.", Toast.LENGTH_LONG).show()
+                nexiReactOffline()
                 return@setOnClickListener
             }
             signInWithGoogle()
         }
 
         binding.btnForgotPassword.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            resetIdleTimer()
+            NexiSoundManager.playPop(this)
+            nexiSpeak(
+                message = "Vamos a recuperar tu acceso 🔑",
+                moodWhileSpeaking = NexiAvatarView.Mood.WINK,
+                restingMood = NexiAvatarView.Mood.IDLE,
+                label = "NEXI"
+            )
             showForgotPasswordDialog()
         }
 
         binding.btnContinueGuest.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            NexiSoundManager.playSuccess(this)
+            binding.nexiLoginAvatar.triggerHop(5.5f)
+
             SessionManager.setLoginInProgress(this, false)
             getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
                 .putString("user_role", "BUYER")
                 .putBoolean("is_guest", true)
                 .apply()
+            com.gomezmart.app.util.NexiGuestTourController.markPendingForNewGuestSession(this)
 
             try {
                 auth.signInAnonymously()
@@ -204,9 +885,21 @@ class LoginActivity : BaseActivity() {
 
             val intent = Intent(this@LoginActivity, BuyerHomeActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                putExtra(com.gomezmart.app.util.NexiGuestTourController.EXTRA_START_GUEST_TOUR, true)
             }
             startActivity(intent)
             finish()
+        }
+
+        binding.btnPrivacyPolicyLink.setOnClickListener {
+            resetIdleTimer()
+            NexiSoundManager.playPop(this)
+            val policyUrl = "https://sites.google.com/view/polticadeprivacidad-gomezmart/p%C3%A1gina-principal"
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
+            } catch (_: Exception) {
+                Toast.makeText(this, "No se encontró un navegador para abrir la política de privacidad.", Toast.LENGTH_LONG).show()
+            }
         }
     }
 
@@ -218,17 +911,14 @@ class LoginActivity : BaseActivity() {
     }
 
     private fun signInWithGoogle() {
+        setAuthLoading(true, "Abriendo Google... ⚡")
         googleSignInClient.signOut().addOnCompleteListener {
             googleSignInLauncher.launch(googleSignInClient.signInIntent)
         }
     }
 
     private fun firebaseAuthWithGoogle(idToken: String) {
-        val loading = AlertDialog.Builder(this)
-            .setView(android.widget.ProgressBar(this).apply { setPadding(50, 50, 50, 50) })
-            .setMessage("Accediendo con Google... 🚀")
-            .setCancelable(false)
-            .show()
+        setAuthLoading(true, "Sincronizando con Google... ☁️")
 
         lifecycleScope.launch {
             SessionManager.clearSessionData(this@LoginActivity)
@@ -240,27 +930,23 @@ class LoginActivity : BaseActivity() {
                     val user = auth.currentUser
                     if (user == null) {
                         SessionManager.setLoginInProgress(this@LoginActivity, false)
-                        loading.dismiss()
-                        Toast.makeText(this@LoginActivity, "Error al obtener usuario de Google", Toast.LENGTH_SHORT).show()
+                        setAuthLoading(false)
+                        nexiReactError("No pude cargar tu cuenta de Google. Intenta de nuevo.")
                         return@addOnCompleteListener
                     }
 
-                    syncUserProfileAndProceed(user, loading, isGoogleSignIn = true)
+                    syncUserProfileAndProceed(user, isGoogleSignIn = true)
                 } else {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
-                    loading.dismiss()
-                    Toast.makeText(this@LoginActivity, "Error al autenticar con Google", Toast.LENGTH_SHORT).show()
+                    setAuthLoading(false)
+                    nexiReactError("No se pudo conectar con Google. Revisa tu conexión.")
                 }
             }
         }
     }
 
     private fun login(e: String, p: String) {
-        val loading = AlertDialog.Builder(this)
-            .setView(android.widget.ProgressBar(this).apply { setPadding(50, 50, 50, 50) })
-            .setMessage("Iniciando sesión...")
-            .setCancelable(false)
-            .show()
+        setAuthLoading(true, "Un momento, verificando...")
 
         lifecycleScope.launch {
             SessionManager.clearSessionData(this@LoginActivity)
@@ -270,16 +956,29 @@ class LoginActivity : BaseActivity() {
                 if (task.isSuccessful) {
                     val user = auth.currentUser
                     if (user != null) {
-                        syncUserProfileAndProceed(user, loading, isGoogleSignIn = false)
+                        syncUserProfileAndProceed(user, isGoogleSignIn = false)
                     } else {
                         SessionManager.setLoginInProgress(this@LoginActivity, false)
-                        loading.dismiss()
-                        Toast.makeText(this@LoginActivity, "No se pudo iniciar sesión", Toast.LENGTH_SHORT).show()
+                        setAuthLoading(false)
+                        nexiReactError("No pude completar el acceso. Intenta de nuevo.")
                     }
                 } else {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
-                    loading.dismiss()
-                    Toast.makeText(this@LoginActivity, "Error: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                    setAuthLoading(false)
+                    val ex = task.exception
+                    val friendly = when (ex) {
+                        is FirebaseNetworkException -> {
+                            nexiReactOffline()
+                            return@addOnCompleteListener
+                        }
+                        is FirebaseAuthInvalidUserException ->
+                            "Ese correo no me suena. ¿Creamos tu cuenta abajo?"
+                        is FirebaseAuthInvalidCredentialsException ->
+                            "Mmm, esa clave no me coincide. ¿La revisamos?"
+                        else ->
+                            "No pude validar esos datos. Revisa tu correo y clave."
+                    }
+                    nexiReactError(friendly)
                 }
             }
         }
@@ -287,7 +986,6 @@ class LoginActivity : BaseActivity() {
 
     private fun syncUserProfileAndProceed(
         user: FirebaseUser,
-        loading: AlertDialog,
         isGoogleSignIn: Boolean
     ) {
         lifecycleScope.launch {
@@ -299,6 +997,32 @@ class LoginActivity : BaseActivity() {
             try {
                 val profileDoc = db.collection("users").document(uid).collection("profile").document("info").get().await()
                 val rootDoc = db.collection("users").document(uid).get().await()
+
+                // Bloquear acceso si la cuenta fue suspendida por el Admin Web (`is_banned: true`)
+                val isAccountBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(rootDoc) ||
+                    com.gomezmart.app.util.ModerationReportHelper.isDocBanned(profileDoc)
+                if (isAccountBanned) {
+                    val banReason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(rootDoc)
+                        .ifBlank { com.gomezmart.app.util.ModerationReportHelper.getBanReason(profileDoc) }
+                    try { auth.signOut() } catch (_: Exception) {}
+                    SessionManager.setLoginInProgress(this@LoginActivity, false)
+                    setAuthLoading(false)
+                    nexiReactError("Esta cuenta se encuentra suspendida.")
+                    val detail = if (banReason.isNotBlank()) {
+                        "Tu cuenta de GoMezMart está suspendida.\n\nMotivo: $banReason"
+                    } else {
+                        "Tu cuenta de GoMezMart se encuentra suspendida temporalmente por revisión de moderación."
+                    }
+                    AlertDialog.Builder(this@LoginActivity)
+                        .setTitle("🚫 Cuenta suspendida")
+                        .setMessage(detail)
+                        .setPositiveButton("Entendido", null)
+                        .setNeutralButton("Contactar soporte") { _, _ ->
+                            showReportErrorDialog(this@LoginActivity)
+                        }
+                        .show()
+                    return@launch
+                }
 
                 val cloudName = profileDoc.getString("name")
                     ?: profileDoc.getString("user_full_name")
@@ -315,11 +1039,21 @@ class LoginActivity : BaseActivity() {
                 val hasExistingAccountInCloud = SessionManager.isProfileComplete(cloudName, cloudEmail)
 
                 val name = cloudName.ifBlank { defaultName }
-                val photo = profileDoc.getString("photoUrl")
+
+                val googlePhoto = user.providerData.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()
+                    ?: defaultPhoto.takeIf { it.isNotBlank() }
+                    ?: getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("google_photo_url", null)
+
+                val rawCloudPhoto = profileDoc.getString("photoUrl")
                     ?: profileDoc.getString("user_photo_url")
                     ?: rootDoc.getString("photoUrl")
                     ?: rootDoc.getString("user_photo_url")
-                    ?: defaultPhoto
+
+                val photo = if (isGoogleSignIn && !googlePhoto.isNullOrEmpty()) {
+                    googlePhoto
+                } else {
+                    rawCloudPhoto ?: defaultPhoto
+                }
                 val phone = profileDoc.getString("phone")
                     ?: profileDoc.getString("user_phone")
                     ?: rootDoc.getString("phone")
@@ -347,15 +1081,24 @@ class LoginActivity : BaseActivity() {
                     ?: rootDoc.getString("businessTitle")
                     ?: "Comprador"
 
+                val cloudCurrencyCode = profileDoc.getString("currency_code")
+                    ?: rootDoc.getString("currency_code")
+                if (!cloudCurrencyCode.isNullOrEmpty()) {
+                    com.gomezmart.app.util.CurrencyManager.setCurrency(
+                        this@LoginActivity,
+                        com.gomezmart.app.util.CurrencyManager.getByCode(cloudCurrencyCode),
+                        syncToCloud = false
+                    )
+                }
+
                 // CASO ESPECIAL: Usuario nuevo que entra por primera vez con Google
-                // No tiene perfil registrado en Firestore -> llevarlo al flujo de confirmación de registro y privacidad
                 if (isGoogleSignIn && !hasExistingAccountInCloud) {
-                    loading.dismiss()
-                    val intent = Intent(this@LoginActivity, RegisterActivity::class.java).apply {
-                        putExtra("EXTRA_GOOGLE_PREFILL", true)
-                    }
-                    startActivity(intent)
-                    finish()
+                    celebrateAndNavigate(
+                        welcomeText = "¡Genial! Completemos tu perfil ✨",
+                        intent = Intent(this@LoginActivity, RegisterActivity::class.java).apply {
+                            putExtra("EXTRA_GOOGLE_PREFILL", true)
+                        }
+                    )
                     return@launch
                 }
 
@@ -416,22 +1159,76 @@ class LoginActivity : BaseActivity() {
                 if (profileComplete) {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                 }
-                loading.dismiss()
 
-                // Si el perfil ya está completo (nombre + correo), ir a WelcomeRoleActivity.
-                // Si le falta nombre o correo, ir a ProfileSetupActivity.
+                // Verificar si la cuenta ya tiene un negocio o rol configurado en la nube
+                var detectedBusinessType: String? = null
+
+                try {
+                    val settingsSnap = db.collection("users").document(uid).collection("settings").get().await()
+                    if (!settingsSnap.isEmpty) {
+                        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                        settingsSnap.documents.forEach { doc ->
+                            val docId = doc.id.uppercase()
+                            val typeFromDoc = (doc.getString("business_type") ?: doc.getString("businessType") ?: docId).uppercase()
+                            val bizName = doc.getString("business_name") ?: doc.getString("name") ?: ""
+                            val logo = doc.getString("business_logo_url")
+
+                            val targetType = when {
+                                typeFromDoc.contains("LOAN") || docId.contains("LOAN") -> "LOANS"
+                                typeFromDoc.contains("HOTEL") || docId.contains("HOTEL") -> "HOTEL"
+                                typeFromDoc.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
+                                else -> "PRODUCTS"
+                            }
+                            if (detectedBusinessType == null) {
+                                detectedBusinessType = targetType
+                            }
+                            if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
+                            if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
+                            doc.data?.forEach { (k, v) ->
+                                if (k != "business_type") {
+                                    when (v) {
+                                        is String -> bizPrefs.putString(k, v)
+                                        is Boolean -> bizPrefs.putBoolean(k, v)
+                                        is Number -> bizPrefs.putFloat(k, v.toFloat())
+                                    }
+                                }
+                            }
+                        }
+                        if (detectedBusinessType != null) {
+                            bizPrefs.putString("business_type", detectedBusinessType)
+                        }
+                        bizPrefs.apply()
+                    }
+                } catch (e: Exception) {
+                    Log.e("LoginActivity", "Error reading settings: ${e.message}")
+                }
+
+                if (detectedBusinessType == null) {
+                    val bType = (rootDoc.getString("business_type") ?: rootDoc.getString("businessType") ?: "").uppercase()
+                    if (bType.contains("LOAN")) detectedBusinessType = "LOANS"
+                    else if (bType.contains("HOTEL")) detectedBusinessType = "HOTEL"
+                    else if (bType.contains("PRODUCT") || bType.contains("STORE")) detectedBusinessType = "PRODUCTS"
+                }
+
                 val targetActivity = if (profileComplete) {
                     WelcomeRoleActivity::class.java
                 } else {
                     ProfileSetupActivity::class.java
                 }
 
-                val intent = Intent(this@LoginActivity, targetActivity).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                val firstName = name.trim().split(" ").firstOrNull().orEmpty()
+                val welcomeMsg = if (firstName.isNotBlank()) {
+                    "¡Bienvenido, $firstName! 🚀"
+                } else {
+                    "¡Bienvenido! 🚀"
                 }
-                startActivity(intent)
-                finish()
 
+                celebrateAndNavigate(
+                    welcomeText = welcomeMsg,
+                    intent = Intent(this@LoginActivity, targetActivity).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                )
             } catch (e: Exception) {
                 Log.e("LoginActivity", "Error syncing user profile: ${e.message}")
                 val profileComplete = SessionManager.isProfileComplete(defaultName, email)
@@ -442,26 +1239,39 @@ class LoginActivity : BaseActivity() {
                     photoUrl = defaultPhoto,
                     verified = profileComplete
                 )
-                loading.dismiss()
 
                 val targetActivity = if (profileComplete) {
                     WelcomeRoleActivity::class.java
                 } else {
                     ProfileSetupActivity::class.java
                 }
-                val intent = Intent(this@LoginActivity, targetActivity).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                }
-                startActivity(intent)
-                finish()
+                celebrateAndNavigate(
+                    welcomeText = "¡Listo, vamos adentro! 🚀",
+                    intent = Intent(this@LoginActivity, targetActivity).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                    }
+                )
             }
         }
     }
 
+    private suspend fun celebrateAndNavigate(welcomeText: String, intent: Intent) {
+        NexiSoundManager.playSuccess(this@LoginActivity)
+        restoreAwakeBubbleStyle("NEXI")
+        binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.HAPPY)
+        binding.nexiLoginAvatar.triggerHop(6.5f, 0.42f)
+        binding.tvNexiSpeech.text = welcomeText
+        delay(420L)
+        startActivity(intent)
+        finish()
+    }
+
     private fun showForgotPasswordDialog() {
+        val prefillEmail = binding.etLoginEmail.text?.toString()?.trim().orEmpty()
         val input = EditText(this).apply {
             hint = "correo@ejemplo.com"
             inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+            if (prefillEmail.isNotEmpty()) setText(prefillEmail)
         }
 
         val container = LinearLayout(this).apply {
@@ -479,13 +1289,21 @@ class LoginActivity : BaseActivity() {
                 if (email.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                     auth.sendPasswordResetEmail(email)
                         .addOnSuccessListener {
+                            NexiSoundManager.playSuccess(this)
+                            binding.nexiLoginAvatar.triggerHop(5.5f)
+                            nexiSpeak(
+                                message = "¡Enviado! Revisa tu bandeja en $email 📩",
+                                moodWhileSpeaking = NexiAvatarView.Mood.HAPPY,
+                                restingMood = NexiAvatarView.Mood.IDLE,
+                                label = "NEXI"
+                            )
                             Toast.makeText(this, "Enlace enviado a $email 📩", Toast.LENGTH_LONG).show()
                         }
                         .addOnFailureListener { err ->
-                            Toast.makeText(this, "Error: ${err.message}", Toast.LENGTH_LONG).show()
+                            nexiReactError("No pude enviar el enlace: ${err.localizedMessage ?: "verifica el correo"}")
                         }
                 } else {
-                    Toast.makeText(this, "Ingresa un correo válido", Toast.LENGTH_SHORT).show()
+                    nexiReactError("Necesito un correo válido para enviarte el enlace.")
                 }
             }
             .setNegativeButton("Cancelar", null)

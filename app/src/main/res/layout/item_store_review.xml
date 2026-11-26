@@ -62,6 +62,19 @@
                     android:visibility="gone"
                     android:contentDescription="Editar comentario" />
 
+                <TextView
+                    android:id="@+id/btnReportReview"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:gravity="center"
+                    android:text="🚩"
+                    android:textSize="13sp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:visibility="gone"
+                    android:contentDescription="Reportar reseña" />
+
                 <RatingBar
                     android:id="@+id/rbReviewStars"
                     style="@android:style/Widget.Material.RatingBar.Small"

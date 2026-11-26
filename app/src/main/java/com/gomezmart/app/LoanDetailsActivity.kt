@@ -34,6 +34,7 @@ import com.gomezmart.app.data.*
 import com.gomezmart.app.databinding.ActivityLoanDetailsBinding
 import com.gomezmart.app.databinding.ItemLoanInstallmentBinding
 import com.gomezmart.app.databinding.ItemLoanPaymentBinding
+import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.LoanPdfGenerator
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
@@ -303,6 +304,8 @@ class LoanDetailsActivity : BaseActivity() {
     private fun showAumentoDirectoDialog() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_increase_debt, null)
         val etAmount = dialogView.findViewById<EditText>(R.id.etIncreaseAmount)
+        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val cardBusiness = dialogView.findViewById<MaterialCardView>(R.id.cardOptionBusinessInc)
         val rbBusiness = dialogView.findViewById<RadioButton>(R.id.rbOptionBusinessInc)
         val cardPersonal = dialogView.findViewById<MaterialCardView>(R.id.cardOptionPersonalInc)
@@ -358,6 +361,8 @@ class LoanDetailsActivity : BaseActivity() {
     private fun showNuevaDeudaEstructuradaDialog() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_add_loan_structured, null)
         val etAmount = dialogView.findViewById<EditText>(R.id.etStructuredAmount)
+        (etAmount.parent.parent as? TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val etInterest = dialogView.findViewById<EditText>(R.id.etStructuredInterest)
         val swInstallments = dialogView.findViewById<MaterialSwitch>(R.id.swEnableInstallments)
         val tilInstallments = dialogView.findViewById<TextInputLayout>(R.id.tilStructuredInstallments)
@@ -627,6 +632,8 @@ class LoanDetailsActivity : BaseActivity() {
         val dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_edit_loan_terms, null)
         
         val etAmount = dialogView.findViewById<EditText>(R.id.etEditLoanAmount)
+        (etAmount.parent.parent as? TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val etInterest = dialogView.findViewById<EditText>(R.id.etEditInterestRate)
         val etInstallments = dialogView.findViewById<EditText>(R.id.etEditInstallmentsCount)
         val tvInstallmentsExplanation = dialogView.findViewById<TextView>(R.id.tvInstallmentsExplanation)
@@ -639,6 +646,8 @@ class LoanDetailsActivity : BaseActivity() {
         val btnRemoveDueDate = dialogView.findViewById<MaterialButton>(R.id.btnRemoveDueDate)
         val etLateFeePercent = dialogView.findViewById<EditText>(R.id.etEditLateFeePercent)
         val etLateFeeAmountAuto = dialogView.findViewById<EditText>(R.id.etEditLateFeeAmountAuto)
+        (etLateFeeAmountAuto.parent.parent as? TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val etGraceDays = dialogView.findViewById<EditText>(R.id.etEditGraceDays)
         val btnReschedule = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDialogRescheduleDates)
         val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDialogCancelTerms)
@@ -699,15 +708,15 @@ class LoanDetailsActivity : BaseActivity() {
             val totalToPay = amount + (amount * (interest / 100.0))
             val quotaAmount = if (count > 0) totalToPay / count else totalToPay
 
-            tvTotalSummary.text = "Total a pagar: S/ ${String.format(Locale.US, "%.2f", totalToPay)}"
+            tvTotalSummary.text = "Total a pagar: ${CurrencyManager.format(totalToPay, this)}"
             
             if (isSinglePayment) {
-                tvQuotaSummary.text = "Pago Único: S/ ${String.format(Locale.US, "%.2f", totalToPay)}"
+                tvQuotaSummary.text = "Pago Único: ${CurrencyManager.format(totalToPay, this)}"
                 tvInstallmentsExplanation.text = "Pago Único: Se cobrará la totalidad en un solo pago."
                 btnReschedule.visibility = View.GONE
             } else {
-                tvQuotaSummary.text = "Monto por cuota (${count}x): S/ ${String.format(Locale.US, "%.2f", quotaAmount)}"
-                tvInstallmentsExplanation.text = "Estructurado en $count cuotas de S/ ${String.format(Locale.US, "%.2f", quotaAmount)}."
+                tvQuotaSummary.text = "Monto por cuota (${count}x): ${CurrencyManager.format(quotaAmount, this)}"
+                tvInstallmentsExplanation.text = "Estructurado en $count cuotas de ${CurrencyManager.format(quotaAmount, this)}."
                 btnReschedule.visibility = View.VISIBLE
             }
 
@@ -979,7 +988,7 @@ class LoanDetailsActivity : BaseActivity() {
             launch {
                 database.loanDao().getTotalDebtByClientFlow(clientId).collectLatest { balance ->
                     if (!::binding.isInitialized) return@collectLatest
-                    binding.tvDetailPendingBalance.text = "S/ ${String.format(Locale.US, "%.2f", balance ?: 0.0)}"
+                    binding.tvDetailPendingBalance.text = CurrencyManager.format(balance ?: 0.0, this@LoanDetailsActivity)
                 }
             }
 
@@ -1020,12 +1029,12 @@ class LoanDetailsActivity : BaseActivity() {
                         val rate = loan?.interestRate ?: 0.0
 
                         if (rate > 0.0 && totalToPay > initialCapital) {
-                            binding.tvDetailCapitalLent.text = "💰 Capital Prestado: S/ ${String.format(Locale.US, "%.2f", initialCapital)}"
+                            binding.tvDetailCapitalLent.text = "💰 Capital Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
                             binding.tvDetailTotalToPay.visibility = View.VISIBLE
-                            binding.tvDetailTotalToPay.text = "📄 Deuda Total (con interés): S/ ${String.format(Locale.US, "%.2f", totalToPay)}"
+                            binding.tvDetailTotalToPay.text = "📄 Deuda Total (con interés): ${CurrencyManager.format(totalToPay, this@LoanDetailsActivity)}"
                             binding.tvDetailInterestInfo.text = "Se aplicó el ${String.format(Locale.US, "%.1f", rate)}% de interés para este cliente"
                         } else {
-                            binding.tvDetailCapitalLent.text = "💰 Dinero Prestado: S/ ${String.format(Locale.US, "%.2f", initialCapital)}"
+                            binding.tvDetailCapitalLent.text = "💰 Dinero Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
                             binding.tvDetailTotalToPay.visibility = View.GONE
                             binding.tvDetailInterestInfo.text = "No se aplicó interés para este cliente"
                         }
@@ -1303,16 +1312,15 @@ class LoanDetailsActivity : BaseActivity() {
         }
 
         val message = "Hola *${client.name}*, te saluda *${senderLabel}*. 👋\n\n" +
-               "$writeVerb para recordarte tu préstamo activo por un saldo pendiente de *S/ $montoStr*.\n\n" +
+               "$writeVerb para recordarte tu préstamo activo por un saldo pendiente de *$montoStr*.\n\n" +
                "📌 *Detalles del Préstamo:*\n" +
                "• Fecha de Préstamo: *$startDateStr* ($ageText)\n" +
-               "• Saldo Pendiente: *S/ $montoStr*\n\n" +
+               "• Saldo Pendiente: *$montoStr*\n\n" +
                "$statusSection\n\n" +
                "$thanksVerb mucho tu puntualidad y preferencia. ¡Que tengas un excelente día! 😊"
 
         try {
-            val cleanNumber = client.phone.replace(" ", "").replace("-", "").replace("+", "")
-            val finalNumber = if (cleanNumber.startsWith("51")) cleanNumber else "51$cleanNumber"
+            val finalNumber = CurrencyManager.formatWhatsAppNumber(client.phone, this)
             val url = "https://api.whatsapp.com/send?phone=$finalNumber&text=" + URLEncoder.encode(message, "UTF-8")
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
@@ -1458,15 +1466,15 @@ class LoanDetailsActivity : BaseActivity() {
             withContext(Dispatchers.Main) {
                 var selectedAcc: AccountEntity? = sortedAccounts.firstOrNull()
                 val builder = AlertDialog.Builder(this@LoanDetailsActivity)
-                    .setTitle("Liquidar Deuda Total (S/ ${String.format(Locale.US, "%.2f", pendingTotal)})")
+                    .setTitle("Liquidar Deuda Total (${CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)})")
 
                 if (sortedAccounts.isNotEmpty()) {
-                    val labels = sortedAccounts.map { "${it.name} (${it.bankName}) - S/ ${String.format(Locale.US, "%.2f", it.balance)}" }.toTypedArray()
+                    val labels = sortedAccounts.map { "${it.name} (${it.bankName}) - ${CurrencyManager.format(it.balance, this@LoanDetailsActivity)}" }.toTypedArray()
                     builder.setSingleChoiceItems(labels, 0) { _, which ->
                         selectedAcc = sortedAccounts.getOrNull(which)
                     }
                 } else {
-                    builder.setMessage("El saldo total acumulado de todas las deudas es de S/ ${String.format(Locale.US, "%.2f", pendingTotal)}.\n\n¿Deseas marcar TODO como pagado ahora?")
+                    builder.setMessage("El saldo total acumulado de todas las deudas es de ${CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)}.\n\n¿Deseas marcar TODO como pagado ahora?")
                 }
 
                 builder.setPositiveButton("Sí, Liquidar Todo") { _, _ ->
@@ -1543,6 +1551,8 @@ class LoanDetailsActivity : BaseActivity() {
         val tvAmountDue = dialogView.findViewById<TextView>(R.id.tvDialogAmountDue)
         val tvLateFee = dialogView.findViewById<TextView>(R.id.tvDialogLateFee)
         val etAmount = dialogView.findViewById<EditText>(R.id.etPaymentAmount)
+        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(this)
         val autoAccount = dialogView.findViewById<MaterialAutoCompleteTextView>(R.id.autoCompletePaymentAccount)
         val btnAddReceipt = dialogView.findViewById<MaterialButton>(R.id.btnAddPaymentReceipt)
         val cardReceiptContainer = dialogView.findViewById<View>(R.id.cardPaymentReceiptContainer)
@@ -1612,12 +1622,13 @@ class LoanDetailsActivity : BaseActivity() {
         tvTitle.text = "Registrar Cobro"
         tvClient.text = "Cliente: ${client.name}"
         tvInstallment.text = "SALDO RESTANTE ACUMULADO"
-        tvAmountDue.text = "Saldo pendiente: S/ ${String.format(Locale.US, "%.2f", totalPendingDebt)}"
+        tvAmountDue.text = "Saldo pendiente: ${CurrencyManager.format(totalPendingDebt, this)}"
         if (lateFee > 0) {
             tvLateFee.visibility = View.VISIBLE
-            tvLateFee.text = "⚠️ Mora por atraso: S/ ${String.format(Locale.US, "%.2f", lateFee)}"
+            tvLateFee.text = "⚠️ Mora por atraso: ${CurrencyManager.format(lateFee, this)}"
         }
 
+        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
         etAmount.setText("")
         etAmount.hint = "0.00"
         etAmount.requestFocus()
@@ -1636,7 +1647,7 @@ class LoanDetailsActivity : BaseActivity() {
             val amountValue = etAmount.text.toString().toDoubleOrNull() ?: 0.0
             if (amountValue > 0) {
                 if (amountValue > totalToPayThisAmount + 0.01) {
-                    Toast.makeText(this, "⚠️ No puede cobrar más de la deuda total (Máx: S/ ${String.format(Locale.US, "%.2f", totalToPayThisAmount)})", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "⚠️ No puede cobrar más de la deuda total (Máx: ${CurrencyManager.format(totalToPayThisAmount, this)})", Toast.LENGTH_LONG).show()
                 } else {
                     val receiptPath = selectedPaymentReceiptUri?.toString()
                     processUnifiedPayment(amountValue, lateFee, receiptPath, selectedAccountId, selectedAccountName)
@@ -1728,7 +1739,7 @@ class LoanDetailsActivity : BaseActivity() {
                     type = "PAYMENT_REGISTERED",
                     title = "Abono Registrado",
                     description = "Abono de ${client.name}$accSuffix • ${String.format(Locale.US, "%.2f", amount)}",
-                    value = "S/ ${String.format(Locale.US, "%.2f", amount)}",
+                    value = "${CurrencyManager.getPrefix(this@LoanDetailsActivity)}${String.format(Locale.US, "%.2f", amount)}",
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_agenda
                 )
@@ -1791,7 +1802,7 @@ class LoanDetailsActivity : BaseActivity() {
             val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
             with(holder.b) {
                 tvInstallmentNumber.text = item.installmentNumber.toString()
-                tvInstallmentAmount.text = "S/ ${String.format(Locale.US, "%.2f", item.amount)}"
+                tvInstallmentAmount.text = CurrencyManager.format(item.amount, holder.itemView.context)
                 tvInstallmentDueDate.text = if (item.dueDate > 0L) "Vence: ${sdf.format(Date(item.dueDate))}" else "Sin fecha límite"
                 val now = System.currentTimeMillis()
                 val statusColor = when {
@@ -1876,9 +1887,10 @@ class LoanDetailsActivity : BaseActivity() {
             val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
             
             with(holder.b) {
+                val ctx = holder.itemView.context
                 if (row.isInitialLoan) {
-                    val initialStr = String.format(Locale.US, "%.2f", row.initialAmount)
-                    tvPaymentAmount.text = "Préstamo otorgado: S/ $initialStr"
+                    val initialStr = CurrencyManager.format(row.initialAmount, ctx)
+                    tvPaymentAmount.text = "Préstamo otorgado: $initialStr"
                     tvPaymentAmount.setTextColor(getColor(R.color.purple_600))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
@@ -1886,9 +1898,9 @@ class LoanDetailsActivity : BaseActivity() {
                     if (hasInterest) {
                         val rate = row.interestRate
                         val rateStr = if (rate % 1.0 == 0.0) "${rate.toInt()}%" else String.format(Locale.US, "%.1f%%", rate)
-                        val totalStr = String.format(Locale.US, "%.2f", row.totalToPay)
+                        val totalStr = CurrencyManager.format(row.totalToPay, ctx)
                         tvPaymentDetail.visibility = View.VISIBLE
-                        tvPaymentDetail.text = "Más interés del $rateStr: S/ $totalStr"
+                        tvPaymentDetail.text = "Más interés del $rateStr: $totalStr"
                     } else {
                         tvPaymentDetail.visibility = View.VISIBLE
                         tvPaymentDetail.text = "Sin interés"
@@ -1898,13 +1910,13 @@ class LoanDetailsActivity : BaseActivity() {
                     cardPaymentVoucher.visibility = View.GONE
                     btnDownloadReceipt.visibility = View.GONE
                 } else if (item.type == 1) {
-                    tvPaymentAmount.text = "Aumento: + S/ ${String.format(Locale.US, "%.2f", row.totalAmount)}"
+                    tvPaymentAmount.text = "Aumento: + ${CurrencyManager.format(row.totalAmount, ctx)}"
                     tvPaymentAmount.setTextColor(getColor(R.color.indigo_500))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
                     val details = mutableListOf<String>()
                     if (item.accountName.isNotEmpty()) details.add("Desde: ${item.accountName}")
-                    if (item.lateFeeAmount > 0) details.add("Incluye S/ ${String.format(Locale.US, "%.2f", item.lateFeeAmount)} de mora")
+                    if (item.lateFeeAmount > 0) details.add("Incluye ${CurrencyManager.format(item.lateFeeAmount, ctx)} de mora")
 
                     if (details.isNotEmpty()) {
                         tvPaymentDetail.visibility = View.VISIBLE
@@ -1917,13 +1929,13 @@ class LoanDetailsActivity : BaseActivity() {
                     cardPaymentVoucher.visibility = View.GONE
                     btnDownloadReceipt.visibility = View.GONE
                 } else {
-                    tvPaymentAmount.text = "Abono de S/ ${String.format(Locale.US, "%.2f", row.totalAmount)}"
+                    tvPaymentAmount.text = "Abono de ${CurrencyManager.format(row.totalAmount, ctx)}"
                     tvPaymentAmount.setTextColor(getColor(R.color.emerald_600))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
                     val details = mutableListOf<String>()
                     if (item.accountName.isNotEmpty()) details.add("Cuenta: ${item.accountName}")
-                    if (item.lateFeeAmount > 0) details.add("Incluye S/ ${String.format(Locale.US, "%.2f", item.lateFeeAmount)} de mora")
+                    if (item.lateFeeAmount > 0) details.add("Incluye ${CurrencyManager.format(item.lateFeeAmount, ctx)} de mora")
 
                     if (details.isNotEmpty()) {
                         tvPaymentDetail.visibility = View.VISIBLE
@@ -1997,7 +2009,7 @@ class LoanDetailsActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle("↩️ ¿Deshacer este cobro?")
             .setMessage(
-                "Se anulará el cobro de S/ ${String.format(Locale.US, "%.2f", total)} " +
+                "Se anulará el cobro de ${CurrencyManager.format(total, this)} " +
                 "registrado el ${sdf.format(Date(row.primary.timestamp))}.\n\n" +
                 "• El pago se eliminará del historial y se descontará de la cuenta receptor.\n" +
                 "• La cuota volverá a estar pendiente o parcial.\n" +
@@ -2040,9 +2052,9 @@ class LoanDetailsActivity : BaseActivity() {
                 val log = MovementLogEntity(
                     type = "PAYMENT_REVERSED",
                     title = "Cobro Deshecho",
-                    description = "Se anuló el cobro de ${client?.name ?: "S/ ${String.format(Locale.US, "%.2f", total)}"}" +
+                    description = "Se anuló el cobro de ${client?.name ?: CurrencyManager.format(total, this@LoanDetailsActivity)}" +
                             " • ${String.format(Locale.US, "%.2f", total)}",
-                    value = "S/ ${String.format(Locale.US, "%.2f", total)}",
+                    value = "${CurrencyManager.getPrefix(this@LoanDetailsActivity)}${String.format(Locale.US, "%.2f", total)}",
                     colorHex = "#DC2626",
                     iconRes = android.R.drawable.ic_menu_revert
                 )

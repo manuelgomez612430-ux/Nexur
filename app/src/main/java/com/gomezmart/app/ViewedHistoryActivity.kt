@@ -140,10 +140,11 @@ class ViewedHistoryActivity : BaseActivity() {
                 tvHistoryProductName.text = p.name
                 tvHistoryProductStore.text = p.storeName.ifEmpty { "Tienda GomezMart" }
                 
+                val formattedPrice = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 if (p.storeType == "HOTEL") {
-                    tvHistoryProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)} la noche"
+                    tvHistoryProductPrice.text = "$formattedPrice la noche"
                 } else {
-                    tvHistoryProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)}"
+                    tvHistoryProductPrice.text = formattedPrice
                 }
                 
                 if (!p.photoUrl.isNullOrEmpty()) {

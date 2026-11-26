@@ -66,7 +66,7 @@ class SaleAdapter(
             tvVentaHora.text = sdf.format(Date(firstItem.timestamp))
 
             val totalTransaccion = sales.sumOf { it.total }
-            tvVentaTotal.text = String.format(Locale.getDefault(), "S/ %.2f", totalTransaccion)
+            tvVentaTotal.text = com.gomezmart.app.util.CurrencyManager.format(totalTransaccion, root.context)
 
             layoutVentaProductos.removeAllViews()
             val inflater = LayoutInflater.from(root.context)
@@ -79,7 +79,7 @@ class SaleAdapter(
                 text1.text = sale.nombreProducto
                 text1.textSize = 14f
                 
-                text2.text = "${sale.cantidad} uds x ${String.format(Locale.getDefault(), "S/ %.2f", sale.precioVenta)} = ${String.format(Locale.getDefault(), "S/ %.2f", sale.total)}"
+                text2.text = "${sale.cantidad} uds x ${com.gomezmart.app.util.CurrencyManager.format(sale.precioVenta, root.context)} = ${com.gomezmart.app.util.CurrencyManager.format(sale.total, root.context)}"
                 text2.textSize = 12f
                 
                 layoutVentaProductos.addView(productRow)

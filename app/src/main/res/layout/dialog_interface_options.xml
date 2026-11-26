@@ -31,18 +31,18 @@
             android:layout_height="wrap_content"
             android:text="Opciones de Interfaz"
             android:gravity="center"
-            android:textSize="18sp"
+            android:textSize="19sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900"
             android:layout_marginBottom="20dp" />
 
-        <!-- Item 1: Tienda en línea / Mercado Online -->
+        <!-- Item 1: Mercado en Línea -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardOptionMarket"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            app:cardCornerRadius="20dp"
+            android:layout_marginBottom="14dp"
+            app:cardCornerRadius="22dp"
             app:cardElevation="2dp"
             app:strokeWidth="1.2dp"
             app:strokeColor="@color/purple_200"
@@ -50,71 +50,89 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:padding="18dp"
+                android:padding="16dp"
                 android:gravity="center_vertical">
+
                 <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp">
-                    <ImageView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_gravity="center_vertical"
+                    android:background="@drawable/bg_circle_light_purple">
+
+                    <com.google.android.material.imageview.ShapeableImageView
                         android:id="@+id/ivOptionMarketLogo"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center"
                         android:scaleType="fitCenter"
-                        android:src="@drawable/logo_tienda_online"
-                        android:contentDescription="Tienda en línea" />
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+                        android:src="@drawable/logo_mercado_en_linea"
+                        android:contentDescription="Mercado en línea" />
+
                     <TextView
                         android:id="@+id/tvOption1Emoji"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_gravity="center"
                         android:text="🛒"
-                        android:textSize="22sp"
+                        android:textSize="30sp"
                         android:visibility="gone" />
                 </FrameLayout>
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:layout_marginStart="16dp">
+
                     <TextView
                         android:id="@+id/tvOption1Title"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Mercado en Línea"
-                        android:textSize="16sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
+
                     <TextView
                         android:id="@+id/tvOption1Subtitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
                         android:text="Descubre y compra productos"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/purple_600" />
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_circle_light_purple">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/purple_700"
+                        android:contentDescription="Ir" />
+                </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-
-
-        <!-- Hidden Legacy Option Cards -->
-        <!-- Item: Cambiar de Sistema / Gestión -->
+        <!-- Item 2: Cambiar de Sistema / Gestión -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardOptionSwitchSystem"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            app:cardCornerRadius="20dp"
+            app:cardCornerRadius="22dp"
             app:cardElevation="2dp"
             app:strokeWidth="1.2dp"
             app:strokeColor="@color/purple_200"
@@ -122,49 +140,69 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="?attr/selectableItemBackground"
-            android:visibility="gone">
+            android:visibility="visible">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:padding="18dp"
+                android:padding="16dp"
                 android:gravity="center_vertical">
+
                 <FrameLayout
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_gravity="center_vertical"
                     android:background="@drawable/bg_circle_light_purple">
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+
+                    <com.google.android.material.imageview.ShapeableImageView
+                        android:id="@+id/ivOptionGestionLogo"
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
                         android:layout_gravity="center"
-                        android:text="💼"
-                        android:textSize="22sp" />
+                        android:scaleType="fitCenter"
+                        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
+                        android:src="@drawable/logo_sistema_gestion"
+                        android:contentDescription="Gestión" />
                 </FrameLayout>
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
                     android:layout_marginStart="16dp">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Gestión"
-                        android:textSize="16sp"
+                        android:textSize="17sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
                         android:text="Ver sistemas de negocio"
-                        android:textSize="12sp"
+                        android:textSize="13sp"
                         android:textColor="@color/slate_500" />
                 </LinearLayout>
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:src="@drawable/ic_chevron_right"
-                    app:tint="@color/purple_600" />
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_circle_light_purple">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/purple_700"
+                        android:contentDescription="Ir" />
+                </FrameLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -192,16 +230,17 @@
             android:layout_height="wrap_content"
             android:text="Sistemas Disponibles"
             android:gravity="center"
-            android:textSize="18sp"
+            android:textSize="19sp"
             android:textStyle="bold"
             android:textColor="@color/slate_900"
-            android:layout_marginBottom="16dp" />
+            android:layout_marginBottom="6dp" />
 
         <TextView
             android:id="@+id/tvDownloadedSystemsSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Selecciona el sistema al que deseas acceder:"
+            android:gravity="center"
             android:textSize="13sp"
             android:textColor="@color/slate_500"
             android:layout_marginBottom="16dp" />
@@ -229,8 +268,8 @@
                 android:id="@+id/cardSystemProducts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardCornerRadius="18dp"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="1.2dp"
                 app:strokeColor="@color/slate_200"
@@ -238,46 +277,73 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:padding="16dp"
                     android:gravity="center_vertical">
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/logo_sistema_productos"
-                        android:contentDescription="Venta de Productos" />
+
+                    <FrameLayout
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@drawable/bg_circle_light_purple">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:layout_gravity="center"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/logo_sistema_productos"
+                            android:contentDescription="Venta de Productos" />
+                    </FrameLayout>
+
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical"
-                        android:layout_marginStart="14dp">
+                        android:layout_marginStart="16dp">
+
                         <TextView
                             android:id="@+id/tvSystemProductsTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Venta de Productos"
-                            android:textSize="15sp"
+                            android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="Tiendas, bodegas y almacenes"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
-                    <TextView
+
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Entrar ➔"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/purple_600" />
+                        app:cardCornerRadius="14dp"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/purple_200"
+                        app:cardElevation="0dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Entrar ➔"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_700" />
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -286,8 +352,8 @@
                 android:id="@+id/cardSystemLoans"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardCornerRadius="18dp"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="1.2dp"
                 app:strokeColor="@color/slate_200"
@@ -295,46 +361,73 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:padding="16dp"
                     android:gravity="center_vertical">
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/logo_sistema_prestamos"
-                        android:contentDescription="Gestión de Préstamos" />
+
+                    <FrameLayout
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@drawable/bg_circle_light_purple">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:layout_gravity="center"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/logo_sistema_prestamos"
+                            android:contentDescription="Gestión de Préstamos" />
+                    </FrameLayout>
+
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical"
-                        android:layout_marginStart="14dp">
+                        android:layout_marginStart="16dp">
+
                         <TextView
                             android:id="@+id/tvSystemLoansTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Gestión de Préstamos"
-                            android:textSize="15sp"
+                            android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="Cobros, moras y cronogramas"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
-                    <TextView
+
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Entrar ➔"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/purple_600" />
+                        app:cardCornerRadius="14dp"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/purple_200"
+                        app:cardElevation="0dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Entrar ➔"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_700" />
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -343,8 +436,8 @@
                 android:id="@+id/cardSystemHotel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="10dp"
-                app:cardCornerRadius="18dp"
+                android:layout_marginBottom="12dp"
+                app:cardCornerRadius="22dp"
                 app:cardElevation="2dp"
                 app:strokeWidth="1.2dp"
                 app:strokeColor="@color/slate_200"
@@ -352,46 +445,73 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:padding="16dp"
                     android:gravity="center_vertical">
-                    <ImageView
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/logo_sistema_hoteles"
-                        android:contentDescription="Gestión de Hotel" />
+
+                    <FrameLayout
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:layout_gravity="center_vertical"
+                        android:background="@drawable/bg_circle_light_purple">
+
+                        <ImageView
+                            android:layout_width="52dp"
+                            android:layout_height="52dp"
+                            android:layout_gravity="center"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/logo_sistema_hoteles"
+                            android:contentDescription="Gestión de Hotel" />
+                    </FrameLayout>
+
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:orientation="vertical"
-                        android:layout_marginStart="14dp">
+                        android:layout_marginStart="16dp">
+
                         <TextView
                             android:id="@+id/tvSystemHotelTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Gestión de Hotel"
-                            android:textSize="15sp"
+                            android:textSize="16sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
                             android:text="Habitaciones y reservaciones"
-                            android:textSize="12sp"
+                            android:textSize="13sp"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
-                    <TextView
+
+                    <com.google.android.material.card.MaterialCardView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Entrar ➔"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/purple_600" />
+                        app:cardCornerRadius="14dp"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:strokeWidth="1dp"
+                        app:strokeColor="@color/purple_200"
+                        app:cardElevation="0dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Entrar ➔"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_700" />
+                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -402,16 +522,16 @@
             android:id="@+id/btnAddNewSystemFromInterface"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="8dp"
             android:text="Obtener más sistemas 📥"
-            android:textSize="13sp"
+            android:textSize="14sp"
             android:textStyle="bold"
             android:textColor="@color/purple_700"
             app:backgroundTint="@color/purple_50"
             app:strokeColor="@color/purple_200"
             app:strokeWidth="1dp"
-            app:cornerRadius="14dp" />
+            app:cornerRadius="16dp" />
 
         <!-- BOTÓN RETROCEDER (POR DEBAJO DE OBTENER MÁS SISTEMAS) -->
         <com.google.android.material.button.MaterialButton

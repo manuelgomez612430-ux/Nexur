@@ -113,7 +113,7 @@ class BuyerFavoritesActivity : BaseActivity() {
             val p = items[position]
             with(holder.b) {
                 tvFavProductName.text = p.name
-                tvFavProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)}"
+                tvFavProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 
                 if (!p.photoUrl.isNullOrEmpty()) {
                     Glide.with(ivFavProductImage.context)

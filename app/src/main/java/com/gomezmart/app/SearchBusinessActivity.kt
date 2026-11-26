@@ -188,8 +188,9 @@ class SearchBusinessActivity : BaseActivity() {
                     val sAddr = mainDoc.getString("business_address") ?: "Sin dirección"
                     val sLogo = mainDoc.getString("business_logo_url") ?: mainDoc.getString("logoUrl") ?: mainDoc.getString("businessLogoUrl")
                     val bType = mainDoc.getString("business_type") ?: mainDoc.id
+                    val isVerified = com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, bType)
 
-                    allStores.add(StoreModel(id = sId, name = sName, address = sAddr, logoUrl = sLogo, businessType = bType))
+                    allStores.add(StoreModel(id = sId, name = sName, address = sAddr, logoUrl = sLogo, businessType = bType, isVerified = isVerified))
                 }
                 
                 adapter.setStores(allStores)
@@ -281,6 +282,21 @@ class SearchBusinessActivity : BaseActivity() {
             val s = filtered[position]
             with(holder.b) {
                 tvStoreName.text = s.name
+                ivStoreVerified.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                tvStoreVerifiedPill.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                val density = root.resources.displayMetrics.density
+                if (s.isVerified) {
+                    cardStoreItem.strokeColor = android.graphics.Color.parseColor("#93C5FD")
+                    cardStoreItem.strokeWidth = (1.5f * density).toInt()
+                    cardStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
+                    cardStoreLogo.strokeWidth = (2f * density).toInt()
+                } else {
+                    cardStoreItem.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreItem.strokeWidth = (1f * density).toInt()
+                    cardStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreLogo.strokeWidth = (1f * density).toInt()
+                }
                 tvStoreCategory.text = "Negocio en GoMezMart"
                 tvStoreAddress.text = "📍 ${s.address}"
                 if (!s.logoUrl.isNullOrEmpty()) {

@@ -1,7 +1,10 @@
 package com.gomezmart.app
 
+import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.content.pm.ActivityInfo
+import android.os.Bundle
 import android.preference.PreferenceManager
 import android.util.Log
 import androidx.appcompat.app.AppCompatDelegate
@@ -59,6 +62,22 @@ class GomezmartApplication : Application() {
         
         try {
             FirebaseApp.initializeApp(this)
+            val appCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
+            if (BuildConfig.DEBUG) {
+                appCheck.installAppCheckProviderFactory(
+                    com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory.getInstance()
+                )
+            } else {
+                appCheck.installAppCheckProviderFactory(
+                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
+                )
+            }
+            try {
+                val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                crashlytics.setCrashlyticsCollectionEnabled(true)
+                crashlytics.setCustomKey("app_version_name", BuildConfig.VERSION_NAME)
+                crashlytics.setCustomKey("app_version_code", BuildConfig.VERSION_CODE)
+            } catch (_: Exception) {}
         } catch (e: Exception) {
             Log.e("GomezmartApp", "FirebaseApp init error: ${e.message}")
         }
@@ -70,8 +89,30 @@ class GomezmartApplication : Application() {
             Log.e("GomezmartApp", "NightMode error: ${e.message}")
         }
 
-        // Firebase App Check se deja SIN instalar de forma intencional: su token de
-        // depuración devolvía 403 y bloqueaba todas las consultas del Asesor IA.
+        // Bloquear orientación en vertical (Portrait) para todas las pantallas de la aplicación
+        // y registrar breadcrumbs de navegación en Crashlytics
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+                if (!activity.javaClass.name.contains("GmsBarcodeScanning")) {
+                    try {
+                        activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                    } catch (_: Exception) {}
+                }
+            }
+            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityResumed(activity: Activity) {
+                try {
+                    val screenName = activity.javaClass.simpleName
+                    val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                    crashlytics.setCustomKey("last_screen", screenName)
+                    crashlytics.log("Screen resumed: $screenName")
+                } catch (_: Exception) {}
+            }
+            override fun onActivityPaused(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
+            override fun onActivityDestroyed(activity: Activity) {}
+        })
 
         // Mover I/O de arranque (carrito, osmdroid, Room y SyncManager) fuera del hilo principal
         try {

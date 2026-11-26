@@ -38,6 +38,9 @@ class BusinessDebtsActivity : BaseActivity() {
         binding = ActivityBusinessDebtsBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        applyWindowInsets(binding.headerDebts, applyTop = true, applyBottom = false)
+        applyWindowInsetsMargins(binding.fabAddBusinessDebt, applyTop = false, applyBottom = true)
+
         setupRecyclerView()
         setupListeners()
         loadDebts()
@@ -123,10 +126,11 @@ class BusinessDebtsActivity : BaseActivity() {
     private fun setupListeners() {
         binding.btnBackDebts.setOnClickListener { finish() }
         binding.fabAddBusinessDebt.setOnClickListener { showAddDebtDialog() }
+        binding.btnEmptyAddDebt.setOnClickListener { showAddDebtDialog() }
         binding.btnHelpDebts.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("Gestión de Deudas Propias")
-                .setMessage("Aquí puedes registrar lo que tu negocio debe a proveedores, bancos o préstamos personales.\n\n• REGISTRO: Usa el '+' para anotar una nueva deuda.\n• PAGO: Presiona 'PAGAR' cuando realices un abono o liquides la deuda.")
+                .setMessage("Aquí puedes registrar lo que tu negocio debe a proveedores, bancos o préstamos personales.\n\n• REGISTRO: Usa el botón '+ Nueva Deuda' para anotar una cuenta.\n• PAGO: Presiona 'PAGAR' cuando realices un abono o liquides la deuda.")
                 .setPositiveButton("Entendido", null).show()
         }
     }
@@ -199,8 +203,63 @@ class BusinessDebtsActivity : BaseActivity() {
         db.layoutDebtMontoTotal.prefixText = currency
         db.layoutDebtMontoCuota.prefixText = currency
         
-        // Establecer hints iniciales programáticamente
-        db.layoutDebtConcepto.hint = "Concepto (Préstamo, Luz, Mercancía)"
+        db.btnCloseDialog.setOnClickListener { dialog.dismiss() }
+
+        // Plantillas rápidas (1 toque)
+        db.chipTplLuz.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyService)
+            db.etDebtConcepto.setText("Servicio de Luz / Electricidad")
+            db.etDebtAcreedor.setText("Empresa Eléctrica")
+            db.etDebtMonthlyDay.setText("15")
+            db.etDebtMontoCuota.requestFocus()
+        }
+        db.chipTplAgua.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyService)
+            db.etDebtConcepto.setText("Servicio de Agua Potable")
+            db.etDebtAcreedor.setText("Empresa de Agua")
+            db.etDebtMonthlyDay.setText("20")
+            db.etDebtMontoCuota.requestFocus()
+        }
+        db.chipTplInternet.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyService)
+            db.etDebtConcepto.setText("Internet / WiFi")
+            db.etDebtAcreedor.setText("Operador de Internet")
+            db.etDebtMonthlyDay.setText("10")
+            db.etDebtMontoCuota.requestFocus()
+        }
+        db.chipTplMercaderia.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceNone)
+            db.etDebtConcepto.setText("Compra de Mercadería / Insumos")
+            db.etDebtAcreedor.setText("")
+            db.etDebtAcreedor.requestFocus()
+        }
+        db.chipTplPrestamo.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
+            db.etDebtConcepto.setText("Cuota Préstamo Bancario")
+            db.etDebtAcreedor.setText("Banco / Caja")
+            db.etDebtMonthlyDay.setText("5")
+            db.etDebtMontoTotal.requestFocus()
+        }
+        db.chipTplAlquiler.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
+            db.etDebtConcepto.setText("Alquiler de Local")
+            db.etDebtAcreedor.setText("Propietario")
+            db.etDebtMonthlyDay.setText("1")
+            db.etDebtMontoCuota.requestFocus()
+        }
+        db.chipTplSueldo.setOnClickListener {
+            db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
+            db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
+            db.etDebtConcepto.setText("Pago de Sueldos / Personal")
+            db.etDebtAcreedor.setText("Personal")
+            db.etDebtMonthlyDay.setText("30")
+            db.etDebtMontoCuota.requestFocus()
+        }
 
         var selectedDate = 0L
         db.btnDebtDatePicker.setOnClickListener {
@@ -224,7 +283,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     db.layoutDebtAcreedor.visibility = View.VISIBLE
                     db.layoutDebtMontoTotal.visibility = View.VISIBLE
                     db.layoutDebtMontoCuota.visibility = View.VISIBLE
-                    db.layoutDebtConcepto.hint = "Concepto (Préstamo, Luz, Mercancía)"
+                    db.layoutDebtConcepto.hint = "Concepto (Préstamo, Luz, Mercancía) *"
                 } else {
                     // Si es mensual, forzar el disparador de sub-tipo
                     updateMonthlyFormFields(db, db.toggleMonthlySubType.checkedButtonId)
@@ -275,7 +334,7 @@ class BusinessDebtsActivity : BaseActivity() {
                         type = "BUSINESS_DEBT_ADDED",
                         title = "Deuda Contraída",
                         description = "Acreedor: $acreedor ($concepto)",
-                        value = "S/ ${String.format(Locale.getDefault(), "%.2f", montoTotal)}",
+                        value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(this@BusinessDebtsActivity)}${String.format(Locale.getDefault(), "%.2f", montoTotal)}",
                         colorHex = "#475569",
                         iconRes = android.R.drawable.ic_menu_edit
                     )

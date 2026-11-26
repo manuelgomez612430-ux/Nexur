@@ -22,6 +22,7 @@ import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.databinding.ActivityGastosBinding
 import com.gomezmart.app.databinding.DialogAddExpenseBinding
 import com.gomezmart.app.databinding.ItemGastoBinding
+import com.gomezmart.app.util.CurrencyManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -206,8 +207,8 @@ class GastosActivity : BaseActivity() {
             val totalNegocio = list.filter { !it.isPersonal && it.isPaid }.sumOf { it.monto }
             val totalPersonal = list.filter { it.isPersonal && it.isPaid }.sumOf { it.monto }
             
-            binding.tvTotalGastosMes.text = String.format(Locale.getDefault(), "S/ %.2f", totalNegocio)
-            binding.tvTotalPersonal.text = String.format(Locale.getDefault(), "Personal: S/ %.2f", totalPersonal)
+            binding.tvTotalGastosMes.text = CurrencyManager.format(totalNegocio, this@GastosActivity)
+            binding.tvTotalPersonal.text = "Personal: ${CurrencyManager.format(totalPersonal, this@GastosActivity)}"
             binding.tvTotalPersonal.visibility = if (totalPersonal > 0) View.VISIBLE else View.GONE
         }
     }
@@ -216,6 +217,7 @@ class GastosActivity : BaseActivity() {
         val db = DialogAddExpenseBinding.inflate(layoutInflater)
         currentDialogBinding = db
         val dialog = AlertDialog.Builder(this, R.style.Theme_Gomezmart_Dialog).setView(db.root).create()
+        (db.etExpenseMonto.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
         
         // CARGAR CATEGORÍAS DINÁMICAS + PREDEFINIDAS
         lifecycleScope.launch {
@@ -300,7 +302,7 @@ class GastosActivity : BaseActivity() {
                         type = if (isPaid) "EXPENSE" else "FUTURE_EXPENSE",
                         title = if (isPersonal) "Gasto Personal" else if (isPaid) "Gasto Registrado" else "Gasto Programado",
                         description = "${newExpense.categoria}: ${newExpense.concepto}",
-                        value = "- S/ ${String.format(Locale.getDefault(), "%.2f", newExpense.monto)}",
+                        value = "- ${CurrencyManager.getPrefix(this@GastosActivity)}${String.format(Locale.getDefault(), "%.2f", newExpense.monto)}",
                         colorHex = if (isPersonal) "#64748B" else if (isPaid) "#DC2626" else "#F59E0B",
                         iconRes = if (isPersonal) android.R.drawable.ic_menu_my_calendar else if (isPaid) android.R.drawable.ic_menu_send else android.R.drawable.ic_menu_my_calendar
                     )
@@ -373,7 +375,7 @@ class GastosActivity : BaseActivity() {
                         type = "EXPENSE_PAID",
                         title = "Gasto Pagado",
                         description = expense.concepto,
-                        value = "- S/ ${String.format(Locale.getDefault(), "%.2f", expense.monto)}",
+                        value = "- ${CurrencyManager.getPrefix(this@GastosActivity)}${String.format(Locale.getDefault(), "%.2f", expense.monto)}",
                         colorHex = "#DC2626",
                         iconRes = android.R.drawable.checkbox_on_background
                     )
@@ -414,7 +416,7 @@ class GastosActivity : BaseActivity() {
             val e = list[position]
             holder.b.tvGastoConcepto.text = if (e.isPersonal) "👤 ${e.concepto}" else e.concepto
             holder.b.tvGastoCategoria.text = if (e.isPersonal) "PERSONAL" else e.categoria
-            holder.b.tvGastoMonto.text = String.format(Locale.getDefault(), "- S/ %.2f", e.monto)
+            holder.b.tvGastoMonto.text = "- ${CurrencyManager.format(e.monto, holder.itemView.context)}"
             
             val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
             holder.b.tvGastoFecha.text = sdf.format(Date(e.fecha))

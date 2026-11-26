@@ -386,6 +386,18 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- COMPAÑERO FLOTANTE DE NEXI EN HABITACIONES -->
+    <com.gomezmart.app.util.NexiHotelCompanionView
+        android:id="@+id/nexiHotelCompanionRooms"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="12dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/fabAddRoom"
+        app:layout_constraintEnd_toEndOf="parent"
+        tools:visibility="visible" />
+
     <!-- FAB PREMIUM -->
     <com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton
         android:id="@+id/fabAddRoom"

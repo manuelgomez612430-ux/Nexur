@@ -157,8 +157,8 @@ class BuyerOrdersActivity : BaseActivity() {
             with(holder.b) {
                 tvOrderBuyerName.text = "Tienda: ${order.storeName}"
                 tvOrderAddress.text = "📍 ${order.deliveryAddress}"
-                tvOrderItemsSummary.text = "${order.items.size} productos - Total: S/ ${String.format(Locale.US, "%.2f", order.totalAmount)}"
-                tvOrderTotal.text = "S/ ${String.format(Locale.US, "%.2f", order.totalAmount + order.deliveryFee)}"
+                tvOrderItemsSummary.text = "${order.items.size} productos - Total: ${com.gomezmart.app.util.CurrencyManager.format(order.totalAmount, root.context)}"
+                tvOrderTotal.text = com.gomezmart.app.util.CurrencyManager.format(order.totalAmount + order.deliveryFee, root.context)
                 
                 tvOrderStatusBadge.text = when(order.status) {
                     "PENDING" -> "PENDIENTE"

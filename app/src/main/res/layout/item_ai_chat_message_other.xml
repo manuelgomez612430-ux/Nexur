@@ -3,34 +3,78 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="start"
-    android:orientation="vertical"
-    android:paddingVertical="3dp">
+    android:orientation="horizontal"
+    android:gravity="top|start"
+    android:paddingVertical="4dp"
+    android:paddingEnd="40dp">
 
+    <!-- AVATAR DE NEXI JUNTO AL MENSAJE -->
     <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardAiBubbleAvatar"
+        android:layout_width="34dp"
+        android:layout_height="34dp"
+        android:layout_marginTop="2dp"
+        app:cardCornerRadius="17dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="#BAE6FD"
+        app:cardBackgroundColor="@android:color/transparent">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_avatar_ai_gradient" />
+
+            <ImageView
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_nexi_avatar" />
+        </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- BURBUJA DE MENSAJE DE NEXI -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardAiMessageBubble"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="64dp"
+        android:layout_marginStart="8dp"
         app:cardBackgroundColor="@color/white"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="2dp"
         app:strokeWidth="1dp"
-        app:strokeColor="@color/slate_100">
+        app:strokeColor="#E2E8F0">
 
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="8dp">
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp">
+
+            <TextView
+                android:id="@+id/tvAiSenderName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Nexi • Asesor IA ✨"
+                android:textColor="#7C3AED"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:layout_marginBottom="3dp" />
 
             <TextView
                 android:id="@+id/tvMessageText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Mensaje recibido"
-                android:textColor="@color/slate_900"
-                android:textSize="14sp" />
+                android:text="Mensaje recibido de Nexi"
+                android:textColor="#1E293B"
+                android:textSize="14sp"
+                android:lineSpacingExtra="2dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSendWhatsappBubble"
@@ -50,7 +94,7 @@
                 android:layout_gravity="end"
                 android:layout_marginTop="4dp"
                 android:text="4:56 p.m."
-                android:textColor="@color/slate_400"
+                android:textColor="#94A3B8"
                 android:textSize="10sp" />
         </LinearLayout>
 

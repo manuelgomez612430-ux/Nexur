@@ -5,7 +5,7 @@
     android:id="@+id/metricsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/slate_50">
 
     <com.google.android.material.appbar.AppBarLayout
         android:layout_width="match_parent"
@@ -16,7 +16,7 @@
             android:id="@+id/toolbarMetrics"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Rendimiento del Negocio"
+            app:title="Rendimiento y Metas"
             app:titleTextColor="@color/slate_900" />
     </com.google.android.material.appbar.AppBarLayout>
 
@@ -29,7 +29,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="18dp"
             android:paddingBottom="100dp">
 
             <!-- SELECTOR DE PERÍODO -->
@@ -37,8 +37,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:scrollbars="none"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp">
+                android:layout_marginTop="12dp"
+                android:layout_marginBottom="14dp">
                 <com.google.android.material.chip.ChipGroup
                     android:id="@+id/chipGroupTime"
                     android:layout_width="wrap_content"
@@ -74,37 +74,363 @@
                 </com.google.android.material.chip.ChipGroup>
             </HorizontalScrollView>
 
-            <!-- RESUMEN FINANCIERO GLOBAL -->
+            <!-- 1. TERMÓMETRO DE METAS -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardGoal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="28dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="0dp"
-                android:layout_marginBottom="24dp"
-                app:cardBackgroundColor="@color/white">
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/slate_100"
+                app:cardBackgroundColor="@color/white"
+                android:layout_marginBottom="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="24dp">
+                    android:padding="20dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <!-- Encabezado de Meta -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="UTILIDAD NETA"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/slate_400"
-                        android:letterSpacing="0.1" />
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🎯 META MENSUAL"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_600"
+                            android:letterSpacing="0.08" />
+
+                        <TextView
+                            android:id="@+id/tvGoalPeriod"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginStart="8dp"
+                            android:text="• Noviembre"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_400" />
+
+                        <TextView
+                            android:id="@+id/btnSetGoal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="✏️ Fijar Meta"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_600"
+                            android:background="?attr/selectableItemBackground"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="4dp"
+                            android:clickable="true"
+                            android:focusable="true" />
+                    </LinearLayout>
+
+                    <!-- ESTADO 1: META ACTIVA / CONFIGURADA -->
+                    <LinearLayout
+                        android:id="@+id/layoutGoalConfigured"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone"
+                        tools:visibility="visible">
+
+                        <!-- Montos y Porcentaje -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="bottom"
+                            android:layout_marginBottom="8dp">
+
+                            <TextView
+                                android:id="@+id/tvGoalCurrent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="S/ 0.00"
+                                android:textSize="26sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/slate_900" />
+
+                            <TextView
+                                android:id="@+id/tvGoalTarget"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="6dp"
+                                android:layout_marginBottom="3dp"
+                                android:text="de S/ 0.00"
+                                android:textSize="13sp"
+                                android:textColor="@color/slate_400" />
+
+                            <TextView
+                                android:id="@+id/tvGoalPercent"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0%"
+                                android:textSize="20sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/purple_600" />
+                        </LinearLayout>
+
+                        <!-- Barra de Progreso -->
+                        <ProgressBar
+                            android:id="@+id/progressGoal"
+                            style="?android:attr/progressBarStyleHorizontal"
+                            android:layout_width="match_parent"
+                            android:layout_height="12dp"
+                            android:progress="0"
+                            android:max="100"
+                            android:progressDrawable="@drawable/bg_goal_progress_bar"
+                            android:layout_marginBottom="10dp" />
+
+                        <!-- Mensaje Motivador / Estado de Meta -->
+                        <TextView
+                            android:id="@+id/tvGoalMotivational"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="🌟 Te faltan S/ 0.00 para alcanzar tu objetivo del mes"
+                            android:textSize="12sp"
+                            android:textColor="@color/slate_500" />
+                    </LinearLayout>
+
+                    <!-- ESTADO 2: SIN META ESTABLECIDA -->
+                    <LinearLayout
+                        android:id="@+id/layoutGoalUnset"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center_horizontal"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:visibility="visible">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="No se estableció ninguna meta este mes"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_700"
+                            android:layout_marginBottom="4dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Define un objetivo de ingresos mensual para medir el avance de tu hotel."
+                            android:textSize="12sp"
+                            android:textColor="@color/slate_400"
+                            android:gravity="center"
+                            android:layout_marginBottom="14dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnSetGoalEmpty"
+                            android:layout_width="wrap_content"
+                            android:layout_height="42dp"
+                            android:text="🎯 Establecer Meta Mensual"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/white"
+                            app:cornerRadius="21dp"
+                            app:backgroundTint="@color/purple_600"
+                            app:elevation="1dp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 2. MINI-KPIS HOTELEROS (Bento Row) -->
+            <LinearLayout
+                android:id="@+id/layoutHotelKpis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="16dp">
+
+                <!-- KPI 1: Ocupación -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardKpiOccupancy"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/slate_100"
+                    app:cardBackgroundColor="@color/white">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🛏️"
+                            android:textSize="18sp" />
+                        <TextView
+                            android:id="@+id/tvKpiOccupancy"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0%"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_900"
+                            android:layout_marginTop="4dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ocupación"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_500"
+                            android:layout_marginTop="1dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- KPI 2: Noches Vendidas -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardKpiNights"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="2dp"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/slate_100"
+                    app:cardBackgroundColor="@color/white">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🌙"
+                            android:textSize="18sp" />
+                        <TextView
+                            android:id="@+id/tvKpiNights"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="0"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_900"
+                            android:layout_marginTop="4dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Noches"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_500"
+                            android:layout_marginTop="1dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- KPI 3: Deuda / Por Cobrar -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardKpiPendingDebt"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/slate_100"
+                    app:cardBackgroundColor="@color/white">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="🔴"
+                            android:textSize="18sp" />
+                        <TextView
+                            android:id="@+id/tvKpiPendingDebt"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="S/ 0"
+                            android:textSize="18sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/red_600"
+                            android:layout_marginTop="4dp" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Por Cobrar"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_500"
+                            android:layout_marginTop="1dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- 3. RESUMEN FINANCIERO (UTILIDAD NETA) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardFinancialSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/slate_100"
+                app:cardBackgroundColor="@color/white"
+                android:layout_marginBottom="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="UTILIDAD NETA"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_400"
+                            android:letterSpacing="0.08" />
+
+                        <TextView
+                            android:id="@+id/tvProfitMarginBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="100% Margen"
+                            android:textColor="@color/emerald_700"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:background="@drawable/bg_photo_badge_pill"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp" />
+                    </LinearLayout>
 
                     <TextView
                         android:id="@+id/tvNetProfit"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="S/ 0.00"
-                        android:textSize="34sp"
+                        android:textSize="32sp"
                         android:textStyle="bold"
                         android:textColor="@color/emerald_600"
                         android:layout_marginTop="4dp" />
@@ -112,16 +438,16 @@
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
-                        android:background="@color/slate_50"
-                        android:layout_marginTop="24dp"
-                        android:layout_marginBottom="24dp" />
+                        android:background="@color/slate_100"
+                        android:layout_marginVertical="16dp" />
 
+                    <!-- Ingresos y Egresos -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:weightSum="2">
+                        android:orientation="horizontal">
 
+                        <!-- Ingresos -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -130,10 +456,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="INGRESOS"
+                                android:text="↗ INGRESOS"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
-                                android:textColor="@color/slate_400" />
+                                android:textColor="@color/emerald_600" />
                             <TextView
                                 android:id="@+id/tvTotalIncome"
                                 android:layout_width="wrap_content"
@@ -142,9 +468,10 @@
                                 android:textSize="18sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/slate_900"
-                                android:layout_marginTop="4dp" />
+                                android:layout_marginTop="2dp" />
                         </LinearLayout>
 
+                        <!-- Egresos -->
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
@@ -154,10 +481,10 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="EGRESOS"
+                                android:text="↘ GASTOS"
                                 android:textSize="10sp"
                                 android:textStyle="bold"
-                                android:textColor="@color/slate_400" />
+                                android:textColor="@color/red_600" />
                             <TextView
                                 android:id="@+id/tvTotalExpense"
                                 android:layout_width="wrap_content"
@@ -166,44 +493,84 @@
                                 android:textSize="18sp"
                                 android:textStyle="bold"
                                 android:textColor="@color/red_600"
-                                android:layout_marginTop="4dp" />
+                                android:layout_marginTop="2dp" />
                         </LinearLayout>
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- GRÁFICO COMPARATIVO -->
+            <!-- 4. COMPARATIVA Y DISTRIBUCIÓN -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardChart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
+                android:layout_marginBottom="16dp"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="2dp"
+                app:cardElevation="1dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="@color/slate_100"
                 app:cardBackgroundColor="@color/white">
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
                     android:padding="20dp">
+
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="COMPARATIVA FLUJO DE CAJA"
+                        android:text="COMPARATIVA FINANCIERA"
                         android:textStyle="bold"
                         android:textColor="@color/slate_400"
                         android:textSize="11sp"
-                        android:letterSpacing="0.1" />
+                        android:letterSpacing="0.08"
+                        android:layout_marginBottom="12dp" />
+
+                    <!-- Estado Vacío del Gráfico (cuando no hay transacciones) -->
+                    <LinearLayout
+                        android:id="@+id/layoutEmptyChart"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:gravity="center"
+                        android:paddingVertical="24dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="📈"
+                            android:textSize="32sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Sin movimientos en este período"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_700"
+                            android:layout_marginTop="8dp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Registra check-ins, cobros o gastos para ver la comparativa en vivo."
+                            android:textSize="12sp"
+                            android:textColor="@color/slate_400"
+                            android:textAlignment="center"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
+
+                    <!-- Gráfico de Barras -->
                     <com.github.mikephil.charting.charts.BarChart
                         android:id="@+id/barChartFinancial"
                         android:layout_width="match_parent"
-                        android:layout_height="220dp"
-                        android:layout_marginTop="16dp" />
+                        android:layout_height="180dp" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- MOVIMIENTOS -->
+            <!-- 5. DETALLE DE OPERACIONES -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -211,20 +578,22 @@
                 android:textStyle="bold"
                 android:textColor="@color/slate_500"
                 android:textSize="11sp"
-                android:letterSpacing="0.1"
-                android:layout_marginBottom="12dp" />
+                android:letterSpacing="0.08"
+                android:layout_marginBottom="10dp" />
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 app:cardCornerRadius="24dp"
-                app:cardElevation="0dp"
+                app:cardElevation="1dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="@color/slate_100"
                 app:cardBackgroundColor="@color/white">
+
                 <FrameLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content">
+
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rvFinancialMovements"
                         android:layout_width="match_parent"
@@ -239,26 +608,29 @@
                         android:gravity="center"
                         android:orientation="vertical"
                         android:paddingHorizontal="24dp"
-                        android:paddingVertical="36dp"
+                        android:paddingVertical="32dp"
                         android:visibility="gone">
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="📊"
-                            android:textSize="36sp" />
+                            android:text="🛎️"
+                            android:textSize="32sp" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="10dp"
-                            android:text="Sin movimientos en este período"
+                            android:layout_marginTop="8dp"
+                            android:text="Sin operaciones registradas"
                             android:textColor="@color/slate_700"
-                            android:textSize="15sp"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
+
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="Cuando registres cobros de habitaciones o gastos del hotel aparecerán aquí."
+                            android:text="Los cobros de huéspedes y gastos operativos se listarán aquí en orden cronológico."
                             android:textAlignment="center"
                             android:textColor="@color/slate_400"
                             android:textSize="12sp" />

@@ -20,9 +20,7 @@
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
 
-# --- GEMINI AI ---
--keep class com.google.ai.client.generativeai.** { *; }
--dontwarn com.google.ai.client.generativeai.**
+
 
 # --- ROOM ---
 -dontwarn androidx.room.**

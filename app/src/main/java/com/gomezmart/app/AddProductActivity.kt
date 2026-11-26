@@ -133,6 +133,9 @@ class AddProductActivity : BaseActivity() {
             loadProduct(productId)
         }
 
+        (binding.etProdVenta.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(this)
+        (binding.etProdCosto.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(this)
+
         setupListeners()
         setupCategories()
     }
@@ -304,7 +307,7 @@ class AddProductActivity : BaseActivity() {
             val ganancia = venta - costo
             val porcentaje = (ganancia / venta) * 100
             binding.cardProfitPreview.visibility = View.VISIBLE
-            binding.tvProfitPreview.text = String.format(Locale.getDefault(), "Ganancia estimada: S/ %.2f (%.1f%%)", ganancia, porcentaje)
+            binding.tvProfitPreview.text = "Ganancia estimada: ${com.gomezmart.app.util.CurrencyManager.format(ganancia, this)} (${String.format(Locale.getDefault(), "%.1f%%", porcentaje)})"
             
             if (ganancia < 0) {
                 binding.cardProfitPreview.setCardBackgroundColor(getColor(R.color.red_700).let { android.content.res.ColorStateList.valueOf(it) })
@@ -439,7 +442,7 @@ class AddProductActivity : BaseActivity() {
                 if (p.nombre != name) changes.add("Nombre")
                 if (p.categoria != cat) changes.add("Categoría")
                 if (p.stock != stock) changes.add("Stock (${p.stock} -> $stock)")
-                if (p.precioVenta != sale) changes.add("Precio (S/ ${p.precioVenta} -> S/ $sale)")
+                if (p.precioVenta != sale) changes.add("Precio (${com.gomezmart.app.util.CurrencyManager.format(p.precioVenta, this@AddProductActivity)} -> ${com.gomezmart.app.util.CurrencyManager.format(sale, this@AddProductActivity)})")
                 if (p.precioCosto != cost) changes.add("Costo")
                 if (p.codigo != code) changes.add("Código")
                 if (p.expirationDate != exp) changes.add("Vencimiento")

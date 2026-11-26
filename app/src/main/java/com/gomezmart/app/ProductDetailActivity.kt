@@ -76,6 +76,7 @@ class ProductDetailActivity : BaseActivity() {
     private var currentStoreAddr = ""
     private var currentStoreLogo: String? = null
     private var currentStoreType = "PRODUCTS"
+    private var currentStoreVerified = false
 
     private var pendingProdId = ""
     private var pendingProdName = ""
@@ -141,6 +142,7 @@ class ProductDetailActivity : BaseActivity() {
         currentStoreAddr = intent.getStringExtra("STORE_ADDR") ?: "Sin dirección"
         currentStoreLogo = intent.getStringExtra("STORE_LOGO")
         currentStoreType = intent.getStringExtra("STORE_TYPE")?.takeIf { it.isNotBlank() } ?: deepType
+        currentStoreVerified = intent.getBooleanExtra("STORE_VERIFIED", false)
 
         setupToolbar()
         setupUI()
@@ -197,12 +199,32 @@ class ProductDetailActivity : BaseActivity() {
                     }
                     return@addSnapshotListener
                 }
+
+                val viewerUid = FirebaseAuth.getInstance().currentUser?.uid
+                val isOwnerViewing = viewerUid != null && viewerUid == sId
+                if (!isOwnerViewing && com.gomezmart.app.util.ModerationReportHelper.isDocBanned(snapshot)) {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@ProductDetailActivity, "Esta tienda no está disponible actualmente 🛡️", Toast.LENGTH_LONG).show()
+                        finish()
+                    }
+                    return@addSnapshotListener
+                }
                 
                 lifecycleScope.launch(Dispatchers.IO) {
                     val storeNameDoc = snapshot.getString("business_name") ?: snapshot.getString("hotel_name") ?: snapshot.getString("name")
                     val storeAddrDoc = snapshot.getString("business_address") ?: snapshot.getString("address")
                     val logoUrl = snapshot.getString("business_logo_url")
+                    val allSettingsDocs = runCatching {
+                        db.collection("users").document(sId).collection("settings").get().await().documents
+                    }.getOrNull()
+                    val effectiveVerified = if (!allSettingsDocs.isNullOrEmpty()) {
+                        com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(allSettingsDocs, sType)
+                    } else {
+                        com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(snapshot)
+                    }
                     withContext(Dispatchers.Main) {
+                        currentStoreVerified = effectiveVerified
+                        applyStoreVerifiedUI(effectiveVerified)
                         if (!storeNameDoc.isNullOrBlank()) {
                             currentStoreName = storeNameDoc
                             binding.tvDetailStoreName.text = storeNameDoc
@@ -262,6 +284,16 @@ class ProductDetailActivity : BaseActivity() {
         val reg = db.collection("users").document(sId).collection(collectionName).document(id)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+
+                val viewerUid = FirebaseAuth.getInstance().currentUser?.uid
+                val isOwnerViewing = viewerUid != null && viewerUid == sId
+                if (!isOwnerViewing && com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(snapshot)) {
+                    if (!isFinishing && !isDestroyed) {
+                        Toast.makeText(this@ProductDetailActivity, "Esta publicación fue retirada por moderación 🛡️", Toast.LENGTH_LONG).show()
+                        finish()
+                    }
+                    return@addSnapshotListener
+                }
                 
                 lifecycleScope.launch(Dispatchers.IO) {
                     val name = if (sType == "HOTEL") "Habitación ${snapshot.getString("number")}" else snapshot.getString("nombre") ?: ""
@@ -307,7 +339,7 @@ class ProductDetailActivity : BaseActivity() {
 
                         if (price > 0) {
                             currentProductPrice = price
-                            binding.tvDetailPrice.text = if (sType == "HOTEL") "S/ ${String.format(Locale.US, "%.2f", price)} la noche" else "S/ ${String.format(Locale.US, "%.2f", price)}"
+                            binding.tvDetailPrice.text = if (sType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)} la noche" else com.gomezmart.app.util.CurrencyManager.format(price, this@ProductDetailActivity)
                         }
                         
                         if (!photo.isNullOrEmpty() && (photo != currentLoadedPhotoUrl)) {
@@ -360,9 +392,10 @@ class ProductDetailActivity : BaseActivity() {
         binding.tvDetailName.text = currentProductName
         binding.tvDetailCategory.text = currentProductCategory
         binding.tvDetailDescription.text = currentProductDesc
-        binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") "S/ ${String.format(Locale.US, "%.2f", currentProductPrice)} la noche" else "S/ ${String.format(Locale.US, "%.2f", currentProductPrice)}"
+        binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)} la noche" else com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)
         binding.tvDetailStoreName.text = currentStoreName
         binding.tvDetailStoreAddress.text = currentStoreAddr
+        applyStoreVerifiedUI(currentStoreVerified)
 
         if (currentStoreType == "HOTEL") {
             binding.btnDetailDirectOrder.text = "Reservar 🛎️"
@@ -390,6 +423,27 @@ class ProductDetailActivity : BaseActivity() {
         } else {
             binding.pbProductDetailLoading.visibility = View.GONE
             binding.ivProductDetailImage.setImageResource(R.drawable.gomezmart_icon)
+        }
+    }
+
+    private fun applyStoreVerifiedUI(verified: Boolean) {
+        val density = resources.displayMetrics.density
+        binding.ivDetailStoreVerified.visibility = if (verified) View.VISIBLE else View.GONE
+        binding.ivDetailStoreLogoVerified.visibility = if (verified) View.VISIBLE else View.GONE
+        binding.tvDetailStoreVerifiedPill.visibility = if (verified) View.VISIBLE else View.GONE
+        binding.tvDetailStoreVerifiedPill.text = if (currentStoreType == "HOTEL") "✓ Hospedaje verificado" else "✓ Tienda verificada"
+        if (verified) {
+            binding.cardDetailStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
+            binding.cardDetailStoreLogo.strokeWidth = (2f * density).toInt()
+            binding.cardDetailStoreInfo.strokeColor = android.graphics.Color.parseColor("#93C5FD")
+            binding.cardDetailStoreInfo.strokeWidth = (1.5f * density).toInt()
+            binding.cardDetailStoreInfo.setCardBackgroundColor(android.graphics.Color.parseColor("#F8FAFF"))
+        } else {
+            binding.cardDetailStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
+            binding.cardDetailStoreLogo.strokeWidth = (1f * density).toInt()
+            binding.cardDetailStoreInfo.strokeColor = androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
+            binding.cardDetailStoreInfo.strokeWidth = (1f * density).toInt()
+            binding.cardDetailStoreInfo.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.slate_50))
         }
     }
 
@@ -457,8 +511,7 @@ class ProductDetailActivity : BaseActivity() {
         }
         binding.btnShareProductHeader.setOnClickListener {
             val currentName = binding.tvDetailName.text?.toString()?.takeIf { it.isNotBlank() } ?: currentProductName
-            val currentPrice = binding.tvDetailPrice.text?.toString()
-                ?.replace("S/", "")?.replace("la noche", "")?.trim()?.toDoubleOrNull() ?: currentProductPrice
+            val currentPrice = com.gomezmart.app.util.CurrencyManager.parseAmount(binding.tvDetailPrice.text?.toString() ?: "").takeIf { it > 0 } ?: currentProductPrice
             val currentStoreNameFromView = binding.tvDetailStoreName.text?.toString()?.takeIf { it.isNotBlank() } ?: currentStoreName
             val currentCat = binding.tvDetailCategory.text?.toString()?.takeIf { it.isNotBlank() } ?: currentProductCategory
 
@@ -472,6 +525,21 @@ class ProductDetailActivity : BaseActivity() {
                 storeId = currentStoreId,
                 storeName = currentStoreNameFromView,
                 storeType = currentStoreType
+            )
+        }
+        val currentUidForReport = FirebaseAuth.getInstance().currentUser?.uid
+        val isOwnProduct = currentUidForReport != null && currentUidForReport == currentStoreId
+        binding.btnReportProductHeader.visibility = if (isOwnProduct) View.GONE else View.VISIBLE
+        binding.btnReportProductHeader.setOnClickListener {
+            val prodName = binding.tvDetailName.text?.toString()?.takeIf { it.isNotBlank() } ?: currentProductName
+            val collName = if (currentStoreType.equals("HOTEL", ignoreCase = true)) "hotel_rooms" else "inventory"
+            com.gomezmart.app.util.ModerationReportHelper.showReportProductDialog(
+                activity = this,
+                storeOwnerUid = currentStoreId,
+                productId = currentProductId,
+                productName = prodName,
+                businessType = currentStoreType,
+                collectionName = collName
             )
         }
         binding.btnSubmitProductReview.setOnClickListener {
@@ -589,7 +657,7 @@ class ProductDetailActivity : BaseActivity() {
                     putExtra("STORE_ID", currentStoreId)
                     putExtra("STORE_NAME", currentStoreName)
                 }
-                startActivity(intent)
+                safeStartToolActivity(intent, "HOTEL")
                 return@setOnClickListener
             }
             
@@ -639,7 +707,7 @@ class ProductDetailActivity : BaseActivity() {
         fun updateDialogUI() {
             tvValue.text = currentQty.toString()
             val total = price * currentQty
-            tvTotal.text = "S/ ${String.format(Locale.US, "%.2f", total)}"
+            tvTotal.text = com.gomezmart.app.util.CurrencyManager.format(total, this)
         }
         
         tvProductName.text = prodName
@@ -891,6 +959,7 @@ class ProductDetailActivity : BaseActivity() {
 
                 val publishedStoresById = mutableMapOf<String, Pair<String, String>>()
                 for (sDoc in settingsSnap.documents) {
+                    if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(sDoc)) continue
                     val pathParts = sDoc.reference.path.split("/")
                     if (pathParts.size < 2) continue
                     val ownerUid = pathParts[1]
@@ -914,6 +983,7 @@ class ProductDetailActivity : BaseActivity() {
                     
                     for (doc in allInvSnap.documents) {
                         if (doc.id == currentProdId || doc.getBoolean("isDeleted") == true) continue
+                        if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(doc)) continue
                         
                         val pathParts = doc.reference.path.split("/")
                         val foundStoreId = if (pathParts.size >= 2) pathParts[1] else ""
@@ -951,6 +1021,9 @@ class ProductDetailActivity : BaseActivity() {
             .addSnapshotListener { snapshot, _ ->
                 if (snapshot == null) return@addSnapshotListener
                 val reviews = snapshot.documents.mapNotNull { doc ->
+                    if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(doc)) {
+                        return@mapNotNull null
+                    }
                     doc.toObject(StoreReview::class.java)?.let { r ->
                         if (r.id.isBlank()) r.copy(id = doc.id) else r
                     }
@@ -1092,8 +1165,27 @@ class ProductDetailActivity : BaseActivity() {
                 }
 
                 val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
-                btnEditReview.visibility = if (item.userId == currentUserId) View.VISIBLE else View.GONE
+                val isOwnReview = currentUserId != null && item.userId == currentUserId
+                btnEditReview.visibility = if (isOwnReview) View.VISIBLE else View.GONE
                 btnEditReview.setOnClickListener { startEditProductReview(item) }
+
+                if (!isOwnReview && item.userId.isNotBlank()) {
+                    btnReportReview.visibility = View.VISIBLE
+                    btnReportReview.setOnClickListener {
+                        val collName = if (currentStoreType.equals("HOTEL", ignoreCase = true)) "hotel_rooms" else "inventory"
+                        val reviewDocId = item.id.ifBlank { item.userId }
+                        com.gomezmart.app.util.ModerationReportHelper.showReportReviewDialog(
+                            activity = this@ProductDetailActivity,
+                            reviewAuthorUid = item.userId,
+                            reviewAuthorName = item.userName.ifBlank { "Usuario" },
+                            reviewDocPath = "users/$currentStoreId/$collName/$currentProductId/reviews/$reviewDocId",
+                            reviewPreview = item.comment,
+                            businessType = currentStoreType
+                        )
+                    }
+                } else {
+                    btnReportReview.visibility = View.GONE
+                }
             }
         }
 
@@ -1199,7 +1291,7 @@ class ProductDetailActivity : BaseActivity() {
                     }
                 } else {
                     tvRecentProductName.text = p.name
-                    tvRecentProductPrice.text = if (p.storeType == "HOTEL") "S/ ${String.format(Locale.US, "%.2f", p.price)} la noche" else "S/ ${String.format(Locale.US, "%.2f", p.price)}"
+                    tvRecentProductPrice.text = if (p.storeType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche" else com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                     tvRecentProductPrice.setTextColor(ContextCompat.getColor(root.context, R.color.slate_900))
                     tvRecentProductRating.visibility = View.VISIBLE
                     if (p.reviewCount > 0) {

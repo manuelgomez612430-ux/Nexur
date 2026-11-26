@@ -93,7 +93,10 @@ class SplashActivity : BaseActivity() {
         val lastInterface = appPrefs.getString("last_active_interface", null)
         val role = appPrefs.getString("user_role", null)
         val bizType = bizPrefs.getString("business_type", null)
-        return isVerified && (!lastInterface.isNullOrEmpty() || !role.isNullOrEmpty() || !bizType.isNullOrEmpty())
+        val savedName = appPrefs.getString("user_full_name", null) ?: user.displayName
+        val savedEmail = appPrefs.getString("user_email", null) ?: user.email
+        val hasActiveUsage = !lastInterface.isNullOrEmpty() || !role.isNullOrEmpty() || !bizType.isNullOrEmpty()
+        return (isVerified || hasActiveUsage || SessionManager.isProfileComplete(savedName, savedEmail))
     }
 
     private fun navigateToLogin() {
@@ -199,7 +202,7 @@ class SplashActivity : BaseActivity() {
                 return
             }
 
-            // Respetar la última interfaz activa (Mercado vs Gestión de Negocio)
+            // 1. Respetar si el usuario estaba navegando activamente en el Mercado
             if (lastInterface == "MARKET") {
                 val nextIntent = Intent(this, BuyerHomeActivity::class.java)
                 if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
@@ -208,32 +211,8 @@ class SplashActivity : BaseActivity() {
                 return
             }
 
-            val module = when (bizType) {
-                "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
-                "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
-                "PRODUCTS" -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
-                else -> null
-            }
-
-            val isModuleReady = try {
-                module != null && com.gomezmart.app.utils.DynamicModuleManager(this).isModuleInstalled(module)
-            } catch (_: Throwable) {
-                false
-            }
-
-            if (lastInterface == "BUSINESS" && !bizType.isNullOrEmpty()) {
-                val nextIntent = if (isModuleReady) {
-                    Intent(this, MainActivity::class.java)
-                } else {
-                    Intent(this, BuyerHomeActivity::class.java)
-                }
-                if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
-                startActivity(nextIntent)
-                finish()
-                return
-            }
-
-            if (isModuleReady) {
+            // 2. Si el usuario estaba en Gestión de Negocio o tiene un rubro activo configurado (LOANS, PRODUCTS, HOTEL)
+            if (!bizType.isNullOrEmpty() || lastInterface == "BUSINESS" || role == "SELLER" || role == "COLLABORATOR") {
                 val nextIntent = Intent(this, MainActivity::class.java)
                 if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
                 startActivity(nextIntent)
@@ -241,6 +220,7 @@ class SplashActivity : BaseActivity() {
                 return
             }
 
+            // 3. Si su rol explícito es de comprador
             val nextIntent = when (role) {
                 "BUYER" -> Intent(this, BuyerHomeActivity::class.java)
                 else -> Intent(this, WelcomeRoleActivity::class.java)

@@ -18,23 +18,24 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:padding="16dp">
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp">
 
         <com.google.android.material.card.MaterialCardView
             android:layout_width="52dp"
             android:layout_height="52dp"
             app:cardCornerRadius="26dp"
             app:cardElevation="0dp"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/purple_600"
-            app:cardBackgroundColor="@color/purple_50">
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/slate_200"
+            app:cardBackgroundColor="@color/white">
 
             <ImageView
                 android:id="@+id/ivEnvLogo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:src="@drawable/logotipo_de_gomezmart" />
+                android:src="@drawable/logo_sistema_hoteles" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
@@ -42,7 +43,7 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginStart="14dp"
+            android:layout_marginStart="12dp"
             android:layout_marginEnd="8dp">
 
             <TextView
@@ -50,9 +51,10 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Nombre del Negocio"
-                android:textSize="16sp"
+                android:textSize="15sp"
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
+                android:singleLine="true"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
@@ -61,10 +63,13 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="👔 Dueño del Negocio"
-                android:textSize="13sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_600"
-                android:layout_marginTop="2dp" />
+                android:layout_marginTop="1dp"
+                android:singleLine="true"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/tvEnvType"
@@ -73,7 +78,67 @@
                 android:text="Tienda de Productos 🛒"
                 android:textSize="12sp"
                 android:textColor="@color/slate_500"
-                android:layout_marginTop="2dp" />
+                android:layout_marginTop="1dp"
+                android:singleLine="true"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <!-- Indicador destacado de Última Sesión (línea independiente para evitar desbordes) -->
+            <TextView
+                android:id="@+id/tvEnvLastUsed"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="⚡ Última sesión activa"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:background="@drawable/bg_pill_slate_light"
+                android:backgroundTint="#F3E8FF"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2dp"
+                android:layout_marginTop="4dp"
+                android:singleLine="true"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:visibility="gone" />
+
+            <!-- Indicadores de estado: Datos y Módulo -->
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginTop="4dp">
+
+                <TextView
+                    android:id="@+id/tvEnvDataStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🟢 Con datos"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/emerald_700"
+                    android:background="@drawable/bg_pill_slate_light"
+                    android:backgroundTint="#E6F9F0"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp"
+                    android:layout_marginEnd="6dp"
+                    android:singleLine="true"
+                    android:maxLines="1" />
+
+                <TextView
+                    android:id="@+id/tvEnvModuleStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📦 Instalado"
+                    android:textSize="11sp"
+                    android:textColor="@color/slate_600"
+                    android:background="@drawable/bg_pill_slate_light"
+                    android:paddingHorizontal="7dp"
+                    android:paddingVertical="2dp"
+                    android:singleLine="true"
+                    android:maxLines="1" />
+            </LinearLayout>
         </LinearLayout>
 
         <TextView

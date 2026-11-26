@@ -204,8 +204,8 @@ class MovementsActivity : BaseActivity() {
     private suspend fun resolvePaymentId(item: UnifiedMovement): String? {
         if (!item.referenceId.isNullOrEmpty()) return item.referenceId
 
-        val amount = item.value.replace("S/", "", ignoreCase = true)
-            .replace(",", "").trim().toDoubleOrNull() ?: return null
+        val amount = com.gomezmart.app.util.CurrencyManager.parseAmount(item.value)
+        if (amount <= 0.0) return null
 
         val candidates = database.loanDao().getAllPaymentsOnce()
             .filter { !it.isDeleted && it.type != 1 }
@@ -422,7 +422,7 @@ class MovementsActivity : BaseActivity() {
                         type = "SALE",
                         title = "Venta Realizada",
                         description = "${s.cantidad} x ${s.nombreProducto}",
-                        value = "+ S/ ${String.format(Locale.getDefault(), "%.2f", s.total)}",
+                        value = "+ ${com.gomezmart.app.util.CurrencyManager.getPrefix(this@MovementsActivity)}${String.format(Locale.getDefault(), "%.2f", s.total)}",
                         timestamp = s.timestamp,
                         colorHex = "#059669",
                         iconRes = android.R.drawable.ic_menu_add
@@ -438,7 +438,7 @@ class MovementsActivity : BaseActivity() {
                         type = "EXPENSE",
                         title = "Gasto Registrado",
                         description = "${e.categoria}: ${e.concepto}",
-                        value = "- S/ ${String.format(Locale.getDefault(), "%.2f", e.monto)}",
+                        value = "- ${com.gomezmart.app.util.CurrencyManager.getPrefix(this@MovementsActivity)}${String.format(Locale.getDefault(), "%.2f", e.monto)}",
                         timestamp = e.fecha,
                         colorHex = "#DC2626",
                         iconRes = android.R.drawable.ic_menu_send

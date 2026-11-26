@@ -49,6 +49,57 @@ class BuyerChatsFragment : Fragment() {
     private val registrations = mutableListOf<ListenerRegistration>()
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    
+    private val otherUserProfiles = mutableMapOf<String, Triple<String, String, String>>() // uid -> (name, photo, title)
+    private val profileRegistrations = mutableMapOf<String, ListenerRegistration>()
+    private var isReceiverRegistered = false
+    private val newChatMessageReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: android.content.Context?, intent: android.content.Intent?) {
+            if (_binding != null) {
+                applyCurrentChatsFilter()
+            }
+        }
+    }
+
+    private fun listenToOtherUserProfiles(uids: List<String>) {
+        val myUid = auth.currentUser?.uid ?: return
+        val distinct = uids.filter { it.isNotBlank() && it != myUid && it != "AI_ASSISTANT" && it != "SYSTEM_NOTIFICATIONS" }.distinct()
+
+        for (uid in distinct) {
+            if (profileRegistrations.containsKey("root_$uid") || profileRegistrations.containsKey("info_$uid")) continue
+
+            val updateProfile = { snapshot: com.google.firebase.firestore.DocumentSnapshot? ->
+                if (_binding != null && snapshot != null && snapshot.exists()) {
+                    val name = snapshot.getString("name") 
+                        ?: snapshot.getString("user_full_name") 
+                        ?: snapshot.getString("displayName") 
+                        ?: snapshot.getString("fullName")
+                    val photo = snapshot.getString("photoUrl") 
+                        ?: snapshot.getString("user_photo_url") 
+                        ?: snapshot.getString("profilePhoto")
+                    val title = snapshot.getString("businessTitle")
+
+                    val existing = otherUserProfiles[uid]
+                    val finalName = if (!name.isNullOrBlank()) com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(name) else existing?.first ?: ""
+                    val finalPhoto = if (!photo.isNullOrBlank()) photo else existing?.second ?: ""
+                    val finalTitle = if (!title.isNullOrBlank()) title else existing?.third ?: ""
+
+                    if (finalName.isNotBlank() || finalPhoto.isNotBlank()) {
+                        otherUserProfiles[uid] = Triple(finalName, finalPhoto, finalTitle)
+                        activeChatsAdapter.notifyDataSetChanged()
+                    }
+                }
+            }
+
+            val regInfo = db.collection("users").document(uid).collection("profile").document("info")
+                .addSnapshotListener { snapshot, _ -> updateProfile(snapshot) }
+            val regRoot = db.collection("users").document(uid)
+                .addSnapshotListener { snapshot, _ -> updateProfile(snapshot) }
+
+            profileRegistrations["info_$uid"] = regInfo
+            profileRegistrations["root_$uid"] = regRoot
+        }
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentBuyerChatsBinding.inflate(inflater, container, false)
@@ -127,6 +178,14 @@ class BuyerChatsFragment : Fragment() {
     private var incomingFriendRequests = listOf<com.gomezmart.app.data.FriendRequest>()
     private val blockedUids = mutableSetOf<String>()
 
+    companion object {
+        private var lastCachedUid: String? = null
+        private var cachedActiveChats: List<DirectChat>? = null
+        private var cachedMessageRequests: List<DirectChat>? = null
+        private var cachedFriends: List<com.gomezmart.app.data.FriendProfile>? = null
+        private var cachedFriendRequests: List<com.gomezmart.app.data.FriendRequest>? = null
+    }
+
     private fun setupListeners() {
         binding.btnAddUserChat.setOnClickListener {
             startActivity(Intent(requireContext(), SearchUsersActivity::class.java))
@@ -165,12 +224,20 @@ class BuyerChatsFragment : Fragment() {
         val query = binding.etSearchUserChat.text.toString().trim()
 
         if (currentChatsTab == ChatsTab.FRIENDS) {
-            val reqItems = incomingFriendRequests
-                .filter { !blockedUids.contains(it.fromUid) }
+            val distinctRequests = incomingFriendRequests
+                .filter { req ->
+                    !blockedUids.contains(req.fromUid) && allFriends.none { friend ->
+                        com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                            uid1 = friend.uid, name1 = friend.name, email1 = null, phone1 = null,
+                            uid2 = req.fromUid, name2 = req.fromName, email2 = null, phone2 = null
+                        )
+                    }
+                }
+            val reqItems = distinctRequests
                 .map { req ->
                     FriendListItem(
                         uid = req.fromUid,
-                        name = req.fromName.ifBlank { "Usuario" },
+                        name = com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(req.fromName.ifBlank { "Usuario" }),
                         photoUrl = req.fromPhoto,
                         businessTitle = req.fromTitle ?: "Comprador",
                         note = req.note,
@@ -191,8 +258,27 @@ class BuyerChatsFragment : Fragment() {
                     )
                 }
 
-            val combined = (reqItems + friendItems).filter {
+            val rawCombined = (reqItems + friendItems).filter {
                 query.isEmpty() || it.name.contains(query, ignoreCase = true)
+            }
+
+            // Deduplicar para que ningún amigo o solicitud aparezca repetido
+            val combined = mutableListOf<FriendListItem>()
+            for (item in rawCombined) {
+                val exIdx = combined.indexOfFirst { ex ->
+                    com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                        uid1 = ex.uid, name1 = ex.name, email1 = null, phone1 = null,
+                        uid2 = item.uid, name2 = item.name, email2 = null, phone2 = null
+                    )
+                }
+                if (exIdx < 0) {
+                    combined.add(item)
+                } else {
+                    val ex = combined[exIdx]
+                    if (!item.photoUrl.isNullOrBlank() && ex.photoUrl.isNullOrBlank()) {
+                        combined[exIdx] = item
+                    }
+                }
             }
 
             if (binding.rvChats.adapter !== friendsListAdapter) {
@@ -252,40 +338,140 @@ class BuyerChatsFragment : Fragment() {
         }
     }
 
-    private fun loadActiveChats() {
-        val myUid = auth.currentUser?.uid ?: "GUEST"
+    private var globalSystemEntries: List<Pair<Long, String>> = emptyList()
+    private var privateSystemEntries: List<Pair<Long, String>> = emptyList()
+    private var latestDirectChats: List<DirectChat> = emptyList()
+    private var unregisterSystemReadCallback: (() -> Unit)? = null
 
-        // 1. Asesor IA
-        val aiChat = DirectChat(
-            id = "AI_ASSISTANT_CHAT",
-            participants = listOf(myUid, "AI_ASSISTANT"),
-            participantNames = mapOf("AI_ASSISTANT" to "Asesor IA GoMezMart", myUid to (auth.currentUser?.displayName ?: "Usuario")),
-            participantPhotos = mapOf("AI_ASSISTANT" to ""),
-            participantTitles = mapOf("AI_ASSISTANT" to "🤖 Asistente Financiero"),
-            participantBusinessLogos = mapOf("AI_ASSISTANT" to ""),
-            lastMessage = "Toca aquí para conversar con tu Asesor IA sobre el negocio...",
-            lastMessageTime = System.currentTimeMillis() + 999999999L
-        )
+    private fun buildSystemChatCard(myUid: String): DirectChat {
+        val ctx = context
+        val lastRead = if (ctx != null) com.gomezmart.app.SyncManager.getLastSystemChatReadTime(ctx) else 0L
+        val allSys = (globalSystemEntries + privateSystemEntries)
+            .filter { it.first > 0L }
+            .sortedByDescending { it.first }
 
-        // 2. Sistema / Desarrollador (Canal informativo de anuncios)
-        val systemChat = DirectChat(
+        val unreadCount = allSys.count { it.first > lastRead }
+        val latestEntry = allSys.firstOrNull()
+        val preview = latestEntry?.second?.takeIf { it.isNotBlank() }
+            ?: "Avisos, comunicados oficiales e información del sistema."
+        val latestTs = latestEntry?.first ?: 0L
+
+        return DirectChat(
             id = "SYSTEM_ANNOUNCEMENTS_CHAT",
             participants = listOf(myUid, "SYSTEM_NOTIFICATIONS"),
             participantNames = mapOf("SYSTEM_NOTIFICATIONS" to "Sistema GoMezMart 📢", myUid to (auth.currentUser?.displayName ?: "Usuario")),
             participantPhotos = mapOf("SYSTEM_NOTIFICATIONS" to ""),
             participantTitles = mapOf("SYSTEM_NOTIFICATIONS" to "📢 Comunicados del Sistema"),
             participantBusinessLogos = mapOf("SYSTEM_NOTIFICATIONS" to ""),
-            lastMessage = "Avisos, comunicados oficiales e información del sistema.",
-            lastMessageTime = System.currentTimeMillis() + 999999998L
+            lastMessage = preview,
+            lastMessageTime = latestTs,
+            unreadCount = if (unreadCount > 0) mapOf(myUid to unreadCount) else emptyMap()
         )
+    }
 
-        val initialList = listOf(aiChat, systemChat)
-        allActiveChats = initialList
-        activeChatsAdapter.submitList(initialList)
-        binding.rvChats.adapter = activeChatsAdapter
-        binding.layoutEmptyChats.visibility = View.GONE
+    private fun rebuildCombinedChatsList(myUid: String) {
+        if (_binding == null) return
+        val systemCard = buildSystemChatCard(myUid)
+        val sortedDirect = latestDirectChats.sortedByDescending { chat ->
+            com.gomezmart.app.util.UserDeduplicationHelper.getChatTimestamp(chat)
+        }
+        val fullList = mutableListOf<DirectChat>()
+        fullList.add(systemCard)
+        fullList.addAll(sortedDirect)
+        allActiveChats = fullList
+        cachedActiveChats = allActiveChats
+        applyCurrentChatsFilter()
+    }
+
+    private fun loadActiveChats() {
+        val myUid = auth.currentUser?.uid ?: "GUEST"
+
+        if (myUid != lastCachedUid) {
+            cachedActiveChats = null
+            cachedMessageRequests = null
+            cachedFriends = null
+            cachedFriendRequests = null
+            globalSystemEntries = emptyList()
+            privateSystemEntries = emptyList()
+            latestDirectChats = emptyList()
+            lastCachedUid = myUid
+        }
+
+        val systemChat = buildSystemChatCard(myUid)
+
+        // Usar la caché en memoria para que al salir y volver a entrar aparezcan de inmediato sin parpadeo
+        if (cachedActiveChats != null) {
+            latestDirectChats = cachedActiveChats!!.filter { it.id != "SYSTEM_ANNOUNCEMENTS_CHAT" }
+            allActiveChats = cachedActiveChats!!
+            if (cachedMessageRequests != null) allMessageRequests = cachedMessageRequests!!
+            if (cachedFriends != null) allFriends = cachedFriends!!
+            if (cachedFriendRequests != null) incomingFriendRequests = cachedFriendRequests!!
+            binding.rvChats.adapter = activeChatsAdapter
+            activeChatsAdapter.submitList(allActiveChats)
+            binding.layoutEmptyChats.visibility = View.GONE
+            updateFriendsChipText()
+            applyCurrentChatsFilter()
+        } else {
+            val initialList = listOf(systemChat)
+            allActiveChats = initialList
+            activeChatsAdapter.submitList(initialList)
+            binding.rvChats.adapter = activeChatsAdapter
+            binding.layoutEmptyChats.visibility = View.GONE
+        }
+
+        registrations.forEach { it.remove() }
+        registrations.clear()
+        unregisterSystemReadCallback?.invoke()
+        unregisterSystemReadCallback = com.gomezmart.app.SyncManager.registerSystemReadCallback {
+            activity?.runOnUiThread {
+                if (_binding != null) rebuildCombinedChatsList(myUid)
+            }
+        }
+
+        // Escuchar comunicados globales (`app_messages`) incluso en modo invitado
+        val globalAnnouncementsReg = db.collection("app_messages")
+            .addSnapshotListener { snap, _ ->
+                if (_binding == null || snap == null) return@addSnapshotListener
+                globalSystemEntries = snap.documents.map { doc ->
+                    val title = doc.getString("title")?.trim().orEmpty()
+                    val content = doc.getString("content")?.trim().orEmpty()
+                    val preview = when {
+                        title.isNotBlank() && content.isNotBlank() -> "📢 $title: $content"
+                        title.isNotBlank() -> "📢 $title"
+                        else -> content
+                    }
+                    val ts = com.gomezmart.app.SyncManager.extractTimestampMillis(doc.get("timestamp"))
+                        .takeIf { it > 0L }
+                        ?: com.gomezmart.app.SyncManager.extractTimestampMillis(doc.get("createdAt"))
+                    ts to preview
+                }
+                rebuildCombinedChatsList(myUid)
+            }
+        registrations.add(globalAnnouncementsReg)
 
         if (myUid.isNotEmpty() && myUid != "GUEST") {
+            val privateSystemReg = db.collection("users").document(myUid).collection("messages")
+                .addSnapshotListener { snap, _ ->
+                    if (_binding == null || snap == null) return@addSnapshotListener
+                    privateSystemEntries = snap.documents.mapNotNull { doc ->
+                        val type = (doc.getString("type") ?: "").uppercase()
+                        if (type == "CHAT") return@mapNotNull null
+                        val title = doc.getString("title")?.trim().orEmpty()
+                        val content = doc.getString("content")?.trim().orEmpty()
+                        val preview = when {
+                            title.isNotBlank() && content.isNotBlank() -> "$title: $content"
+                            title.isNotBlank() -> title
+                            else -> content
+                        }
+                        val ts = com.gomezmart.app.SyncManager.extractTimestampMillis(doc.get("timestamp"))
+                            .takeIf { it > 0L }
+                            ?: com.gomezmart.app.SyncManager.extractTimestampMillis(doc.get("createdAt"))
+                        ts to preview
+                    }
+                    rebuildCombinedChatsList(myUid)
+                }
+            registrations.add(privateSystemReg)
+
             val blockedReg = db.collection("users").document(myUid).collection("blocked_users")
                 .addSnapshotListener { snap, _ ->
                     if (_binding == null) return@addSnapshotListener
@@ -298,7 +484,7 @@ class BuyerChatsFragment : Fragment() {
             val friendsReg = db.collection("users").document(myUid).collection("friends")
                 .addSnapshotListener { snap, _ ->
                     if (_binding == null) return@addSnapshotListener
-                    allFriends = snap?.documents?.mapNotNull { doc ->
+                    val rawFriends = snap?.documents?.mapNotNull { doc ->
                         val name = doc.getString("name") ?: return@mapNotNull null
                         com.gomezmart.app.data.FriendProfile(
                             uid = doc.id,
@@ -308,6 +494,8 @@ class BuyerChatsFragment : Fragment() {
                             since = doc.getLong("since") ?: 0L
                         )
                     } ?: emptyList()
+                    allFriends = com.gomezmart.app.util.UserDeduplicationHelper.deduplicateFriends(rawFriends)
+                    cachedFriends = allFriends
                     updateFriendsChipText()
                     if (currentChatsTab == ChatsTab.FRIENDS) applyCurrentChatsFilter()
                 }
@@ -321,6 +509,7 @@ class BuyerChatsFragment : Fragment() {
                     incomingFriendRequests = snap?.documents?.mapNotNull { doc ->
                         doc.toObject(com.gomezmart.app.data.FriendRequest::class.java)?.copy(id = doc.id)
                     } ?: emptyList()
+                    cachedFriendRequests = incomingFriendRequests
                     updateFriendsChipText()
                     if (currentChatsTab == ChatsTab.FRIENDS) applyCurrentChatsFilter()
                 }
@@ -356,8 +545,12 @@ class BuyerChatsFragment : Fragment() {
                 .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, _ ->
                     if (_binding == null) return@addSnapshotListener
                     val chats = snapshot?.documents?.mapNotNull { doc ->
-                        val chat = doc.toObject(DirectChat::class.java)
-                        chat?.copy(id = doc.id)
+                        try {
+                            val chat = doc.toObject(DirectChat::class.java)
+                            chat?.copy(id = doc.id)
+                        } catch (e: Exception) {
+                            null
+                        }
                     } ?: emptyList()
 
                     val visibleChats = chats.filter { chat ->
@@ -370,7 +563,7 @@ class BuyerChatsFragment : Fragment() {
                             is Long -> t
                             else -> 0L
                         }
-                        lastTs > clearedAt
+                        clearedAt == 0L || lastTs > clearedAt
                     }
 
                     val incomingRequests = visibleChats.filter {
@@ -387,24 +580,60 @@ class BuyerChatsFragment : Fragment() {
                         it.requestStatus == "PENDING" && it.requestedBy.isNotEmpty() && it.requestedBy != myUid
                     }
 
-                    val fullList = mutableListOf<DirectChat>()
-                    fullList.add(aiChat)
-                    fullList.add(systemChat)
-                    fullList.addAll(mainVisibleChats)
+                    val deduplicatedMainChats = com.gomezmart.app.util.UserDeduplicationHelper.deduplicateChats(mainVisibleChats, myUid)
+                    latestDirectChats = deduplicatedMainChats
+                    rebuildCombinedChatsList(myUid)
 
-                    allActiveChats = fullList.sortedByDescending { chat ->
-                        when (val t = chat.lastMessageTime) {
-                            is Timestamp -> t.toDate().time
-                            is Long -> t
-                            else -> 0L
-                        }
-                    }
-                    allMessageRequests = incomingRequests
-                    binding.chipChatsMessageRequests.text = "📩 Solicitudes (${incomingRequests.size})"
+                    // Escuchar perfiles en vivo para que los nombres y fotos se actualicen instantáneamente
+                    listenToOtherUserProfiles(allActiveChats.mapNotNull { chat ->
+                        chat.participants.firstOrNull { it != myUid } ?: chat.participants.lastOrNull()
+                    })
+
+                    android.util.Log.d("BuyerChats", "Deduplicated active chats (${allActiveChats.size}): " + allActiveChats.map { 
+                        val o = it.participants.firstOrNull { p -> p != myUid }
+                        "${it.participantNames[o]} ($o)"
+                    })
+
+                    val deduplicatedRequests = com.gomezmart.app.util.UserDeduplicationHelper.deduplicateChats(incomingRequests, myUid)
+                    allMessageRequests = deduplicatedRequests
+                    cachedMessageRequests = deduplicatedRequests
+                    binding.chipChatsMessageRequests.text = "📩 Solicitudes (${deduplicatedRequests.size})"
 
                     applyCurrentChatsFilter()
                 }
             registrations.add(reg)
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!isReceiverRegistered) {
+            val filter = android.content.IntentFilter("com.gomezmart.app.NEW_CHAT_MESSAGE")
+            androidx.core.content.ContextCompat.registerReceiver(
+                requireContext(),
+                newChatMessageReceiver,
+                filter,
+                androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            isReceiverRegistered = true
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val myUid = auth.currentUser?.uid ?: "GUEST"
+        if (allActiveChats.isNotEmpty()) {
+            rebuildCombinedChatsList(myUid)
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isReceiverRegistered) {
+            try {
+                requireContext().unregisterReceiver(newChatMessageReceiver)
+            } catch (_: Exception) {}
+            isReceiverRegistered = false
         }
     }
 
@@ -432,9 +661,14 @@ class BuyerChatsFragment : Fragment() {
 
         val myUid = auth.currentUser?.uid ?: "GUEST"
         val otherUid = chat.participants.firstOrNull { it != myUid } ?: chat.participants.lastOrNull() ?: ""
-        val otherName = chat.participantNames[otherUid] ?: if (otherUid == "SYSTEM_NOTIFICATIONS") "Sistema GoMezMart 📢" else "Chat"
-        val otherPhoto = chat.participantPhotos[otherUid] ?: ""
-        val otherTitle = chat.participantTitles[otherUid] ?: if (otherUid == "SYSTEM_NOTIFICATIONS") "📢 Comunicados del Sistema" else ""
+        val liveProfile = otherUserProfiles[otherUid]
+        val otherName = liveProfile?.first?.takeIf { it.isNotBlank() }
+            ?: chat.participantNames[otherUid]
+            ?: if (otherUid == "SYSTEM_NOTIFICATIONS") "Sistema GoMezMart 📢" else "Chat"
+        val otherPhoto = liveProfile?.second?.takeIf { it.isNotBlank() } ?: chat.participantPhotos[otherUid] ?: ""
+        val otherTitle = liveProfile?.third?.takeIf { it.isNotBlank() }
+            ?: chat.participantTitles[otherUid]
+            ?: if (otherUid == "SYSTEM_NOTIFICATIONS") "📢 Comunicados del Sistema" else ""
         val otherBizLogo = chat.participantBusinessLogos[otherUid] ?: ""
 
         val intent = Intent(requireContext(), ChatActivity::class.java).apply {
@@ -454,7 +688,12 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        unregisterSystemReadCallback?.invoke()
+        unregisterSystemReadCallback = null
         registrations.forEach { it.remove() }
+        registrations.clear()
+        profileRegistrations.values.forEach { it.remove() }
+        profileRegistrations.clear()
         _binding = null
     }
 
@@ -468,7 +707,15 @@ class BuyerChatsFragment : Fragment() {
     private fun updateFriendsChipText() {
         if (_binding == null) return
         val friendsCount = allFriends.count { !blockedUids.contains(it.uid) }
-        val reqCount = incomingFriendRequests.count { !blockedUids.contains(it.fromUid) }
+        val distinctReqs = incomingFriendRequests.filter { req ->
+            !blockedUids.contains(req.fromUid) && allFriends.none { friend ->
+                com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
+                    uid1 = friend.uid, name1 = friend.name, email1 = null, phone1 = null,
+                    uid2 = req.fromUid, name2 = req.fromName, email2 = null, phone2 = null
+                )
+            }
+        }
+        val reqCount = distinctReqs.size
         binding.chipChatsFriends.text = if (reqCount > 0) {
             "🤝 Amigos ($friendsCount) · $reqCount nueva"
         } else {
@@ -658,24 +905,33 @@ class BuyerChatsFragment : Fragment() {
             val tvTime: TextView = view.findViewById(R.id.tvChatTime)
             val tvInitial: TextView = view.findViewById(R.id.tvChatUserInitial)
             val ivPhoto: ImageView = view.findViewById(R.id.ivChatUserPhoto)
+            val viewAvatarBg: View? = view.findViewById(R.id.viewChatAvatarBg)
+            val cardAvatar: com.google.android.material.card.MaterialCardView? = view.findViewById(R.id.cardChatListAvatar)
+            val roleTv: TextView? = view.findViewById(R.id.tvChatUserRole)
+            val unreadBadge: TextView? = view.findViewById(R.id.tvUnreadBadgeItem)
+            val avatarContainer: View? = view.findViewById(R.id.layoutChatListAvatarContainer)
+            val bizLogoCard: View? = view.findViewById(R.id.cardChatListBizLogo)
+            val bizLogoIv: ImageView? = view.findViewById(R.id.ivChatListBizLogo)
         }
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_active_chat, parent, false))
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val chat = items[position]
             val myUid = auth.currentUser?.uid ?: "GUEST"
             val otherUid = chat.participants.firstOrNull { it != myUid } ?: chat.participants.lastOrNull() ?: ""
-            val name = chat.participantNames[otherUid] ?: when (otherUid) {
-                "AI_ASSISTANT" -> "Asesor IA GoMezMart"
-                "SYSTEM_NOTIFICATIONS" -> "Sistema GoMezMart 📢"
+            val liveProfile = otherUserProfiles[otherUid]
+            val rawName = liveProfile?.first?.takeIf { it.isNotBlank() } ?: chat.participantNames[otherUid] ?: when (otherUid) {
+                "AI_ASSISTANT" -> "Nexi • Asesor IA"
+                "SYSTEM_NOTIFICATIONS" -> "Sistema GoMezMart"
                 else -> "Usuario"
             }
-            val title = chat.participantTitles[otherUid] ?: when (otherUid) {
-                "AI_ASSISTANT" -> "🤖 Asistente Financiero"
+            val name = com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(rawName)
+            val title = liveProfile?.third?.takeIf { it.isNotBlank() } ?: chat.participantTitles[otherUid] ?: when (otherUid) {
+                "AI_ASSISTANT" -> "✨ Asesor IA Inteligente"
                 "SYSTEM_NOTIFICATIONS" -> "📢 Comunicados del Sistema"
                 else -> "Usuario"
             }
             val bizLogo = chat.participantBusinessLogos[otherUid]
-            val unread = chat.unreadCount[myUid] ?: 0
+            val unread = (chat.unreadCount[myUid] as? Number)?.toInt() ?: 0
             
             holder.tvName.text = name
             holder.tvLastMsg.text = if (chat.requestStatus == "PENDING") {
@@ -685,22 +941,73 @@ class BuyerChatsFragment : Fragment() {
                 chat.lastMessage
             }
 
-            val roleTv: TextView? = holder.itemView.findViewById(R.id.tvChatUserRole)
+            // Insignia estilizada en cápsula según la vertical (Préstamos, Hotelería, Tienda/Productos, Sistema)
+            val roleTv = holder.roleTv
             if (roleTv != null) {
-                roleTv.text = title
-                val color = when {
-                    title.contains("Dueño", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true) -> Color.parseColor("#B45309")
-                    title.contains("Colaborador", ignoreCase = true) -> Color.parseColor("#6D28D9")
-                    title.contains("Comprador", ignoreCase = true) -> Color.parseColor("#047857")
-                    title.contains("Sistema", ignoreCase = true) || title.contains("Comunicados", ignoreCase = true) -> Color.parseColor("#7C3AED")
-                    title.contains("Asistente", ignoreCase = true) -> Color.parseColor("#2563EB")
-                    else -> Color.parseColor("#64748B")
+                val cleanTitle = when (otherUid) {
+                    "AI_ASSISTANT" -> "✨ Asesor IA Inteligente"
+                    "SYSTEM_NOTIFICATIONS" -> "📢 Comunicados del Sistema"
+                    else -> title
                 }
-                roleTv.setTextColor(color)
+                roleTv.text = cleanTitle
+                
+                val (bgHex, textHex) = when {
+                    cleanTitle.contains("Prestamista", ignoreCase = true) || 
+                    cleanTitle.contains("Cobrador", ignoreCase = true) || 
+                    cleanTitle.contains("Préstamo", ignoreCase = true) ||
+                    cleanTitle.contains("Financiero", ignoreCase = true) ->
+                        "#ECFDF5" to "#059669" // Verde Esmeralda (Finanzas / Préstamos)
+                    
+                    cleanTitle.contains("Hotel", ignoreCase = true) || 
+                    cleanTitle.contains("Huésped", ignoreCase = true) || 
+                    cleanTitle.contains("Recepcionista", ignoreCase = true) || 
+                    cleanTitle.contains("Reserva", ignoreCase = true) ->
+                        "#EFF6FF" to "#1D4ED8" // Azul Índigo (Hotelería)
+                    
+                    cleanTitle.contains("Dueño", ignoreCase = true) || 
+                    cleanTitle.contains("Vendedor", ignoreCase = true) || 
+                    cleanTitle.contains("Gestionando", ignoreCase = true) ||
+                    cleanTitle.contains("Tienda", ignoreCase = true) ->
+                        "#FFFBEB" to "#B45309" // Ámbar cálido (Dueño Tienda / Productos)
+                    
+                    cleanTitle.contains("Comprador", ignoreCase = true) || 
+                    cleanTitle.contains("Cliente", ignoreCase = true) ->
+                        "#F0FDF4" to "#15803D" // Verde Menta (Comprador)
+                    
+                    cleanTitle.contains("Proveedor", ignoreCase = true) ->
+                        "#FFF7ED" to "#C2410C" // Naranja suave (Proveedores)
+                    
+                    cleanTitle.contains("Sistema", ignoreCase = true) || 
+                    cleanTitle.contains("Comunicados", ignoreCase = true) ->
+                        "#F5F3FF" to "#7C3AED" // Violeta oficial (Sistema)
+                    
+                    cleanTitle.contains("Asistente", ignoreCase = true) || 
+                    cleanTitle.contains("IA", ignoreCase = true) ->
+                        "#ECFEFF" to "#0284C7" // Cian brillante (Asesor IA - Nexi)
+                    
+                    cleanTitle.contains("Colaborador", ignoreCase = true) ->
+                        "#FAF5FF" to "#6D28D9" // Lavanda oscuro (Colaborador)
+                    
+                    else ->
+                        "#F1F5F9" to "#475569" // Slate neutral
+                }
+                
+                val density = holder.itemView.context.resources.displayMetrics.density
+                val cornerRadius = 6f * density
+                val badgeDrawable = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    setCornerRadius(cornerRadius)
+                    setColor(Color.parseColor(bgHex))
+                }
+                roleTv.background = badgeDrawable
+                roleTv.setTextColor(Color.parseColor(textHex))
+                val padH = (8 * density).toInt()
+                val padV = (2 * density).toInt()
+                roleTv.setPadding(padH, padV, padH, padV)
             }
 
             // Bind unread badge
-            val unreadBadge: TextView? = holder.itemView.findViewById(R.id.tvUnreadBadgeItem)
+            val unreadBadge = holder.unreadBadge
             if (unreadBadge != null) {
                 if (unread > 0) {
                     unreadBadge.visibility = View.VISIBLE
@@ -710,27 +1017,49 @@ class BuyerChatsFragment : Fragment() {
                 }
             }
             
-            val avatarContainer: View? = holder.itemView.findViewById(R.id.layoutChatListAvatarContainer)
-            if (otherUid == "AI_ASSISTANT" || otherUid == "SYSTEM_NOTIFICATIONS") {
-                avatarContainer?.visibility = View.GONE
-            } else {
-                avatarContainer?.visibility = View.VISIBLE
-                
-                val initial = if (name.isNotEmpty()) name[0].uppercaseChar().toString() else "?"
-                holder.tvInitial.text = initial
-                
-                val photo = chat.participantPhotos[otherUid]
-                if (!photo.isNullOrEmpty()) {
+            // Avatares alineados universalmente (NEXI, Sistema, Usuarios)
+            holder.avatarContainer?.visibility = View.VISIBLE
+            when (otherUid) {
+                "AI_ASSISTANT" -> {
+                    holder.viewAvatarBg?.visibility = View.VISIBLE
+                    holder.viewAvatarBg?.setBackgroundResource(R.drawable.bg_avatar_ai_gradient)
+                    holder.tvInitial.text = ""
                     holder.ivPhoto.visibility = View.VISIBLE
-                    Glide.with(holder.itemView.context).load(photo).circleCrop().into(holder.ivPhoto)
-                } else {
+                    holder.ivPhoto.setImageResource(R.drawable.ic_nexi_avatar)
+                    holder.cardAvatar?.setCardBackgroundColor(Color.TRANSPARENT)
+                }
+                "SYSTEM_NOTIFICATIONS" -> {
+                    holder.viewAvatarBg?.visibility = View.VISIBLE
+                    holder.viewAvatarBg?.setBackgroundResource(R.drawable.bg_avatar_system_gradient)
+                    holder.tvInitial.text = "📢"
+                    holder.tvInitial.textSize = 22f
+                    holder.tvInitial.setTextColor(Color.WHITE)
                     holder.ivPhoto.visibility = View.GONE
+                    holder.cardAvatar?.setCardBackgroundColor(Color.TRANSPARENT)
+                }
+                else -> {
+                    holder.viewAvatarBg?.visibility = View.GONE
+                    holder.cardAvatar?.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
+                    
+                    val initial = if (name.isNotEmpty()) name[0].uppercaseChar().toString() else "?"
+                    holder.tvInitial.text = initial
+                    holder.tvInitial.textSize = 20f
+                    holder.tvInitial.setTextColor(Color.parseColor("#7C3AED"))
+                    
+                    val photo = liveProfile?.second?.takeIf { it.isNotBlank() } ?: chat.participantPhotos[otherUid]
+                    if (!photo.isNullOrEmpty()) {
+                        holder.ivPhoto.visibility = View.VISIBLE
+                        Glide.with(holder.itemView.context).load(photo).circleCrop().into(holder.ivPhoto)
+                    } else {
+                        holder.ivPhoto.setImageDrawable(null)
+                        holder.ivPhoto.visibility = View.GONE
+                    }
                 }
             }
             
             // Bind Biz Logo in list
-            val bizLogoCard: View? = holder.itemView.findViewById(R.id.cardChatListBizLogo)
-            val bizLogoIv: ImageView? = holder.itemView.findViewById(R.id.ivChatListBizLogo)
+            val bizLogoCard = holder.bizLogoCard
+            val bizLogoIv = holder.bizLogoIv
             if (bizLogoCard != null && bizLogoIv != null) {
                 if (!bizLogo.isNullOrEmpty()) {
                     bizLogoCard.visibility = View.VISIBLE
@@ -746,6 +1075,8 @@ class BuyerChatsFragment : Fragment() {
             }
             if (ts > 0) {
                 holder.tvTime.text = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date(ts))
+            } else {
+                holder.tvTime.text = ""
             }
             holder.itemView.setOnClickListener { onClick(chat) }
             holder.itemView.setOnLongClickListener {

@@ -31,9 +31,9 @@ class CartAdapter(
         
         with(holder.binding) {
             tvCartProdName.text = item.nombreProducto
-            tvCartProdPrice.text = String.format(Locale.getDefault(), "S/ %.2f c/u", item.precioVenta)
+            tvCartProdPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(item.precioVenta, root.context)} c/u"
             tvCartQty.text = item.cantidad.toString()
-            tvCartSubtotal.text = String.format(Locale.getDefault(), "S/ %.2f", item.total)
+            tvCartSubtotal.text = com.gomezmart.app.util.CurrencyManager.format(item.total, root.context)
 
             // Lógica de Advertencia de Stock (Sincronizada con el producto real)
             if (product != null) {

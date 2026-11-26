@@ -42,9 +42,21 @@
     <item android:title="Sistema">
         <menu>
             <item
+                android:id="@+id/menu_switch_business_system"
+                android:icon="@drawable/ic_apps_24"
+                android:title="Sistemas y Módulos Descargados" />
+            <item
                 android:id="@+id/menu_account_settings"
                 android:icon="@drawable/ic_person_profile"
                 android:title="Ajustes de Cuenta" />
+            <item
+                android:id="@+id/menu_report_error"
+                android:icon="@android:drawable/ic_dialog_alert"
+                android:title="Reportar un problema" />
+            <item
+                android:id="@+id/menu_changelog"
+                android:icon="@android:drawable/ic_menu_agenda"
+                android:title="Registro de Cambios" />
             <item
                 android:id="@+id/menu_logout"
                 android:icon="@android:drawable/ic_menu_close_clear_cancel"

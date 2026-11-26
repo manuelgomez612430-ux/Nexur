@@ -1,1063 +1,1372 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollLoansHome"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/slate_50"
+    android:clipToPadding="false"
+    android:fillViewport="true">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@android:color/transparent"
-        app:elevation="0dp">
-        <FrameLayout
-            android:id="@+id/headerLoansHome"
+        android:paddingBottom="28dp">
+
+        <!-- FONDO CURVO MORADO DE CABECERA (UNIFICADO CON BENTO POS) -->
+        <View
+            android:id="@+id/topHeaderLoansBackground"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
-            <com.google.android.material.appbar.MaterialToolbar
-                android:id="@+id/toolbarLoansHome"
-                android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                app:contentInsetStart="0dp" />
+            android:layout_height="0dp"
+            android:background="@drawable/bg_header_curved_purple"
+            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintBottom_toBottomOf="@id/viewLoansHeaderCurveAnchor" />
+
+        <!-- CABECERA DEL USUARIO -->
+        <LinearLayout
+            android:id="@+id/headerLoansHome"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnProfileLoans"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="22dp"
+                app:cardElevation="3dp"
+                app:strokeWidth="2dp"
+                app:strokeColor="#66FFFFFF">
+
+                <ImageView
+                    android:id="@+id/ivProfileLoans"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="Perfil del usuario"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/gomezmart_icon" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvHeaderSubtitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Sistema de Préstamos"
+                    android:textColor="#E9D5FF"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:id="@+id/tvHeaderUserName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="Usuario"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    app:autoSizeMaxTextSize="18sp"
+                    app:autoSizeMinTextSize="14sp"
+                    app:autoSizeTextType="uniform" />
+            </LinearLayout>
+
+            <!-- BANDERITA DE REPORTAR (ESTILO CRISTAL TRANSLÚCIDO) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnReportErrorLoans"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Reportar un error o sugerencia"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="0dp"
+                app:backgroundTint="#29FFFFFF"
+                app:cornerRadius="19dp"
+                app:icon="@drawable/ic_flag_report"
+                app:iconSize="19dp"
+                app:iconTint="@color/white"
+                app:strokeColor="#4DFFFFFF"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- ANCLA PARA QUE EL FONDO MORADO ABRACE LA MITAD SUPERIOR DEL KPI -->
+        <View
+            android:id="@+id/viewLoansHeaderCurveAnchor"
+            android:layout_width="1dp"
+            android:layout_height="1dp"
+            android:layout_marginTop="56dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@id/cardBusinessSummary" />
+
+        <!-- 1. TARJETA KPI FINANCIERA BENTO FLOTANTE -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBusinessSummary"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="20dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="6dp"
+            app:strokeColor="@color/purple_100"
+            app:strokeWidth="1dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/headerLoansHome">
 
             <LinearLayout
                 android:layout_width="match_parent"
-                android:layout_height="?attr/actionBarSize"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="16dp">
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="12dp"
+                android:paddingBottom="12dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnProfileLoans"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    app:cardCornerRadius="19dp"
-                    app:cardElevation="2dp"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="@color/purple_600"
-                    app:cardBackgroundColor="@color/white"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:id="@+id/ivProfileLoans"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="centerCrop"
-                        android:src="@drawable/gomezmart_icon" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- BLOQUE CENTRADO: nombre del usuario + bajada -->
+                <!-- ENCABEZADO DESPLEGABLE -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/headerSummaryCard"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:layout_marginHorizontal="10dp">
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
-                        android:id="@+id/tvHeaderUserName"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Usuario"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/slate_900"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
+                        android:layout_weight="1"
+                        android:letterSpacing="0.06"
+                        android:text="SALDO TOTAL POR COBRAR"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
                     <TextView
-                        android:id="@+id/tvHeaderSubtitle"
+                        android:id="@+id/tvToggleSummaryIcon"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="sistema de préstamos"
-                        android:textSize="9sp"
-                        android:textColor="@color/purple_600"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
+                        android:background="@drawable/bg_pill_slate_light"
+                        android:backgroundTint="#F5F3FF"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="Ver detalles ▾"
+                        android:textColor="@color/purple_700"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <!-- BANDERITA DE REPORTAR (a la derecha del todo) -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnReportErrorLoans"
-                    style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp"
-                    android:contentDescription="Reportar un error o sugerencia"
-                    app:icon="@drawable/ic_flag_report"
-                    app:iconSize="20dp"
-                    app:iconTint="@color/purple_700"
-                    app:backgroundTint="@color/purple_50"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="@color/purple_200"
-                    app:cornerRadius="19dp"
-                    android:insetTop="0dp"
-                    android:insetBottom="0dp"
-                    android:paddingHorizontal="0dp" />
-            </LinearLayout>
-        </FrameLayout>
-    </com.google.android.material.appbar.AppBarLayout>
-
-    <androidx.core.widget.NestedScrollView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:clipToPadding="false"
-        android:paddingBottom="96dp"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingHorizontal="16dp"
-            android:paddingTop="20dp"
-            android:paddingBottom="24dp">
-
-            <!-- RESUMEN DE DINERO (DESPLEGABLE INDEPENDIENTE / CONFIDENCIAL) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardBusinessSummary"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainer"
-                app:strokeWidth="0dp">
-
+                <!-- CIFRA HERO + PÍLDORA DE GANANCIA NETA -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:layout_marginTop="4dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvStatOutstandingBalance"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:maxLines="1"
+                        android:text="S/ 0.00"
+                        android:textColor="@color/slate_900"
+                        android:textSize="26sp"
+                        android:textStyle="bold"
+                        app:autoSizeMaxTextSize="26sp"
+                        app:autoSizeMinTextSize="18sp"
+                        app:autoSizeTextType="uniform" />
 
                     <LinearLayout
-                        android:id="@+id/headerSummaryCard"
-                        android:layout_width="match_parent"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_pill_emerald_light"
                         android:gravity="center_vertical"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground">
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp">
 
                         <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Resumen de mi negocio"
-                            android:textSize="15sp"
-                            android:textStyle="bold"
-                            android:textColor="?attr/colorOnSurface" />
-
-                        <TextView
-                            android:id="@+id/tvToggleSummaryIcon"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:padding="6dp"
-                            android:text="👁️ Ver"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
+                            android:text="Ganancia "
+                            android:textColor="@color/emerald_700"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvStatNetProfit"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:maxLines="1"
+                            android:text="S/ 0.00"
+                            android:textColor="@color/emerald_800"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
                     </LinearLayout>
+                </LinearLayout>
+
+                <!-- CONTENIDO EXPANDIBLE: DESGLOSE CAPITAL Y RENTABILIDAD -->
+                <LinearLayout
+                    android:id="@+id/layoutSummaryContent"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="@color/slate_100" />
 
                     <LinearLayout
-                        android:id="@+id/layoutSummaryContent"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone"
-                        android:layout_marginTop="12dp">
+                        android:baselineAligned="false"
+                        android:orientation="horizontal"
+                        android:weightSum="2">
 
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:background="?attr/colorOutlineVariant"
-                            android:layout_marginBottom="14dp" />
-
-                        <!-- FILA 1: DINERO PRESTADO -->
+                        <!-- CAPITAL PRESTADO -->
                         <LinearLayout
-                            android:layout_width="match_parent"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
                             android:background="@drawable/bg_bottom_sheet_rounded"
-                            android:backgroundTint="?attr/colorSurfaceContainer"
-                            android:padding="14dp"
-                            android:layout_marginBottom="10dp">
+                            android:backgroundTint="#EFF6FF"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Capital Prestado"
+                                android:textColor="#1E40AF"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvStatCapitalLent"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:maxLines="1"
+                                android:text="S/ 0.00"
+                                android:textColor="#2563EB"
+                                android:textSize="16sp"
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="16sp"
+                                app:autoSizeMinTextSize="12sp"
+                                app:autoSizeTextType="uniform" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginVertical="7dp"
+                                android:background="#BFDBFE" />
 
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center_vertical"
-                                android:layout_marginBottom="10dp">
+                                android:orientation="horizontal">
+
                                 <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:text="💰 Dinero prestado total"
-                                    android:textSize="14sp"
-                                    android:textStyle="bold"
-                                    android:textColor="?attr/colorOnSurface" />
+                                    android:text="Negocio"
+                                    android:textColor="#1E3A8A"
+                                    android:textSize="10sp" />
+
                                 <TextView
-                                    android:id="@+id/tvStatCapitalLent"
+                                    android:id="@+id/tvStatCapitalLentBusiness"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="S/ 0.00"
-                                    android:textSize="18sp"
-                                    android:textStyle="bold"
-                                    android:textColor="?attr/colorPrimary" />
+                                    android:textColor="#1D4ED8"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
                             </LinearLayout>
 
-                            <!-- Sub-desglose: Presupuesto y Personal -->
                             <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:background="@drawable/bg_bottom_sheet_rounded"
-                                android:backgroundTint="?attr/colorSurfaceContainerHigh"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="8dp"
-                                android:gravity="center_vertical">
+                                android:layout_marginTop="2dp"
+                                android:orientation="horizontal">
 
-                                <LinearLayout
+                                <TextView
                                     android:layout_width="0dp"
                                     android:layout_height="wrap_content"
                                     android:layout_weight="1"
-                                    android:orientation="vertical">
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="💼 Presupuesto"
-                                        android:textSize="10sp"
-                                        android:textStyle="bold"
-                                        android:textColor="@color/slate_500" />
-                                    <TextView
-                                        android:id="@+id/tvStatCapitalLentBusiness"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="S/ 0.00"
-                                        android:textSize="13sp"
-                                        android:textStyle="bold"
-                                        android:textColor="?attr/colorOnSurface" />
-                                </LinearLayout>
+                                    android:text="Personal"
+                                    android:textColor="#1E3A8A"
+                                    android:textSize="10sp" />
 
-                                <View
-                                    android:layout_width="1dp"
-                                    android:layout_height="24dp"
-                                    android:background="?attr/colorOutlineVariant"
-                                    android:layout_marginStart="10dp"
-                                    android:layout_marginEnd="10dp" />
-
-                                <LinearLayout
-                                    android:layout_width="0dp"
+                                <TextView
+                                    android:id="@+id/tvStatCapitalLentPersonal"
+                                    android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:orientation="vertical">
-                                    <TextView
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="👤 Personal"
-                                        android:textSize="10sp"
-                                        android:textStyle="bold"
-                                        android:textColor="@color/slate_500" />
-                                    <TextView
-                                        android:id="@+id/tvStatCapitalLentPersonal"
-                                        android:layout_width="wrap_content"
-                                        android:layout_height="wrap_content"
-                                        android:text="S/ 0.00"
-                                        android:textSize="13sp"
-                                        android:textStyle="bold"
-                                        android:textColor="?attr/colorOnSurface" />
-                                </LinearLayout>
+                                    android:text="S/ 0.00"
+                                    android:textColor="#1D4ED8"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold" />
                             </LinearLayout>
                         </LinearLayout>
 
-                        <!-- FILA 2: SALDO POR COBRAR -->
+                        <!-- GANANCIA PROYECTADA -->
                         <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
                             android:background="@drawable/bg_bottom_sheet_rounded"
-                            android:backgroundTint="?attr/colorSurfaceContainer"
-                            android:padding="14dp"
-                            android:layout_marginBottom="10dp"
-                            android:gravity="center_vertical">
+                            android:backgroundTint="#F5F3FF"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
                             <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="💸 Saldo por cobrar"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                android:textColor="?attr/colorOnSurface" />
-                            <TextView
-                                android:id="@+id/tvStatOutstandingBalance"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="S/ 0.00"
-                                android:textSize="17sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/sky_600" />
-                        </LinearLayout>
+                                android:text="Proyectada"
+                                android:textColor="#5B21B6"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
 
-                        <!-- FILA 3: GANANCIA ESTIMADA -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:background="@drawable/bg_bottom_sheet_rounded"
-                            android:backgroundTint="?attr/colorSurfaceContainer"
-                            android:padding="14dp"
-                            android:layout_marginBottom="10dp"
-                            android:gravity="center_vertical">
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="📊 Ganancia Estimada"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                android:textColor="?attr/colorOnSurface" />
                             <TextView
                                 android:id="@+id/tvStatEstimatedProfit"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="3dp"
+                                android:maxLines="1"
+                                android:text="S/ 0.00"
+                                android:textColor="#7C3AED"
+                                android:textSize="16sp"
+                                android:textStyle="bold"
+                                app:autoSizeMaxTextSize="16sp"
+                                app:autoSizeMinTextSize="12sp"
+                                app:autoSizeTextType="uniform" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="1dp"
+                                android:layout_marginVertical="7dp"
+                                android:background="#DDD6FE" />
+
+                            <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="S/ 0.00"
-                                android:textSize="17sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/purple_600" />
+                                android:text="Intereses por cobrar al término de préstamos activos."
+                                android:textColor="#6D28D9"
+                                android:textSize="10sp" />
                         </LinearLayout>
-
-                        <!-- FILA 4: GANANCIA OBTENIDA -->
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:background="@drawable/bg_bottom_sheet_rounded"
-                            android:backgroundTint="?attr/colorSurfaceContainer"
-                            android:padding="14dp"
-                            android:layout_marginBottom="14dp"
-                            android:gravity="center_vertical">
-                            <TextView
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:text="📈 Ganancia Obtenida"
-                                android:textSize="14sp"
-                                android:textStyle="bold"
-                                android:textColor="?attr/colorOnSurface" />
-                            <TextView
-                                android:id="@+id/tvStatNetProfit"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="S/ 0.00"
-                                android:textSize="17sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/emerald_600" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnExplainSummary"
-                            style="@style/Widget.Material3.Button.TextButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="12dp"
-                            android:text="ℹ️ Entender estas métricas"
-                            android:textSize="12sp"
-                            android:textColor="?attr/colorPrimary"
-                            android:textStyle="bold" />
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- CARD DE PRESUPUESTO (DESPLEGABLE INDEPENDIENTE / CONFIDENCIAL) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardLoanBudget"
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnExplainSummary"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_gravity="center_horizontal"
+                        android:layout_marginTop="6dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
+                        android:text="¿Cómo se calculan estas métricas?"
+                        android:textColor="@color/purple_700"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 2. TARJETA COMPACTA DE PRESUPUESTO OPERATIVO -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardLoanBudget"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="1.5dp"
+            app:strokeColor="@color/slate_200"
+            app:strokeWidth="1dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cardBusinessSummary">
+
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                app:cardCornerRadius="24dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                app:strokeWidth="1dp"
-                app:strokeColor="?attr/colorOutlineVariant">
+                android:orientation="vertical"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="10dp">
 
                 <LinearLayout
+                    android:id="@+id/headerBudgetCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        app:cardBackgroundColor="#ECFDF5"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Presupuesto"
+                            android:src="@drawable/ic_pos_cashbox_24" />
+                    </com.google.android.material.card.MaterialCardView>
 
                     <LinearLayout
-                        android:id="@+id/headerBudgetCard"
-                        android:layout_width="match_parent"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:background="?attr/selectableItemBackground">
+                        android:layout_marginStart="11dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
 
                         <TextView
                             android:id="@+id/tvBudgetTitle"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Presupuesto Mensual"
-                            android:textColor="?attr/colorOnSurface"
-                            android:textSize="15sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:id="@+id/tvToggleBudgetIcon"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:padding="6dp"
-                            android:text="👁️ Ver"
-                            android:textColor="?attr/colorPrimary"
-                            android:textSize="13sp"
+                            android:text="Presupuesto Mensual"
+                            android:textColor="@color/slate_900"
+                            android:textSize="13.5sp"
                             android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:id="@+id/layoutBudgetContent"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone"
-                        android:layout_marginTop="12dp">
-
-                        <View
-                            android:layout_width="match_parent"
-                            android:layout_height="1dp"
-                            android:background="?attr/colorOutlineVariant"
-                            android:layout_marginBottom="12dp" />
 
                         <TextView
                             android:id="@+id/tvBudgetRemaining"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="S/ 0.00 disponibles"
-                            android:textColor="@color/emerald_600"
-                            android:textSize="22sp"
+                            android:textColor="@color/emerald_700"
+                            android:textSize="12sp"
                             android:textStyle="bold" />
-
-                        <com.google.android.material.progressindicator.LinearProgressIndicator
-                            android:id="@+id/progressBudget"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:progress="0"
-                            app:indicatorColor="@color/emerald_600"
-                            app:trackColor="@color/slate_100"
-                            app:trackCornerRadius="4dp"
-                            app:trackThickness="8dp" />
-
-                        <TextView
-                            android:id="@+id/tvBudgetDetail"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="Has usado S/ 0 de tu presupuesto total"
-                            android:textColor="?attr/colorOnSurfaceVariant"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnConfigBudget"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_gravity="center_horizontal"
-                            android:layout_marginTop="16dp"
-                            android:text="⚙️ Ajuste de Capital Operativo"
-                            app:cornerRadius="12dp" />
-
                     </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvToggleBudgetIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_slate_light"
+                        android:backgroundTint="#ECFDF5"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="Ver ▾"
+                        android:textColor="@color/emerald_700"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
 
-            <!-- ACCIONES RÁPIDAS (NUEVO PRESTAMO / REGISTRAR GASTO) -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="16dp"
-                android:gravity="center"
-                android:weightSum="2">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQuickNewLoan"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="6dp"
-                    android:text="Nuevo Préstamo o Deudor"
-                    android:textStyle="bold"
-                    android:textSize="11sp"
-                    app:cornerRadius="20dp"
-                    app:icon="@android:drawable/ic_input_add"
-                    app:backgroundTint="@color/emerald_50"
-                    android:textColor="@color/emerald_700"
-                    app:iconTint="@color/emerald_700" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnQuickRegisterExpense"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="0dp"
-                    android:layout_height="64dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp"
-                    android:text="Registrar Gasto"
-                    android:textStyle="bold"
-                    android:textSize="11sp"
-                    app:cornerRadius="20dp"
-                    app:icon="@android:drawable/ic_menu_send"
-                    app:backgroundTint="#FEE2E2"
-                    android:textColor="@color/red_700"
-                    app:iconTint="@color/red_700" />
-            </LinearLayout>
-
-            <!-- BOTÓN GIGANTE: COBRAR HOY -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardTodayCollections"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                app:cardCornerRadius="28dp"
-                app:cardElevation="8dp"
-                app:cardBackgroundColor="@color/purple_600"
-                app:strokeWidth="0dp"
-                android:clickable="true"
-                android:focusable="true">
                 <LinearLayout
+                    android:id="@+id/layoutBudgetContent"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginBottom="10dp"
+                        android:background="@color/slate_100" />
+
+                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                        android:id="@+id/progressBudget"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:progress="0"
+                        app:indicatorColor="@color/emerald_600"
+                        app:trackColor="#E2E8F0"
+                        app:trackCornerRadius="5dp"
+                        app:trackThickness="8dp" />
+
+                    <TextView
+                        android:id="@+id/tvBudgetDetail"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Pulsa 'Ajustar' para establecer un presupuesto"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnConfigBudget"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="44dp"
+                        android:layout_marginTop="10dp"
+                        android:text="Ajustar Capital Operativo"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/emerald_600"
+                        app:cornerRadius="14dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 3. ACCIONES RÁPIDAS: NUEVO PRÉSTAMO Y REGISTRAR GASTO -->
+        <LinearLayout
+            android:id="@+id/layoutQuickLoanActions"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal"
+            android:weightSum="2"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cardLoanBudget">
+
+            <!-- NUEVO PRÉSTAMO -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnQuickNewLoan"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#059669"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="3dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:padding="24dp"
-                    android:gravity="center_vertical">
-                    <ImageView
-                        android:layout_width="64dp"
-                        android:layout_height="64dp"
-                        android:src="@android:drawable/ic_menu_my_calendar"
-                        app:tint="@color/white" />
+                    android:paddingHorizontal="12dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        app:cardBackgroundColor="#29FFFFFF"
+                        app:cardCornerRadius="11dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Nuevo Préstamo"
+                            android:src="@drawable/ic_loans_add_24" />
+                    </com.google.android.material.card.MaterialCardView>
+
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="9dp"
                         android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="20dp">
+                        android:orientation="vertical">
+
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="¿A quién cobramos hoy?"
-                            android:textStyle="bold"
-                            android:textSize="20sp"
-                            android:textColor="@color/white" />
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Nuevo Préstamo"
+                            android:textColor="@color/white"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
                         <TextView
-                            android:id="@+id/tvCollectionsSummary"
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Toca aquí para ver tu lista"
-                            android:textSize="15sp"
-                            android:textColor="#D0FFFFFF" />
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="o nuevo deudor"
+                            android:textColor="#D1FAE5"
+                            android:textSize="10.5sp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- SEPARADOR DE SECCIÓN: Gestión Financiera -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="24dp"
-                android:layout_marginBottom="12dp">
+            <!-- REGISTRAR GASTO -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnQuickRegisterExpense"
+                android:layout_width="0dp"
+                android:layout_height="58dp"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#E11D48"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="3dp"
+                app:strokeWidth="0dp">
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="💼 Gestión Financiera"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginHorizontal="12dp"
-                    android:letterSpacing="0.1" />
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        app:cardBackgroundColor="#29FFFFFF"
+                        app:cardCornerRadius="11dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
 
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
-            </LinearLayout>
-
-            <!-- FILA 1 DE ACCESOS DIRECTOS: Gestión Financiera Principal -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:weightSum="3">
-
-                <!-- 1. CUENTAS Y DINERO -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansAccounts"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#F5F3FF"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#DDD6FE"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🏦"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="CUENTAS"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#5B21B6"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 2. MIS GASTOS -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansExpenses"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#FFF1F2"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#FECDD3"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="💸"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="MIS GASTOS"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#881337"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 3. MIS COMPROMISOS -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansCommitments"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#F3E8FF"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#E9D5FF"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="📅"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="COMPROMISOS"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#581C87"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <!-- SEPARADOR DE SECCIÓN: Clientes y Créditos -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp">
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="👥 Clientes y Créditos"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginHorizontal="12dp"
-                    android:letterSpacing="0.1" />
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
-            </LinearLayout>
-
-            <!-- SEGUNDA FILA DE ACCESOS DIRECTOS: Clientes y Seguimiento -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="8dp"
-                android:weightSum="3">
-
-                <!-- 4. MIS CLIENTES -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansClients"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#EEF2FF"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#C7D2FE"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="👥"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="MIS CLIENTES"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#312E81"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 5. HISTORIAL DE MOVIMIENTOS -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansMovements"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#ECFDF5"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#A7F3D0"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="📊"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="MOVIMIENTOS"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#064E3B"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 6. REORGANIZACIÓN FINANCIERA -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansReorganization"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#FFF7ED"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#FFEDD5"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🔄"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="REORGANIZAR"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#C2410C"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <!-- SEPARADOR DE SECCIÓN: Herramientas y Soporte -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="8dp">
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🛠️ Herramientas y Soporte"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="?attr/colorOnSurfaceVariant"
-                    android:layout_marginHorizontal="12dp"
-                    android:letterSpacing="0.1" />
-
-                <View
-                    android:layout_width="0dp"
-                    android:layout_height="1dp"
-                    android:layout_weight="1"
-                    android:background="?attr/colorOnSurfaceVariant"
-                    android:alpha="0.15" />
-            </LinearLayout>
-
-            <!-- TERCERA FILA DE ACCESOS DIRECTOS: Herramientas de Soporte -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginTop="8dp"
-                android:weightSum="3">
-
-                <!-- 7. ASESOR IA -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansAiChat"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#FAF5FF"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#F3E8FF"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🤖"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="ASESOR IA"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#3B0764"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- 8. BUZÓN / MENSAJES -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansMailbox"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#EFF6FF"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#BFDBFE"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
                         <ImageView
-                            android:layout_width="42dp"
-                            android:layout_height="42dp"
-                            android:src="@drawable/ic_buzon_mensajes"
-                            android:scaleType="fitCenter"
-                            android:layout_marginBottom="4dp" />
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="BUZÓN"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#0C4A6E"
-                            android:layout_marginTop="6dp" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Registrar Gasto"
+                            android:src="@drawable/ic_pos_expenses_24"
+                            app:tint="@color/white" />
+                    </com.google.android.material.card.MaterialCardView>
 
-                <!-- 9. OFRECER SERVICIO EN MERCADO -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/toolLoansOfferMarket"
-                    android:layout_width="0dp"
-                    android:layout_height="105dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    app:cardCornerRadius="24dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#ECFDF5"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#A7F3D0"
-                    android:clickable="true"
-                    android:focusable="true">
                     <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:padding="8dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🛒"
-                            android:textSize="36sp"
-                            android:layout_marginBottom="4dp" />
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="9dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
                         <TextView
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="MERCADO"
-                            android:gravity="center"
-                            android:textAlignment="center"
-                            android:textStyle="bold"
-                            android:textSize="10sp"
-                            android:textColor="#065F46"
-                            android:layout_marginTop="6dp" />
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="Registrar Gasto"
+                            android:textColor="@color/white"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="salida de caja"
+                            android:textColor="#FFE4E6"
+                            android:textSize="10.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- 4. BANNER COBRANZAS: ¿A QUIÉN COBRAMOS HOY? -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardTodayCollections"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            app:cardBackgroundColor="@android:color/transparent"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="4dp"
+            app:strokeWidth="0dp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layoutQuickLoanActions">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pos_cta_gradient"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="16dp"
+                android:paddingVertical="12dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
+                    app:cardBackgroundColor="#29FFFFFF"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Cobranzas de hoy"
+                        android:src="@drawable/ic_loans_collections_24" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="13dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="¿A quién cobramos hoy?"
+                        android:textColor="@color/white"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCollectionsSummary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Toca aquí para ver tu lista de cobranzas"
+                        android:textColor="#E9D5FF"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/white" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- 5. ENCABEZADO DE HERRAMIENTAS + BOTÓN PLAN PROFESIONAL (IGUAL QUE HOTELERÍA) -->
+        <LinearLayout
+            android:id="@+id/layoutLoansToolsHeader"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="22dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginEnd="20dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/cardTodayCollections">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:letterSpacing="0.08"
+                android:text="HERRAMIENTAS"
+                android:textColor="@color/slate_500"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnLoansPlanPro"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="0dp"
+                android:text="⭐ Comprar Plan Profesional"
+                android:textColor="@color/purple_700"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/purple_50"
+                app:cornerRadius="14dp"
+                app:strokeColor="@color/purple_200"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- 6. CUADRÍCULA BENTO SIMÉTRICA 2x3 (6 HERRAMIENTAS OPERATIVAS) -->
+        <LinearLayout
+            android:id="@+id/layoutLoansBentoGrid"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="10dp"
+            android:layout_marginEnd="20dp"
+            android:orientation="vertical"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layoutLoansToolsHeader">
+
+            <!-- FILA 1: CLIENTES + CUENTAS -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <!-- CLIENTES -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansClients"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#EEF2FF"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Clientes"
+                                android:src="@drawable/ic_pos_debtors_24"
+                                app:tint="#4F46E5" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Clientes"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Deudores"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- CUENTAS -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansAccounts"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#F5F3FF"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Cuentas"
+                                android:src="@drawable/ic_pos_cashbox_24"
+                                app:tint="#7C3AED" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Cuentas"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Bancos y caja"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="32dp" />
-
-
-
-            <!-- FOOTER INFO -->
-            <TextView
+            <!-- FILA 2: FECHAS + HISTORIAL -->
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="GoMezMart Préstamos v1.5.52"
-                android:textAlignment="center"
-                android:textSize="10sp"
-                android:textColor="?attr/colorOnSurfaceVariant"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="20dp" />
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="2">
 
+                <!-- FECHAS / COMPROMISOS -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansCommitments"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#E0F2FE"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Fechas y compromisos"
+                                android:src="@drawable/ic_pos_commitments_24" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Fechas"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Compromisos"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- HISTORIAL / MOVIMIENTOS -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansMovements"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#ECFDF5"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Historial"
+                                android:src="@drawable/ic_pos_history_24"
+                                app:tint="#059669" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Historial"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Movimientos"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- FILA 3: REORGANIZAR + MIS GASTOS -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:weightSum="2">
+
+                <!-- REORGANIZAR -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansReorganization"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#FEF3C7"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Reorganizar"
+                                android:src="@drawable/ic_loans_reorganize_24" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Reorganizar"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Cuotas y mora"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- MIS GASTOS -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/toolLoansExpenses"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1.5dp"
+                    app:strokeColor="@color/slate_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="11dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="38dp"
+                            android:layout_height="38dp"
+                            app:cardBackgroundColor="#FEF2F2"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="Mis Gastos"
+                                android:src="@drawable/ic_pos_expenses_24" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Mis Gastos"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Salidas de caja"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- 7. TARJETA DESTACADA DE ANCHO COMPLETO: OFRECER SERVICIO EN EL MERCADO -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/toolLoansOfferMarket"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                app:cardBackgroundColor="#F0FDF4"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1.5dp"
+                app:strokeColor="#BBF7D0"
+                app:strokeWidth="1.2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="13dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="13dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#BBF7D0"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:layout_width="22dp"
+                            android:layout_height="22dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Mercado en Línea"
+                            android:src="@drawable/ic_loans_market_24" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ofrecer servicio en el Mercado"
+                            android:textColor="#065F46"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Publica tu perfil financiero y consigue clientes"
+                            android:textColor="#047857"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="#059669" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+        <!-- FOOTER -->
+        <TextView
+            android:id="@+id/tvLoansVersionFooter"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:text="GoMezMart Préstamos · v1.5.61"
+            android:textColor="@color/slate_400"
+            android:textSize="10.5sp"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/layoutLoansBentoGrid" />
+
+    </androidx.constraintlayout.widget.ConstraintLayout>
+</androidx.core.widget.NestedScrollView>

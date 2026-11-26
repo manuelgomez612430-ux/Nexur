@@ -454,6 +454,22 @@
             app:backgroundTint="@color/red_50"
             android:visibility="gone" />
 
+        <!-- BOTÓN REPORTAR USUARIO -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnReportUser"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:text="Reportar Usuario 🚩"
+            android:textColor="@color/red_600"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:cornerRadius="14dp"
+            app:strokeColor="@color/red_200"
+            app:strokeWidth="1dp"
+            android:visibility="gone" />
+
         <!-- BOTÓN BLOQUEAR USUARIO -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnBlockUser"

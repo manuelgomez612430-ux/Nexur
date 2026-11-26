@@ -301,11 +301,11 @@ class DeliveriesActivity : BaseActivity() {
                 order.items.forEach { item ->
                     val itemBinding = ItemOrderProductRowBinding.inflate(LayoutInflater.from(root.context), layoutOrderItemsList, false)
                     itemBinding.tvProductName.text = "${item.productName} (x${item.quantity})"
-                    itemBinding.tvProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", item.price)}"
+                    itemBinding.tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(item.price, root.context)
                     layoutOrderItemsList.addView(itemBinding.root)
                 }
 
-                tvOrderTotal.text = "S/ ${String.format(Locale.US, "%.2f", order.totalAmount + order.deliveryFee)}"
+                tvOrderTotal.text = com.gomezmart.app.util.CurrencyManager.format(order.totalAmount + order.deliveryFee, root.context)
                 tvOrderStatusBadge.text = order.status
                 
                 btnOrderAction.text = when (order.status) {

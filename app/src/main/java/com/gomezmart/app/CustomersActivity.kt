@@ -109,7 +109,8 @@ class CustomersActivity : BaseActivity() {
     private fun contactCustomer(customer: CustomerEntity) {
         val mensaje = "Hola ${customer.nombre}, un gusto saludarte. 👋"
         try {
-            val url = "https://api.whatsapp.com/send?phone=51${customer.telefono}&text=" + URLEncoder.encode(mensaje, "UTF-8")
+            val finalNumber = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(customer.telefono, this)
+            val url = "https://api.whatsapp.com/send?phone=$finalNumber&text=" + URLEncoder.encode(mensaje, "UTF-8")
             val intent = Intent(Intent.ACTION_VIEW)
             intent.data = Uri.parse(url)
             startActivity(intent)

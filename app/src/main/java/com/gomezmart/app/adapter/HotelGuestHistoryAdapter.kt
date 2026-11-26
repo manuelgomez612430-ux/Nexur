@@ -41,8 +41,8 @@ class HotelGuestHistoryAdapter(
             tvRoomNumber.text = "Piso ${item.floor} - Hab ${item.roomNumber}"
             tvOrigin.text = if (item.origin.isNotEmpty()) item.origin else "-"
             tvStayDuration.text = "${item.stayNights} Noches"
-            tvExtraCharges.text = "S/ ${String.format(Locale.US, "%.2f", item.extraCharges)}"
-            tvTotalAmount.text = "S/ ${String.format(Locale.US, "%.2f", item.totalAmount)}"
+            tvExtraCharges.text = com.gomezmart.app.util.CurrencyManager.format(item.extraCharges, root.context)
+            tvTotalAmount.text = com.gomezmart.app.util.CurrencyManager.format(item.totalAmount, root.context)
 
             chipNationality.text = if (item.nationality == "FOREIGNER") "Extranjero" else "Nacional"
             

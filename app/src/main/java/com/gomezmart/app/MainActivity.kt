@@ -74,11 +74,26 @@ class MainActivity : BaseActivity() {
     private var loadJob: Job? = null
     private val registrations = mutableListOf<ListenerRegistration>()
 
+    private val notificationPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        Log.d("MainActivity", "Permiso POST_NOTIFICATIONS concedido: $isGranted")
+    }
+
+    private fun checkNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (!com.gomezmart.app.util.NotificationHelper.hasNotificationPermission(this)) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+        checkNotificationPermission()
 
         // Manejar Insets para evitar que la interfaz sea obstruida por botones del sistema o notificaciones
         // Quitamos applyTop = true porque los fragmentos manejarán su propia cabecera (Edge-to-Edge)
@@ -95,6 +110,7 @@ class MainActivity : BaseActivity() {
 
         setupListeners()
         setupCustomBottomNav()
+        setupGlobalNexiCompanion()
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -255,6 +271,29 @@ class MainActivity : BaseActivity() {
 
         syncBusinessInfo(businessType)
         if (businessType != "business") syncBusinessInfo("business") // Fallback
+
+        // 3. Escuchar mensajes nuevos en tiempo real para disparar notificaciones locales
+        val msgRegs = SyncManager(this).startRealtimeMessagesSync()
+        registrations.addAll(msgRegs)
+
+        // 4. Escuchar contador de mensajes no leídos para la pestaña "Mensajes"
+        try {
+            val regUnread = SyncManager(this).startRealtimeUnreadCountSync { count ->
+                try {
+                    if (this::binding.isInitialized && !isDestroyed && !isFinishing) {
+                        runOnUiThread {
+                            if (count > 0) {
+                                binding.tvUnreadBadgeMensajes.visibility = View.VISIBLE
+                                binding.tvUnreadBadgeMensajes.text = if (count > 9) "9+" else count.toString()
+                            } else {
+                                binding.tvUnreadBadgeMensajes.visibility = View.GONE
+                            }
+                        }
+                    }
+                } catch (_: Exception) {}
+            }
+            if (regUnread != null) registrations.add(regUnread)
+        } catch (_: Exception) {}
     }
 
     private fun refreshIndicatorPosition() {
@@ -403,8 +442,15 @@ class MainActivity : BaseActivity() {
             binding.navigationViewMain.inflateMenu(if(businessType == "HOTEL") R.menu.menu_hotel_drawer else if(businessType == "LOANS") R.menu.menu_loans_drawer else R.menu.menu_main_drawer)
         }
 
-        // --- Navegación Inferior Dinámica (PESO EXACTO) ---
+        if (businessType == "HOTEL") {
+            val isNexiOn = prefs.getBoolean("hotel_nexi_companion_enabled", true)
+            binding.navigationViewMain.menu.findItem(R.id.menu_toggle_hotel_nexi)?.title =
+                if (isNexiOn) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
+        }
+
+        // --- Navegación Inferior Dinámica (PESO EXACTO: 5 BOTONES) ---
         binding.btnNavInicio.isVisible = true
+        binding.btnNavMensajes.isVisible = true
         binding.btnNavConfig.isVisible = false
 
         if (isCollabMode) {
@@ -443,8 +489,9 @@ class MainActivity : BaseActivity() {
 
     private fun setupCustomBottomNav() {
         binding.btnNavInicio.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 0; navigateToInicio() }
-        binding.btnNavStock.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 1; navigateToStock() }
-        binding.btnNavMetricas.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 2; navigateToMetricas() }
+        binding.btnNavMensajes.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 1; navigateToMensajes() }
+        binding.btnNavStock.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 2; navigateToStock() }
+        binding.btnNavMetricas.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 3; navigateToMetricas() }
         binding.btnNavMarket.setOnClickListener {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
             showFloatingInterfaceMenu()
@@ -499,27 +546,10 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun showFloatingInterfaceMenu() {
-        if (binding.cardInterfaceMenuOverlay.visibility == View.VISIBLE) {
-            hideFloatingInterfaceMenu()
-            return
-        }
-
-        updateCustomNavUI(4, animate = false, updateSavedIndex = false) // Salta instantáneamente al botón Interfaz sin sobrescribir la pestaña activa
-
-        binding.cardInterfaceMenuOverlay.animate().setListener(null).withEndAction(null).cancel()
-        binding.viewInterfaceBackdrop.visibility = View.VISIBLE
-        binding.cardInterfaceMenuOverlay.visibility = View.VISIBLE
-
+    private fun recalculateInterfaceOverlayLayout() {
         val parentW = binding.mainContentRoot.width
         val parentH = binding.mainContentRoot.height
         if (parentW > 0 && parentH > 0) {
-            binding.viewInterfaceBackdrop.measure(
-                View.MeasureSpec.makeMeasureSpec(parentW, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(parentH, View.MeasureSpec.EXACTLY)
-            )
-            binding.viewInterfaceBackdrop.layout(0, 0, parentW, parentH)
-
             val margins = binding.cardInterfaceMenuOverlay.layoutParams as? android.view.ViewGroup.MarginLayoutParams
             val hMargins = (margins?.leftMargin ?: 0) + (margins?.rightMargin ?: 0)
             val bMargin = margins?.bottomMargin ?: 0
@@ -533,15 +563,26 @@ class MainActivity : BaseActivity() {
             val top = parentH - bMargin - cardH
             binding.cardInterfaceMenuOverlay.layout(left, top, left + cardW, top + cardH)
         }
+        binding.cardInterfaceMenuOverlay.requestLayout()
+    }
 
-        binding.cardInterfaceMenuOverlay.translationY = 60f
-        binding.cardInterfaceMenuOverlay.alpha = 0f
-        binding.cardInterfaceMenuOverlay.animate()
-            .translationY(0f)
-            .alpha(1f)
-            .setDuration(220)
-            .setInterpolator(DecelerateInterpolator())
-            .start()
+    private fun showFloatingInterfaceMenu(showDirectlyDownloadedSystems: Boolean = false) {
+        if (binding.cardInterfaceMenuOverlay.visibility == View.VISIBLE) {
+            if (showDirectlyDownloadedSystems) {
+                val optionsBinding = binding.includeInterfaceOptions
+                optionsBinding.layoutInterfaceMainMenu.visibility = View.GONE
+                optionsBinding.layoutDownloadedSystemsView.visibility = View.VISIBLE
+                optionsBinding.layoutDownloadedSystemsView.alpha = 1f
+                optionsBinding.layoutDownloadedSystemsView.translationX = 0f
+                recalculateInterfaceOverlayLayout()
+                return
+            } else {
+                hideFloatingInterfaceMenu()
+                return
+            }
+        }
+
+        updateCustomNavUI(4, animate = false, updateSavedIndex = false) // Salta instantáneamente al botón Interfaz sin sobrescribir la pestaña activa
 
         val optionsBinding = binding.includeInterfaceOptions
         optionsBinding.tvOption1Emoji.text = "🛒"
@@ -554,12 +595,20 @@ class MainActivity : BaseActivity() {
         
         val installedCount = listOf(hasProductsInstalled, hasLoansInstalled, hasHotelInstalled).count { it }
 
+        optionsBinding.cardOptionMarket.visibility = View.VISIBLE
         optionsBinding.cardOptionSwitchSystem.visibility = View.VISIBLE
         optionsBinding.cardOptionMyCollabs.visibility = View.GONE
 
-        // Restablecer vista inicial
-        optionsBinding.layoutInterfaceMainMenu.visibility = View.VISIBLE
-        optionsBinding.layoutDownloadedSystemsView.visibility = View.GONE
+        // Restablecer vista inicial o directa
+        if (showDirectlyDownloadedSystems) {
+            optionsBinding.layoutInterfaceMainMenu.visibility = View.GONE
+            optionsBinding.layoutDownloadedSystemsView.visibility = View.VISIBLE
+            optionsBinding.layoutDownloadedSystemsView.alpha = 1f
+            optionsBinding.layoutDownloadedSystemsView.translationX = 0f
+        } else {
+            optionsBinding.layoutInterfaceMainMenu.visibility = View.VISIBLE
+            optionsBinding.layoutDownloadedSystemsView.visibility = View.GONE
+        }
 
         // Colores para el menú principal cuando estás dentro de un sistema
         val menuColorActive = ContextCompat.getColor(this, R.color.purple_600)
@@ -578,79 +627,96 @@ class MainActivity : BaseActivity() {
             setCardBackgroundColor(menuBgActive)
         }
 
-        val cards = mutableListOf<View>(
-            optionsBinding.cardOptionMarket,
-            optionsBinding.cardOptionSwitchSystem
-        )
+        binding.cardInterfaceMenuOverlay.animate().setListener(null).withEndAction(null).cancel()
+        binding.viewInterfaceBackdrop.animate().setListener(null).withEndAction(null).cancel()
+        binding.viewInterfaceBackdrop.alpha = 0f
+        binding.viewInterfaceBackdrop.visibility = View.VISIBLE
+        binding.viewInterfaceBackdrop.animate().alpha(1f).setDuration(180).start()
 
-        cards.forEachIndexed { i, card ->
-            card.translationY = 40f
-            card.alpha = 0f
-            card.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(200)
-                .setStartDelay((i * 50).toLong())
-                .setInterpolator(DecelerateInterpolator())
-                .start()
+        binding.cardInterfaceMenuOverlay.visibility = View.VISIBLE
+
+        val parentW = binding.mainContentRoot.width
+        val parentH = binding.mainContentRoot.height
+        if (parentW > 0 && parentH > 0) {
+            binding.viewInterfaceBackdrop.measure(
+                View.MeasureSpec.makeMeasureSpec(parentW, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(parentH, View.MeasureSpec.EXACTLY)
+            )
+            binding.viewInterfaceBackdrop.layout(0, 0, parentW, parentH)
         }
+        recalculateInterfaceOverlayLayout()
+
+        optionsBinding.cardOptionMarket.alpha = 1f
+        optionsBinding.cardOptionMarket.translationY = 0f
+        optionsBinding.cardOptionMarket.translationX = 0f
+        optionsBinding.cardOptionSwitchSystem.alpha = 1f
+        optionsBinding.cardOptionSwitchSystem.translationY = 0f
+        optionsBinding.cardOptionSwitchSystem.translationX = 0f
+        optionsBinding.layoutInterfaceMainMenu.alpha = 1f
+        optionsBinding.layoutInterfaceMainMenu.translationX = 0f
+        optionsBinding.layoutDownloadedSystemsView.alpha = 1f
+        optionsBinding.layoutDownloadedSystemsView.translationX = 0f
+
+        binding.cardInterfaceMenuOverlay.translationY = 50f
+        binding.cardInterfaceMenuOverlay.alpha = 0f
+        binding.cardInterfaceMenuOverlay.animate()
+            .translationY(0f)
+            .alpha(1f)
+            .setDuration(200)
+            .setInterpolator(DecelerateInterpolator())
+            .start()
 
         binding.viewInterfaceBackdrop.setOnClickListener {
             hideFloatingInterfaceMenu()
         }
 
         optionsBinding.cardOptionMarket.setOnClickListener {
-            hideFloatingInterfaceMenu()
-            startToolActivity(Intent(this, BuyerHomeActivity::class.java))
+            hideFloatingInterfaceMenu(immediate = true)
+            com.gomezmart.app.util.SystemLoadingDialog.show(this, "MARKET") {
+                val intent = Intent(this, BuyerHomeActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.stay)
+                finish()
+            }
         }
         
         optionsBinding.cardOptionSwitchSystem.setOnClickListener {
             if (binding.cardInterfaceMenuOverlay.isLaidOut) {
+                val transition = android.transition.TransitionSet().apply {
+                    ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                    addTransition(android.transition.Fade().setDuration(160))
+                    addTransition(android.transition.ChangeBounds().setDuration(200))
+                }
                 android.transition.TransitionManager.beginDelayedTransition(
                     binding.cardInterfaceMenuOverlay,
-                    android.transition.TransitionSet().apply {
-                        addTransition(android.transition.Fade())
-                        addTransition(android.transition.ChangeBounds())
-                        duration = 220
-                    }
+                    transition
                 )
             }
-            optionsBinding.layoutInterfaceMainMenu.animate().cancel()
-            optionsBinding.layoutDownloadedSystemsView.animate().cancel()
             optionsBinding.layoutInterfaceMainMenu.visibility = View.GONE
             optionsBinding.layoutDownloadedSystemsView.visibility = View.VISIBLE
-            optionsBinding.layoutDownloadedSystemsView.alpha = 0f
-            optionsBinding.layoutDownloadedSystemsView.translationX = 30f
-            optionsBinding.layoutDownloadedSystemsView.animate()
-                .alpha(1f)
-                .translationX(0f)
-                .setDuration(220)
-                .start()
+
+            recalculateInterfaceOverlayLayout()
         }
 
-        // Botón retroceder dentro del recuadro con animación de transición
+        // Botón retroceder dentro del recuadro con transición limpia
         optionsBinding.btnBackToInterfaceMenu.setOnClickListener {
             if (binding.cardInterfaceMenuOverlay.isLaidOut) {
+                val transition = android.transition.TransitionSet().apply {
+                    ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                    addTransition(android.transition.Fade().setDuration(160))
+                    addTransition(android.transition.ChangeBounds().setDuration(200))
+                }
                 android.transition.TransitionManager.beginDelayedTransition(
                     binding.cardInterfaceMenuOverlay,
-                    android.transition.TransitionSet().apply {
-                        addTransition(android.transition.Fade())
-                        addTransition(android.transition.ChangeBounds())
-                        duration = 220
-                    }
+                    transition
                 )
             }
-            optionsBinding.layoutInterfaceMainMenu.animate().cancel()
-            optionsBinding.layoutDownloadedSystemsView.animate().cancel()
             optionsBinding.layoutDownloadedSystemsView.visibility = View.GONE
             optionsBinding.layoutInterfaceMainMenu.visibility = View.VISIBLE
-            optionsBinding.layoutInterfaceMainMenu.alpha = 0f
-            optionsBinding.layoutInterfaceMainMenu.translationX = -30f
-            optionsBinding.layoutInterfaceMainMenu.animate()
-                .alpha(1f)
-                .translationX(0f)
-                .setDuration(220)
-                .start()
+
+            recalculateInterfaceOverlayLayout()
         }
 
         optionsBinding.cardSystemProducts.visibility = if (hasProductsInstalled) View.VISIBLE else View.GONE
@@ -700,20 +766,27 @@ class MainActivity : BaseActivity() {
 
         optionsBinding.btnAddNewSystemFromInterface.setOnClickListener {
             hideFloatingInterfaceMenu()
-            startActivity(Intent(this, BusinessSelectionActivity::class.java))
+            startToolActivity(Intent(this, DownloadedModulesActivity::class.java))
         }
     }
 
     private fun switchToBusinessSystem(type: String) {
-        hideFloatingInterfaceMenu()
+        val currentSystem = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+        if (currentSystem.equals(type, ignoreCase = true)) {
+            hideFloatingInterfaceMenu()
+            return
+        }
+        hideFloatingInterfaceMenu(immediate = true)
         ensureModuleInstalled(type) {
             com.gomezmart.app.util.SystemLoadingDialog.show(this, type) {
                 getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).edit()
                     .putString("business_type", type)
                     .apply()
-                startActivity(Intent(this, MainActivity::class.java).apply {
+                val intent = Intent(this, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                })
+                }
+                startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.stay)
                 finish()
             }
         }
@@ -722,6 +795,7 @@ class MainActivity : BaseActivity() {
     private fun hideFloatingInterfaceMenu(immediate: Boolean = false) {
         if (!this::binding.isInitialized) return
         binding.cardInterfaceMenuOverlay.animate().setListener(null).withEndAction(null).cancel()
+        binding.viewInterfaceBackdrop.animate().setListener(null).withEndAction(null).cancel()
         if (binding.cardInterfaceMenuOverlay.visibility == View.GONE && binding.viewInterfaceBackdrop.visibility == View.GONE) {
             return
         }
@@ -731,6 +805,7 @@ class MainActivity : BaseActivity() {
             binding.cardInterfaceMenuOverlay.alpha = 1f
             binding.cardInterfaceMenuOverlay.translationY = 0f
             binding.viewInterfaceBackdrop.visibility = View.GONE
+            binding.viewInterfaceBackdrop.alpha = 1f
             return
         }
 
@@ -756,9 +831,9 @@ class MainActivity : BaseActivity() {
     private fun updateCustomNavUI(index: Int, animate: Boolean = true, updateSavedIndex: Boolean = true) {
         val activeColor = Color.WHITE
         val inactiveColor = Color.parseColor("#94A3B8")
-        val buttons = listOf(binding.btnNavInicio, binding.btnNavStock, binding.btnNavMetricas, binding.btnNavConfig, binding.btnNavMarket)
-        val icons = listOf(binding.tvIconInicio, binding.tvIconStock, binding.tvIconMetricas, binding.tvIconConfig, binding.tvIconMarket)
-        val labels = listOf(binding.tvLabelInicio, binding.tvLabelStock, binding.tvLabelMetricas, binding.tvLabelConfig, binding.tvLabelMarket)
+        val buttons = listOf(binding.btnNavInicio, binding.btnNavMensajes, binding.btnNavStock, binding.btnNavMetricas, binding.btnNavConfig, binding.btnNavMarket)
+        val icons = listOf(binding.tvIconInicio, binding.tvIconMensajes, binding.tvIconStock, binding.tvIconMetricas, binding.tvIconConfig, binding.tvIconMarket)
+        val labels = listOf(binding.tvLabelInicio, binding.tvLabelMensajes, binding.tvLabelStock, binding.tvLabelMetricas, binding.tvLabelConfig, binding.tvLabelMarket)
         
         // 1. Identificar el botón objetivo real (debe ser visible)
         val visibleButtons = buttons.filter { it.isVisible }
@@ -867,6 +942,79 @@ class MainActivity : BaseActivity() {
                 }
             }
         }
+        refreshGlobalNexiVisibility(fragment)
+    }
+
+    fun getGlobalNexiCompanion(): com.gomezmart.app.util.NexiHotelCompanionView? {
+        return if (this::binding.isInitialized) binding.nexiHotelCompanionGlobal else null
+    }
+
+    private fun setupGlobalNexiCompanion() {
+        binding.nexiHotelCompanionGlobal.restorePosition()
+        binding.nexiHotelCompanionGlobal.onCompanionClicked = {
+            if (getEffectiveBusinessType() == "LOANS") {
+                startActivity(Intent(this, AiChatActivity::class.java))
+            } else {
+                val dialog = com.gomezmart.app.util.NexiHotelBottomSheetDialog().apply {
+                    onHideCompanionRequested = {
+                        refreshGlobalNexiVisibility()
+                    }
+                    onActionCompleted = {
+                        binding.nexiHotelCompanionGlobal.playCelebrationAnimation()
+                        val current = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)
+                        if (current is com.gomezmart.app.fragment.HotelHomeFragment) {
+                            current.updateDashboard()
+                        }
+                    }
+                }
+                dialog.show(supportFragmentManager, "NexiHotelBottomSheet")
+            }
+        }
+        refreshGlobalNexiVisibility()
+    }
+
+    fun refreshGlobalNexiVisibility(targetFragment: Fragment? = null) {
+        if (!this::binding.isInitialized) return
+        val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val lastInterface = appPrefs.getString("last_active_interface", "BUSINESS")
+        if (lastInterface.equals("BUYER", ignoreCase = true)) {
+            binding.nexiHotelCompanionGlobal.stopIdleAnimation()
+            binding.nexiHotelCompanionGlobal.visibility = View.GONE
+            return
+        }
+
+        val bType = getEffectiveBusinessType()
+        val isHotelEnabled = bType == "HOTEL" && appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
+        val isLoansEnabled = bType == "LOANS" && appPrefs.getBoolean("loans_nexi_companion_enabled", true)
+
+        if (isHotelEnabled || isLoansEnabled) {
+            if (isLoansEnabled) {
+                binding.nexiHotelCompanionGlobal.setStatusBadge(false)
+            }
+            val activeFrag = targetFragment ?: supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)
+            val fragName = activeFrag?.javaClass?.simpleName ?: ""
+            // Ocultar con reacción divertida en Mensajes, Editor de Mapa y secciones donde Nexi no interviene
+            val isExcluded = fragName.contains("Graph", ignoreCase = true) ||
+                    fragName.contains("MapEditor", ignoreCase = true) ||
+                    fragName.contains("Buyer", ignoreCase = true) ||
+                    fragName.contains("Chat", ignoreCase = true) ||
+                    fragName.contains("Message", ignoreCase = true) ||
+                    fragName.contains("Market", ignoreCase = true) ||
+                    fragName.contains("User", ignoreCase = true)
+
+            if (isExcluded) {
+                if (binding.nexiHotelCompanionGlobal.visibility == View.VISIBLE) {
+                    binding.nexiHotelCompanionGlobal.animateHideForPrivateSection()
+                } else {
+                    binding.nexiHotelCompanionGlobal.stopIdleAnimation()
+                }
+            } else {
+                binding.nexiHotelCompanionGlobal.animateAppearFromHidden()
+            }
+        } else {
+            binding.nexiHotelCompanionGlobal.stopIdleAnimation()
+            binding.nexiHotelCompanionGlobal.visibility = View.GONE
+        }
     }
 
     fun getEffectiveBusinessType(): String {
@@ -947,24 +1095,22 @@ class MainActivity : BaseActivity() {
         }
         SyncManager(this).scheduleOfflineSync()
         checkAndShowGuestSystemWelcome()
+        refreshGlobalNexiVisibility()
+    }
+
+    override fun onPause() {
+        if (this::binding.isInitialized) {
+            binding.nexiHotelCompanionGlobal.saveCurrentPosition()
+        }
+        super.onPause()
     }
 
     private var isUninstalledDialogShowing = false
     private var isWelcomeDialogShowing = false
 
     private fun checkCurrentModuleInstalled(): Boolean {
-        val bType = getEffectiveBusinessType()
-        val module = when (bType) {
-            "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
-            "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
-            else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
-        }
-        if (!dynamicModuleManager.isModuleInstalled(module)) {
-            binding.mainFragmentContainer.visibility = View.INVISIBLE
-            binding.cardBottomNavContainer.visibility = View.INVISIBLE
-            showUninstalledModuleDialog(module, bType)
-            return false
-        }
+        // En MainActivity, los paneles principales de Hotel, Préstamos y Productos
+        // viven directamente en el módulo base (:app) y están siempre disponibles.
         if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
             binding.mainFragmentContainer.visibility = View.VISIBLE
         }
@@ -974,16 +1120,6 @@ class MainActivity : BaseActivity() {
         return true
     }
 
-    private fun showUninstalledModuleDialog(module: com.gomezmart.app.utils.DynamicFeatureModule, bType: String) {
-        if (isUninstalledDialogShowing) return
-        isUninstalledDialogShowing = true
-
-        ensureModuleInstalled(bType) {
-            isUninstalledDialogShowing = false
-            recreate()
-        }
-    }
-
     fun navigateToInicio() {
         if (!checkCurrentModuleInstalled()) return
         val bType = getEffectiveBusinessType()
@@ -991,19 +1127,25 @@ class MainActivity : BaseActivity() {
         updateCustomNavUI(0)
     }
 
+    fun navigateToMensajes() {
+        val frag = com.gomezmart.app.fragment.BuyerChatsFragment()
+        replaceFragment(frag)
+        updateCustomNavUI(1)
+    }
+
     fun navigateToStock(forceGraph: Boolean = false) {
         if (!checkCurrentModuleInstalled()) return
         if (forceGraph) getSharedPreferences("HotelPrefs", MODE_PRIVATE).edit().putBoolean("FORCE_MAP_VIEW", true).apply()
         val bType = getEffectiveBusinessType()
         replaceFragment(when(bType) { "HOTEL" -> HotelRoomsFragment(); "LOANS" -> LoansClientsFragment(); else -> StockFragment() })
-        updateCustomNavUI(1)
+        updateCustomNavUI(2)
     }
 
     fun navigateToMetricas() {
         if (!checkCurrentModuleInstalled()) return
         val bType = getEffectiveBusinessType()
         replaceFragment(when(bType) { "HOTEL" -> HotelMetricsFragment(); "LOANS" -> LoansMetricsFragment(); else -> MetricasFragment() })
-        updateCustomNavUI(2)
+        updateCustomNavUI(3)
     }
 
 
@@ -1104,12 +1246,44 @@ class MainActivity : BaseActivity() {
                     navigateToInicio()
                     true
                 }
+                R.id.menu_toggle_hotel_nexi -> {
+                    val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+                    val current = appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
+                    val newStatus = !current
+                    appPrefs.edit().putBoolean("hotel_nexi_companion_enabled", newStatus).apply()
+                    menuItem.title = if (newStatus) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    if (newStatus) {
+                        com.gomezmart.app.util.NexiSoundManager.playPop(this)
+                        Toast.makeText(this, "Asistente Nexi activado en pantalla ✨", Toast.LENGTH_SHORT).show()
+                    } else {
+                        com.gomezmart.app.util.NexiSoundManager.playDismiss(this)
+                        Toast.makeText(this, "Asistente Nexi ocultado de la pantalla", Toast.LENGTH_SHORT).show()
+                    }
+                    refreshGlobalNexiVisibility()
+                    true
+                }
+                R.id.menu_switch_business_system -> {
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    startToolActivity(Intent(this, DownloadedModulesActivity::class.java))
+                    true
+                }
                 R.id.menu_account_settings -> {
                     if (!requireLoginForGuest("configurar tu cuenta")) {
                         startToolActivity(Intent(this, AccountSettingsActivity::class.java))
                     } else {
                         binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
                     }
+                    true
+                }
+                R.id.menu_report_error -> {
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    showReportErrorDialog(this)
+                    true
+                }
+                R.id.menu_changelog -> {
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    com.gomezmart.app.util.ChangelogDialogHelper.show(this)
                     true
                 }
                 R.id.menu_logout -> {
@@ -1124,7 +1298,7 @@ class MainActivity : BaseActivity() {
 
 
 
-    private fun startToolActivity(intent: Intent) { startActivityWithFade(intent) }
+    private fun startToolActivity(intent: Intent) { safeStartToolActivity(intent, getEffectiveBusinessType()) }
 
     fun checkPinAndNavigate(onSuccess: () -> Unit) {
         val savedPin = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("user_pin", "") ?: ""

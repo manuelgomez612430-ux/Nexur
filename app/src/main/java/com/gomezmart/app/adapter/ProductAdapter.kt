@@ -140,7 +140,7 @@ class ProductAdapter(
                 updateStockVisuals(this, item.stock)
             }
 
-            tvProdItemPrecioVenta.text = "S/ ${String.format(Locale.US, "%.2f", item.precioVenta)}"
+            tvProdItemPrecioVenta.text = com.gomezmart.app.util.CurrencyManager.format(item.precioVenta, root.context)
 
             // --- INTERACCIONES ---
             cbProdSelected.visibility = if (isMultiSelectMode) View.VISIBLE else View.GONE

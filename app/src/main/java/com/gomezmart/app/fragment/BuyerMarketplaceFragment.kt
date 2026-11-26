@@ -125,7 +125,9 @@ class BuyerMarketplaceFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         
-        // Manejar insets para la cabecera (Edge-to-Edge)
+        // Manejar insets para la cabecera (Edge-to-Edge) y evitar decoloración superior al scrollear
+        binding.appBarMarketplace.isLiftOnScroll = false
+        binding.appBarMarketplace.setLiftable(false)
         (activity as? BaseActivity)?.applyWindowInsets(binding.appBarMarketplace, applyTop = true, applyBottom = false)
 
         loadSavedLocation()
@@ -676,6 +678,7 @@ class BuyerMarketplaceFragment : Fragment() {
             putExtra("STORE_ADDR", p.storeAddress)
             putExtra("STORE_LOGO", p.storeLogoUrl)
             putExtra("STORE_TYPE", p.storeType)
+            putExtra("STORE_VERIFIED", p.isStoreVerified)
         }
         (activity as? BaseActivity)?.startActivityWithFade(intent)
     }
@@ -1103,6 +1106,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
     private fun isStorePublished(doc: DocumentSnapshot): Boolean {
         if (doc.id == "business_info") return false
+        if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return false
         return when (val raw = doc.get("is_online")) {
             is Boolean -> raw
             is String -> raw.equals("true", ignoreCase = true)
@@ -1129,6 +1133,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     val snap = db.collectionGroup(coll).limit(150).get().await()
                     snap.documents.mapNotNull { pDoc ->
                         if (pDoc.getBoolean("isDeleted") == true) return@mapNotNull null
+                        if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(pDoc)) return@mapNotNull null
                         val pathParts = pDoc.reference.path.split("/")
                         val sId = pDoc.getString("storeId")
                             ?: pDoc.getString("userId")
@@ -1169,7 +1174,8 @@ class BuyerMarketplaceFragment : Fragment() {
                             storeLogoUrl = sLogo,
                             storeType = if (isHotel) "HOTEL" else store.businessType,
                             averageRating = pDoc.getDouble("average_rating") ?: 0.0,
-                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt()
+                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt(),
+                            isStoreVerified = store.isVerified
                         )
                     }
                 } catch (e: Exception) {
@@ -1219,7 +1225,8 @@ class BuyerMarketplaceFragment : Fragment() {
                             storeLogoUrl = sLogo,
                             storeType = if (isHotel) "HOTEL" else store.businessType,
                             averageRating = pDoc.getDouble("average_rating") ?: 0.0,
-                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt()
+                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt(),
+                            isStoreVerified = store.isVerified
                         ))
                     }
                 } catch (e: Exception) {}
@@ -1292,7 +1299,7 @@ class BuyerMarketplaceFragment : Fragment() {
                         averageRating = mainDoc.getDouble("average_rating") ?: 0.0,
                         reviewCount = (mainDoc.getLong("review_count") ?: 0L).toInt(),
                         followersCount = (mainDoc.getLong("followers_count") ?: 0L).toInt(),
-                        isVerified = mainDoc.getBoolean("is_verified") ?: false
+                        isVerified = com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, sType)
                     ))
                 }
             }
@@ -1399,6 +1406,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (reviewsSnap != null && !reviewsSnap.isEmpty) {
                     fetchedFullGroup = reviewsSnap.size() < 500
                     for (doc in reviewsSnap.documents) {
+                        if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(doc)) continue
                         val parts = doc.reference.path.split("/")
                         if (parts.size == 4 && parts[0] == "users" && parts[2] == "reviews") {
                             recordRating(storeRatings, parts[1], doc)
@@ -1419,7 +1427,9 @@ class BuyerMarketplaceFragment : Fragment() {
                                         if (!snap.isEmpty) {
                                             synchronized(storeRatings) {
                                                 snap.documents.forEach { doc ->
-                                                    recordRating(storeRatings, store.id, doc)
+                                                    if (!com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(doc)) {
+                                                        recordRating(storeRatings, store.id, doc)
+                                                    }
                                                 }
                                             }
                                         }
@@ -1614,7 +1624,9 @@ class BuyerMarketplaceFragment : Fragment() {
                     store.name.length > existing.name.length -> store
                     else -> existing
                 }
-                result[existingIdx] = preferred
+                result[existingIdx] = preferred.copy(
+                    isVerified = existing.isVerified || store.isVerified
+                )
             } else {
                 result.add(store)
             }
@@ -1719,11 +1731,11 @@ class BuyerMarketplaceFragment : Fragment() {
             with(holder.b) {
                 if (p.storeType == "HOTEL") {
                     tvProductName.visibility = View.GONE
-                    tvProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)} la noche"
+                    tvProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche"
                 } else {
                     tvProductName.visibility = View.VISIBLE
                     tvProductName.text = p.name
-                    tvProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)}"
+                    tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 }
                 if (p.reviewCount > 0) {
                     tvProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
@@ -1735,6 +1747,19 @@ class BuyerMarketplaceFragment : Fragment() {
                     tvProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
                 }
                 tvProductStore.text = p.storeName
+                ivProductStoreVerified.visibility = if (p.isStoreVerified) View.VISIBLE else View.GONE
+                val density = root.resources.displayMetrics.density
+                if (p.isStoreVerified) {
+                    cardProductStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
+                    cardProductStoreLogo.strokeWidth = (1.5f * density).toInt()
+                    cardProductGrid.strokeColor = android.graphics.Color.parseColor("#BFDBFE")
+                    cardProductGrid.strokeWidth = (1f * density).toInt()
+                } else {
+                    cardProductStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardProductStoreLogo.strokeWidth = (1f * density).toInt()
+                    cardProductGrid.strokeColor = ContextCompat.getColor(root.context, R.color.slate_100)
+                    cardProductGrid.strokeWidth = (1f * density).toInt()
+                }
 
                 GlideHelper.loadImageWithProgressBar(
                     context = ivProductImage.context,
@@ -1786,11 +1811,11 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (p.storeType == "HOTEL") {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.storeName.ifEmpty { "Hospedaje" }
-                    tvRecentProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)} la noche"
+                    tvRecentProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche"
                 } else {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.name
-                    tvRecentProductPrice.text = "S/ ${String.format(Locale.US, "%.2f", p.price)}"
+                    tvRecentProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 }
                 if (p.reviewCount > 0) {
                     tvRecentProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
@@ -1845,6 +1870,20 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 tvStoreName.text = s.name
                 ivStoreVerified.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                tvStoreVerifiedPill.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                val density = root.resources.displayMetrics.density
+                if (s.isVerified) {
+                    cardStoreItem.strokeColor = android.graphics.Color.parseColor("#93C5FD")
+                    cardStoreItem.strokeWidth = (1.5f * density).toInt()
+                    cardStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
+                    cardStoreLogo.strokeWidth = (2f * density).toInt()
+                } else {
+                    cardStoreItem.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreItem.strokeWidth = (1f * density).toInt()
+                    cardStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreLogo.strokeWidth = (1f * density).toInt()
+                }
                 tvStoreCategory.text = if (s.businessType == "HOTEL") "Hospedaje y Turismo" else "Tienda de Productos"
                 tvStoreAddress.text = "📍 ${s.address}"
                 tvStoreRating.visibility = View.VISIBLE
@@ -1903,6 +1942,19 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 tvStoreNameSmall.text = s.name
                 ivStoreVerifiedSmall.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
+                val density = root.resources.displayMetrics.density
+                if (s.isVerified) {
+                    cardStoreHorizontal.strokeColor = android.graphics.Color.parseColor("#93C5FD")
+                    cardStoreHorizontal.strokeWidth = (1.5f * density).toInt()
+                    cardStoreLogoSmall.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
+                    cardStoreLogoSmall.strokeWidth = (1.5f * density).toInt()
+                } else {
+                    cardStoreHorizontal.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreHorizontal.strokeWidth = (1f * density).toInt()
+                    cardStoreLogoSmall.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreLogoSmall.strokeWidth = (1f * density).toInt()
+                }
                 tvStoreRatingSmall.visibility = View.VISIBLE
                 if (s.reviewCount > 0) {
                     tvStoreRatingSmall.text = "★ ${String.format(Locale.US, "%.1f", s.averageRating)} (${s.reviewCount})"

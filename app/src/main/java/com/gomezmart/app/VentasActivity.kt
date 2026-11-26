@@ -23,6 +23,7 @@ import com.gomezmart.app.data.SaleEntity
 import com.gomezmart.app.databinding.ActivityVentasBinding
 import com.gomezmart.app.network.RetrofitClient
 import com.gomezmart.app.util.ComprobantePdfGenerator
+import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.NotificationHelper
 import com.gomezmart.app.util.VoiceRecognitionHelper
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -299,7 +300,7 @@ class VentasActivity : BaseActivity() {
 
     private fun updateTotalPrice() {
         val total = cartItems.sumOf { it.total }
-        binding.tvVentaTotalDinamico.text = String.format(Locale.getDefault(), "S/ %.2f", total)
+        binding.tvVentaTotalDinamico.text = CurrencyManager.format(total, this)
     }
 
     private fun checkEmptyState() {
@@ -384,7 +385,7 @@ class VentasActivity : BaseActivity() {
                     type = "SALE",
                     title = "Venta Realizada",
                     description = if(finalItems.size == 1) finalItems[0].nombreProducto else "${finalItems.size} productos",
-                    value = "+ S/ ${String.format(Locale.getDefault(), "%.2f", totalVenta)}",
+                    value = "+ ${CurrencyManager.getPrefix(this@VentasActivity)}${String.format(Locale.getDefault(), "%.2f", totalVenta)}",
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_add
                 )
@@ -398,7 +399,7 @@ class VentasActivity : BaseActivity() {
                     loadingDialog.dismiss()
                     beep(ToneGenerator.TONE_PROP_BEEP2)
                     
-                    val totalStr = String.format(Locale.getDefault(), "S/ %.2f", totalVenta)
+                    val totalStr = CurrencyManager.format(totalVenta, this@VentasActivity)
                     val bizName = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("business_name", "Mi Negocio") ?: "Mi Negocio"
                     NotificationHelper.showSaleNotification(this@VentasActivity, totalStr, bizName)
 
@@ -514,8 +515,7 @@ class VentasActivity : BaseActivity() {
 
             if (customerPhone.isNotEmpty()) {
                 // Intentar abrir WhatsApp directamente al número del cliente
-                val phoneClean = customerPhone.replace("[^0-9]".toRegex(), "")
-                val whatsappNum = if (phoneClean.length == 9) "51$phoneClean" else phoneClean
+                val whatsappNum = CurrencyManager.formatWhatsAppNumber(customerPhone, this)
                 
                 try {
                     // Para enviar a un número específico de WhatsApp con archivo adjunto

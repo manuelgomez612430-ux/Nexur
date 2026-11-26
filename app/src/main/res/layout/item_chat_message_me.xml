@@ -5,15 +5,16 @@
     android:layout_height="wrap_content"
     android:gravity="end"
     android:orientation="vertical"
-    android:paddingVertical="3dp">
+    android:paddingVertical="4dp"
+    android:paddingStart="48dp"
+    android:paddingEnd="4dp">
 
     <com.google.android.material.card.MaterialCardView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginStart="64dp"
         app:cardBackgroundColor="@color/purple_600"
-        app:cardCornerRadius="16dp"
-        app:cardElevation="1dp"
+        app:cardCornerRadius="18dp"
+        app:cardElevation="2dp"
         app:strokeWidth="0dp">
 
         <LinearLayout
@@ -29,7 +30,8 @@
                 android:layout_height="wrap_content"
                 android:text="Mensaje enviado"
                 android:textColor="@color/white"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:lineSpacingExtra="2dp" />
 
             <TextView
                 android:id="@+id/tvMessageTime"
@@ -38,7 +40,7 @@
                 android:layout_gravity="end"
                 android:layout_marginTop="2dp"
                 android:text="4:56 p.m."
-                android:textColor="#CCFFFFFF"
+                android:textColor="#E9D5FF"
                 android:textSize="10sp" />
         </LinearLayout>
 

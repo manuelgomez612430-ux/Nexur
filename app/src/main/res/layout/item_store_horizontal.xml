@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="136dp"
+    android:id="@+id/cardStoreHorizontal"
+    android:layout_width="140dp"
     android:layout_height="wrap_content"
     android:layout_margin="4dp"
     app:cardCornerRadius="16dp"
@@ -18,41 +19,60 @@
         android:paddingTop="12dp"
         android:paddingBottom="12dp"
         android:paddingHorizontal="10dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="44dp"
-            android:layout_height="44dp"
-            app:cardCornerRadius="22dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/slate_50"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/slate_200">
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-                <ImageView
-                    android:id="@+id/ivStoreLogoSmall"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:contentDescription="Logo de la tienda" />
-                <ProgressBar
-                    android:id="@+id/pbStoreLogoSmallLoading"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_gravity="center"
-                    android:indeterminateTint="@color/purple_600"
-                    android:visibility="gone" />
-            </FrameLayout>
-        </com.google.android.material.card.MaterialCardView>
+        <FrameLayout
+            android:layout_width="52dp"
+            android:layout_height="52dp"
+            android:clipChildren="false"
+            android:clipToPadding="false">
 
-        <LinearLayout
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardStoreLogoSmall"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_gravity="center"
+                app:cardCornerRadius="23dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/slate_50"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/slate_200">
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+                    <ImageView
+                        android:id="@+id/ivStoreLogoSmall"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Logo de la tienda" />
+                    <ProgressBar
+                        android:id="@+id/pbStoreLogoSmallLoading"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="@color/purple_600"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <ImageView
+                android:id="@+id/ivStoreLogoVerifiedOverlay"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="bottom|end"
+                android:elevation="2dp"
+                android:src="@drawable/ic_verified_official_outlined"
+                android:visibility="gone"
+                android:contentDescription="Tienda Verificada" />
+        </FrameLayout>
+
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:layout_marginTop="6dp">
+            android:layout_marginTop="5dp">
 
             <TextView
                 android:id="@+id/tvStoreNameSmall"
@@ -63,17 +83,28 @@
                 android:textStyle="bold"
                 android:textColor="@color/slate_900"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:ellipsize="end"
+                app:layout_constrainedWidth="true"
+                app:layout_constraintHorizontal_chainStyle="packed"
+                app:layout_constraintHorizontal_bias="0.5"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/ivStoreVerifiedSmall"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent" />
 
             <ImageView
                 android:id="@+id/ivStoreVerifiedSmall"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginStart="4dp"
-                android:src="@drawable/ic_verified_badge"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginStart="3dp"
+                android:src="@drawable/ic_verified_official"
                 android:visibility="gone"
-                android:contentDescription="Tienda Verificada" />
-        </LinearLayout>
+                android:contentDescription="Tienda Verificada"
+                app:layout_constraintStart_toEndOf="@id/tvStoreNameSmall"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="@id/tvStoreNameSmall"
+                app:layout_constraintBottom_toBottomOf="@id/tvStoreNameSmall" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <TextView
             android:id="@+id/tvStoreRatingSmall"

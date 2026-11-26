@@ -56,11 +56,12 @@ class AiChatActivity : BaseActivity() {
             insets
         }
 
-        binding.toolbarAiChat.setNavigationOnClickListener { finish() }
+        binding.btnBackAiChat.setOnClickListener { finish() }
 
         setupRecyclerView()
         loadSavedMessages()
         setupListeners()
+        updateWelcomeVisibility()
         adapter.notifyDataSetChanged()
     }
 
@@ -89,7 +90,7 @@ class AiChatActivity : BaseActivity() {
         if (messages.isEmpty()) {
             messages.add(
                 AiMessage(
-                    "¡Hola! Soy tu Asesor Financiero IA de GoMezMart 🤖. Pregúntame lo que desees sobre tus ventas, préstamos, deudores, morosidad o cómo optimizar la rentabilidad de tu negocio.",
+                    "¡Hola! Soy Nexi ✨, tu asesor inteligente en Nexur / GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?",
                     false
                 )
             )
@@ -105,9 +106,55 @@ class AiChatActivity : BaseActivity() {
         binding.rvAiMessages.adapter = adapter
     }
 
+    private fun updateWelcomeVisibility() {
+        val hasUserMessages = messages.any { it.isFromUser }
+        if (hasUserMessages) {
+            binding.scrollWelcomeNexi.visibility = View.GONE
+            binding.rvAiMessages.visibility = View.VISIBLE
+        } else {
+            binding.scrollWelcomeNexi.visibility = View.VISIBLE
+            binding.rvAiMessages.visibility = View.GONE
+        }
+    }
+
     private fun setupListeners() {
         binding.btnSendAiMessage.setOnClickListener {
             sendMessage()
+        }
+
+        binding.btnResetAiChat.setOnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Reiniciar conversación")
+                .setMessage("¿Deseas reiniciar la sesión con Nexi y volver a ver las sugerencias?")
+                .setPositiveButton("Sí, reiniciar") { _, _ ->
+                    messages.clear()
+                    messages.add(
+                        AiMessage(
+                            "¡Hola! Soy Nexi ✨, tu asesor inteligente en Nexur / GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?",
+                            false
+                        )
+                    )
+                    saveMessages()
+                    adapter.notifyDataSetChanged()
+                    updateWelcomeVisibility()
+                    Toast.makeText(this, "Conversación reiniciada ✨", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+
+        // Sugerencias rápidas de la Hero Card
+        binding.cardSuggestCollections.setOnClickListener {
+            sendMessage("¿A quiénes debo cobrar hoy y cuál es el monto total?")
+        }
+        binding.cardSuggestOverdue.setOnClickListener {
+            sendMessage("¿Qué clientes tienen cuotas vencidas y cuánta mora acumulan?")
+        }
+        binding.cardSuggestProfit.setOnClickListener {
+            sendMessage("¿Cuál es el saldo total por cobrar y la ganancia neta acumulada?")
+        }
+        binding.cardSuggestTips.setOnClickListener {
+            sendMessage("Dame 3 recomendaciones clave para mejorar la recaudación y rentabilidad de mi negocio.")
         }
 
         binding.btnActionWhatsapp.setOnClickListener {
@@ -129,13 +176,13 @@ class AiChatActivity : BaseActivity() {
                         Toast.makeText(this@AiChatActivity, "No hay clientes con deuda pendiente", Toast.LENGTH_SHORT).show()
                         return@withContext
                     }
-                    val names = overduePairs.map { "${it.first.name} (S/ ${String.format(Locale.US, "%.2f", it.second)})" }.toTypedArray()
+                    val names = overduePairs.map { "${it.first.name} (${com.gomezmart.app.util.CurrencyManager.format(it.second, this@AiChatActivity)})" }.toTypedArray()
                     androidx.appcompat.app.AlertDialog.Builder(this@AiChatActivity)
                         .setTitle("📲 Enviar WhatsApp a Cliente")
                         .setItems(names) { _, which ->
                             val (client, debt) = overduePairs[which]
-                            val msg = "Hola ${client.name}, te escribo de GoMezMart para recordarte amablemente tu saldo pendiente de S/ ${String.format(Locale.US, "%.2f", debt)}. Quedamos atentos a tu abono. ¡Muchas gracias! 🤝"
-                            val cleanPhone = client.phone.replace(Regex("[^0-9+]"), "")
+                            val msg = "Hola ${client.name}, te escribo de GoMezMart para recordarte amablemente tu saldo pendiente de ${com.gomezmart.app.util.CurrencyManager.format(debt, this@AiChatActivity)}. Quedamos atentos a tu abono. ¡Muchas gracias! 🤝"
+                            val cleanPhone = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(client.phone, this@AiChatActivity)
                             val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                                 data = android.net.Uri.parse("https://api.whatsapp.com/send?phone=$cleanPhone&text=${android.net.Uri.encode(msg)}")
                             }
@@ -152,7 +199,7 @@ class AiChatActivity : BaseActivity() {
 
         binding.btnActionNewLoan.setOnClickListener {
             val intent = android.content.Intent().setClassName(packageName, "com.gomezmart.feature_loans.AddLoanActivity")
-            startActivity(intent)
+            safeStartToolActivity(intent, "LOANS")
         }
 
         binding.btnActionExpenses.setOnClickListener {
@@ -160,22 +207,25 @@ class AiChatActivity : BaseActivity() {
                 .getString("business_type", "LOANS") ?: "LOANS"
             if (bType == "LOANS") {
                 val intent = android.content.Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansExpensesActivity")
-                startActivity(intent)
+                safeStartToolActivity(intent, "LOANS")
             } else {
                 startActivity(android.content.Intent(this, GastosActivity::class.java))
             }
         }
     }
 
-    private fun sendMessage() {
-        val text = binding.etAiMessage.text.toString().trim()
+    private fun sendMessage(customPrompt: String? = null) {
+        val text = (customPrompt ?: binding.etAiMessage.text.toString()).trim()
         if (text.isEmpty()) return
 
         messages.add(AiMessage(text, true))
         saveMessages()
+        updateWelcomeVisibility()
         adapter.notifyItemInserted(messages.size - 1)
         binding.rvAiMessages.smoothScrollToPosition(messages.size - 1)
-        binding.etAiMessage.setText("")
+        if (customPrompt == null) {
+            binding.etAiMessage.setText("")
+        }
 
         // Mensaje temporal con animación de "escribiendo"
         val thinkingIndex = messages.size
@@ -215,7 +265,7 @@ class AiChatActivity : BaseActivity() {
                 val clientLoans = activeLoans.filter { it.clientId == client.id }
                 val clientInsts = installments.filter { inst -> clientLoans.any { it.id == inst.loanId } && inst.status != "PAID" && !inst.isDeleted }
                 val debt = clientInsts.sumOf { it.amount - it.amountPaid }
-                "• Cliente: ${client.name} | Tel: ${client.phone} | Deuda pendiente: S/ ${String.format(Locale.US, "%.2f", debt)}"
+                "• Cliente: ${client.name} | Tel: ${client.phone} | Deuda pendiente: ${com.gomezmart.app.util.CurrencyManager.format(debt, this@AiChatActivity)}"
             }.joinToString("\n")
 
             // Solo los últimos mensajes para no saturar el contexto de la IA
@@ -242,9 +292,12 @@ class AiChatActivity : BaseActivity() {
             val mentionedClient = clients.find { client -> answer.contains(client.name, ignoreCase = true) }
             val clientPhone = mentionedClient?.phone
 
-            val regex = Regex("['\"]([^'\"]{15,})['\"]")
+            val regex = Regex("[\"“]([^\"”]{20,})[\"”]")
             val match = regex.find(answer)
-            val extractedWhatsappMsg = match?.groups?.get(1)?.value
+            val candidate = match?.groups?.get(1)?.value
+            val extractedWhatsappMsg = if (candidate != null && (candidate.contains("hola", ignoreCase = true) || candidate.contains("estimad", ignoreCase = true) || candidate.contains("record", ignoreCase = true))) {
+                candidate
+            } else null
 
             withContext(Dispatchers.Main) {
                 messages[thinkingIndex] = AiMessage(
@@ -301,7 +354,7 @@ class AiChatActivity : BaseActivity() {
                 if (!msg.whatsappMessage.isNullOrEmpty()) {
                     holder.binding.btnSendWhatsappBubble.visibility = View.VISIBLE
                     holder.binding.btnSendWhatsappBubble.setOnClickListener {
-                        val cleanPhone = msg.clientPhone?.replace(Regex("[^0-9+]"), "") ?: ""
+                        val cleanPhone = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(msg.clientPhone, holder.itemView.context)
                         val intent = android.content.Intent(android.content.Intent.ACTION_VIEW).apply {
                             data = android.net.Uri.parse(
                                 if (cleanPhone.isNotEmpty()) "https://api.whatsapp.com/send?phone=$cleanPhone&text=${android.net.Uri.encode(msg.whatsappMessage)}"

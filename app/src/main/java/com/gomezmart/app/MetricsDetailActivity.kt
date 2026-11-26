@@ -320,7 +320,7 @@ class MetricsDetailActivity : BaseActivity() {
             if (entries.isNotEmpty()) animateXY(700, 700)
             invalidate()
         }
-        binding.chartDetailCapital.setCenterText("S/ ${nf.format(totalGeneral)}\nTotal")
+        binding.chartDetailCapital.setCenterText("${com.gomezmart.app.util.CurrencyManager.format(totalGeneral, this)}\nTotal")
 
         // Filas del desglose
         val breakdown = binding.layoutCapitalBreakdown
@@ -542,33 +542,33 @@ class MetricsDetailActivity : BaseActivity() {
         val pendingTotal = pendingProfit + capitalInStreet
         val health = if (pendingTotal > 0) collectedProfit / pendingTotal * 100 else 0.0
 
-        addIndicator(parent, "Cobrado (7 días)", "S/ ${nf.format(weekCollected)}",
+        addIndicator(parent, "Cobrado (7 días)", com.gomezmart.app.util.CurrencyManager.format(weekCollected, this),
             "Cobros de la última semana")
-        addIndicator(parent, "Cobrado (histórico)", "S/ ${nf.format(totalCollected)}",
+        addIndicator(parent, "Cobrado (histórico)", com.gomezmart.app.util.CurrencyManager.format(totalCollected, this),
             "Todos los cobros registrados")
-        addIndicator(parent, "Gastos (7 días)", "S/ ${nf.format(weekSpent)}",
+        addIndicator(parent, "Gastos (7 días)", com.gomezmart.app.util.CurrencyManager.format(weekSpent, this),
             "Gastos de la última semana")
-        addIndicator(parent, "Ganancia neta", "S/ ${nf.format(netProfit)}",
+        addIndicator(parent, "Ganancia neta", com.gomezmart.app.util.CurrencyManager.format(netProfit, this),
             "Cobrado menos gastos del negocio")
         addIndicator(parent, "Margen de ganancia", "${oneDecimal(margin)} %",
             "Ganancia sobre lo cobrado")
-        addIndicator(parent, "Gastos del negocio", "S/ ${nf.format(businessExpensesTotal)}",
+        addIndicator(parent, "Gastos del negocio", com.gomezmart.app.util.CurrencyManager.format(businessExpensesTotal, this),
             "Registrados en el periodo")
-        addIndicator(parent, "Promedio cobrado / día", "S/ ${nf.format(avgDay)}",
+        addIndicator(parent, "Promedio cobrado / día", com.gomezmart.app.util.CurrencyManager.format(avgDay, this),
             "Media de la última semana")
-        addIndicator(parent, "Capital en la calle", "S/ ${nf.format(capitalInStreet)}",
+        addIndicator(parent, "Capital en la calle", com.gomezmart.app.util.CurrencyManager.format(capitalInStreet, this),
             "Préstamos activos por recuperar")
-        addIndicator(parent, "Interés por cobrar", "S/ ${nf.format(pendingProfit)}",
+        addIndicator(parent, "Interés por cobrar", com.gomezmart.app.util.CurrencyManager.format(pendingProfit, this),
             "Ganancia aún no cobrada")
         addIndicator(parent, "Rentabilidad (ROI)", "${oneDecimal(roi)} %",
             "Ganancia cobrada / capital prestado")
         addIndicator(parent, "Recuperación", "${oneDecimal(health)} %",
             "Ganancia cobrada sobre lo invertido")
-        addIndicator(parent, "Por cobrar", "S/ ${nf.format(lastPendingBalance)}",
+        addIndicator(parent, "Por cobrar", com.gomezmart.app.util.CurrencyManager.format(lastPendingBalance, this),
             "Saldo pendiente de cuotas")
-        addIndicator(parent, "Capital prestado", "S/ ${nf.format(lastTotalLent)}",
+        addIndicator(parent, "Capital prestado", com.gomezmart.app.util.CurrencyManager.format(lastTotalLent, this),
             "En préstamos activos")
-        addIndicator(parent, "Compromisos", "S/ ${nf.format(lastCommitments)}",
+        addIndicator(parent, "Compromisos", com.gomezmart.app.util.CurrencyManager.format(lastCommitments, this),
             "Compromisos pendientes")
         addIndicator(parent, "Clientes", lastClientsCount.toString(),
             "Registrados en total")

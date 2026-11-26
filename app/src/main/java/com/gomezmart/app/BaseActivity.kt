@@ -2,7 +2,9 @@ package com.gomezmart.app
 
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
+import android.os.Build
 import android.os.Bundle
 import android.os.LocaleList
 import android.view.KeyEvent
@@ -12,8 +14,10 @@ import android.view.ViewTreeObserver
 import android.widget.EditText
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.lifecycleScope
 import android.widget.Toast
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
@@ -24,9 +28,15 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.gomezmart.app.data.CartManager
 import com.gomezmart.app.util.FloatingCartHelper
 import com.gomezmart.app.util.SpanishInputHelper
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Locale
 
 open class BaseActivity : AppCompatActivity() {
+
+    private var accountBanListener: com.google.firebase.firestore.ListenerRegistration? = null
+    private var isAccountBanDialogShowing: Boolean = false
 
     private val globalFocusListener = ViewTreeObserver.OnGlobalFocusChangeListener { _, newFocus ->
         if (newFocus is EditText) {
@@ -35,6 +45,13 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        try {
+            AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
+            delegate.localNightMode = AppCompatDelegate.MODE_NIGHT_NO
+        } catch (_: Exception) {}
+        try {
+            requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        } catch (_: Exception) {}
         try {
             enableEdgeToEdge()
         } catch (e: Exception) {
@@ -49,6 +66,9 @@ open class BaseActivity : AppCompatActivity() {
     override fun onDestroy() {
         try {
             window?.decorView?.viewTreeObserver?.removeOnGlobalFocusChangeListener(globalFocusListener)
+        } catch (_: Exception) {}
+        try {
+            com.gomezmart.app.util.NexiFloatingCompanionHelper.hide(this)
         } catch (_: Exception) {}
         super.onDestroy()
     }
@@ -106,6 +126,97 @@ open class BaseActivity : AppCompatActivity() {
         super.applyOverrideConfiguration(overrideConfiguration)
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (shouldShowNexiHotelCompanion()) {
+            com.gomezmart.app.util.NexiFloatingCompanionHelper.show(this)
+        }
+        startAccountBanGuardListener()
+        if (shouldEnforceAccountBanGuard()) {
+            com.gomezmart.app.util.AppRemoteConfigGuard.attach(this)
+        }
+        updateCrashlyticsUserContext()
+    }
+
+    override fun onStop() {
+        stopAccountBanGuardListener()
+        com.gomezmart.app.util.AppRemoteConfigGuard.detach(this)
+        super.onStop()
+    }
+
+    private fun updateCrashlyticsUserContext() {
+        try {
+            val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+            val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
+            val guest = isGuestUser() || user == null || user.isAnonymous
+            crashlytics.setUserId(if (guest) "guest" else user.uid)
+            crashlytics.setCustomKey("is_guest", guest)
+            crashlytics.setCustomKey("current_screen", this::class.java.simpleName)
+        } catch (_: Exception) {}
+    }
+
+    private fun shouldEnforceAccountBanGuard(): Boolean {
+        val name = this::class.java.simpleName
+        return name != "LoginActivity" && name != "RegisterActivity" && name != "SplashActivity"
+    }
+
+    private fun startAccountBanGuardListener() {
+        stopAccountBanGuardListener()
+        if (!shouldEnforceAccountBanGuard() || isGuestUser()) return
+        val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null } ?: return
+        if (user.isAnonymous) return
+
+        accountBanListener = FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(user.uid)
+            .addSnapshotListener { snapshot, _ ->
+                if (isFinishing || isDestroyed || isAccountBanDialogShowing) return@addSnapshotListener
+                if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(snapshot)) {
+                    val reason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(snapshot)
+                    handleAccountSuspendedForceLogout(reason)
+                }
+            }
+    }
+
+    private fun stopAccountBanGuardListener() {
+        accountBanListener?.remove()
+        accountBanListener = null
+    }
+
+    private fun handleAccountSuspendedForceLogout(reason: String) {
+        if (isFinishing || isDestroyed || isAccountBanDialogShowing) return
+        isAccountBanDialogShowing = true
+        stopAccountBanGuardListener()
+
+        val message = if (reason.isNotBlank()) {
+            "Tu cuenta de GoMezMart fue suspendida por moderación.\n\nMotivo: $reason"
+        } else {
+            "Tu cuenta de GoMezMart fue suspendida temporalmente por incumplir las normas de la comunidad."
+        }
+
+        try {
+            FirebaseAuth.getInstance().signOut()
+        } catch (_: Exception) {}
+        getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+            .putBoolean("is_guest", false)
+            .remove("user_role")
+            .apply()
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("🚫 Cuenta suspendida")
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton("Entendido") { _, _ ->
+                isAccountBanDialogShowing = false
+                val intent = Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                startActivity(intent)
+                finish()
+            }
+            .show()
+    }
+
     override fun onResume() {
         super.onResume()
         if (shouldShowFloatingCart()) {
@@ -113,6 +224,13 @@ open class BaseActivity : AppCompatActivity() {
         } else {
             FloatingCartHelper.hide()
         }
+
+        if (shouldShowNexiHotelCompanion()) {
+            com.gomezmart.app.util.NexiFloatingCompanionHelper.show(this)
+        } else {
+            com.gomezmart.app.util.NexiFloatingCompanionHelper.hide(this)
+        }
+
         try {
             SpanishInputHelper.configureAllEditTextsInTree(window?.decorView)
         } catch (_: Exception) {}
@@ -122,6 +240,54 @@ open class BaseActivity : AppCompatActivity() {
     override fun onPause() {
         super.onPause()
         CartManager.save(this)
+    }
+
+    open fun shouldShowNexiHotelCompanion(): Boolean {
+        val name = this::class.java.simpleName
+        
+        // 1. Exclusión total de Mercado, pantallas de clientes/compradores y lista de usuarios
+        val excludedActivities = listOf(
+            "MainActivity",
+            "ChatActivity",
+            "AiChatActivity",
+            "BuyerHomeActivity",
+            "ProductDetailActivity",
+            "StoreProfileActivity",
+            "LoanStoreProfileActivity",
+            "BuyerFavoritesActivity",
+            "ViewedHistoryActivity",
+            "CartCheckoutActivity",
+            "SearchUsersActivity",
+            "SearchBusinessActivity",
+            "HotelManageTeamActivity"
+        )
+        if (excludedActivities.contains(name) ||
+            name.contains("MapEditor", ignoreCase = true) ||
+            name.contains("Graph", ignoreCase = true) ||
+            name.contains("Buyer", ignoreCase = true) ||
+            name.contains("Market", ignoreCase = true) ||
+            name.contains("SearchUsers", ignoreCase = true)
+        ) {
+            return false
+        }
+
+        val appPrefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val bizPrefs = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+
+        // 2. Exclusión para cuentas o entornos que son solo clientes o compradores
+        val lastInterface = appPrefs.getString("last_active_interface", "BUSINESS")
+        if (lastInterface.equals("BUYER", ignoreCase = true)) {
+            return false
+        }
+
+        val userRole = appPrefs.getString("user_role", "SELLER")
+        if (userRole.equals("BUYER", ignoreCase = true) || userRole.equals("CLIENT", ignoreCase = true)) {
+            return false
+        }
+
+        val isHotel = bizPrefs.getString("business_type", "") == "HOTEL"
+        val isEnabled = appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
+        return isHotel && isEnabled
     }
 
     open fun shouldShowFloatingCart(): Boolean {
@@ -246,8 +412,9 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     /**
-     * Muestra el bottom sheet de reporte de errores / sugerencias.
-     * Reutiliza la misma lógica que el panel del comprador (Mercado Pago style).
+     * Muestra el bottom sheet unificado de reporte de errores / sugerencias.
+     * Envía directamente a Firestore (`error_reports`) con captura opcional en Supabase Storage
+     * para ser atendido en tiempo real desde el Panel de Administración Web.
      */
     fun showReportErrorDialog(activity: androidx.fragment.app.FragmentActivity) {
         reportImageUri = null
@@ -263,6 +430,7 @@ open class BaseActivity : AppCompatActivity() {
         val btnRemove = view.findViewById<View>(R.id.btnRemoveReportPhoto)
         val previewContainer = view.findViewById<View>(R.id.cardReportPhotoPreviewContainer)
         val btnSend = view.findViewById<MaterialButton>(R.id.btnSendReport)
+        val progressSend = view.findViewById<View>(R.id.progressSendReport)
         val btnCancel = view.findViewById<View>(R.id.btnCancelReport)
 
         btnAttach?.setOnClickListener {
@@ -283,70 +451,161 @@ open class BaseActivity : AppCompatActivity() {
                 return@setOnClickListener
             }
 
-            val category = when {
-                chipBug?.isChecked == true -> "🐛 Error / Fallo"
-                chipSuggestion?.isChecked == true -> "💡 Sugerencia"
-                else -> "❓ Consulta"
+            val (categoryCode, categoryLabel) = when {
+                chipBug?.isChecked == true -> "BUG" to "🐛 Error / Fallo"
+                chipSuggestion?.isChecked == true -> "SUGGESTION" to "💡 Sugerencia"
+                else -> "QUESTION" to "❓ Consulta"
             }
 
             val imageUri = reportImageUri
-            bottomSheet.dismiss()
-            reportDialogView = null
-            sendReportViaEmail(activity, category, desc, imageUri)
+            btnSend.isEnabled = false
+            btnSend.text = ""
+            btnCancel?.isEnabled = false
+            btnAttach?.isEnabled = false
+            progressSend?.visibility = View.VISIBLE
+
+            submitErrorReportToCloud(
+                activity = activity,
+                categoryCode = categoryCode,
+                categoryLabel = categoryLabel,
+                description = desc,
+                imageUri = imageUri,
+                onSuccess = {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        com.gomezmart.app.util.NexiSoundManager.playSuccess(activity)
+                        bottomSheet.dismiss()
+                        reportDialogView = null
+                        Toast.makeText(
+                            activity,
+                            "Reporte enviado a soporte correctamente ✅",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                },
+                onError = {
+                    if (!activity.isFinishing && !activity.isDestroyed) {
+                        progressSend?.visibility = View.GONE
+                        btnSend.isEnabled = true
+                        btnSend.text = "ENVIAR REPORTE A SOPORTE 🚀"
+                        btnCancel?.isEnabled = true
+                        btnAttach?.isEnabled = true
+                        Toast.makeText(
+                            activity,
+                            "No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            )
         }
 
         bottomSheet.setOnDismissListener { reportDialogView = null }
         bottomSheet.show()
     }
 
-    fun sendReportViaEmail(activity: androidx.fragment.app.FragmentActivity, category: String, description: String, imageUri: android.net.Uri? = null) {
+    private fun submitErrorReportToCloud(
+        activity: androidx.fragment.app.FragmentActivity,
+        categoryCode: String,
+        categoryLabel: String,
+        description: String,
+        imageUri: android.net.Uri?,
+        onSuccess: () -> Unit,
+        onError: () -> Unit
+    ) {
+        val currentUser = FirebaseAuth.getInstance().currentUser
+        val isGuest = isGuestUser()
+        val uid = if (isGuest) "guest" else (currentUser?.uid ?: "anonymous")
         val prefs = activity.getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        val userName = prefs.getString("user_full_name", FirebaseAuth.getInstance().currentUser?.displayName ?: "Usuario")
-        val userEmail = prefs.getString("user_email", FirebaseAuth.getInstance().currentUser?.email ?: "No especificado")
-        val userPhone = prefs.getString("user_phone", "No especificado")
+        val userName = if (isGuest) {
+            "Invitado"
+        } else {
+            prefs.getString("user_full_name", currentUser?.displayName ?: "Usuario") ?: "Usuario"
+        }
+        val userEmail = if (isGuest) {
+            ""
+        } else {
+            prefs.getString("user_email", currentUser?.email ?: "") ?: ""
+        }
+        val userPhone = if (isGuest) "" else (prefs.getString("user_phone", "") ?: "")
 
-        val targetEmail = "manuelgomez612430@gmail.com"
-        val subject = "[Reporte GoMezMart] $category - $userName"
+        val appVersion = try {
+            val pInfo = activity.packageManager.getPackageInfo(activity.packageName, 0)
+            val vCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) pInfo.longVersionCode else @Suppress("DEPRECATION") pInfo.versionCode.toLong()
+            "${pInfo.versionName ?: "1.0"} ($vCode)"
+        } catch (_: Exception) {
+            "desconocida"
+        }
 
-        val bodyText = "--- REPORTE ENVIADO DESDE GOMEZMART ---\n" +
-                "• Tipo: $category\n" +
-                "• Usuario: $userName\n" +
-                "• Correo: $userEmail\n" +
-                "• Teléfono: $userPhone\n" +
-                "• Dispositivo: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} (Android ${android.os.Build.VERSION.RELEASE})\n\n" +
-                "---------------------------------------\n" +
-                "DETALLES DEL REPORTE:\n" +
-                "$description\n" +
-                "---------------------------------------"
+        val docRef = FirebaseFirestore.getInstance()
+            .collection(com.gomezmart.app.util.ModerationReportHelper.COLLECTION_ERROR_REPORTS)
+            .document()
 
-        val reportMap = mapOf(
-            "category" to category,
-            "userName" to (userName ?: ""),
-            "userEmail" to (userEmail ?: ""),
-            "userPhone" to (userPhone ?: ""),
-            "description" to description,
-            "device" to "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}",
-            "timestamp" to System.currentTimeMillis()
-        )
-        FirebaseFirestore.getInstance().collection("error_reports").add(reportMap)
-
-        val emailIntent = Intent(Intent.ACTION_SEND).apply {
-            type = if (imageUri != null) "image/*" else "text/plain"
-            putExtra(Intent.EXTRA_EMAIL, arrayOf(targetEmail))
-            putExtra(Intent.EXTRA_SUBJECT, subject)
-            putExtra(Intent.EXTRA_TEXT, bodyText)
+        activity.lifecycleScope.launch(Dispatchers.IO) {
+            var screenshotUrl = ""
             if (imageUri != null) {
-                putExtra(Intent.EXTRA_STREAM, imageUri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                try {
+                    val tempFile = java.io.File(activity.cacheDir, "error_report_${System.currentTimeMillis()}.jpg")
+                    activity.contentResolver.openInputStream(imageUri)?.use { input ->
+                        tempFile.outputStream().use { output -> input.copyTo(output) }
+                    }
+                    if (tempFile.exists() && tempFile.length() > 0L) {
+                        val storagePath = "reports/errors/${uid}_${System.currentTimeMillis()}.jpg"
+                        screenshotUrl = com.gomezmart.app.network.SupabaseManager.uploadImage(
+                            bucket = "naxor-imagenes-usuarios",
+                            path = storagePath,
+                            file = tempFile
+                        ).orEmpty()
+                    }
+                    tempFile.delete()
+                } catch (_: Exception) {
+                    // Continuar guardando el reporte aunque la subida de imagen falle
+                }
+            }
+
+            val reportMap = hashMapOf<String, Any>(
+                "reportId" to docRef.id,
+                "uid" to uid,
+                "isGuest" to isGuest,
+                "categoryCode" to categoryCode,
+                "category" to categoryLabel,
+                "userName" to userName,
+                "userEmail" to userEmail,
+                "userPhone" to userPhone,
+                "description" to description,
+                "screenshotUrl" to screenshotUrl,
+                "device" to "${Build.MANUFACTURER} ${Build.MODEL}",
+                "androidVersion" to "Android ${Build.VERSION.RELEASE} (SDK ${Build.VERSION.SDK_INT})",
+                "appVersion" to appVersion,
+                "screenName" to activity.javaClass.simpleName,
+                "status" to "OPEN",
+                "adminReply" to "",
+                "timestamp" to System.currentTimeMillis(),
+                "createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()
+            )
+
+            withContext(Dispatchers.Main) {
+                docRef.set(reportMap)
+                    .addOnSuccessListener { onSuccess() }
+                    .addOnFailureListener { onError() }
             }
         }
+    }
 
-        try {
-            activity.startActivity(Intent.createChooser(emailIntent, "Enviar reporte por correo..."))
-            Toast.makeText(activity, "Elige tu aplicación de correo para enviar 📧", Toast.LENGTH_LONG).show()
-        } catch (e: Exception) {
-            Toast.makeText(activity, "No se encontró aplicación de correo", Toast.LENGTH_SHORT).show()
-        }
+    @Suppress("unused")
+    fun sendReportViaEmail(activity: androidx.fragment.app.FragmentActivity, category: String, description: String, imageUri: android.net.Uri? = null) {
+        submitErrorReportToCloud(
+            activity = activity,
+            categoryCode = "BUG",
+            categoryLabel = category,
+            description = description,
+            imageUri = imageUri,
+            onSuccess = {
+                Toast.makeText(activity, "Reporte enviado a soporte correctamente ✅", Toast.LENGTH_LONG).show()
+            },
+            onError = {
+                Toast.makeText(activity, "No se pudo enviar el reporte", Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     /**
@@ -402,8 +661,21 @@ open class BaseActivity : AppCompatActivity() {
         }
 
         if (dynamicManager.isModuleInstalled(module)) {
-            onInstalled()
-            return
+            val isLoadable = try {
+                Class.forName(module.entryActivityClass)
+                true
+            } catch (_: Throwable) {
+                try {
+                    classLoader.loadClass(module.entryActivityClass)
+                    true
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+            if (isLoadable) {
+                onInstalled()
+                return
+            }
         }
 
         val systemName = when (businessType) {
@@ -472,6 +744,64 @@ open class BaseActivity : AppCompatActivity() {
             }
             .setCancelable(false)
             .show()
+    }
+
+    fun safeStartToolActivity(intent: Intent, businessType: String = "HOTEL") {
+        val targetClass = intent.component?.className ?: ""
+        val resolvedBusinessType = when {
+            targetClass.contains("feature_hotel") -> "HOTEL"
+            targetClass.contains("feature_loans") -> "LOANS"
+            targetClass.contains("feature_products") -> "PRODUCTS"
+            else -> businessType
+        }
+
+        val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(this)
+        val module = when (resolvedBusinessType) {
+            "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
+            "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
+            else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
+        }
+
+        val isTargetClassLoadable = if (targetClass.isNotEmpty()) {
+            try {
+                Class.forName(targetClass)
+                true
+            } catch (_: Throwable) {
+                try {
+                    classLoader.loadClass(targetClass)
+                    true
+                } catch (_: Throwable) {
+                    false
+                }
+            }
+        } else {
+            true
+        }
+
+        if (!dynamicManager.isModuleInstalled(module) || !isTargetClassLoadable) {
+            ensureModuleInstalled(resolvedBusinessType) {
+                try {
+                    startActivityWithFade(intent)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Instalado con éxito. Vuelve a tocar la opción para ingresar.", Toast.LENGTH_SHORT).show()
+                }
+            }
+            return
+        }
+
+        try {
+            startActivityWithFade(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            ensureModuleInstalled(resolvedBusinessType) {
+                try {
+                    startActivityWithFade(intent)
+                } catch (e2: Exception) {
+                    Toast.makeText(this, "No se pudo iniciar el módulo: ${e2.message}", Toast.LENGTH_SHORT).show()
+                }
+            }
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo abrir la pantalla: ${e.message}", Toast.LENGTH_SHORT).show()
+        }
     }
 
     override fun finish() {

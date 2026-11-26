@@ -31,6 +31,7 @@ import com.gomezmart.app.databinding.FragmentHotelHomeBinding
 import com.gomezmart.app.databinding.ItemHotelToolCardBinding
 import com.gomezmart.app.databinding.ItemSheetRoomChoiceBinding
 import com.gomezmart.app.util.BillingManager
+import com.gomezmart.app.util.NexiHotelBottomSheetDialog
 import com.gomezmart.app.util.NotificationHelper
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -49,7 +50,6 @@ class HotelHomeFragment : Fragment() {
     
     private var hasNewBooking = false
     private var hasNewCollabRequest = false
-    private var hasNewMessage = false
     private var billingManager: BillingManager? = null
     private var isStoreVerified = false
 
@@ -63,8 +63,35 @@ class HotelHomeFragment : Fragment() {
         setupHeader()
         setupPlanProButton()
         setupBentoActions()
+        setupNexiCompanion()
         updateDashboard()
         updateWelcomeMessage()
+    }
+
+    fun refreshNexiVisibility() {
+        if (_binding == null || !isAdded) return
+        binding.nexiHotelCompanion.visibility = View.GONE
+        (activity as? com.gomezmart.app.MainActivity)?.refreshGlobalNexiVisibility()
+    }
+
+    private fun setupNexiCompanion() {
+        binding.nexiHotelCompanion.visibility = View.GONE
+        checkProactiveAlerts()
+    }
+
+    private fun checkProactiveAlerts() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            kotlinx.coroutines.delay(1200)
+            if (_binding != null && isAdded) {
+                val ctx = context ?: return@launch
+                val alert = com.gomezmart.app.util.NexiHotelBrain.checkProactiveAlerts(ctx)
+                val companion = (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()
+                companion?.setStatusBadge(alert.hasAlertBadge, alert.severity)
+                if (alert.bubbleMessage != null) {
+                    companion?.showBubbleMessage(alert.bubbleMessage, 4500L)
+                }
+            }
+        }
     }
 
     override fun onStart() {
@@ -73,13 +100,6 @@ class HotelHomeFragment : Fragment() {
             val ctx = context ?: return
             val sm = SyncManager(ctx)
             hotelRegistrations.addAll(sm.startRealtimeHotelSync { })
-            sm.startRealtimeUnreadCountSync { count ->
-                val unread = count > 0
-                if (hasNewMessage != unread) {
-                    hasNewMessage = unread
-                    if (_binding != null && isAdded) renderTools()
-                }
-            }?.let { hotelRegistrations.add(it) }
             checkBookingRequests()
             checkCollaboratorRequests()
             attachPlanProListener()
@@ -108,7 +128,7 @@ class HotelHomeFragment : Fragment() {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelGuestHistoryActivity"))
         }
 
-        // Acciones Adicionales: Cuentas, Herramientas, Colaboradores, Mensajes
+        // Acciones Adicionales: Cuentas, Herramientas, Colaboradores
         b.cardToolPayments.setOnClickListener {
             startToolActivity(Intent(requireContext(), BusinessDebtsActivity::class.java))
         }
@@ -117,9 +137,6 @@ class HotelHomeFragment : Fragment() {
         }
         b.cardToolTeam.setOnClickListener {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelManageTeamActivity"))
-        }
-        b.cardToolMessages.setOnClickListener {
-            startToolActivity(Intent(requireContext(), MailboxActivity::class.java))
         }
 
         renderTools()
@@ -228,15 +245,13 @@ class HotelHomeFragment : Fragment() {
         b.layoutRowTools1.visibility = if (canPayments || canInventory) View.VISIBLE else View.GONE
 
         b.cardToolTeam.visibility = if (canTeam) View.VISIBLE else View.GONE
-        b.cardToolMessages.visibility = View.VISIBLE
-        b.layoutRowTools2.visibility = View.VISIBLE
+        b.layoutRowTools2.visibility = if (canTeam) View.VISIBLE else View.GONE
 
         b.tvExtraToolsTitle.visibility = if (canPayments || canInventory || canTeam) View.VISIBLE else View.GONE
 
         // Badges en vivo
         b.badgeBookings.visibility = if (hasNewBooking) View.VISIBLE else View.GONE
         b.badgeTeam.visibility = if (hasNewCollabRequest) View.VISIBLE else View.GONE
-        b.badgeMessages.visibility = if (hasNewMessage) View.VISIBLE else View.GONE
     }
 
     private fun checkCollaboratorRequests() {
@@ -315,7 +330,7 @@ class HotelHomeFragment : Fragment() {
 
         billingManager = BillingManager(ctx) { verified, _ ->
             isStoreVerified = verified
-            if (_binding != null && isAdded) updatePlanProButtonUI()
+            if (_binding != null && isAdded) activity?.runOnUiThread { updatePlanProButtonUI() }
         }
         billingManager?.startConnection()
         updatePlanProButtonUI()
@@ -385,7 +400,7 @@ class HotelHomeFragment : Fragment() {
         val builder = AlertDialog.Builder(ctx)
             .setTitle(title)
             .setMessage(msg)
-            .setIcon(R.drawable.ic_verified_badge)
+            .setIcon(R.drawable.ic_verified_official)
             .setPositiveButton("Excelente", null)
         if (!isVip) {
             builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
@@ -396,7 +411,16 @@ class HotelHomeFragment : Fragment() {
     }
 
     private fun startToolActivity(intent: Intent) {
-        (activity as? BaseActivity)?.startActivityWithFade(intent) ?: startActivity(intent)
+        val base = activity as? BaseActivity
+        if (base != null) {
+            base.safeStartToolActivity(intent, "HOTEL")
+        } else {
+            try {
+                startActivity(intent)
+            } catch (e: Exception) {
+                context?.let { Toast.makeText(it, "Error al abrir la opción: ${e.message}", Toast.LENGTH_SHORT).show() }
+            }
+        }
     }
 
     override fun onResume() {
@@ -431,7 +455,7 @@ class HotelHomeFragment : Fragment() {
         }
     }
 
-    private fun updateDashboard() {
+    fun updateDashboard() {
         val dbInstance = database ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             combine(dbInstance.hotelDao().getAllRooms(), dbInstance.hotelDao().getAllBookings()) { rooms, bookings -> Pair(rooms, bookings) }
@@ -479,14 +503,14 @@ class HotelHomeFragment : Fragment() {
                 i.putExtra("ROOM_ID", selected.id)
                 i.putExtra("ROOM_NUMBER", selected.number)
                 i.putExtra("BASE_RATE", selected.baseRate)
-                startActivity(i)
+                startToolActivity(i)
             } else {
                 showRoomSelectionBottomSheet(
                     title = "Hospedar en Habitación",
                     subtitle = "Elige una habitación para registrar al cliente",
                     countText = "${freeRooms.size} Libres",
                     rooms = freeRooms,
-                    badgeFormatter = { String.format(Locale.US, "S/ %.2f", it.baseRate) },
+                    badgeFormatter = { com.gomezmart.app.util.CurrencyManager.format(it.baseRate, safeCtx) },
                     badgeColorRes = R.color.emerald_700
                 ) { selected, dialog ->
                     dialog.dismiss()
@@ -494,7 +518,7 @@ class HotelHomeFragment : Fragment() {
                     i.putExtra("ROOM_ID", selected.id)
                     i.putExtra("ROOM_NUMBER", selected.number)
                     i.putExtra("BASE_RATE", selected.baseRate)
-                    startActivity(i)
+                    startToolActivity(i)
                 }
             }
         }
@@ -522,7 +546,7 @@ class HotelHomeFragment : Fragment() {
                 val intent = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity")
                 intent.putExtra("ROOM_ID", selected.id)
                 intent.putExtra("ROOM_NUMBER", selected.number)
-                startActivity(intent)
+                startToolActivity(intent)
             }
         }
     }

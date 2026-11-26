@@ -7,6 +7,7 @@ import android.view.View
 import androidx.activity.addCallback
 import androidx.appcompat.app.AlertDialog
 import com.gomezmart.app.databinding.ActivityBusinessSelectionBinding
+import com.gomezmart.app.util.CurrencyManager
 
 class BusinessSelectionActivity : BaseActivity() {
 
@@ -27,6 +28,7 @@ class BusinessSelectionActivity : BaseActivity() {
 
         setupListeners()
         updateUI()
+        updateCurrencyBadge()
     }
 
     private fun handleBackNavigation() {
@@ -77,6 +79,12 @@ class BusinessSelectionActivity : BaseActivity() {
                 saveAndContinue()
             }
         }
+
+        binding.cardActiveCurrency.setOnClickListener {
+            com.gomezmart.app.util.CurrencyManager.showCurrencyChooserDialog(this) {
+                updateCurrencyBadge()
+            }
+        }
     }
 
     private fun checkUserAndProceed(onSuccess: () -> Unit) {
@@ -104,6 +112,13 @@ class BusinessSelectionActivity : BaseActivity() {
         currentStep = 1
         selectedType = ""
         updateUI()
+    }
+
+    private fun updateCurrencyBadge() {
+        val cur = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
+        binding.tvActiveCurrencyFlag.text = cur.flagEmoji
+        val shortName = cur.displayName.split("•").lastOrNull()?.trim() ?: cur.code
+        binding.tvActiveCurrencyText.text = "Moneda: $shortName"
     }
 
     private fun updateUI() {
@@ -227,13 +242,12 @@ class BusinessSelectionActivity : BaseActivity() {
     private fun proceedToMain() {
         com.gomezmart.app.util.SystemLoadingDialog.show(this, selectedType) {
             com.gomezmart.app.util.SessionManager.setLoginInProgress(this, false)
-            if (!isGuestUser()) {
-                val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-                appPrefs.edit()
-                    .putString("user_role", "SELLER")
-                    .putBoolean("is_profile_verified", true)
-                    .apply()
-            }
+            val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+            appPrefs.edit()
+                .putString("user_role", "SELLER")
+                .putString("last_active_interface", "BUSINESS")
+                .putBoolean("is_profile_verified", true)
+                .apply()
 
             val prefs = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             prefs.edit().putString("business_type", selectedType).apply()

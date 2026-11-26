@@ -103,7 +103,7 @@ class HotelRoomAdapter(
                 tvRoomNumber.setTextColor(titleColor)
 
                 tvRoomType.text = room.type
-                tvRoomPrice.text = String.format(Locale.US, "S/ %.2f", room.baseRate)
+                tvRoomPrice.text = com.gomezmart.app.util.CurrencyManager.format(room.baseRate, root.context)
 
                 val emoji = when (room.type.uppercase()) {
                     "SIMPLE" -> "🛏️"
@@ -200,7 +200,7 @@ class HotelRoomAdapter(
                     }
                     "OCCUPIED" -> {
                         if (roomData.pendingDebt > 0.01) {
-                            chipRoomStatus.text = "DEBE S/ ${String.format(Locale.US, "%.0f", roomData.pendingDebt)}"
+                            chipRoomStatus.text = "DEBE ${com.gomezmart.app.util.CurrencyManager.format(roomData.pendingDebt, root.context)}"
                             chipRoomStatus.setChipBackgroundColorResource(R.color.red_600)
                             chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
                         } else {

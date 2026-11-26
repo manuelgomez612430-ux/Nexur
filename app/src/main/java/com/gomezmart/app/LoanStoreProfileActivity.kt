@@ -47,12 +47,35 @@ class LoanStoreProfileActivity : BaseActivity() {
         binding.tvLoanStoreAddress.setOnClickListener {
             openLocationInMaps()
         }
+        val showLoanVerifiedInfo = View.OnClickListener {
+            androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Financiera Oficial Verificada")
+                .setMessage("Esta financiera cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea")
+                .setIcon(R.drawable.ic_verified_official)
+                .setPositiveButton("Entendido", null)
+                .show()
+        }
+        binding.ivVerifiedBadgeLoanStore.setOnClickListener(showLoanVerifiedInfo)
+        binding.ivLoanLogoVerifiedSeal.setOnClickListener(showLoanVerifiedInfo)
+        binding.pillLoanStoreVerified.setOnClickListener(showLoanVerifiedInfo)
 
         if (isOwner) {
             binding.btnEditLoanStore.visibility = View.VISIBLE
+            binding.btnReportLoanStore.visibility = View.GONE
             binding.btnEditLoanStore.setOnClickListener {
                 if (requireLoginForGuest("editar tu financiera en el Mercado en Línea")) return@setOnClickListener
                 startActivity(Intent(this, LoanStoreEditorActivity::class.java))
+            }
+        } else {
+            binding.btnReportLoanStore.visibility = View.VISIBLE
+            binding.btnReportLoanStore.setOnClickListener {
+                val sName = binding.tvLoanStoreName.text?.toString()?.takeIf { it.isNotBlank() } ?: "Financiera"
+                com.gomezmart.app.util.ModerationReportHelper.showReportStoreDialog(
+                    activity = this,
+                    storeOwnerUid = storeId,
+                    storeName = sName,
+                    businessType = "LOANS"
+                )
             }
         }
     }
@@ -77,6 +100,7 @@ class LoanStoreProfileActivity : BaseActivity() {
 
     private fun loadStoreData() {
         if (storeId.isEmpty()) return
+        val isOwner = intent.getBooleanExtra("IS_OWNER", false) || (storeId.isNotEmpty() && storeId == auth.currentUser?.uid)
 
         lifecycleScope.launch {
             try {
@@ -84,6 +108,27 @@ class LoanStoreProfileActivity : BaseActivity() {
                     .collection("settings").document("LOANS").get().await()
 
                 if (doc.exists()) {
+                    val isBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)
+                    if (isBanned && !isOwner) {
+                        Toast.makeText(this@LoanStoreProfileActivity, "Esta página no está disponible temporalmente", Toast.LENGTH_LONG).show()
+                        finish()
+                        return@launch
+                    } else if (isBanned && isOwner) {
+                        val reason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(doc)
+                        val msg = if (reason.isNotEmpty()) {
+                            "Tu página fue suspendida temporalmente del Mercado.\n\nMotivo: $reason"
+                        } else {
+                            "Tu página fue suspendida temporalmente del Mercado por revisión de moderación."
+                        }
+                        androidx.appcompat.app.AlertDialog.Builder(this@LoanStoreProfileActivity)
+                            .setTitle("⚠️ Página suspendida")
+                            .setMessage(msg)
+                            .setPositiveButton("Entendido", null)
+                            .setNeutralButton("Contactar soporte") { _, _ ->
+                                showReportErrorDialog(this@LoanStoreProfileActivity)
+                            }
+                            .show()
+                    }
                     val name = doc.getString("business_name") ?: "Financiera GoMezMart"
                     val desc = doc.getString("business_description") ?: ""
                     val reqs = doc.getString("loan_requirements") ?: "No se especificaron requisitos."
@@ -99,6 +144,12 @@ class LoanStoreProfileActivity : BaseActivity() {
                     binding.tvLoanStoreDesc.text = desc
                     binding.tvLoanRequirements.text = reqs
                     binding.tvLoanStoreAddress.text = "📍 $addr"
+
+                    val isVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
+                    binding.ivVerifiedBadgeLoanStore.visibility = if (isVerified) View.VISIBLE else View.GONE
+                    binding.ivLoanLogoVerifiedSeal.visibility = if (isVerified) View.VISIBLE else View.GONE
+                    binding.pillLoanStoreVerified.visibility = if (isVerified) View.VISIBLE else View.GONE
+                    binding.cardLoanStoreLogo.strokeColor = if (isVerified) Color.parseColor("#1D9BF0") else Color.WHITE
 
                     if (!logo.isNullOrEmpty()) {
                         Glide.with(this@LoanStoreProfileActivity)
@@ -166,7 +217,7 @@ class LoanStoreProfileActivity : BaseActivity() {
 
                     binding.btnLoanContactWhatsApp.setOnClickListener {
                         if (phone.isNotEmpty()) {
-                            val cleanPhone = phone.replace(Regex("[^0-9+]"), "")
+                            val cleanPhone = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(phone, this@LoanStoreProfileActivity)
                             val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Hola, vi tu negocio de préstamos ($name) en GoMezMart y deseo más información.")}"
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         } else {

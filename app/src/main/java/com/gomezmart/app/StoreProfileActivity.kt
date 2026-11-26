@@ -47,6 +47,7 @@ import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.lifecycleScope
+import com.gomezmart.app.util.CurrencyManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
@@ -81,6 +82,19 @@ import com.gomezmart.app.data.StoreModel
 import com.gomezmart.app.data.StoreReview
 import com.gomezmart.app.data.StoreSection
 import com.gomezmart.app.data.StoreUpdate
+import com.gomezmart.app.adapter.StoreFollowersAdapter
+import com.gomezmart.app.adapter.StoreProductsAdapter
+import com.gomezmart.app.adapter.StoreRecommendationsAdapter
+import com.gomezmart.app.adapter.StoreReviewsAdapter
+import androidx.activity.viewModels
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.gomezmart.app.viewmodel.StoreProfileViewModel
+import com.gomezmart.app.adapter.StoreUpdatesAdapter
+import com.gomezmart.app.adapter.StoreSectionImageAdapter
+import com.gomezmart.app.dialog.StoreBackgroundStudioDialog
+import com.gomezmart.app.dialog.StoreFullScreenGalleryDialog
+import com.gomezmart.app.dialog.StoreSectionImagesDialog
 import com.gomezmart.app.util.BillingManager
 import com.gomezmart.app.databinding.ActivityStoreProfileBinding
 import com.gomezmart.app.databinding.ItemMarketplaceGridProductBinding
@@ -112,16 +126,15 @@ class StoreProfileActivity : BaseActivity() {
     private lateinit var storeProfileBinding: ActivityStoreProfileBinding
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private val viewModel: StoreProfileViewModel by viewModels()
     
     private var storeRegistration: ListenerRegistration? = null
-    private var reviewsRegistration: ListenerRegistration? = null
     private var productsRegistration: ListenerRegistration? = null
-    private var followersRegistration: ListenerRegistration? = null
     private var updatesRegistration: ListenerRegistration? = null
     
-    private lateinit var reviewsAdapter: ReviewsAdapter
-    private lateinit var recommendationsAdapter: RecommendationsAdapter
-    private lateinit var productsAdapter: ProductsAdapter
+    private lateinit var reviewsAdapter: StoreReviewsAdapter
+    private lateinit var recommendationsAdapter: StoreRecommendationsAdapter
+    private lateinit var productsAdapter: StoreProductsAdapter
     private lateinit var storeUpdatesAdapter: StoreUpdatesAdapter
     private var currentStoreUpdates: List<StoreUpdate> = emptyList()
     private var allStoreProducts = mutableListOf<MarketplaceProduct>()
@@ -139,7 +152,7 @@ class StoreProfileActivity : BaseActivity() {
     private var currentFollowersList: List<StoreFollower> = emptyList()
     private var isFollowingStore: Boolean = false
     private var isFollowActionInFlight: Boolean = false
-    private var followersSheetAdapter: FollowersAdapter? = null
+    private var followersSheetAdapter: StoreFollowersAdapter? = null
     private var followersSheetCountView: TextView? = null
     private var followersSheetEmptyView: TextView? = null
     private var myReview: StoreReview? = null
@@ -159,6 +172,8 @@ class StoreProfileActivity : BaseActivity() {
     private var storeAddress: String = ""
     private var storeAddressStyled: String = ""
     private var isStoreOnline: Boolean = false
+    private var isStoreBanned: Boolean = false
+    private var storeBanReason: String = ""
     private var businessType = "PRODUCTS"
     private val paymentMethods = mutableListOf<PaymentMethod>()
     private val extraSections = mutableListOf<StoreSection>()
@@ -253,8 +268,6 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding = ActivityStoreProfileBinding.inflate(layoutInflater)
         setContentView(storeProfileBinding.root)
 
-        showLoadingOverlay()
-
         // Manejar insets para evitar que la barra superior o el botón flotante choquen con las barras del sistema
         applyWindowInsets(storeProfileBinding.nsvStoreProfile, applyTop = true, applyBottom = false)
         applyWindowInsetsMargins(storeProfileBinding.layoutBottomActionBar, applyTop = false, applyBottom = true)
@@ -274,6 +287,11 @@ class StoreProfileActivity : BaseActivity() {
         val storeName = intent.getStringExtra("STORE_NAME") ?: deepStoreName ?: ""
         storeDisplayName = storeName
         isOwner = intent.getBooleanExtra("IS_OWNER", false) || storeId == auth.currentUser?.uid
+        if (isOwner) {
+            showLoadingOverlay()
+        } else {
+            storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
+        }
         val forcedRubro = intent.getStringExtra("FORCE_RUBRO") ?: deepStoreType
         if (!forcedRubro.isNullOrEmpty()) {
             businessType = forcedRubro
@@ -281,6 +299,16 @@ class StoreProfileActivity : BaseActivity() {
         }
         
         storeProfileBinding.btnBackStoreProfile.setOnClickListener { finish() }
+        storeProfileBinding.btnReportStoreProfile.visibility = if (isOwner) View.GONE else View.VISIBLE
+        storeProfileBinding.btnReportStoreProfile.setOnClickListener {
+            val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Tienda GoMezMart" }
+            com.gomezmart.app.util.ModerationReportHelper.showReportStoreDialog(
+                activity = this,
+                storeOwnerUid = storeId,
+                storeName = name,
+                businessType = businessType
+            )
+        }
         storeProfileBinding.btnShareStoreProfile.setOnClickListener {
             val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Tienda GomezMart" }
             val addr = storeAddress.ifBlank { storeProfileBinding.tvProfileStoreAddress.text.toString() }
@@ -305,6 +333,12 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.ivVerifiedBadgeStore.setOnClickListener {
             showVerifiedBadgeInfoDialog()
         }
+        storeProfileBinding.pillStoreVerified.setOnClickListener {
+            showVerifiedBadgeInfoDialog()
+        }
+        storeProfileBinding.ivProfileLogoVerifiedSeal.setOnClickListener {
+            showVerifiedBadgeInfoDialog()
+        }
         storeProfileBinding.btnFollowStore.visibility = View.VISIBLE
         storeProfileBinding.btnFollowStore.setOnClickListener {
             if (isOwner) {
@@ -326,6 +360,7 @@ class StoreProfileActivity : BaseActivity() {
         setupReviewsRecyclerView()
         setupRecommendationsRecyclerView()
         setupProductsRecyclerView()
+        observeViewModel()
         startStoreListener(storeId, forcedRubro)
         startReviewsListener(storeId)
         startFollowersListener(storeId)
@@ -357,7 +392,8 @@ class StoreProfileActivity : BaseActivity() {
 
         storeProfileBinding.btnContactWhatsApp.setOnClickListener {
             if (storePhone.isNotEmpty()) {
-                val url = "https://api.whatsapp.com/send?phone=$storePhone"
+                val formatted = CurrencyManager.formatWhatsAppNumber(storePhone, this)
+                val url = "https://api.whatsapp.com/send?phone=$formatted"
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                 startActivity(intent)
             }
@@ -374,8 +410,39 @@ class StoreProfileActivity : BaseActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        storeRegistration?.remove()
+        productsRegistration?.remove()
+        updatesRegistration?.remove()
+
+        val deepLinkData = intent.data
+        val deepStoreId = deepLinkData?.getQueryParameter("id")
+        val deepStoreType = deepLinkData?.getQueryParameter("type")
+        val deepStoreName = deepLinkData?.getQueryParameter("name")
+
+        storeId = intent.getStringExtra("STORE_ID") ?: deepStoreId ?: auth.currentUser?.uid ?: ""
+        if (storeId.isNotEmpty()) {
+            val storeName = intent.getStringExtra("STORE_NAME") ?: deepStoreName ?: ""
+            storeDisplayName = storeName
+            isOwner = intent.getBooleanExtra("IS_OWNER", false) || storeId == auth.currentUser?.uid
+            val forcedRubro = intent.getStringExtra("FORCE_RUBRO") ?: deepStoreType
+            if (!forcedRubro.isNullOrEmpty()) {
+                businessType = forcedRubro
+                activeSettingsDocId = forcedRubro
+            }
+            if (isOwner) {
+                showLoadingOverlay()
+            } else {
+                storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
+            }
+            startStoreListener(storeId, forcedRubro)
+        }
+    }
+
     private fun setupProductsRecyclerView() {
-        productsAdapter = ProductsAdapter { product ->
+        productsAdapter = StoreProductsAdapter { product ->
             openProductDetail(product)
         }
         storeProfileBinding.rvStoreProductsProfile.layoutManager = GridLayoutManager(this, 2)
@@ -451,7 +518,7 @@ class StoreProfileActivity : BaseActivity() {
                 allStoreProducts.addAll(productList)
                 productsAdapter.updateData(productList)
                 
-                if (productList.isNotEmpty()) {
+                if (productList.isNotEmpty() && (!isOwner || isClientPreviewMode)) {
                     storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
                     storeProfileBinding.tvCatalogBadgeCount.text = productList.size.toString()
                 } else {
@@ -575,7 +642,7 @@ class StoreProfileActivity : BaseActivity() {
             tvEmpty.text = "No hay productos en este catálogo 🛍️"
         }
 
-        val catalogAdapter = ProductsAdapter { product ->
+        val catalogAdapter = StoreProductsAdapter { product ->
             dialog.dismiss()
             openProductDetail(product)
         }
@@ -608,7 +675,7 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun setupRecommendationsRecyclerView() {
-        recommendationsAdapter = RecommendationsAdapter { recommendedStore ->
+        recommendationsAdapter = StoreRecommendationsAdapter { recommendedStore ->
             val intent = Intent(this, StoreProfileActivity::class.java).apply {
                 putExtra("STORE_ID", recommendedStore.id)
                 putExtra("STORE_NAME", recommendedStore.name)
@@ -645,7 +712,7 @@ class StoreProfileActivity : BaseActivity() {
                         is String -> isOnlineRaw.equals("true", ignoreCase = true)
                         else -> false
                     }
-                    if (!isPublished) return@mapNotNull null
+                    if (!isPublished || com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return@mapNotNull null
                     
                     val name = doc.getString("business_name") ?: return@mapNotNull null
                     if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
@@ -659,7 +726,7 @@ class StoreProfileActivity : BaseActivity() {
                         creationDate = doc.getLong("creation_date") ?: 0L,
                         averageRating = doc.getDouble("average_rating") ?: 0.0,
                         reviewCount = (doc.getLong("review_count") ?: 0L).toInt(),
-                        isVerified = doc.getBoolean("is_verified") ?: false
+                        isVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
                     )
                 }.sortedByDescending { it.creationDate }.take(8)
 
@@ -711,7 +778,8 @@ class StoreProfileActivity : BaseActivity() {
             .setNeutralButton("🟢 WhatsApp") { _, _ ->
                 if (storePhone.isNotEmpty()) {
                     try {
-                        val url = "https://api.whatsapp.com/send?phone=$storePhone"
+                        val formatted = CurrencyManager.formatWhatsAppNumber(storePhone, this)
+                        val url = "https://api.whatsapp.com/send?phone=$formatted"
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (_: Exception) {
                         Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
@@ -1210,7 +1278,22 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun updateVerifiedBadgeUI() {
+        val density = resources.displayMetrics.density
         storeProfileBinding.ivVerifiedBadgeStore.visibility = if (isStoreVerified) View.VISIBLE else View.GONE
+        storeProfileBinding.pillStoreVerified.visibility = if (isStoreVerified) View.VISIBLE else View.GONE
+        storeProfileBinding.ivProfileLogoVerifiedSeal.visibility = if (isStoreVerified && !isEditingStore) View.VISIBLE else View.GONE
+        if (isStoreVerified) {
+            storeProfileBinding.tvStoreVerifiedPillLabel.text = when (businessType.uppercase(Locale.ROOT)) {
+                "HOTEL" -> "Hospedaje Verificado por GoMezMart"
+                "LOANS" -> "Financiera Verificada por GoMezMart"
+                else -> "Tienda Verificada por GoMezMart"
+            }
+            storeProfileBinding.cardProfileLogo.strokeColor = Color.parseColor("#1D9BF0")
+            storeProfileBinding.cardProfileLogo.strokeWidth = (3f * density).toInt()
+        } else {
+            storeProfileBinding.cardProfileLogo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
+            storeProfileBinding.cardProfileLogo.strokeWidth = (3f * density).toInt()
+        }
         if (isOwner && isEditingStore && !isStoreVerified) {
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.visibility = View.VISIBLE
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.text = "⭐ Comprar Plan Profesional (Insignia + Nube)"
@@ -1227,10 +1310,15 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun showVerifiedBadgeInfoDialog() {
+        val entityLabel = when (businessType.uppercase(Locale.ROOT)) {
+            "HOTEL" -> "Este hospedaje"
+            "LOANS" -> "Esta financiera"
+            else -> "Esta tienda"
+        }
         AlertDialog.Builder(this)
-            .setTitle("Tienda Oficial Verificada")
-            .setMessage("Esta tienda cuenta con la insignia oficial de GoMezMart. Su identidad ha sido comprobada y cuenta con suscripción activa.")
-            .setIcon(R.drawable.ic_verified_badge)
+            .setTitle("Negocio Oficial Verificado")
+            .setMessage("$entityLabel cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea")
+            .setIcon(R.drawable.ic_verified_official)
             .setPositiveButton("Entendido", null)
             .show()
     }
@@ -1247,7 +1335,7 @@ class StoreProfileActivity : BaseActivity() {
                     "Tu negocio cuenta con el Plan Profesional (250 MB en la Nube e Insignia Oficial activa). Tus clientes compran con total confianza."
                 }
             )
-            .setIcon(R.drawable.ic_verified_badge)
+            .setIcon(R.drawable.ic_verified_official)
             .setPositiveButton("Excelente", null)
         if (!isVip) {
             builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
@@ -1334,26 +1422,65 @@ class StoreProfileActivity : BaseActivity() {
             storeProfileBinding.tvPreviewButtonIcon.text = "✏️"
             storeProfileBinding.tvPreviewButtonText.text = "Editar"
             storeProfileBinding.cardBottomPreviewButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_50))
-        } else {
-            storeProfileBinding.tvPreviewButtonIcon.text = "👁️"
-            storeProfileBinding.tvPreviewButtonText.text = "Vista previa"
-            storeProfileBinding.cardBottomPreviewButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.white))
+
+            if (businessType == "HOTEL") {
+                storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
+                storeProfileBinding.tvCatalogButtonIcon.text = "🛎️"
+                storeProfileBinding.tvCatalogButtonText.text = "VER HABITACIONES"
+            } else {
+                storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
+                storeProfileBinding.tvCatalogButtonIcon.text = "🛍️"
+                storeProfileBinding.tvCatalogButtonText.text = "VER CATÁLOGO VIRTUAL"
+            }
+            if (allStoreProducts.isNotEmpty()) {
+                storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
+                storeProfileBinding.tvCatalogBadgeCount.text = allStoreProducts.size.toString()
+            } else {
+                storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+            }
+            storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
+                showCatalogBottomSheetDialog()
+            }
+            storeProfileBinding.btnOpenStoreCatalog.setOnClickListener {
+                showCatalogBottomSheetDialog()
+            }
+            return
         }
 
-        if (isStoreOnline) {
+        // Modo Edición / Constructor en vivo
+        storeProfileBinding.tvPreviewButtonIcon.text = "👁️"
+        storeProfileBinding.tvPreviewButtonText.text = "Vista previa"
+        storeProfileBinding.cardBottomPreviewButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.white))
+        storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+
+        val systemLabel = when (businessType) {
+            "HOTEL" -> "HOTEL"
+            "LOANS" -> "NEGOCIO"
+            else -> "TIENDA"
+        }
+
+        if (isStoreBanned) {
+            storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.red_600))
+            storeProfileBinding.tvCatalogButtonIcon.text = "⚠️"
+            storeProfileBinding.tvCatalogButtonText.text = "SUSPENDIDA"
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = "Tu página fue suspendida temporalmente"
+            storeProfileBinding.tvLiveBuilderBannerSub.text = if (storeBanReason.isNotEmpty()) {
+                "Motivo: $storeBanReason. Toca el botón rojo para contactar a soporte."
+            } else {
+                "Está oculta del Mercado por revisión de moderación. Toca el botón rojo para contactar a soporte."
+            }
+        } else if (isStoreOnline) {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.emerald_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🌐"
-            storeProfileBinding.tvCatalogButtonText.text = "PÁGINA EN LÍNEA"
-            storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
-            storeProfileBinding.tvLiveBuilderBannerTitle.text = "Tu página está activa en el Mercado"
+            storeProfileBinding.tvCatalogButtonText.text = "$systemLabel EN LÍNEA"
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = if (businessType == "HOTEL") "Tu hotel está activo en el Mercado" else "Tu página está activa en el Mercado"
             storeProfileBinding.tvLiveBuilderBannerSub.text = "Cualquier cambio que edites aquí (✏️) se actualiza en tiempo real para tus clientes."
         } else {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🚀"
-            storeProfileBinding.tvCatalogButtonText.text = "PUBLICAR MI PÁGINA"
-            storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
-            storeProfileBinding.tvLiveBuilderBannerTitle.text = "Construye tu página en vivo"
-            storeProfileBinding.tvLiveBuilderBannerSub.text = "Completa las secciones en blanco con el botón editar (✏️) y pulsa Publicar abajo cuando estés listo."
+            storeProfileBinding.tvCatalogButtonText.text = "PUBLICAR $systemLabel"
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = if (businessType == "HOTEL") "Construye la página de tu hotel en vivo" else "Construye tu página en vivo"
+            storeProfileBinding.tvLiveBuilderBannerSub.text = "Completa las secciones con el botón editar (✏️) y pulsa Publicar abajo cuando estés listo."
         }
         storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
             handleOwnerPublishClick()
@@ -1365,45 +1492,132 @@ class StoreProfileActivity : BaseActivity() {
 
     private fun handleOwnerPublishClick() {
         if (requireLoginForGuest("publicar tu página en el Mercado en Línea")) return
+        if (isStoreBanned) {
+            val detail = if (storeBanReason.isNotEmpty()) {
+                "Tu página está suspendida temporalmente del Mercado.\n\nMotivo: $storeBanReason"
+            } else {
+                "Tu página está suspendida temporalmente por revisión de moderación."
+            }
+            AlertDialog.Builder(this)
+                .setTitle("⚠️ Página suspendida")
+                .setMessage(detail)
+                .setPositiveButton("Entendido", null)
+                .setNeutralButton("Contactar soporte") { _, _ ->
+                    showReportErrorDialog(this)
+                }
+                .show()
+            return
+        }
+        val isHotel = businessType == "HOTEL"
+        val systemName = when (businessType) {
+            "HOTEL" -> "hotel"
+            "LOANS" -> "servicio financiero"
+            else -> "tienda"
+        }
+        val systemLabel = when (businessType) {
+            "HOTEL" -> "Hotel"
+            "LOANS" -> "Servicio"
+            else -> "Tienda"
+        }
+
         if (!isStoreOnline) {
             if (storeDisplayName.isBlank() || storeDisplayName.equals("Mi Negocio", ignoreCase = true)) {
-                Toast.makeText(this, "⚠️ Primero edita el nombre de tu negocio (✏️)", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, "⚠️ Primero edita el nombre de tu $systemName (✏️)", Toast.LENGTH_LONG).show()
                 storeProfileBinding.btnEditNameInline.performClick()
                 return
             }
-            if (storeDescription.length < 10) {
-                Toast.makeText(this, "⚠️ Agrega una breve descripción de tu negocio (✏️)", Toast.LENGTH_LONG).show()
-                storeProfileBinding.btnEditDescInline.performClick()
-                return
-            }
-            if (storeAddress.isBlank()) {
-                Toast.makeText(this, "⚠️ Indica la dirección o ubicación de tu negocio (✏️)", Toast.LENGTH_LONG).show()
-                showInlineAddressOptions()
-                return
-            }
-            saveStoreFields(mapOf("is_online" to true)) {
-                isStoreOnline = true
-                updateOwnerPublishButtonUI()
-                Toast.makeText(this, "🎉 ¡Tu página ya está publicada en el Mercado!", Toast.LENGTH_LONG).show()
-            }
+
+            showPublishConfirmationDialog(systemName, systemLabel, isHotel)
         } else {
-            val options = arrayOf("🛍️ Ver mi catálogo / habitaciones", "⏸️ Ocultar página del Mercado temporalmente")
+            val catalogOption = if (isHotel) "🛎️ Ver habitaciones del hotel" else "🛍️ Ver mi catálogo"
+            val shareOption = if (isHotel) "🔗 Compartir enlace de mi hotel" else "🔗 Compartir mi catálogo virtual"
+            val options = arrayOf(catalogOption, shareOption, "⏸️ Ocultar del Mercado temporalmente")
             AlertDialog.Builder(this)
-                .setTitle("Tu página está en línea 🌐")
+                .setTitle("Tu $systemName está en línea 🌐")
                 .setItems(options) { _, which ->
-                    if (which == 0) {
-                        showCatalogBottomSheetDialog()
-                    } else {
-                        saveStoreFields(mapOf("is_online" to false)) {
-                            isStoreOnline = false
-                            updateOwnerPublishButtonUI()
-                            Toast.makeText(this, "Tu página se ocultó del Mercado", Toast.LENGTH_SHORT).show()
+                    when (which) {
+                        0 -> showCatalogBottomSheetDialog()
+                        1 -> storeProfileBinding.btnShareStoreProfile.performClick()
+                        2 -> {
+                            saveStoreFields(mapOf("is_online" to false)) {
+                                isStoreOnline = false
+                                updateOwnerPublishButtonUI()
+                                Toast.makeText(this, "Tu $systemName se ocultó del Mercado", Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 }
                 .setNegativeButton("Cerrar", null)
                 .show()
         }
+    }
+
+    private fun showPublishConfirmationDialog(systemName: String, systemLabel: String, isHotel: Boolean) {
+        val density = resources.displayMetrics.density
+        val dialogView = android.widget.LinearLayout(this).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            val pad = (20 * density).toInt()
+            setPadding(pad, pad, pad, 0)
+        }
+
+        val tvInfo = android.widget.TextView(this).apply {
+            text = if (isHotel) {
+                "Tu hotel '$storeDisplayName' se publicará en el Mercado en Línea de Nexur.\nLos huéspedes podrán encontrar tu hospedaje, consultar las habitaciones disponibles y comunicarse contigo para reservar."
+            } else {
+                "Tu $systemName '$storeDisplayName' se publicará en el Mercado en Línea de Nexur.\nTus clientes podrán explorar tu catálogo y hacer pedidos."
+            }
+            textSize = 14f
+            setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_700))
+            setLineSpacing(4f, 1f)
+        }
+        dialogView.addView(tvInfo)
+
+        var etAddress: android.widget.EditText? = null
+        if (storeAddress.isBlank()) {
+            val tvAddrLabel = android.widget.TextView(this).apply {
+                text = "Dirección o Ciudad del $systemLabel:"
+                textSize = 12.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700))
+                val topM = (16 * density).toInt()
+                setPadding(0, topM, 0, (6 * density).toInt())
+            }
+            dialogView.addView(tvAddrLabel)
+
+            val suggestedAddr = when {
+                storeDisplayName.contains(" - ") -> storeDisplayName.substringAfter(" - ").trim()
+                storeDisplayName.contains(", ") -> storeDisplayName.substringAfter(", ").trim()
+                else -> ""
+            }
+
+            etAddress = android.widget.EditText(this).apply {
+                hint = "Ej: Requena, Perú o Av. Principal 123"
+                if (suggestedAddr.isNotEmpty()) setText(suggestedAddr)
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_900))
+            }
+            dialogView.addView(etAddress)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Publicar $systemLabel en el Mercado 🌐")
+            .setView(dialogView)
+            .setPositiveButton("Publicar Ahora 🚀") { _, _ ->
+                val newAddr = etAddress?.text?.toString()?.trim() ?: storeAddress
+                val fieldsToSave = mutableMapOf<String, Any>("is_online" to true)
+                if (newAddr.isNotBlank()) {
+                    fieldsToSave["business_address"] = newAddr
+                    storeAddress = newAddr
+                }
+                saveStoreFields(fieldsToSave) {
+                    isStoreOnline = true
+                    updateOwnerPublishButtonUI()
+                    refreshStoreTextAndPlaceholdersUI()
+                    Toast.makeText(this@StoreProfileActivity, "🎉 ¡Tu $systemName ya está publicado en el Mercado!", Toast.LENGTH_LONG).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun showEditTextFieldDialog(
@@ -1990,19 +2204,71 @@ class StoreProfileActivity : BaseActivity() {
         }
     }
 
+    private fun getFirstNonEmptyPref(prefs: android.content.SharedPreferences, vararg keys: String): String {
+        for (k in keys) {
+            val v = prefs.getString(k, "") ?: ""
+            if (v.isNotBlank()) return v
+        }
+        return ""
+    }
+
     private fun prePopulateFromLocalCache() {
         if (!isOwner) return
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val prefix = if (businessType.isNotEmpty()) businessType else "business"
-        val savedName = prefs.getString("${prefix}_name", prefs.getString("business_name", "")) ?: ""
-        val savedNameStyled = prefs.getString("${prefix}_name_styled", prefs.getString("business_name_styled", "")) ?: ""
-        val savedDesc = prefs.getString("${prefix}_description", prefs.getString("business_description", "")) ?: ""
-        val savedDescStyled = prefs.getString("${prefix}_description_styled", prefs.getString("business_description_styled", "")) ?: ""
-        val savedAddr = prefs.getString("${prefix}_address", prefs.getString("business_address", "")) ?: ""
-        val savedPhone = prefs.getString("${prefix}_phone", prefs.getString("business_phone", "")) ?: ""
-        val savedOwner = prefs.getString("${prefix}_owner_name", prefs.getString("business_owner_name", "")) ?: ""
-        val savedLogo = prefs.getString("${prefix}_logo_url", prefs.getString("business_logo_url", "")) ?: ""
-        val savedCover = prefs.getString("${prefix}_cover_url", prefs.getString("business_cover_url", "")) ?: ""
+        val isHotel = prefix == "HOTEL"
+        val isLoans = prefix == "LOANS"
+
+        val savedName = if (isHotel) prefs.getString("HOTEL_name", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_name", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_name", "business_name")
+
+        val savedNameStyled = if (isHotel) prefs.getString("HOTEL_name_styled", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_name_styled", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_name_styled", "business_name_styled")
+
+        val savedDesc = if (isHotel) prefs.getString("HOTEL_description", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_description", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_description", "business_description")
+
+        val savedDescStyled = if (isHotel) prefs.getString("HOTEL_description_styled", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_description_styled", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_description_styled", "business_description_styled")
+
+        val savedAddr = if (isHotel) prefs.getString("HOTEL_address", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_address", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_address", "business_address")
+
+        val savedAddrStyled = if (isHotel) prefs.getString("HOTEL_address_styled", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_address_styled", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_address_styled", "business_address_styled")
+
+        val savedPhone = if (isHotel) prefs.getString("HOTEL_phone", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_phone", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_phone", "business_phone")
+
+        val savedOwner = if (isHotel) prefs.getString("HOTEL_owner_name", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_owner_name", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_owner_name", "business_owner_name")
+
+        val savedOwnerStyled = if (isHotel) prefs.getString("HOTEL_owner_name_styled", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_owner_name_styled", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_owner_name_styled", "business_owner_name_styled")
+
+        val savedLogo = if (isHotel) prefs.getString("HOTEL_logo_url", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_logo_url", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_logo_url", "business_logo_url")
+
+        val savedCover = if (isHotel) prefs.getString("HOTEL_cover_url", "") ?: ""
+            else if (isLoans) prefs.getString("LOANS_cover_url", "") ?: ""
+            else getFirstNonEmptyPref(prefs, "PRODUCTS_cover_url", "business_cover_url")
+
+        val savedOnline = if (isHotel) prefs.getBoolean("HOTEL_is_online", false)
+            else if (isLoans) prefs.getBoolean("LOANS_is_online", false)
+            else prefs.getBoolean("PRODUCTS_is_online", prefs.getBoolean("is_online_store", false))
+        if (savedOnline) {
+            isStoreOnline = true
+        }
 
         val hType = prefs.getString("header_bg_type", "NONE") ?: "NONE"
         val hVal = prefs.getString("header_bg_value", "") ?: ""
@@ -2019,12 +2285,20 @@ class StoreProfileActivity : BaseActivity() {
         }
         if (savedAddr.isNotBlank() && storeAddress.isBlank()) {
             storeAddress = savedAddr
+            storeAddressStyled = savedAddrStyled
         }
         if (savedPhone.isNotBlank() && storePhone.isBlank()) {
             storePhone = savedPhone
         }
         if (savedOwner.isNotBlank() && storeOwnerName.isBlank()) {
             storeOwnerName = savedOwner
+            storeOwnerNameStyled = savedOwnerStyled
+        }
+        if (!savedLogo.isNullOrEmpty() && storeLogoUrl.isNullOrEmpty()) {
+            storeLogoUrl = savedLogo
+        }
+        if (!savedCover.isNullOrEmpty() && storeCoverUrl.isNullOrEmpty()) {
+            storeCoverUrl = savedCover
         }
         if (hType != "NONE" && headerBgType == "NONE") {
             headerBgType = hType
@@ -2041,13 +2315,13 @@ class StoreProfileActivity : BaseActivity() {
 
         val localLogo = File(filesDir, "logo_live.png")
         val effectiveLogo = if (savedLogo.isNotBlank()) savedLogo else if (localLogo.exists()) localLogo.absolutePath else null
-        if (!effectiveLogo.isNullOrEmpty() && storeLogoUrl.isNullOrEmpty()) {
+        if (!effectiveLogo.isNullOrEmpty() && (storeLogoUrl.isNullOrEmpty() || storeProfileBinding.ivProfileStoreLogo.drawable == null)) {
             applyLogoImageUI(effectiveLogo)
         }
 
         val localCover = File(filesDir, "cover_live.png")
         val effectiveCover = if (savedCover.isNotBlank()) savedCover else if (localCover.exists()) localCover.absolutePath else null
-        if (!effectiveCover.isNullOrEmpty() && storeCoverUrl.isNullOrEmpty()) {
+        if (!effectiveCover.isNullOrEmpty() && (storeCoverUrl.isNullOrEmpty() || storeProfileBinding.ivStoreCover.drawable == null)) {
             applyCoverImageUI(effectiveCover)
         }
 
@@ -2056,6 +2330,16 @@ class StoreProfileActivity : BaseActivity() {
             val sectionsList = deserializeSectionsFromJson(cachedSectionsJson)
             if (sectionsList.isNotEmpty()) {
                 renderExtraSections(sectionsList)
+            }
+        }
+
+        val cachedPaymentsJson = prefs.getString("cached_store_payment_methods", "") ?: ""
+        if (cachedPaymentsJson.isNotBlank() && paymentMethods.isEmpty()) {
+            val methods = deserializePaymentMethods(cachedPaymentsJson)
+            if (methods.isNotEmpty()) {
+                paymentMethods.clear()
+                paymentMethods.addAll(methods)
+                renderPublicPaymentMethods()
             }
         }
     }
@@ -2134,29 +2418,9 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun createHeaderGradient(gradientId: String): Drawable {
-        val colors = when (gradientId) {
-            "GRADIENT_SUNSET" -> intArrayOf(Color.parseColor("#FF512F"), Color.parseColor("#DD2476"))
-            "GRADIENT_OCEAN" -> intArrayOf(Color.parseColor("#0575E6"), Color.parseColor("#021B79"))
-            "GRADIENT_EMERALD" -> intArrayOf(Color.parseColor("#11998E"), Color.parseColor("#38EF7D"))
-            "GRADIENT_MIDNIGHT" -> intArrayOf(Color.parseColor("#1E293B"), Color.parseColor("#0F172A"))
-            "GRADIENT_PURPLE" -> intArrayOf(Color.parseColor("#7F00FF"), Color.parseColor("#E100FF"))
-            "GRADIENT_ROYAL" -> intArrayOf(Color.parseColor("#4A00E0"), Color.parseColor("#8E2DE2"))
-            "GRADIENT_WARM_GOLD" -> intArrayOf(Color.parseColor("#F7971E"), Color.parseColor("#FFD200"))
-            else -> intArrayOf(Color.parseColor("#4F46E5"), Color.parseColor("#7C3AED"))
-        }
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-            cornerRadius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics)
-        }
+        val radius = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, 20f, resources.displayMetrics)
+        return StoreBackgroundStudioDialog.createHeaderGradient(gradientId, radius)
     }
-
-    data class HeaderBgStudioOption(
-        val category: String, // "GRADIENT", "COLOR", "PHOTO", "NONE"
-        val name: String,
-        val value: String,
-        val theme: String,
-        val previewDrawable: Drawable? = null,
-        val previewColor: Int? = null
-    )
 
     private fun showCustomHeaderBackgroundDialog() {
         showLiveBackgroundStudio(target = "HEADER", startCategory = "AUTO")
@@ -2171,540 +2435,64 @@ class StoreProfileActivity : BaseActivity() {
 
         val isDesc = target == "DESC"
         val targetCard = if (isDesc) storeProfileBinding.cardStoreDescBox else storeProfileBinding.cardStoreHeaderBox
-
-        val dialog = BottomSheetDialog(this)
-        val sheetView = LayoutInflater.from(this).inflate(R.layout.bottom_sheet_header_background, null)
-        dialog.setContentView(sheetView)
-
-        dialog.window?.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-        dialog.window?.setDimAmount(0f)
-
-        var isCompactMode = false
-
-        fun getCardScrollY(): Int {
-            val targetLoc = IntArray(2)
-            val svLoc = IntArray(2)
-            targetCard.getLocationOnScreen(targetLoc)
-            storeProfileBinding.nsvStoreProfile.getLocationOnScreen(svLoc)
-
-            val cardAbsoluteTop: Int = if (targetLoc[1] > 0 || targetLoc[0] > 0) {
-                (targetLoc[1] - svLoc[1]) + storeProfileBinding.nsvStoreProfile.scrollY
-            } else {
-                var top = 0
-                var curr: View? = targetCard
-                while (curr != null && curr != storeProfileBinding.nsvStoreProfile) {
-                    top += curr.top
-                    curr = curr.parent as? View
-                }
-                top
-            }
-
-            val svHeight = storeProfileBinding.nsvStoreProfile.height.takeIf { it > 0 }
-                ?: resources.displayMetrics.heightPixels
-            val density = resources.displayMetrics.density
-
-            // Obtener la posición del BottomSheet en pantalla para calcular el espacio visible disponible
-            val sheetLoc = IntArray(2)
-            sheetView.getLocationOnScreen(sheetLoc)
-
-            val visibleHeight = if (sheetLoc[1] > svLoc[1] && sheetLoc[1] < svLoc[1] + svHeight) {
-                sheetLoc[1] - svLoc[1]
-            } else {
-                val sheetHeight = sheetView.height.takeIf { it > 0 }
-                    ?: if (isCompactMode) (170 * density).toInt() else (360 * density).toInt()
-                (svHeight - sheetHeight).coerceAtLeast((svHeight * 0.35).toInt())
-            }
-
-            val cardHeight = targetCard.height.takeIf { it > 0 }
-                ?: targetCard.measuredHeight.takeIf { it > 0 }
-                ?: (140 * density).toInt()
-
-            // Centrado vertical simétrico en el área visible superior sobre el panel
-            val margin = if (visibleHeight > cardHeight) {
-                (visibleHeight - cardHeight) / 2
-            } else {
-                (16 * density).toInt()
-            }
-
-            return Math.max(0, cardAbsoluteTop - margin)
-        }
-
-        fun scrollToFocusCard() {
-            storeProfileBinding.nsvStoreProfile.post {
-                storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, getCardScrollY())
-            }
-        }
-        scrollToFocusCard()
-
-        sheetView.findViewById<TextView>(R.id.tvHeaderBgStudioTitle)?.text =
-            if (isDesc) "🎨 Fondo de Descripción" else "🎨 Fondo de Cabecera"
-
         val initialType = if (isDesc) descBgType else headerBgType
         val initialValue = if (isDesc) descBgValue else headerBgValue
         val initialOverlay = if (isDesc) descBgOverlay else headerBgOverlay
         val initialTheme = if (isDesc) descTextTheme else headerTextTheme
-        var isSaved = false
 
-        fun applyLive(type: String, value: String, overlay: Double, theme: String) {
-            if (isDesc) {
-                applyDescBackgroundUI(type, value, overlay, theme)
-            } else {
-                applyHeaderBackgroundUI(type, value, overlay, theme)
-            }
-        }
-
-        var currentSelectedCategory = when {
-            startCategory == "COLORS" || (startCategory == "AUTO" && initialType == "COLOR") -> "COLOR"
-            startCategory == "PHOTO" || (startCategory == "AUTO" && initialType == "IMAGE") -> "PHOTO"
-            startCategory == "NONE" || (startCategory == "AUTO" && initialType == "NONE") -> "NONE"
-            startCategory == "GRADIENTS" || (startCategory == "AUTO" && initialType == "GRADIENT") -> "GRADIENT"
-            else -> if (initialType == "COLOR") "COLOR" else if (initialType == "IMAGE") "PHOTO" else if (initialType == "NONE") "NONE" else "GRADIENT"
-        }
-
-        var activeOverlay = initialOverlay
-
-        val gradientOptions = listOf(
-            HeaderBgStudioOption("GRADIENT", "🌅 Atardecer Cálido (Sunset)", "GRADIENT_SUNSET", "LIGHT", createHeaderGradient("GRADIENT_SUNSET")),
-            HeaderBgStudioOption("GRADIENT", "🌊 Océano Profundo (Ocean)", "GRADIENT_OCEAN", "LIGHT", createHeaderGradient("GRADIENT_OCEAN")),
-            HeaderBgStudioOption("GRADIENT", "🌲 Esmeralda Fresco (Emerald)", "GRADIENT_EMERALD", "LIGHT", createHeaderGradient("GRADIENT_EMERALD")),
-            HeaderBgStudioOption("GRADIENT", "🌌 Carbón Nocturno (Midnight)", "GRADIENT_MIDNIGHT", "LIGHT", createHeaderGradient("GRADIENT_MIDNIGHT")),
-            HeaderBgStudioOption("GRADIENT", "💜 Neón Violeta (Purple Glow)", "GRADIENT_PURPLE", "LIGHT", createHeaderGradient("GRADIENT_PURPLE")),
-            HeaderBgStudioOption("GRADIENT", "👑 Violeta Real (Royal)", "GRADIENT_ROYAL", "LIGHT", createHeaderGradient("GRADIENT_ROYAL")),
-            HeaderBgStudioOption("GRADIENT", "✨ Oro Radiante (Warm Gold)", "GRADIENT_WARM_GOLD", "DARK", createHeaderGradient("GRADIENT_WARM_GOLD"))
-        )
-
-        val colorOptions = listOf(
-            HeaderBgStudioOption("COLOR", "🤍 Blanco Neutro", "#FFFFFF", "DARK", previewColor = Color.WHITE),
-            HeaderBgStudioOption("COLOR", "🖤 Carbón Grafito", "#0F172A", "LIGHT", previewColor = Color.parseColor("#0F172A")),
-            HeaderBgStudioOption("COLOR", "💜 Púrpura Nexur", "#5B21B6", "LIGHT", previewColor = Color.parseColor("#5B21B6")),
-            HeaderBgStudioOption("COLOR", "💙 Azul Marino", "#1E3A8A", "LIGHT", previewColor = Color.parseColor("#1E3A8A")),
-            HeaderBgStudioOption("COLOR", "🌲 Verde Bosque", "#065F46", "LIGHT", previewColor = Color.parseColor("#065F46")),
-            HeaderBgStudioOption("COLOR", "🍷 Borgoña / Vino", "#881337", "LIGHT", previewColor = Color.parseColor("#881337")),
-            HeaderBgStudioOption("COLOR", "📜 Crema Cálido", "#FEF3C7", "DARK", previewColor = Color.parseColor("#FEF3C7")),
-            HeaderBgStudioOption("COLOR", "🌫️ Gris Pizarra", "#334155", "LIGHT", previewColor = Color.parseColor("#334155")),
-            HeaderBgStudioOption("COLOR", "🌸 Rosa Pastel", "#FCE7F3", "DARK", previewColor = Color.parseColor("#FCE7F3")),
-            HeaderBgStudioOption("COLOR", "🍃 Menta Suave", "#D1FAE5", "DARK", previewColor = Color.parseColor("#D1FAE5")),
-            HeaderBgStudioOption("COLOR", "✏️ Hex personalizado...", "HEX_CUSTOM", "AUTO", previewColor = Color.parseColor("#E2E8F0"))
-        )
-
-        var activeOptionsList: List<HeaderBgStudioOption> = gradientOptions
-        var activeIndex = 0
-
-        if (currentSelectedCategory == "GRADIENT") {
-            val found = gradientOptions.indexOfFirst { it.value == initialValue }
-            activeIndex = if (found >= 0) found else 0
-        } else if (currentSelectedCategory == "COLOR") {
-            val found = colorOptions.indexOfFirst { it.value.equals(initialValue, ignoreCase = true) }
-            activeIndex = if (found >= 0) found else 0
-        }
-
-        val chipGroup = sheetView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupHeaderCategories)
-        val chipGradients = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipCategoryGradients)
-        val chipColors = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipCategoryColors)
-        val chipPhoto = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipCategoryPhoto)
-        val chipDefault = sheetView.findViewById<com.google.android.material.chip.Chip>(R.id.chipCategoryDefault)
-
-        val cardStepper = sheetView.findViewById<View>(R.id.cardStepperController)
-        val btnPrev = sheetView.findViewById<View>(R.id.btnNavPrevHeaderBg)
-        val btnNext = sheetView.findViewById<View>(R.id.btnNavNextHeaderBg)
-        val tvName = sheetView.findViewById<TextView>(R.id.tvActiveOptionName)
-        val tvCounter = sheetView.findViewById<TextView>(R.id.tvActiveOptionCounter)
-
-        val hsvThumbnails = sheetView.findViewById<View>(R.id.hsvThumbnailsContainer)
-        val layoutThumbnails = sheetView.findViewById<LinearLayout>(R.id.layoutThumbnailsRow)
-
-        val layoutPhotoControls = sheetView.findViewById<View>(R.id.layoutPhotoControls)
-        val btnUploadNewPhoto = sheetView.findViewById<View>(R.id.btnUploadNewHeaderPhoto)
-        val btnOverlay30 = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnOverlay30)
-        val btnOverlay45 = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnOverlay45)
-        val btnOverlay60 = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnOverlay60)
-        val btnOverlay75 = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnOverlay75)
-
-        val btnDiscard = sheetView.findViewById<View>(R.id.btnDiscardHeaderBg)
-        val btnSave = sheetView.findViewById<View>(R.id.btnSaveHeaderBg)
-
-        val layoutCollapsible = sheetView.findViewById<View>(R.id.layoutCollapsibleDetails)
-        val btnToggleCompact = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnToggleCompactSheet)
-        val btnScrollBg = sheetView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnScrollBackgroundView)
-
-        fun updateOverlayButtonsUI() {
-            val selectedStroke = (2 * resources.displayMetrics.density).toInt()
-            val normalStroke = (1 * resources.displayMetrics.density).toInt()
-            listOf(
-                btnOverlay30 to 0.30,
-                btnOverlay45 to 0.45,
-                btnOverlay60 to 0.60,
-                btnOverlay75 to 0.75
-            ).forEach { (btn, value) ->
-                val isSelected = Math.abs(activeOverlay - value) < 0.05
-                if (isSelected) {
-                    btn.strokeWidth = selectedStroke
-                    btn.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
-                    btn.setBackgroundColor(Color.parseColor("#EDE9FE"))
-                    btn.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
-                } else {
-                    btn.strokeWidth = normalStroke
-                    btn.strokeColor = ColorStateList.valueOf(Color.parseColor("#CBD5E1"))
-                    btn.setBackgroundColor(Color.TRANSPARENT)
-                    btn.setTextColor(ContextCompat.getColor(this, R.color.slate_600))
-                }
-            }
-        }
-
-        fun applyCurrentSelectionLive() {
-            if (currentSelectedCategory == "PHOTO") {
-                val localBgFile = File(filesDir, if (isDesc) "desc_bg_live.jpg" else "header_bg_live.jpg")
-                val currentType = if (isDesc) descBgType else headerBgType
-                val currentValue = if (isDesc) descBgValue else headerBgValue
-                val photoUrl = when {
-                    currentType == "IMAGE" && currentValue.isNotEmpty() -> currentValue
-                    localBgFile.exists() -> localBgFile.absolutePath
-                    initialType == "IMAGE" && initialValue.isNotEmpty() -> initialValue
-                    else -> ""
-                }
-
-                if (photoUrl.isNotEmpty()) {
-                    applyLive("IMAGE", photoUrl, activeOverlay, "LIGHT")
-                    tvName.text = "Foto de Fondo Personalizada 📷"
-                    tvCounter.text = "Oscurecimiento actual: ${(activeOverlay * 100).toInt()}%"
-                } else {
-                    tvName.text = "Sin foto de fondo 📷"
-                    tvCounter.text = "Toca abajo para elegir o tomar una foto"
-                }
-                return
-            }
-
-            if (currentSelectedCategory == "NONE") {
-                applyLive("NONE", "", 0.45, "DARK")
-                tvName.text = "Fondo Transparente / Predeterminado 🔄"
-                tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Vuelve al estilo limpio original de la tienda"
-                return
-            }
-
-            if (activeOptionsList.isEmpty()) return
-            val option = activeOptionsList[activeIndex.coerceIn(0, activeOptionsList.size - 1)]
-
-            if (option.value == "HEX_CUSTOM") {
-                tvName.text = "Color Hex Personalizado ✏️"
-                tvCounter.text = "Toca para escribir tu código #HEX"
-            } else {
-                tvName.text = option.name
-                tvCounter.text = "Opción ${activeIndex + 1} de ${activeOptionsList.size} • En vivo"
-                applyLive(option.category, option.value, activeOverlay, option.theme)
-            }
-
-            for (i in 0 until layoutThumbnails.childCount) {
-                val card = layoutThumbnails.getChildAt(i) as? com.google.android.material.card.MaterialCardView ?: continue
-                if (i == activeIndex) {
-                    card.strokeColor = ContextCompat.getColor(this, R.color.purple_600)
-                    card.strokeWidth = (2.5f * resources.displayMetrics.density).toInt()
-                    card.cardElevation = 4f
-                } else {
-                    card.strokeColor = Color.parseColor("#E2E8F0")
-                    card.strokeWidth = (1f * resources.displayMetrics.density).toInt()
-                    card.cardElevation = 0f
-                }
-            }
-        }
-
-        fun populateThumbnails() {
-            layoutThumbnails.removeAllViews()
-            if (currentSelectedCategory == "PHOTO" || currentSelectedCategory == "NONE") {
-                hsvThumbnails.visibility = View.GONE
-                return
-            }
-            hsvThumbnails.visibility = View.VISIBLE
-
-            activeOptionsList.forEachIndexed { index, option ->
-                val card = com.google.android.material.card.MaterialCardView(this).apply {
-                    val w = (54 * resources.displayMetrics.density).toInt()
-                    val h = (44 * resources.displayMetrics.density).toInt()
-                    val m = (4 * resources.displayMetrics.density).toInt()
-                    layoutParams = LinearLayout.LayoutParams(w, h).apply {
-                        marginStart = m
-                        marginEnd = m
-                    }
-                    radius = (10 * resources.displayMetrics.density)
-                    cardElevation = 0f
-                    strokeWidth = (1f * resources.displayMetrics.density).toInt()
-                    strokeColor = Color.parseColor("#E2E8F0")
-
-                    if (option.previewDrawable != null) {
-                        background = option.previewDrawable
-                    } else if (option.previewColor != null) {
-                        setCardBackgroundColor(option.previewColor)
-                    }
-
-                    if (option.value == "HEX_CUSTOM") {
-                        val tv = TextView(this@StoreProfileActivity).apply {
-                            text = "HEX"
-                            textSize = 10.5f
-                            typeface = Typeface.DEFAULT_BOLD
-                            gravity = Gravity.CENTER
-                            setTextColor(Color.parseColor("#475569"))
-                        }
-                        addView(tv)
-                    }
-
-                    setOnClickListener {
-                        activeIndex = index
-                        if (option.value == "HEX_CUSTOM") {
-                            showCustomHexColorInputDialog(
-                                target = target,
-                                initialHex = if (isDesc) descBgValue else headerBgValue
-                            ) { customHex, customTheme ->
-                                applyLive("COLOR", customHex, activeOverlay, customTheme)
-                                tvName.text = "Color Hex: $customHex"
-                                tvCounter.text = "Personalizado • En vivo"
-                            }
-                        } else {
-                            applyCurrentSelectionLive()
-                        }
-                    }
-                }
-                layoutThumbnails.addView(card)
-            }
-        }
-
-        fun updateStepperHeaderUI() {
-            if (activeOptionsList.isEmpty()) return
-            val option = activeOptionsList[activeIndex.coerceIn(0, activeOptionsList.size - 1)]
-            if (option.value == "HEX_CUSTOM") {
-                tvName.text = "Color Hex Personalizado ✏️"
-                tvCounter.text = "Toca para escribir tu código #HEX"
-            } else {
-                tvName.text = option.name
-                tvCounter.text = "Opción ${activeIndex + 1} de ${activeOptionsList.size} • En vivo"
-            }
-            for (i in 0 until layoutThumbnails.childCount) {
-                val card = layoutThumbnails.getChildAt(i) as? com.google.android.material.card.MaterialCardView ?: continue
-                if (i == activeIndex) {
-                    card.strokeColor = ContextCompat.getColor(this, R.color.purple_600)
-                    card.strokeWidth = (2.5f * resources.displayMetrics.density).toInt()
-                    card.cardElevation = 4f
-                } else {
-                    card.strokeColor = Color.parseColor("#E2E8F0")
-                    card.strokeWidth = (1f * resources.displayMetrics.density).toInt()
-                    card.cardElevation = 0f
-                }
-            }
-        }
-
-        fun switchCategory(category: String, isInitialSetup: Boolean = false) {
-            currentSelectedCategory = category
-            when (category) {
-                "GRADIENT" -> {
-                    activeOptionsList = gradientOptions
-                    if (isInitialSetup && initialType == "GRADIENT") {
-                        val found = gradientOptions.indexOfFirst { it.value == initialValue }
-                        activeIndex = if (found >= 0) found else 0
-                    } else if (!isInitialSetup) {
-                        activeIndex = 0
-                    }
-                    cardStepper.visibility = View.VISIBLE
-                    btnPrev.visibility = View.VISIBLE
-                    btnNext.visibility = View.VISIBLE
-                    hsvThumbnails.visibility = View.VISIBLE
-                    layoutPhotoControls.visibility = View.GONE
-                    populateThumbnails()
-                    if (!isInitialSetup) {
-                        applyCurrentSelectionLive()
-                    } else {
-                        updateStepperHeaderUI()
-                    }
-                }
-                "COLOR" -> {
-                    activeOptionsList = colorOptions
-                    if (isInitialSetup && initialType == "COLOR") {
-                        val found = colorOptions.indexOfFirst { it.value.equals(initialValue, ignoreCase = true) }
-                        activeIndex = if (found >= 0) found else 0
-                    } else if (!isInitialSetup) {
-                        activeIndex = 0
-                    }
-                    cardStepper.visibility = View.VISIBLE
-                    btnPrev.visibility = View.VISIBLE
-                    btnNext.visibility = View.VISIBLE
-                    hsvThumbnails.visibility = View.VISIBLE
-                    layoutPhotoControls.visibility = View.GONE
-                    populateThumbnails()
-                    if (!isInitialSetup) {
-                        applyCurrentSelectionLive()
-                    } else {
-                        updateStepperHeaderUI()
-                    }
-                }
-                "PHOTO" -> {
-                    cardStepper.visibility = View.VISIBLE
-                    btnPrev.visibility = View.GONE
-                    btnNext.visibility = View.GONE
-                    hsvThumbnails.visibility = View.GONE
-                    layoutPhotoControls.visibility = View.VISIBLE
-                    updateOverlayButtonsUI()
-                    if (!isInitialSetup) {
-                        applyCurrentSelectionLive()
-                    } else {
-                        val localBg = File(filesDir, if (isDesc) "desc_bg_live.jpg" else "header_bg_live.jpg")
-                        val currentVal = if (isDesc) descBgValue else headerBgValue
-                        val photoUrl = when {
-                            initialType == "IMAGE" && currentVal.isNotEmpty() -> currentVal
-                            localBg.exists() -> localBg.absolutePath
-                            else -> ""
-                        }
-                        if (photoUrl.isNotEmpty()) {
-                            tvName.text = "Foto de Fondo Personalizada 📷"
-                            tvCounter.text = "Oscurecimiento actual: ${(activeOverlay * 100).toInt()}%"
-                        } else {
-                            tvName.text = "Sin foto de fondo 📷"
-                            tvCounter.text = "Toca abajo para elegir o tomar una foto"
-                        }
-                    }
-                }
-                "NONE" -> {
-                    cardStepper.visibility = View.VISIBLE
-                    btnPrev.visibility = View.GONE
-                    btnNext.visibility = View.GONE
-                    hsvThumbnails.visibility = View.GONE
-                    layoutPhotoControls.visibility = View.GONE
-                    if (!isInitialSetup) {
-                        applyCurrentSelectionLive()
-                    } else {
-                        tvName.text = "Fondo Transparente / Predeterminado 🔄"
-                        tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Estilo limpio original de la tienda"
-                    }
-                }
-            }
-            if (!isInitialSetup) {
-                sheetView.postDelayed({ scrollToFocusCard() }, 80)
-            }
-        }
-
-        btnPrev.setOnClickListener {
-            if (activeOptionsList.isNotEmpty()) {
-                activeIndex = if (activeIndex - 1 < 0) activeOptionsList.size - 1 else activeIndex - 1
-                applyCurrentSelectionLive()
-            }
-        }
-
-        btnNext.setOnClickListener {
-            if (activeOptionsList.isNotEmpty()) {
-                activeIndex = (activeIndex + 1) % activeOptionsList.size
-                applyCurrentSelectionLive()
-            }
-        }
-
-        btnToggleCompact.setOnClickListener {
-            isCompactMode = !isCompactMode
-            if (isCompactMode) {
-                layoutCollapsible.visibility = View.GONE
-                btnToggleCompact.text = "🔼 Opciones"
-            } else {
-                layoutCollapsible.visibility = View.VISIBLE
-                btnToggleCompact.text = "👁️ Ver fondo"
-            }
-            sheetView.postDelayed({
-                scrollToFocusCard()
-            }, 60)
-        }
-
-        btnScrollBg.setOnClickListener {
-            val targetY = getCardScrollY()
-            val currentScroll = storeProfileBinding.nsvStoreProfile.scrollY
-            if (Math.abs(currentScroll - targetY) < 40) {
-                storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, 0)
-            } else {
-                storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, targetY)
-            }
-        }
-
-        btnOverlay30.setOnClickListener { activeOverlay = 0.30; updateOverlayButtonsUI(); applyCurrentSelectionLive() }
-        btnOverlay45.setOnClickListener { activeOverlay = 0.45; updateOverlayButtonsUI(); applyCurrentSelectionLive() }
-        btnOverlay60.setOnClickListener { activeOverlay = 0.60; updateOverlayButtonsUI(); applyCurrentSelectionLive() }
-        btnOverlay75.setOnClickListener { activeOverlay = 0.75; updateOverlayButtonsUI(); applyCurrentSelectionLive() }
-
-        btnUploadNewPhoto.setOnClickListener {
-            dialog.dismiss()
-            showImagePickerOptions(if (isDesc) "DESC_BG" else "HEADER_BG")
-        }
-
-        btnDiscard.setOnClickListener {
-            dialog.dismiss()
-        }
-
-        btnSave.setOnClickListener {
-            isSaved = true
-            var selectedType = "NONE"
-            var selectedValue = ""
-            var selectedTheme = "DARK"
-            var selectedOverlay = activeOverlay
-
-            when (currentSelectedCategory) {
-                "GRADIENT" -> {
-                    val opt = gradientOptions[activeIndex.coerceIn(0, gradientOptions.size - 1)]
-                    selectedType = "GRADIENT"
-                    selectedValue = opt.value
-                    selectedTheme = opt.theme
-                }
-                "COLOR" -> {
-                    val opt = colorOptions[activeIndex.coerceIn(0, colorOptions.size - 1)]
-                    if (opt.value != "HEX_CUSTOM") {
-                        selectedType = "COLOR"
-                        selectedValue = opt.value
-                        selectedTheme = opt.theme
-                    } else {
-                        selectedType = "COLOR"
-                        selectedValue = if (isDesc) descBgValue else headerBgValue
-                        selectedTheme = if (isDesc) descTextTheme else headerTextTheme
-                    }
-                }
-                "PHOTO" -> {
-                    selectedType = "IMAGE"
-                    val localBg = File(filesDir, if (isDesc) "desc_bg_live.jpg" else "header_bg_live.jpg")
-                    val currentVal = if (isDesc) descBgValue else headerBgValue
-                    selectedValue = if (currentVal.isNotEmpty()) currentVal else if (localBg.exists()) localBg.absolutePath else ""
-                    selectedOverlay = activeOverlay
-                    selectedTheme = "LIGHT"
-                }
-                "NONE" -> {
-                    selectedType = "NONE"
-                    selectedValue = ""
-                    selectedTheme = "DARK"
-                }
-            }
-
-            if (isDesc) {
-                descBgType = selectedType
-                descBgValue = selectedValue
-                descBgOverlay = selectedOverlay
-                descTextTheme = selectedTheme
-                saveStoreFields(
-                    mapOf(
-                        "desc_bg_type" to descBgType,
-                        "desc_bg_value" to descBgValue,
-                        "desc_bg_overlay" to descBgOverlay,
-                        "desc_text_theme" to descTextTheme
+        StoreBackgroundStudioDialog.show(
+            activity = this,
+            target = target,
+            startCategory = startCategory,
+            initialType = initialType,
+            initialValue = initialValue,
+            initialOverlay = initialOverlay,
+            initialTheme = initialTheme,
+            targetCard = targetCard,
+            scrollView = storeProfileBinding.nsvStoreProfile,
+            filesDir = filesDir,
+            onApplyLive = { type, value, overlay, theme ->
+                if (isDesc) applyDescBackgroundUI(type, value, overlay, theme)
+                else applyHeaderBackgroundUI(type, value, overlay, theme)
+            },
+            onSave = { selectedType, selectedValue, selectedOverlay, selectedTheme ->
+                if (isDesc) {
+                    descBgType = selectedType
+                    descBgValue = selectedValue
+                    descBgOverlay = selectedOverlay
+                    descTextTheme = selectedTheme
+                    saveStoreFields(
+                        mapOf(
+                            "desc_bg_type" to descBgType,
+                            "desc_bg_value" to descBgValue,
+                            "desc_bg_overlay" to descBgOverlay,
+                            "desc_text_theme" to descTextTheme
+                        )
                     )
-                )
-                Toast.makeText(this, "Fondo de descripción guardado ✨", Toast.LENGTH_SHORT).show()
-            } else {
-                headerBgType = selectedType
-                headerBgValue = selectedValue
-                headerBgOverlay = selectedOverlay
-                headerTextTheme = selectedTheme
-                saveStoreFields(
-                    mapOf(
-                        "header_bg_type" to headerBgType,
-                        "header_bg_value" to headerBgValue,
-                        "header_bg_overlay" to headerBgOverlay,
-                        "header_text_theme" to headerTextTheme
+                    Toast.makeText(this, "Fondo de descripción guardado ✨", Toast.LENGTH_SHORT).show()
+                } else {
+                    headerBgType = selectedType
+                    headerBgValue = selectedValue
+                    headerBgOverlay = selectedOverlay
+                    headerTextTheme = selectedTheme
+                    saveStoreFields(
+                        mapOf(
+                            "header_bg_type" to headerBgType,
+                            "header_bg_value" to headerBgValue,
+                            "header_bg_overlay" to headerBgOverlay,
+                            "header_text_theme" to headerTextTheme
+                        )
                     )
-                )
-                Toast.makeText(this, "Fondo de cabecera guardado ✨", Toast.LENGTH_SHORT).show()
-            }
-            dialog.dismiss()
-        }
-
-        dialog.setOnDismissListener {
-            if (!isSaved) {
+                    Toast.makeText(this, "Fondo de cabecera guardado ✨", Toast.LENGTH_SHORT).show()
+                }
+            },
+            onRequestImagePicker = { pickerType ->
+                showImagePickerOptions(pickerType)
+            },
+            onRequestHexColor = { currentHex, onApplied ->
+                showCustomHexColorInputDialog(target, currentHex, onApplied)
+            },
+            onDismissReset = {
                 if (isDesc) {
                     descBgType = initialType
                     descBgValue = initialValue
@@ -2719,38 +2507,7 @@ class StoreProfileActivity : BaseActivity() {
                     applyHeaderBackgroundUI(initialType, initialValue, initialOverlay, initialTheme)
                 }
             }
-        }
-
-        var isInitializingChips = true
-        when (currentSelectedCategory) {
-            "COLOR" -> chipColors.isChecked = true
-            "PHOTO" -> chipPhoto.isChecked = true
-            "NONE" -> chipDefault.isChecked = true
-            else -> chipGradients.isChecked = true
-        }
-        switchCategory(currentSelectedCategory, isInitialSetup = true)
-        isInitializingChips = false
-
-        chipGroup.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (isInitializingChips) return@setOnCheckedStateChangeListener
-            when {
-                checkedIds.contains(R.id.chipCategoryGradients) -> switchCategory("GRADIENT")
-                checkedIds.contains(R.id.chipCategoryColors) -> switchCategory("COLOR")
-                checkedIds.contains(R.id.chipCategoryPhoto) -> switchCategory("PHOTO")
-                checkedIds.contains(R.id.chipCategoryDefault) -> switchCategory("NONE")
-            }
-        }
-
-        dialog.setOnShowListener {
-            sheetView.postDelayed({
-                scrollToFocusCard()
-            }, 100)
-            sheetView.postDelayed({
-                scrollToFocusCard()
-            }, 300)
-        }
-
-        dialog.show()
+        )
     }
 
     private fun showCustomHexColorInputDialog(
@@ -3297,6 +3054,46 @@ class StoreProfileActivity : BaseActivity() {
         saveStoreFields(mapOf("extraSections" to rawList))
     }
 
+    private fun serializePaymentMethods(methods: List<PaymentMethod>): String {
+        val arr = org.json.JSONArray()
+        for (m in methods) {
+            val obj = org.json.JSONObject()
+            obj.put("type", m.type)
+            obj.put("title", m.title)
+            obj.put("accountInfo", m.accountInfo)
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    private fun deserializePaymentMethods(jsonStr: String): List<PaymentMethod> {
+        if (jsonStr.isBlank()) return emptyList()
+        val list = mutableListOf<PaymentMethod>()
+        try {
+            val arr = org.json.JSONArray(jsonStr)
+            for (i in 0 until arr.length()) {
+                val obj = arr.getJSONObject(i)
+                list.add(
+                    PaymentMethod(
+                        type = obj.optString("type", "BANK"),
+                        title = obj.optString("title", ""),
+                        accountInfo = obj.optString("accountInfo", "")
+                    )
+                )
+            }
+        } catch (_: Exception) {}
+        return list
+    }
+
+    private fun savePaymentMethodsToCache(methods: List<PaymentMethod>) {
+        try {
+            val json = serializePaymentMethods(methods)
+            getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                .putString("cached_store_payment_methods", json)
+                .apply()
+        } catch (_: Exception) {}
+    }
+
     private fun showAddOrEditSectionDialog(existing: StoreSection?) {
         val scrollView = android.widget.ScrollView(this).apply {
             isFillViewport = true
@@ -3423,6 +3220,7 @@ class StoreProfileActivity : BaseActivity() {
                         paymentMethods.add(PaymentMethod(type = "METHOD", title = optionTitle, accountInfo = ""))
                     }
                 }
+                savePaymentMethodsToCache(paymentMethods)
                 saveStoreFields(mapOf("paymentMethods" to paymentMethods))
                 renderPublicPaymentMethods()
                 Toast.makeText(this, "Métodos de pago actualizados ✨", Toast.LENGTH_SHORT).show()
@@ -3436,66 +3234,91 @@ class StoreProfileActivity : BaseActivity() {
         val docId = (activeSettingsDocId.takeIf { it != "business" } ?: businessType).ifEmpty { "PRODUCTS" }
         val payload = fields.toMutableMap()
         payload["business_type"] = docId
+        if (!payload.containsKey("business_category")) {
+            payload["business_category"] = when (docId) {
+                "HOTEL" -> "HOSPEDAJE / TURISMO"
+                "LOANS" -> "SERVICIOS FINANCIEROS"
+                else -> "TIENDA DE PRODUCTOS"
+            }
+        }
 
         val userDoc = db.collection("users").document(storeId)
         userDoc.collection("settings").document(docId)
             .set(payload, SetOptions.merge())
             .addOnSuccessListener {
-                if (docId != "business") {
+                if (docId == "business") {
                     userDoc.collection("settings").document("business")
-                        .set(payload, SetOptions.merge())
-                }
-                if (businessType.isNotEmpty() && businessType != docId && businessType != "business") {
-                    userDoc.collection("settings").document(businessType)
                         .set(payload, SetOptions.merge())
                 }
 
                 val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
                 prefs.putBoolean("${docId}_hide_create_page_intro", true)
-                prefs.putBoolean("business_hide_create_page_intro", true)
+                if (docId == "PRODUCTS" || docId == "business") {
+                    prefs.putBoolean("business_hide_create_page_intro", true)
+                }
+
                 (fields["business_name"] as? String)?.let {
                     prefs.putString("${docId}_name", it)
-                    prefs.putString("business_name", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_name", it)
                 }
                 (fields["business_name_styled"] as? String)?.let {
                     prefs.putString("${docId}_name_styled", it)
-                    prefs.putString("business_name_styled", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_name_styled", it)
                 }
                 (fields["business_description"] as? String)?.let {
                     prefs.putString("${docId}_description", it)
-                    prefs.putString("business_description", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_description", it)
                 }
                 (fields["business_description_styled"] as? String)?.let {
                     prefs.putString("${docId}_description_styled", it)
-                    prefs.putString("business_description_styled", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_description_styled", it)
                 }
                 (fields["business_owner_name"] as? String)?.let {
                     prefs.putString("${docId}_owner_name", it)
-                    prefs.putString("business_owner_name", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_owner_name", it)
                 }
                 (fields["business_phone"] as? String)?.let {
                     prefs.putString("${docId}_phone", it)
-                    prefs.putString("business_phone", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_phone", it)
                 }
                 (fields["business_address"] as? String)?.let {
                     prefs.putString("${docId}_address", it)
-                    prefs.putString("business_address", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_address", it)
                 }
                 (fields["business_logo_url"] as? String)?.let {
                     prefs.putString("${docId}_logo_url", it)
-                    prefs.putString("business_logo_url", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_logo_url", it)
                 }
                 (fields["business_cover_url"] as? String)?.let {
                     prefs.putString("${docId}_cover_url", it)
-                    prefs.putString("business_cover_url", it)
+                    if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_cover_url", it)
                 }
-                (fields["header_bg_type"] as? String)?.let { prefs.putString("header_bg_type", it) }
-                (fields["header_bg_value"] as? String)?.let { prefs.putString("header_bg_value", it) }
-                (fields["desc_bg_type"] as? String)?.let { prefs.putString("desc_bg_type", it) }
-                (fields["desc_bg_value"] as? String)?.let { prefs.putString("desc_bg_value", it) }
-                (fields["is_online"] as? Boolean)?.let {
-                    prefs.putBoolean("is_online_store", it)
-                    prefs.putBoolean("${docId}_is_online", it)
+                (fields["header_bg_type"] as? String)?.let { prefs.putString("${docId}_header_bg_type", it) }
+                (fields["header_bg_value"] as? String)?.let { prefs.putString("${docId}_header_bg_value", it) }
+                (fields["desc_bg_type"] as? String)?.let { prefs.putString("${docId}_desc_bg_type", it) }
+                (fields["desc_bg_value"] as? String)?.let { prefs.putString("${docId}_desc_bg_value", it) }
+                @Suppress("UNCHECKED_CAST")
+                (fields["paymentMethods"] as? List<*>)?.let { list ->
+                    val methods = list.mapNotNull { item ->
+                        when (item) {
+                            is PaymentMethod -> item
+                            is Map<*, *> -> PaymentMethod(
+                                type = item["type"] as? String ?: "BANK",
+                                title = item["title"] as? String ?: "",
+                                accountInfo = item["accountInfo"] as? String ?: ""
+                            )
+                            else -> null
+                        }
+                    }
+                    if (methods.isNotEmpty()) {
+                        savePaymentMethodsToCache(methods)
+                    }
+                }
+                (fields["is_online"] as? Boolean)?.let { isOnlineVal ->
+                    prefs.putBoolean("${docId}_is_online", isOnlineVal)
+                    if (docId == "PRODUCTS" || docId == "business") {
+                        prefs.putBoolean("is_online_store", isOnlineVal)
+                    }
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                 }
                 prefs.apply()
@@ -3619,7 +3442,7 @@ class StoreProfileActivity : BaseActivity() {
 
                 if (urls.isNotEmpty()) {
                     cardCarousel.visibility = View.VISIBLE
-                    val imageAdapter = SectionImageAdapter(urls) { clickedPos ->
+                    val imageAdapter = StoreSectionImageAdapter(urls) { clickedPos ->
                         if (isEditingStore) {
                             showManageSectionImagesDialog(secObj)
                         } else {
@@ -3730,358 +3553,58 @@ class StoreProfileActivity : BaseActivity() {
         val secIdx = extraSections.indexOfFirst { it.id == section.id }
         if (secIdx == -1) return
 
-        val currentSec = extraSections[secIdx]
-        val urls = currentSec.imageUrls.toMutableList()
-
-        val scrollView = android.widget.ScrollView(this).apply {
-            isFillViewport = true
-        }
-        val mainLayout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(40, 24, 40, 24)
-        }
-
-        val tvInfo = TextView(this).apply {
-            text = "Reordena las fotos con las flechas o elimina las que desees. La primera foto (Foto 1) será la portada principal de la sección."
-            setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_600))
-            textSize = 13f
-            setPadding(0, 0, 0, 16)
-        }
-        mainLayout.addView(tvInfo)
-
-        val photosContainer = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-        }
-        mainLayout.addView(photosContainer)
-
-        fun updateSectionState(newUrls: List<String>) {
-            extraSections[secIdx] = extraSections[secIdx].copy(imageUrls = newUrls)
-            val updatedRaw = extraSections.map { s ->
-                mapOf(
-                    "id" to s.id,
-                    "title" to s.title,
-                    "description" to s.description,
-                    "titleStyled" to s.titleStyled,
-                    "descriptionStyled" to s.descriptionStyled,
-                    "imageUrls" to s.imageUrls,
-                    "aspectRatio" to s.aspectRatio
-                )
-            }
-            lastRawExtraSections = updatedRaw
-            persistExtraSections()
-            renderExtraSections(lastRawExtraSections)
-        }
-
-        var dialogRef: AlertDialog? = null
-
-        fun renderPhotosInDialog() {
-            photosContainer.removeAllViews()
-            if (urls.isEmpty()) {
-                val tvEmpty = TextView(this).apply {
-                    text = "No hay fotos en esta sección."
-                    setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_500))
-                    textSize = 14f
-                    setPadding(0, 16, 0, 16)
+        StoreSectionImagesDialog.show(
+            activity = this,
+            section = extraSections[secIdx],
+            onUpdateSectionImages = { newUrls ->
+                extraSections[secIdx] = extraSections[secIdx].copy(imageUrls = newUrls)
+                val updatedRaw = extraSections.map { s ->
+                    mapOf(
+                        "id" to s.id,
+                        "title" to s.title,
+                        "description" to s.description,
+                        "titleStyled" to s.titleStyled,
+                        "descriptionStyled" to s.descriptionStyled,
+                        "imageUrls" to s.imageUrls,
+                        "aspectRatio" to s.aspectRatio
+                    )
                 }
-                photosContainer.addView(tvEmpty)
-            } else {
-                urls.forEachIndexed { i, url ->
-                    val card = com.google.android.material.card.MaterialCardView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.MATCH_PARENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { setMargins(0, 0, 0, 16) }
-                        radius = (16 * resources.displayMetrics.density)
-                        cardElevation = (2 * resources.displayMetrics.density)
-                        setCardBackgroundColor(Color.WHITE)
-                        strokeWidth = (1 * resources.displayMetrics.density).toInt()
-                        strokeColor = ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_200)
-                    }
-
-                    val row = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        gravity = Gravity.CENTER_VERTICAL
-                        setPadding(16, 16, 16, 16)
-                    }
-
-                    val iv = ImageView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(
-                            (80 * resources.displayMetrics.density).toInt(),
-                            (80 * resources.displayMetrics.density).toInt()
-                        )
-                        scaleType = ImageView.ScaleType.CENTER_CROP
-                    }
-                    Glide.with(this)
-                        .load(url)
-                        .override(200, 200)
-                        .into(iv)
-
-                    val infoCol = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL
-                        layoutParams = LinearLayout.LayoutParams(
-                            0,
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            1f
-                        ).apply { marginStart = 14 }
-                    }
-
-                    val tvBadge = TextView(this).apply {
-                        text = if (i == 0) "⭐ Foto 1 (Portada)" else "Foto ${i + 1}"
-                        textSize = 13f
-                        setTypeface(null, Typeface.BOLD)
-                        setTextColor(
-                            if (i == 0) ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700)
-                            else ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_800)
-                        )
-                    }
-                    infoCol.addView(tvBadge)
-
-                    // FILA 1 DE BOTONES: REORDENAR (Subir / Bajar)
-                    val btnRow1 = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        setPadding(0, 6, 0, 0)
-                    }
-
-                    val btnUp = com.google.android.material.button.MaterialButton(this).apply {
-                        text = "⬆️ Subir"
-                        textSize = 10.5f
-                        isEnabled = i > 0
-                        setPadding(12, 0, 12, 0)
-                        setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_800))
-                        backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_100))
-                        setOnClickListener {
-                            if (i > 0) {
-                                java.util.Collections.swap(urls, i, i - 1)
-                                updateSectionState(urls)
-                                renderPhotosInDialog()
-                            }
-                        }
-                    }
-
-                    val btnDown = com.google.android.material.button.MaterialButton(this).apply {
-                        text = "⬇️ Bajar"
-                        textSize = 10.5f
-                        isEnabled = i < urls.size - 1
-                        layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { marginStart = 6 }
-                        setPadding(12, 0, 12, 0)
-                        setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_800))
-                        backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_100))
-                        setOnClickListener {
-                            if (i < urls.size - 1) {
-                                java.util.Collections.swap(urls, i, i + 1)
-                                updateSectionState(urls)
-                                renderPhotosInDialog()
-                            }
-                        }
-                    }
-
-                    btnRow1.addView(btnUp)
-                    btnRow1.addView(btnDown)
-                    infoCol.addView(btnRow1)
-
-                    // FILA 2 DE BOTONES: EDICIÓN (Recortar / Eliminar)
-                    val btnRow2 = LinearLayout(this).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        setPadding(0, 4, 0, 0)
-                    }
-
-                    val btnCrop = com.google.android.material.button.MaterialButton(this).apply {
-                        text = "✂️ Recortar"
-                        textSize = 10.5f
-                        setPadding(12, 0, 12, 0)
-                        setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700))
-                        backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_50))
-                        setOnClickListener {
-                            dialogRef?.dismiss()
-                            editSectionImage(url, section.id, i)
-                        }
-                    }
-
-                    val btnDelete = com.google.android.material.button.MaterialButton(this).apply {
-                        text = "🗑️ Eliminar"
-                        textSize = 10.5f
-                        layoutParams = LinearLayout.LayoutParams(
-                            ViewGroup.LayoutParams.WRAP_CONTENT,
-                            ViewGroup.LayoutParams.WRAP_CONTENT
-                        ).apply { marginStart = 6 }
-                        setPadding(12, 0, 12, 0)
-                        setTextColor(Color.RED)
-                        backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@StoreProfileActivity, R.color.red_50))
-                        setOnClickListener {
-                            AlertDialog.Builder(this@StoreProfileActivity)
-                                .setTitle("¿Eliminar foto?")
-                                .setMessage("Se quitará esta imagen de la sección.")
-                                .setPositiveButton("Eliminar") { _, _ ->
-                                    urls.removeAt(i)
-                                    updateSectionState(urls)
-                                    renderPhotosInDialog()
-                                }
-                                .setNegativeButton("Cancelar", null)
-                                .show()
-                        }
-                    }
-
-                    btnRow2.addView(btnCrop)
-                    btnRow2.addView(btnDelete)
-                    infoCol.addView(btnRow2)
-
-                    row.addView(iv)
-                    row.addView(infoCol)
-                    card.addView(row)
-                    photosContainer.addView(card)
-                }
-            }
-        }
-
-        renderPhotosInDialog()
-
-        val btnAdd = com.google.android.material.button.MaterialButton(this).apply {
-            text = "📷 Agregar otra foto"
-            textSize = 12f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700))
-            backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_50))
-            setOnClickListener {
-                dialogRef?.dismiss()
-                currentTargetSectionId = section.id
+                lastRawExtraSections = updatedRaw
+                persistExtraSections()
+                renderExtraSections(lastRawExtraSections)
+            },
+            onCropImage = { url, sectionId, index ->
+                editSectionImage(url, sectionId, index)
+            },
+            onAddAnotherPhoto = { sectionId ->
+                currentTargetSectionId = sectionId
                 showImagePickerOptions("SECTION")
             }
-        }
-        mainLayout.addView(btnAdd)
-        scrollView.addView(mainLayout)
-
-        dialogRef = AlertDialog.Builder(this)
-            .setTitle("Gestionar Fotos de la Sección 🖼️")
-            .setView(scrollView)
-            .setPositiveButton("Listo", null)
-            .show()
+        )
     }
 
     private fun showFullScreenGalleryDialog(urls: List<String>, initialPosition: Int = 0) {
-        if (urls.isEmpty()) return
-        val total = urls.size
-        val startPos = initialPosition.coerceIn(0, total - 1)
-
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val view = layoutInflater.inflate(R.layout.dialog_full_screen_image, null)
-        dialog.setContentView(view)
-
-        val vpGallery = view.findViewById<ViewPager2>(R.id.vpFullScreenGallery)
-        val ivFull = view.findViewById<ImageView>(R.id.ivFullScreenPhoto)
-        val pbFull = view.findViewById<ProgressBar>(R.id.pbFullScreenPhoto)
-        val tvCounter = view.findViewById<TextView>(R.id.tvFullScreenPhotoCounter)
-        val btnClose = view.findViewById<View>(R.id.btnCloseFullScreenPhoto)
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-
-        if (total == 1) {
-            vpGallery.visibility = View.GONE
-            ivFull.visibility = View.VISIBLE
-            tvCounter.visibility = View.GONE
-            pbFull.visibility = View.VISIBLE
-            Glide.with(this)
-                .load(urls[0])
-                .listener(object : RequestListener<Drawable> {
-                    override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
-                        pbFull.visibility = View.GONE
-                        Toast.makeText(this@StoreProfileActivity, "No se pudo cargar la foto", Toast.LENGTH_SHORT).show()
-                        return false
-                    }
-
-                    override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>?, dataSource: DataSource, isFirstResource: Boolean): Boolean {
-                        pbFull.visibility = View.GONE
-                        return false
-                    }
-                })
-                .into(ivFull)
-        } else {
-            vpGallery.visibility = View.VISIBLE
-            ivFull.visibility = View.GONE
-            pbFull.visibility = View.GONE
-            tvCounter.visibility = View.VISIBLE
-            tvCounter.text = "${startPos + 1} / $total"
-
-            val galleryAdapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
-                inner class Holder(v: View) : RecyclerView.ViewHolder(v)
-
-                override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
-                    val iv = ImageView(parent.context).apply {
-                        layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        scaleType = ImageView.ScaleType.FIT_CENTER
-                    }
-                    return Holder(iv)
-                }
-
-                override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                    val iv = holder.itemView as ImageView
-                    Glide.with(holder.itemView)
-                        .load(urls[position])
-                        .into(iv)
-                }
-
-                override fun getItemCount() = urls.size
-            }
-
-            vpGallery.adapter = galleryAdapter
-            vpGallery.setCurrentItem(startPos, false)
-
-            vpGallery.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-                override fun onPageSelected(position: Int) {
-                    tvCounter.text = "${position + 1} / $total"
-                }
-            })
-        }
-
-        dialog.show()
-    }
-
-    inner class SectionImageAdapter(
-        private val urls: List<String>,
-        private val onImageClick: ((Int) -> Unit)? = null
-    ) : RecyclerView.Adapter<SectionImageAdapter.ViewHolder>() {
-        inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
-            val iv = view as ImageView
-        }
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            val iv = ImageView(parent.context).apply {
-                layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                scaleType = ImageView.ScaleType.CENTER_CROP
-            }
-            return ViewHolder(iv)
-        }
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val url = urls[position]
-            val context = holder.itemView.context
-            val raw = url.trim()
-            val filename = raw.substringAfterLast("/")
-            val candidateFile = if (raw.isNotEmpty() && !raw.startsWith("http")) File(raw) else null
-            val candidateInFiles = File(filesDir, filename)
-            val candidateSecInFiles = File(filesDir, "sec_$filename")
-            val localResolved = when {
-                candidateFile?.exists() == true -> candidateFile
-                candidateInFiles.exists() -> candidateInFiles
-                candidateSecInFiles.exists() -> candidateSecInFiles
-                else -> null
-            }
-
-            Glide.with(context)
-                .load(localResolved ?: raw)
-                .apply(GlideHelper.getOptions(context))
-                .diskCacheStrategy(DiskCacheStrategy.ALL)
-                .into(holder.iv)
-
-            holder.iv.setOnClickListener {
-                onImageClick?.invoke(position)
-            }
-        }
-        override fun getItemCount() = urls.size
+        StoreFullScreenGalleryDialog.show(this, urls, initialPosition)
     }
 
     private fun setupReviewsRecyclerView() {
-        reviewsAdapter = ReviewsAdapter()
+        reviewsAdapter = StoreReviewsAdapter(
+            onEditReview = { review ->
+                startEditReview(review)
+            },
+            onReportReview = { review ->
+                val targetStoreId = storeId.ifBlank { return@StoreReviewsAdapter }
+                val reviewDocId = review.id.ifBlank { review.userId }
+                com.gomezmart.app.util.ModerationReportHelper.showReportReviewDialog(
+                    activity = this,
+                    reviewAuthorUid = review.userId,
+                    reviewAuthorName = review.userName.ifBlank { "Usuario" },
+                    reviewDocPath = "users/$targetStoreId/reviews/$reviewDocId",
+                    reviewPreview = review.comment,
+                    businessType = businessType
+                )
+            }
+        )
         storeProfileBinding.rvStoreReviews.layoutManager = LinearLayoutManager(this)
         storeProfileBinding.rvStoreReviews.adapter = reviewsAdapter
     }
@@ -4116,6 +3639,7 @@ class StoreProfileActivity : BaseActivity() {
                                     forcedRubro != null && allSettings.documents.any { it.id == forcedRubro && (it.data?.isNotEmpty() == true) } -> {
                                         allSettings.documents.first { it.id == forcedRubro }
                                     }
+                                    forcedRubro != null -> null // Editor independiente: no contaminar con otros sistemas
                                     allSettings.documents.any { it.id == "HOTEL" && (it.data?.isNotEmpty() == true) } -> {
                                         allSettings.documents.first { it.id == "HOTEL" }
                                     }
@@ -4191,7 +3715,14 @@ class StoreProfileActivity : BaseActivity() {
                 val owner = doc.getString("business_owner_name") ?: ""
                 val bType = doc.getString("business_type") ?: forcedRubro ?: doc.id.takeIf { it != "business" } ?: "PRODUCTS"
                 isStoreOnline = doc.getBoolean("is_online") ?: false
-                isStoreVerified = doc.getBoolean("is_verified") ?: false
+                isStoreBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)
+                storeBanReason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(doc)
+                if (isStoreBanned && !isOwner) {
+                    Toast.makeText(this, "Esta tienda no está disponible temporalmente", Toast.LENGTH_LONG).show()
+                    finish()
+                    return@addSnapshotListener
+                }
+                isStoreVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
                 updateVerifiedBadgeUI()
                 var rubro = doc.getString("business_category") ?: "Tienda"
                 
@@ -4204,19 +3735,39 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 
                 businessType = bType
-                storePhone = doc.getString("business_phone") ?: ""
-                storeLogoUrl = logo
+                val phone = doc.getString("business_phone") ?: ""
+                val addrStyled = doc.getString("business_address_styled") ?: ""
+                val ownerStyled = doc.getString("business_owner_name_styled") ?: ""
+                val nameStyled = doc.getString("business_name_styled") ?: ""
+                val descStyled = doc.getString("business_description_styled") ?: ""
+
+                if (phone.isNotEmpty() || !isOwner) {
+                    storePhone = phone
+                }
+                if (!logo.isNullOrEmpty() || !isOwner) {
+                    storeLogoUrl = logo
+                }
                 storeLogoPosition = doc.getString("business_logo_position") ?: "LEFT"
                 applyLogoPositionUI(storeLogoPosition)
-                storeCoverUrl = cover
-                storeDisplayName = cleanName
-                storeDisplayNameStyled = doc.getString("business_name_styled") ?: ""
-                storeDescription = desc
-                storeDescriptionStyled = doc.getString("business_description_styled") ?: ""
-                storeOwnerName = owner
-                storeOwnerNameStyled = doc.getString("business_owner_name_styled") ?: ""
-                storeAddress = addr
-                storeAddressStyled = doc.getString("business_address_styled") ?: ""
+                if (!cover.isNullOrEmpty() || !isOwner) {
+                    storeCoverUrl = cover
+                }
+                if (cleanName.isNotBlank() || !isOwner || storeDisplayName.isBlank()) {
+                    storeDisplayName = cleanName
+                    storeDisplayNameStyled = nameStyled
+                }
+                if (desc.isNotBlank() || !isOwner || storeDescription.isBlank()) {
+                    storeDescription = desc
+                    storeDescriptionStyled = descStyled
+                }
+                if (owner.isNotBlank() || !isOwner || storeOwnerName.isBlank()) {
+                    storeOwnerName = owner
+                    storeOwnerNameStyled = ownerStyled
+                }
+                if (addr.isNotBlank() || !isOwner || storeAddress.isBlank()) {
+                    storeAddress = addr
+                    storeAddressStyled = addrStyled
+                }
 
                 headerBgType = doc.getString("header_bg_type") ?: "NONE"
                 headerBgValue = doc.getString("header_bg_value") ?: ""
@@ -4257,11 +3808,11 @@ class StoreProfileActivity : BaseActivity() {
                 updateOwnerPublishButtonUI()
 
                 val localLogo = File(filesDir, "logo_live.png")
-                val effectiveLogo = if (!logo.isNullOrEmpty()) logo else if (isOwner && localLogo.exists()) localLogo.absolutePath else null
+                val effectiveLogo = if (!logo.isNullOrEmpty()) logo else storeLogoUrl.takeIf { !it.isNullOrEmpty() } ?: if (isOwner && localLogo.exists()) localLogo.absolutePath else null
                 applyLogoImageUI(effectiveLogo)
                 
                 val localCover = File(filesDir, "cover_live.png")
-                val effectiveCover = if (!cover.isNullOrEmpty()) cover else if (isOwner && localCover.exists()) localCover.absolutePath else null
+                val effectiveCover = if (!cover.isNullOrEmpty()) cover else storeCoverUrl.takeIf { !it.isNullOrEmpty() } ?: if (isOwner && localCover.exists()) localCover.absolutePath else null
                 applyCoverImageUI(effectiveCover)
 
                 val lat = doc.getDouble("latitude") ?: 0.0
@@ -4269,20 +3820,49 @@ class StoreProfileActivity : BaseActivity() {
                 updateMapLocation(lat, lng, cleanName.ifEmpty { "Mi Negocio" })
 
                 val rawExtras = doc.get("extraSections") as? List<Map<String, Any>> ?: emptyList()
-                if (rawExtras.isNotEmpty() || extraSections.isEmpty()) {
+                if (rawExtras.isNotEmpty()) {
                     renderExtraSections(rawExtras)
+                } else if (extraSections.isEmpty()) {
+                    val cachedSectionsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_extra_sections", "") ?: ""
+                    if (cachedSectionsJson.isNotBlank()) {
+                        val recovered = deserializeSectionsFromJson(cachedSectionsJson)
+                        if (recovered.isNotEmpty()) {
+                            renderExtraSections(recovered)
+                        } else {
+                            renderExtraSections(emptyList())
+                        }
+                    } else {
+                        renderExtraSections(emptyList())
+                    }
                 }
 
                 val payments = doc.get("paymentMethods") as? List<Map<String, Any>>
-                paymentMethods.clear()
-                payments?.forEach { m ->
-                    paymentMethods.add(PaymentMethod(
-                        type = m["type"] as? String ?: "BANK",
-                        title = m["title"] as? String ?: "",
-                        accountInfo = m["accountInfo"] as? String ?: ""
-                    ))
+                if (!payments.isNullOrEmpty()) {
+                    paymentMethods.clear()
+                    payments.forEach { m ->
+                        paymentMethods.add(PaymentMethod(
+                            type = m["type"] as? String ?: "BANK",
+                            title = m["title"] as? String ?: "",
+                            accountInfo = m["accountInfo"] as? String ?: ""
+                        ))
+                    }
+                    renderPublicPaymentMethods()
+                    savePaymentMethodsToCache(paymentMethods)
+                } else if (paymentMethods.isEmpty()) {
+                    val cachedPaymentsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_payment_methods", "") ?: ""
+                    if (cachedPaymentsJson.isNotBlank()) {
+                        val methods = deserializePaymentMethods(cachedPaymentsJson)
+                        if (methods.isNotEmpty()) {
+                            paymentMethods.clear()
+                            paymentMethods.addAll(methods)
+                            renderPublicPaymentMethods()
+                        } else {
+                            renderPublicPaymentMethods()
+                        }
+                    } else {
+                        renderPublicPaymentMethods()
+                    }
                 }
-                renderPublicPaymentMethods()
 
                 val themeMap = doc.get("theme") as? Map<String, Any>
                 if (themeMap != null) applyDynamicTheme(themeMap)
@@ -4294,12 +3874,17 @@ class StoreProfileActivity : BaseActivity() {
                 }
 
                 // Sincronización y curación multi-documento:
-                // Si el documento actual carece de secciones, portada, logo, descripción completa o fondos,
+                // Si el documento actual carece de secciones, métodos de pago, dirección, portada, logo, etc.,
                 // recuperarlos de los documentos hermanos de settings ("business", "HOTEL", "PRODUCTS")
                 val needsSiblingMerge = isOwner && (rawExtras.isEmpty() ||
                         cover.isNullOrEmpty() ||
                         logo.isNullOrEmpty() ||
                         desc.length < 30 ||
+                        addr.isEmpty() ||
+                        phone.isEmpty() ||
+                        owner.isEmpty() ||
+                        payments.isNullOrEmpty() ||
+                        (lat == 0.0 && lng == 0.0) ||
                         (headerBgType == "NONE" && headerBgValue.isEmpty()) ||
                         (descBgType == "NONE" && descBgValue.isEmpty()) ||
                         cleanName.endsWith("-") ||
@@ -4317,6 +3902,11 @@ class StoreProfileActivity : BaseActivity() {
                                     .firstOrNull { it.isNotEmpty() } ?: emptyList()
                             } else rawExtras
 
+                            val bestPayments = if (payments.isNullOrEmpty()) {
+                                siblingDocs.mapNotNull { it.get("paymentMethods") as? List<Map<String, Any>> }
+                                    .firstOrNull { it.isNotEmpty() } ?: emptyList()
+                            } else payments ?: emptyList()
+
                             val bestCover = if (cover.isNullOrEmpty()) {
                                 siblingDocs.mapNotNull { it.getString("business_cover_url") }.firstOrNull { it.isNotEmpty() }
                             } else cover
@@ -4330,6 +3920,28 @@ class StoreProfileActivity : BaseActivity() {
                             } else null
                             val bestDesc = bestDescDoc?.getString("business_description")?.takeIf { it.length > desc.length } ?: desc
                             val bestDescStyled = bestDescDoc?.getString("business_description_styled")?.takeIf { (bestDescDoc.getString("business_description")?.length ?: 0) > desc.length } ?: doc.getString("business_description_styled") ?: ""
+
+                            val bestAddrDoc = if (addr.isEmpty()) {
+                                siblingDocs.firstOrNull { !it.getString("business_address").isNullOrEmpty() }
+                            } else null
+                            val bestAddr = bestAddrDoc?.getString("business_address") ?: addr
+                            val bestAddrStyled = bestAddrDoc?.getString("business_address_styled") ?: doc.getString("business_address_styled") ?: ""
+
+                            val bestPhone = if (phone.isEmpty()) {
+                                siblingDocs.mapNotNull { it.getString("business_phone") }.firstOrNull { it.isNotEmpty() } ?: phone
+                            } else phone
+
+                            val bestOwnerDoc = if (owner.isEmpty()) {
+                                siblingDocs.firstOrNull { !it.getString("business_owner_name").isNullOrEmpty() }
+                            } else null
+                            val bestOwner = bestOwnerDoc?.getString("business_owner_name") ?: owner
+                            val bestOwnerStyled = bestOwnerDoc?.getString("business_owner_name_styled") ?: doc.getString("business_owner_name_styled") ?: ""
+
+                            val bestLocDoc = if (lat == 0.0 && lng == 0.0) {
+                                siblingDocs.firstOrNull { (it.getDouble("latitude") ?: 0.0) != 0.0 }
+                            } else null
+                            val bestLat = bestLocDoc?.getDouble("latitude") ?: lat
+                            val bestLng = bestLocDoc?.getDouble("longitude") ?: lng
 
                             val bestHeaderDoc = if (headerBgType == "NONE" && headerBgValue.isEmpty()) {
                                 siblingDocs.firstOrNull { (it.getString("header_bg_type") ?: "NONE") != "NONE" || !it.getString("header_bg_value").isNullOrEmpty() }
@@ -4358,11 +3970,27 @@ class StoreProfileActivity : BaseActivity() {
 
                             val healPayload = mutableMapOf<String, Any>()
                             if (bestExtras.isNotEmpty() && rawExtras.isEmpty()) healPayload["extraSections"] = bestExtras
+                            if (bestPayments.isNotEmpty() && payments.isNullOrEmpty()) healPayload["paymentMethods"] = bestPayments
                             if (!bestCover.isNullOrEmpty() && cover.isNullOrEmpty()) healPayload["business_cover_url"] = bestCover
                             if (!bestLogo.isNullOrEmpty() && logo.isNullOrEmpty()) healPayload["business_logo_url"] = bestLogo
                             if (bestDesc.length > desc.length) {
                                 healPayload["business_description"] = bestDesc
                                 healPayload["business_description_styled"] = bestDescStyled
+                            }
+                            if (bestAddr.isNotEmpty() && addr.isEmpty()) {
+                                healPayload["business_address"] = bestAddr
+                                if (bestAddrStyled.isNotEmpty()) healPayload["business_address_styled"] = bestAddrStyled
+                            }
+                            if (bestPhone.isNotEmpty() && phone.isEmpty()) {
+                                healPayload["business_phone"] = bestPhone
+                            }
+                            if (bestOwner.isNotEmpty() && owner.isEmpty()) {
+                                healPayload["business_owner_name"] = bestOwner
+                                if (bestOwnerStyled.isNotEmpty()) healPayload["business_owner_name_styled"] = bestOwnerStyled
+                            }
+                            if (bestLat != 0.0 && lat == 0.0) {
+                                healPayload["latitude"] = bestLat
+                                healPayload["longitude"] = bestLng
                             }
                             if (bestHType != "NONE" && headerBgType == "NONE") {
                                 healPayload["header_bg_type"] = bestHType
@@ -4387,6 +4015,20 @@ class StoreProfileActivity : BaseActivity() {
                                     if (bestExtras.isNotEmpty() && extraSections.isEmpty()) {
                                         renderExtraSections(bestExtras)
                                     }
+                                    if (bestPayments.isNotEmpty() && paymentMethods.isEmpty()) {
+                                        paymentMethods.clear()
+                                        bestPayments.forEach { m ->
+                                            paymentMethods.add(
+                                                PaymentMethod(
+                                                    type = m["type"] as? String ?: "BANK",
+                                                    title = m["title"] as? String ?: "",
+                                                    accountInfo = m["accountInfo"] as? String ?: ""
+                                                )
+                                            )
+                                        }
+                                        renderPublicPaymentMethods()
+                                        savePaymentMethodsToCache(paymentMethods)
+                                    }
                                     if (!bestCover.isNullOrEmpty() && (storeCoverUrl.isNullOrEmpty() || storeProfileBinding.ivStoreCover.drawable == null)) {
                                         storeCoverUrl = bestCover
                                         applyCoverImageUI(bestCover)
@@ -4398,7 +4040,20 @@ class StoreProfileActivity : BaseActivity() {
                                     if (bestDesc.length > storeDescription.length) {
                                         storeDescription = bestDesc
                                         storeDescriptionStyled = bestDescStyled
-                                        refreshStoreTextAndPlaceholdersUI()
+                                    }
+                                    if (bestAddr.isNotEmpty() && storeAddress.isEmpty()) {
+                                        storeAddress = bestAddr
+                                        storeAddressStyled = bestAddrStyled
+                                    }
+                                    if (bestPhone.isNotEmpty() && storePhone.isEmpty()) {
+                                        storePhone = bestPhone
+                                    }
+                                    if (bestOwner.isNotEmpty() && storeOwnerName.isEmpty()) {
+                                        storeOwnerName = bestOwner
+                                        storeOwnerNameStyled = bestOwnerStyled
+                                    }
+                                    if (bestLat != 0.0) {
+                                        updateMapLocation(bestLat, bestLng, storeDisplayName.ifEmpty { "Mi Negocio" })
                                     }
                                     if (bestHType != "NONE" && headerBgType == "NONE") {
                                         headerBgType = bestHType
@@ -4417,8 +4072,9 @@ class StoreProfileActivity : BaseActivity() {
                                     if (bestName.length > storeDisplayName.length) {
                                         storeDisplayName = bestName
                                         storeDisplayNameStyled = bestNameStyled
-                                        refreshStoreTextAndPlaceholdersUI()
                                     }
+
+                                    refreshStoreTextAndPlaceholdersUI()
 
                                     db.collection("users").document(sId).collection("settings").document(doc.id)
                                         .set(healPayload, SetOptions.merge())
@@ -4441,6 +4097,22 @@ class StoreProfileActivity : BaseActivity() {
                                     (healPayload["business_description_styled"] as? String)?.let {
                                         sp.putString("${doc.id}_description_styled", it)
                                         sp.putString("business_description_styled", it)
+                                    }
+                                    (healPayload["business_address"] as? String)?.let {
+                                        sp.putString("${doc.id}_address", it)
+                                        sp.putString("business_address", it)
+                                    }
+                                    (healPayload["business_address_styled"] as? String)?.let {
+                                        sp.putString("${doc.id}_address_styled", it)
+                                        sp.putString("business_address_styled", it)
+                                    }
+                                    (healPayload["business_phone"] as? String)?.let {
+                                        sp.putString("${doc.id}_phone", it)
+                                        sp.putString("business_phone", it)
+                                    }
+                                    (healPayload["business_owner_name"] as? String)?.let {
+                                        sp.putString("${doc.id}_owner_name", it)
+                                        sp.putString("business_owner_name", it)
                                     }
                                     (healPayload["business_cover_url"] as? String)?.let {
                                         sp.putString("${doc.id}_cover_url", it)
@@ -4484,6 +4156,10 @@ class StoreProfileActivity : BaseActivity() {
     private var loadingOverlayStartTime: Long = 0L
 
     private fun showLoadingOverlay() {
+        if (!isOwner) {
+            storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
+            return
+        }
         loadingOverlayStartTime = System.currentTimeMillis()
         isFirstLoadDismissed = false
         storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.VISIBLE
@@ -4510,11 +4186,15 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun dismissLoadingOverlay() {
+        if (!isOwner) {
+            storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
+            return
+        }
         if (isFirstLoadDismissed) return
         isFirstLoadDismissed = true
 
         val elapsed = System.currentTimeMillis() - loadingOverlayStartTime
-        val remaining = (3000L - elapsed).coerceAtLeast(0L)
+        val remaining = (600L - elapsed).coerceAtLeast(0L)
 
         lifecycleScope.launch {
             if (remaining > 0L) {
@@ -4525,7 +4205,7 @@ class StoreProfileActivity : BaseActivity() {
             loadingLogoAnimator?.cancel()
             storeProfileBinding.layoutFullPageLoadingOverlay.animate()
                 .alpha(0f)
-                .setDuration(350)
+                .setDuration(250)
                 .withEndAction {
                     if (!isDestroyed && !isFinishing) {
                         storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
@@ -4586,45 +4266,72 @@ class StoreProfileActivity : BaseActivity() {
         } catch (e: Exception) {}
     }
 
-    private fun startReviewsListener(sId: String) {
-        if (sId.isEmpty()) return
-        reviewsRegistration?.remove()
-        reviewsRegistration = db.collection("users").document(sId).collection("reviews")
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot == null) return@addSnapshotListener
-                val reviews = snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(StoreReview::class.java)?.let { r ->
-                        if (r.id.isBlank()) r.copy(id = doc.id) else r
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    viewModel.reviews.collect { reviews ->
+                        currentReviewsList = reviews
+                        reviewsAdapter.updateData(reviews)
+                        storeProfileBinding.tvNoReviews.visibility = if (reviews.isEmpty()) View.VISIBLE else View.GONE
+
+                        val reviewCount = reviews.size
+                        val avgRating = if (reviews.isNotEmpty()) reviews.map { it.rating }.average() else 0.0
+                        updateRatingSummaryPill(avgRating, reviewCount)
+
+                        if (isOwner && (reviewCount != cachedReviewCount || kotlin.math.abs(avgRating - cachedAverageRating) > 0.05)) {
+                            viewModel.syncStoreRatingToSettings(storeId, activeSettingsDocId, avgRating, reviewCount)
+                            cachedAverageRating = kotlin.math.round(avgRating * 10.0) / 10.0
+                            cachedReviewCount = reviewCount
+                        }
+
+                        val currentUserId = auth.currentUser?.uid
+                        myReview = reviews.find { it.userId == currentUserId }
+
+                        if (isGuestUser() || isOwner) {
+                            storeProfileBinding.cardAddReview.visibility = View.GONE
+                        } else if (myReview != null) {
+                            storeProfileBinding.cardAddReview.visibility = View.GONE
+                        } else {
+                            storeProfileBinding.cardAddReview.visibility = View.VISIBLE
+                            storeProfileBinding.btnSubmitReview.text = "PUBLICAR CALIFICACIÓN"
+                        }
                     }
                 }
-                    .sortedByDescending { it.timestamp }
-                    .distinctBy { it.userId.ifBlank { it.id } }
-                currentReviewsList = reviews
-                reviewsAdapter.updateData(reviews)
-                storeProfileBinding.tvNoReviews.visibility = if (reviews.isEmpty()) View.VISIBLE else View.GONE
+                launch {
+                    viewModel.followers.collect { followers ->
+                        currentFollowersList = followers
+                        val count = followers.size
+                        updateFollowersSummaryPill(count)
 
-                val reviewCount = reviews.size
-                val avgRating = if (reviews.isNotEmpty()) reviews.map { it.rating }.average() else 0.0
-                updateRatingSummaryPill(avgRating, reviewCount)
+                        followersSheetAdapter?.updateData(followers)
+                        followersSheetCountView?.text = if (count == 1) "1 seguidor" else "$count seguidores"
+                        followersSheetEmptyView?.visibility = if (followers.isEmpty()) View.VISIBLE else View.GONE
 
-                // Si el dueño abre su perfil y los contadores cacheados quedaron desactualizados, sincronizarlos
-                if (isOwner && (reviewCount != cachedReviewCount || kotlin.math.abs(avgRating - cachedAverageRating) > 0.05)) {
-                    syncStoreRatingToSettings(avgRating, reviewCount)
+                        if (isOwner && count != cachedFollowersCount) {
+                            viewModel.syncStoreFollowersToSettings(storeId, activeSettingsDocId, count)
+                            cachedFollowersCount = count
+                        }
+                    }
                 }
-
-                // Lógica para ocultar/mostrar el editor de comentarios
-                val currentUserId = auth.currentUser?.uid
-                myReview = reviews.find { it.userId == currentUserId }
-
-                if (isGuestUser() || isOwner) {
-                    storeProfileBinding.cardAddReview.visibility = View.GONE
-                } else if (myReview != null) {
-                    storeProfileBinding.cardAddReview.visibility = View.GONE
-                } else {
-                    storeProfileBinding.cardAddReview.visibility = View.VISIBLE
-                    storeProfileBinding.btnSubmitReview.text = "PUBLICAR CALIFICACIÓN"
+                launch {
+                    viewModel.isFollowing.collect { isFollowing ->
+                        isFollowingStore = isFollowing
+                        updateFollowButtonState()
+                    }
+                }
+                launch {
+                    viewModel.isFollowActionInFlight.collect { inFlight ->
+                        isFollowActionInFlight = inFlight
+                        storeProfileBinding.btnFollowStore.isEnabled = !inFlight
+                    }
                 }
             }
+        }
+    }
+
+    private fun startReviewsListener(sId: String) {
+        viewModel.startReviewsListener(sId)
     }
 
     private fun updateRatingSummaryPill(avgRating: Double, reviewCount: Int) {
@@ -4636,24 +4343,6 @@ class StoreProfileActivity : BaseActivity() {
             storeProfileBinding.tvStoreAverageRatingPill.text = "☆ Sé el primero en calificar"
             storeProfileBinding.tvReviewsSectionTitle.text = "RESEÑAS Y COMENTARIOS"
         }
-    }
-
-    private fun syncStoreRatingToSettings(avgRating: Double, reviewCount: Int) {
-        if (storeId.isEmpty() || activeSettingsDocId.isEmpty()) return
-        val roundedAvg = kotlin.math.round(avgRating * 10.0) / 10.0
-        cachedAverageRating = roundedAvg
-        cachedReviewCount = reviewCount
-        db.collection("users").document(storeId)
-            .collection("settings").document(activeSettingsDocId)
-            .update(
-                mapOf(
-                    "average_rating" to roundedAvg,
-                    "review_count" to reviewCount
-                )
-            )
-            .addOnFailureListener { e ->
-                Log.d("StoreProfile", "No se pudo sincronizar promedio en settings: ${e.message}")
-            }
     }
 
     private var isCatalogButtonHidden = false
@@ -4697,7 +4386,7 @@ class StoreProfileActivity : BaseActivity() {
         val comment = storeProfileBinding.etNewReviewComment.text.toString().trim()
         val rating = storeProfileBinding.rbNewReview.rating.toInt().coerceIn(1, 5)
 
-        val reviewId = user.uid // Una calificación por usuario
+        val reviewId = user.uid
         val review = StoreReview(
             id = reviewId,
             userId = user.uid,
@@ -4708,21 +4397,20 @@ class StoreProfileActivity : BaseActivity() {
             timestamp = System.currentTimeMillis()
         )
 
-        db.collection("users").document(storeId).collection("reviews").document(reviewId)
-            .set(review)
-            .addOnSuccessListener {
+        viewModel.submitReview(
+            storeId = storeId,
+            review = review,
+            settingsDocId = activeSettingsDocId,
+            onSuccess = {
                 Toast.makeText(this, "¡Calificación guardada! ⭐", Toast.LENGTH_SHORT).show()
                 storeProfileBinding.etNewReviewComment.setText("")
                 storeProfileBinding.rbNewReview.rating = 5f
                 storeProfileBinding.cardAddReview.visibility = View.GONE
-
-                val updatedList = currentReviewsList.filterNot { it.userId == user.uid } + review
-                val newAvg = updatedList.map { it.rating }.average()
-                syncStoreRatingToSettings(newAvg, updatedList.size)
+            },
+            onError = { msg ->
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
-            .addOnFailureListener {
-                Toast.makeText(this, "Error al guardar calificación", Toast.LENGTH_SHORT).show()
-            }
+        )
     }
 
     private fun startEditReview(review: StoreReview) {
@@ -4731,39 +4419,12 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.rbNewReview.rating = review.rating.toFloat()
         storeProfileBinding.cardAddReview.visibility = View.VISIBLE
         storeProfileBinding.btnSubmitReview.text = "ACTUALIZAR CALIFICACIÓN"
-        
-        // Hacer scroll hasta el editor
+
         storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, storeProfileBinding.cardAddReview.top)
     }
+
     private fun startFollowersListener(sId: String) {
-        if (sId.isEmpty()) return
-        followersRegistration?.remove()
-        followersRegistration = db.collection("users").document(sId).collection("followers")
-            .orderBy("followedAt", Query.Direction.DESCENDING)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot == null) return@addSnapshotListener
-                val followers = snapshot.documents.mapNotNull { doc ->
-                    doc.toObject(StoreFollower::class.java)?.let { f ->
-                        if (f.uid.isBlank()) f.copy(uid = doc.id) else f
-                    }
-                }.distinctBy { it.uid }
-
-                currentFollowersList = followers
-                val count = followers.size
-                updateFollowersSummaryPill(count)
-
-                val myUid = auth.currentUser?.uid
-                isFollowingStore = myUid != null && !isGuestUser() && followers.any { it.uid == myUid }
-                updateFollowButtonState()
-
-                followersSheetAdapter?.updateData(followers)
-                followersSheetCountView?.text = if (count == 1) "1 seguidor" else "$count seguidores"
-                followersSheetEmptyView?.visibility = if (followers.isEmpty()) View.VISIBLE else View.GONE
-
-                if (isOwner && count != cachedFollowersCount) {
-                    syncStoreFollowersToSettings(count)
-                }
-            }
+        viewModel.startFollowersListener(sId, auth.currentUser?.uid)
     }
 
     private fun updateFollowersSummaryPill(count: Int) {
@@ -4789,76 +4450,26 @@ class StoreProfileActivity : BaseActivity() {
 
     private fun toggleFollowStore() {
         if (requireLoginForGuest("seguir esta tienda y recibir sus novedades")) return
-        if (isOwner || storeId.isBlank() || isFollowActionInFlight) return
+        if (isOwner || storeId.isBlank()) return
         val user = auth.currentUser ?: return
 
-        isFollowActionInFlight = true
-        storeProfileBinding.btnFollowStore.isEnabled = false
-        val willFollow = !isFollowingStore
-
-        lifecycleScope.launch {
-            if (willFollow) {
-                var myName = user.displayName ?: ""
-                var myPhoto = user.photoUrl?.toString()
-                if (myName.isBlank()) {
-                    val infoDoc = runCatching {
-                        db.collection("users").document(user.uid)
-                            .collection("profile").document("info").get().await()
-                    }.getOrNull()
-                    myName = infoDoc?.getString("name") ?: "Usuario GoMezMart"
-                    if (myPhoto.isNullOrBlank()) {
-                        myPhoto = infoDoc?.getString("photoUrl")
-                    }
-                }
-                val result = SocialRepository.followStore(
-                    db = db,
-                    buyerUid = user.uid,
-                    buyerName = myName.ifBlank { "Usuario GoMezMart" },
-                    buyerPhoto = myPhoto,
-                    storeId = storeId,
-                    storeName = storeDisplayName,
-                    storeLogoUrl = storeLogoUrl,
-                    businessType = businessType
-                )
-                result.onSuccess {
-                    isFollowingStore = true
-                    updateFollowButtonState()
-                    val newCount = (currentFollowersList.count { it.uid != user.uid } + 1)
-                    syncStoreFollowersToSettings(newCount)
-                    Toast.makeText(this@StoreProfileActivity, "Ahora sigues a $storeDisplayName 🔔", Toast.LENGTH_SHORT).show()
-                }.onFailure {
-                    Toast.makeText(this@StoreProfileActivity, "No se pudo seguir la tienda", Toast.LENGTH_SHORT).show()
-                }
-            } else {
-                val result = SocialRepository.unfollowStore(
-                    db = db,
-                    buyerUid = user.uid,
-                    storeId = storeId
-                )
-                result.onSuccess {
-                    isFollowingStore = false
-                    updateFollowButtonState()
-                    val newCount = currentFollowersList.count { it.uid != user.uid }
-                    syncStoreFollowersToSettings(newCount)
-                    Toast.makeText(this@StoreProfileActivity, "Dejaste de seguir a $storeDisplayName", Toast.LENGTH_SHORT).show()
-                }.onFailure {
-                    Toast.makeText(this@StoreProfileActivity, "No se pudo actualizar", Toast.LENGTH_SHORT).show()
-                }
+        viewModel.toggleFollowStore(
+            buyerUid = user.uid,
+            buyerDisplayName = user.displayName ?: "",
+            buyerPhotoUrl = user.photoUrl?.toString(),
+            storeId = storeId,
+            storeName = storeDisplayName,
+            storeLogoUrl = storeLogoUrl,
+            businessType = businessType,
+            settingsDocId = activeSettingsDocId,
+            onSuccess = { following ->
+                val msg = if (following) "Ahora sigues a $storeDisplayName 🔔" else "Dejaste de seguir a $storeDisplayName"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            },
+            onError = { msg ->
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
             }
-            isFollowActionInFlight = false
-            storeProfileBinding.btnFollowStore.isEnabled = true
-        }
-    }
-
-    private fun syncStoreFollowersToSettings(followersCount: Int) {
-        if (storeId.isEmpty() || activeSettingsDocId.isEmpty()) return
-        cachedFollowersCount = followersCount
-        db.collection("users").document(storeId)
-            .collection("settings").document(activeSettingsDocId)
-            .update("followers_count", followersCount)
-            .addOnFailureListener { e ->
-                Log.d("StoreProfile", "No se pudo sincronizar seguidores en settings: ${e.message}")
-            }
+        )
     }
 
     private fun showFollowersBottomSheetDialog() {
@@ -4878,7 +4489,7 @@ class StoreProfileActivity : BaseActivity() {
         val total = currentFollowersList.size
         tvCount.text = if (total == 1) "1 seguidor" else "$total seguidores"
 
-        val adapter = FollowersAdapter()
+        val adapter = StoreFollowersAdapter()
         rvFollowers.layoutManager = LinearLayoutManager(this)
         rvFollowers.adapter = adapter
         adapter.updateData(currentFollowersList)
@@ -4912,7 +4523,10 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun setupStoreUpdatesRecyclerView() {
-        storeUpdatesAdapter = StoreUpdatesAdapter { update ->
+        storeUpdatesAdapter = StoreUpdatesAdapter(
+            fallbackStoreName = storeDisplayName,
+            fallbackStoreLogoUrl = storeLogoUrl
+        ) { update ->
             if (!update.productId.isNullOrBlank()) {
                 val matched = allStoreProducts.firstOrNull { it.id == update.productId }
                 if (matched != null) {
@@ -5007,286 +4621,7 @@ class StoreProfileActivity : BaseActivity() {
         billingManager?.destroy()
         billingManager = null
         storeRegistration?.remove()
-        reviewsRegistration?.remove()
         productsRegistration?.remove()
-        followersRegistration?.remove()
         updatesRegistration?.remove()
-    }
-
-    inner class RecommendationsAdapter(private val onClick: (StoreModel) -> Unit) : RecyclerView.Adapter<RecommendationsAdapter.ViewHolder>() {
-        private var items = listOf<StoreModel>()
-        fun updateData(newList: List<StoreModel>) {
-            if (items == newList) return
-            val diffCallback = object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = items.size
-                override fun getNewListSize(): Int = newList.size
-                override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos].id == newList[newPos].id
-                override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos] == newList[newPos]
-            }
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            items = newList
-            diffResult.dispatchUpdatesTo(this)
-        }
-        inner class ViewHolder(val b: ItemStoreHorizontalBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
-            ItemStoreHorizontalBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val s = items[position]
-            with(holder.b) {
-                tvStoreNameSmall.text = s.name
-                ivStoreVerifiedSmall.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
-                tvStoreDateSmall.text = if (s.creationDate > 0) "Desde: ${sdf.format(Date(s.creationDate))}" else ""
-                tvStoreRatingSmall.visibility = View.VISIBLE
-                if (s.reviewCount > 0) {
-                    tvStoreRatingSmall.text = "★ ${String.format(Locale.US, "%.1f", s.averageRating)} (${s.reviewCount})"
-                    tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvStoreRatingSmall.setTextColor(Color.parseColor("#B45309"))
-                } else {
-                    tvStoreRatingSmall.text = "☆ 0.0 (0)"
-                    tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                    tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
-                }
-                
-                if (!s.logoUrl.isNullOrEmpty()) {
-                    pbStoreLogoSmallLoading.visibility = View.VISIBLE
-                    Glide.with(ivStoreLogoSmall.context)
-                        .load(s.logoUrl)
-                        .apply(GlideHelper.getOptions(ivStoreLogoSmall.context, showPlaceholder = false))
-                        .override(120, 120) // Tamaño pequeño para recomendaciones
-                        .listener(object : RequestListener<Drawable> {
-                            override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
-                                pbStoreLogoSmallLoading.visibility = View.GONE
-                                return false
-                            }
-                            override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>?, dataSource: DataSource, isFirstResource: Boolean): Boolean {
-                                pbStoreLogoSmallLoading.visibility = View.GONE
-                                return false
-                            }
-                        })
-                        .into(ivStoreLogoSmall)
-                } else {
-                    pbStoreLogoSmallLoading.visibility = View.GONE
-                }
-                
-                root.setOnClickListener { onClick(s) }
-            }
-        }
-        override fun getItemCount() = items.size
-    }
-
-    inner class ReviewsAdapter : RecyclerView.Adapter<ReviewsAdapter.ViewHolder>() {
-        private var items = listOf<StoreReview>()
-        fun updateData(newList: List<StoreReview>) {
-            if (items == newList) return
-            val diffCallback = object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = items.size
-                override fun getNewListSize(): Int = newList.size
-                override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos].id == newList[newPos].id
-                override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos] == newList[newPos]
-            }
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            items = newList
-            diffResult.dispatchUpdatesTo(this)
-        }
-        inner class ViewHolder(val b: ItemStoreReviewBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(ItemStoreReviewBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
-            with(holder.b) {
-                tvReviewUserName.text = item.userName
-                if (item.comment.isBlank()) {
-                    tvReviewComment.visibility = View.GONE
-                } else {
-                    tvReviewComment.visibility = View.VISIBLE
-                    tvReviewComment.text = item.comment
-                }
-                val sdf = SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("es-PE"))
-                tvReviewDate.text = if (item.timestamp > 0) sdf.format(Date(item.timestamp)) else ""
-                rbReviewStars.rating = item.rating.toFloat()
-                if (!item.userPhotoUrl.isNullOrEmpty()) {
-                    Glide.with(ivReviewUserPhoto)
-                        .load(item.userPhotoUrl)
-                        .apply(GlideHelper.getOptions(ivReviewUserPhoto.context, showPlaceholder = false))
-                        .circleCrop()
-                        .into(ivReviewUserPhoto)
-                } else {
-                    ivReviewUserPhoto.setImageResource(R.drawable.gomezmart_icon)
-                }
-                
-                // Solo el autor puede editar su comentario, previniendo crashes en modo invitado
-                val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
-                if (currentUserId != null && item.userId == currentUserId) {
-                    btnEditReview.visibility = View.VISIBLE
-                    btnEditReview.setOnClickListener { startEditReview(item) }
-                } else {
-                    btnEditReview.visibility = View.GONE
-                }
-            }
-        }
-        override fun getItemCount() = items.size
-    }
-
-    inner class ProductsAdapter(private val onClick: (MarketplaceProduct) -> Unit) : RecyclerView.Adapter<ProductsAdapter.ViewHolder>() {
-        private var items = listOf<MarketplaceProduct>()
-        fun updateData(newList: List<MarketplaceProduct>) {
-            if (items == newList) return
-            val diffCallback = object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = items.size
-                override fun getNewListSize(): Int = newList.size
-                override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos].id == newList[newPos].id
-                override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos] == newList[newPos]
-            }
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            items = newList
-            diffResult.dispatchUpdatesTo(this)
-        }
-        inner class ViewHolder(val b: ItemMarketplaceGridProductBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
-            ItemMarketplaceGridProductBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val p = items[position]
-            with(holder.b) {
-                tvProductName.text = p.name
-                tvProductStore.visibility = View.GONE
-                ivProductStoreLogo.visibility = View.GONE
-                tvProductPrice.text = if (p.storeType == "HOTEL") "S/ ${String.format(Locale.US, "%.2f", p.price)} la noche" else "S/ ${String.format(Locale.US, "%.2f", p.price)}"
-                if (p.reviewCount > 0) {
-                    tvProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
-                    tvProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvProductRating.setTextColor(Color.parseColor("#B45309"))
-                } else {
-                    tvProductRating.text = "☆ 0.0 (0)"
-                    tvProductRating.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                    tvProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
-                }
-                
-                if (!p.photoUrl.isNullOrEmpty()) {
-                    Glide.with(ivProductImage.context)
-                        .load(p.photoUrl)
-                        .apply(GlideHelper.getOptions(ivProductImage.context, showPlaceholder = false))
-                        .thumbnail(0.1f)
-                        .into(ivProductImage)
-                } else {
-                    ivProductImage.setImageResource(R.drawable.gomezmart_icon)
-                }
-                root.setOnClickListener { onClick(p) }
-            }
-        }
-        override fun getItemCount() = items.size
-    }
-
-    inner class FollowersAdapter : RecyclerView.Adapter<FollowersAdapter.ViewHolder>() {
-        private var items = listOf<StoreFollower>()
-        fun updateData(newList: List<StoreFollower>) {
-            if (items == newList) return
-            val diffCallback = object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = items.size
-                override fun getNewListSize(): Int = newList.size
-                override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos].uid == newList[newPos].uid
-                override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos] == newList[newPos]
-            }
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            items = newList
-            diffResult.dispatchUpdatesTo(this)
-        }
-        inner class ViewHolder(val b: ItemStoreFollowerBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
-            ItemStoreFollowerBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        )
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
-            val myUid = auth.currentUser?.uid
-            with(holder.b) {
-                tvFollowerName.text = item.name.ifBlank { "Usuario GoMezMart" }
-                tvFollowerSelfBadge.visibility = if (myUid != null && item.uid == myUid) View.VISIBLE else View.GONE
-                val sdf = SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("es-PE"))
-                tvFollowerSince.text = if (item.followedAt > 0) "Sigue desde ${sdf.format(Date(item.followedAt))}" else "Sigue esta tienda"
-                if (!item.photoUrl.isNullOrEmpty()) {
-                    Glide.with(ivFollowerPhoto)
-                        .load(item.photoUrl)
-                        .apply(GlideHelper.getOptions(ivFollowerPhoto.context, showPlaceholder = false))
-                        .circleCrop()
-                        .into(ivFollowerPhoto)
-                } else {
-                    ivFollowerPhoto.setImageResource(R.drawable.gomezmart_icon)
-                }
-            }
-        }
-        override fun getItemCount() = items.size
-    }
-
-    inner class StoreUpdatesAdapter(private val onClick: (StoreUpdate) -> Unit) : RecyclerView.Adapter<StoreUpdatesAdapter.ViewHolder>() {
-        private var items = listOf<StoreUpdate>()
-        fun updateData(newList: List<StoreUpdate>) {
-            if (items == newList) return
-            val diffCallback = object : DiffUtil.Callback() {
-                override fun getOldListSize(): Int = items.size
-                override fun getNewListSize(): Int = newList.size
-                override fun areItemsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos].id == newList[newPos].id
-                override fun areContentsTheSame(oldPos: Int, newPos: Int): Boolean = items[oldPos] == newList[newPos]
-            }
-            val diffResult = DiffUtil.calculateDiff(diffCallback)
-            items = newList
-            diffResult.dispatchUpdatesTo(this)
-        }
-        inner class ViewHolder(val b: ItemStoreUpdateBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(
-            ItemStoreUpdateBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        )
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
-            with(holder.b) {
-                tvUpdateStoreName.text = item.storeName.ifBlank { storeDisplayName }
-                val sdf = SimpleDateFormat("dd MMM • HH:mm", Locale.forLanguageTag("es-PE"))
-                tvUpdateTime.text = if (item.createdAt > 0) sdf.format(Date(item.createdAt)) else "Reciente"
-                tvUpdateTitle.text = item.title
-                tvUpdateMessage.text = item.message
-                tvUpdateMessage.visibility = if (item.message.isBlank()) View.GONE else View.VISIBLE
-
-                when (item.type) {
-                    "NEW_PRODUCT" -> {
-                        tvUpdateTypeBadge.text = "🆕 Producto"
-                        tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
-                        tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.emerald_700))
-                    }
-                    "PROMO" -> {
-                        tvUpdateTypeBadge.text = "🏷️ Oferta"
-                        tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                        tvUpdateTypeBadge.setTextColor(Color.parseColor("#B45309"))
-                    }
-                    else -> {
-                        tvUpdateTypeBadge.text = "📢 Anuncio"
-                        tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                        tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
-                    }
-                }
-
-                val logo = item.storeLogoUrl ?: storeLogoUrl
-                if (!logo.isNullOrBlank()) {
-                    Glide.with(ivUpdateStoreLogo)
-                        .load(logo)
-                        .apply(GlideHelper.getOptions(ivUpdateStoreLogo.context, showPlaceholder = false))
-                        .circleCrop()
-                        .into(ivUpdateStoreLogo)
-                } else {
-                    ivUpdateStoreLogo.setImageResource(R.drawable.gomezmart_icon)
-                }
-
-                if (!item.imageUrl.isNullOrBlank()) {
-                    cardUpdateThumb.visibility = View.VISIBLE
-                    Glide.with(ivUpdateThumb)
-                        .load(item.imageUrl)
-                        .apply(GlideHelper.getOptions(ivUpdateThumb.context, showPlaceholder = false))
-                        .centerCrop()
-                        .into(ivUpdateThumb)
-                } else {
-                    cardUpdateThumb.visibility = View.GONE
-                }
-
-                root.setOnClickListener { onClick(item) }
-            }
-        }
-        override fun getItemCount() = items.size
     }
 }

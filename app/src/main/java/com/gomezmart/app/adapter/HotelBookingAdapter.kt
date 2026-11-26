@@ -27,7 +27,7 @@ class HotelBookingAdapter : ListAdapter<HotelBookingEntity, HotelBookingAdapter.
             tvGuestName.text = booking.guestName
             tvBookingDates.text = "${sdf.format(Date(booking.checkInDate))} - ${sdf.format(Date(booking.checkOutDate))}"
             tvBookingStatus.text = booking.status
-            tvBookingTotal.text = "S/ ${String.format(Locale.US, "%.2f", booking.totalAmount)}"
+            tvBookingTotal.text = com.gomezmart.app.util.CurrencyManager.format(booking.totalAmount, root.context)
         }
     }
 

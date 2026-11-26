@@ -56,7 +56,7 @@ class HotelCalendarFragment : Fragment() {
     private fun setupListeners() {
         val openBookings = {
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity")
-            startActivity(intent)
+            (activity as? BaseActivity)?.safeStartToolActivity(intent, "HOTEL") ?: startActivity(intent)
         }
         binding.btnOpenBookingsActivity.setOnClickListener { openBookings() }
         binding.btnEmptyAddBooking.setOnClickListener { openBookings() }

@@ -35,12 +35,12 @@ class HotelMovementAdapter : ListAdapter<HotelMovementItem, HotelMovementAdapter
             tvMiniTime.text = sdf.format(Date(item.timestamp))
 
             if (item.type == "CHARGE") {
-                tvMiniValue.text = "- S/ ${String.format(Locale.US, "%.2f", item.amount)}"
+                tvMiniValue.text = "- ${com.gomezmart.app.util.CurrencyManager.format(item.amount, root.context)}"
                 tvMiniValue.setTextColor(root.context.getColor(R.color.red_600))
                 ivMiniIcon.setImageResource(android.R.drawable.ic_input_add)
                 cardMiniIcon.setCardBackgroundColor(root.context.getColor(R.color.slate_200))
             } else {
-                tvMiniValue.text = "+ S/ ${String.format(Locale.US, "%.2f", item.amount)}"
+                tvMiniValue.text = "+ ${com.gomezmart.app.util.CurrencyManager.format(item.amount, root.context)}"
                 tvMiniValue.setTextColor(root.context.getColor(R.color.emerald_600))
                 ivMiniIcon.setImageResource(android.R.drawable.ic_menu_send)
                 cardMiniIcon.setCardBackgroundColor(root.context.getColor(R.color.emerald_600))

@@ -48,6 +48,7 @@ import com.gomezmart.app.fragment.BuyerChatsFragment
 import com.gomezmart.app.fragment.BuyerMarketplaceFragment
 import com.gomezmart.app.fragment.BuyerSettingsFragment
 import com.gomezmart.app.util.FavoritesManager
+import com.gomezmart.app.util.NexiGuestTourController
 import com.gomezmart.app.util.SessionManager
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -56,11 +57,29 @@ class BuyerHomeActivity : BaseActivity() {
 
     private lateinit var binding: ActivityBuyerHomeBinding
     private val registrations = mutableListOf<ListenerRegistration>()
+    private var nexiGuestTourController: NexiGuestTourController? = null
+
+    private val notificationPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        android.util.Log.d("BuyerHomeActivity", "Permiso POST_NOTIFICATIONS concedido: $isGranted")
+    }
+
+    private fun checkNotificationPermission() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            if (!com.gomezmart.app.util.NotificationHelper.hasNotificationPermission(this)) {
+                notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    override fun shouldShowNexiHotelCompanion(): Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityBuyerHomeBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        checkNotificationPermission()
 
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
@@ -77,12 +96,26 @@ class BuyerHomeActivity : BaseActivity() {
 
         startSyncService()
         listenForUnreadMessages()
+        listenForNewIncomingMessages()
         listenForActiveOrders()
+
+        nexiGuestTourController = NexiGuestTourController(this) {
+            navigateToMarketplace()
+        }
 
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (nexiGuestTourController?.handleBackPressed() == true) {
+                    return
+                }
+
                 if (binding.drawerBuyerHome.isDrawerOpen(GravityCompat.START)) {
                     binding.drawerBuyerHome.closeDrawer(GravityCompat.START)
+                    return
+                }
+
+                if (intent.getIntExtra("TARGET_TAB", -1) != -1) {
+                    finish()
                     return
                 }
 
@@ -96,9 +129,41 @@ class BuyerHomeActivity : BaseActivity() {
             }
         })
 
+        val targetTab = intent.getIntExtra("TARGET_TAB", -1)
+        if (targetTab in 0..2) {
+            binding.buyerViewPager.post {
+                binding.buyerViewPager.setCurrentItem(targetTab, false)
+                updateCustomNavUI(targetTab, animate = false)
+            }
+        }
+
         if (intent.getBooleanExtra("START_UPDATE", false)) {
             Updater(this).checkAndDownload(autoCheck = true)
         }
+
+        maybeTriggerGuestWelcomeTour(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val targetTab = intent.getIntExtra("TARGET_TAB", -1)
+        if (targetTab in 0..2) {
+            binding.buyerViewPager.post {
+                binding.buyerViewPager.setCurrentItem(targetTab, false)
+                updateCustomNavUI(targetTab, animate = false)
+            }
+        }
+        maybeTriggerGuestWelcomeTour(intent)
+    }
+
+    private fun maybeTriggerGuestWelcomeTour(sourceIntent: Intent?) {
+        if (!isGuestUser()) return
+        val fromIntent = sourceIntent?.getBooleanExtra(NexiGuestTourController.EXTRA_START_GUEST_TOUR, false) == true
+        if (fromIntent) {
+            sourceIntent.removeExtra(NexiGuestTourController.EXTRA_START_GUEST_TOUR)
+        }
+        nexiGuestTourController?.scheduleStartIfNeeded(fromIntent = fromIntent, delayMs = 560L)
     }
 
     private fun setupViewPager() {
@@ -195,6 +260,15 @@ class BuyerHomeActivity : BaseActivity() {
             }?.let { registrations.add(it) }
         } catch (e: Exception) {
             Log.e("BuyerHomeActivity", "Error listenForActiveOrders: ${e.message}")
+        }
+    }
+
+    private fun listenForNewIncomingMessages() {
+        try {
+            val msgRegs = SyncManager(this).startRealtimeMessagesSync()
+            registrations.addAll(msgRegs)
+        } catch (e: Exception) {
+            Log.e("BuyerHomeActivity", "Error listenForNewIncomingMessages: ${e.message}")
         }
     }
 
@@ -304,7 +378,8 @@ class BuyerHomeActivity : BaseActivity() {
     private fun setupDrawer() {
         binding.navBuyerHome.menu.clear()
         binding.navBuyerHome.inflateMenu(R.menu.menu_buyer_drawer)
-        binding.navBuyerHome.itemIconTintList = null 
+        binding.navBuyerHome.itemIconTintList = null
+        binding.navBuyerHome.menu.findItem(R.id.buyer_menu_nexi_tour)?.isVisible = isGuestUser()
         val user = FirebaseAuth.getInstance().currentUser
         if (binding.navBuyerHome.headerCount > 0) {
             val header = binding.navBuyerHome.getHeaderView(0)
@@ -356,6 +431,12 @@ class BuyerHomeActivity : BaseActivity() {
                     }
                 }
                 R.id.buyer_menu_categories -> navigateToMarketplace()
+                R.id.buyer_menu_nexi_tour -> {
+                    navigateToMarketplace()
+                    binding.mainContentRoot.postDelayed({
+                        nexiGuestTourController?.start(force = true)
+                    }, 240L)
+                }
                 R.id.buyer_menu_report_error -> showReportErrorDialog(this)
             }
             true
@@ -442,13 +523,29 @@ class BuyerHomeActivity : BaseActivity() {
 
         binding.viewInterfaceBackdrop.visibility = View.VISIBLE
         binding.cardInterfaceMenuOverlay.visibility = View.VISIBLE
-        binding.cardInterfaceMenuOverlay.translationY = 60f
+        binding.viewInterfaceBackdrop.alpha = 0f
+        binding.viewInterfaceBackdrop.visibility = View.VISIBLE
+        binding.viewInterfaceBackdrop.animate().alpha(1f).setDuration(180).start()
+
+        binding.cardInterfaceMenuOverlay.visibility = View.VISIBLE
+        binding.cardInterfaceMenuOverlay.translationY = 50f
         binding.cardInterfaceMenuOverlay.alpha = 0f
+
+        optionsBinding.cardOptionMarket.alpha = 1f
+        optionsBinding.cardOptionMarket.translationY = 0f
+        optionsBinding.cardOptionMarket.translationX = 0f
+        optionsBinding.cardOptionSwitchSystem.alpha = 1f
+        optionsBinding.cardOptionSwitchSystem.translationY = 0f
+        optionsBinding.cardOptionSwitchSystem.translationX = 0f
+        optionsBinding.layoutInterfaceMainMenu.alpha = 1f
+        optionsBinding.layoutInterfaceMainMenu.translationX = 0f
+        optionsBinding.layoutDownloadedSystemsView.alpha = 1f
+        optionsBinding.layoutDownloadedSystemsView.translationX = 0f
 
         binding.cardInterfaceMenuOverlay.animate()
             .translationY(0f)
             .alpha(1f)
-            .setDuration(220)
+            .setDuration(200)
             .setInterpolator(DecelerateInterpolator())
             .start()
 
@@ -465,23 +562,6 @@ class BuyerHomeActivity : BaseActivity() {
         optionsBinding.cardOptionSwitchSystem.apply {
             strokeColor = menuColorInactive
             setCardBackgroundColor(menuBgInactive)
-        }
-
-        val cards = mutableListOf<View>(
-            optionsBinding.cardOptionMarket,
-            optionsBinding.cardOptionSwitchSystem
-        )
-
-        cards.forEachIndexed { i, card ->
-            card.translationY = 40f
-            card.alpha = 0f
-            card.animate()
-                .translationY(0f)
-                .alpha(1f)
-                .setDuration(200)
-                .setStartDelay((i * 50).toLong())
-                .setInterpolator(DecelerateInterpolator())
-                .start()
         }
 
         binding.viewInterfaceBackdrop.setOnClickListener {
@@ -511,44 +591,32 @@ class BuyerHomeActivity : BaseActivity() {
             optionsBinding.tvDownloadedSystemsSubtitle.visibility = if (anyInstalled) View.VISIBLE else View.GONE
             optionsBinding.btnAddNewSystemFromInterface.visibility = if (hasProducts && hasLoans && hasHotel) View.GONE else View.VISIBLE
 
+            val transition = android.transition.TransitionSet().apply {
+                ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                addTransition(android.transition.Fade().setDuration(160))
+                addTransition(android.transition.ChangeBounds().setDuration(200))
+            }
             android.transition.TransitionManager.beginDelayedTransition(
                 binding.cardInterfaceMenuOverlay,
-                android.transition.TransitionSet().apply {
-                    addTransition(android.transition.Fade())
-                    addTransition(android.transition.ChangeBounds())
-                    duration = 220
-                }
+                transition
             )
             optionsBinding.layoutInterfaceMainMenu.visibility = View.GONE
             optionsBinding.layoutDownloadedSystemsView.visibility = View.VISIBLE
-            optionsBinding.layoutDownloadedSystemsView.alpha = 0f
-            optionsBinding.layoutDownloadedSystemsView.translationX = 30f
-            optionsBinding.layoutDownloadedSystemsView.animate()
-                .alpha(1f)
-                .translationX(0f)
-                .setDuration(220)
-                .start()
         }
 
         // Botón retroceder dentro del recuadro con animación
         optionsBinding.btnBackToInterfaceMenu.setOnClickListener {
+            val transition = android.transition.TransitionSet().apply {
+                ordering = android.transition.TransitionSet.ORDERING_TOGETHER
+                addTransition(android.transition.Fade().setDuration(160))
+                addTransition(android.transition.ChangeBounds().setDuration(200))
+            }
             android.transition.TransitionManager.beginDelayedTransition(
                 binding.cardInterfaceMenuOverlay,
-                android.transition.TransitionSet().apply {
-                    addTransition(android.transition.Fade())
-                    addTransition(android.transition.ChangeBounds())
-                    duration = 220
-                }
+                transition
             )
             optionsBinding.layoutDownloadedSystemsView.visibility = View.GONE
             optionsBinding.layoutInterfaceMainMenu.visibility = View.VISIBLE
-            optionsBinding.layoutInterfaceMainMenu.alpha = 0f
-            optionsBinding.layoutInterfaceMainMenu.translationX = -30f
-            optionsBinding.layoutInterfaceMainMenu.animate()
-                .alpha(1f)
-                .translationX(0f)
-                .setDuration(220)
-                .start()
         }
 
         // Selección de sistemas dentro del recuadro
@@ -566,27 +634,38 @@ class BuyerHomeActivity : BaseActivity() {
 
         optionsBinding.btnAddNewSystemFromInterface.setOnClickListener {
             hideFloatingInterfaceMenu()
-            startActivity(Intent(this, BusinessSelectionActivity::class.java))
+            startActivity(Intent(this, DownloadedModulesActivity::class.java))
         }
     }
 
     private fun switchToBusinessSystem(type: String) {
-        hideFloatingInterfaceMenu()
+        hideFloatingInterfaceMenu(immediate = true)
         ensureModuleInstalled(type) {
             com.gomezmart.app.util.SystemLoadingDialog.show(this, type) {
                 getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).edit()
                     .putString("business_type", type)
                     .apply()
-                startActivity(Intent(this, MainActivity::class.java).apply {
+                val intent = Intent(this, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                })
+                }
+                startActivity(intent)
+                overridePendingTransition(R.anim.fade_in, R.anim.stay)
                 finish()
             }
         }
     }
 
-    private fun hideFloatingInterfaceMenu() {
+    private fun hideFloatingInterfaceMenu(immediate: Boolean = false) {
         if (!this::binding.isInitialized || binding.cardInterfaceMenuOverlay.visibility == View.GONE) return
+
+        if (immediate) {
+            binding.cardInterfaceMenuOverlay.visibility = View.GONE
+            binding.cardInterfaceMenuOverlay.alpha = 1f
+            binding.cardInterfaceMenuOverlay.translationY = 0f
+            binding.viewInterfaceBackdrop.visibility = View.GONE
+            binding.viewInterfaceBackdrop.alpha = 1f
+            return
+        }
 
         binding.cardInterfaceMenuOverlay.animate()
             .translationY(40f)
@@ -594,10 +673,16 @@ class BuyerHomeActivity : BaseActivity() {
             .setDuration(160)
             .setInterpolator(AccelerateDecelerateInterpolator())
             .withEndAction {
+                if (!this::binding.isInitialized || isDestroyed || isFinishing) return@withEndAction
                 binding.cardInterfaceMenuOverlay.visibility = View.GONE
                 binding.viewInterfaceBackdrop.visibility = View.GONE
                 updateCustomNavUI(lastActiveNavIndex, animate = false) // Salta instantáneamente al último botón
             }
+            .start()
+
+        binding.viewInterfaceBackdrop.animate()
+            .alpha(0f)
+            .setDuration(160)
             .start()
     }
 
@@ -679,6 +764,8 @@ class BuyerHomeActivity : BaseActivity() {
 
 
     override fun onDestroy() {
+        nexiGuestTourController?.destroy()
+        nexiGuestTourController = null
         super.onDestroy()
         registrations.forEach { it.remove() }
         registrations.clear()

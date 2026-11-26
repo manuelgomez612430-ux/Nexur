@@ -156,7 +156,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle("🤝 Recordatorio de Compromiso")
-            .setContentText(message + " (S/ ${String.format(Locale.getDefault(), "%.2f", commitment.amount)})")
+            .setContentText("$message (${com.gomezmart.app.util.CurrencyManager.format(commitment.amount, context)})")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -173,13 +173,18 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             notificationManager.createNotificationChannel(channel)
         }
 
-        val intent = android.content.Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")
+        val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
+        val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) {
+            android.content.Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")
+        } else {
+            android.content.Intent(context, MainActivity::class.java)
+        }
         val pendingIntent = android.app.PendingIntent.getActivity(context, 5001, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle("🌅 ¡Buen día! Resumen de hoy")
-            .setContentText("Hoy tienes $count cobros pendientes (S/ ${String.format(Locale.getDefault(), "%.2f", total)}).")
+            .setContentText("Hoy tienes $count cobros pendientes (${com.gomezmart.app.util.CurrencyManager.format(total, context)}).")
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -196,13 +201,18 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             notificationManager.createNotificationChannel(channel)
         }
 
-        val intent = android.content.Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")
+        val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
+        val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) {
+            android.content.Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")
+        } else {
+            android.content.Intent(context, MainActivity::class.java)
+        }
         val pendingIntent = android.app.PendingIntent.getActivity(context, 4001, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle("💰 Cobros de Préstamos")
-            .setContentText("Tienes $count cuotas por cobrar hoy. Total: S/ ${String.format(Locale.getDefault(), "%.2f", total)}.")
+            .setContentText("Tienes $count cuotas por cobrar hoy. Total: ${com.gomezmart.app.util.CurrencyManager.format(total, context)}.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -256,7 +266,12 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             notificationManager.createNotificationChannel(channel)
         }
 
-        val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelToolsActivity")
+        val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
+        val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)) {
+            Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelToolsActivity")
+        } else {
+            Intent(context, MainActivity::class.java)
+        }
         val pendingIntent = PendingIntent.getActivity(context, notificationId, intent, PendingIntent.FLAG_IMMUTABLE)
 
         val builder = NotificationCompat.Builder(context, channelId)
@@ -290,7 +305,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         val pendingIntent = android.app.PendingIntent.getActivity(context, notificationId, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
 
         val title = if (type == "COBRAR") "📅 ¡Hoy toca cobrar!" else "💸 ¡Hoy toca pagar!"
-        val content = "Tienes $count compromisos hoy por un total de S/ ${String.format(Locale.getDefault(), "%.2f", total)}."
+        val content = "Tienes $count compromisos hoy por un total de ${com.gomezmart.app.util.CurrencyManager.format(total, context)}."
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)

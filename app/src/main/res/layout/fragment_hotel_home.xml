@@ -639,13 +639,11 @@
 
                                 <View
                                     android:id="@+id/badgeBookings"
-                                    android:layout_width="11dp"
-                                    android:layout_height="11dp"
+                                    android:layout_width="13dp"
+                                    android:layout_height="13dp"
                                     android:background="@drawable/bg_circle_red"
                                     android:layout_alignTop="@id/tvIconBookings"
                                     android:layout_alignEnd="@id/tvIconBookings"
-                                    android:layout_marginTop="-2dp"
-                                    android:layout_marginEnd="-2dp"
                                     android:visibility="gone" />
 
                                 <TextView
@@ -805,16 +803,20 @@
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Historial"
+                                        android:text="Registro de Clientes"
                                         android:textStyle="bold"
-                                        android:textSize="13.5sp"
+                                        android:textSize="12.5sp"
+                                        android:maxLines="1"
+                                        android:ellipsize="end"
                                         android:textColor="?attr/colorOnSurface" />
 
                                     <TextView
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
-                                        android:text="Huéspedes y salidas"
+                                        android:text="Directorio y libro"
                                         android:textSize="10.5sp"
+                                        android:maxLines="1"
+                                        android:ellipsize="end"
                                         android:textColor="?attr/colorOnSurfaceVariant"
                                         android:layout_marginTop="1dp" />
                                 </LinearLayout>
@@ -957,7 +959,7 @@
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
-                <!-- FILA 2: COLABORADORES + MENSAJES -->
+                <!-- FILA 2: COLABORADORES -->
                 <LinearLayout
                     android:id="@+id/layoutRowTools2"
                     android:layout_width="match_parent"
@@ -968,10 +970,8 @@
                     <!-- CARD COLABORADORES -->
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardToolTeam"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginEnd="5dp"
                         app:cardCornerRadius="18dp"
                         app:cardElevation="1.5dp"
                         app:strokeWidth="1dp"
@@ -1003,13 +1003,11 @@
 
                                 <View
                                     android:id="@+id/badgeTeam"
-                                    android:layout_width="10dp"
-                                    android:layout_height="10dp"
+                                    android:layout_width="12dp"
+                                    android:layout_height="12dp"
                                     android:background="@drawable/bg_circle_red"
                                     android:layout_alignTop="@id/tvIconTeam"
                                     android:layout_alignEnd="@id/tvIconTeam"
-                                    android:layout_marginTop="-1dp"
-                                    android:layout_marginEnd="-1dp"
                                     android:visibility="gone" />
                             </RelativeLayout>
 
@@ -1037,82 +1035,22 @@
                             </LinearLayout>
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-
-                    <!-- CARD MENSAJES -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardToolMessages"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="5dp"
-                        app:cardCornerRadius="18dp"
-                        app:cardElevation="1.5dp"
-                        app:strokeWidth="1dp"
-                        app:strokeColor="?attr/colorOutlineVariant"
-                        app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:padding="12dp"
-                            android:gravity="center_vertical">
-
-                            <RelativeLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content">
-
-                                <ImageView
-                                    android:id="@+id/ivIconMessages"
-                                    android:layout_width="38dp"
-                                    android:layout_height="38dp"
-                                    android:src="@drawable/ic_buzon_mensajes"
-                                    android:scaleType="fitCenter" />
-
-                                <View
-                                    android:id="@+id/badgeMessages"
-                                    android:layout_width="10dp"
-                                    android:layout_height="10dp"
-                                    android:background="@drawable/bg_circle_red"
-                                    android:layout_alignTop="@id/ivIconMessages"
-                                    android:layout_alignEnd="@id/ivIconMessages"
-                                    android:layout_marginTop="-1dp"
-                                    android:layout_marginEnd="-1dp"
-                                    android:visibility="gone" />
-                            </RelativeLayout>
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical"
-                                android:layout_marginStart="8dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Mensajes"
-                                    android:textStyle="bold"
-                                    android:textSize="13sp"
-                                    android:textColor="?attr/colorOnSurface" />
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Buzón y chat"
-                                    android:textSize="10.5sp"
-                                    android:textColor="?attr/colorOnSurfaceVariant" />
-                            </LinearLayout>
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>
 
             </LinearLayout>
 
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
+
+    <!-- COMPAÑERO FLOTANTE INTELIGENTE DE NEXI -->
+    <com.gomezmart.app.util.NexiHotelCompanionView
+        android:id="@+id/nexiHotelCompanion"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="95dp"
+        android:visibility="gone"
+        tools:visibility="visible" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

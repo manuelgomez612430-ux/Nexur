@@ -27,6 +27,9 @@ interface SystemMaintenanceDao {
     @Query("DELETE FROM hotel_tools")
     suspend fun clearHotelTools()
 
+    @Query("DELETE FROM hotel_clients")
+    suspend fun clearHotelClients()
+
     // --- PRODUCTS ---
     @Query("DELETE FROM products")
     suspend fun clearProducts()

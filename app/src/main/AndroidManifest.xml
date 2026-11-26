@@ -12,7 +12,19 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
     <uses-permission android:name="com.google.android.gms.permission.AD_ID" />
+
+    <!-- Funciones de hardware declaradas como opcionales para máxima compatibilidad en Google Play (Tablets, Desktop, Android XR, Plegables) -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.screen.landscape" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
 
     <queries>
         <intent>
@@ -45,7 +57,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gomezmart"
-        android:usesCleartextTraffic="true">
+        android:networkSecurityConfig="@xml/network_security_config">
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -61,6 +73,7 @@
         <activity
             android:name=".SplashActivity"
             android:exported="true"
+            android:screenOrientation="portrait"
             android:theme="@style/Theme.Gomezmart.Splash">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -72,45 +85,55 @@
         <activity
             android:name=".LoginActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
         <!-- Pantalla de Registro Unificada -->
         <activity
             android:name=".RegisterActivity"
             android:exported="false"
+            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity android:name=".WelcomeRoleActivity" android:exported="true" />
+        <activity
+            android:name=".WelcomeRoleActivity"
+            android:exported="false"
+            android:screenOrientation="portrait" />
 
-        <!-- Pantalla Principal -->
+        <!-- Pantalla Principal (Interna) -->
         <activity
             android:name=".MainActivity"
-            android:exported="true"
+            android:exported="false"
             android:label="Gomezmart"
+            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
-        <activity android:name=".ProfileSetupActivity" android:exported="true" android:label="Configuración de Perfil" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ProfileSetupActivity" android:exported="false" android:label="Configuración de Perfil" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".EditProfileActivity" android:exported="false" android:label="Editar mi Información" />
         <activity android:name=".OrderTrackingActivity" android:exported="false" android:label="Seguimiento de Pedido" />
         <activity android:name=".OrderTrackingFullscreenActivity" android:exported="false" android:label="Mapa a Pantalla Completa" />
-        <activity android:name=".LoanDetailsActivity" android:exported="true" android:label="Detalles de Préstamo" />
+        <activity android:name=".LoanDetailsActivity" android:exported="false" android:label="Detalles de Préstamo" />
 
-        <activity android:name=".AsignadorDePreciosActivity" android:label="@string/title_asignador_precios" />
-        <activity android:name=".HistorialActivity" android:label="Historial" />
+        <activity android:name=".AsignadorDePreciosActivity" android:exported="false" android:label="@string/title_asignador_precios" />
+        <activity android:name=".HistorialActivity" android:exported="false" android:label="Historial" />
         <activity
             android:name=".VentasActivity"
             android:exported="false"
             android:label="Registro de Ventas"
             android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ResumenActivity" android:label="Rendimiento" />
-        <activity android:name=".InstruccionesActivity" android:label="Instrucciones" />
-        <activity android:name=".DeudoresActivity" android:label="Control de Deudas" />
-        <activity android:name=".GastosActivity" android:label="Gastos del Local" />
-        <activity android:name=".ProveedoresActivity" android:label="Mis Proveedores" />
-        <activity android:name=".ListaComprasActivity" android:label="Mi Lista de Compras" />
-        <activity android:name=".CajaActivity" android:label="Arqueo de Caja" />
-        <activity android:name=".SettingsActivity" android:label="Configuración de Negocio Virtual" />
-        <activity android:name=".BusinessSelectionActivity" android:exported="false" android:theme="@style/Theme.Gomezmart" />
+        <activity android:name=".ResumenActivity" android:exported="false" android:label="Rendimiento" />
+        <activity android:name=".InstruccionesActivity" android:exported="false" android:label="Instrucciones" />
+        <activity android:name=".DeudoresActivity" android:exported="false" android:label="Control de Deudas" />
+        <activity android:name=".GastosActivity" android:exported="false" android:label="Gastos del Local" />
+        <activity android:name=".ProveedoresActivity" android:exported="false" android:label="Mis Proveedores" />
+        <activity android:name=".ListaComprasActivity" android:exported="false" android:label="Mi Lista de Compras" />
+        <activity android:name=".CajaActivity" android:exported="false" android:label="Arqueo de Caja" />
+        <activity android:name=".SettingsActivity" android:exported="false" android:label="Configuración de Negocio Virtual" />
+        <activity
+            android:name=".BusinessSelectionActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.Gomezmart" />
         <activity android:name=".DownloadedModulesActivity" android:exported="false" android:label="Módulos Descargados" />
         <activity android:name=".AccountSettingsActivity" android:exported="false" android:label="Configuración de Cuenta" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".DeleteDataOrAccountActivity" android:exported="false" android:label="Eliminación de Datos o Cuenta" />
@@ -118,14 +141,14 @@
         <activity android:name=".PdfViewerActivity" android:exported="false" android:label="Vista Previa PDF" />
 
         <activity android:name=".FutureVisionActivity" android:exported="false" android:theme="@style/Theme.Gomezmart" />
-        <activity android:name=".CustomersActivity" android:label="Mis Clientes VIP" />
-        <activity android:name=".SalesHistoryActivity" android:label="Historial de Ventas" />
-        <activity android:name=".MovementsActivity" android:label="Historial de Movimientos" />
-        <activity android:name=".EmitirComprobanteActivity" android:label="Emitir Comprobante" />
-        <activity android:name=".AddProductActivity" android:label="Producto" />
-        <activity android:name=".MailboxActivity" android:label="Buzón de Mensajes" />
-        <activity android:name=".MessageDetailActivity" android:label="Detalle de Mensaje" />
-        <activity android:name=".BusinessDebtsActivity" android:label="Mis Cuentas por Pagar" />
+        <activity android:name=".CustomersActivity" android:exported="false" android:label="Mis Clientes VIP" />
+        <activity android:name=".SalesHistoryActivity" android:exported="false" android:label="Historial de Ventas" />
+        <activity android:name=".MovementsActivity" android:exported="false" android:label="Historial de Movimientos" />
+        <activity android:name=".EmitirComprobanteActivity" android:exported="false" android:label="Emitir Comprobante" />
+        <activity android:name=".AddProductActivity" android:exported="false" android:label="Producto" />
+        <activity android:name=".MailboxActivity" android:exported="false" android:label="Buzón de Mensajes" />
+        <activity android:name=".MessageDetailActivity" android:exported="false" android:label="Detalle de Mensaje" />
+        <activity android:name=".BusinessDebtsActivity" android:exported="false" android:label="Mis Cuentas por Pagar" />
         <activity android:name=".CommitmentsActivity" android:exported="false" android:label="Mis Compromisos" />
         <activity android:name=".AccountsActivity" android:exported="false" android:label="Mis Cuentas" />
         <activity android:name=".FinancialReorganizationActivity" android:exported="false" android:label="Reorganización Financiera" />
@@ -133,6 +156,7 @@
         <activity android:name=".BuyerHomeActivity"
             android:exported="false"
             android:label="Gomezmart: Compras"
+            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".CartCheckoutActivity" android:exported="false" android:label="Mi Pedido" />
@@ -245,6 +269,17 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Receptor de Respuesta Rápida Directa (Inline Reply) desde Notificaciones -->
+        <receiver
+            android:name=".receiver.DirectReplyReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.gomezmart.app.ACTION_DIRECT_REPLY" />
+                <action android:name="com.gomezmart.app.ACTION_MARK_AS_READ" />
+                <action android:name="com.gomezmart.app.ACTION_DISMISS_NOTIFICATION" />
             </intent-filter>
         </receiver>
     </application>

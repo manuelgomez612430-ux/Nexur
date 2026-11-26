@@ -16,5 +16,6 @@ data class MarketplaceProduct(
     val storeLogoUrl: String? = null,
     val storeType: String = "PRODUCTS",
     val averageRating: Double = 0.0,
-    val reviewCount: Int = 0
+    val reviewCount: Int = 0,
+    val isStoreVerified: Boolean = false
 )

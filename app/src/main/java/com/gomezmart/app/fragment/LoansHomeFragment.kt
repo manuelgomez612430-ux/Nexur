@@ -2,6 +2,7 @@ package com.gomezmart.app.fragment
 
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
@@ -16,30 +17,28 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.gomezmart.app.AccountsActivity
-import com.gomezmart.app.AiChatActivity
 import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.CommitmentsActivity
-import com.gomezmart.app.MovementsActivity
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.button.MaterialButtonToggleGroup
-import com.google.firebase.Timestamp
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.ListenerRegistration
-import com.gomezmart.app.MailboxActivity
 import com.gomezmart.app.MainActivity
+import com.gomezmart.app.MovementsActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.SyncManager
 import com.gomezmart.app.data.AppDatabase
-import com.gomezmart.app.data.AppMessage
 import com.gomezmart.app.data.LoanBudgetEntity
 import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.databinding.FragmentLoansHomeBinding
+import com.gomezmart.app.util.BillingManager
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.checkbox.MaterialCheckBox
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
@@ -58,6 +57,8 @@ class LoansHomeFragment : Fragment() {
         get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
     private val registrations = mutableListOf<ListenerRegistration>()
     private var budgetJob: Job? = null
+    private var billingManager: BillingManager? = null
+    private var isStoreVerified: Boolean = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentLoansHomeBinding.inflate(inflater, container, false)
@@ -68,6 +69,7 @@ class LoansHomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupToolbar()
         setupListeners()
+        setupPlanProButton()
         loadDashboardData()
         loadBudgetData()
     }
@@ -83,27 +85,19 @@ class LoansHomeFragment : Fragment() {
             sm.startRealtimeLoanPaymentsSync { loadDashboardData() }?.let { registrations.add(it) }
             sm.startRealtimeLoanExpensesSystemSync { loadBudgetData(); loadDashboardData() }?.let { registrations.add(it) }
             sm.startRealtimeLoanBudgetsSync { loadBudgetData(); loadDashboardData() }?.let { registrations.add(it) }
+            attachPlanProListener()
         }
-        listenForNewMessages()
     }
 
     override fun onResume() {
         super.onResume()
         loadDashboardData()
         loadBudgetData()
-        // Refresca el nombre de la cabecera por si el usuario lo acaba de editar
-        // en "Ajustes de Cuenta" (vuelve a esta pantalla al guardar).
         refreshHeaderUserName()
-        // NOTA: Antes aquí se llamaba a downloadEverythingFromCloud() en CADA
-        // regreso a la pantalla. Eso hacía ~15 lecturas completas de Firestore por
-        // visita y, sobre todo, SOBRESCRIBÍA los cambios creados sin conexión
-        // (isSynced = 0) por la versión de la nube, perdiéndolos.
-        // Ahora los datos llegan mediante los listeners realtime que ya existen
-        // (startRealtimeLoansSync, startRealtimeInstallmentsSync, ...), y la
-        // descarga completa solo se lanza desde el botón "Sincronizar".
+        (activity as? MainActivity)?.refreshGlobalNexiVisibility()
     }
 
-    /** Actualiza el nombre mostrado en la cabecera (avatar + banderita). */
+    /** Actualiza el nombre mostrado en la cabecera. */
     private fun refreshHeaderUserName() {
         if (_binding == null) return
         val prefs = context?.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE) ?: return
@@ -113,61 +107,106 @@ class LoansHomeFragment : Fragment() {
             ?: "Usuario"
     }
 
-    private fun listenForNewMessages() {
+    private fun setupPlanProButton() {
         val ctx = context ?: return
-        if (SyncManager(ctx).isGuestUser()) return
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        val firestore = FirebaseFirestore.getInstance()
-        val prefs = requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-        val lastRead = prefs.getLong("last_mailbox_read_time", 0L)
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+        if (isCollab) {
+            binding.btnLoansPlanPro.visibility = View.GONE
+            return
+        }
 
-        // 1. Escuchar mensajes globales
-        val regGlobal = firestore.collection("app_messages")
-            .addSnapshotListener { snapshot, _ ->
-                val messages = snapshot?.documents?.mapNotNull { doc ->
-                    try {
-                        val id = doc.id
-                        val title = doc.getString("title") ?: ""
-                        val content = doc.getString("content") ?: ""
-                        val timestamp = doc.get("timestamp")
-                        AppMessage(id, title, content, timestamp)
-                    } catch (e: Exception) { null }
-                } ?: emptyList()
-                checkIfAnyNew(messages, lastRead)
+        binding.btnLoansPlanPro.visibility = View.VISIBLE
+        binding.btnLoansPlanPro.setOnClickListener {
+            val baseActivity = activity as? BaseActivity
+            if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
+            if (isStoreVerified) {
+                showVerifiedStoreInfoDialog()
+            } else {
+                showSubscriptionBottomSheet()
             }
-        registrations.add(regGlobal)
+        }
 
-        // 2. Escuchar mensajes privados
-        val regPrivate = firestore.collection("users").document(userId).collection("messages")
-            .addSnapshotListener { snapshotPriv, _ ->
-                val messages = snapshotPriv?.documents?.mapNotNull { doc ->
-                    try {
-                        val id = doc.id
-                        val title = doc.getString("title") ?: ""
-                        val content = doc.getString("content") ?: ""
-                        val timestamp = doc.get("timestamp")
-                        AppMessage(id, title, content, timestamp)
-                    } catch (e: Exception) { null }
-                } ?: emptyList()
-                checkIfAnyNew(messages, lastRead)
-            }
-        registrations.add(regPrivate)
+        billingManager = BillingManager(ctx) { verified, _ ->
+            isStoreVerified = verified
+            if (_binding != null && isAdded) activity?.runOnUiThread { updatePlanProButtonUI() }
+        }
+        billingManager?.startConnection()
+        updatePlanProButtonUI()
     }
 
-    private fun checkIfAnyNew(messages: List<AppMessage>, lastRead: Long) {
-        val hasNew = messages.any { message ->
-            val ts = when (val t = message.timestamp) {
-                is Timestamp -> t.toDate().time
-                is String -> try { t.toLong() } catch (e: Exception) { 0L }
-                is Long -> t
-                else -> 0L
+    private fun attachPlanProListener() {
+        val ctx = context ?: return
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        if (bizPrefs.getBoolean("is_collaborator_mode", false)) return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (!uid.isNullOrEmpty() && !SyncManager(ctx).isGuestUser()) {
+            val reg = FirebaseFirestore.getInstance().collection("users").document(uid)
+                .collection("settings").document("LOANS")
+                .addSnapshotListener { doc, _ ->
+                    val safeCtx = context ?: return@addSnapshotListener
+                    if (doc != null && doc.exists()) {
+                        isStoreVerified = doc.getBoolean("is_verified") ?: false
+                        val tier = doc.getString("subscription_tier")
+                        if (!tier.isNullOrEmpty()) {
+                            safeCtx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
+                                .putString("subscription_tier", tier)
+                                .apply()
+                        }
+                        if (_binding != null && isAdded) updatePlanProButtonUI()
+                    }
+                }
+            registrations.add(reg)
+        }
+    }
+
+    private fun updatePlanProButtonUI() {
+        val ctx = context ?: return
+        if (isStoreVerified) {
+            val tier = BillingManager.getActiveTier(ctx)
+            binding.btnLoansPlanPro.text = if (tier == BillingManager.TIER_VIP_30) {
+                "👑 Plan Empresarial Activo ✔"
+            } else {
+                "🛡️ Plan Profesional Activo ✔"
             }
-            ts > lastRead
+            binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_700))
+            binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_200))
+            binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_50))
+        } else {
+            binding.btnLoansPlanPro.text = "⭐ Comprar Plan Profesional"
+            binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
+            binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_200))
+            binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_50))
         }
-        if (hasNew) {
-            requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-                .edit().putBoolean("has_new_message", true).apply()
+    }
+
+    private fun showSubscriptionBottomSheet() {
+        val act = activity ?: return
+        BillingManager.showSubscriptionBottomSheet(act, billingManager)
+    }
+
+    private fun showVerifiedStoreInfoDialog() {
+        val ctx = context ?: return
+        val act = activity ?: return
+        val tier = BillingManager.getActiveTier(ctx)
+        val isVip = tier == BillingManager.TIER_VIP_30
+        val title = if (isVip) "¡Plan Empresarial VIP Activo! 👑" else "¡Plan Profesional Activo! 🛡️"
+        val msg = if (isVip) {
+            "Tu negocio cuenta con el Plan Empresarial VIP (1.5 GB en la Nube, Posicionamiento Top en el Mercado e IA ilimitada)."
+        } else {
+            "Tu negocio cuenta con el Plan Profesional (250 MB en la Nube e Insignia Oficial de Verificación). ¿Deseas ver los beneficios del Plan Empresarial VIP (S/ 30/mes)?"
         }
+        val builder = AlertDialog.Builder(ctx)
+            .setTitle(title)
+            .setMessage(msg)
+            .setIcon(R.drawable.ic_verified_official)
+            .setPositiveButton("Excelente", null)
+        if (!isVip) {
+            builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
+                BillingManager.showSubscriptionBottomSheet(act, billingManager, BillingManager.TIER_VIP_30)
+            }
+        }
+        builder.show()
     }
 
     private fun loadBudgetData() {
@@ -176,7 +215,7 @@ class LoansHomeFragment : Fragment() {
         budgetJob = viewLifecycleOwner.lifecycleScope.launch {
             dbInstance.loanDao().getLatestBudget().collectLatest { budget ->
                 if (budget == null) {
-                    binding.tvBudgetRemaining.text = "S/ 0.00"
+                    binding.tvBudgetRemaining.text = com.gomezmart.app.util.CurrencyManager.format(0.0, requireContext())
                     binding.tvBudgetDetail.text = "Pulsa 'Configurar' para establecer un presupuesto"
                     binding.progressBudget.progress = 0
                     return@collectLatest
@@ -240,8 +279,8 @@ class LoansHomeFragment : Fragment() {
                         if (_binding == null) return@withContext
                         
                         binding.tvBudgetTitle.text = "Presupuesto ${if(budget.period == "MONTHLY") "Mensual" else "Semanal"}"
-                        binding.tvBudgetRemaining.text = String.format(Locale.US, "S/ %.2f disponibles", remaining)
-                        binding.tvBudgetDetail.text = String.format(Locale.US, "Has usado S/ %.2f de S/ %.2f", used, totalCapital)
+                        binding.tvBudgetRemaining.text = "${com.gomezmart.app.util.CurrencyManager.format(remaining, requireContext())} disponibles"
+                        binding.tvBudgetDetail.text = "Has usado ${com.gomezmart.app.util.CurrencyManager.format(used, requireContext())} de ${com.gomezmart.app.util.CurrencyManager.format(totalCapital, requireContext())}"
                         
                         binding.progressBudget.progress = percent.coerceIn(0, 100)
                         if (percent >= 90) {
@@ -271,7 +310,7 @@ class LoansHomeFragment : Fragment() {
                 }
                 
                 val tvCurrentInfo = TextView(requireContext()).apply {
-                    text = if (currentBudget != null) String.format(Locale.US, "Capital actual en marcha: S/ %.2f", currentBudget.amount) else "No hay presupuesto activo."
+                    text = if (currentBudget != null) "Capital actual en marcha: ${com.gomezmart.app.util.CurrencyManager.format(currentBudget.amount, requireContext())}" else "No hay presupuesto activo."
                     textSize = 12f
                     setTextColor(Color.parseColor("#059669"))
                     setPadding(0, 0, 0, 10)
@@ -365,7 +404,7 @@ class LoansHomeFragment : Fragment() {
 
                 val cbResetPeriod = MaterialCheckBox(requireContext()).apply {
                     val initialAmt = etAmount.text.toString().toDoubleOrNull() ?: 0.0
-                    text = String.format(Locale.US, "Iniciar presupuesto desde hoy (S/ %.2f libres)", initialAmt)
+                    text = "Iniciar presupuesto desde hoy (${com.gomezmart.app.util.CurrencyManager.format(initialAmt, requireContext())} libres)"
                     isChecked = savedIgnorePast
                     setPadding(0, 20, 0, 10)
                 }
@@ -374,7 +413,7 @@ class LoansHomeFragment : Fragment() {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         val currentAmt = s?.toString()?.toDoubleOrNull() ?: 0.0
-                        cbResetPeriod.text = String.format(Locale.US, "Iniciar presupuesto desde hoy (S/ %.2f libres)", currentAmt)
+                        cbResetPeriod.text = "Iniciar presupuesto desde hoy (${com.gomezmart.app.util.CurrencyManager.format(currentAmt, requireContext())} libres)"
                     }
                     override fun afterTextChanged(s: Editable?) {}
                 })
@@ -472,7 +511,7 @@ class LoansHomeFragment : Fragment() {
                 type = "LOAN_BUDGET_UPDATED",
                 title = "Presupuesto Actualizado",
                 description = if (isInject) "Inyección al presupuesto de préstamos" else "Presupuesto de préstamos reemplazado",
-                value = "S/ ${String.format(Locale.US, "%.2f", amount)}",
+                value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)}${String.format(Locale.US, "%.2f", amount)}",
                 colorHex = "#6366F1",
                 iconRes = android.R.drawable.ic_menu_edit
             )
@@ -511,11 +550,16 @@ class LoansHomeFragment : Fragment() {
                 .into(binding.ivProfileLoans)
         }
 
-        // Nombre del usuario en la cabecera (centrado entre el avatar y la banderita)
+        // Nombre del usuario en la cabecera
         val userName = prefs.getString("user_full_name", null)
             ?: user?.displayName
             ?: "Usuario"
         binding.tvHeaderUserName.text = userName
+
+        try {
+            val pInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
+            binding.tvLoansVersionFooter.text = "GoMezMart Préstamos · v${pInfo.versionName}"
+        } catch (_: Exception) { }
     }
 
     private fun setupListeners() {
@@ -526,7 +570,7 @@ class LoansHomeFragment : Fragment() {
         binding.headerSummaryCard.setOnClickListener {
             val isVisible = binding.layoutSummaryContent.visibility == View.VISIBLE
             binding.layoutSummaryContent.visibility = if (isVisible) View.GONE else View.VISIBLE
-            binding.tvToggleSummaryIcon.text = if (isVisible) "👁️ Ver" else "🙈 Ocultar"
+            binding.tvToggleSummaryIcon.text = if (isVisible) "Ver detalles ▾" else "Ocultar ▴"
         }
 
         binding.btnExplainSummary.setOnClickListener {
@@ -537,7 +581,7 @@ class LoansHomeFragment : Fragment() {
         binding.headerBudgetCard.setOnClickListener {
             val isVisible = binding.layoutBudgetContent.visibility == View.VISIBLE
             binding.layoutBudgetContent.visibility = if (isVisible) View.GONE else View.VISIBLE
-            binding.tvToggleBudgetIcon.text = if (isVisible) "👁️ Ver" else "🙈 Ocultar"
+            binding.tvToggleBudgetIcon.text = if (isVisible) "Ver ▾" else "Ocultar ▴"
         }
 
         binding.btnConfigBudget.setOnClickListener { showBudgetConfigDialog() }
@@ -547,20 +591,14 @@ class LoansHomeFragment : Fragment() {
         }
         binding.cardTodayCollections.setOnClickListener {
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")
-            startActivity(intent)
+            startLoansTool(intent)
         }
         binding.toolLoansExpenses.setOnClickListener {
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansExpensesActivity")
-            startActivity(intent)
+            startLoansTool(intent)
         }
         binding.toolLoansCommitments.setOnClickListener {
             startActivity(Intent(requireContext(), CommitmentsActivity::class.java))
-        }
-        binding.toolLoansAiChat.setOnClickListener {
-            startActivity(Intent(requireContext(), AiChatActivity::class.java))
-        }
-        binding.toolLoansMailbox.setOnClickListener {
-            startActivity(Intent(requireContext(), MailboxActivity::class.java))
         }
         binding.toolLoansOfferMarket.setOnClickListener {
             val baseActivity = activity as? BaseActivity
@@ -586,6 +624,15 @@ class LoansHomeFragment : Fragment() {
         }
     }
 
+    private fun startLoansTool(intent: Intent) {
+        val baseAct = activity as? BaseActivity
+        if (baseAct != null) {
+            baseAct.safeStartToolActivity(intent, "LOANS")
+        } else {
+            startActivity(intent)
+        }
+    }
+
     private fun showNewLoanOptions() {
         val options = arrayOf("👤 Cliente existente", "🆕 Nuevo cliente")
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
@@ -594,10 +641,10 @@ class LoansHomeFragment : Fragment() {
                 if (which == 0) {
                     val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansClientsActivity")
                     intent.putExtra("PICK_MODE", true)
-                    startActivity(intent)
+                    startLoansTool(intent)
                 } else {
                     val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.AddLoanActivity")
-                    startActivity(intent)
+                    startLoansTool(intent)
                 }
             }
             .show()
@@ -608,6 +655,8 @@ class LoansHomeFragment : Fragment() {
         val autoCategory = dialogView.findViewById<com.google.android.material.textfield.MaterialAutoCompleteTextView>(R.id.autoCompleteCategory)
         val etConcept = dialogView.findViewById<EditText>(R.id.etExpenseConcept)
         val etAmount = dialogView.findViewById<EditText>(R.id.etExpenseAmount)
+        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText =
+            com.gomezmart.app.util.CurrencyManager.getPrefix(requireContext())
         val autoAccount = dialogView.findViewById<com.google.android.material.textfield.MaterialAutoCompleteTextView>(R.id.autoCompleteExpenseAccount)
         val btnCancel = dialogView.findViewById<View>(R.id.btnCancelExpense)
         val btnSave = dialogView.findViewById<View>(R.id.btnSaveExpense)
@@ -622,7 +671,7 @@ class LoansHomeFragment : Fragment() {
                     .accountDao().getAllAccountsList()
                 if (accountList.isNotEmpty()) {
                     withContext(Dispatchers.Main) {
-                        val names = accountList.map { "${it.name} (${it.bankName}) - S/ ${String.format(Locale.US, "%.2f", it.balance)}" }
+                        val names = accountList.map { "${it.name} (${it.bankName}) - ${com.gomezmart.app.util.CurrencyManager.format(it.balance, requireContext())}" }
                         autoAccount.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, names))
                         autoAccount.setText(names[0], false)
                         selectedAccountId = accountList[0].id
@@ -767,7 +816,7 @@ class LoansHomeFragment : Fragment() {
                 type = "EXPENSE_QUICK",
                 title = "Gasto Registrado",
                 description = "$category: ${expense.concept}",
-                value = "S/ ${String.format(Locale.US, "%.2f", amount)}",
+                value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(requireContext())}${String.format(Locale.US, "%.2f", amount)}",
                 colorHex = "#DC2626",
                 iconRes = android.R.drawable.ic_menu_send
             )
@@ -881,6 +930,8 @@ class LoansHomeFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        billingManager?.destroy()
+        billingManager = null
         _binding = null
     }
 }

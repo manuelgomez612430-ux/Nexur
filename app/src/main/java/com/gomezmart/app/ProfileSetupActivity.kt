@@ -142,7 +142,8 @@ class ProfileSetupActivity : BaseActivity() {
         }
 
         // Si ya tiene nombre completo y correo (el celular es opcional), habilitar botón de mantener
-        if ((existingName.contains(" ") && existingEmail.isNotEmpty()) && (existingPhone.isEmpty() || existingPhone.length == 9)) {
+        val cleanExistingDigits = existingPhone.replace(Regex("[^0-9]"), "")
+        if ((existingName.contains(" ") && existingEmail.isNotEmpty()) && (existingPhone.isEmpty() || cleanExistingDigits.length in 7..15)) {
             binding.btnSetupKeepInfo.visibility = View.VISIBLE
         }
 
@@ -184,7 +185,8 @@ class ProfileSetupActivity : BaseActivity() {
         val phone = binding.etSetupPhone.text.toString().trim()
 
         val isEmailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()
-        val isPhoneValid = phone.isEmpty() || (phone.length == 9 && phone.all { it.isDigit() })
+        val cleanPhoneDigits = phone.replace(Regex("[^0-9]"), "")
+        val isPhoneValid = phone.isEmpty() || (cleanPhoneDigits.length in 7..15)
         val isFormValid = isEmailValid && names.isNotEmpty() && surnames.isNotEmpty() && isPhoneValid
 
         binding.btnSetupSave.isEnabled = isFormValid
@@ -235,8 +237,9 @@ class ProfileSetupActivity : BaseActivity() {
             return
         }
 
-        if (phone.isNotEmpty() && (phone.length != 9 || !phone.all { it.isDigit() })) {
-            Toast.makeText(this, "Si ingresas un celular, debe tener 9 dígitos numéricos 📱", Toast.LENGTH_LONG).show()
+        val cleanPhoneDigits = phone.replace(Regex("[^0-9]"), "")
+        if (phone.isNotEmpty() && cleanPhoneDigits.length !in 7..15) {
+            Toast.makeText(this, "Si ingresas un celular, debe ser un número válido 📱", Toast.LENGTH_LONG).show()
             return
         }
 
@@ -279,8 +282,8 @@ class ProfileSetupActivity : BaseActivity() {
                     }
                 }
 
-                // 2. Guardar en Firestore (Ambas ubicaciones)
-                val updates = mapOf(
+                val detectedCurrency = com.gomezmart.app.util.CurrencyManager.getCurrency(this@ProfileSetupActivity)
+                val updates = mutableMapOf<String, Any>(
                     "name" to fullName,
                     "user_full_name" to fullName,
                     "photoUrl" to finalPhotoUrl,
@@ -289,6 +292,10 @@ class ProfileSetupActivity : BaseActivity() {
                     "user_email" to email,
                     "phone" to phone,
                     "user_phone" to phone,
+                    "country" to detectedCurrency.countryName,
+                    "country_code" to detectedCurrency.countryCode,
+                    "currency_code" to detectedCurrency.code,
+                    "currency_symbol" to detectedCurrency.symbol,
                     "updatedAt" to System.currentTimeMillis()
                 )
 

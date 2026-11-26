@@ -59,7 +59,7 @@ class CollabAccountActivity : BaseActivity() {
             "can_manage_rooms" to "Gestión de Habitaciones (Check-in/out) 🏨",
             "can_edit_room_info" to "Editar Precios/Números de Hab. ✏️",
             "can_manage_bookings" to "Gestionar Reservas 🛎️",
-            "can_view_history" to "Ver Historial de Huéspedes 📋",
+            "can_view_history" to "Ver Registro de Clientes 📋",
             "can_manage_failures" to "Reportar/Gestionar Averías 🛠️",
             "can_manage_tools" to "Gestionar Herramientas 🧰",
             "can_manage_debts" to "Gestionar Cuentas por Pagar 💸",

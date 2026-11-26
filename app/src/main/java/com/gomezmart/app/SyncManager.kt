@@ -54,6 +54,42 @@ class SyncManager(private val context: Context) {
     companion object {
         private val roomPhotoUploadMutex = Mutex()
         private val uploadedRoomPhotosByPath = ConcurrentHashMap<String, String>()
+        private const val PREF_LAST_SYSTEM_READ = "last_system_chat_read_time"
+        private const val PREF_LAST_MAILBOX_READ = "last_mailbox_read_time"
+        private val systemReadCallbacks = java.util.concurrent.CopyOnWriteArraySet<() -> Unit>()
+
+        fun getLastSystemChatReadTime(context: Context): Long {
+            val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            val sysRead = prefs.getLong(PREF_LAST_SYSTEM_READ, 0L)
+            val boxRead = prefs.getLong(PREF_LAST_MAILBOX_READ, 0L)
+            return maxOf(sysRead, boxRead)
+        }
+
+        fun markSystemChatAsRead(context: Context, latestMessageTimestamp: Long = 0L) {
+            val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            val prev = getLastSystemChatReadTime(context)
+            val newReadTs = maxOf(System.currentTimeMillis(), latestMessageTimestamp, prev)
+            prefs.edit()
+                .putLong(PREF_LAST_SYSTEM_READ, newReadTs)
+                .putLong(PREF_LAST_MAILBOX_READ, newReadTs)
+                .putBoolean("has_new_message", false)
+                .apply()
+            systemReadCallbacks.forEach { cb ->
+                try { cb() } catch (_: Exception) {}
+            }
+        }
+
+        fun registerSystemReadCallback(callback: () -> Unit): () -> Unit {
+            systemReadCallbacks.add(callback)
+            return { systemReadCallbacks.remove(callback) }
+        }
+
+        fun extractTimestampMillis(raw: Any?): Long = when (raw) {
+            is Timestamp -> raw.toDate().time
+            is Number -> raw.toLong()
+            is String -> raw.toLongOrNull() ?: 0L
+            else -> 0L
+        }
     }
 
     fun isGuestUser(): Boolean {
@@ -118,7 +154,6 @@ class SyncManager(private val context: Context) {
                     val storeName = storeDoc?.getString("business_name") ?: "Tienda GoMezMart"
                     val storeLogo = storeDoc?.getString("business_logo_url")
                     val storeType = storeDoc?.getString("business_type") ?: "PRODUCTS"
-                    val priceStr = String.format(Locale.US, "%.2f", product.precioVenta)
                     val catText = product.categoria.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""
                     SocialRepository.publishStoreUpdate(
                         db = firestore,
@@ -128,7 +163,7 @@ class SyncManager(private val context: Context) {
                         storeType = storeType,
                         type = "NEW_PRODUCT",
                         title = product.nombre.ifBlank { "Nuevo producto" },
-                        message = "Nuevo en catálogo por S/ $priceStr$catText",
+                        message = "Nuevo en catálogo por ${com.gomezmart.app.util.CurrencyManager.format(product.precioVenta, context)}$catText",
                         productId = product.id,
                         productPrice = product.precioVenta,
                         imageUrl = product.photoUrl
@@ -231,6 +266,23 @@ class SyncManager(private val context: Context) {
                 booking.isSynced = true
                 localDb?.hotelDao()?.updateBooking(booking)
             } catch (e: Exception) { Log.e("SyncManager", "Error hotel booking: ${e.message}") }
+        }
+    }
+
+    fun syncHotelClientToCloud(client: HotelClientEntity) {
+        val userId = getEffectiveUserId() ?: return
+        val firestore = db ?: return
+        syncScope.launch {
+            try {
+                if (client.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_clients").document(client.id).delete().await()
+                    localDb?.hotelDao()?.deleteClientHard(client.id)
+                } else {
+                    val toUpload = client.copy(isSynced = true)
+                    firestore.collection("users").document(userId).collection("hotel_clients").document(client.id).set(toUpload, SetOptions.merge()).await()
+                    localDb?.hotelDao()?.markClientSynced(client.id)
+                }
+            } catch (e: Exception) { Log.e("SyncManager", "Error hotel client: ${e.message}") }
         }
     }
 
@@ -664,6 +716,12 @@ class SyncManager(private val context: Context) {
                             .mapNotNull { it.toObject(HotelRoomLayoutEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingLayoutIds }
                             .forEach { hotelDao.insertLayout(it) }
+
+                        val pendingClientIds = hotelDao.getUnsyncedClients().map { it.id }.toSet()
+                        firestore.collection("users").document(userId).collection("hotel_clients").get().await().documents
+                            .mapNotNull { it.toObject(HotelClientEntity::class.java)?.apply { isSynced = true } }
+                            .filter { !it.isDeleted && it.id !in pendingClientIds }
+                            .forEach { hotelDao.insertClient(it) }
                     }
                     if (hotelToolDao != null) {
                         val pendingToolIds = hotelToolDao.getUnsyncedTools().map { it.id }.toSet()
@@ -871,6 +929,28 @@ class SyncManager(private val context: Context) {
                 }
             }
         regs.add(r2)
+
+        val r3 = firestore.collection("users").document(userId).collection("hotel_clients")
+            .addSnapshotListener { snapshot, e ->
+                if (e != null || snapshot == null) return@addSnapshotListener
+                syncScope.launch {
+                    snapshot.documentChanges.forEach { change ->
+                        val client = change.document.toObject(HotelClientEntity::class.java).apply { isSynced = true }
+                        when (change.type) {
+                            DocumentChange.Type.ADDED, DocumentChange.Type.MODIFIED -> {
+                                if (client.isDeleted) {
+                                    localDb?.hotelDao()?.deleteClientHard(client.id)
+                                } else {
+                                    localDb?.hotelDao()?.insertClient(client)
+                                }
+                            }
+                            DocumentChange.Type.REMOVED -> localDb?.hotelDao()?.deleteClient(client)
+                        }
+                    }
+                    withContext(Dispatchers.Main) { onUpdate() }
+                }
+            }
+        regs.add(r3)
         
         return regs
     }
@@ -1104,52 +1184,100 @@ class SyncManager(private val context: Context) {
     }
 
     fun startRealtimeMessagesSync(): List<ListenerRegistration> {
-        val userId = getEffectiveUserId() ?: return emptyList()
         val firestore = db ?: return emptyList()
         val regs = mutableListOf<ListenerRegistration>()
-        
-        val startTime = System.currentTimeMillis()
+
+        // 1) Listener global de comunicados del sistema (`app_messages`) — funciona incluso en modo invitado
+        var isInitialGlobalSnapshot = true
+        val globalReg = firestore.collection("app_messages")
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(5)
+            .addSnapshotListener { snapshot, e ->
+                if (e != null || snapshot == null) return@addSnapshotListener
+                if (isInitialGlobalSnapshot) {
+                    isInitialGlobalSnapshot = false
+                    return@addSnapshotListener
+                }
+                snapshot.documentChanges.forEach { change ->
+                    if (change.type == DocumentChange.Type.ADDED) {
+                        val doc = change.document
+                        val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                        val currentChatId = prefs.getString("current_chat_id", null)
+                        if (currentChatId != "SYSTEM_ANNOUNCEMENTS_CHAT") {
+                            val title = doc.getString("title")?.takeIf { it.isNotBlank() } ?: "📢 Comunicado GoMezMart"
+                            val body = doc.getString("content")?.takeIf { it.isNotBlank() } ?: "Tienes un nuevo aviso oficial."
+                            NotificationHelper.showSystemAnnouncementNotification(
+                                context = context.applicationContext,
+                                title = title,
+                                message = body,
+                                dedupKey = doc.id
+                            )
+                        }
+                    }
+                }
+            }
+        regs.add(globalReg)
+
+        // 2) Listener de mensajes privados del usuario (`users/{uid}/messages`)
+        val userId = getEffectiveUserId() ?: return regs
+        var isInitialSnapshot = true
 
         val r = firestore.collection("users").document(userId).collection("messages")
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .limit(5)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
-                
+
+                if (isInitialSnapshot) {
+                    isInitialSnapshot = false
+                    return@addSnapshotListener
+                }
+
                 syncScope.launch {
                     snapshot.documentChanges.forEach { change ->
                         if (change.type == DocumentChange.Type.ADDED) {
                             val doc = change.document
                             val msg = doc.toObject(AppMessage::class.java)
-                            
-                            val ts = when (val t = msg.timestamp) {
-                                is Timestamp -> t.toDate().time
-                                is Long -> t
-                                else -> 0L
-                            }
-                            
-                            // 1. Verificar que sea un mensaje realmente nuevo
-                            // Usamos un margen de 10 segundos para cubrir posibles desincronizaciones de reloj
-                            if (ts > startTime - 10000) {
-                                // 2. Verificar si el usuario está ya dentro de ese chat específico
-                                val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-                                val currentChatId = prefs.getString("current_chat_id", null)
-                                val senderId = doc.getString("senderId") ?: ""
-                                
-                                // ID de chat determinista para comparar
-                                val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
-                                val deterministicChatId = if (myUid < senderId) "${myUid}_$senderId" else "${senderId}_$myUid"
 
-                                Log.d("SyncManager", "Comparando: currentChat=$currentChatId, deterministic=$deterministicChatId, sender=$senderId")
+                            val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                            val currentChatId = prefs.getString("current_chat_id", null)
+                            val senderId = doc.getString("senderId") ?: msg.senderId
+                            val msgType = (doc.getString("type") ?: "").uppercase()
 
-                                if (currentChatId != deterministicChatId && currentChatId != senderId) {
-                                    Log.d("SyncManager", "Disparando notificación...")
-                                    NotificationHelper.showMessageNotification(
-                                        context, msg.title, msg.content, 
-                                        chatId = deterministicChatId,
-                                        senderId = senderId
+                            val isSystemMsg = senderId == "SYSTEM_NOTIFICATIONS" ||
+                                msgType == "SUPPORT_REPLY" ||
+                                msgType == "MODERATION" ||
+                                doc.getString("chatId") == "SYSTEM_ANNOUNCEMENTS_CHAT"
+
+                            if (isSystemMsg) {
+                                if (currentChatId != "SYSTEM_ANNOUNCEMENTS_CHAT") {
+                                    val title = msg.title.ifBlank { "📢 Aviso de GoMezMart" }
+                                    val body = msg.content.ifBlank { "Tienes una nueva notificación oficial." }
+                                    NotificationHelper.showSystemAnnouncementNotification(
+                                        context = context.applicationContext,
+                                        title = title,
+                                        message = body,
+                                        dedupKey = doc.id
                                     )
                                 }
+                                return@forEach
+                            }
+
+                            val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: ""
+                            val deterministicChatId = if (myUid < senderId) "${myUid}_$senderId" else "${senderId}_$myUid"
+
+                            Log.d("SyncManager", "Nuevo mensaje recibido: currentChat=$currentChatId, deterministic=$deterministicChatId, sender=$senderId")
+
+                            if (currentChatId != deterministicChatId && currentChatId != senderId) {
+                                val title = msg.title.ifBlank { "Nuevo mensaje 💬" }
+                                val body = msg.content.ifBlank { "Tienes un mensaje nuevo" }
+                                val senderPhoto = doc.getString("senderPhoto")
+                                NotificationHelper.showMessageNotification(
+                                    context, title, body,
+                                    chatId = deterministicChatId,
+                                    senderId = senderId,
+                                    senderPhoto = senderPhoto
+                                )
                             }
                         }
                     }
@@ -1160,21 +1288,76 @@ class SyncManager(private val context: Context) {
     }
 
     fun startRealtimeUnreadCountSync(onCountChanged: (Int) -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
         val firestore = db ?: return null
+        val userId = getEffectiveUserId()
 
-        return firestore.collection("direct_chats")
-            .whereArrayContains("participants", userId)
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                
-                var totalUnread = 0
-                snapshot.documents.forEach { doc ->
-                    val unreadMap = doc.get("unreadCount") as? Map<String, Long>
-                    totalUnread += unreadMap?.get(userId)?.toInt() ?: 0
+        var directChatsUnread = 0
+        var globalMsgTimestamps: List<Long> = emptyList()
+        var privateSystemMsgTimestamps: List<Long> = emptyList()
+
+        fun emitTotal() {
+            val lastRead = getLastSystemChatReadTime(context)
+            val unreadGlobal = globalMsgTimestamps.count { it > lastRead }
+            val unreadPrivateSystem = privateSystemMsgTimestamps.count { it > lastRead }
+            onCountChanged(directChatsUnread + unreadGlobal + unreadPrivateSystem)
+        }
+
+        val activeRegs = mutableListOf<ListenerRegistration>()
+
+        // 1) Comunicados globales (`app_messages`)
+        activeRegs.add(
+            firestore.collection("app_messages")
+                .addSnapshotListener { snapshot, e ->
+                    if (e != null || snapshot == null) return@addSnapshotListener
+                    globalMsgTimestamps = snapshot.documents.map { doc ->
+                        val ts = extractTimestampMillis(doc.get("timestamp"))
+                        if (ts > 0L) ts else extractTimestampMillis(doc.get("createdAt"))
+                    }.filter { it > 0L }
+                    emitTotal()
                 }
-                onCountChanged(totalUnread)
-            }
+        )
+
+        if (!userId.isNullOrBlank()) {
+            // 2) Chats directos
+            activeRegs.add(
+                firestore.collection("direct_chats")
+                    .whereArrayContains("participants", userId)
+                    .addSnapshotListener { snapshot, e ->
+                        if (e != null || snapshot == null) return@addSnapshotListener
+                        var totalUnread = 0
+                        snapshot.documents.forEach { doc ->
+                            val unreadMap = doc.get("unreadCount") as? Map<*, *>
+                            totalUnread += (unreadMap?.get(userId) as? Number)?.toInt() ?: 0
+                        }
+                        directChatsUnread = totalUnread
+                        emitTotal()
+                    }
+            )
+
+            // 3) Avisos privados del sistema (soporte/moderación)
+            activeRegs.add(
+                firestore.collection("users").document(userId).collection("messages")
+                    .addSnapshotListener { snapshot, e ->
+                        if (e != null || snapshot == null) return@addSnapshotListener
+                        privateSystemMsgTimestamps = snapshot.documents.mapNotNull { doc ->
+                            val type = (doc.getString("type") ?: "").uppercase()
+                            if (type == "CHAT") return@mapNotNull null
+                            val ts = extractTimestampMillis(doc.get("timestamp"))
+                            val resolved = if (ts > 0L) ts else extractTimestampMillis(doc.get("createdAt"))
+                            resolved.takeIf { it > 0L }
+                        }
+                        emitTotal()
+                    }
+            )
+        }
+
+        val unregisterReadCallback = registerSystemReadCallback { emitTotal() }
+
+        return ListenerRegistration {
+            unregisterReadCallback()
+            activeRegs.forEach { it.remove() }
+            activeRegs.clear()
+        }
     }
 
     fun startRealtimeBuyerActiveOrdersCountSync(onCountChanged: (Int) -> Unit): ListenerRegistration? {
@@ -1308,7 +1491,7 @@ class SyncManager(private val context: Context) {
         }
         syncScope.launch {
             try {
-                val collections = listOf("inventory", "sales", "expenses", "debtors", "customers", "providers", "movement_logs", "cash_sessions", "hotel_bookings", "hotel_rooms", "hotel_maintenance", "loan_clients", "loans")
+                val collections = listOf("inventory", "sales", "expenses", "debtors", "customers", "providers", "movement_logs", "cash_sessions", "hotel_bookings", "hotel_rooms", "hotel_clients", "hotel_maintenance", "loan_clients", "loans")
                 for (coll in collections) {
                     val snapshot = firestore.collection("users").document(userId).collection(coll).get().await()
                     val batch = firestore.batch()

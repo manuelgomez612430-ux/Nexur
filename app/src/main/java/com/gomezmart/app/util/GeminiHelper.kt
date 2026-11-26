@@ -5,7 +5,6 @@ import com.google.firebase.Firebase
 import com.google.firebase.ai.ai
 import com.google.firebase.ai.type.GenerativeBackend
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
@@ -13,54 +12,49 @@ import java.util.Locale
 object GeminiHelper {
 
     /**
-     * Modelos de Gemini probados en cascada. Si el primero está saturado, retirado o
-     * no disponible, se pasa automáticamente al siguiente hasta conseguir respuesta.
+     * Modelo principal y ultra-rápido de Google Gemini.
+     * gemini-2.0-flash es el modelo de producción más veloz y eficiente para respuestas en tiempo real.
      */
-    private val MODEL_CANDIDATES = listOf(
-        "gemini-3.6-flash",
-        "gemini-3.8-flash",
-        "gemini-3.5-flash",
-        "gemini-2.5-flash"
-    )
+    const val PRIMARY_MODEL = "gemini-2.0-flash"
 
     /**
-     * Envía un prompt a Gemini probando varios modelos en cascada y con reintentos.
-     * Devuelve la respuesta o null si todos fallan.
+     * Envía un prompt a Gemini utilizando directamente el modelo principal gemini-2.0-flash.
+     * Devuelve la respuesta o null si falla.
      */
     private suspend fun askGemini(prompt: String): String? {
-        var lastError: String? = null
-        for (modelName in MODEL_CANDIDATES) {
-            for (attempt in 1..2) {
-                try {
-                    val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
-                        .generativeModel(modelName)
-                    val res = withTimeoutOrNull(20000L) {
-                        genModel.generateContent(prompt)
-                    }
-                    if (res != null) {
-                        val text = res.text
-                        if (!text.isNullOrBlank()) {
-                            Log.i("GeminiHelper", "✅ Respuesta OK con $modelName (intento $attempt)")
-                            return text
-                        }
-                        val finish = res.candidates?.firstOrNull()?.finishReason
-                        val block = res.promptFeedback?.blockReason
-                        Log.e("GeminiHelper", "⚠️ Respuesta vacía en $modelName | finishReason=$finish | blockReason=$block")
-                        // Si fue bloqueado por seguridad, no insistir con el mismo modelo
-                        if (finish != null && finish.name.contains("SAFETY", true)) break
-                    } else {
-                        Log.w("GeminiHelper", "⏳ Timeout en $modelName (intento $attempt)")
-                    }
-                    delay(1200L)
-                } catch (e: Exception) {
-                    lastError = e.message
-                    Log.e("GeminiHelper", "❌ Error en $modelName (intento $attempt): ${e.message}")
-                    delay(1000L)
-                }
+        return try {
+            val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
+                .generativeModel(PRIMARY_MODEL)
+            val res = withTimeoutOrNull(6000L) {
+                genModel.generateContent(prompt)
             }
+            val text = res?.text
+            if (!text.isNullOrBlank()) {
+                Log.i("GeminiHelper", "✅ Respuesta OK con $PRIMARY_MODEL")
+                text
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            Log.e("GeminiHelper", "❌ Error en $PRIMARY_MODEL: ${e.message}")
+            null
         }
-        Log.e("GeminiHelper", "❌ Todos los modelos fallaron. Último error: $lastError")
-        return null
+    }
+
+    suspend fun askHotelAssistant(
+        hotelContext: String,
+        userQuestion: String
+    ): String = withContext(Dispatchers.IO) {
+        val prompt = """
+            Actúa como Nexi ✨, el asistente inteligente y copiloto operativo del Hotel en Nexur / GoMezMart.
+            Responde en español de forma cálida, ejecutiva y concisa (máximo 2 a 3 oraciones).
+            
+            $hotelContext
+            
+            Consulta del usuario: $userQuestion
+        """.trimIndent()
+
+        askGemini(prompt) ?: "Estoy a tu servicio en el hotel. Puedes consultarme por habitaciones libres, alquilar una habitación, registrar salidas o anotar gastos de caja."
     }
 
     suspend fun askBusinessAssistant(
@@ -77,11 +71,11 @@ object GeminiHelper {
         userQuestion: String
     ): String = withContext(Dispatchers.IO) {
         val prompt = """
-            Actúa como el Asesor Financiero IA experto y agente operativo multifuncional de la aplicación GoMezMart.
+            Actúa como Nexi, el Asesor Financiero IA experto y copiloto de la aplicación GoMezMart / Nexur.
             Tienes acceso total a la información financiera y de todos los clientes del negocio.
             
             DATOS GENERALES DE LA CARTERA:
-            - Capital total prestado: S/ ${String.format(Locale.US, "%.2f", totalLent)}
+            - Capital total prestado activo: S/ ${String.format(Locale.US, "%.2f", totalLent)}
             - Saldo por cobrar: S/ ${String.format(Locale.US, "%.2f", pendingBalance)}
             - Ganancia neta: S/ ${String.format(Locale.US, "%.2f", netProfit)}
             - Gastos operativos: S/ ${String.format(Locale.US, "%.2f", expenses)}
@@ -98,75 +92,220 @@ object GeminiHelper {
             "$userQuestion"
             
             INSTRUCCIONES:
-            1. Usa los datos reales de los clientes (nombres, teléfonos y montos exactos de deuda) cuando te pidan redactar mensajes o consultar información. NUNCA uses corchetes o placeholders como "[Monto]" si tienes el dato exacto arriba.
-            2. Si el usuario pide un mensaje para cobrar a un cliente específico, redacta el mensaje de WhatsApp listo con su nombre y monto exacto.
+            1. Usa los datos reales de los clientes (nombres y montos exactos de deuda) cuando te pidan redactar mensajes o consultar información.
+            2. Si el usuario pide un mensaje para cobrar a un cliente específico, redacta el mensaje de WhatsApp entre comillas listo con su nombre y monto exacto.
             3. Responde de forma concisa, profesional y directa en español, usando emojis sutiles.
         """.trimIndent()
 
-        return@withContext try {
-            // 1) SDK de Firebase AI con cascada de modelos (es el canal que la
-            //    API key del proyecto tiene permitido).
-            var lastError: String? = null
-            for (modelName in MODEL_CANDIDATES) {
-                try {
-                    val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
-                        .generativeModel(modelName)
-                    val res = withTimeoutOrNull(15000L) {
-                        genModel.generateContent(prompt).text
-                    }
-                    if (!res.isNullOrBlank()) {
-                        Log.i("GeminiHelper", "✅ Respuesta obtenida con el modelo $modelName")
-                        return@withContext res
-                    }
-                    lastError = "El modelo $modelName no devolvió contenido (posible saturación)."
-                    Log.w("GeminiHelper", "⚠️ $lastError")
-                } catch (e: Exception) {
-                    lastError = e.message
-                    Log.e("GeminiHelper", "❌ Error con el modelo $modelName: ${e.message}")
-                }
+        // 1) Intentar directamente con el modelo ultra-rápido gemini-2.0-flash en Firebase AI (timeout 6s)
+        try {
+            val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
+                .generativeModel(PRIMARY_MODEL)
+            val res = withTimeoutOrNull(6000L) {
+                genModel.generateContent(prompt).text
             }
-
-            // 2) Último recurso: llamada HTTP directa autenticada como app Android
-            for (modelName in MODEL_CANDIDATES) {
-                val direct = GeminiDirectClient.generate(context, modelName, prompt, timeoutMs = 12000)
-                if (!direct.isNullOrBlank()) {
-                    return@withContext direct
-                }
+            if (!res.isNullOrBlank()) {
+                Log.i("GeminiHelper", "✅ Respuesta inmediata obtenida con $PRIMARY_MODEL")
+                return@withContext res
             }
-
-            Log.e("GeminiHelper", "❌ Todos los modelos fallaron. Último error: $lastError")
-            fallbackLocalResponse(totalLent, pendingBalance, clientDetailsContext, userQuestion)
         } catch (e: Exception) {
-            Log.e("GeminiHelper", "❌ Error general de la IA: ${e.message}")
-            fallbackLocalResponse(totalLent, pendingBalance, clientDetailsContext, userQuestion)
+            Log.w("GeminiHelper", "⚠️ Firebase AI ($PRIMARY_MODEL): ${e.message}")
         }
+
+        // 2) Respaldo directo HTTP (timeout 4s)
+        try {
+            val direct = GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
+            if (!direct.isNullOrBlank()) {
+                Log.i("GeminiHelper", "✅ Respuesta directa HTTP con $PRIMARY_MODEL")
+                return@withContext direct
+            }
+        } catch (e: Exception) {
+            Log.w("GeminiHelper", "⚠️ Direct client ($PRIMARY_MODEL): ${e.message}")
+        }
+
+        // 3) Resolución local inteligente instantánea (0 ms de espera)
+        resolveSmartAssistantResponse(
+            totalLent = totalLent,
+            pendingBalance = pendingBalance,
+            netProfit = netProfit,
+            expenses = expenses,
+            clientsCount = clientsCount,
+            overdueCount = overdueCount,
+            futureCommitments = futureCommitments,
+            clientDetails = clientDetailsContext,
+            question = userQuestion
+        )
     }
 
     /**
-     * Envía un prompt libre a Gemini (cascada de modelos + reintentos + llamada
-     * HTTP directa como último recurso). Devuelve null si todos los intentos fallan.
-     *
-     * Se usa para consultas puntuales que no encajan en los análisis específicos
-     * (por ejemplo, el consejo financiero del panel de Hotel).
+     * Envía un prompt libre a Gemini con gemini-2.0-flash.
      */
     suspend fun askRaw(context: android.content.Context, prompt: String): String? {
         val fromSdk = askGemini(prompt)
         if (!fromSdk.isNullOrBlank()) return fromSdk
-
-        for (modelName in MODEL_CANDIDATES) {
-            val direct = GeminiDirectClient.generate(context, modelName, prompt, timeoutMs = 12000)
-            if (!direct.isNullOrBlank()) return direct
-        }
-        return null
+        return GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
     }
 
-    private fun fallbackLocalResponse(totalLent: Double, pendingBalance: Double, clientDetails: String, question: String): String {
-        return "🤖 **Asesor Financiero (Modo Inteligente Local):**\n\n" +
-                "He procesado tu consulta (*\"$question\"*). Debido a la alta demanda temporal en los servidores de la nube, te respondo al instante con la información exacta de tu base de datos:\n\n" +
-                "• **Capital prestado total:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
-                "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n\n" +
-                "**📋 Tus clientes y deudas exactas:**\n$clientDetails\n\n" +
-                "💡 *Consejo:* Puedes usar el botón **'Enviar WhatsApp de Cobranza'** aquí abajo para contactar de inmediato a cualquiera de tus deudores con su monto exacto."
+    private fun resolveSmartAssistantResponse(
+        totalLent: Double,
+        pendingBalance: Double,
+        netProfit: Double,
+        expenses: Double,
+        clientsCount: Int,
+        overdueCount: Int,
+        futureCommitments: Double,
+        clientDetails: String,
+        question: String
+    ): String {
+        val q = question.trim().lowercase(Locale.ROOT)
+            .replace("á", "a")
+            .replace("é", "e")
+            .replace("í", "i")
+            .replace("ó", "o")
+            .replace("ú", "u")
+
+        // 1. Saludos y bienvenida
+        val isGreeting = q in listOf(
+            "hola", "buenas", "buen dia", "buenos dias", "buenas tardes", "buenas noches",
+            "hey", "hola!", "holaa", "ola", "saludos", "que tal", "que tal?"
+        ) || q.startsWith("hola ") || q.startsWith("buenos ") || q.startsWith("buenas ") ||
+                q.contains("quien eres") || q.contains("que eres") || q.contains("como te llamas") || q.contains("como estas")
+
+        if (isGreeting) {
+            return "¡Hola! 👋 Soy **Nexi**, tu copiloto inteligente en **Nexur / GoMezMart** ✨.\n\n" +
+                    "Estoy conectado en tiempo real a tus módulos de negocio para apoyarte en:\n\n" +
+                    "• 📊 **Cobranzas y Préstamos:** Consultar cartera, saber a quién cobrar hoy y redactar mensajes.\n" +
+                    "• 💰 **Rentabilidad y Caja:** Conocer ganancias netas, margen de retorno y control de egresos.\n" +
+                    "• 🏨 **Hotel:** Supervisar habitaciones disponibles, ocupadas y estado de reservas.\n" +
+                    "• 🛍️ **Tienda de Productos:** Gestionar catálogo, ventas y stock.\n\n" +
+                    "¿En qué te gustaría que trabajemos hoy? Puedes pulsar una de las sugerencias o escribirme directamente."
+        }
+
+        // 2. Cobranzas / A quién cobrar hoy / Cuotas
+        val isCollections = q.contains("cobrar") || q.contains("cobranza") || q.contains("a quien") ||
+                q.contains("cuota") || q.contains("hoy") || q.contains("por cobrar") || q.contains("deud")
+
+        if (isCollections) {
+            val listText = if (clientDetails.isNotBlank()) {
+                "**📋 Clientes con compromisos o saldo pendiente:**\n$clientDetails"
+            } else {
+                "No registras clientes con saldos pendientes por cobrar en este momento."
+            }
+
+            return "📊 **Reporte de Cobranzas y Clientes:**\n\n" +
+                    "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n" +
+                    "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                    "• **Clientes totales en cartera:** $clientsCount | **Con mora:** $overdueCount\n\n" +
+                    "$listText\n\n" +
+                    "💡 *Acción rápida:* Pulsa el botón **'📲 Enviar WhatsApp de Cobranza'** aquí abajo para contactar a tu cliente con su saldo exacto."
+        }
+
+        // 3. Morosidad y mora
+        val isOverdue = q.contains("mora") || q.contains("moros") || q.contains("retras") ||
+                q.contains("vencid") || q.contains("atrasad")
+
+        if (isOverdue) {
+            return if (overdueCount > 0) {
+                "⚠️ **Alerta de Morosidad:**\n\n" +
+                        "Detecté **$overdueCount cliente(s)** con cuotas vencidas en tu cartera de préstamos.\n\n" +
+                        "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n\n" +
+                        "**📋 Detalle de cartera:**\n$clientDetails\n\n" +
+                        "🎯 **Estrategia sugerida por Nexi:**\n" +
+                        "1. Envía un recordatorio de cortesía hoy mismo antes de las 11:00 a. m.\n" +
+                        "2. Ofrece refinanciamiento o cuotas partidas si el deudor atraviesa dificultades de liquidez.\n" +
+                        "3. Toca **'📲 Enviar WhatsApp de Cobranza'** para agilizar la gestión de inmediato."
+            } else {
+                "✅ **¡Cartera Saludable!**\n\n" +
+                        "No registras clientes morosos en este momento. Todos tus préstamos activos están al día.\n\n" +
+                        "• **Capital en circulación:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                        "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}"
+            }
+        }
+
+        // 4. Rentabilidad, ganancias y caja
+        val isProfit = q.contains("rentabilidad") || q.contains("ganancia") || q.contains("utilidad") ||
+                q.contains("caja") || q.contains("balance") || q.contains("cuanto he ganado") ||
+                q.contains("cuanto gane") || q.contains("beneficio")
+
+        if (isProfit) {
+            val margin = if (totalLent > 0) (netProfit / totalLent) * 100 else 0.0
+            return "💰 **Diagnóstico de Rentabilidad y Caja:**\n\n" +
+                    "• **Ganancia neta acumulada:** S/ ${String.format(Locale.US, "%.2f", netProfit)}\n" +
+                    "• **Gastos operativos deducidos:** S/ ${String.format(Locale.US, "%.2f", expenses)}\n" +
+                    "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                    "• **Rendimiento neto de cartera:** ${String.format(Locale.US, "%.1f", margin)}%\n\n" +
+                    "📈 **Consejo de Nexi:** Todo interés recaudado y reinvertido genera interés compuesto. Mantén tus egresos operativos por debajo del 15% de los intereses cobrados."
+        }
+
+        // 5. Gastos
+        val isExpenses = q.contains("gasto") || q.contains("egreso") || q.contains("costo")
+
+        if (isExpenses) {
+            return "💸 **Control de Gastos Operativos:**\n\n" +
+                    "• **Gastos acumulados registrados:** S/ ${String.format(Locale.US, "%.2f", expenses)}\n\n" +
+                    "💡 Separar los gastos personales de los del negocio es fundamental para no distorsionar tu ganancia real.\n\n" +
+                    "👉 Puedes presionar el botón **'💸 Registrar Gasto'** abajo para asentar nuevos costos de transporte, insumos o servicios."
+        }
+
+        // 6. Nuevo Préstamo
+        val isNewLoan = q.contains("nuevo prestamo") || q.contains("prestar") || q.contains("crear prestamo") ||
+                q.contains("otorgar")
+
+        if (isNewLoan) {
+            return "➕ **Nuevo Préstamo:**\n\n" +
+                    "Para otorgar un nuevo crédito:\n" +
+                    "1. Presiona el botón de acceso directo **'➕ Nuevo Préstamo'** en la barra inferior.\n" +
+                    "2. Selecciona al cliente, define el capital, el número de cuotas (diario, semanal, mensual) y la tasa acordada.\n" +
+                    "3. El cronograma de pagos y las alertas se generarán automáticamente."
+        }
+
+        // 7. Hotel
+        val isHotel = q.contains("hotel") || q.contains("habitacion") || q.contains("huesped") ||
+                q.contains("reserva") || q.contains("check-in") || q.contains("check-out") || q.contains("ocupacion")
+
+        if (isHotel) {
+            return "🏨 **Módulo de Hotelería:**\n\n" +
+                    "Desde Nexur / GoMezMart puedes gestionar tu hotel de manera ágil:\n" +
+                    "• **Control de Habitaciones:** Monitorea habitaciones ocupadas, disponibles y en mantenimiento.\n" +
+                    "• **Huéspedes:** Registra ingresos (check-in), salidas (check-out) y pagos por noche.\n" +
+                    "• **Ocupación:** Revisa el porcentaje de ocupación diaria para proyectar ingresos.\n\n" +
+                    "💡 *Consejo:* Accede al módulo de **Hotel** desde el menú principal para ver el mapa de habitaciones."
+        }
+
+        // 8. Tienda y Productos
+        val isStore = q.contains("tienda") || q.contains("producto") || q.contains("catalogo") ||
+                q.contains("inventario") || q.contains("stock") || q.contains("vender") || q.contains("pedido")
+
+        if (isStore) {
+            return "🛍️ **Tienda y Catálogo Virtual:**\n\n" +
+                    "En tu módulo de Tienda puedes:\n" +
+                    "• Publicar productos con fotos de alta resolución, descripción y stock.\n" +
+                    "• Generar un enlace de catálogo para que tus clientes te envíen pedidos directamente a WhatsApp.\n" +
+                    "• Controlar precios de compra vs. precios de venta para asegurar tu margen.\n\n" +
+                    "💡 *Consejo:* Administra tus existencias ingresando a **Tienda** en la pantalla principal."
+        }
+
+        // 9. Consejos o ayuda
+        val isTips = q.contains("consejo") || q.contains("tip") || q.contains("recomienda") ||
+                q.contains("estrategia") || q.contains("mejorar") || q.contains("ayuda")
+
+        if (isTips) {
+            return "💡 **Recomendaciones Clave de Nexi para tu Negocio:**\n\n" +
+                    "1. **Cobranza matutina:** Los clientes a quienes se les recuerda su cuota a primera hora muestran una efectividad de pago superior al 85%.\n" +
+                    "2. **Mensajes cordiales:** Un recordatorio claro y educado con el monto exacto preserva la relación comercial.\n" +
+                    "3. **Capital en movimiento:** Mantienes **S/ ${String.format(Locale.US, "%.2f", totalLent)}** en préstamos. Reinvierte el retorno cobrado para maximizar tu flujo mensual.\n\n" +
+                    "¿Deseas profundizar en algún cliente o aspecto de tu negocio?"
+        }
+
+        // 10. Consulta general
+        return "🤖 **Nexi • Asesor Inteligente:**\n\n" +
+                "He analizado tu consulta: *\"$question\"*.\n\n" +
+                "Panorama actual de tu negocio:\n" +
+                "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                "• **Saldo pendiente de cobro:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n" +
+                "• **Ganancia neta acumulada:** S/ ${String.format(Locale.US, "%.2f", netProfit)}\n" +
+                "• **Clientes activos:** $clientsCount\n\n" +
+                "¿Deseas gestionar una cobranza específica, registrar un préstamo o consultar sobre Hotel o Tienda?"
     }
 
     /**

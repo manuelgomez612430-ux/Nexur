@@ -23,6 +23,11 @@ class VoiceRecognitionHelper(private val context: Context) {
     fun startListening(callback: (String) -> Unit) {
         this.onResult = callback
 
+        if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(context, "Se requiere permiso de micrófono para dictar 🎙️", Toast.LENGTH_SHORT).show()
+            return
+        }
+
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
             Toast.makeText(context, "El dictado por voz no está disponible en este dispositivo", Toast.LENGTH_SHORT).show()
             return
@@ -50,8 +55,16 @@ class VoiceRecognitionHelper(private val context: Context) {
             override fun onError(error: Int) {
                 Log.e("VoiceHelper", "Error code: $error")
                 listeningDialog?.dismiss()
-                if (error == SpeechRecognizer.ERROR_NO_MATCH) {
-                    Toast.makeText(context, "No se escuchó nada, intenta de nuevo", Toast.LENGTH_SHORT).show()
+                val errorMsg = when (error) {
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permiso de micrófono no concedido 🎙️"
+                    SpeechRecognizer.ERROR_NO_MATCH -> "No se reconoció ninguna orden, intenta de nuevo"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No se detectó voz"
+                    SpeechRecognizer.ERROR_AUDIO -> "Error de audio al acceder al micrófono"
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Error de red al procesar voz"
+                    else -> null
+                }
+                if (errorMsg != null) {
+                    Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
                 }
             }
             override fun onResults(results: Bundle?) {

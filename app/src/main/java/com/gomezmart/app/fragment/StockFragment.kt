@@ -411,8 +411,9 @@ class StockFragment : Fragment() {
     private fun updateDrawerHeader(totalSale: Double, investment: Double) {
         try {
             if (_binding != null) {
-                binding.includedDrawerHeader.tvDrawerValorTotal.text = String.format(Locale.getDefault(), "S/ %.2f", totalSale)
-                binding.includedDrawerHeader.tvDrawerInversionTotal.text = String.format(Locale.getDefault(), "S/ %.2f", investment)
+                val ctx = context ?: return
+                binding.includedDrawerHeader.tvDrawerValorTotal.text = com.gomezmart.app.util.CurrencyManager.format(totalSale, ctx)
+                binding.includedDrawerHeader.tvDrawerInversionTotal.text = com.gomezmart.app.util.CurrencyManager.format(investment, ctx)
             }
         } catch (e: Exception) {}
     }
