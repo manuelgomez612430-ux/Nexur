@@ -3,32 +3,34 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
+    android:layout_marginBottom="10dp"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
     app:cardBackgroundColor="@color/white"
-    app:strokeWidth="1dp"
-    app:strokeColor="@color/slate_200">
+    app:cardCornerRadius="18dp"
+    app:cardElevation="1dp"
+    app:strokeColor="@color/slate_200"
+    app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="14dp"
-        android:paddingVertical="12dp">
+        android:orientation="horizontal"
+        android:paddingStart="14dp"
+        android:paddingTop="13dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="13dp">
 
         <com.google.android.material.card.MaterialCardView
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            app:cardCornerRadius="26dp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="25dp"
             app:cardElevation="0dp"
-            app:strokeWidth="1dp"
             app:strokeColor="@color/slate_200"
-            app:cardBackgroundColor="@color/white">
+            app:strokeWidth="1dp">
 
             <ImageView
                 android:id="@+id/ivEnvLogo"
@@ -41,113 +43,69 @@
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical"
             android:layout_marginStart="12dp"
-            android:layout_marginEnd="8dp">
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvEnvName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Negocio"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:textColor="@color/slate_900"
-                android:singleLine="true"
+                android:ellipsize="end"
                 android:maxLines="1"
-                android:ellipsize="end" />
+                android:singleLine="true"
+                android:text="Nombre del Negocio"
+                android:textColor="@color/slate_900"
+                android:textSize="15sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvEnvRole"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="👔 Dueño del Negocio"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:textColor="@color/purple_600"
-                android:layout_marginTop="1dp"
-                android:singleLine="true"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <TextView
-                android:id="@+id/tvEnvType"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Tienda de Productos 🛒"
-                android:textSize="12sp"
-                android:textColor="@color/slate_500"
-                android:layout_marginTop="1dp"
-                android:singleLine="true"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <!-- Indicador destacado de Última Sesión (línea independiente para evitar desbordes) -->
-            <TextView
-                android:id="@+id/tvEnvLastUsed"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⚡ Última sesión activa"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:textColor="@color/purple_700"
-                android:background="@drawable/bg_pill_slate_light"
-                android:backgroundTint="#F3E8FF"
-                android:paddingHorizontal="7dp"
-                android:paddingVertical="2dp"
-                android:layout_marginTop="4dp"
-                android:singleLine="true"
-                android:maxLines="1"
+                android:layout_marginTop="2dp"
                 android:ellipsize="end"
-                android:visibility="gone" />
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="Hospedaje · 👑 Dueño · En línea"
+                android:textColor="@color/emerald_600"
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <!-- Indicadores de estado: Datos y Módulo -->
-            <LinearLayout
+            <TextView
+                android:id="@+id/tvEnvMetaLine"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:layout_marginTop="4dp">
-
-                <TextView
-                    android:id="@+id/tvEnvDataStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🟢 Con datos"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/emerald_700"
-                    android:background="@drawable/bg_pill_slate_light"
-                    android:backgroundTint="#E6F9F0"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:layout_marginEnd="6dp"
-                    android:singleLine="true"
-                    android:maxLines="1" />
-
-                <TextView
-                    android:id="@+id/tvEnvModuleStatus"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📦 Instalado"
-                    android:textSize="11sp"
-                    android:textColor="@color/slate_600"
-                    android:background="@drawable/bg_pill_slate_light"
-                    android:paddingHorizontal="7dp"
-                    android:paddingVertical="2dp"
-                    android:singleLine="true"
-                    android:maxLines="1" />
-            </LinearLayout>
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:text="⚡ Última sesión · 📦 Listo"
+                android:textColor="@color/slate_500"
+                android:textSize="11.5sp" />
         </LinearLayout>
 
+        <ImageButton
+            android:id="@+id/btnEnvMoreOptions"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Opciones del sistema"
+            android:padding="8dp"
+            android:src="@drawable/ic_more_vert_24"
+            app:tint="@color/slate_600" />
+
         <TextView
+            android:id="@+id/tvEnvArrow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:paddingHorizontal="8dp"
             android:text="➔"
-            android:textSize="18sp"
             android:textColor="@color/purple_600"
-            android:textStyle="bold" />
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

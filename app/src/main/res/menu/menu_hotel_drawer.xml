@@ -23,6 +23,10 @@
                 android:icon="@android:drawable/ic_menu_save"
                 android:title="Cuentas por Pagar" />
             <item
+                android:id="@+id/menu_hotel_expenses"
+                android:icon="@drawable/ic_exp_receipt"
+                android:title="Control de Gastos" />
+            <item
                 android:id="@+id/menu_manage_orders"
                 android:icon="@android:drawable/ic_menu_send"
                 android:title="Pedidos de Restaurante / Room Service" />

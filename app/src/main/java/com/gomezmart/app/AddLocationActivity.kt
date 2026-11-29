@@ -1,29 +1,23 @@
 package com.gomezmart.app
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.location.Location
 import android.location.LocationManager
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
-import android.view.View
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.gms.location.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.gomezmart.app.data.UserLocation
 import com.gomezmart.app.databinding.ActivityAddLocationBinding
-import kotlinx.coroutines.Dispatchers
+import com.gomezmart.app.util.AppLocationEngine
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withContext
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
@@ -34,7 +28,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
-import java.util.*
+import java.util.UUID
 
 class AddLocationActivity : BaseActivity() {
 
@@ -42,10 +36,10 @@ class AddLocationActivity : BaseActivity() {
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private var myLocationOverlay: MyLocationNewOverlay? = null
-    private lateinit var fusedLocationClient: FusedLocationProviderClient
-    
+
     private val geocodeHandler = Handler(Looper.getMainLooper())
     private var geocodeRunnable: Runnable? = null
+    private var geocodeJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,7 +56,7 @@ class AddLocationActivity : BaseActivity() {
         } catch (e: Exception) {
             Log.e("AddLocation", "Error OSM config: ${e.message}")
         }
-        
+
         binding = ActivityAddLocationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -71,16 +65,13 @@ class AddLocationActivity : BaseActivity() {
         applyWindowInsetsMargins(binding.btnToggleMapType, applyTop = true, applyBottom = false)
         applyWindowInsetsMargins(binding.cardLocationInputs, applyTop = false, applyBottom = true)
 
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-
         setupMap()
         setupListeners()
-        centerOnMyLocationFresh()
+        centerOnMyLocationFresh(requestPermissionIfNeeded = false)
     }
 
     private fun hasLocationPermission(): Boolean {
-        return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-               ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return AppLocationEngine.hasAnyLocationPermission(this)
     }
 
     private fun setupMap() {
@@ -88,24 +79,23 @@ class AddLocationActivity : BaseActivity() {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            // Mejorar rendimiento visual
             isTilesScaledToDpi = true
+            minZoomLevel = 3.0
+            maxZoomLevel = 20.0
         }
-        
+
         val mapController = binding.map.controller
-        mapController.setZoom(16.0)
-        
-        // Punto inicial por defecto (Perú)
-        val peru = GeoPoint(-12.046374, -77.042793)
-        mapController.setCenter(peru)
+        val (centerLat, centerLng) = AppLocationEngine.getInitialMapCenter(this)
+        mapController.setZoom(15.0)
+        mapController.setCenter(GeoPoint(centerLat, centerLng))
 
         // Configurar capa de ubicación real con mayor precisión
         val provider = GpsMyLocationProvider(this)
         provider.addLocationSource(LocationManager.GPS_PROVIDER)
         provider.addLocationSource(LocationManager.NETWORK_PROVIDER)
-        
+
         myLocationOverlay = MyLocationNewOverlay(provider, binding.map)
-        myLocationOverlay?.setDrawAccuracyEnabled(true) // Círculo azul de precisión
+        myLocationOverlay?.setDrawAccuracyEnabled(true)
         binding.map.overlays.add(myLocationOverlay)
 
         if (hasLocationPermission()) {
@@ -116,24 +106,12 @@ class AddLocationActivity : BaseActivity() {
             }
         }
 
-        // Centrar automáticamente la primera vez que se obtenga ubicación
-        myLocationOverlay?.runOnFirstFix {
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    myLocationOverlay?.myLocation?.let {
-                        binding.map.controller.animateTo(it)
-                        binding.map.controller.setZoom(17.5)
-                    }
-                }
-            }
-        }
-
-        // Listener optimizado para evitar bloqueos del sistema (ANR)
         binding.map.addMapListener(object : MapListener {
             override fun onScroll(event: ScrollEvent?): Boolean {
                 scheduleGeocoding()
                 return true
             }
+
             override fun onZoom(event: ZoomEvent?): Boolean {
                 scheduleGeocoding()
                 return true
@@ -143,7 +121,7 @@ class AddLocationActivity : BaseActivity() {
 
     private fun setupListeners() {
         binding.btnBackAddLocation.setOnClickListener { finish() }
-        
+
         binding.btnToggleMapType.setOnClickListener {
             if (binding.map.tileProvider.tileSource == TileSourceFactory.MAPNIK) {
                 binding.map.setTileSource(TileSourceFactory.USGS_SAT)
@@ -155,7 +133,7 @@ class AddLocationActivity : BaseActivity() {
         }
 
         binding.btnMyLocation.setOnClickListener {
-            centerOnMyLocationFresh()
+            centerOnMyLocationFresh(requestPermissionIfNeeded = true)
         }
 
         binding.btnSaveLocation.setOnClickListener {
@@ -163,13 +141,29 @@ class AddLocationActivity : BaseActivity() {
         }
     }
 
-    private fun centerOnMyLocationFresh() {
+    private fun centerOnMyLocationFresh(requestPermissionIfNeeded: Boolean = true) {
         if (!hasLocationPermission()) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                101
-            )
+            if (requestPermissionIfNeeded) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    101
+                )
+            } else {
+                // Sin permiso GPS, centrar en la ciudad/país real detectado por red en cualquier parte del mundo
+                lifecycleScope.launch {
+                    val general = AppLocationEngine.resolveGeneralLocation(this@AddLocationActivity)
+                    if (!isFinishing && !isDestroyed && general.hasCoordinates) {
+                        val pt = GeoPoint(general.lat, general.lng)
+                        binding.map.controller.animateTo(pt)
+                        binding.map.controller.setZoom(13.5)
+                        reverseGeocode(pt)
+                    }
+                }
+            }
             return
         }
 
@@ -179,48 +173,27 @@ class AddLocationActivity : BaseActivity() {
             Log.e("AddLocation", "Error enableMyLocation: ${e.message}")
         }
 
-        val locationRequest = CurrentLocationRequest.Builder()
-            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
-            .setDurationMillis(5000)
-            .build()
-
-        try {
-            fusedLocationClient.getCurrentLocation(locationRequest, null).addOnSuccessListener { location: Location? ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                if (location != null) {
-                    val current = GeoPoint(location.latitude, location.longitude)
-                    binding.map.controller.animateTo(current)
-                    binding.map.controller.setZoom(18.0)
-                    reverseGeocode(current)
+        lifecycleScope.launch {
+            val resolved = AppLocationEngine.resolvePreciseGpsLocation(this@AddLocationActivity)
+            if (isFinishing || isDestroyed) return@launch
+            if (resolved != null && resolved.hasCoordinates) {
+                val pt = GeoPoint(resolved.lat, resolved.lng)
+                val zoom = if (resolved.isPrecise) 17.5 else 13.5
+                binding.map.controller.animateTo(pt)
+                binding.map.controller.setZoom(zoom)
+                if (resolved.address.isNotEmpty()) {
+                    binding.etLocationAddress.setText(resolved.address)
                 } else {
-                    try {
-                        fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
-                            if (isFinishing || isDestroyed) return@addOnSuccessListener
-                            if (lastLoc != null) {
-                                val point = GeoPoint(lastLoc.latitude, lastLoc.longitude)
-                                binding.map.controller.animateTo(point)
-                                binding.map.controller.setZoom(18.0)
-                                reverseGeocode(point)
-                            } else {
-                                val overlayLoc = myLocationOverlay?.myLocation
-                                if (overlayLoc != null) {
-                                    binding.map.controller.animateTo(overlayLoc)
-                                    binding.map.controller.setZoom(18.0)
-                                    reverseGeocode(overlayLoc)
-                                }
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e("AddLocation", "Error lastLocation: ${e.message}")
-                    }
+                    reverseGeocode(pt)
                 }
-            }.addOnFailureListener { e ->
-                Log.e("AddLocation", "Error getCurrentLocation: ${e.message}")
+            } else {
+                val overlayLoc = myLocationOverlay?.myLocation
+                if (overlayLoc != null) {
+                    binding.map.controller.animateTo(overlayLoc)
+                    binding.map.controller.setZoom(17.5)
+                    reverseGeocode(overlayLoc)
+                }
             }
-        } catch (e: SecurityException) {
-            Log.e("AddLocation", "SecurityException getCurrentLocation: ${e.message}")
-        } catch (e: Exception) {
-            Log.e("AddLocation", "Exception getCurrentLocation: ${e.message}")
         }
     }
 
@@ -232,28 +205,30 @@ class AddLocationActivity : BaseActivity() {
                 reverseGeocode(GeoPoint(center.latitude, center.longitude))
             }
         }
-        // Esperar 1.2 segundos de calma antes de buscar la dirección para no congelar el app
-        geocodeHandler.postDelayed(geocodeRunnable!!, 1200)
+        geocodeHandler.postDelayed(geocodeRunnable!!, 900)
     }
 
     private fun reverseGeocode(geoPoint: GeoPoint) {
-        // Ejecución estrictamente fuera del hilo principal
-        Thread {
+        geocodeJob?.cancel()
+        geocodeJob = lifecycleScope.launch {
             try {
-                val geocoder = Geocoder(this, Locale.getDefault())
-                val addresses = geocoder.getFromLocation(geoPoint.latitude, geoPoint.longitude, 1)
-                if (!addresses.isNullOrEmpty()) {
-                    val addressLine = addresses[0].getAddressLine(0)
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            binding.etLocationAddress.setText(addressLine)
-                        }
+                val resolved = AppLocationEngine.reverseGeocodeToLocation(
+                    context = this@AddLocationActivity,
+                    lat = geoPoint.latitude,
+                    lng = geoPoint.longitude,
+                    accuracyMode = AppLocationEngine.ACCURACY_PRECISE,
+                    source = AppLocationEngine.SOURCE_SAVED_ADDRESS
+                )
+                if (!isFinishing && !isDestroyed) {
+                    val label = resolved.address.ifEmpty { resolved.formattedLabel() }
+                    if (label.isNotEmpty()) {
+                        binding.etLocationAddress.setText(label)
                     }
                 }
             } catch (e: Exception) {
                 Log.e("AddLocation", "Error Geocoder: ${e.message}")
             }
-        }.start()
+        }
     }
 
     private fun saveLocation() {
@@ -285,21 +260,14 @@ class AddLocationActivity : BaseActivity() {
                 val existingLocs = db.collection("users").document(userId).collection("locations").get().await()
                 val isFirst = existingLocs.isEmpty
 
-                var city = ""
-                var postalCode = ""
-                try {
-                    withContext(Dispatchers.IO) {
-                        val geocoder = Geocoder(this@AddLocationActivity, Locale.getDefault())
-                        val addresses = geocoder.getFromLocation(lat, lng, 1)
-                        if (!addresses.isNullOrEmpty()) {
-                            val addr = addresses[0]
-                            city = addr.locality ?: addr.subAdminArea ?: ""
-                            postalCode = addr.postalCode ?: ""
-                        }
-                    }
-                } catch (e: Exception) {
-                    Log.e("AddLocation", "Error geocoder save: ${e.message}")
-                }
+                val resolved = AppLocationEngine.reverseGeocodeToLocation(
+                    context = this@AddLocationActivity,
+                    lat = lat,
+                    lng = lng,
+                    fallbackAddress = address,
+                    accuracyMode = AppLocationEngine.ACCURACY_PRECISE,
+                    source = AppLocationEngine.SOURCE_SAVED_ADDRESS
+                )
 
                 val locationId = UUID.randomUUID().toString()
                 val userLocation = UserLocation(
@@ -316,12 +284,10 @@ class AddLocationActivity : BaseActivity() {
                     .set(userLocation).await()
 
                 if (isFirst) {
-                    val prefs = getSharedPreferences("BuyerPrefs", MODE_PRIVATE)
-                    prefs.edit()
-                        .putString("buyer_city", city)
-                        .putString("buyer_postal_code", postalCode)
-                        .putString("buyer_address", address)
-                        .apply()
+                    AppLocationEngine.saveLocation(
+                        this@AddLocationActivity,
+                        resolved.copy(address = address)
+                    )
                 }
 
                 Toast.makeText(this@AddLocationActivity, "Ubicación guardada con éxito ✨", Toast.LENGTH_SHORT).show()
@@ -354,15 +320,25 @@ class AddLocationActivity : BaseActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onDestroy() {
+        geocodeRunnable?.let { geocodeHandler.removeCallbacks(it) }
+        geocodeJob?.cancel()
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (requestCode == 101 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             try {
                 myLocationOverlay?.enableMyLocation()
             } catch (e: Exception) {
                 Log.e("AddLocation", "Error onRequestPermissionsResult enableMyLocation: ${e.message}")
             }
-            centerOnMyLocationFresh()
+            centerOnMyLocationFresh(requestPermissionIfNeeded = false)
         }
     }
 }

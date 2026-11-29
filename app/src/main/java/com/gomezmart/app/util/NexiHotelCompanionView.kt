@@ -1,0 +1,665 @@
+package com.gomezmart.app.util
+
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import android.util.AttributeSet
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.animation.OvershootInterpolator
+import android.widget.FrameLayout
+import com.gomezmart.app.databinding.LayoutNexiHotelCompanionBinding
+import kotlin.math.abs
+
+/**
+ * Componente flotante interactivo de Nexi para el sistema hotelero.
+ * Ofrece animaciones físicas reactivas, gestos de arrastre con anclaje a bordes
+ * y llamadas al asistente.
+ */
+class NexiHotelCompanionView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : FrameLayout(context, attrs, defStyleAttr) {
+
+    private val binding: LayoutNexiHotelCompanionBinding =
+        LayoutNexiHotelCompanionBinding.inflate(LayoutInflater.from(context), this, true)
+
+    var onCompanionClicked: (() -> Unit)? = null
+
+    private val characterAnimator = NexiCharacterAnimator(binding.ivNexiAvatar, binding.viewNexiShadow)
+    private var bubbleHideRunnable: Runnable? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private var dX = 0f
+    private var dY = 0f
+    private var lastRawX = 0f
+    private var lastRawY = 0f
+    private var touchDownX = 0f
+    private var touchDownY = 0f
+    private var isDragging = false
+    private var isPausedForDialog = false
+    private var isAnimatingSectionHide = false
+    private var isBubbleShiftedLeft = false
+    private var anchorAvatarX = -1f
+    private var anchorAvatarY = -1f
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+
+    init {
+        clipChildren = false
+        clipToPadding = false
+        setupInteractions()
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        restorePosition()
+        post { restorePosition() }
+        startIdleFloatingAnimation()
+    }
+
+    override fun onDetachedFromWindow() {
+        super.onDetachedFromWindow()
+        stopIdleAnimation()
+        bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
+    }
+
+    private fun setupInteractions() {
+        binding.cardNexiBubble.setOnClickListener {
+            NexiSoundManager.playPop(context)
+            characterAnimator.playJoyfulHop()
+            onCompanionClicked?.invoke()
+        }
+
+        val avatarTouchListener = OnTouchListener { view, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    if (isAnimatingSectionHide || isPausedForDialog) return@OnTouchListener false
+                    // Evita que DrawerLayout o ScrollView roben el gesto táctil ("pared invisible")
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    this.animate().cancel()
+                    // Si había un mensaje flotante abierto, lo cerramos de inmediato para arrastrar solo el avatar exacto
+                    val hadShiftedBubble = isBubbleShiftedLeft
+                    dismissTextBubbleImmediate()
+
+                    touchDownX = event.rawX
+                    touchDownY = event.rawY
+                    lastRawX = event.rawX
+                    lastRawY = event.rawY
+                    val startX = if (hadShiftedBubble && anchorAvatarX >= 0f) anchorAvatarX else this.x
+                    val startY = if (hadShiftedBubble && anchorAvatarY >= 0f) anchorAvatarY else this.y
+                    dX = startX - event.rawX
+                    dY = startY - event.rawY
+                    isDragging = false
+                    characterAnimator.playTapReaction()
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    val diffX = abs(event.rawX - touchDownX)
+                    val diffY = abs(event.rawY - touchDownY)
+                    if (!isDragging && (diffX > touchSlop || diffY > touchSlop)) {
+                        isDragging = true
+                        this.animate().cancel()
+                        dismissTextBubbleImmediate()
+                    }
+                    if (isDragging) {
+                        val deltaX = event.rawX - lastRawX
+                        val deltaY = event.rawY - lastRawY
+                        lastRawX = event.rawX
+                        lastRawY = event.rawY
+                        characterAnimator.onDragMove(deltaX, deltaY)
+                        val parentView = parent as? View
+                        if (parentView != null && parentView.width > 0 && parentView.height > 0) {
+                            val avatarW = getAvatarBoxWidth()
+                            val avatarH = getAvatarBoxHeight()
+                            val newX = (event.rawX + dX).coerceIn(0f, (parentView.width - avatarW).coerceAtLeast(0f))
+                            val newY = (event.rawY + dY).coerceIn(0f, (parentView.height - avatarH).coerceAtLeast(0f))
+                            this.x = newX
+                            this.y = newY
+                            anchorAvatarX = newX
+                            anchorAvatarY = newY
+                        }
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    if (!isDragging) {
+                        NexiSoundManager.playPop(context)
+                        onCompanionClicked?.invoke()
+                    } else {
+                        isDragging = false
+                        characterAnimator.onDragEnd()
+                        snapToNearestEdge()
+                    }
+                    view.performClick()
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    parent?.requestDisallowInterceptTouchEvent(false)
+                    if (isDragging) {
+                        isDragging = false
+                        characterAnimator.onDragEnd()
+                        snapToNearestEdge()
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+
+        binding.cardNexiAvatar.setOnTouchListener(avatarTouchListener)
+        binding.layoutNexiAvatarContainer.setOnTouchListener(avatarTouchListener)
+        binding.viewNexiStatusDot.setOnTouchListener(avatarTouchListener)
+    }
+
+    private fun getAvatarBoxWidth(): Float {
+        val avatarW = binding.layoutNexiAvatarContainer.width
+        val pad = (20 * resources.displayMetrics.density).toInt() // 10dp izquierda + 10dp derecha
+        return if (avatarW > 0) (avatarW + pad).toFloat() else (76 * resources.displayMetrics.density)
+    }
+
+    private fun getAvatarBoxHeight(): Float {
+        val avatarH = binding.layoutNexiAvatarContainer.height
+        val pad = (20 * resources.displayMetrics.density).toInt() // 10dp arriba + 10dp abajo
+        return if (avatarH > 0) (avatarH + pad).toFloat() else (76 * resources.displayMetrics.density)
+    }
+
+    private fun applyViewPosition(targetX: Float, targetY: Float) {
+        val lp = layoutParams as? FrameLayout.LayoutParams
+        if (lp != null && (lp.gravity == (Gravity.TOP or Gravity.START) || lp.gravity == Gravity.NO_GRAVITY)) {
+            lp.leftMargin = targetX.toInt()
+            lp.topMargin = targetY.toInt()
+            layoutParams = lp
+            this.translationX = 0f
+            this.translationY = 0f
+        } else {
+            this.x = targetX
+            this.y = targetY
+        }
+    }
+
+    private fun dismissTextBubbleImmediate() {
+        bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
+        bubbleHideRunnable = null
+        binding.cardNexiBubble.animate().cancel()
+        if (binding.cardNexiBubble.visibility != View.GONE) {
+            binding.cardNexiBubble.visibility = View.GONE
+            binding.cardNexiBubble.alpha = 1f
+            binding.cardNexiBubble.translationX = 0f
+            binding.cardNexiBubble.scaleX = 1f
+            binding.cardNexiBubble.scaleY = 1f
+        }
+        if (isBubbleShiftedLeft) {
+            isBubbleShiftedLeft = false
+            if (anchorAvatarX >= 0f && anchorAvatarY >= 0f) {
+                applyViewPosition(anchorAvatarX, anchorAvatarY)
+            }
+        }
+    }
+
+    private fun updateBubbleOrientation() {
+        try {
+            val isLeft = isAnchoredOnLeftEdge()
+            val bubbleView = binding.cardNexiBubble
+            val avatarView = binding.layoutNexiAvatarContainer
+
+            val alreadyLeft = binding.layoutNexiCompanionRoot.indexOfChild(avatarView) == 0
+            if ((isLeft && alreadyLeft) || (!isLeft && !alreadyLeft)) {
+                return
+            }
+
+            binding.layoutNexiCompanionRoot.removeAllViews()
+            if (isLeft) {
+                val lp = bubbleView.layoutParams as? android.widget.LinearLayout.LayoutParams
+                lp?.marginStart = (6 * resources.displayMetrics.density).toInt()
+                lp?.marginEnd = 0
+                bubbleView.layoutParams = lp
+
+                binding.layoutNexiCompanionRoot.addView(avatarView)
+                binding.layoutNexiCompanionRoot.addView(bubbleView)
+            } else {
+                val lp = bubbleView.layoutParams as? android.widget.LinearLayout.LayoutParams
+                lp?.marginStart = 0
+                lp?.marginEnd = (6 * resources.displayMetrics.density).toInt()
+                bubbleView.layoutParams = lp
+
+                binding.layoutNexiCompanionRoot.addView(bubbleView)
+                binding.layoutNexiCompanionRoot.addView(avatarView)
+            }
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Anima el anclaje suave al borde izquierdo o derecho de la pantalla cuando se arrastra.
+     * Usa SIEMPRE el ancho real del avatar circular (sin distorsión ni paredes invisibles).
+     */
+    private fun snapToNearestEdge() {
+        val parentView = parent as? View ?: return
+        val parentWidth = parentView.width.toFloat()
+        val parentHeight = parentView.height.toFloat()
+        if (parentWidth <= 0f || parentHeight <= 0f) return
+
+        val avatarW = getAvatarBoxWidth()
+        val avatarH = getAvatarBoxHeight()
+        val middle = parentWidth / 2f
+        val density = resources.displayMetrics.density
+        val margin = 8f * density
+
+        val currentAvatarCenterX = (if (anchorAvatarX >= 0f) anchorAvatarX else this.x) + avatarW / 2f
+        val targetX = if (currentAvatarCenterX < middle) {
+            margin
+        } else {
+            (parentWidth - avatarW - margin).coerceAtLeast(margin)
+        }
+        val currentY = if (anchorAvatarY >= 0f) anchorAvatarY else this.y
+        val targetY = currentY.coerceIn(margin, (parentHeight - avatarH - margin).coerceAtLeast(margin))
+
+        anchorAvatarX = targetX
+        anchorAvatarY = targetY
+
+        this.animate().cancel()
+        this.animate()
+            .x(targetX)
+            .y(targetY)
+            .setDuration(260)
+            .setInterpolator(OvershootInterpolator(1.05f))
+            .withEndAction {
+                NexiPositionManager.savePosition(context, targetX, targetY)
+                applyViewPosition(targetX, targetY)
+                updateBubbleOrientation()
+            }
+            .start()
+    }
+
+    fun restorePosition() {
+        if (isDragging || isAnimatingSectionHide || isPausedForDialog) return
+        try {
+            dismissTextBubbleImmediate()
+            val (savedX, savedY) = NexiPositionManager.getPosition(context)
+            val parentView = parent as? View
+            val avatarW = getAvatarBoxWidth().toInt()
+            val avatarH = getAvatarBoxHeight().toInt()
+            val targetX: Float
+            val targetY: Float
+            if (parentView != null && parentView.width > 0 && parentView.height > 0) {
+                val clamped = NexiPositionManager.clampPosition(savedX, savedY, parentView.width, parentView.height, avatarW, avatarH)
+                targetX = clamped.first
+                targetY = clamped.second
+            } else {
+                targetX = savedX
+                targetY = savedY
+            }
+
+            anchorAvatarX = targetX
+            anchorAvatarY = targetY
+            applyViewPosition(targetX, targetY)
+            post { updateBubbleOrientation() }
+        } catch (_: Exception) {}
+    }
+
+    fun saveCurrentPosition() {
+        try {
+            val saveX = if (anchorAvatarX >= 0f) anchorAvatarX else this.x
+            val saveY = if (anchorAvatarY >= 0f) anchorAvatarY else this.y
+            if (saveX >= 0f && saveY >= 0f && (saveX > 0f || saveY > 0f)) {
+                NexiPositionManager.savePosition(context, saveX, saveY)
+            }
+        } catch (_: Exception) {}
+    }
+
+    /**
+     * Inicia la animación de personaje vivo en el robot interior.
+     * No reinicia si la burbuja está pausada mientras el diálogo de Nexi está abierto.
+     */
+    fun startIdleFloatingAnimation() {
+        if (isPausedForDialog) return
+        binding.cardNexiAvatar.translationY = 0f
+        if (!characterAnimator.isRunning()) {
+            characterAnimator.startLivingLoop()
+        }
+    }
+
+    fun stopIdleAnimation() {
+        characterAnimator.stop()
+        binding.cardNexiAvatar.translationY = 0f
+    }
+
+    /**
+     * Animación fluida de despegue al abrir el diálogo de Nexi.
+     * Pausa por completo las animaciones y el temporizador de siesta detrás del diálogo
+     * para evitar consumo innecesario y desincronización.
+     */
+    fun animateLaunchIntoDialog() {
+        isPausedForDialog = true
+        bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
+        binding.cardNexiBubble.animate().cancel()
+        binding.cardNexiBubble.visibility = View.GONE
+
+        val liftPx = -24f * resources.displayMetrics.density
+        binding.layoutNexiAvatarContainer.animate().cancel()
+        binding.layoutNexiAvatarContainer.animate()
+            .scaleX(0.35f)
+            .scaleY(0.35f)
+            .translationY(liftPx)
+            .alpha(0f)
+            .setDuration(210L)
+            .setInterpolator(android.view.animation.AccelerateInterpolator(1.4f))
+            .withEndAction {
+                characterAnimator.stop()
+                if (isPausedForDialog) {
+                    visibility = View.INVISIBLE
+                }
+            }
+            .start()
+    }
+
+    /**
+     * Animación fluida de aterrizaje al cerrar el diálogo de Nexi.
+     * Reanuda a Nexi totalmente despierto y continuo (temporizador de sueño reiniciado).
+     */
+    fun animateReturnFromDialog(celebrate: Boolean = false) {
+        if (!isPausedForDialog) return
+        isPausedForDialog = false
+        isAnimatingSectionHide = false
+        visibility = View.VISIBLE
+
+        val dropStartPx = -26f * resources.displayMetrics.density
+        binding.layoutNexiAvatarContainer.animate().cancel()
+        binding.layoutNexiAvatarContainer.apply {
+            scaleX = 0.42f
+            scaleY = 0.42f
+            translationX = 0f
+            translationY = dropStartPx
+            rotation = 0f
+            alpha = 0f
+            animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .alpha(1f)
+                .setDuration(320L)
+                .setInterpolator(OvershootInterpolator(1.65f))
+                .start()
+        }
+
+        characterAnimator.playLandingBounce(celebrate = celebrate)
+        if (celebrate) {
+            NexiSoundManager.playSuccess(context)
+        }
+    }
+
+    private fun isAnchoredOnLeftEdge(): Boolean {
+        val parentView = parent as? View ?: return true
+        if (parentView.width <= 0) return true
+        val avatarX = if (anchorAvatarX >= 0f) anchorAvatarX else this.x
+        return (avatarX + getAvatarBoxWidth() / 2f) < (parentView.width / 2f)
+    }
+
+    /**
+     * Animación divertida al cambiar a secciones privadas como Mensajes:
+     * Nexi se tapa los ojitos ("¡aquí no me meto!"), el globito se encoge,
+     * toma un pequeño impulso y se escabulle girando suavemente hacia el borde.
+     */
+    fun animateHideForPrivateSection() {
+        if (visibility != View.VISIBLE || isAnimatingSectionHide) return
+        isAnimatingSectionHide = true
+        isPausedForDialog = false
+        bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
+
+        // 1. Si hay burbuja de texto abierta, se cierra fluidamente
+        if (binding.cardNexiBubble.visibility == View.VISIBLE) {
+            binding.cardNexiBubble.animate().cancel()
+            binding.cardNexiBubble.animate()
+                .alpha(0f)
+                .scaleX(0.65f)
+                .scaleY(0.65f)
+                .setDuration(140L)
+                .withEndAction {
+                    binding.cardNexiBubble.visibility = View.GONE
+                    binding.cardNexiBubble.scaleX = 1f
+                    binding.cardNexiBubble.scaleY = 1f
+                    binding.cardNexiBubble.alpha = 1f
+                }
+                .start()
+        }
+
+        // 2. Reacción graciosa de Nexi tapándose los ojitos (🙈) + anticipación
+        characterAnimator.playShyPrivacyHide()
+
+        val density = resources.displayMetrics.density
+        val onLeft = isAnchoredOnLeftEdge()
+        val dirSign = if (onLeft) -1f else 1f
+        val anticipationX = -dirSign * 10f * density
+        val exitX = dirSign * 92f * density
+        val exitRot = dirSign * 30f
+
+        binding.layoutNexiAvatarContainer.animate().cancel()
+        binding.layoutNexiAvatarContainer.animate()
+            .translationX(anticipationX)
+            .scaleX(1.08f)
+            .scaleY(0.94f)
+            .rotation(-dirSign * 8f)
+            .setDuration(240L)
+            .setInterpolator(AccelerateDecelerateInterpolator())
+            .withEndAction {
+                if (!isAnimatingSectionHide) return@withEndAction
+                // 3. Se escabulle rápido y fluido hacia el borde de la pantalla
+                binding.layoutNexiAvatarContainer.animate()
+                    .translationX(exitX)
+                    .translationY(10f * density)
+                    .rotation(exitRot)
+                    .scaleX(0.25f)
+                    .scaleY(0.25f)
+                    .alpha(0f)
+                    .setDuration(260L)
+                    .setInterpolator(android.view.animation.AccelerateInterpolator(1.5f))
+                    .withEndAction {
+                        if (!isAnimatingSectionHide) return@withEndAction
+                        isAnimatingSectionHide = false
+                        characterAnimator.stop()
+                        visibility = View.GONE
+                        binding.layoutNexiAvatarContainer.apply {
+                            translationX = 0f
+                            translationY = 0f
+                            rotation = 0f
+                            scaleX = 1f
+                            scaleY = 1f
+                            alpha = 1f
+                        }
+                    }
+                    .start()
+            }
+            .start()
+    }
+
+    /**
+     * Entrada fluida y divertida al salir de Mensajes y regresar a las pantallas del hotel:
+     * Nexi se asoma desde el borde, entra saltando con rebote elástico y saluda alegremente.
+     */
+    fun animateAppearFromHidden() {
+        val wasHiding = isAnimatingSectionHide
+        isAnimatingSectionHide = false
+        isPausedForDialog = false
+        if (visibility == View.VISIBLE && !wasHiding) {
+            startIdleFloatingAnimation()
+            return
+        }
+
+        restorePosition()
+        visibility = View.VISIBLE
+
+        val density = resources.displayMetrics.density
+        val onLeft = isAnchoredOnLeftEdge()
+        val dirSign = if (onLeft) -1f else 1f
+        val startX = dirSign * 84f * density
+
+        binding.layoutNexiAvatarContainer.animate().cancel()
+        binding.layoutNexiAvatarContainer.apply {
+            translationX = startX
+            translationY = -8f * density
+            rotation = -dirSign * 24f
+            scaleX = 0.35f
+            scaleY = 0.35f
+            alpha = 0f
+            animate()
+                .translationX(0f)
+                .translationY(0f)
+                .rotation(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .alpha(1f)
+                .setDuration(380L)
+                .setInterpolator(OvershootInterpolator(1.7f))
+                .start()
+        }
+
+        characterAnimator.playPeekReturn()
+    }
+
+    /**
+     * Salto alegre y sonido festivo cuando se completa una tarea con éxito.
+     */
+    fun playCelebrationAnimation() {
+        if (isPausedForDialog) return
+        NexiSoundManager.playSuccess(context)
+        characterAnimator.playJoyfulHop()
+    }
+
+    /**
+     * Destellos celestes y guiño cuando una habitación queda limpia y lista.
+     */
+    fun playCleanSparkleAnimation() {
+        if (isPausedForDialog) return
+        NexiSoundManager.playSuccess(context)
+        characterAnimator.playCleanSparkle()
+    }
+
+    /**
+     * Ojos de dinero ($) y destellos dorados al registrar un cobro o check-in.
+     */
+    fun playMoneyCelebrationAnimation() {
+        if (isPausedForDialog) return
+        NexiSoundManager.playSuccess(context)
+        characterAnimator.playMoneyCelebration()
+    }
+
+    /**
+     * Muestra una burbuja flotante de diálogo que se oculta automáticamente.
+     * Si el avatar está anclado a la derecha, desplaza el contenedor hacia la izquierda
+     * exactamente el ancho del texto para que el avatar circular NUNCA salga de la pantalla.
+     */
+    fun showBubbleMessage(text: String, durationMs: Long = 4500L) {
+        if (isPausedForDialog || isDragging || isAnimatingSectionHide) return
+        dismissTextBubbleImmediate()
+
+        val isLeft = isAnchoredOnLeftEdge()
+        if (anchorAvatarX < 0f) {
+            anchorAvatarX = this.x
+            anchorAvatarY = this.y
+        }
+
+        updateBubbleOrientation()
+        when {
+            text.contains("100%", ignoreCase = true) || text.contains("hotel lleno", ignoreCase = true) ->
+                characterAnimator.playFullHotelCrown()
+            text.contains("limpia", ignoreCase = true) ->
+                characterAnimator.playCleanSparkle()
+            else ->
+                characterAnimator.setSpeakingMode(true)
+        }
+        binding.tvNexiBubbleText.text = text
+
+        if (!isLeft) {
+            val parentWidth = (parent as? View)?.width ?: resources.displayMetrics.widthPixels
+            val maxBubbleWidth = ((parentWidth - getAvatarBoxWidth()) * 0.72f).toInt().coerceAtLeast(120)
+            binding.cardNexiBubble.measure(
+                MeasureSpec.makeMeasureSpec(maxBubbleWidth, MeasureSpec.AT_MOST),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+            )
+            val marginPx = (6 * resources.displayMetrics.density).toInt()
+            val extraWidth = binding.cardNexiBubble.measuredWidth + marginPx
+            val shiftedX = (anchorAvatarX - extraWidth).coerceAtLeast(4f * resources.displayMetrics.density)
+            isBubbleShiftedLeft = true
+            applyViewPosition(shiftedX, anchorAvatarY)
+        }
+
+        binding.cardNexiBubble.apply {
+            visibility = View.VISIBLE
+            alpha = 0f
+            translationX = if (isLeft) -10f else 10f
+            scaleX = 0.86f
+            scaleY = 0.86f
+            animate()
+                .alpha(1f)
+                .translationX(0f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(220)
+                .setInterpolator(OvershootInterpolator(1.15f))
+                .start()
+        }
+
+        bubbleHideRunnable = Runnable {
+            if (!isPausedForDialog && !isDragging && !isAnimatingSectionHide) {
+                characterAnimator.setSpeakingMode(false)
+            }
+            binding.cardNexiBubble.animate()
+                .alpha(0f)
+                .scaleX(0.85f)
+                .scaleY(0.85f)
+                .setDuration(170)
+                .withEndAction {
+                    binding.cardNexiBubble.visibility = View.GONE
+                    binding.cardNexiBubble.alpha = 1f
+                    binding.cardNexiBubble.scaleX = 1f
+                    binding.cardNexiBubble.scaleY = 1f
+                    if (isBubbleShiftedLeft) {
+                        isBubbleShiftedLeft = false
+                        if (!isDragging && anchorAvatarX >= 0f && anchorAvatarY >= 0f) {
+                            applyViewPosition(anchorAvatarX, anchorAvatarY)
+                        }
+                    }
+                }
+                .start()
+        }
+        mainHandler.postDelayed(bubbleHideRunnable!!, durationMs)
+    }
+
+    fun setStatusBadge(visible: Boolean, severity: NexiHotelBrain.AlertSeverity = NexiHotelBrain.AlertSeverity.NORMAL) {
+        if (visible) {
+            val badgeColor = when (severity) {
+                NexiHotelBrain.AlertSeverity.URGENT -> android.graphics.Color.parseColor("#EF4444")
+                NexiHotelBrain.AlertSeverity.NOTICE -> android.graphics.Color.parseColor("#8B5CF6")
+                NexiHotelBrain.AlertSeverity.NORMAL -> android.graphics.Color.parseColor("#EF4444")
+            }
+            if (!isPausedForDialog) {
+                if (severity == NexiHotelBrain.AlertSeverity.URGENT) {
+                    characterAnimator.playWorriedUrgent()
+                } else {
+                    characterAnimator.wakeUp()
+                }
+            }
+            binding.viewNexiStatusDot.setCardBackgroundColor(badgeColor)
+            binding.viewNexiStatusDot.visibility = View.VISIBLE
+            binding.viewNexiStatusDot.scaleX = 0f
+            binding.viewNexiStatusDot.scaleY = 0f
+            binding.viewNexiStatusDot.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(240)
+                .setInterpolator(OvershootInterpolator(1.4f))
+                .start()
+        } else {
+            binding.viewNexiStatusDot.visibility = View.GONE
+        }
+    }
+}

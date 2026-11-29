@@ -72,6 +72,10 @@ class LoansHomeFragment : Fragment() {
         setupPlanProButton()
         loadDashboardData()
         loadBudgetData()
+        renderMarketHero()
+        binding.scrollLoansHome.post {
+            _binding?.scrollLoansHome?.scrollTo(0, 0)
+        }
     }
 
     override fun onStart() {
@@ -91,10 +95,18 @@ class LoansHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        updatePlanProButtonUI()
         loadDashboardData()
         loadBudgetData()
         refreshHeaderUserName()
+        renderMarketHero()
         (activity as? MainActivity)?.refreshGlobalNexiVisibility()
+    }
+
+    fun refreshFromCopilot() {
+        if (!isAdded || _binding == null) return
+        loadDashboardData()
+        loadBudgetData()
     }
 
     /** Actualiza el nombre mostrado en la cabecera. */
@@ -120,7 +132,14 @@ class LoansHomeFragment : Fragment() {
         binding.btnLoansPlanPro.setOnClickListener {
             val baseActivity = activity as? BaseActivity
             if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
-            if (isStoreVerified) {
+            val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
+            val activeTier = BillingManager.getActiveTier(ctx)
+            if (hasCourtesy) {
+                com.gomezmart.app.util.CourtesyExperienceManager.showCourtesyExperienceDialog(
+                    requireActivity(),
+                    isFirstCelebration = false
+                )
+            } else if (isStoreVerified || activeTier != BillingManager.TIER_FREE) {
                 showVerifiedStoreInfoDialog()
             } else {
                 showSubscriptionBottomSheet()
@@ -160,18 +179,27 @@ class LoansHomeFragment : Fragment() {
         }
     }
 
+    fun refreshPlanStatus() {
+        if (_binding != null && isAdded) updatePlanProButtonUI()
+    }
+
     private fun updatePlanProButtonUI() {
         val ctx = context ?: return
-        if (isStoreVerified) {
-            val tier = BillingManager.getActiveTier(ctx)
-            binding.btnLoansPlanPro.text = if (tier == BillingManager.TIER_VIP_30) {
-                "👑 Plan Empresarial Activo ✔"
-            } else {
-                "🛡️ Plan Profesional Activo ✔"
+        val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
+        val tier = BillingManager.getActiveTier(ctx)
+        val hasActivePlan = hasCourtesy || tier != BillingManager.TIER_FREE
+        if (hasActivePlan) {
+            binding.btnLoansPlanPro.text = when {
+                hasCourtesy -> com.gomezmart.app.util.CourtesyExperienceManager.formatCompactCountdownBadge(ctx)
+                tier == BillingManager.TIER_VIP_30 -> "👑 Plan Empresarial Activo ✔"
+                else -> "🛡️ Plan Profesional Activo ✔"
             }
-            binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_700))
-            binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_200))
-            binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_50))
+            val textColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.amber_700 else R.color.emerald_700
+            val strokeColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.orange_200 else R.color.emerald_200
+            val bgColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.amber_50 else R.color.emerald_50
+            binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, textColorRes))
+            binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, strokeColorRes))
+            binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, bgColorRes))
         } else {
             binding.btnLoansPlanPro.text = "⭐ Comprar Plan Profesional"
             binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
@@ -531,7 +559,8 @@ class LoansHomeFragment : Fragment() {
 
     private fun setupToolbar() {
         val base = activity as? BaseActivity
-        base?.applyWindowInsets(binding.headerLoansHome, applyTop = true, applyBottom = false)
+        base?.applyWindowInsets(binding.pinnedHeaderLoansContainer, applyTop = true, applyBottom = false, applyHorizontal = true)
+        base?.applyWindowInsets(binding.layoutLoansScrollContent, applyTop = false, applyBottom = false, applyHorizontal = true)
 
         binding.btnProfileLoans.setOnClickListener {
             (activity as? MainActivity)?.openSideMenu()
@@ -594,18 +623,18 @@ class LoansHomeFragment : Fragment() {
             startLoansTool(intent)
         }
         binding.toolLoansExpenses.setOnClickListener {
-            val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansExpensesActivity")
-            startLoansTool(intent)
+            startActivity(
+                com.gomezmart.app.GastosActivity.createIntent(
+                    requireContext(),
+                    com.gomezmart.app.expenses.ExpenseSystemContext.LOANS
+                )
+            )
         }
         binding.toolLoansCommitments.setOnClickListener {
             startActivity(Intent(requireContext(), CommitmentsActivity::class.java))
         }
-        binding.toolLoansOfferMarket.setOnClickListener {
-            val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("ofrecer tu servicio en el Mercado en Línea") == true) {
-                return@setOnClickListener
-            }
-            startActivity(Intent(requireContext(), com.gomezmart.app.LoanStoreEditorActivity::class.java))
+        binding.cardMarketHero.setOnClickListener {
+            handleMarketClick()
         }
         binding.toolLoansMovements.setOnClickListener {
             startActivity(Intent(requireContext(), MovementsActivity::class.java))
@@ -621,6 +650,50 @@ class LoansHomeFragment : Fragment() {
         binding.btnReportErrorLoans.setOnClickListener {
             val baseActivity = activity as? BaseActivity
             baseActivity?.showReportErrorDialog(requireActivity())
+        }
+    }
+
+    private fun handleMarketClick() {
+        if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "loans_marketplace", true)) {
+            Toast.makeText(requireContext(), "El Mercado en Línea para préstamos está en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val baseActivity = activity as? BaseActivity
+        if (baseActivity?.requireLoginForGuest("ofrecer tu servicio en el Mercado en Línea") == true) {
+            return
+        }
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
+        val prefs = requireContext().getSharedPreferences("BusinessPrefs", android.content.Context.MODE_PRIVATE)
+        startActivity(Intent(requireContext(), com.gomezmart.app.StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", uid)
+            putExtra("IS_OWNER", true)
+            putExtra("FORCE_RUBRO", "LOANS")
+            putExtra("STORE_NAME", prefs.getString("LOANS_name", "") ?: "")
+        })
+    }
+
+    private fun renderMarketHero() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", android.content.Context.MODE_PRIVATE)
+        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+
+        if (isCollab) {
+            b.cardMarketHero.visibility = View.GONE
+        } else {
+            b.cardMarketHero.visibility = View.VISIBLE
+            val isOnline = bizPrefs.getBoolean("LOANS_is_online", bizPrefs.getBoolean("is_online_store", false))
+            if (isOnline) {
+                b.tvMarketHeroTag.text = "🌐 PÁGINA PUBLICADA · ROL DUEÑO"
+                b.tvMarketHeroTitle.text = "Mi Página & Servicios Online"
+                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Simulador, requisitos y solicitudes"
+                b.tvMarketHeroAction.text = "✏️ Abrir Editor en Vivo ➔"
+            } else {
+                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
+                b.tvMarketHeroTitle.text = "Prepara y publica tu servicio"
+                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
+                b.tvMarketHeroAction.text = "Preparar página ➔"
+            }
         }
     }
 
@@ -651,185 +724,10 @@ class LoansHomeFragment : Fragment() {
     }
 
     private fun showQuickExpenseDialog() {
-        val dialogView = LayoutInflater.from(requireContext()).inflate(R.layout.dialog_add_loan_expense, null)
-        val autoCategory = dialogView.findViewById<com.google.android.material.textfield.MaterialAutoCompleteTextView>(R.id.autoCompleteCategory)
-        val etConcept = dialogView.findViewById<EditText>(R.id.etExpenseConcept)
-        val etAmount = dialogView.findViewById<EditText>(R.id.etExpenseAmount)
-        (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText =
-            com.gomezmart.app.util.CurrencyManager.getPrefix(requireContext())
-        val autoAccount = dialogView.findViewById<com.google.android.material.textfield.MaterialAutoCompleteTextView>(R.id.autoCompleteExpenseAccount)
-        val btnCancel = dialogView.findViewById<View>(R.id.btnCancelExpense)
-        val btnSave = dialogView.findViewById<View>(R.id.btnSaveExpense)
-
-        // --- CUENTA DE ORIGEN DEL GASTO (conecta con "Mis Cuentas") ---
-        var accountList = emptyList<com.gomezmart.app.data.AccountEntity>()
-        var selectedAccountId = ""
-        var selectedAccountName = ""
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            try {
-                accountList = com.gomezmart.app.data.AppDatabase.getDatabase(requireContext())
-                    .accountDao().getAllAccountsList()
-                if (accountList.isNotEmpty()) {
-                    withContext(Dispatchers.Main) {
-                        val names = accountList.map { "${it.name} (${it.bankName}) - ${com.gomezmart.app.util.CurrencyManager.format(it.balance, requireContext())}" }
-                        autoAccount.setAdapter(ArrayAdapter(requireContext(), android.R.layout.simple_dropdown_item_1line, names))
-                        autoAccount.setText(names[0], false)
-                        selectedAccountId = accountList[0].id
-                        selectedAccountName = accountList[0].name
-                    }
-                } else {
-                    withContext(Dispatchers.Main) {
-                        autoAccount.hint = "Cuentas (registra una en Ajustes > Cuentas)"
-                    }
-                }
-            } catch (e: Exception) { }
-        }
-        autoAccount.setOnItemClickListener { _, _, position, _ ->
-            if (position in accountList.indices) {
-                selectedAccountId = accountList[position].id
-                selectedAccountName = accountList[position].name
-            }
-        }
-
-        // --- SELECCIÓN DE TIPO DE GASTO ---
-        val layoutType = LinearLayout(requireContext()).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 32
-            }
-        }
-        
-        val tvType = TextView(requireContext()).apply {
-            text = "Tipo de Gasto:"
-            textSize = 12f
-            setTextColor(Color.GRAY)
-        }
-        
-        val toggleGroup = MaterialButtonToggleGroup(requireContext()).apply {
-            isSingleSelection = true
-            isSelectionRequired = true
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = 12
-            }
-        }
-        
-        val btnBusiness = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            id = View.generateViewId()
-            text = "Del Negocio"
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        
-        val btnPersonal = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            id = View.generateViewId()
-            text = "Personal"
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-        
-        toggleGroup.addView(btnBusiness)
-        toggleGroup.addView(btnPersonal)
-        toggleGroup.check(btnBusiness.id)
-        
-        layoutType.addView(tvType)
-        layoutType.addView(toggleGroup)
-        
-        // Insertar antes de los botones de acción (dentro del bloque desplazable)
-        val fieldsLayout = dialogView.findViewById<LinearLayout>(R.id.layoutExpenseFields)
-        fieldsLayout?.addView(layoutType, fieldsLayout.childCount)
-
-        // Cargar categorías existentes para el autocompletado
-        val dbInstance = database ?: return
-        val ctx = context ?: return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val categories = dbInstance.loanDao().getAllLoanExpensesOnce()
-                .map { it.category }
-                .distinct()
-                .filter { it.isNotEmpty() }
-            
-            withContext(Dispatchers.Main) {
-                val adapter = ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, categories)
-                autoCategory.setAdapter(adapter)
-                
-                // Mostrar sugerencias al tocar el campo
-                autoCategory.setOnClickListener {
-                    autoCategory.showDropDown()
-                }
-            }
-        }
-
-        val dialog = AlertDialog.Builder(requireContext())
-            .setView(dialogView)
-            .create()
-        
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-
-        btnCancel.setOnClickListener { dialog.dismiss() }
-        btnSave.setOnClickListener {
-            val category = autoCategory.text.toString().trim()
-            val concept = etConcept.text.toString().trim()
-            val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
-            val isPersonal = toggleGroup.checkedButtonId == btnPersonal.id
-
-            if (category.isEmpty()) {
-                autoCategory.error = "Ingresa una categoría"
-                return@setOnClickListener
-            }
-            if (amount <= 0) {
-                etAmount.error = "Ingresa un monto válido"
-                return@setOnClickListener
-            }
-
-            saveQuickExpense(category, concept, amount, isPersonal, selectedAccountId, selectedAccountName)
-            dialog.dismiss()
-        }
-
-        dialog.show()
-    }
-
-    private fun saveQuickExpense(category: String, concept: String, amount: Double, isPersonal: Boolean = false, accountId: String = "", accountName: String = "") {
-        val dbInstance = database ?: return
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val expense = com.gomezmart.app.data.LoanExpenseEntity(
-                concept = concept.ifEmpty { "Gasto rápido" },
-                amount = amount,
-                category = category,
-                timestamp = System.currentTimeMillis(),
-                isPersonal = isPersonal,
-                accountId = accountId,
-                accountName = accountName
-            )
-            dbInstance.loanDao().insertExpense(expense)
-
-            // Descontar el monto de la cuenta de origen seleccionada
-            if (accountId.isNotEmpty()) {
-                try {
-                    val acc = dbInstance.accountDao().getAllAccountsList().find { it.id == accountId }
-                    acc?.let {
-                        it.balance -= amount
-                        it.isSynced = false
-                        dbInstance.accountDao().update(it)
-                    }
-                } catch (e: Exception) { }
-            }
-
-            // REGISTRAR EN HISTORIAL DE MOVIMIENTOS
-            val expenseLog = MovementLogEntity(
-                type = "EXPENSE_QUICK",
-                title = "Gasto Registrado",
-                description = "$category: ${expense.concept}",
-                value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(requireContext())}${String.format(Locale.US, "%.2f", amount)}",
-                colorHex = "#DC2626",
-                iconRes = android.R.drawable.ic_menu_send
-            )
-            dbInstance.movementLogDao().insert(expenseLog)
-            SyncManager(requireContext()).syncLogToCloud(expenseLog)
-
-            SyncManager(requireContext()).syncLoanExpenseToCloud(expense)
-            SyncManager(requireContext()).scheduleOfflineSync()
-            
-            withContext(Dispatchers.Main) {
-                Toast.makeText(requireContext(), "Gasto registrado ✅", Toast.LENGTH_SHORT).show()
-            }
-        }
+        val sheet = com.gomezmart.app.expenses.QuickExpenseBottomSheet.newInstance(
+            system = com.gomezmart.app.expenses.ExpenseSystemContext.LOANS
+        )
+        sheet.show(childFragmentManager, com.gomezmart.app.expenses.QuickExpenseBottomSheet.TAG)
     }
 
     private fun showSummaryExplanationDialog() {

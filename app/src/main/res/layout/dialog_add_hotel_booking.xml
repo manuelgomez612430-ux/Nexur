@@ -1,0 +1,650 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="8dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/slate_100"
+    app:cardBackgroundColor="@color/white">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp">
+
+            <!-- HEADER CON BOTÓN CERRAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="6dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Nueva Reserva"
+                        android:textSize="20sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/slate_900" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Agenda la habitación y asegura la llegada del huésped."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/slate_500"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btnCloseDialog"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/slate_400"
+                    android:contentDescription="Cerrar" />
+            </LinearLayout>
+
+            <!-- 1. HABITACIÓN A ASIGNAR -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HABITACIÓN A RESERVAR"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutSelectRoom"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
+                app:startIconDrawable="@drawable/ic_door_exit_24"
+                app:startIconTint="@color/purple_700">
+
+                <AutoCompleteTextView
+                    android:id="@+id/actvSelectRoom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    tools:text="Hab. 101 (Simple) - S/ 50.00/noche" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 2. FECHA DE LLEGADA (CHECK-IN) Y ESTADÍA -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="FECHA DE LLEGADA (CHECK-IN)"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <!-- CHIPS DE SELECCIÓN RÁPIDA DE FECHA -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginBottom="8dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDateToday"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="📅 Hoy"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/purple_700"
+                    app:backgroundTint="@color/purple_100"
+                    app:cornerRadius="12dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDateTomorrow"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:text="☀️ Mañana"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/slate_700"
+                    app:backgroundTint="@color/slate_100"
+                    app:cornerRadius="12dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDateCalendar"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="0dp"
+                    android:layout_height="38dp"
+                    android:layout_weight="1"
+                    android:text="🗓️ Calendario"
+                    android:textSize="11.5sp"
+                    android:textColor="@color/slate_700"
+                    app:backgroundTint="@color/slate_100"
+                    app:cornerRadius="12dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:padding="0dp" />
+            </LinearLayout>
+
+            <!-- TARJETA CON FECHA SELECCIONADA Y DURACIÓN EN NOCHES -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/slate_200"
+                app:cardBackgroundColor="@color/slate_50"
+                android:layout_marginBottom="6dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <!-- Fecha Formateada -->
+                        <LinearLayout
+                            android:id="@+id/layoutPickDateDirect"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Fecha de Entrada"
+                                android:textSize="10.5sp"
+                                android:textColor="@color/slate_500" />
+
+                            <TextView
+                                android:id="@+id/tvFormattedCheckIn"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/purple_700"
+                                android:layout_marginTop="2dp"
+                                tools:text="Mar, 24 Nov 2026" />
+                        </LinearLayout>
+
+                        <!-- Selector de Noches -->
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:background="@drawable/bg_pill_slate_light"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="2dp">
+
+                            <ImageView
+                                android:id="@+id/btnMinusNight"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:padding="6dp"
+                                android:src="@android:drawable/ic_delete"
+                                android:visibility="gone"
+                                app:tint="@color/slate_600" />
+
+                            <TextView
+                                android:id="@+id/tvNightsBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1 Noche"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:textColor="@color/purple_800"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp" />
+
+                            <ImageView
+                                android:id="@+id/btnPlusNight"
+                                android:layout_width="32dp"
+                                android:layout_height="32dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:padding="6dp"
+                                android:src="@android:drawable/ic_input_add"
+                                android:visibility="gone"
+                                app:tint="@color/purple_700" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- CHIPS RÁPIDOS DE NOCHES -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:layout_marginTop="10dp">
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip1Night"
+                            style="@style/Widget.Material3.Chip.Assist.Elevated"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="4dp"
+                            android:text="1 Noche"
+                            android:textAlignment="center"
+                            android:textSize="11sp"
+                            android:textColor="@color/purple_700"
+                            app:chipCornerRadius="12dp"
+                            app:chipBackgroundColor="@color/purple_100"
+                            app:chipStrokeWidth="0dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip2Nights"
+                            style="@style/Widget.Material3.Chip.Assist.Elevated"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="4dp"
+                            android:text="2 Noches"
+                            android:textAlignment="center"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_700"
+                            app:chipCornerRadius="12dp"
+                            app:chipBackgroundColor="@color/white"
+                            app:chipStrokeColor="@color/slate_200"
+                            app:chipStrokeWidth="1dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chip3Nights"
+                            style="@style/Widget.Material3.Chip.Assist.Elevated"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="4dp"
+                            android:text="3 Noches"
+                            android:textAlignment="center"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_700"
+                            app:chipCornerRadius="12dp"
+                            app:chipBackgroundColor="@color/white"
+                            app:chipStrokeColor="@color/slate_200"
+                            app:chipStrokeWidth="1dp" />
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipMoreNights"
+                            style="@style/Widget.Material3.Chip.Assist.Elevated"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="+ Más"
+                            android:textAlignment="center"
+                            android:textSize="11sp"
+                            android:textColor="@color/slate_700"
+                            app:chipCornerRadius="12dp"
+                            app:chipBackgroundColor="@color/white"
+                            app:chipStrokeColor="@color/slate_200"
+                            app:chipStrokeWidth="1dp" />
+                    </LinearLayout>
+
+                    <!-- Resumen de Salida Calculada -->
+                    <TextView
+                        android:id="@+id/tvCheckOutNotice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:textSize="11.5sp"
+                        android:textColor="@color/slate_500"
+                        tools:text="🚪 Salida estimada: Mié, 25 Nov 2026 (12:00 PM)" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 3. DATOS DEL HUÉSPED -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DATOS DEL HUÉSPED"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <!-- Nombre Huésped -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutGuestName"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="Nombre completo del huésped *"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
+                app:startIconDrawable="@drawable/ic_person_24"
+                app:startIconTint="@color/purple_700">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etGuestName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- Fila DNI y Celular -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:layout_marginTop="8dp">
+
+                <!-- DNI / Documento -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutGuestDoc"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="4dp"
+                    android:hint="DNI / Pasaporte"
+                    app:boxCornerRadiusBottomEnd="16dp"
+                    app:boxCornerRadiusBottomStart="16dp"
+                    app:boxCornerRadiusTopEnd="16dp"
+                    app:boxCornerRadiusTopStart="16dp"
+                    app:boxStrokeColor="@color/purple_700"
+                    app:startIconDrawable="@drawable/ic_id_card_24"
+                    app:startIconTint="@color/purple_700">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etGuestDoc"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapCharacters"
+                        android:paddingVertical="14dp"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <!-- Celular -->
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/layoutGuestPhone"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="4dp"
+                    android:hint="Celular (WhatsApp)"
+                    app:boxCornerRadiusBottomEnd="16dp"
+                    app:boxCornerRadiusBottomStart="16dp"
+                    app:boxCornerRadiusTopEnd="16dp"
+                    app:boxCornerRadiusTopStart="16dp"
+                    app:boxStrokeColor="@color/purple_700"
+                    app:startIconDrawable="@drawable/ic_phone_24"
+                    app:startIconTint="@color/purple_700">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etGuestPhone"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="phone"
+                        android:paddingVertical="14dp"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14sp" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <!-- Procedencia / Ciudad -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutGuestOrigin"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:hint="Procedencia o ciudad (Opcional)"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700"
+                app:startIconDrawable="@drawable/ic_location_pin_24"
+                app:startIconTint="@color/purple_700">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etGuestOrigin"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapWords"
+                    android:paddingVertical="14dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- 4. RESUMEN FINANCIERO Y ADELANTO -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="TARIFA Y ADELANTO"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/emerald_200"
+                app:cardBackgroundColor="@color/emerald_50"
+                android:layout_marginBottom="8dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Total Estadía Estimado:"
+                            android:textSize="13sp"
+                            android:textColor="@color/slate_700" />
+
+                        <TextView
+                            android:id="@+id/tvBookingTotalDisplay"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/emerald_700"
+                            tools:text="S/ 50.00" />
+                    </LinearLayout>
+
+                    <!-- Campo Adelanto / Seña -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="8dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Adelanto / Seña recibida:"
+                            android:textSize="12.5sp"
+                            android:textColor="@color/slate_600" />
+
+                        <EditText
+                            android:id="@+id/etDepositAmount"
+                            android:layout_width="110dp"
+                            android:layout_height="40dp"
+                            android:background="@drawable/bg_pill_slate_light"
+                            android:hint="S/ 0.00"
+                            android:gravity="center"
+                            android:inputType="numberDecimal"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_900"
+                            android:paddingHorizontal="8dp" />
+                    </LinearLayout>
+
+                    <!-- Saldo al Check-in -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginTop="6dp">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Saldo pendiente a pagar al llegar:"
+                            android:textSize="11.5sp"
+                            android:textColor="@color/slate_500" />
+
+                        <TextView
+                            android:id="@+id/tvPendingBalanceDisplay"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/slate_700"
+                            tools:text="S/ 50.00" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 5. NOTAS O PEDIDOS ESPECIALES (OPCIONAL) -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutBookingNotes"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:hint="Notas o pedidos (Ej: Cama adicional, llega tarde)"
+                app:boxCornerRadiusBottomEnd="16dp"
+                app:boxCornerRadiusBottomStart="16dp"
+                app:boxCornerRadiusTopEnd="16dp"
+                app:boxCornerRadiusTopStart="16dp"
+                app:boxStrokeColor="@color/purple_700">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etBookingNotes"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textCapSentences"
+                    android:maxLines="2"
+                    android:paddingVertical="12dp"
+                    android:textColor="@color/slate_900"
+                    android:textSize="13sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginTop="22dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelBooking"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Cancelar"
+                    android:textColor="@color/slate_600"
+                    android:textSize="14sp"
+                    android:layout_marginEnd="8dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSubmitBooking"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:text="Confirmar Reserva"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/purple_700"
+                    app:cornerRadius="20dp"
+                    android:paddingHorizontal="24dp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+</com.google.android.material.card.MaterialCardView>

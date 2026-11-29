@@ -8,6 +8,7 @@
         <exclude domain="sharedpref" path="SessionPrefs.xml" />
         <exclude domain="sharedpref" path="DocumentPrefs.xml" />
         <exclude domain="sharedpref" path="AiChatPrefs.xml" />
+        <exclude domain="sharedpref" path="DynamicModulesPrefs.xml" />
     </cloud-backup>
     <device-transfer>
         <!-- Excluir credenciales y claves de transferencias no autorizadas por cable/USB -->
@@ -17,5 +18,6 @@
         <exclude domain="sharedpref" path="SessionPrefs.xml" />
         <exclude domain="sharedpref" path="DocumentPrefs.xml" />
         <exclude domain="sharedpref" path="AiChatPrefs.xml" />
+        <exclude domain="sharedpref" path="DynamicModulesPrefs.xml" />
     </device-transfer>
 </data-extraction-rules>

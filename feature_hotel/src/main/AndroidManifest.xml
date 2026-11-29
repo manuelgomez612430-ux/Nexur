@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution">
+
+    <dist:module
+        dist:instant="false"
+        dist:title="@string/title_feature_hotel">
+        <dist:delivery>
+            <dist:on-demand />
+        </dist:delivery>
+        <dist:fusing dist:include="true" />
+    </dist:module>
+
+    <application>
+        <activity
+            android:name=".HotelToolsActivity"
+            android:exported="false"
+            android:label="Herramientas del Hotel" />
+        <activity
+            android:name=".HotelBookingRequestActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelBookingsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelCheckInActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelGuestHistoryActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelInteractiveMapActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelMaintenanceActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelManageRoomActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelManageTeamActivity"
+            android:exported="false" />
+        <activity
+            android:name=".HotelMapEditorActivity"
+            android:exported="false" />
+    </application>
+
+</manifest>

@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:padding="10dp">
+
+    <LinearLayout
+        android:id="@+id/layoutNexiCompanionRoot"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- BURBUJA DE MENSAJE DINÁMICO DE NEXI -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardNexiBubble"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:outlineAmbientShadowColor="#336D28D9"
+            android:outlineSpotShadowColor="#446D28D9"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2.5dp"
+            app:cardBackgroundColor="@color/white"
+            app:strokeColor="#C4B5FD"
+            app:strokeWidth="1.2dp"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="5dp"
+                android:paddingBottom="5dp">
+
+                <TextView
+                    android:id="@+id/tvNexiBubbleText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Hotel al 100% ✨"
+                    android:textColor="#5B21B6"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- AVATAR CIRCULAR FLOTANTE DE NEXI -->
+        <RelativeLayout
+            android:id="@+id/layoutNexiAvatarContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardNexiAvatar"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:outlineAmbientShadowColor="#386D28D9"
+                android:outlineSpotShadowColor="#526D28D9"
+                app:cardCornerRadius="28dp"
+                app:cardElevation="3dp"
+                app:cardBackgroundColor="@color/white"
+                app:strokeColor="#7C3AED"
+                app:strokeWidth="2dp">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#FAF5FF">
+
+                    <!-- SOMBRA FIJA EN EL SUELO DE LA CÁPSULA (integrada en NexiAvatarView) -->
+                    <View
+                        android:id="@+id/viewNexiShadow"
+                        android:layout_width="26dp"
+                        android:layout_height="6dp"
+                        android:layout_gravity="bottom|center_horizontal"
+                        android:layout_marginBottom="7dp"
+                        android:visibility="gone"
+                        android:background="@drawable/shape_nexi_floor_shadow" />
+
+                    <!-- AVATAR VIVO DE NEXI (60fps) -->
+                    <com.gomezmart.app.util.NexiAvatarView
+                        android:id="@+id/ivNexiAvatar"
+                        android:layout_width="50dp"
+                        android:layout_height="50dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="Asistente Nexi" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- PUNTO DE ESTADO / ALERTA DE NEXI (ELEVADO AL FRENTE DEL AVATAR) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/viewNexiStatusDot"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_alignTop="@id/cardNexiAvatar"
+                android:layout_alignEnd="@id/cardNexiAvatar"
+                android:layout_marginTop="1dp"
+                android:layout_marginEnd="1dp"
+                android:elevation="5dp"
+                app:cardElevation="5dp"
+                app:cardCornerRadius="8dp"
+                app:cardBackgroundColor="#EF4444"
+                app:strokeColor="@color/white"
+                app:strokeWidth="2dp"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </RelativeLayout>
+
+    </LinearLayout>
+
+</FrameLayout>

@@ -64,6 +64,16 @@
                     android:text="4:56 p.m."
                     android:textColor="@color/slate_400"
                     android:textSize="10sp" />
+
+                <ImageView
+                    android:id="@+id/ivMessageStatus"
+                    android:layout_width="15dp"
+                    android:layout_height="13dp"
+                    android:layout_marginStart="4dp"
+                    android:contentDescription="Estado del mensaje"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_msg_status_clock"
+                    android:visibility="gone" />
             </LinearLayout>
 
             <com.google.android.material.button.MaterialButton

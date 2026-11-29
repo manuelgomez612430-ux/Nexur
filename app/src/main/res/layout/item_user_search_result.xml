@@ -3,14 +3,15 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginStart="16dp"
-    android:layout_marginEnd="16dp"
-    android:layout_marginTop="5dp"
-    android:layout_marginBottom="5dp"
+    android:layout_marginStart="14dp"
+    android:layout_marginEnd="14dp"
+    android:layout_marginTop="3.5dp"
+    android:layout_marginBottom="3.5dp"
+    app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="16dp"
-    app:cardElevation="1dp"
+    app:cardElevation="0dp"
     app:strokeWidth="1dp"
-    app:strokeColor="?attr/colorOutlineVariant"
+    app:strokeColor="#EDF2F7"
     android:clickable="true"
     android:focusable="true"
     android:foreground="?attr/selectableItemBackground">
@@ -19,74 +20,168 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
-        android:padding="12dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp"
         android:gravity="center_vertical">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="50dp"
-            android:layout_height="50dp"
-            app:cardCornerRadius="25dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="@color/purple_100"
-            app:cardBackgroundColor="?attr/colorSurfaceContainer">
+        <!-- Avatar limpio con aro exterior de plan (Normal morado / Pro azul / Premium dorado) -->
+        <FrameLayout
+            android:layout_width="56dp"
+            android:layout_height="56dp">
 
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
+            <View
+                android:id="@+id/viewSearchUserGoldRing"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_avatar_ring_premium_gold"
+                android:visibility="gone" />
 
-                <TextView
-                    android:id="@+id/tvSearchUserInitial"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSearchUserAvatar"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_gravity="center"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1.5dp"
+                app:strokeColor="@color/purple_600"
+                app:cardBackgroundColor="@color/purple_50">
+
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="U"
-                    android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/purple_600" />
+                    android:layout_height="match_parent">
 
-                <ImageView
-                    android:id="@+id/ivSearchUserPhoto"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
-                    android:visibility="gone" />
-            </FrameLayout>
-        </com.google.android.material.card.MaterialCardView>
+                    <TextView
+                        android:id="@+id/tvSearchUserInitial"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="U"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/purple_600" />
 
+                    <ImageView
+                        android:id="@+id/ivSearchUserPhoto"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
+        <!-- Identidad limpia unificada con Mensajes:
+             Fila 1: Nombre completo + Check oficial
+             Fila 2: [Plan pill] · Rol en texto limpio
+             Fila 3 (opcional): Estado secundario (ej. Amistad enviada) -->
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:orientation="vertical"
-            android:layout_marginStart="14dp"
-            android:layout_marginEnd="8dp">
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="10dp">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <TextView
+                    android:id="@+id/tvSearchUserName"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Nombre del Usuario"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="@color/slate_900"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/ivSearchUserVerified"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintHorizontal_chainStyle="packed"
+                    app:layout_constraintHorizontal_bias="0" />
+
+                <ImageView
+                    android:id="@+id/ivSearchUserVerified"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginStart="4dp"
+                    android:src="@drawable/ic_verified_official"
+                    android:contentDescription="Usuario verificado"
+                    android:visibility="gone"
+                    app:layout_constraintStart_toEndOf="@id/tvSearchUserName"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="@id/tvSearchUserName"
+                    app:layout_constraintBottom_toBottomOf="@id/tvSearchUserName" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <LinearLayout
+                android:id="@+id/layoutSearchUserMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@+id/tvSearchUserPlanBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="1.5dp"
+                    android:background="@drawable/bg_pill_pro_blue"
+                    android:text="PRO"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:textColor="#1D4ED8"
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvSearchUserMetaDot"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="5dp"
+                    android:includeFontPadding="false"
+                    android:text="·"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvSearchUserRole"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="Comprador"
+                    android:textSize="11.5sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textColor="#059669" />
+            </LinearLayout>
 
             <TextView
-                android:id="@+id/tvSearchUserName"
+                android:id="@+id/tvSearchUserSecondaryStatus"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nombre del Usuario"
-                android:textSize="15sp"
-                android:textStyle="bold"
+                android:layout_marginTop="3dp"
+                android:text="⏳ Amistad enviada"
+                android:textSize="10.5sp"
+                android:fontFamily="sans-serif-medium"
                 android:maxLines="1"
                 android:ellipsize="end"
-                android:textColor="?attr/colorOnSurface" />
-
-            <TextView
-                android:id="@+id/tvSearchUserRole"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:paddingHorizontal="8dp"
-                android:paddingVertical="2dp"
-                android:background="@drawable/bg_pill_emerald_light"
-                android:text="Comprador"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:textColor="@color/emerald_700" />
+                android:textColor="#B45309"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvSearchUserRequestNote"
@@ -94,13 +189,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
                 android:text=""
-                android:textSize="11sp"
+                android:textSize="11.5sp"
                 android:textColor="@color/slate_500"
                 android:maxLines="2"
                 android:ellipsize="end"
                 android:visibility="gone" />
         </LinearLayout>
 
+        <!-- Acciones inline para solicitudes entrantes -->
         <LinearLayout
             android:id="@+id/layoutFriendRequestRowActions"
             android:layout_width="wrap_content"
@@ -111,8 +207,8 @@
 
             <TextView
                 android:id="@+id/btnRejectFriendRow"
-                android:layout_width="32dp"
-                android:layout_height="32dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:gravity="center"
                 android:background="@drawable/bg_pill_red_light"
                 android:text="✕"
@@ -125,10 +221,10 @@
             <TextView
                 android:id="@+id/btnAcceptFriendRow"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
+                android:layout_height="34dp"
                 android:layout_marginStart="6dp"
                 android:gravity="center"
-                android:paddingHorizontal="12dp"
+                android:paddingHorizontal="13dp"
                 android:background="@drawable/bg_pill_emerald_light"
                 android:text="Aceptar"
                 android:textColor="@color/emerald_700"
@@ -138,28 +234,30 @@
                 android:focusable="true" />
         </LinearLayout>
 
+        <!-- CTA contextual en 1 toque: 💬 Chat / 🏪 Tienda / ⏳ Pendiente / + Conectar -->
         <TextView
             android:id="@+id/tvSearchUserActionBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_pill_purple_light"
-            android:paddingHorizontal="10dp"
+            android:paddingHorizontal="11dp"
             android:paddingVertical="6dp"
-            android:text="Ver perfil ›"
+            android:text="+ Conectar"
             android:textColor="@color/purple_700"
-            android:textSize="11sp"
+            android:textSize="11.5sp"
             android:textStyle="bold"
             android:clickable="true"
             android:focusable="true"
-            android:visibility="gone" />
+            android:visibility="visible" />
 
         <ImageView
             android:id="@+id/ivSearchUserArrow"
             android:layout_width="20dp"
             android:layout_height="20dp"
-            android:src="@android:drawable/ic_menu_send"
+            android:src="@drawable/ic_chevron_right"
             app:tint="@color/purple_600"
-            android:alpha="0.55" />
+            android:alpha="0.55"
+            android:visibility="gone" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

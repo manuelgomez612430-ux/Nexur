@@ -108,9 +108,9 @@ class SearchBusinessActivity : BaseActivity() {
         
         lifecycleScope.launch {
             try {
-                // 1. Limpiar base de datos local para no mezclar datos
+                // 1. Limpiar solo datos operativos del negocio para no perder chats ni directorio local
                 withContext(Dispatchers.IO) {
-                    AppDatabase.getDatabase(this@SearchBusinessActivity).clearAllTables()
+                    AppDatabase.getDatabase(this@SearchBusinessActivity).systemMaintenanceDao().clearBusinessDataOnly()
                 }
                 
                 // 2. Establecer nuevo entorno y rubro
@@ -167,6 +167,11 @@ class SearchBusinessActivity : BaseActivity() {
 
                 val myUid = auth.currentUser?.uid ?: ""
 
+                val dirUsersByUid = runCatching {
+                    com.gomezmart.app.data.AppDatabase.getDatabase(this@SearchBusinessActivity)
+                        .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
+                }.getOrDefault(emptyMap())
+
                 for ((sId, docs) in userDocsMap) {
                     if (sId == myUid) continue // No mostrar mi propio negocio
                     
@@ -188,9 +193,27 @@ class SearchBusinessActivity : BaseActivity() {
                     val sAddr = mainDoc.getString("business_address") ?: "Sin dirección"
                     val sLogo = mainDoc.getString("business_logo_url") ?: mainDoc.getString("logoUrl") ?: mainDoc.getString("businessLogoUrl")
                     val bType = mainDoc.getString("business_type") ?: mainDoc.id
-                    val isVerified = com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, bType)
+                    val ownerDir = dirUsersByUid[sId]
+                    val resolved = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                        ownerPlanTier = mainDoc.getString("ownerPlanTier") ?: ownerDir?.planTier,
+                        ownerPlanExpiresAt = (mainDoc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
+                        rawVerificationStatus = mainDoc.getString("verificationStatus") ?: ownerDir?.verificationStatus,
+                        rawIsVerified = ownerDir?.isVerified ?: com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, bType)
+                    )
 
-                    allStores.add(StoreModel(id = sId, name = sName, address = sAddr, logoUrl = sLogo, businessType = bType, isVerified = isVerified))
+                    allStores.add(
+                        StoreModel(
+                            id = sId,
+                            name = sName,
+                            address = sAddr,
+                            logoUrl = sLogo,
+                            businessType = bType,
+                            isVerified = resolved.isOfficiallyVerified,
+                            ownerPlanTier = resolved.planTier.rawCode,
+                            ownerPlanExpiresAt = resolved.planExpiresAt,
+                            verificationStatus = resolved.verificationStatus.rawCode
+                        )
+                    )
                 }
                 
                 adapter.setStores(allStores)
@@ -281,19 +304,36 @@ class SearchBusinessActivity : BaseActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val s = filtered[position]
             with(holder.b) {
+                val identity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                    ownerPlanTier = s.ownerPlanTier,
+                    ownerPlanExpiresAt = s.ownerPlanExpiresAt,
+                    rawVerificationStatus = s.verificationStatus,
+                    rawIsVerified = s.isVerified
+                )
                 tvStoreName.text = s.name
-                ivStoreVerified.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                tvStoreVerifiedPill.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                val density = root.resources.displayMetrics.density
-                if (s.isVerified) {
-                    cardStoreItem.strokeColor = android.graphics.Color.parseColor("#93C5FD")
-                    cardStoreItem.strokeWidth = (1.5f * density).toInt()
-                    cardStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
-                    cardStoreLogo.strokeWidth = (2f * density).toInt()
+                ivStoreVerified.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                tvStoreVerifiedPill.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+                    tvStorePlanBadge,
+                    identity.planTier,
+                    compact = true
+                )
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
+                    cardStoreItem,
+                    identity.planTier,
+                    androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
+                )
+                if (identity.planTier.isPaidOrCourtesy) {
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = cardStoreLogo,
+                        planTier = identity.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = viewStoreLogoOuterRing
+                    )
                 } else {
-                    cardStoreItem.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardStoreItem.strokeWidth = (1f * density).toInt()
+                    val density = root.resources.displayMetrics.density
+                    viewStoreLogoOuterRing.visibility = View.GONE
                     cardStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogo.strokeWidth = (1f * density).toInt()
                 }

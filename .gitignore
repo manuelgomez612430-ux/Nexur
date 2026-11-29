@@ -18,4 +18,31 @@ local.properties
 *.jks
 *.p12
 *.keystore
-*.google-services.json
+*.google-services.json.bak
+
+# Builds de módulos y artefactos de release
+build/
+/app/release/
+*.apk
+*.aab
+mapping.txt
+native-debug-symbols.zip
+
+# Dependencias de Cloud Functions
+node_modules/
+
+# Logs y volcados de la JVM / Kotlin
+.kotlin/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Copias de seguridad y artefactos locales
+*.bak
+*.bak-*
+.artifacts/
+
+# Archivos de estado de herramientas locales
+craft.json
+feed.json
+usage.json

@@ -115,7 +115,13 @@ class HotelHomeFragment : Fragment() {
         b.cardQuickLimpieza.setOnClickListener { handleQuickLimpieza() }
 
         // Hero: Subir negocio al mercado / Mi página web
-        b.cardMarketHero.setOnClickListener { handleMarketClick() }
+        b.cardMarketHero.setOnClickListener {
+            if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "hotel_online_bookings", true)) {
+                Toast.makeText(requireContext(), "Las reservas online del mercado están en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            handleMarketClick()
+        }
 
         // Bento Asymmetric: Reservas, Averías, Historial
         b.cardToolBookings.setOnClickListener {
@@ -134,6 +140,20 @@ class HotelHomeFragment : Fragment() {
         }
         b.cardToolInventory.setOnClickListener {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelToolsActivity"))
+        }
+        b.cardToolExpenses.setOnClickListener {
+            startToolActivity(
+                com.gomezmart.app.GastosActivity.createIntent(
+                    requireContext(),
+                    com.gomezmart.app.expenses.ExpenseSystemContext.HOTEL
+                )
+            )
+        }
+        b.cardToolExpenses.setOnLongClickListener {
+            com.gomezmart.app.expenses.QuickExpenseBottomSheet
+                .newInstance(com.gomezmart.app.expenses.ExpenseSystemContext.HOTEL)
+                .show(childFragmentManager, com.gomezmart.app.expenses.QuickExpenseBottomSheet.TAG)
+            true
         }
         b.cardToolTeam.setOnClickListener {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelManageTeamActivity"))
@@ -212,15 +232,15 @@ class HotelHomeFragment : Fragment() {
             b.cardMarketHero.visibility = View.VISIBLE
             val isHotelOnline = bizPrefs.getBoolean("HOTEL_is_online", bizPrefs.getBoolean("is_online_store", false))
             if (isHotelOnline) {
-                b.tvMarketHeroTag.text = "🌐 MI PÁGINA VIRTUAL"
+                b.tvMarketHeroTag.text = "🌐 PÁGINA PUBLICADA · ROL DUEÑO"
                 b.tvMarketHeroTitle.text = "Mi Página & Catálogo Online"
-                b.tvMarketHeroSubtitle.text = "Gestiona tu vitrina virtual y reservas"
+                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Gestiona vitrina y reservas"
                 b.tvMarketHeroAction.text = "Ver en vivo ➔"
             } else {
-                b.tvMarketHeroTag.text = "🏪 MERCADO EN LÍNEA"
-                b.tvMarketHeroTitle.text = "Subir negocio al mercado"
-                b.tvMarketHeroSubtitle.text = "Crea tu página web gratis y recibe reservas"
-                b.tvMarketHeroAction.text = "Crear mi página ➔"
+                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
+                b.tvMarketHeroTitle.text = "Prepara y publica tu hospedaje"
+                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
+                b.tvMarketHeroAction.text = "Preparar página ➔"
             }
         }
 
@@ -238,16 +258,18 @@ class HotelHomeFragment : Fragment() {
         // Permisos de herramientas adicionales
         val canPayments = !isCollab || collabPrefs.getBoolean("can_manage_debts", false)
         val canInventory = !isCollab || collabPrefs.getBoolean("can_manage_tools", true)
+        val canExpenses = !isCollab || collabPrefs.getBoolean("can_manage_debts", true)
         val canTeam = !isCollab || collabPrefs.getBoolean("can_manage_team", false)
 
         b.cardToolPayments.visibility = if (canPayments) View.VISIBLE else View.GONE
         b.cardToolInventory.visibility = if (canInventory) View.VISIBLE else View.GONE
         b.layoutRowTools1.visibility = if (canPayments || canInventory) View.VISIBLE else View.GONE
 
+        b.cardToolExpenses.visibility = if (canExpenses) View.VISIBLE else View.GONE
         b.cardToolTeam.visibility = if (canTeam) View.VISIBLE else View.GONE
-        b.layoutRowTools2.visibility = if (canTeam) View.VISIBLE else View.GONE
+        b.layoutRowTools2.visibility = if (canExpenses || canTeam) View.VISIBLE else View.GONE
 
-        b.tvExtraToolsTitle.visibility = if (canPayments || canInventory || canTeam) View.VISIBLE else View.GONE
+        b.tvExtraToolsTitle.visibility = if (canPayments || canInventory || canExpenses || canTeam) View.VISIBLE else View.GONE
 
         // Badges en vivo
         b.badgeBookings.visibility = if (hasNewBooking) View.VISIBLE else View.GONE
@@ -321,7 +343,14 @@ class HotelHomeFragment : Fragment() {
         binding.btnHotelPlanPro.setOnClickListener {
             val baseActivity = activity as? BaseActivity
             if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
-            if (isStoreVerified) {
+            val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
+            val activeTier = BillingManager.getActiveTier(ctx)
+            if (hasCourtesy) {
+                com.gomezmart.app.util.CourtesyExperienceManager.showCourtesyExperienceDialog(
+                    requireActivity(),
+                    isFirstCelebration = false
+                )
+            } else if (isStoreVerified || activeTier != BillingManager.TIER_FREE) {
                 showVerifiedStoreInfoDialog()
             } else {
                 showSubscriptionBottomSheet()
@@ -361,18 +390,27 @@ class HotelHomeFragment : Fragment() {
         }
     }
 
+    fun refreshPlanStatus() {
+        if (_binding != null && isAdded) updatePlanProButtonUI()
+    }
+
     private fun updatePlanProButtonUI() {
         val ctx = context ?: return
-        if (isStoreVerified) {
-            val tier = BillingManager.getActiveTier(ctx)
-            binding.btnHotelPlanPro.text = if (tier == BillingManager.TIER_VIP_30) {
-                "👑 Plan Empresarial Activo ✔"
-            } else {
-                "🛡️ Plan Profesional Activo ✔"
+        val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
+        val tier = BillingManager.getActiveTier(ctx)
+        val hasActivePlan = hasCourtesy || tier != BillingManager.TIER_FREE
+        if (hasActivePlan) {
+            binding.btnHotelPlanPro.text = when {
+                hasCourtesy -> com.gomezmart.app.util.CourtesyExperienceManager.formatCompactCountdownBadge(ctx)
+                tier == BillingManager.TIER_VIP_30 -> "👑 Plan Empresarial Activo ✔"
+                else -> "🛡️ Plan Profesional Activo ✔"
             }
-            binding.btnHotelPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_700))
-            binding.btnHotelPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_200))
-            binding.btnHotelPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.emerald_50))
+            val textColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.amber_700 else R.color.emerald_700
+            val strokeColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.orange_200 else R.color.emerald_200
+            val bgColorRes = if (hasCourtesy && tier == BillingManager.TIER_VIP_30) R.color.amber_50 else R.color.emerald_50
+            binding.btnHotelPlanPro.setTextColor(ContextCompat.getColor(ctx, textColorRes))
+            binding.btnHotelPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, strokeColorRes))
+            binding.btnHotelPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, bgColorRes))
         } else {
             binding.btnHotelPlanPro.text = "⭐ Comprar Plan Profesional"
             binding.btnHotelPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
@@ -425,6 +463,7 @@ class HotelHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        updatePlanProButtonUI()
         updateWelcomeMessage()
         renderTools()
     }

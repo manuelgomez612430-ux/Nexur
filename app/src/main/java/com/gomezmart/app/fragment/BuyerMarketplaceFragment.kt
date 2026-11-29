@@ -49,7 +49,9 @@ import com.gomezmart.app.data.StoreModel
 import com.gomezmart.app.data.StoreUpdate
 import com.gomezmart.app.databinding.*
 import com.gomezmart.app.util.GlideHelper
+import com.gomezmart.app.util.MarketplaceGeoHelper
 import com.google.android.gms.location.CurrentLocationRequest
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.*
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
@@ -75,7 +77,10 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     private var allMarketplaceProducts = mutableListOf<MarketplaceProduct>()
+    private var allMarketplaceProductsGlobal = mutableListOf<MarketplaceProduct>()
     private var allStores = mutableListOf<StoreModel>()
+    private var allPublishedStoresGlobal = mutableListOf<StoreModel>()
+    private var lastGeoResult = MarketplaceGeoHelper.GeoFilterResult(emptyList())
     private var publishedStoreKeys = setOf<Pair<String, String>>()
     private var unpublishedStoreKeys = setOf<Pair<String, String>>()
     private var hasLoadedStoresFromServer = false
@@ -83,28 +88,28 @@ class BuyerMarketplaceFragment : Fragment() {
     private var followedStoreIds = emptySet<String>()
     private var followedStoreUpdates = listOf<StoreUpdate>()
     private var currentMode = "ALL"
-    
+
+    private var currentScope = MarketplaceGeoHelper.MarketScope.NATIONAL
     private var buyerCity = ""
+    private var buyerRegion = ""
     private var buyerPostalCode = ""
     private var buyerCountry = ""
+    private var buyerLat = 0.0
+    private var buyerLng = 0.0
     
-    private val locationPermissionLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) {
-            detectUserLocation()
+    private var buyerAccuracyMode = com.gomezmart.app.util.AppLocationEngine.ACCURACY_APPROXIMATE
+    private var isDetectingLocation = false
+
+    private val locationPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+    ) { grants ->
+        val granted = grants[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
+            grants[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        if (granted) {
+            detectUserLocation(userInitiated = true)
         } else {
-            buyerCountry = "Perú"
-            buyerCity = ""
-            buyerPostalCode = ""
-            val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-            prefs.edit()
-                .putString("buyer_country", buyerCountry)
-                .putString("buyer_city", "")
-                .putString("buyer_postal_code", "")
-                .apply()
-            updateLocationUI()
-            if (allStores.isEmpty()) {
-                loadData(isPullToRefresh = false)
-            }
+            // Sin permiso GPS: resolver ubicación general automática (país + ciudad) sin bloquear al usuario
+            resolveGeneralLocationSilently(showToast = true)
         }
     }
     
@@ -122,13 +127,42 @@ class BuyerMarketplaceFragment : Fragment() {
         return binding.root
     }
 
+    private var appBarVerticalOffset: Int = 0
+    private var isHeaderCollapsedForStatusBar: Boolean = false
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         
-        // Manejar insets para la cabecera (Edge-to-Edge) y evitar decoloración superior al scrollear
+        // Manejar insets para la cabecera morada (Edge-to-Edge) y ajustar el scrim superior cuando la cabecera se oculta
         binding.appBarMarketplace.isLiftOnScroll = false
         binding.appBarMarketplace.setLiftable(false)
-        (activity as? BaseActivity)?.applyWindowInsets(binding.appBarMarketplace, applyTop = true, applyBottom = false)
+        (activity as? BaseActivity)?.applyWindowInsets(binding.layoutPurpleHeader, applyTop = true, applyBottom = false)
+
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.viewStatusBarScrim) { scrimView, insets ->
+            val statusBarHeight = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+            if (scrimView.layoutParams.height != statusBarHeight) {
+                scrimView.layoutParams = scrimView.layoutParams.apply { height = statusBarHeight }
+            }
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.viewStatusBarScrim)
+
+        binding.appBarMarketplace.addOnOffsetChangedListener { appBarLayout, verticalOffset ->
+            if (_binding == null) return@addOnOffsetChangedListener
+            appBarVerticalOffset = verticalOffset
+            if (verticalOffset < 0) {
+                binding.swipeRefreshMarketplace.isEnabled = false
+            }
+            val totalRange = appBarLayout.totalScrollRange.coerceAtLeast(1)
+            val collapseFraction = (-verticalOffset).toFloat() / totalRange.toFloat()
+            binding.viewStatusBarScrim.alpha = ((collapseFraction - 0.55f) / 0.35f).coerceIn(0f, 0.96f)
+
+            val shouldUseLightStatusBar = collapseFraction > 0.72f
+            if (shouldUseLightStatusBar != isHeaderCollapsedForStatusBar) {
+                isHeaderCollapsedForStatusBar = shouldUseLightStatusBar
+                syncStatusBarAppearance()
+            }
+        }
 
         loadSavedLocation()
         setupRecyclerViews()
@@ -138,6 +172,9 @@ class BuyerMarketplaceFragment : Fragment() {
         // Solicitar permiso de ubicación explícito al entrar al Mercado
         checkAndPromptLocationPermission()
 
+        // Sincronizar badge de pedidos activos sobre el botón de menú
+        updateActiveOrdersBadge((activity as? BuyerHomeActivity)?.getActiveOrdersCount() ?: 0)
+
         // Cargar datos solo si es la primera vez
         if (allStores.isEmpty()) {
             loadData()
@@ -146,174 +183,358 @@ class BuyerMarketplaceFragment : Fragment() {
         }
     }
 
+    fun syncStatusBarAppearance() {
+        val act = activity ?: return
+        if (!isResumed) return
+        androidx.core.view.WindowInsetsControllerCompat(act.window, act.window.decorView)
+            .isAppearanceLightStatusBars = isHeaderCollapsedForStatusBar
+    }
+
+    fun ensureHeaderAlignedIfNearTop() {
+        val b = _binding ?: return
+        val totalRange = b.appBarMarketplace.totalScrollRange.coerceAtLeast(1)
+        if (b.nsvMarketplaceMain.scrollY == 0 && appBarVerticalOffset < 0 && -appBarVerticalOffset < totalRange / 2) {
+            b.appBarMarketplace.setExpanded(true, false)
+        }
+    }
+
+    fun updateActiveOrdersBadge(count: Int) {
+        val b = _binding ?: return
+        if (count > 0) {
+            b.tvMenuActiveOrdersBadge.visibility = View.VISIBLE
+            b.tvMenuActiveOrdersBadge.text = if (count > 9) "9+" else count.toString()
+        } else {
+            b.tvMenuActiveOrdersBadge.visibility = View.GONE
+        }
+    }
+
     private fun checkAndPromptLocationPermission() {
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
-            detectUserLocation()
-            return
-        }
-
-        val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-        val hasAskedPrompt = prefs.getBoolean("has_asked_location_prompt", false)
-
-        if (!hasAskedPrompt) {
-            prefs.edit().putBoolean("has_asked_location_prompt", true).apply()
-            showLocationExplanatoryDialog()
+        val ctx = context ?: return
+        if (com.gomezmart.app.util.AppLocationEngine.hasAnyLocationPermission(ctx)) {
+            detectUserLocation(userInitiated = false)
+        } else {
+            // Detectar automáticamente país + región + ciudad en segundo plano sin popups invasivos
+            resolveGeneralLocationSilently(showToast = false)
         }
     }
 
-    private fun showLocationExplanatoryDialog() {
-        if (!isAdded || activity == null) return
+    private fun applyResolvedLocation(
+        loc: com.gomezmart.app.util.AppLocationEngine.ResolvedUserLocation,
+        showToast: Boolean = false
+    ) {
+        if (!isAdded || _binding == null) return
+        val locationChanged = loc.cleanCity != buyerCity ||
+            loc.region != buyerRegion ||
+            loc.resolvedCountryName != buyerCountry ||
+            loc.lat != buyerLat ||
+            loc.lng != buyerLng ||
+            loc.accuracyMode != buyerAccuracyMode
 
-        AlertDialog.Builder(requireContext())
-            .setTitle("Ubicación para Mercado Local 📍")
-            .setMessage("Usamos tu ubicación en este momento para mostrarte las tiendas, productos y alojamientos cercanos a tu zona.\n\n¿Deseas permitir el acceso a tu ubicación?")
-            .setPositiveButton("CONCEDER PERMISO") { _, _ ->
-                locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-            }
-            .setNegativeButton("CERRAR") { _, _ ->
-                buyerCountry = "Perú"
-                buyerCity = ""
-                buyerPostalCode = ""
-                val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-                prefs.edit()
-                    .putString("buyer_country", buyerCountry)
-                    .putString("buyer_city", "")
-                    .putString("buyer_postal_code", "")
-                    .apply()
-                updateLocationUI()
-                if (allStores.isEmpty()) {
-                    loadData(isPullToRefresh = false)
-                }
-            }
-            .setCancelable(false)
-            .show()
+        buyerCity = loc.cleanCity
+        buyerRegion = loc.region
+        buyerPostalCode = loc.postalCode
+        buyerCountry = loc.resolvedCountryName
+        buyerLat = loc.lat
+        buyerLng = loc.lng
+        buyerAccuracyMode = loc.accuracyMode
+
+        updateLocationUI()
+        if (allPublishedStoresGlobal.isNotEmpty()) {
+            applyScopeFilterToCurrentCache()
+        } else if (locationChanged || allStores.isEmpty()) {
+            loadData(isPullToRefresh = false)
+        }
+
+        if (showToast) {
+            val modeLabel = if (loc.isPrecise) "GPS preciso" else "Ubicación general"
+            Toast.makeText(
+                requireContext(),
+                "${loc.formattedLabel()} ($modeLabel) 📍",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
-    private fun isEmulatorLocation(city: String, country: String): Boolean {
-        val c = country.lowercase(Locale.ROOT)
-        val ct = city.lowercase(Locale.ROOT)
-        return c.contains("united states") || c.contains("ee. uu") || c == "us" || ct.contains("mountain view")
+    private fun resolveGeneralLocationSilently(showToast: Boolean = false) {
+        val ctx = context?.applicationContext ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val resolved = com.gomezmart.app.util.AppLocationEngine.resolveGeneralLocation(
+                context = ctx,
+                forceRefresh = showToast
+            )
+            if (isAdded && _binding != null) {
+                applyResolvedLocation(resolved, showToast = showToast)
+            }
+        }
     }
 
     private fun loadSavedLocation() {
-        val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-        buyerCity = prefs.getString("buyer_city", "") ?: ""
-        buyerPostalCode = prefs.getString("buyer_postal_code", "") ?: ""
-        buyerCountry = prefs.getString("buyer_country", "") ?: ""
-
-        if (buyerCountry.isEmpty() || isEmulatorLocation(buyerCity, buyerCountry)) {
-            buyerCountry = "Perú"
-            buyerCity = ""
-            buyerPostalCode = ""
-        }
+        val ctx = context ?: return
+        val prefs = ctx.getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
+        currentScope = MarketplaceGeoHelper.MarketScope.fromKey(prefs.getString("buyer_market_scope", "NATIONAL"))
+        val cached = com.gomezmart.app.util.AppLocationEngine.getCachedLocation(ctx)
+        buyerCity = cached.cleanCity
+        buyerRegion = cached.region
+        buyerPostalCode = cached.postalCode
+        buyerCountry = cached.resolvedCountryName
+        buyerLat = cached.lat
+        buyerLng = cached.lng
+        buyerAccuracyMode = cached.accuracyMode
         updateLocationUI()
     }
 
     private fun updateLocationUI() {
         if (_binding == null) return
-        val locationText = when {
-            buyerCity.isNotEmpty() && buyerPostalCode.isNotEmpty() && buyerCountry.isNotEmpty() -> "$buyerCity, $buyerPostalCode, $buyerCountry"
-            buyerCity.isNotEmpty() && buyerCountry.isNotEmpty() -> "$buyerCity, $buyerCountry"
-            buyerCountry.isNotEmpty() -> buyerCountry
-            buyerCity.isNotEmpty() -> buyerCity
-            else -> "Perú"
+        val countryCode = MarketplaceGeoHelper.resolveCountryCode(buyerCountry)
+        val flag = MarketplaceGeoHelper.countryFlagEmoji(countryCode)
+        val countryName = MarketplaceGeoHelper.resolveCountryName(buyerCountry, countryCode)
+        val cityLabel = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
+
+        binding.tvCurrentLocation.text = when (currentScope) {
+            MarketplaceGeoHelper.MarketScope.LOCAL -> {
+                if (cityLabel.isNotEmpty()) "$cityLabel · Local" else "$countryName · Local"
+            }
+            MarketplaceGeoHelper.MarketScope.NATIONAL -> {
+                if (cityLabel.isNotEmpty()) "$flag $cityLabel · Nacional" else "$flag $countryName · Nacional"
+            }
+            MarketplaceGeoHelper.MarketScope.GLOBAL -> "🌍 Global"
         }
-        binding.tvCurrentLocation.text = locationText
+
+        // Actualizar etiquetas y estado visual de la barra 3-en-1: Local / Nacional / Global
+        // La ciudad exacta se muestra arriba en tvCurrentLocation; aquí la pastilla siempre dice "Local".
+        binding.btnScopeLocal.text = "📍 Local"
+        binding.btnScopeNational.text = "$flag Nacional"
+        binding.btnScopeGlobal.text = "🌍 Global"
+
+        val ctx = context ?: return
+        val activeColor = ContextCompat.getColor(ctx, R.color.white)
+        val idleColor = ContextCompat.getColor(ctx, R.color.slate_600)
+        val scopeButtons = listOf(
+            binding.btnScopeLocal to MarketplaceGeoHelper.MarketScope.LOCAL,
+            binding.btnScopeNational to MarketplaceGeoHelper.MarketScope.NATIONAL,
+            binding.btnScopeGlobal to MarketplaceGeoHelper.MarketScope.GLOBAL
+        )
+        scopeButtons.forEach { (btn, scope) ->
+            if (scope == currentScope) {
+                btn.setBackgroundResource(R.drawable.bg_marketplace_chip_active)
+                btn.setTextColor(activeColor)
+                btn.setTypeface(null, Typeface.BOLD)
+            } else {
+                btn.background = null
+                btn.setTextColor(idleColor)
+                btn.setTypeface(null, Typeface.NORMAL)
+            }
+        }
+
+        val regionLabel = MarketplaceGeoHelper.cleanCityLabel(buyerRegion)
+        binding.tvRecentShopsTitle.text = when (currentScope) {
+            MarketplaceGeoHelper.MarketScope.LOCAL -> when {
+                lastGeoResult.usedRegionFallback && regionLabel.isNotEmpty() -> "Negocios en $regionLabel"
+                cityLabel.isNotEmpty() -> "Negocios en $cityLabel"
+                else -> "Negocios cerca de ti"
+            }
+            MarketplaceGeoHelper.MarketScope.NATIONAL -> "Negocios en $countryName"
+            MarketplaceGeoHelper.MarketScope.GLOBAL -> "Negocios en el mundo"
+        }
     }
 
-    private fun detectUserLocation() {
-        if (ContextCompat.checkSelfPermission(requireContext(), Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+    private fun setMarketScope(newScope: MarketplaceGeoHelper.MarketScope) {
+        if (currentScope == newScope) return
+        currentScope = newScope
+        requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
+            .edit()
+            .putString("buyer_market_scope", newScope.key)
+            .apply()
+        visibleProductLimit = PAGE_SIZE
+        visibleStoreLimit = PAGE_SIZE
+        updateLocationUI()
+        applyScopeFilterToCurrentCache()
+    }
+
+    private fun applyScopeFilterToCurrentCache() {
+        if (_binding == null) return
+        val result = MarketplaceGeoHelper.filterAndRankStores(
+            allPublishedStores = allPublishedStoresGlobal,
+            scope = currentScope,
+            buyerCity = buyerCity,
+            buyerRegion = buyerRegion,
+            buyerCountry = buyerCountry,
+            buyerLat = buyerLat,
+            buyerLng = buyerLng
+        )
+        lastGeoResult = result
+
+        allStores.clear()
+        allStores.addAll(result.stores)
+
+        val scopedStoreRank = result.stores.withIndex().associate { (idx, s) ->
+            (s.id to s.businessType.uppercase(Locale.ROOT)) to idx
+        }
+        val scopedStoreIds = result.stores.map { it.id }.toSet()
+
+        val filteredProducts = allMarketplaceProductsGlobal
+            .filter { p ->
+                val pairKey = p.storeId to p.storeType.uppercase(Locale.ROOT)
+                pairKey in scopedStoreRank || p.storeId in scopedStoreIds
+            }
+            .sortedWith(
+                compareBy<MarketplaceProduct> { p ->
+                    scopedStoreRank[p.storeId to p.storeType.uppercase(Locale.ROOT)] ?: Int.MAX_VALUE
+                }.thenByDescending { it.isStoreVerified }
+            )
+
+        allMarketplaceProducts.clear()
+        allMarketplaceProducts.addAll(filteredProducts)
+
+        recentShopsAdapter.updateData(allStores.take(10))
+
+        // Refrescar encabezados con el resultado geográfico real (ej. si aplicó respaldo regional)
+        updateLocationUI()
+
+        // Banner contextual en alcance LOCAL:
+        // - Si no se conoce la ciudad o la ubicación actual es solo aproximada por red: ofrecer 1 toque para GPS exacto.
+        // - Si hay respaldo regional con GPS preciso: aviso compacto de 1 línea.
+        val cityLabel = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
+        val regionLabel = MarketplaceGeoHelper.cleanCityLabel(buyerRegion)
+        val isApproxOnly = buyerAccuracyMode != com.gomezmart.app.util.AppLocationEngine.ACCURACY_PRECISE
+        if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && cityLabel.isBlank()) {
+            binding.cardLocalScopeFallback.visibility = View.VISIBLE
+            binding.tvLocalScopeFallbackText.text =
+                "Activa el GPS para detectar tu ciudad y ver tiendas cercanas."
+            binding.layoutLocalFallbackActions.visibility = View.VISIBLE
+        } else if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && isApproxOnly) {
+            binding.cardLocalScopeFallback.visibility = View.VISIBLE
+            binding.tvLocalScopeFallbackText.text =
+                "Ubicación estimada por red ($cityLabel). Activa el GPS para detectar tu ciudad exacta."
+            binding.layoutLocalFallbackActions.visibility = View.VISIBLE
+        } else if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && result.usedRegionFallback && regionLabel.isNotBlank()) {
+            binding.cardLocalScopeFallback.visibility = View.VISIBLE
+            binding.tvLocalScopeFallbackText.text =
+                "Sin tiendas exactas en $cityLabel; mostrando negocios cercanos en $regionLabel."
+            binding.layoutLocalFallbackActions.visibility = View.GONE
+        } else {
+            binding.cardLocalScopeFallback.visibility = View.GONE
+        }
+
+        filterDataByMode()
+    }
+
+    private fun showMarketplaceScopeBottomSheet() {
+        if (!isAdded) return
+        val ctx = requireContext()
+        val sheetBinding = BottomSheetMarketplaceScopeBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(ctx)
+        dialog.setContentView(sheetBinding.root)
+
+        val cached = com.gomezmart.app.util.AppLocationEngine.getCachedLocation(ctx)
+        val countryCode = cached.resolvedCountryCode
+        val flag = MarketplaceGeoHelper.countryFlagEmoji(countryCode)
+        val countryName = cached.resolvedCountryName
+        val cityLabel = cached.cleanCity
+
+        sheetBinding.tvSheetCountryFlag.text = flag
+        sheetBinding.tvSheetLocationTitle.text = if (cityLabel.isNotEmpty()) {
+            "$cityLabel, $countryName"
+        } else {
+            countryName
+        }
+        sheetBinding.tvSheetLocationRegion.text = when {
+            cached.region.isNotEmpty() && !cached.region.equals(cityLabel, ignoreCase = true) ->
+                "${cached.region} · $countryName"
+            cached.isPrecise -> "Coordenadas GPS activas"
+            else -> "Detectada automáticamente por red"
+        }
+
+        if (cached.isPrecise) {
+            sheetBinding.tvSheetAccuracyBadge.text = "GPS preciso"
+            sheetBinding.tvSheetAccuracyBadge.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_600))
+            sheetBinding.tvSheetAccuracyHint.text =
+                "Tu GPS está activo para mostrar tiendas locales, distancias exactas y acelerar entregas."
+        } else {
+            sheetBinding.tvSheetAccuracyBadge.text = "General"
+            sheetBinding.tvSheetAccuracyBadge.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
+            sheetBinding.tvSheetAccuracyHint.text =
+                "Activa el GPS preciso para ver distancias exactas en km y acelerar tus entregas."
+        }
+
+        sheetBinding.btnSheetDetectGps.setOnClickListener {
+            dialog.dismiss()
+            detectUserLocation(userInitiated = true)
+        }
+        sheetBinding.btnSheetManageAddresses.setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(ctx, ManageLocationsActivity::class.java))
+        }
+
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        dialog.show()
+    }
+
+    private fun detectUserLocation(userInitiated: Boolean = true) {
+        val ctx = context ?: return
+        if (isDetectingLocation) return
+
+        if (!com.gomezmart.app.util.AppLocationEngine.hasAnyLocationPermission(ctx)) {
+            if (userInitiated) {
+                locationPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    )
+                )
+            } else {
+                resolveGeneralLocationSilently(showToast = false)
+            }
             return
         }
 
-        val fusedClient = LocationServices.getFusedLocationProviderClient(requireActivity())
-        
-        val request = CurrentLocationRequest.Builder()
-            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
-            .build()
-
-        fusedClient.getCurrentLocation(request, null).addOnSuccessListener { loc ->
-            if (loc != null) {
-                processNewLocation(loc.latitude, loc.longitude)
-            } else {
-                fusedClient.lastLocation.addOnSuccessListener { lastLoc ->
-                    if (lastLoc != null) processNewLocation(lastLoc.latitude, lastLoc.longitude)
-                    else Toast.makeText(requireContext(), "No se pudo obtener ubicación GPS 📍", Toast.LENGTH_SHORT).show()
-                }
-            }
+        // Si el GPS del sistema está apagado y el usuario pidió actualizar, avisar y usar ubicación general mientras tanto
+        if (userInitiated && !com.gomezmart.app.util.AppLocationEngine.isSystemLocationEnabled(ctx)) {
+            Toast.makeText(
+                ctx,
+                "Enciende la Ubicación del teléfono para GPS preciso; actualizando por red...",
+                Toast.LENGTH_SHORT
+            ).show()
+            resolveGeneralLocationSilently(showToast = true)
+            return
         }
-    }
 
-    private fun processNewLocation(lat: Double, lng: Double) {
-        viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+        isDetectingLocation = true
+        if (userInitiated && _binding != null) {
+            binding.btnLocalUseGps.isEnabled = false
+            binding.btnLocalUseGps.text = "Obteniendo ubicación..."
+        }
+
+        val appCtx = ctx.applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
             try {
-                val geocoder = Geocoder(requireContext(), Locale.getDefault())
-                val addresses = geocoder.getFromLocation(lat, lng, 1)
-                var city = ""
-                var zip = ""
-                var country = Locale.getDefault().displayCountry ?: "Perú"
-
-                if (!addresses.isNullOrEmpty()) {
-                    val addr = addresses[0]
-                    city = addr.locality ?: addr.subAdminArea ?: ""
-                    zip = addr.postalCode ?: ""
-                    if (!addr.countryName.isNullOrEmpty()) {
-                        country = addr.countryName
-                    }
+                val resolved = com.gomezmart.app.util.AppLocationEngine.resolvePreciseGpsLocation(appCtx)
+                    ?: com.gomezmart.app.util.AppLocationEngine.resolveGeneralLocation(appCtx, forceRefresh = userInitiated)
+                if (isAdded && _binding != null) {
+                    applyResolvedLocation(resolved, showToast = userInitiated)
                 }
-
-                // Si es la ubicación predeterminada del emulador (Mountain View, EE. UU.), establecer Perú por defecto
-                if (isEmulatorLocation(city, country)) {
-                    country = "Perú"
-                    city = ""
-                    zip = ""
-                } else if (country.isEmpty()) {
-                    country = "Perú"
-                }
-                
-                withContext(Dispatchers.Main) {
-                    val locationChanged = city != buyerCity || zip != buyerPostalCode || country != buyerCountry
-                    buyerCity = city
-                    buyerPostalCode = zip
-                    buyerCountry = country
-                    
-                    val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-                    prefs.edit()
-                        .putString("buyer_city", buyerCity)
-                        .putString("buyer_postal_code", buyerPostalCode)
-                        .putString("buyer_country", buyerCountry)
-                        .apply()
-                    
-                    updateLocationUI()
-                    if (locationChanged || allStores.isEmpty()) {
-                        loadData(isPullToRefresh = false)
-                    }
-                    val displayText = if (buyerCity.isNotEmpty()) "$buyerCity, $buyerCountry" else buyerCountry
-                    Toast.makeText(requireContext(), "Ubicación: $displayText 📍", Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    if (buyerCountry.isEmpty() || isEmulatorLocation(buyerCity, buyerCountry)) {
-                        buyerCountry = "Perú"
-                        buyerCity = ""
-                        val prefs = requireContext().getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
-                        prefs.edit().putString("buyer_country", buyerCountry).apply()
-                        updateLocationUI()
-                    }
+            } finally {
+                isDetectingLocation = false
+                if (isAdded && _binding != null) {
+                    binding.btnLocalUseGps.isEnabled = true
+                    binding.btnLocalUseGps.text = "📍 Detectar mi ubicación (GPS)"
                 }
             }
         }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            detectUserLocation()
+        if (requestCode == 101 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
+            detectUserLocation(userInitiated = true)
         }
     }
 
     override fun onResume() {
         super.onResume()
+        syncStatusBarAppearance()
         
         val oldCity = buyerCity
         val oldZip = buyerPostalCode
@@ -346,10 +567,10 @@ class BuyerMarketplaceFragment : Fragment() {
 
         val tabs = listOf(
             binding.tabAll to "ALL",
-            binding.tabFollowing to "FOLLOWING",
-            binding.tabHotel to "HOTEL",
             binding.tabProducts to "PRODUCTS",
-            binding.tabLoans to "LOANS"
+            binding.tabHotel to "HOTEL",
+            binding.tabLoans to "LOANS",
+            binding.tabFollowing to "FOLLOWING"
         )
         tabs.forEach { (view, mode) ->
             view.setOnClickListener {
@@ -359,23 +580,33 @@ class BuyerMarketplaceFragment : Fragment() {
                 filterDataByMode()
             }
         }
+        updateTabStyles()
     }
 
     private fun updateTabStyles() {
+        val ctx = context ?: return
         val tabs = listOf(
             binding.tabAll to "ALL",
-            binding.tabFollowing to "FOLLOWING",
-            binding.tabHotel to "HOTEL",
             binding.tabProducts to "PRODUCTS",
-            binding.tabLoans to "LOANS"
+            binding.tabHotel to "HOTEL",
+            binding.tabLoans to "LOANS",
+            binding.tabFollowing to "FOLLOWING"
         )
+        val activeTextColor = ContextCompat.getColor(ctx, R.color.white)
+        val idleTextColor = ContextCompat.getColor(ctx, R.color.slate_600)
         tabs.forEach { (view, mode) ->
             if (mode == currentMode) {
+                view.setBackgroundResource(R.drawable.bg_marketplace_chip_active)
+                view.setTextColor(activeTextColor)
                 view.setTypeface(null, Typeface.BOLD)
+                view.elevation = 2f * resources.displayMetrics.density
                 view.alpha = 1.0f
             } else {
+                view.setBackgroundResource(R.drawable.bg_marketplace_chip_idle)
+                view.setTextColor(idleTextColor)
                 view.setTypeface(null, Typeface.NORMAL)
-                view.alpha = 0.7f
+                view.elevation = 0f
+                view.alpha = 1.0f
             }
         }
     }
@@ -459,31 +690,70 @@ class BuyerMarketplaceFragment : Fragment() {
         binding.rvFollowedUpdates.visibility = if (showFollowedUpdates) View.VISIBLE else View.GONE
 
         if (useProductGrid) {
-            binding.layoutRecentShopsHeader.visibility = if (q.isEmpty() && currentMode == "ALL") View.VISIBLE else View.GONE
-            binding.rvRecentShops.visibility = if (q.isEmpty() && currentMode == "ALL") View.VISIBLE else View.GONE
+            val showRecentShops = q.isEmpty() && currentMode == "ALL" && allStores.isNotEmpty()
+            binding.layoutRecentShopsHeader.visibility = if (showRecentShops) View.VISIBLE else View.GONE
+            binding.rvRecentShops.visibility = if (showRecentShops) View.VISIBLE else View.GONE
             binding.layoutRecentlyViewedHeader.visibility = if (q.isEmpty() && currentMode == "ALL" && recentlyViewedAdapter.itemCount > 0) View.VISIBLE else View.GONE
             binding.rvRecentlyViewed.visibility = if (q.isEmpty() && currentMode == "ALL" && recentlyViewedAdapter.itemCount > 0) View.VISIBLE else View.GONE
-            binding.tvMainFeedTitle.visibility = View.GONE
+
+            val resolvedCountryName = MarketplaceGeoHelper.resolveCountryName(
+                buyerCountry,
+                MarketplaceGeoHelper.resolveCountryCode(buyerCountry)
+            )
+            val scopeExploreLabel = when (currentScope) {
+                MarketplaceGeoHelper.MarketScope.LOCAL -> {
+                    val c = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
+                    val r = MarketplaceGeoHelper.cleanCityLabel(buyerRegion)
+                    when {
+                        lastGeoResult.usedRegionFallback && r.isNotEmpty() -> "Explora en $r"
+                        c.isNotEmpty() -> "Explora en $c"
+                        else -> "Explora cerca de ti"
+                    }
+                }
+                MarketplaceGeoHelper.MarketScope.NATIONAL -> "Explora en $resolvedCountryName"
+                MarketplaceGeoHelper.MarketScope.GLOBAL -> "Explora en el mundo"
+            }
+            val feedTitle = when {
+                q.isNotEmpty() -> "Resultados para \"$q\""
+                currentMode == "FOLLOWING" -> "De tiendas que sigues"
+                currentMode == "HOTEL" -> "Alojamientos disponibles"
+                currentMode == "PRODUCTS" -> when (currentScope) {
+                    MarketplaceGeoHelper.MarketScope.GLOBAL -> "Productos en el mundo"
+                    MarketplaceGeoHelper.MarketScope.NATIONAL -> "Productos en $resolvedCountryName"
+                    MarketplaceGeoHelper.MarketScope.LOCAL -> "Productos en tu zona"
+                }
+                currentMode == "LOANS" -> "Servicios de préstamos"
+                else -> scopeExploreLabel
+            }
+            binding.tvMainFeedTitle.text = feedTitle
+            binding.tvMainFeedCount.text = if (filteredProducts.size == 1) "1 disponible" else "${filteredProducts.size} disponibles"
+            binding.tvMainFeedCount.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
+            binding.layoutMainFeedHeader.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
             
             if (binding.rvMarketplaceGrid.adapter != marketplaceAdapter) {
                 binding.rvMarketplaceGrid.adapter = marketplaceAdapter
-                binding.rvMarketplaceGrid.layoutManager = GridLayoutManager(requireContext(), 2)
             }
+            ensureMarketplaceStaggeredGrid()
             
             if (filteredProducts.isEmpty()) {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
-                val emptyTitle = when (currentMode) {
-                    "FOLLOWING" -> "Aún no sigues ninguna tienda ⭐"
-                    "HOTEL" -> "No hay habitaciones disponibles aún"
-                    "PRODUCTS" -> "No hay productos disponibles aún"
-                    "LOANS" -> "No hay servicios disponibles aún"
+                val localCity = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
+                val emptyTitle = when {
+                    currentMode == "FOLLOWING" -> "Aún no sigues ninguna tienda"
+                    currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
+                        "Aún no hay negocios en $localCity"
+                    currentMode == "HOTEL" -> "No hay habitaciones disponibles aún"
+                    currentMode == "PRODUCTS" -> "No hay productos disponibles aún"
+                    currentMode == "LOANS" -> "No hay servicios disponibles aún"
                     else -> "No hay productos o negocios disponibles aún"
                 }
-                val emptySub = when (currentMode) {
-                    "FOLLOWING" -> "Entra al perfil de una tienda y toca '+ Seguir tienda' para ver sus novedades y productos aquí."
-                    "HOTEL" -> "Pronto se agregarán habitaciones en esta zona."
-                    "PRODUCTS" -> "Pronto se agregarán productos en esta zona."
-                    "LOANS" -> "Pronto se agregarán servicios de préstamos en esta zona."
+                val emptySub = when {
+                    currentMode == "FOLLOWING" -> "Entra al perfil de una tienda y toca '+ Seguir tienda' para ver sus novedades y productos aquí."
+                    currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
+                        "Explora Nacional o Global desde la barra superior para descubrir más negocios."
+                    currentMode == "HOTEL" -> "Pronto se agregarán habitaciones en esta zona."
+                    currentMode == "PRODUCTS" -> "Pronto se agregarán productos en esta zona."
+                    currentMode == "LOANS" -> "Pronto se agregarán servicios de préstamos en esta zona."
                     else -> "Pronto se agregarán productos en tu zona."
                 }
                 binding.tvEmptyMarketplaceTitle.text = emptyTitle
@@ -494,7 +764,10 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.rvMarketplaceGrid.visibility = View.VISIBLE
             }
             
-            val displayedProducts = filteredProducts.take(visibleProductLimit)
+            // Intercala 1:1 y 3:4 y equilibra columnas de la grilla escalonada.
+            val displayedProducts = com.gomezmart.app.util.MarketplaceGridOrganizer
+                .arrange(filteredProducts) { it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.PORTRAIT_3_4 }
+                .take(visibleProductLimit)
             marketplaceAdapter.updateData(displayedProducts)
             
             updatePaginationUI(filteredProducts.size, visibleProductLimit)
@@ -503,7 +776,18 @@ class BuyerMarketplaceFragment : Fragment() {
             binding.rvRecentShops.visibility = View.GONE
             binding.layoutRecentlyViewedHeader.visibility = View.GONE
             binding.rvRecentlyViewed.visibility = View.GONE
-            binding.tvMainFeedTitle.visibility = View.GONE
+
+            val storeFeedTitle = when {
+                q.isNotEmpty() -> "Negocios para \"$q\""
+                currentMode == "HOTEL" -> "Hoteles y alojamientos"
+                currentMode == "LOANS" -> "Casas de préstamos"
+                currentMode == "FOLLOWING" -> "Tiendas que sigues"
+                else -> "Negocios disponibles"
+            }
+            binding.tvMainFeedTitle.text = storeFeedTitle
+            binding.tvMainFeedCount.text = if (filteredStores.size == 1) "1 negocio" else "${filteredStores.size} negocios"
+            binding.tvMainFeedCount.visibility = if (filteredStores.isNotEmpty()) View.VISIBLE else View.GONE
+            binding.layoutMainFeedHeader.visibility = if (filteredStores.isNotEmpty()) View.VISIBLE else View.GONE
             
             if (binding.rvMarketplaceGrid.adapter != storesAdapter) {
                 binding.rvMarketplaceGrid.adapter = storesAdapter
@@ -513,7 +797,7 @@ class BuyerMarketplaceFragment : Fragment() {
             if (filteredStores.isEmpty()) {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
                 if (currentMode == "FOLLOWING") {
-                    binding.tvEmptyMarketplaceTitle.text = "Aún no sigues ninguna tienda ⭐"
+                    binding.tvEmptyMarketplaceTitle.text = "Aún no sigues ninguna tienda"
                     binding.tvEmptyMarketplaceSub.text = "Entra al perfil de una tienda y toca '+ Seguir tienda' para ver sus novedades y productos aquí."
                 } else {
                     binding.tvEmptyMarketplaceTitle.text = "No hay negocios disponibles aún"
@@ -556,8 +840,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         marketplaceAdapter = MarketplaceAdapter { openProductDetail(it) }
         storesAdapter = StoreAdapter { 
-            val targetClass = if (it.businessType == "LOANS") LoanStoreProfileActivity::class.java else StoreProfileActivity::class.java
-            val intent = Intent(requireContext(), targetClass).apply {
+            val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
                 putExtra("STORE_ID", it.id)
                 putExtra("STORE_NAME", it.name)
                 putExtra("FORCE_RUBRO", it.businessType)
@@ -565,8 +848,7 @@ class BuyerMarketplaceFragment : Fragment() {
             (activity as? BaseActivity)?.startActivityWithFade(intent)
         }
         recentShopsAdapter = RecentShopsAdapter { 
-            val targetClass = if (it.businessType == "LOANS") LoanStoreProfileActivity::class.java else StoreProfileActivity::class.java
-            val intent = Intent(requireContext(), targetClass).apply {
+            val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
                 putExtra("STORE_ID", it.id)
                 putExtra("STORE_NAME", it.name)
                 putExtra("FORCE_RUBRO", it.businessType)
@@ -584,8 +866,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     return@FollowedUpdatesAdapter
                 }
             }
-            val targetClass = if (update.storeType == "LOANS") LoanStoreProfileActivity::class.java else StoreProfileActivity::class.java
-            val intent = Intent(requireContext(), targetClass).apply {
+            val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
                 putExtra("STORE_ID", update.storeId)
                 putExtra("STORE_NAME", update.storeName)
                 putExtra("FORCE_RUBRO", update.storeType)
@@ -659,9 +940,19 @@ class BuyerMarketplaceFragment : Fragment() {
             setHasFixedSize(false)
             setItemViewCacheSize(20)
             recycledViewPool.setMaxRecycledViews(0, 30)
-            layoutManager = GridLayoutManager(requireContext(), 2)
             adapter = marketplaceAdapter
         }
+        ensureMarketplaceStaggeredGrid()
+    }
+
+    /** Grilla escalonada de 2 columnas con separación de 10dp (se configura una sola vez). */
+    private fun ensureMarketplaceStaggeredGrid() {
+        if (_binding == null) return
+        val rv = binding.rvMarketplaceGrid
+        if (rv.layoutManager !is androidx.recyclerview.widget.StaggeredGridLayoutManager) {
+            rv.layoutManager = com.gomezmart.app.util.ProductGridSpacingDecoration.staggeredTwoColumns()
+        }
+        com.gomezmart.app.util.ProductGridSpacingDecoration.applyTo(rv, 10f)
     }
 
     private fun openProductDetail(p: MarketplaceProduct) {
@@ -673,12 +964,16 @@ class BuyerMarketplaceFragment : Fragment() {
             putExtra("PROD_PRICE", p.price)
             putExtra("PROD_CAT", p.category)
             putExtra("PROD_PHOTO", p.photoUrl)
+            putExtra("PROD_ASPECT", p.cardAspectRatio)
+            putStringArrayListExtra("PROD_PHOTOS", ArrayList(p.resolvedPhotoUrls()))
             putExtra("STORE_ID", p.storeId)
             putExtra("STORE_NAME", p.storeName)
             putExtra("STORE_ADDR", p.storeAddress)
             putExtra("STORE_LOGO", p.storeLogoUrl)
             putExtra("STORE_TYPE", p.storeType)
             putExtra("STORE_VERIFIED", p.isStoreVerified)
+            putExtra("STORE_PLAN_TIER", p.storePlanTier)
+            putExtra("STORE_PLAN_EXPIRES_AT", p.storePlanExpiresAt)
         }
         (activity as? BaseActivity)?.startActivityWithFade(intent)
     }
@@ -763,7 +1058,7 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         binding.nsvMarketplaceMain.setOnTouchListener { _, event ->
-            if (binding.nsvMarketplaceMain.scrollY == 0) {
+            if (binding.nsvMarketplaceMain.scrollY == 0 && appBarVerticalOffset == 0) {
                 if (event.action == MotionEvent.ACTION_DOWN) {
                     val now = System.currentTimeMillis()
                     if (now - lastTopSwipeTime < 2500) {
@@ -789,13 +1084,26 @@ class BuyerMarketplaceFragment : Fragment() {
             startActivity(Intent(requireContext(), ViewedHistoryActivity::class.java))
         }
         binding.btnLocationSelector.setOnClickListener {
-            startActivity(Intent(requireContext(), ManageLocationsActivity::class.java))
+            showMarketplaceScopeBottomSheet()
+        }
+        binding.btnScopeLocal.setOnClickListener {
+            setMarketScope(MarketplaceGeoHelper.MarketScope.LOCAL)
+        }
+        binding.btnScopeNational.setOnClickListener {
+            setMarketScope(MarketplaceGeoHelper.MarketScope.NATIONAL)
+        }
+        binding.btnScopeGlobal.setOnClickListener {
+            setMarketScope(MarketplaceGeoHelper.MarketScope.GLOBAL)
+        }
+        binding.btnLocalUseGps.setOnClickListener {
+            detectUserLocation(userInitiated = true)
         }
         binding.btnFavorites.setOnClickListener {
             startActivity(Intent(requireContext(), BuyerFavoritesActivity::class.java))
         }
         binding.etSearchMarketplace.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
+                binding.appBarMarketplace.setExpanded(true, true)
                 expandSearchBar(true)
                 binding.btnSearchClearMarketplace.visibility = View.VISIBLE
                 if (searchQuery.isNotEmpty()) {
@@ -887,29 +1195,7 @@ class BuyerMarketplaceFragment : Fragment() {
     private fun expandSearchBar(expand: Boolean) {
         if (_binding == null || isSearchBarExpanded == expand) return
         isSearchBarExpanded = expand
-
-        val parentView = binding.layoutHeaderBar
-        val transition = androidx.transition.AutoTransition().apply {
-            duration = 220
-        }
-        androidx.transition.TransitionManager.beginDelayedTransition(parentView, transition)
-
-        if (expand) {
-            binding.btnOpenMenu.visibility = View.GONE
-            binding.btnFavorites.visibility = View.GONE
-            binding.btnSearchClearMarketplace.visibility = View.VISIBLE
-            val params = binding.cardSearchMarketplace.layoutParams as? ViewGroup.MarginLayoutParams
-            params?.setMargins(0, 0, 0, 0)
-            binding.cardSearchMarketplace.layoutParams = params
-        } else {
-            binding.btnOpenMenu.visibility = View.VISIBLE
-            binding.btnFavorites.visibility = View.VISIBLE
-            binding.btnSearchClearMarketplace.visibility = View.GONE
-            val margin = (12 * resources.displayMetrics.density).toInt()
-            val params = binding.cardSearchMarketplace.layoutParams as? ViewGroup.MarginLayoutParams
-            params?.setMargins(margin, 0, margin, 0)
-            binding.cardSearchMarketplace.layoutParams = params
-        }
+        binding.btnSearchClearMarketplace.visibility = if (expand) View.VISIBLE else View.GONE
     }
 
     private fun performSearchSubmit() {
@@ -944,6 +1230,7 @@ class BuyerMarketplaceFragment : Fragment() {
         binding.rvFollowedUpdates.visibility = View.GONE
         binding.layoutRecentlyViewedHeader.visibility = View.GONE
         binding.rvRecentlyViewed.visibility = View.GONE
+        binding.layoutMainFeedHeader.visibility = View.GONE
         binding.rvMarketplaceGrid.visibility = View.GONE
         binding.btnLoadMoreMarketplace.visibility = View.GONE
         binding.tvNoMoreProductsMarketplace.visibility = View.GONE
@@ -1030,16 +1317,25 @@ class BuyerMarketplaceFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             var renderedAny = false
             try {
-                // 1. CARGA ULTRA RÁPIDA DESDE EL CACHÉ LOCAL (0ms de espera al entrar)
+                // 1. CARGA ULTRA RÁPIDA DESDE EL ÍNDICE DEDICADO `marketplace_stores` (CACHÉ 0ms)
                 if (!isPullToRefresh) {
                     try {
-                        val cacheSnap = db.collectionGroup("settings").limit(200).get(Source.CACHE).await()
-                        if (_binding != null && cacheSnap != null && !cacheSnap.isEmpty) {
-                            processAndRenderStoresAndProducts(cacheSnap, isPullToRefresh = false, enrichRatings = false)
+                        val mktCacheSnap = db.collection("marketplace_stores").limit(200).get(Source.CACHE).await()
+                        if (_binding != null && mktCacheSnap != null && !mktCacheSnap.isEmpty) {
+                            processAndRenderMarketplaceIndex(mktCacheSnap, isPullToRefresh = false, enrichRatings = false)
                             renderedAny = true
                         }
-                    } catch (e: Exception) {
-                        // Si no hay caché en la primera instalación, continuará normalmente
+                    } catch (_: Exception) {
+                        // Sin caché aún; intentará caché legacy o servidor
+                    }
+                    if (!renderedAny) {
+                        try {
+                            val cacheSnap = db.collectionGroup("settings").limit(200).get(Source.CACHE).await()
+                            if (_binding != null && cacheSnap != null && !cacheSnap.isEmpty) {
+                                processAndRenderStoresAndProducts(cacheSnap, isPullToRefresh = false, enrichRatings = false)
+                                renderedAny = true
+                            }
+                        } catch (_: Exception) {}
                     }
                 }
 
@@ -1050,23 +1346,40 @@ class BuyerMarketplaceFragment : Fragment() {
                     return@launch
                 }
 
-                // 2. SINCRONIZACIÓN EN SEGUNDO PLANO CON EL SERVIDOR
-                var serverSnap: QuerySnapshot? = null
+                // 2. SINCRONIZACIÓN CON EL SERVIDOR (Prioridad: índice dedicado `marketplace_stores`)
+                var loadedFromIndex = false
                 try {
-                    serverSnap = db.collectionGroup("settings").limit(200).get(Source.DEFAULT).await()
+                    val mktServerSnap = db.collection("marketplace_stores").limit(200).get(Source.DEFAULT).await()
+                    if (_binding != null && mktServerSnap != null && !mktServerSnap.isEmpty) {
+                        hasLoadedStoresFromServer = true
+                        storesSnapWasTruncated = mktServerSnap.size() >= 200
+                        processAndRenderMarketplaceIndex(mktServerSnap, isPullToRefresh = isPullToRefresh, enrichRatings = true)
+                        renderedAny = true
+                        loadedFromIndex = true
+                    }
                 } catch (e: Exception) {
-                    android.util.Log.e("BuyerMarketplaceFragment", "Error querying collectionGroup settings: ${e.message}")
+                    android.util.Log.w("BuyerMarketplaceFragment", "Fallback a settings por error en marketplace_stores: ${e.message}")
                 }
 
-                if (_binding != null && serverSnap != null) {
-                    hasLoadedStoresFromServer = true
-                    storesSnapWasTruncated = serverSnap.size() >= 200
-                    processAndRenderStoresAndProducts(serverSnap, isPullToRefresh = isPullToRefresh, enrichRatings = true)
-                    renderedAny = true
+                // 3. Respaldo transparente a `collectionGroup("settings")` si el índice aún no devuelve documentos
+                if (!loadedFromIndex && _binding != null) {
+                    var serverSnap: QuerySnapshot? = null
+                    try {
+                        serverSnap = db.collectionGroup("settings").limit(200).get(Source.DEFAULT).await()
+                    } catch (e: Exception) {
+                        android.util.Log.e("BuyerMarketplaceFragment", "Error querying collectionGroup settings: ${e.message}")
+                    }
+
+                    if (_binding != null && serverSnap != null) {
+                        hasLoadedStoresFromServer = true
+                        storesSnapWasTruncated = serverSnap.size() >= 200
+                        processAndRenderStoresAndProducts(serverSnap, isPullToRefresh = isPullToRefresh, enrichRatings = true)
+                        renderedAny = true
+                    }
                 }
 
-                // Si no se obtuvieron productos (por reglas de permisos de Firestore o filtrado), ejecutar respaldo SOLO sobre tiendas publicadas
-                if (_binding != null && allMarketplaceProducts.isEmpty() && allStores.isNotEmpty()) {
+                // Si no se obtuvieron productos (por reglas de permisos o filtrado), ejecutar respaldo SOLO sobre tiendas publicadas
+                if (_binding != null && allMarketplaceProductsGlobal.isEmpty() && allPublishedStoresGlobal.isNotEmpty()) {
                     loadDirectInventoryFallback()
                     renderedAny = true
                 }
@@ -1147,36 +1460,7 @@ class BuyerMarketplaceFragment : Fragment() {
                         if (store.country.isNotEmpty() && buyerCountry.isNotEmpty() && !isSameCountry(store.country, buyerCountry)) return@mapNotNull null
 
                         val isHotel = coll == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
-                        val price = pDoc.getDouble("precioVenta")
-                            ?: pDoc.getDouble("precio")
-                            ?: pDoc.getDouble("baseRate")
-                            ?: 0.0
-                        val name = if (isHotel) {
-                            "Habitación ${pDoc.getString("number") ?: pDoc.id}"
-                        } else {
-                            pDoc.getString("nombre") ?: pDoc.getString("name") ?: pDoc.getString("title") ?: "Producto"
-                        }
-                        val sLogo = pDoc.getString("storeLogo")
-                            ?: pDoc.getString("storeLogoUrl")
-                            ?: pDoc.getString("logoUrl")
-                            ?: store.logoUrl
-
-                        MarketplaceProduct(
-                            id = pDoc.id,
-                            name = name,
-                            category = pDoc.getString("categoria") ?: pDoc.getString("type") ?: "General",
-                            price = price,
-                            description = pDoc.getString("descripcion") ?: pDoc.getString("description") ?: "",
-                            photoUrl = pDoc.getString("photoUrl"),
-                            storeId = sId,
-                            storeName = store.name.ifBlank { pDoc.getString("storeName") ?: "Tienda GoMezMart" },
-                            storeAddress = store.address.ifBlank { "Sin dirección" },
-                            storeLogoUrl = sLogo,
-                            storeType = if (isHotel) "HOTEL" else store.businessType,
-                            averageRating = pDoc.getDouble("average_rating") ?: 0.0,
-                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt(),
-                            isStoreVerified = store.isVerified
-                        )
+                        buildMarketplaceProductFromDoc(pDoc, store, sId, isHotel)
                     }
                 } catch (e: Exception) {
                     android.util.Log.e("BuyerMarketplace", "Error fetching collectionGroup $coll: ${e.message}")
@@ -1189,6 +1473,67 @@ class BuyerMarketplaceFragment : Fragment() {
             results
         } else {
             fetchFallbackProducts(publishedStores)
+        }
+    }
+
+    /**
+     * Construye el [MarketplaceProduct] desde un documento de Firestore con galería (1-3 fotos),
+     * formato de tarjeta y banderas de publicación. Devuelve null si el producto no es elegible
+     * para el Mercado público (solo inventario, sin foto, sin precio, etc.).
+     */
+    private fun buildMarketplaceProductFromDoc(
+        pDoc: DocumentSnapshot,
+        store: StoreModel,
+        storeId: String,
+        isHotel: Boolean
+    ): MarketplaceProduct? {
+        return try {
+            if (!com.gomezmart.app.util.ProductMarketplacePolicy.isDocumentEligibleForPublicMarketplace(pDoc, isHotelOrLoan = isHotel)) {
+                return null
+            }
+            val price = pDoc.getDouble("precioVenta")
+                ?: pDoc.getDouble("precio")
+                ?: pDoc.getDouble("baseRate")
+                ?: 0.0
+            val name = if (isHotel) {
+                "Habitación ${pDoc.getString("number") ?: pDoc.id}"
+            } else {
+                pDoc.getString("nombre") ?: pDoc.getString("name") ?: pDoc.getString("title") ?: "Producto"
+            }
+            val sLogo = pDoc.getString("storeLogo")
+                ?: pDoc.getString("storeLogoUrl")
+                ?: pDoc.getString("logoUrl")
+                ?: store.logoUrl
+            val photoUrls = com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(pDoc)
+            val publish = pDoc.getBoolean("publishToMarketplace") ?: true
+
+            MarketplaceProduct(
+                id = pDoc.id,
+                name = name,
+                category = pDoc.getString("categoria")?.takeIf { it.isNotBlank() } ?: pDoc.getString("type") ?: "General",
+                price = price,
+                description = pDoc.getString("descripcion") ?: pDoc.getString("description") ?: "",
+                photoUrl = photoUrls.firstOrNull() ?: pDoc.getString("photoUrl"),
+                storeId = storeId,
+                storeName = store.name.ifBlank { pDoc.getString("storeName") ?: "Tienda GoMezMart" },
+                storeAddress = store.address.ifBlank { "Sin dirección" },
+                storeLogoUrl = sLogo,
+                storeType = if (isHotel) "HOTEL" else store.businessType,
+                averageRating = pDoc.getDouble("average_rating") ?: 0.0,
+                reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt(),
+                isStoreVerified = store.isVerified,
+                storePlanTier = store.ownerPlanTier,
+                storePlanExpiresAt = store.ownerPlanExpiresAt,
+                photoUrls = photoUrls,
+                cardAspectRatio = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+                    .fromCode(pDoc.getString("cardAspectRatio")).code,
+                publishToMarketplace = publish,
+                marketplaceEligible = true,
+                aiEnhanced = pDoc.getBoolean("aiEnhanced") ?: false
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("BuyerMarketplace", "Producto ${pDoc.id} ignorado: ${e.message}")
+            null
         }
     }
 
@@ -1208,26 +1553,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     subSnap.documents.forEach { pDoc ->
                         if (pDoc.getBoolean("isDeleted") == true) return@forEach
                         val isHotel = collName == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
-                        val price = pDoc.getDouble("precioVenta") ?: pDoc.getDouble("precio") ?: pDoc.getDouble("baseRate") ?: 0.0
-                        val name = if (isHotel) "Habitación ${pDoc.getString("number") ?: pDoc.id}" else pDoc.getString("nombre") ?: pDoc.getString("name") ?: "Producto"
-                        val sLogo = pDoc.getString("storeLogo") ?: pDoc.getString("storeLogoUrl") ?: pDoc.getString("logoUrl") ?: store.logoUrl
-
-                        fallback.add(MarketplaceProduct(
-                            id = pDoc.id,
-                            name = name,
-                            category = pDoc.getString("categoria") ?: pDoc.getString("type") ?: "General",
-                            price = price,
-                            description = pDoc.getString("descripcion") ?: pDoc.getString("description") ?: "",
-                            photoUrl = pDoc.getString("photoUrl"),
-                            storeId = store.id,
-                            storeName = store.name.ifBlank { pDoc.getString("storeName") ?: "Tienda GoMezMart" },
-                            storeAddress = store.address.ifBlank { "Sin dirección" },
-                            storeLogoUrl = sLogo,
-                            storeType = if (isHotel) "HOTEL" else store.businessType,
-                            averageRating = pDoc.getDouble("average_rating") ?: 0.0,
-                            reviewCount = (pDoc.getLong("review_count") ?: 0L).toInt(),
-                            isStoreVerified = store.isVerified
-                        ))
+                        buildMarketplaceProductFromDoc(pDoc, store, store.id, isHotel)?.let { fallback.add(it) }
                     }
                 } catch (e: Exception) {}
             }
@@ -1237,11 +1563,166 @@ class BuyerMarketplaceFragment : Fragment() {
 
     private var enrichRatingsJob: Job? = null
 
+    private suspend fun processAndRenderMarketplaceIndex(
+        mktSnap: QuerySnapshot,
+        isPullToRefresh: Boolean = false,
+        enrichRatings: Boolean = true
+    ) {
+        val appCtx = context?.applicationContext
+        val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val dirUsersByUid = withContext(Dispatchers.IO) {
+            if (appCtx != null) {
+                runCatching {
+                    com.gomezmart.app.data.AppDatabase.getDatabase(appCtx)
+                        .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
+                }.getOrDefault(emptyMap())
+            } else emptyMap()
+        }
+        val myLocalPlan = if (appCtx != null) com.gomezmart.app.util.BillingManager.getActiveTier(appCtx) else com.gomezmart.app.util.BillingManager.TIER_FREE
+        val myLocalExp = if (appCtx != null && com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(appCtx)) {
+            com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(appCtx)
+        } else 0L
+        val myLocalVerifStatus = appCtx?.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            ?.getString("user_verification_status", null)
+
+        val (globalStores, pubKeys) = withContext(Dispatchers.Default) {
+            val parsed = mutableListOf<StoreModel>()
+            val keys = mutableSetOf<Pair<String, String>>()
+
+            for (doc in mktSnap.documents) {
+                val ownerUid = doc.getString("ownerUid")?.trim().orEmpty()
+                val sType = doc.getString("businessType")?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "PRODUCTS" }
+                val sName = doc.getString("name")?.trim().orEmpty()
+                if (ownerUid.isEmpty() || sName.isEmpty()) continue
+
+                val baseDesc = doc.getString("description").orEmpty()
+                val enrichedDesc = buildEnrichedStoreDescription(doc, sType, baseDesc)
+                val city = MarketplaceGeoHelper.cleanCityLabel(doc.getString("city"))
+                val region = doc.getString("region").orEmpty()
+                val countryName = doc.getString("countryName").orEmpty()
+                val countryCode = doc.getString("countryCode").orEmpty()
+                val currencyCode = doc.getString("currencyCode").orEmpty().ifBlank { "PEN" }
+
+                val ownerDir = dirUsersByUid[ownerUid]
+                val rawPlan = doc.getString("ownerPlanTier")?.takeIf { it.isNotBlank() }
+                    ?: ownerDir?.planTier?.takeIf { it.isNotBlank() }
+                    ?: if (ownerUid == myUid) myLocalPlan else null
+                val rawExp = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong()
+                    ?: ownerDir?.planExpiresAt
+                    ?: if (ownerUid == myUid) myLocalExp else 0L
+                val rawVerifStatus = doc.getString("verificationStatus")?.takeIf { it.isNotBlank() }
+                    ?: ownerDir?.verificationStatus?.takeIf { it.isNotBlank() }
+                    ?: if (ownerUid == myUid) myLocalVerifStatus else null
+                val rawIsVerif = ownerDir?.isVerified ?: (doc.getBoolean("isVerified") ?: false)
+                val resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                    ownerPlanTier = rawPlan,
+                    ownerPlanExpiresAt = rawExp,
+                    rawVerificationStatus = rawVerifStatus,
+                    rawIsVerified = rawIsVerif
+                )
+
+                keys.add(ownerUid to sType)
+                parsed.add(
+                    StoreModel(
+                        id = ownerUid,
+                        name = sName,
+                        category = doc.getString("category").orEmpty().ifBlank { "Tienda" },
+                        address = doc.getString("address").orEmpty().ifBlank { "Sin dirección" },
+                        phone = doc.getString("phone").orEmpty(),
+                        logoUrl = doc.getString("logoUrl")?.takeIf { it.isNotBlank() },
+                        coverUrl = doc.getString("coverUrl")?.takeIf { it.isNotBlank() },
+                        description = enrichedDesc,
+                        ownerName = doc.getString("ownerName").orEmpty(),
+                        creationDate = (doc.get("creationDate") as? Number)?.toLong() ?: 0L,
+                        businessType = sType,
+                        latitude = (doc.get("latitude") as? Number)?.toDouble() ?: 0.0,
+                        longitude = (doc.get("longitude") as? Number)?.toDouble() ?: 0.0,
+                        city = city,
+                        region = region,
+                        postalCode = doc.getString("postalCode").orEmpty(),
+                        country = MarketplaceGeoHelper.resolveCountryName(countryName, countryCode),
+                        countryCode = MarketplaceGeoHelper.resolveCountryCode(countryName, countryCode, currencyCode),
+                        currencyCode = currencyCode,
+                        averageRating = (doc.get("averageRating") as? Number)?.toDouble() ?: 0.0,
+                        reviewCount = (doc.get("reviewCount") as? Number)?.toInt() ?: 0,
+                        followersCount = (doc.get("followersCount") as? Number)?.toInt() ?: 0,
+                        isVerified = resolvedIdentity.isOfficiallyVerified,
+                        ownerPlanTier = resolvedIdentity.planTier.rawCode,
+                        ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
+                        verificationStatus = resolvedIdentity.verificationStatus.rawCode
+                    )
+                )
+            }
+            val deduped = deduplicateStores(parsed)
+            deduped.forEach { keys.add(it.id to it.businessType.uppercase(Locale.ROOT)) }
+            deduped to keys.toSet()
+        }
+
+        publishedStoreKeys = pubKeys
+        unpublishedStoreKeys = emptySet()
+        finalizeGlobalStoresAndLoadProducts(globalStores, isPullToRefresh, enrichRatings)
+    }
+
+    private fun buildEnrichedStoreDescription(doc: DocumentSnapshot, sType: String, baseDesc: String): String {
+        return if (sType == "LOANS") {
+            @Suppress("UNCHECKED_CAST")
+            val rawLoanCfg = doc.get("loan_config") as? Map<String, Any>
+            if (rawLoanCfg != null) {
+                val cfg = com.gomezmart.app.data.LoanStoreConfig.fromFirestoreMap(rawLoanCfg)
+                if (cfg.isConditionsConfigured) {
+                    val sym = cfg.getCurrencySymbol()
+                    val pShort = com.gomezmart.app.data.LoanStoreConfig.formatInterestPeriodShort(cfg.interestPeriod)
+                    val summaryLine = String.format(
+                        Locale.US,
+                        "%s %,.0f – %s %,.0f · %.1f%%/%s",
+                        sym, cfg.minAmount, sym, cfg.maxAmount, cfg.interestRatePercent, pShort
+                    )
+                    if (baseDesc.isNotBlank()) "$summaryLine · $baseDesc" else summaryLine
+                } else baseDesc
+            } else baseDesc
+        } else if (sType == "PRODUCTS") {
+            @Suppress("UNCHECKED_CAST")
+            val rawProdCfg = doc.get("product_store_config") as? Map<String, Any>
+            if (rawProdCfg != null) {
+                val cfg = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(rawProdCfg)
+                val status = com.gomezmart.app.util.ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
+                val dot = if (status.isOpenForImmediateDelivery) "🟢" else "🔴"
+                val deliveryTag = when {
+                    cfg.offersDelivery && cfg.deliveryFee <= 0.0 -> "🛵 Envío gratis"
+                    cfg.offersDelivery -> "🛵 Delivery"
+                    cfg.offersStorePickup -> "🏪 Retiro en tienda"
+                    else -> ""
+                }
+                val prefix = listOf("$dot ${status.shortMarketplaceTag}", deliveryTag)
+                    .filter { it.isNotBlank() }
+                    .joinToString(" · ")
+                if (baseDesc.isNotBlank()) "$prefix · $baseDesc" else prefix
+            } else baseDesc
+        } else baseDesc
+    }
+
     private suspend fun processAndRenderStoresAndProducts(
         storesSnap: QuerySnapshot,
         isPullToRefresh: Boolean = false,
         enrichRatings: Boolean = true
     ) {
+        val appCtx = context?.applicationContext
+        val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val dirUsersByUid = withContext(Dispatchers.IO) {
+            if (appCtx != null) {
+                runCatching {
+                    com.gomezmart.app.data.AppDatabase.getDatabase(appCtx)
+                        .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
+                }.getOrDefault(emptyMap())
+            } else emptyMap()
+        }
+        val myLocalPlan = if (appCtx != null) com.gomezmart.app.util.BillingManager.getActiveTier(appCtx) else com.gomezmart.app.util.BillingManager.TIER_FREE
+        val myLocalExp = if (appCtx != null && com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(appCtx)) {
+            com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(appCtx)
+        } else 0L
+        val myLocalVerifStatus = appCtx?.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            ?.getString("user_verification_status", null)
+
         val (newStoresList, seenPublishedKeys, seenUnpublishedKeys) = withContext(Dispatchers.Default) {
             val userDocsMap = mutableMapOf<String, MutableList<DocumentSnapshot>>()
             for (doc in storesSnap.documents) {
@@ -1257,8 +1738,8 @@ class BuyerMarketplaceFragment : Fragment() {
 
             for ((sId, docs) in userDocsMap) {
                 for (mainDoc in docs) {
-                    val sType = mainDoc.getString("business_type") ?: mainDoc.id
-                    val key = sId to sType.uppercase(Locale.ROOT)
+                    val sType = (mainDoc.getString("business_type") ?: mainDoc.id).uppercase(Locale.ROOT)
+                    val key = sId to sType
 
                     if (!isStorePublished(mainDoc)) {
                         unpubKeys.add(key)
@@ -1266,44 +1747,80 @@ class BuyerMarketplaceFragment : Fragment() {
                     }
 
                     val sName = mainDoc.getString("business_name")
+                        ?: mainDoc.getString("${mainDoc.id}_name")
                         ?: mainDoc.getString("name")
                         ?: mainDoc.getString("title")
                         ?: continue
 
-                    if (sName.isBlank() || sName.equals("Mi Negocio", ignoreCase = true)) {
+                    val cleanName = sName.trim()
+                    if (cleanName.isBlank() || cleanName.equals("Mi Negocio", ignoreCase = true) || cleanName.equals("Tienda GomezMart", ignoreCase = true)) {
                         unpubKeys.add(key)
                         continue
                     }
 
-                    val sCity = mainDoc.getString("business_city") ?: ""
+                    val sCity = MarketplaceGeoHelper.cleanCityLabel(mainDoc.getString("business_city"))
+                    val sRegion = mainDoc.getString("business_region") ?: ""
                     val sZip = mainDoc.getString("business_postal_code") ?: ""
                     val sCountry = mainDoc.getString("business_country") ?: ""
-
-                    if (buyerCountry.isNotEmpty() && sCountry.isNotEmpty() && !isSameCountry(sCountry, buyerCountry)) continue
+                    val sCurrency = mainDoc.getString("currency_code") ?: "PEN"
+                    val sCountryCode = MarketplaceGeoHelper.resolveCountryCode(
+                        sCountry,
+                        mainDoc.getString("business_country_code"),
+                        sCurrency
+                    )
 
                     val sLogo = extractStoreLogoUrl(docs, sType)
                     pubKeys.add(key)
+
+                    val baseDesc = mainDoc.getString("business_description") ?: ""
+                    val enrichedDesc = buildEnrichedStoreDescription(mainDoc, sType, baseDesc)
+
+                    val ownerDir = dirUsersByUid[sId]
+                    val rawPlan = mainDoc.getString("ownerPlanTier")?.takeIf { it.isNotBlank() }
+                        ?: ownerDir?.planTier?.takeIf { it.isNotBlank() }
+                        ?: if (sId == myUid) myLocalPlan else null
+                    val rawExp = (mainDoc.get("ownerPlanExpiresAt") as? Number)?.toLong()
+                        ?: ownerDir?.planExpiresAt
+                        ?: if (sId == myUid) myLocalExp else 0L
+                    val rawVerifStatus = mainDoc.getString("verificationStatus")?.takeIf { it.isNotBlank() }
+                        ?: ownerDir?.verificationStatus?.takeIf { it.isNotBlank() }
+                        ?: if (sId == myUid) myLocalVerifStatus else null
+                    val rawIsVerif = ownerDir?.isVerified
+                        ?: com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, sType)
+                    val resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                        ownerPlanTier = rawPlan,
+                        ownerPlanExpiresAt = rawExp,
+                        rawVerificationStatus = rawVerifStatus,
+                        rawIsVerified = rawIsVerif
+                    )
 
                     filteredStores.add(StoreModel(
                         id = sId,
                         name = sName,
                         address = mainDoc.getString("business_address") ?: "Sin dirección",
                         logoUrl = sLogo,
-                        description = mainDoc.getString("business_description") ?: "",
+                        description = enrichedDesc,
                         ownerName = mainDoc.getString("business_owner_name") ?: "",
                         creationDate = mainDoc.getLong("creation_date") ?: 0L,
                         businessType = sType,
+                        latitude = (mainDoc.get("latitude") as? Number)?.toDouble() ?: 0.0,
+                        longitude = (mainDoc.get("longitude") as? Number)?.toDouble() ?: 0.0,
                         city = sCity,
+                        region = sRegion,
                         postalCode = sZip,
-                        country = sCountry,
+                        country = MarketplaceGeoHelper.resolveCountryName(sCountry, sCountryCode),
+                        countryCode = sCountryCode,
+                        currencyCode = sCurrency,
                         averageRating = mainDoc.getDouble("average_rating") ?: 0.0,
                         reviewCount = (mainDoc.getLong("review_count") ?: 0L).toInt(),
                         followersCount = (mainDoc.getLong("followers_count") ?: 0L).toInt(),
-                        isVerified = com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, sType)
+                        isVerified = resolvedIdentity.isOfficiallyVerified,
+                        ownerPlanTier = resolvedIdentity.planTier.rawCode,
+                        ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
+                        verificationStatus = resolvedIdentity.verificationStatus.rawCode
                     ))
                 }
             }
-            // Eliminar tiendas duplicadas por ID, nombre o dirección similar
             val deduped = deduplicateStores(filteredStores)
             deduped.forEach { pubKeys.add(it.id to it.businessType.uppercase(Locale.ROOT)) }
             unpubKeys.removeAll(pubKeys)
@@ -1312,24 +1829,30 @@ class BuyerMarketplaceFragment : Fragment() {
 
         publishedStoreKeys = seenPublishedKeys
         unpublishedStoreKeys = seenUnpublishedKeys
+        finalizeGlobalStoresAndLoadProducts(newStoresList, isPullToRefresh, enrichRatings)
+    }
 
-        val storesChanged = newStoresList != allStores
+    private suspend fun finalizeGlobalStoresAndLoadProducts(
+        globalStores: List<StoreModel>,
+        isPullToRefresh: Boolean,
+        enrichRatings: Boolean
+    ) {
+        val storesChanged = globalStores != allPublishedStoresGlobal
         if (storesChanged) {
-            allStores.clear()
-            allStores.addAll(newStoresList)
+            allPublishedStoresGlobal.clear()
+            allPublishedStoresGlobal.addAll(globalStores)
         }
 
         if (_binding != null && storesChanged) {
-            recentShopsAdapter.updateData(allStores.sortedByDescending { it.creationDate }.take(5))
             loadRecentlyViewed()
         }
 
-        val rawProducts = fetchAllProductsParallel(allStores)
+        val rawProducts = fetchAllProductsParallel(allPublishedStoresGlobal)
 
         if (_binding == null) return
-        
-        val existingOrderMap = if (!isPullToRefresh && allMarketplaceProducts.isNotEmpty()) {
-            allMarketplaceProducts.withIndex().associate { (index, item) ->
+
+        val existingOrderMap = if (!isPullToRefresh && allMarketplaceProductsGlobal.isNotEmpty()) {
+            allMarketplaceProductsGlobal.withIndex().associate { (index, item) ->
                 val key = if (item.id.isNotBlank() && item.id != "local") item.id else "${item.storeId}_${item.name.trim().lowercase(Locale.ROOT)}"
                 key to index
             }
@@ -1337,8 +1860,7 @@ class BuyerMarketplaceFragment : Fragment() {
             emptyMap()
         }
 
-        // Eliminar productos duplicados de forma estricta por ID, priorizando tiendas verificadas/VIP arriba
-        val verifiedStoreIds = allStores.filter { it.isVerified }.map { it.id }.toSet()
+        val verifiedStoreIds = allPublishedStoresGlobal.filter { it.isVerified }.map { it.id }.toSet()
         val uniqueProducts = withContext(Dispatchers.Default) {
             val deduped = rawProducts.distinctBy { p ->
                 if (p.id.isNotBlank() && p.id != "local") p.id else "${p.storeId}_${p.name.trim().lowercase(Locale.ROOT)}"
@@ -1355,20 +1877,16 @@ class BuyerMarketplaceFragment : Fragment() {
             }
         }
 
-        val productsChanged = uniqueProducts != allMarketplaceProducts
-        if (productsChanged) {
-            allMarketplaceProducts.clear()
-            allMarketplaceProducts.addAll(uniqueProducts)
-        }
-        
+        allMarketplaceProductsGlobal.clear()
+        allMarketplaceProductsGlobal.addAll(uniqueProducts)
+
         if (isPullToRefresh) {
             marketplaceAdapter.resetAnimation()
             storesAdapter.resetAnimation()
         }
-        
-        if (storesChanged || productsChanged) {
-            filterDataByMode()
-        }
+
+        applyScopeFilterToCurrentCache()
+
         if (enrichRatings) {
             enrichRatingsFromReviews()
         }
@@ -1446,38 +1964,35 @@ class BuyerMarketplaceFragment : Fragment() {
                     if (!isAdded || _binding == null) return@withContext
 
                     var storesUpdated = false
-                    for (i in allStores.indices) {
-                        val s = allStores[i]
+                    for (i in allPublishedStoresGlobal.indices) {
+                        val s = allPublishedStoresGlobal[i]
                         val ratingsMap = storeRatings[s.id]
                         if (!ratingsMap.isNullOrEmpty()) {
                             val ratings = ratingsMap.values.map { it.second }
                             val avg = kotlin.math.round(ratings.average() * 10.0) / 10.0
                             if (s.averageRating != avg || s.reviewCount != ratings.size) {
-                                allStores[i] = s.copy(averageRating = avg, reviewCount = ratings.size)
+                                allPublishedStoresGlobal[i] = s.copy(averageRating = avg, reviewCount = ratings.size)
                                 storesUpdated = true
                             }
                         } else if (fetchedFullGroup && (s.reviewCount != 0 || s.averageRating != 0.0)) {
-                            allStores[i] = s.copy(averageRating = 0.0, reviewCount = 0)
+                            allPublishedStoresGlobal[i] = s.copy(averageRating = 0.0, reviewCount = 0)
                             storesUpdated = true
                         }
                     }
-                    if (storesUpdated) {
-                        recentShopsAdapter.updateData(allStores.sortedByDescending { it.creationDate }.take(5))
-                    }
 
                     var productsUpdated = false
-                    for (i in allMarketplaceProducts.indices) {
-                        val p = allMarketplaceProducts[i]
+                    for (i in allMarketplaceProductsGlobal.indices) {
+                        val p = allMarketplaceProductsGlobal[i]
                         val ratingsMap = productRatings["${p.storeId}_${p.id}"]
                         if (!ratingsMap.isNullOrEmpty()) {
                             val ratings = ratingsMap.values.map { it.second }
                             val avg = kotlin.math.round(ratings.average() * 10.0) / 10.0
                             if (p.averageRating != avg || p.reviewCount != ratings.size) {
-                                allMarketplaceProducts[i] = p.copy(averageRating = avg, reviewCount = ratings.size)
+                                allMarketplaceProductsGlobal[i] = p.copy(averageRating = avg, reviewCount = ratings.size)
                                 productsUpdated = true
                             }
                         } else if (fetchedFullGroup && (p.reviewCount != 0 || p.averageRating != 0.0)) {
-                            allMarketplaceProducts[i] = p.copy(averageRating = 0.0, reviewCount = 0)
+                            allMarketplaceProductsGlobal[i] = p.copy(averageRating = 0.0, reviewCount = 0)
                             productsUpdated = true
                         }
                     }
@@ -1486,7 +2001,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     }
 
                     if (storesUpdated || productsUpdated) {
-                        filterDataByMode()
+                        applyScopeFilterToCurrentCache()
                     }
                 }
             } catch (e: Exception) {
@@ -1601,13 +2116,11 @@ class BuyerMarketplaceFragment : Fragment() {
 
     private fun isSameCountry(c1: String, c2: String): Boolean {
         if (c1.isBlank() || c2.isBlank()) return true
-        if (isEmulatorLocation("", c1) || isEmulatorLocation("", c2)) return true
-        val name1 = toStandardCountryName(c1)
-        val name2 = toStandardCountryName(c2)
-        val norm1 = java.text.Normalizer.normalize(name1.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
-            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "").trim()
-        val norm2 = java.text.Normalizer.normalize(name2.lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
-            .replace("\\p{InCombiningDiacriticalMarks}+".toRegex(), "").trim()
+        val code1 = MarketplaceGeoHelper.resolveCountryCode(c1)
+        val code2 = MarketplaceGeoHelper.resolveCountryCode(c2)
+        if (code1.isNotEmpty() && code2.isNotEmpty()) return code1 == code2
+        val norm1 = MarketplaceGeoHelper.normalizeGeo(c1)
+        val norm2 = MarketplaceGeoHelper.normalizeGeo(c2)
         return norm1 == norm2 || norm1.contains(norm2) || norm2.contains(norm1)
     }
 
@@ -1624,8 +2137,14 @@ class BuyerMarketplaceFragment : Fragment() {
                     store.name.length > existing.name.length -> store
                     else -> existing
                 }
+                val bestPlan = listOf(existing, store).maxByOrNull {
+                    com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.fromRaw(it.ownerPlanTier).ordinal
+                } ?: preferred
                 result[existingIdx] = preferred.copy(
-                    isVerified = existing.isVerified || store.isVerified
+                    isVerified = existing.isVerified || store.isVerified,
+                    ownerPlanTier = bestPlan.ownerPlanTier,
+                    ownerPlanExpiresAt = bestPlan.ownerPlanExpiresAt,
+                    verificationStatus = if (existing.isVerified || store.isVerified) "APPROVED" else preferred.verificationStatus
                 )
             } else {
                 result.add(store)
@@ -1679,7 +2198,7 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     private suspend fun loadDirectInventoryFallback() {
-        val publishedStoresSnapshot = withContext(Dispatchers.Main) { ArrayList(allStores) }
+        val publishedStoresSnapshot = withContext(Dispatchers.Main) { ArrayList(allPublishedStoresGlobal) }
         if (publishedStoresSnapshot.isEmpty()) return
 
         val fallbackProducts = fetchFallbackProducts(publishedStoresSnapshot)
@@ -1689,9 +2208,9 @@ class BuyerMarketplaceFragment : Fragment() {
             }
             withContext(Dispatchers.Main) {
                 if (_binding != null) {
-                    allMarketplaceProducts.clear()
-                    allMarketplaceProducts.addAll(uniqueFallback.shuffled())
-                    filterDataByMode()
+                    allMarketplaceProductsGlobal.clear()
+                    allMarketplaceProductsGlobal.addAll(uniqueFallback.shuffled())
+                    applyScopeFilterToCurrentCache()
                 }
             }
         }
@@ -1730,45 +2249,47 @@ class BuyerMarketplaceFragment : Fragment() {
             val p = items[position]
             with(holder.b) {
                 if (p.storeType == "HOTEL") {
-                    tvProductName.visibility = View.GONE
-                    tvProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche"
+                    tvProductName.visibility = View.VISIBLE
+                    tvProductName.text = p.name.ifBlank { "Habitación disponible" }
+                    tvProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} / noche"
                 } else {
                     tvProductName.visibility = View.VISIBLE
                     tvProductName.text = p.name
                     tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 }
                 if (p.reviewCount > 0) {
+                    tvProductRating.visibility = View.VISIBLE
                     tvProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
                     tvProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvProductRating.setTextColor(android.graphics.Color.parseColor("#B45309"))
+                    tvProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
                 } else {
-                    tvProductRating.text = "☆ 0.0 (0)"
-                    tvProductRating.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                    tvProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
+                    tvProductRating.visibility = View.GONE
                 }
                 tvProductStore.text = p.storeName
                 ivProductStoreVerified.visibility = if (p.isStoreVerified) View.VISIBLE else View.GONE
                 val density = root.resources.displayMetrics.density
-                if (p.isStoreVerified) {
-                    cardProductStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
-                    cardProductStoreLogo.strokeWidth = (1.5f * density).toInt()
-                    cardProductGrid.strokeColor = android.graphics.Color.parseColor("#BFDBFE")
-                    cardProductGrid.strokeWidth = (1f * density).toInt()
-                } else {
-                    cardProductStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardProductStoreLogo.strokeWidth = (1f * density).toInt()
-                    cardProductGrid.strokeColor = ContextCompat.getColor(root.context, R.color.slate_100)
-                    cardProductGrid.strokeWidth = (1f * density).toInt()
-                }
+                cardProductStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
+                cardProductStoreLogo.strokeWidth = (0.75f * density).toInt().coerceAtLeast(1)
+                cardProductGrid.strokeColor = ContextCompat.getColor(root.context, R.color.marketplace_card_stroke)
+                cardProductGrid.strokeWidth = (1f * density).toInt()
 
-                GlideHelper.loadImageWithProgressBar(
-                    context = ivProductImage.context,
-                    url = p.photoUrl,
-                    imageView = ivProductImage,
-                    progressBar = pbProductLoadingGrid,
-                    errorPlaceholder = R.drawable.gomezmart_icon
+                val format = if (p.storeType == "HOTEL") {
+                    com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.SQUARE_1_1
+                } else {
+                    p.resolvedCardFormat()
+                }
+                com.gomezmart.app.util.ProductCardVisualHelper.applyRatio(ivProductImage, format)
+                val urls = p.resolvedPhotoUrls()
+                val pill = com.gomezmart.app.util.ProductCardVisualHelper.photoCountPill(0, urls.size)
+                tvProductPhotoCount.visibility = if (pill.isEmpty()) View.GONE else View.VISIBLE
+                tvProductPhotoCount.text = pill
+                pbProductLoadingGrid.visibility = View.GONE
+                // fitCenter sobre #F8FAFC: las fotos legacy sin recortar se ven completas.
+                com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
+                    ivProductImage,
+                    com.gomezmart.app.util.ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl)
                 )
-                
+
                 val logoToLoad = p.storeLogoUrl?.takeIf { it.startsWith("http") }
                 GlideHelper.loadImageWithProgressBar(
                     context = ivProductStoreLogo.context,
@@ -1811,20 +2332,19 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (p.storeType == "HOTEL") {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.storeName.ifEmpty { "Hospedaje" }
-                    tvRecentProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche"
+                    tvRecentProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} / noche"
                 } else {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.name
                     tvRecentProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 }
                 if (p.reviewCount > 0) {
+                    tvRecentProductRating.visibility = View.VISIBLE
                     tvRecentProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
                     tvRecentProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvRecentProductRating.setTextColor(android.graphics.Color.parseColor("#B45309"))
+                    tvRecentProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
                 } else {
-                    tvRecentProductRating.text = "☆ 0.0 (0)"
-                    tvRecentProductRating.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                    tvRecentProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
+                    tvRecentProductRating.visibility = View.GONE
                 }
                 
                 GlideHelper.loadImageWithProgressBar(
@@ -1868,24 +2388,50 @@ class BuyerMarketplaceFragment : Fragment() {
                 root.alpha = 1f
                 root.translationY = 0f
 
+                val identity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                    ownerPlanTier = s.ownerPlanTier,
+                    ownerPlanExpiresAt = s.ownerPlanExpiresAt,
+                    rawVerificationStatus = s.verificationStatus,
+                    rawIsVerified = s.isVerified
+                )
                 tvStoreName.text = s.name
-                ivStoreVerified.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                tvStoreVerifiedPill.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                val density = root.resources.displayMetrics.density
-                if (s.isVerified) {
-                    cardStoreItem.strokeColor = android.graphics.Color.parseColor("#93C5FD")
-                    cardStoreItem.strokeWidth = (1.5f * density).toInt()
-                    cardStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
-                    cardStoreLogo.strokeWidth = (2f * density).toInt()
+                ivStoreVerified.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                tvStoreVerifiedPill.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+                    tvStorePlanBadge,
+                    identity.planTier,
+                    compact = true
+                )
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
+                    cardStoreItem,
+                    identity.planTier,
+                    ContextCompat.getColor(root.context, R.color.slate_200)
+                )
+                if (identity.planTier.isPaidOrCourtesy) {
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = cardStoreLogo,
+                        planTier = identity.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = viewStoreLogoOuterRing
+                    )
                 } else {
-                    cardStoreItem.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardStoreItem.strokeWidth = (1f * density).toInt()
+                    val density = root.resources.displayMetrics.density
+                    viewStoreLogoOuterRing.visibility = View.GONE
                     cardStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogo.strokeWidth = (1f * density).toInt()
                 }
-                tvStoreCategory.text = if (s.businessType == "HOTEL") "Hospedaje y Turismo" else "Tienda de Productos"
-                tvStoreAddress.text = "📍 ${s.address}"
+                tvStoreCategory.text = when (s.businessType.uppercase(Locale.ROOT)) {
+                    "HOTEL" -> "Hospedaje y Turismo"
+                    "LOANS" -> "Servicios de Préstamos"
+                    else -> "Tienda de Productos"
+                }
+                val geoBadge = MarketplaceGeoHelper.formatStoreGeoBadge(s, currentScope, buyerLat, buyerLng)
+                tvStoreAddress.text = if (s.address.isNotBlank() && !s.address.equals("Sin dirección", ignoreCase = true)) {
+                    "$geoBadge · ${s.address}"
+                } else {
+                    geoBadge
+                }
                 tvStoreRating.visibility = View.VISIBLE
                 if (s.reviewCount > 0) {
                     tvStoreRating.text = "★ ${String.format(Locale.US, "%.1f", s.averageRating)} (${s.reviewCount})"
@@ -1940,33 +2486,63 @@ class BuyerMarketplaceFragment : Fragment() {
                 root.alpha = 1f
                 root.translationY = 0f
 
+                val identity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                    ownerPlanTier = s.ownerPlanTier,
+                    ownerPlanExpiresAt = s.ownerPlanExpiresAt,
+                    rawVerificationStatus = s.verificationStatus,
+                    rawIsVerified = s.isVerified
+                )
                 tvStoreNameSmall.text = s.name
-                ivStoreVerifiedSmall.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                ivStoreLogoVerifiedOverlay.visibility = if (s.isVerified) View.VISIBLE else View.GONE
-                val density = root.resources.displayMetrics.density
-                if (s.isVerified) {
-                    cardStoreHorizontal.strokeColor = android.graphics.Color.parseColor("#93C5FD")
-                    cardStoreHorizontal.strokeWidth = (1.5f * density).toInt()
-                    cardStoreLogoSmall.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
-                    cardStoreLogoSmall.strokeWidth = (1.5f * density).toInt()
+                ivStoreVerifiedSmall.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
+                ivStoreLogoVerifiedOverlay.visibility = View.GONE
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+                    tvStorePlanBadgeSmall,
+                    identity.planTier,
+                    compact = true
+                )
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
+                    cardStoreHorizontal,
+                    identity.planTier,
+                    ContextCompat.getColor(root.context, R.color.marketplace_card_stroke)
+                )
+                if (identity.planTier.isPaidOrCourtesy) {
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = cardStoreLogoSmall,
+                        planTier = identity.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = viewStoreLogoSmallOuterRing
+                    )
                 } else {
-                    cardStoreHorizontal.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardStoreHorizontal.strokeWidth = (1f * density).toInt()
+                    val density = root.resources.displayMetrics.density
+                    viewStoreLogoSmallOuterRing.visibility = View.GONE
                     cardStoreLogoSmall.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogoSmall.strokeWidth = (1f * density).toInt()
                 }
-                tvStoreRatingSmall.visibility = View.VISIBLE
+
+                tvStoreDateSmall.text = when (s.businessType.uppercase(Locale.ROOT)) {
+                    "HOTEL" -> "Hotelería"
+                    "LOANS" -> "Préstamos"
+                    else -> "Productos"
+                }
+
                 if (s.reviewCount > 0) {
+                    tvStoreRatingSmall.visibility = View.VISIBLE
                     tvStoreRatingSmall.text = "★ ${String.format(Locale.US, "%.1f", s.averageRating)} (${s.reviewCount})"
                     tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvStoreRatingSmall.setTextColor(android.graphics.Color.parseColor("#B45309"))
+                    tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
                 } else {
-                    tvStoreRatingSmall.text = "☆ 0.0 (0)"
-                    tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                    tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
+                    tvStoreRatingSmall.visibility = View.VISIBLE
+                    tvStoreRatingSmall.text = "Nuevo"
+                    tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_purple_light)
+                    tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
                 }
-                val sdf = SimpleDateFormat("dd/MM", Locale.getDefault())
-                tvStoreDateSmall.text = "Agregada: ${if (s.creationDate > 0) sdf.format(Date(s.creationDate)) else "--/--"}"
+                val geoBadge = MarketplaceGeoHelper.formatStoreGeoBadge(s, currentScope, buyerLat, buyerLng)
+                if (geoBadge.isNotBlank()) {
+                    tvStoreGeoSmall.visibility = View.VISIBLE
+                    tvStoreGeoSmall.text = geoBadge
+                } else {
+                    tvStoreGeoSmall.visibility = View.GONE
+                }
                 GlideHelper.loadImageWithProgressBar(
                     context = ivStoreLogoSmall.context,
                     url = s.logoUrl,

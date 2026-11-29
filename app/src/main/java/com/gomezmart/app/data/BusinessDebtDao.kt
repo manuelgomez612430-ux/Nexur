@@ -27,4 +27,16 @@ interface BusinessDebtDao {
 
     @Query("UPDATE business_debts SET isSynced = 1 WHERE id = :id")
     suspend fun markSynced(id: String)
+
+    @Query("SELECT * FROM business_debts WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): BusinessDebtEntity?
+
+    @Query("SELECT * FROM business_debts WHERE isDeleted = 1")
+    suspend fun getDeletedDebts(): List<BusinessDebtEntity>
+
+    @Delete
+    suspend fun delete(debt: BusinessDebtEntity)
+
+    @Query("DELETE FROM business_debts WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

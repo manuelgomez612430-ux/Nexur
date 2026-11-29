@@ -1,6 +1,7 @@
 package com.gomezmart.app.data
 
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.gomezmart.app.util.ProductMarketplacePolicy
 
 @IgnoreExtraProperties
 data class MarketplaceProduct(
@@ -17,5 +18,25 @@ data class MarketplaceProduct(
     val storeType: String = "PRODUCTS",
     val averageRating: Double = 0.0,
     val reviewCount: Int = 0,
-    val isStoreVerified: Boolean = false
-)
+    val isStoreVerified: Boolean = false,
+    val storePlanTier: String = "FREE",
+    val storePlanExpiresAt: Long = 0L,
+    val stock: Int = -1,
+    val photoUrls: List<String> = emptyList(),
+    val cardAspectRatio: String = ProductMarketplacePolicy.CardFormat.SQUARE_1_1.code,
+    val publishToMarketplace: Boolean = true,
+    val marketplaceEligible: Boolean = true,
+    val aiEnhanced: Boolean = false
+) {
+    fun resolvedPhotoUrls(): List<String> {
+        return ProductMarketplacePolicy.collectAllPhotoUrls(
+            primaryUrl = photoUrl,
+            extraUrlsRaw = null,
+            firestorePhotoUrls = photoUrls
+        )
+    }
+
+    fun resolvedCardFormat(): ProductMarketplacePolicy.CardFormat {
+        return ProductMarketplacePolicy.CardFormat.fromCode(cardAspectRatio)
+    }
+}

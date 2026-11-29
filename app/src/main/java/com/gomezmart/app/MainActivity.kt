@@ -92,25 +92,37 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+        androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = true
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            window.isNavigationBarContrastEnforced = false
+        }
         checkNotificationPermission()
 
-        // Manejar Insets para evitar que la interfaz sea obstruida por botones del sistema o notificaciones
+        // Manejar Insets para evitar que la interfaz sea obstruida por botones del sistema, notificaciones o recortes (notch)
         // Quitamos applyTop = true porque los fragmentos manejarán su propia cabecera (Edge-to-Edge)
         applyWindowInsets(binding.mainContentRoot, applyTop = false, applyBottom = false)
-        applyWindowInsetsMargins(binding.cardBottomNavContainer, applyTop = false, applyBottom = true)
-        applyWindowInsetsMargins(binding.cardInterfaceMenuOverlay, applyTop = false, applyBottom = true)
+        applyWindowInsets(binding.bottomNavInsetWrapper, applyTop = false, applyBottom = true, applyHorizontal = true)
+        applyWindowInsetsMargins(binding.cardInterfaceMenuOverlay, applyTop = false, applyBottom = true, applyHorizontal = true)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.navigationViewMain) { v, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            v.setPadding(0, statusBars.top, 0, navBars.bottom)
+            val systemBarsAndCutout = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(systemBarsAndCutout.left, systemBarsAndCutout.top, 0, systemBarsAndCutout.bottom)
             insets
         }
 
         setupListeners()
         setupCustomBottomNav()
         setupGlobalNexiCompanion()
+
+        binding.btnDismissExplorationBanner.setOnClickListener {
+            explorationBannerDismissedForType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(getEffectiveBusinessType())
+            binding.layoutExplorationBanner.visibility = View.GONE
+        }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -142,72 +154,67 @@ class MainActivity : BaseActivity() {
 
         lifecycleScope.launch {
             try {
-                delay(5000) // Mucho más margen para el Updater
-                if (intent.getBooleanExtra("START_UPDATE", false)) {
-                    Updater(this@MainActivity).checkAndDownload(autoCheck = true)
-                }
+                delay(2500)
                 subscribeToSalesTopic()
                 schedulePeriodicSync()
             } catch (e: Exception) {}
         }
+        handleCourtesyLaunchIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleCourtesyLaunchIntent(intent)
+    }
+
+    private fun handleCourtesyLaunchIntent(sourceIntent: Intent?) {
+        if (isGuestUser()) return
+        val forceOpen = sourceIntent?.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false) == true
+        if (forceOpen) {
+            sourceIntent.removeExtra("OPEN_COURTESY_CELEBRATION")
+        }
+        binding.mainContentRoot.postDelayed({
+            if (!isFinishing && !isDestroyed && !isWelcomeDialogShowing) {
+                com.gomezmart.app.util.CourtesyExperienceManager.maybeShowPendingCelebration(
+                    activity = this,
+                    forceOpen = forceOpen
+                )
+            }
+        }, 480L)
     }
 
     private fun updatePublicIdentity() {
         if (isGuestUser()) return
         val user = auth.currentUser ?: return
-        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        
-        val businessType = bizPrefs.getString("business_type", "") ?: ""
-        val bizName = bizPrefs.getString("${businessType}_name", null) ?: bizPrefs.getString("business_name", "") ?: ""
-        val bizLogo = bizPrefs.getString("${businessType}_logo_url", null) ?: bizPrefs.getString("business_logo_url", "") ?: ""
-        
-        val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
-        val collabBizName = collabPrefs.getString("collab_business_name", "") ?: ""
-        val collabBizLogo = collabPrefs.getString("collab_business_logo", "") ?: ""
-        
-        // [NUEVO] VERIFICACIÓN DE ESTADO PÚBLICO
-        // Solo si el negocio está marcado como ONLINE y tiene nombre, aparece como dueño
-        val isOnline = bizPrefs.getBoolean("is_online_store", false)
 
-        val title = when {
-            bizName.isNotEmpty() && collabBizName.isNotEmpty() -> "Gestionando y Colaborando"
-            bizName.isNotEmpty() && isOnline -> "Dueño de $bizName" 
-            collabBizName.isNotEmpty() -> "Colaborador en $collabBizName"
-            else -> "Comprador"
+        val storedName = appPrefs.getString("user_full_name", null)?.takeIf { it.isNotBlank() } ?: user.displayName
+        val realPhoto = appPrefs.getString("user_photo_url", null)?.takeIf { it.isNotBlank() } ?: user.photoUrl?.toString()
+        val storedPhone = appPrefs.getString("user_phone", null)?.takeIf { it.isNotBlank() }
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                // El rol canónico jamás se sobrescribe por abrir una interfaz;
+                // AccountRoleResolver lo deriva únicamente desde los negocios reales en Firestore.
+                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                    db = db,
+                    uid = user.uid,
+                    fullName = storedName,
+                    email = user.email,
+                    phone = storedPhone,
+                    photoUrl = realPhoto,
+                    deduplicate = true,
+                    awaitCompletion = false
+                )
+                com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                    context = this@MainActivity,
+                    db = db,
+                    uid = user.uid,
+                    userEmail = user.email
+                )
+            } catch (_: Exception) {}
         }
-
-        val publicLogo = if (bizLogo.isNotEmpty()) bizLogo else collabBizLogo
-
-        // Obtener datos reales de identidad desde AppPrefs o Auth
-        val storedName = appPrefs.getString("user_full_name", null) ?: user.displayName ?: ""
-        val realPhoto = appPrefs.getString("user_photo_url", null) ?: user.photoUrl?.toString() ?: ""
-
-        val updates = mutableMapOf<String, Any>(
-            "businessTitle" to title,
-            "photoUrl" to realPhoto,
-            "user_photo_url" to realPhoto,
-            "email" to (user.email ?: "")
-        )
-        if (!SessionManager.isPlaceholderName(storedName)) {
-            updates["name"] = storedName.trim()
-        }
-        
-        if (publicLogo.isNotEmpty()) updates["businessLogoUrl"] = publicLogo
-
-        db.collection("users").document(user.uid).collection("profile").document("info")
-            .set(updates, SetOptions.merge())
-            
-        val rootUpdates = mutableMapOf<String, Any>(
-            "photoUrl" to realPhoto,
-            "businessTitle" to title,
-            "email" to (user.email ?: ""),
-            "phone" to (appPrefs.getString("user_phone", "") ?: "")
-        )
-        if (!SessionManager.isPlaceholderName(storedName)) {
-            rootUpdates["name"] = storedName.trim()
-        }
-        db.collection("users").document(user.uid).set(rootUpdates, SetOptions.merge())
     }
 
     private fun startCloudSyncListeners() {
@@ -223,8 +230,17 @@ class MainActivity : BaseActivity() {
                     
                     // Asegurar que Firestore tenga la foto de Google si está vacía
                     if (photo.isNullOrEmpty() && user.photoUrl != null) {
-                        db.collection("users").document(user.uid).collection("profile").document("info")
-                            .update("photoUrl", user.photoUrl.toString())
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            try {
+                                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                                    db = db,
+                                    uid = user.uid,
+                                    photoUrl = user.photoUrl.toString(),
+                                    deduplicate = true,
+                                    awaitCompletion = false
+                                )
+                            } catch (_: Exception) {}
+                        }
                     }
 
                     val edit = getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
@@ -347,8 +363,8 @@ class MainActivity : BaseActivity() {
                 apply() 
             }
             
-            withContext(Dispatchers.IO) { 
-                AppDatabase.getDatabase(this@MainActivity).clearAllTables() 
+            withContext(Dispatchers.IO) {
+                AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly()
             }
             
             // Cerrar escuchadores activos antes de reiniciar
@@ -442,11 +458,10 @@ class MainActivity : BaseActivity() {
             binding.navigationViewMain.inflateMenu(if(businessType == "HOTEL") R.menu.menu_hotel_drawer else if(businessType == "LOANS") R.menu.menu_loans_drawer else R.menu.menu_main_drawer)
         }
 
-        if (businessType == "HOTEL") {
-            val isNexiOn = prefs.getBoolean("hotel_nexi_companion_enabled", true)
-            binding.navigationViewMain.menu.findItem(R.id.menu_toggle_hotel_nexi)?.title =
-                if (isNexiOn) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
-        }
+        val appPrefsMenu = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val isNexiOn = appPrefsMenu.getBoolean("hotel_nexi_companion_enabled", true)
+        binding.navigationViewMain.menu.findItem(R.id.menu_toggle_hotel_nexi)?.title =
+            if (isNexiOn) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
 
         // --- Navegación Inferior Dinámica (PESO EXACTO: 5 BOTONES) ---
         binding.btnNavInicio.isVisible = true
@@ -518,8 +533,6 @@ class MainActivity : BaseActivity() {
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val businessType = prefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
         val isCollabMode = prefs.getBoolean("is_collaborator_mode", false)
-        val isOnline = prefs.getBoolean("is_online_store", false)
-
         if (isCollabMode) {
             val ownerId = prefs.getString("collaborator_owner_id", null)
             startToolActivity(Intent(this, StoreProfileActivity::class.java).apply { 
@@ -527,21 +540,12 @@ class MainActivity : BaseActivity() {
                 putExtra("IS_OWNER", true)
                 putExtra("FORCE_RUBRO", businessType) 
             })
-        } else if (businessType == "LOANS") {
-            if (isOnline) {
-                startToolActivity(Intent(this, LoanStoreProfileActivity::class.java).apply { 
-                    putExtra("STORE_ID", auth.currentUser?.uid)
-                    putExtra("IS_OWNER", true) 
-                })
-            } else {
-                startToolActivity(Intent(this, LoanStoreEditorActivity::class.java))
-            }
         } else {
             startToolActivity(Intent(this, StoreProfileActivity::class.java).apply { 
                 putExtra("STORE_ID", auth.currentUser?.uid)
                 putExtra("IS_OWNER", true)
                 putExtra("FORCE_RUBRO", businessType)
-                putExtra("STORE_NAME", prefs.getString("${businessType}_name", "Mi Negocio"))
+                putExtra("STORE_NAME", prefs.getString("${businessType}_name", if (businessType == "LOANS") "" else "Mi Negocio"))
             })
         }
     }
@@ -553,13 +557,17 @@ class MainActivity : BaseActivity() {
             val margins = binding.cardInterfaceMenuOverlay.layoutParams as? android.view.ViewGroup.MarginLayoutParams
             val hMargins = (margins?.leftMargin ?: 0) + (margins?.rightMargin ?: 0)
             val bMargin = margins?.bottomMargin ?: 0
-            val cardW = parentW - hMargins
+            val maxCardW = (540f * resources.displayMetrics.density).toInt()
+            val cardW = minOf((parentW - hMargins).coerceAtLeast(0), maxCardW)
             binding.cardInterfaceMenuOverlay.measure(
                 View.MeasureSpec.makeMeasureSpec(cardW, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(parentH, View.MeasureSpec.AT_MOST)
             )
             val cardH = binding.cardInterfaceMenuOverlay.measuredHeight
-            val left = margins?.leftMargin ?: 0
+            val leftMargin = margins?.leftMargin ?: 0
+            val rightMargin = margins?.rightMargin ?: 0
+            val availSpace = (parentW - leftMargin - rightMargin - cardW).coerceAtLeast(0)
+            val left = leftMargin + availSpace / 2
             val top = parentH - bMargin - cardH
             binding.cardInterfaceMenuOverlay.layout(left, top, left + cardW, top + cardH)
         }
@@ -582,7 +590,7 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        updateCustomNavUI(4, animate = false, updateSavedIndex = false) // Salta instantáneamente al botón Interfaz sin sobrescribir la pestaña activa
+        updateCustomNavUI(5, animate = false, updateSavedIndex = false) // Salta instantáneamente al botón Interfaz sin sobrescribir la pestaña activa
 
         val optionsBinding = binding.includeInterfaceOptions
         optionsBinding.tvOption1Emoji.text = "🛒"
@@ -626,6 +634,12 @@ class MainActivity : BaseActivity() {
             strokeColor = menuColorActive
             setCardBackgroundColor(menuBgActive)
         }
+
+        // Colocar la interfaz seleccionada (Gestión) primero en "Opciones de Interfaz"
+        com.gomezmart.app.util.InterfaceMenuOrderHelper.reorderMainInterfaceCards(
+            optionsBinding = optionsBinding,
+            isBusinessActive = true
+        )
 
         binding.cardInterfaceMenuOverlay.animate().setListener(null).withEndAction(null).cancel()
         binding.viewInterfaceBackdrop.animate().setListener(null).withEndAction(null).cancel()
@@ -746,6 +760,14 @@ class MainActivity : BaseActivity() {
             setCardBackgroundColor(if (currentSystem == "HOTEL") bgActive else bgInactive)
         }
 
+        // Colocar el sistema seleccionado primero en "Sistemas Disponibles"
+        com.gomezmart.app.util.InterfaceMenuOrderHelper.reorderAvailableSystemCards(
+            context = this,
+            optionsBinding = optionsBinding,
+            prioritizeSystem = currentSystem
+        )
+        recalculateInterfaceOverlayLayout()
+
         val anyInstalled = hasProductsInstalled || hasLoansInstalled || hasHotelInstalled
         optionsBinding.tvNoInstalledSystems.visibility = if (anyInstalled) View.GONE else View.VISIBLE
         optionsBinding.tvDownloadedSystemsSubtitle.visibility = if (anyInstalled) View.VISIBLE else View.GONE
@@ -766,7 +788,11 @@ class MainActivity : BaseActivity() {
 
         optionsBinding.btnAddNewSystemFromInterface.setOnClickListener {
             hideFloatingInterfaceMenu()
-            startToolActivity(Intent(this, DownloadedModulesActivity::class.java))
+            val intent = Intent(this, DownloadedModulesActivity::class.java).putExtra(
+                DownloadedModulesActivity.EXTRA_LAUNCHED_FROM_MANAGEMENT,
+                true
+            )
+            startToolActivity(intent)
         }
     }
 
@@ -782,6 +808,7 @@ class MainActivity : BaseActivity() {
                 getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).edit()
                     .putString("business_type", type)
                     .apply()
+                com.gomezmart.app.util.InterfaceMenuOrderHelper.recordSystemSelected(this, type)
                 val intent = Intent(this, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 }
@@ -924,24 +951,9 @@ class MainActivity : BaseActivity() {
                 .commitAllowingStateLoss()
         }
 
-        binding.mainFragmentContainer.forceLayout()
+        // Pedir un pase normal de layout — SafeFragmentContainer se encarga
+        // de corregir hijos con 0×0 sin recursión.
         binding.mainFragmentContainer.requestLayout()
-        binding.mainFragmentContainer.post {
-            if (!this::binding.isInitialized || isDestroyed || isFinishing) return@post
-            val count = binding.mainFragmentContainer.childCount
-            val w = binding.mainFragmentContainer.width
-            val h = binding.mainFragmentContainer.height
-            if (w > 0 && h > 0) {
-                for (i in 0 until count) {
-                    val child = binding.mainFragmentContainer.getChildAt(i) ?: continue
-                    if (child.visibility != View.GONE) {
-                        binding.mainFragmentContainer.measureChildSafely(child, w, h)
-                        binding.mainFragmentContainer.layoutChildSafely(child, w, h)
-                        child.invalidate()
-                    }
-                }
-            }
-        }
         refreshGlobalNexiVisibility(fragment)
     }
 
@@ -952,22 +964,24 @@ class MainActivity : BaseActivity() {
     private fun setupGlobalNexiCompanion() {
         binding.nexiHotelCompanionGlobal.restorePosition()
         binding.nexiHotelCompanionGlobal.onCompanionClicked = {
-            if (getEffectiveBusinessType() == "LOANS") {
-                startActivity(Intent(this, AiChatActivity::class.java))
-            } else {
-                val dialog = com.gomezmart.app.util.NexiHotelBottomSheetDialog().apply {
-                    onHideCompanionRequested = {
-                        refreshGlobalNexiVisibility()
-                    }
-                    onActionCompleted = {
-                        binding.nexiHotelCompanionGlobal.playCelebrationAnimation()
-                        val current = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)
-                        if (current is com.gomezmart.app.fragment.HotelHomeFragment) {
-                            current.updateDashboard()
+            if (!isFinishing && !isDestroyed) {
+                val existing = supportFragmentManager.findFragmentByTag("NexiHotelBottomSheet")
+                if (existing == null) {
+                    val dialog = com.gomezmart.app.util.NexiHotelBottomSheetDialog().apply {
+                        onHideCompanionRequested = {
+                            refreshGlobalNexiVisibility()
+                        }
+                        onActionCompleted = {
+                            binding.nexiHotelCompanionGlobal.playCelebrationAnimation()
+                            when (val current = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)) {
+                                is com.gomezmart.app.fragment.HotelHomeFragment -> current.updateDashboard()
+                                is com.gomezmart.app.fragment.HomeFragment -> current.refreshFromCopilot()
+                                is com.gomezmart.app.fragment.LoansHomeFragment -> current.refreshFromCopilot()
+                            }
                         }
                     }
+                    dialog.show(supportFragmentManager, "NexiHotelBottomSheet")
                 }
-                dialog.show(supportFragmentManager, "NexiHotelBottomSheet")
             }
         }
         refreshGlobalNexiVisibility()
@@ -984,11 +998,14 @@ class MainActivity : BaseActivity() {
         }
 
         val bType = getEffectiveBusinessType()
-        val isHotelEnabled = bType == "HOTEL" && appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
-        val isLoansEnabled = bType == "LOANS" && appPrefs.getBoolean("loans_nexi_companion_enabled", true)
+        val isBusinessSupported = bType == "HOTEL" || bType == "LOANS" || bType == "PRODUCTS" || bType == "SERVICES"
+        val isRemotelyEnabled = com.gomezmart.app.util.AppRemoteConfigGuard.isNexiEnabledForSystem(this, bType)
+        val isNexiEnabled = isBusinessSupported &&
+            appPrefs.getBoolean("hotel_nexi_companion_enabled", true) &&
+            isRemotelyEnabled
 
-        if (isHotelEnabled || isLoansEnabled) {
-            if (isLoansEnabled) {
+        if (isNexiEnabled) {
+            if (bType != "HOTEL") {
                 binding.nexiHotelCompanionGlobal.setStatusBadge(false)
             }
             val activeFrag = targetFragment ?: supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)
@@ -1010,6 +1027,7 @@ class MainActivity : BaseActivity() {
                 }
             } else {
                 binding.nexiHotelCompanionGlobal.animateAppearFromHidden()
+                maybeShowPrivateModeNexiTip(bType)
             }
         } else {
             binding.nexiHotelCompanionGlobal.stopIdleAnimation()
@@ -1017,29 +1035,73 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private fun maybeShowPrivateModeNexiTip(businessType: String) {
+        val normType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(businessType)
+        if (normType.isEmpty()) return
+        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+        if (isCollab) return
+        val isOnline = bizPrefs.getBoolean("${normType}_is_online", bizPrefs.getBoolean("is_online_store", false))
+        if (isOnline) return
+
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+        val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val tipKey = "nexi_private_role_tip_${uid}_$normType"
+        if (appPrefs.getBoolean(tipKey, false)) return
+
+        appPrefs.edit().putBoolean(tipKey, true).apply()
+        binding.nexiHotelCompanionGlobal.postDelayed({
+            if (!isFinishing && !isDestroyed && binding.nexiHotelCompanionGlobal.visibility == View.VISIBLE) {
+                binding.nexiHotelCompanionGlobal.showBubbleMessage(
+                    "💡 Tu gestión aquí es privada. Prepara tu página sin prisa; al publicarla en el Mercado activarás tu rol público de Dueño.",
+                    durationMs = 7500L
+                )
+            }
+        }, 1200L)
+    }
+
     fun getEffectiveBusinessType(): String {
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val bType = prefs.getString("business_type", null)
-        if (!bType.isNullOrEmpty()) return bType
+        if (!bType.isNullOrEmpty()) {
+            val module = moduleForBusinessType(bType)
+            if (dynamicModuleManager.isModuleInstalled(module)) {
+                return bType
+            }
+        }
 
-        val hasLoans = prefs.getString("LOANS_name", "")?.isNotEmpty() == true
-        val hasHotel = prefs.getString("HOTEL_name", "")?.isNotEmpty() == true
-        val hasProducts = prefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true
+        val hasLoans = prefs.getString("LOANS_name", "")?.isNotEmpty() == true &&
+            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)
+        val hasHotel = prefs.getString("HOTEL_name", "")?.isNotEmpty() == true &&
+            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)
+        val hasProducts = prefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true &&
+            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS)
 
         val activeType = when {
             hasProducts -> "PRODUCTS"
             hasLoans -> "LOANS"
             hasHotel -> "HOTEL"
-            else -> "PRODUCTS"
+            else -> dynamicModuleManager.firstInstalledBusinessType() ?: "PRODUCTS"
         }
-        prefs.edit().putString("business_type", activeType).apply()
+        if (dynamicModuleManager.isModuleInstalled(moduleForBusinessType(activeType))) {
+            prefs.edit().putString("business_type", activeType).apply()
+        }
         return activeType
+    }
+
+    private fun moduleForBusinessType(type: String): com.gomezmart.app.utils.DynamicFeatureModule {
+        return when (type.uppercase()) {
+            "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
+            "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
+            else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
+        }
     }
 
     private fun autoCorrectBusinessTypeIfNeeded() {
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val currentType = prefs.getString("business_type", null)
         if (!currentType.isNullOrEmpty()) return
+        if (!dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) return
 
         lifecycleScope.launch(Dispatchers.IO) {
             val dbInstance = AppDatabase.getDatabase(this@MainActivity)
@@ -1060,8 +1122,92 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onResume() { 
+    private var lastSyncedTelemetrySystem: String? = null
+    private var explorationBannerDismissedForType: String? = null
+
+    private fun syncBusinessTelemetryToUserDoc(businessType: String) {
+        val normalized = businessType.trim().uppercase()
+        if (normalized.isEmpty() || lastSyncedTelemetrySystem == normalized) return
+        if (isGuestUser()) return
+        if (com.gomezmart.app.util.AuthBootstrapRepository.isExploringSystem(this, normalized)) return
+        val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null } ?: return
+        if (user.isAnonymous) return
+        lastSyncedTelemetrySystem = normalized
+        try {
+            FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(user.uid)
+                .set(
+                    mapOf(
+                        "active_business_type" to normalized,
+                        "used_systems" to com.google.firebase.firestore.FieldValue.arrayUnion(normalized),
+                        "app_version" to BuildConfig.VERSION_NAME,
+                        "app_version_code" to BuildConfig.VERSION_CODE,
+                        "last_active_at" to System.currentTimeMillis()
+                    ),
+                    com.google.firebase.firestore.SetOptions.merge()
+                )
+        } catch (_: Exception) {}
+    }
+
+    private fun refreshExplorationBanner() {
+        if (!this::binding.isInitialized) return
+        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+        val activeType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(getEffectiveBusinessType())
+
+        if (isCollab || activeType.isEmpty() || explorationBannerDismissedForType == activeType ||
+            !com.gomezmart.app.util.AuthBootstrapRepository.isExploringSystem(this, activeType)
+        ) {
+            binding.layoutExplorationBanner.visibility = View.GONE
+            return
+        }
+
+        lifecycleScope.launch {
+            val hasActivated = withContext(Dispatchers.IO) {
+                val configuredName = bizPrefs.getString("${activeType}_name", null)
+                if (com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(configuredName)) {
+                    return@withContext true
+                }
+                val roomDb = com.gomezmart.app.data.AppDatabase.getDatabase(this@MainActivity)
+                try {
+                    when (activeType) {
+                        "HOTEL" -> roomDb.hotelDao().getAllRoomsOnce().isNotEmpty() ||
+                            roomDb.hotelDao().getAllBookingsOnce().isNotEmpty()
+                        "LOANS" -> roomDb.loanDao().getAllLoansOnce().isNotEmpty() ||
+                            roomDb.loanDao().getAllClientsOnce().isNotEmpty()
+                        "PRODUCTS" -> roomDb.productDao().allProducts.isNotEmpty() ||
+                            roomDb.saleDao().allSales.isNotEmpty() ||
+                            roomDb.debtorDao().getAllDebtors().isNotEmpty()
+                        else -> false
+                    }
+                } catch (_: Exception) {
+                    false
+                }
+            }
+
+            if (isFinishing || isDestroyed || !this@MainActivity::binding.isInitialized) return@launch
+
+            if (hasActivated) {
+                com.gomezmart.app.util.AuthBootstrapRepository.setExploringSystem(this@MainActivity, activeType, false)
+                binding.layoutExplorationBanner.visibility = View.GONE
+                syncBusinessTelemetryToUserDoc(activeType)
+            } else {
+                binding.tvExplorationBannerText.text = when (activeType) {
+                    "HOTEL" -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que crees tu primera habitación o reserva."
+                    "LOANS" -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que registres tu primer cliente o préstamo."
+                    else -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que agregues tu primer producto o venta."
+                }
+                binding.layoutExplorationBanner.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    override fun onResume() {
         super.onResume()
+        if (!checkCurrentModuleInstalled()) {
+            return
+        }
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         if (appPrefs.getString("last_active_interface", null) != "BUSINESS" ||
             appPrefs.getBoolean("login_in_progress", false)
@@ -1071,12 +1217,8 @@ class MainActivity : BaseActivity() {
                 .putBoolean("login_in_progress", false)
                 .apply()
         }
+        syncBusinessTelemetryToUserDoc(getEffectiveBusinessType())
         autoCorrectBusinessTypeIfNeeded()
-        if (!checkCurrentModuleInstalled()) {
-            binding.mainFragmentContainer.visibility = View.INVISIBLE
-            binding.cardBottomNavContainer.visibility = View.INVISIBLE
-            return
-        }
         if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
             binding.mainFragmentContainer.visibility = View.VISIBLE
         }
@@ -1085,17 +1227,32 @@ class MainActivity : BaseActivity() {
         }
         hideFloatingInterfaceMenu(immediate = true)
         updateMenuForBusinessType()
+        refreshExplorationBanner()
         val activeFrag = supportFragmentManager.findFragmentById(R.id.mainFragmentContainer)
-        if (activeFrag == null) {
+        val expectedType = getEffectiveBusinessType()
+        val isFragMismatched = when (activeFrag) {
+            is HotelHomeFragment, is HotelRoomsFragment, is HotelMetricsFragment -> expectedType != "HOTEL"
+            is LoansHomeFragment, is LoansClientsFragment, is LoansMetricsFragment -> expectedType != "LOANS"
+            is HomeFragment, is StockFragment, is MetricasFragment -> expectedType != "PRODUCTS"
+            else -> false
+        }
+        if (activeFrag == null || isFragMismatched) {
             navigateToInicio()
         }
         binding.mainContentRoot.post {
             if (!this::binding.isInitialized || isDestroyed || isFinishing) return@post
-            ViewCompat.requestApplyInsets(binding.cardBottomNavContainer)
+            ViewCompat.requestApplyInsets(binding.bottomNavInsetWrapper)
         }
         SyncManager(this).scheduleOfflineSync()
         checkAndShowGuestSystemWelcome()
         refreshGlobalNexiVisibility()
+        if (!isGuestUser() && !isWelcomeDialogShowing) {
+            binding.mainContentRoot.postDelayed({
+                if (!isFinishing && !isDestroyed && !isWelcomeDialogShowing) {
+                    com.gomezmart.app.util.CourtesyExperienceManager.maybeShowPendingCelebration(this)
+                }
+            }, 520L)
+        }
     }
 
     override fun onPause() {
@@ -1109,8 +1266,44 @@ class MainActivity : BaseActivity() {
     private var isWelcomeDialogShowing = false
 
     private fun checkCurrentModuleInstalled(): Boolean {
-        // En MainActivity, los paneles principales de Hotel, Préstamos y Productos
-        // viven directamente en el módulo base (:app) y están siempre disponibles.
+        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val activeType = prefs.getString("business_type", null)
+        val activeModule = activeType?.let { moduleForBusinessType(it) }
+
+        if (activeModule != null && dynamicModuleManager.isModuleInstalled(activeModule)) {
+            if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
+                binding.mainFragmentContainer.visibility = View.VISIBLE
+            }
+            if (binding.cardBottomNavContainer.visibility != View.VISIBLE) {
+                binding.cardBottomNavContainer.visibility = View.VISIBLE
+            }
+            return true
+        }
+
+        // ── Fallback resiliente ──────────────────────────────────────
+        // Los fragmentos-dashboard (HomeFragment, HotelHomeFragment, LoansHomeFragment)
+        // viven en :app y NO requieren el split APK para mostrarse.
+        // Solo las sub-actividades (InventarioActivity, HotelToolsActivity, etc.)
+        // necesitan el dynamic feature. Por eso NO expulsamos al usuario:
+        // mostramos el dashboard normalmente y al intentar abrir una sub-actividad
+        // que requiera el split, DynamicModuleManager la descargará bajo demanda.
+
+        // Intentar cambiar a otro módulo que sí esté instalado
+        val fallback = dynamicModuleManager.firstInstalledBusinessType()
+        if (fallback != null) {
+            prefs.edit().putString("business_type", fallback).commit()
+            if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
+                binding.mainFragmentContainer.visibility = View.VISIBLE
+            }
+            if (binding.cardBottomNavContainer.visibility != View.VISIBLE) {
+                binding.cardBottomNavContainer.visibility = View.VISIBLE
+            }
+            return true
+        }
+
+        // Ningún módulo instalado — aún así mostramos el dashboard del tipo activo
+        // (el fragment vive en :app). Solo registramos la situación.
+        android.util.Log.w("MainActivity", "Ningún dynamic feature instalado; mostrando dashboard embebido en :app")
         if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
             binding.mainFragmentContainer.visibility = View.VISIBLE
         }
@@ -1193,6 +1386,15 @@ class MainActivity : BaseActivity() {
                     startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity"))
                     true
                 }
+                R.id.menu_hotel_expenses -> {
+                    startToolActivity(
+                        GastosActivity.createIntent(
+                            this,
+                            com.gomezmart.app.expenses.ExpenseSystemContext.HOTEL
+                        )
+                    )
+                    true
+                }
 
                 // --- PRÉSTAMOS ---
                 R.id.menu_loans_clients -> {
@@ -1214,14 +1416,31 @@ class MainActivity : BaseActivity() {
                     true
                 }
                 R.id.menu_loans_expenses -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansExpensesActivity"))
+                    startToolActivity(
+                        GastosActivity.createIntent(
+                            this,
+                            com.gomezmart.app.expenses.ExpenseSystemContext.LOANS
+                        )
+                    )
                     true
                 }
 
                 // --- PRODUCTOS / COMÚN ---
+                R.id.menu_online_store -> {
+                    openMarketBusiness()
+                    true
+                }
                 R.id.menu_manage_orders -> { startToolActivity(Intent(this, DeliveriesActivity::class.java)); true }
                 R.id.menu_caja -> { startToolActivity(Intent(this, CajaActivity::class.java)); true }
-                R.id.menu_gastos -> { startToolActivity(Intent(this, GastosActivity::class.java)); true }
+                R.id.menu_gastos -> {
+                    startToolActivity(
+                        GastosActivity.createIntent(
+                            this,
+                            com.gomezmart.app.expenses.ExpenseSystemContext.fromCode(getEffectiveBusinessType())
+                        )
+                    )
+                    true
+                }
                 R.id.menu_fiados -> { startToolActivity(Intent(this, DeudoresActivity::class.java)); true }
                 R.id.menu_commitments -> { startToolActivity(Intent(this, CommitmentsActivity::class.java)); true }
                 R.id.menu_proveedores -> { startToolActivity(Intent(this, ProveedoresActivity::class.java)); true }
@@ -1265,7 +1484,11 @@ class MainActivity : BaseActivity() {
                 }
                 R.id.menu_switch_business_system -> {
                     binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    startToolActivity(Intent(this, DownloadedModulesActivity::class.java))
+                    val intent = Intent(this, DownloadedModulesActivity::class.java).putExtra(
+                        DownloadedModulesActivity.EXTRA_LAUNCHED_FROM_MANAGEMENT,
+                        true
+                    )
+                    startToolActivity(intent)
                     true
                 }
                 R.id.menu_account_settings -> {
@@ -1330,7 +1553,7 @@ class MainActivity : BaseActivity() {
             try {
                 val settingsSnap = db.collection("users").document(user.uid).collection("settings").get().await()
                 val ownBusinesses = settingsSnap.documents.filter { doc -> doc.id != "business" && (doc.getString("business_name") ?: "").isNotEmpty() }
-                withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).clearAllTables() }
+                withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly() }
                 getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().clear().apply()
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putBoolean("is_collaborator_mode", false).apply()
                 loading.dismiss()
@@ -1357,16 +1580,44 @@ class MainActivity : BaseActivity() {
     private fun switchToCollaborativeEnvironment(ownerId: String, businessType: String, name: String? = null) {
         if (isGuestUser()) return
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).clearAllTables() }
+            withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly() }
             getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply { putBoolean("is_collaborator_mode", true); putString("collaborator_owner_id", ownerId); putString("business_type", businessType); apply() }
             if (name != null) getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().putString("collab_business_name", name).apply()
             startSyncService(); updateMenuForBusinessType(); navigateToInicio(); SyncManager(this@MainActivity).scheduleOfflineSync()
         }
     }
 
+    private var isCourtesyReceiverRegistered = false
+    private val courtesyReceiver = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            refreshActiveSystemPlanStatus()
+        }
+    }
+
+    private fun refreshActiveSystemPlanStatus() {
+        supportFragmentManager.fragments.forEach { frag ->
+            when (frag) {
+                is HomeFragment -> frag.refreshPlanStatus()
+                is HotelHomeFragment -> frag.refreshPlanStatus()
+                is LoansHomeFragment -> frag.refreshPlanStatus()
+            }
+        }
+    }
+
     override fun onStart() {
         super.onStart()
-        
+        if (!isCourtesyReceiverRegistered) {
+            try {
+                ContextCompat.registerReceiver(
+                    this,
+                    courtesyReceiver,
+                    android.content.IntentFilter(com.gomezmart.app.util.CourtesyExperienceManager.ACTION_COURTESY_GRANTED),
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                isCourtesyReceiverRegistered = true
+            } catch (_: Exception) {}
+        }
+
         lifecycleScope.launch {
             try {
                 // Retardo de seguridad para dispositivos con GMS inestable (Honor/Huawei)
@@ -1388,6 +1639,12 @@ class MainActivity : BaseActivity() {
 
     override fun onStop() {
         super.onStop()
+        if (isCourtesyReceiverRegistered) {
+            try {
+                unregisterReceiver(courtesyReceiver)
+            } catch (_: Exception) {}
+            isCourtesyReceiverRegistered = false
+        }
         if (this::binding.isInitialized && binding.drawerLayoutMain.isDrawerOpen(GravityCompat.START)) {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START, false)
         }

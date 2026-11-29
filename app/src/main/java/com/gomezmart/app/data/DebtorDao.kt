@@ -61,4 +61,16 @@ interface DebtorDao {
 
     @Query("UPDATE debts SET isSynced = 1 WHERE id = :id")
     suspend fun markDebtDetailSynced(id: String)
+
+    @Query("SELECT * FROM debtors WHERE id = :id LIMIT 1")
+    suspend fun getDebtorById(id: String): DebtorEntity?
+
+    @Query("SELECT * FROM debts WHERE id = :id LIMIT 1")
+    suspend fun getDebtDetailById(id: String): DebtDetailEntity?
+
+    @Query("DELETE FROM debtors WHERE id = :id")
+    suspend fun deleteDebtorById(id: String)
+
+    @Query("DELETE FROM debts WHERE id = :id")
+    suspend fun deleteDebtDetailById(id: String)
 }

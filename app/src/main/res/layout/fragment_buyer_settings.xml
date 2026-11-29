@@ -137,6 +137,26 @@
                         android:background="@color/slate_100" />
 
                     <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnChatBackupSettings"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="64dp"
+                        android:text="☁️  Copia de seguridad de chats"
+                        android:gravity="start|center_vertical"
+                        android:textColor="@color/slate_700"
+                        android:textSize="15sp"
+                        app:icon="@drawable/ic_cloud_backup_24"
+                        app:iconGravity="end"
+                        app:iconTint="@color/purple_600" />
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginStart="16dp"
+                        android:layout_marginEnd="16dp"
+                        android:background="@color/slate_100" />
+
+                    <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnPrivacyPolicy"
                         style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="match_parent"

@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="20dp"
+    android:layout_marginVertical="4dp"
+    app:cardCornerRadius="14dp"
+    app:cardElevation="0dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/slate_100"
+    app:cardBackgroundColor="@color/slate_50"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="?attr/selectableItemBackground">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="12dp"
+        android:gravity="center_vertical">
+
+        <!-- ICONO CAMA / HABITACIÓN -->
+        <TextView
+            android:id="@+id/tvSheetRoomEmoji"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:text="🛏️"
+            android:textSize="18sp"
+            android:gravity="center"
+            android:background="@drawable/bg_circle_surface" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+
+            <TextView
+                android:id="@+id/tvSheetRoomName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Habitación 101"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_900" />
+
+            <TextView
+                android:id="@+id/tvSheetRoomDetail"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Simple • Piso 1"
+                android:textSize="12sp"
+                android:textColor="@color/slate_500"
+                android:layout_marginTop="2dp" />
+        </LinearLayout>
+
+        <!-- PRECIO O ACCIÓN -->
+        <TextView
+            android:id="@+id/tvSheetRoomBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="S/ 50.00"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/emerald_700"
+            android:background="@drawable/bg_photo_badge_pill"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="4dp" />
+
+        <ImageView
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:src="@drawable/ic_chevron_right"
+            app:tint="@color/slate_400"
+            android:layout_marginStart="8dp" />
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

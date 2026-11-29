@@ -77,6 +77,7 @@ class ProductDetailActivity : BaseActivity() {
     private var currentStoreLogo: String? = null
     private var currentStoreType = "PRODUCTS"
     private var currentStoreVerified = false
+    private var currentStorePlanTier = com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
 
     private var pendingProdId = ""
     private var pendingProdName = ""
@@ -142,7 +143,17 @@ class ProductDetailActivity : BaseActivity() {
         currentStoreAddr = intent.getStringExtra("STORE_ADDR") ?: "Sin dirección"
         currentStoreLogo = intent.getStringExtra("STORE_LOGO")
         currentStoreType = intent.getStringExtra("STORE_TYPE")?.takeIf { it.isNotBlank() } ?: deepType
-        currentStoreVerified = intent.getBooleanExtra("STORE_VERIFIED", false)
+        val initialPlanRaw = intent.getStringExtra("STORE_PLAN_TIER")
+        val initialPlanExp = intent.getLongExtra("STORE_PLAN_EXPIRES_AT", 0L)
+        val initialVerif = intent.getBooleanExtra("STORE_VERIFIED", false)
+        val initialIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+            ownerPlanTier = initialPlanRaw,
+            ownerPlanExpiresAt = initialPlanExp,
+            rawVerificationStatus = if (initialVerif) "APPROVED" else null,
+            rawIsVerified = initialVerif
+        )
+        currentStorePlanTier = initialIdentity.planTier
+        currentStoreVerified = initialIdentity.isOfficiallyVerified
 
         setupToolbar()
         setupUI()
@@ -214,17 +225,18 @@ class ProductDetailActivity : BaseActivity() {
                     val storeNameDoc = snapshot.getString("business_name") ?: snapshot.getString("hotel_name") ?: snapshot.getString("name")
                     val storeAddrDoc = snapshot.getString("business_address") ?: snapshot.getString("address")
                     val logoUrl = snapshot.getString("business_logo_url")
-                    val allSettingsDocs = runCatching {
-                        db.collection("users").document(sId).collection("settings").get().await().documents
+                    val ownerCollection = if (isOwnerViewing) "users" else "user_directory"
+                    val ownerDoc = runCatching {
+                        db.collection(ownerCollection).document(sId).get().await()
                     }.getOrNull()
-                    val effectiveVerified = if (!allSettingsDocs.isNullOrEmpty()) {
-                        com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(allSettingsDocs, sType)
-                    } else {
-                        com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(snapshot)
-                    }
+                    val resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveStoreIdentityState(
+                        storeDoc = snapshot,
+                        ownerDoc = ownerDoc
+                    )
                     withContext(Dispatchers.Main) {
-                        currentStoreVerified = effectiveVerified
-                        applyStoreVerifiedUI(effectiveVerified)
+                        currentStorePlanTier = resolvedIdentity.planTier
+                        currentStoreVerified = resolvedIdentity.isOfficiallyVerified
+                        applyStoreVerifiedUI(currentStoreVerified)
                         if (!storeNameDoc.isNullOrBlank()) {
                             currentStoreName = storeNameDoc
                             binding.tvDetailStoreName.text = storeNameDoc
@@ -317,6 +329,17 @@ class ProductDetailActivity : BaseActivity() {
                         ?: localProduct?.photoPath?.takeIf { it.isNotBlank() }
                         ?: currentProductPhoto
 
+                    // Galería 1-3 fotos + formato de tarjeta del producto.
+                    val docGallery = runCatching {
+                        com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(snapshot)
+                    }.getOrDefault(emptyList())
+                    val galleryForUi = docGallery.ifEmpty { listOfNotNull(photo?.takeIf { it.isNotBlank() }) }
+                    val formatForUi = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+                        .fromCode(snapshot.getString("cardAspectRatio"))
+                    withContext(Dispatchers.Main) {
+                        if (sType != "HOTEL") bindPhotoGallery(galleryForUi, formatForUi)
+                    }
+
                     val desc = if (descFromDoc.isNotBlank()) {
                         descFromDoc
                     } else if (!localProduct?.descripcion.isNullOrBlank()) {
@@ -383,6 +406,96 @@ class ProductDetailActivity : BaseActivity() {
         registrations.clear()
     }
 
+    // ---------------------------------------------------------------------
+    // GALERÍA 1-3 FOTOS
+    // ---------------------------------------------------------------------
+
+    private var galleryUrls: List<String> = emptyList()
+    private var galleryFormat: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat? = null
+    private var galleryPageCallbackRegistered = false
+    private val galleryAdapter by lazy {
+        com.gomezmart.app.adapter.ProductDetailGalleryAdapter { position -> openFullScreenGallery(position) }
+    }
+
+    /** Ajusta la altura de la cabecera a la proporción del producto (1:1 o 3:4), con tope de 72% de pantalla. */
+    private fun applyHeaderHeightForFormat(format: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat) {
+        val dm = resources.displayMetrics
+        val target = com.gomezmart.app.util.ProductCardVisualHelper.heightForWidth(dm.widthPixels, format)
+        val capped = target.coerceAtMost((dm.heightPixels * 0.72f).toInt())
+        val lp = binding.appBarProductDetail.layoutParams
+        if (lp.height != capped) {
+            lp.height = capped
+            binding.appBarProductDetail.layoutParams = lp
+        }
+    }
+
+    private fun bindPhotoGallery(
+        urls: List<String>,
+        format: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+    ) {
+        if (isFinishing || isDestroyed) return
+        val clean = urls.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            .take(com.gomezmart.app.util.ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        if (galleryFormat != format) {
+            galleryFormat = format
+            applyHeaderHeightForFormat(format)
+        }
+        if (clean.isEmpty() || clean == galleryUrls) return
+        galleryUrls = clean
+
+        binding.vpProductDetailGallery.visibility = View.VISIBLE
+        binding.ivProductDetailImage.visibility = View.INVISIBLE
+        binding.pbProductDetailLoading.visibility = View.GONE
+        if (binding.vpProductDetailGallery.adapter == null) {
+            binding.vpProductDetailGallery.adapter = galleryAdapter
+        }
+        galleryAdapter.submitList(clean)
+
+        val multi = clean.size > 1
+        binding.tvProductDetailPhotoCounter.visibility = if (multi) View.VISIBLE else View.GONE
+        binding.layoutProductDetailDots.visibility = if (multi) View.VISIBLE else View.GONE
+        renderGalleryDots(clean.size, binding.vpProductDetailGallery.currentItem.coerceIn(0, clean.size - 1))
+
+        if (!galleryPageCallbackRegistered) {
+            galleryPageCallbackRegistered = true
+            binding.vpProductDetailGallery.registerOnPageChangeCallback(object :
+                androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback() {
+                override fun onPageSelected(position: Int) {
+                    if (isFinishing || isDestroyed) return
+                    renderGalleryDots(galleryUrls.size, position)
+                }
+            })
+        }
+    }
+
+    private fun renderGalleryDots(total: Int, selected: Int) {
+        binding.tvProductDetailPhotoCounter.text = "${selected + 1}/$total"
+        val dots = binding.layoutProductDetailDots
+        dots.removeAllViews()
+        if (total <= 1) return
+        val d = resources.displayMetrics.density
+        for (i in 0 until total) {
+            val dot = View(this).apply {
+                val size = ((if (i == selected) 8 else 6) * d).toInt()
+                layoutParams = android.widget.LinearLayout.LayoutParams(size, size).apply {
+                    marginStart = (3 * d).toInt()
+                    marginEnd = (3 * d).toInt()
+                }
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(if (i == selected) android.graphics.Color.parseColor("#7C3AED") else android.graphics.Color.parseColor("#CBD5E1"))
+                }
+            }
+            dots.addView(dot)
+        }
+    }
+
+    private fun openFullScreenGallery(position: Int) {
+        val urls = galleryUrls.ifEmpty { listOfNotNull(currentProductPhoto?.takeIf { it.isNotBlank() }) }
+        if (urls.isEmpty()) return
+        com.gomezmart.app.dialog.StoreFullScreenGalleryDialog.show(this, urls, position)
+    }
+
     private fun setupToolbar() {
         binding.btnBackProductDetail.setOnClickListener { finish() }
         binding.toolbarProductDetail.setNavigationOnClickListener { finish() }
@@ -424,6 +537,15 @@ class ProductDetailActivity : BaseActivity() {
             binding.pbProductDetailLoading.visibility = View.GONE
             binding.ivProductDetailImage.setImageResource(R.drawable.gomezmart_icon)
         }
+        binding.ivProductDetailImage.setOnClickListener { openFullScreenGallery(0) }
+
+        // Galería y formato que llegan desde la tarjeta (se refrescan luego con el documento real).
+        if (currentStoreType != "HOTEL") {
+            val initialFormat = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+                .fromCode(intent.getStringExtra("PROD_ASPECT"))
+            val initialUrls = intent.getStringArrayListExtra("PROD_PHOTOS").orEmpty()
+            bindPhotoGallery(initialUrls, initialFormat)
+        }
     }
 
     private fun applyStoreVerifiedUI(verified: Boolean) {
@@ -432,25 +554,42 @@ class ProductDetailActivity : BaseActivity() {
         binding.ivDetailStoreLogoVerified.visibility = if (verified) View.VISIBLE else View.GONE
         binding.tvDetailStoreVerifiedPill.visibility = if (verified) View.VISIBLE else View.GONE
         binding.tvDetailStoreVerifiedPill.text = if (currentStoreType == "HOTEL") "✓ Hospedaje verificado" else "✓ Tienda verificada"
-        if (verified) {
-            binding.cardDetailStoreLogo.strokeColor = android.graphics.Color.parseColor("#1D9BF0")
-            binding.cardDetailStoreLogo.strokeWidth = (2f * density).toInt()
-            binding.cardDetailStoreInfo.strokeColor = android.graphics.Color.parseColor("#93C5FD")
-            binding.cardDetailStoreInfo.strokeWidth = (1.5f * density).toInt()
-            binding.cardDetailStoreInfo.setCardBackgroundColor(android.graphics.Color.parseColor("#F8FAFF"))
+
+        com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+            binding.tvDetailStorePlanBadge,
+            currentStorePlanTier,
+            compact = true
+        )
+        com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
+            binding.cardDetailStoreInfo,
+            currentStorePlanTier,
+            androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
+        )
+
+        if (currentStorePlanTier.isPaidOrCourtesy) {
+            com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                avatarCard = binding.cardDetailStoreLogo,
+                planTier = currentStorePlanTier,
+                size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                outerGoldRingView = binding.viewDetailStoreLogoOuterRing
+            )
+            val tintBg = if (currentStorePlanTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM) {
+                "#FFFBEB"
+            } else {
+                "#F8FAFF"
+            }
+            binding.cardDetailStoreInfo.setCardBackgroundColor(android.graphics.Color.parseColor(tintBg))
         } else {
+            binding.viewDetailStoreLogoOuterRing.visibility = View.GONE
             binding.cardDetailStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
             binding.cardDetailStoreLogo.strokeWidth = (1f * density).toInt()
-            binding.cardDetailStoreInfo.strokeColor = androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
-            binding.cardDetailStoreInfo.strokeWidth = (1f * density).toInt()
             binding.cardDetailStoreInfo.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.slate_50))
         }
     }
 
     private fun openStoreProfile(sId: String, sName: String, sType: String) {
         if (sId.isEmpty()) return
-        val targetClass = if (sType == "LOANS") LoanStoreProfileActivity::class.java else StoreProfileActivity::class.java
-        val intent = Intent(this, targetClass).apply {
+        val intent = Intent(this, StoreProfileActivity::class.java).apply {
             putExtra("STORE_ID", sId)
             putExtra("STORE_NAME", sName)
             putExtra("FORCE_RUBRO", sType)
@@ -874,20 +1013,22 @@ class ProductDetailActivity : BaseActivity() {
 
                 db.collection("orders").document(orderId).set(order).await()
                 
-                val chatId = if (myUid < sId) "${myUid}_$sId" else "${sId}_$myUid"
-                
-                val reply = ChatMessage(
-                    id = UUID.randomUUID().toString(),
-                    senderId = myUid,
-                    message = "¡He realizado un pedido de $prodName! 🛵 Destino: $address",
-                    timestamp = FieldValue.serverTimestamp(),
-                    type = "ORDER_ALERT",
-                    linkedOrderId = orderId,
-                    deliveryLat = lat,
-                    deliveryLng = lng,
-                    deliveryAddress = address
-                )
-                db.collection("direct_chats").document(chatId).collection("messages").document(reply.id).set(reply)
+                val chatId = com.gomezmart.app.util.ChatRelayManager.buildDirectChatId(myUid, sId)
+                withContext(Dispatchers.IO) {
+                    com.gomezmart.app.util.ChatRelayManager.sendDirectMessage(
+                        context = applicationContext,
+                        chatId = chatId,
+                        otherUid = sId,
+                        otherName = sName,
+                        messageText = "¡He realizado un pedido de $prodName! 🛵 Destino: $address",
+                        messageType = "ORDER_ALERT",
+                        linkedOrderId = orderId,
+                        deliveryLat = lat,
+                        deliveryLng = lng,
+                        deliveryAddress = address,
+                        pushType = "order"
+                    )
+                }
 
                 Toast.makeText(this@ProductDetailActivity, "Pedido realizado con éxito ✅", Toast.LENGTH_LONG).show()
                 finish()

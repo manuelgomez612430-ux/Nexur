@@ -30,4 +30,10 @@ interface CashDao {
 
     @Query("UPDATE cash_sessions SET isSynced = 1 WHERE id = :id")
     suspend fun markSynced(id: String)
+
+    @Query("SELECT * FROM cash_sessions WHERE id = :id LIMIT 1")
+    suspend fun getSessionById(id: Int): CashSessionEntity?
+
+    @Query("DELETE FROM cash_sessions WHERE id = :id")
+    suspend fun deleteById(id: Int)
 }

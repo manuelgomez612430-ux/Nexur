@@ -15,15 +15,21 @@ data class StoreModel(
     val latitude: Double = 0.0,
     val longitude: Double = 0.0,
     val city: String = "",
+    val region: String = "",
     val postalCode: String = "",
     val country: String = "",
+    val countryCode: String = "",
+    val currencyCode: String = "PEN",
     val extraSections: List<StoreSection> = emptyList(),
     val theme: StoreTheme = StoreTheme(),
     val paymentMethods: List<PaymentMethod> = emptyList(),
     val averageRating: Double = 0.0,
     val reviewCount: Int = 0,
     val followersCount: Int = 0,
-    val isVerified: Boolean = false
+    val isVerified: Boolean = false,
+    val ownerPlanTier: String = "FREE",
+    val ownerPlanExpiresAt: Long = 0L,
+    val verificationStatus: String = "NONE"
 )
 
 data class PaymentMethod(

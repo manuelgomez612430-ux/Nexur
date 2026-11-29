@@ -1,0 +1,532 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="20dp"
+    android:paddingVertical="16dp">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardCourtesyDialogRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="14dp"
+        app:strokeWidth="0dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <androidx.core.widget.NestedScrollView
+                android:id="@+id/scrollCourtesyBody"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical"
+                    android:paddingBottom="20dp">
+
+                    <!-- CABECERA SUAVE CON NEXI CELEBRANDO (PROTAGONISTA) -->
+                    <FrameLayout
+                        android:id="@+id/layoutCourtesyHeader"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_courtesy_header_pro"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="16dp"
+                        android:paddingBottom="8dp">
+
+                        <!-- Botón sutil de cierre en esquina -->
+                        <TextView
+                            android:id="@+id/btnCloseCourtesy"
+                            android:layout_width="32dp"
+                            android:layout_height="32dp"
+                            android:layout_gravity="top|end"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:contentDescription="Cerrar"
+                            android:focusable="true"
+                            android:gravity="center"
+                            android:text="✕"
+                            android:textColor="@color/slate_400"
+                            android:textSize="15sp" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:clipChildren="false"
+                            android:clipToPadding="false"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical">
+
+                            <!-- Pill discreta y elegante -->
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardCourtesyHeaderPill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:cardBackgroundColor="@color/purple_100"
+                                app:cardCornerRadius="14dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyHeaderPill"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:letterSpacing="0.04"
+                                    android:paddingHorizontal="12dp"
+                                    android:paddingVertical="5dp"
+                                    android:text="🎁 Cortesía Pro · 7 días"
+                                    android:textColor="@color/purple_700"
+                                    android:textSize="11.5sp"
+                                    android:textStyle="bold" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <!-- ESCENARIO DE NEXI (CERO ELEVATION DETRÁS → 100 % VISIBLE) -->
+                            <FrameLayout
+                                android:id="@+id/layoutCourtesyNexiStage"
+                                android:layout_width="134dp"
+                                android:layout_height="134dp"
+                                android:layout_marginTop="8dp"
+                                android:background="@drawable/bg_nexi_stage_glow"
+                                android:clipChildren="false"
+                                android:clipToPadding="false">
+
+                                <com.gomezmart.app.util.NexiAvatarView
+                                    android:id="@+id/nexiCourtesyAvatar"
+                                    android:layout_width="118dp"
+                                    android:layout_height="118dp"
+                                    android:layout_gravity="center"
+                                    android:clickable="true"
+                                    android:contentDescription="Nexi celebrando tu plan de cortesía"
+                                    android:focusable="true" />
+                            </FrameLayout>
+
+                            <TextView
+                                android:id="@+id/tvCourtesyTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:gravity="center"
+                                android:text="¡Felicidades!"
+                                android:textColor="@color/slate_900"
+                                android:textSize="21sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCourtesySubtitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:gravity="center"
+                                android:lineSpacingExtra="2dp"
+                                android:paddingHorizontal="6dp"
+                                android:text="Recibiste 7 días de Plan Profesional de cortesía"
+                                android:textColor="@color/slate_600"
+                                android:textSize="13.5sp" />
+                        </LinearLayout>
+                    </FrameLayout>
+
+                    <!-- CUERPO COMPACTO Y LIMPIO -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="20dp"
+                        android:paddingTop="8dp">
+
+                        <!-- NOTA / DEDICATORIA SUTIL (UNA SOLA, ESQUINAS SUAVES, SIN BORDE PESADO) -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardCourtesyDedication"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:cardBackgroundColor="@color/purple_50"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:id="@+id/layoutCourtesyDedication"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="horizontal"
+                                android:paddingVertical="10dp"
+                                android:paddingStart="0dp"
+                                android:paddingEnd="12dp">
+
+                                <View
+                                    android:id="@+id/viewDedicationAccent"
+                                    android:layout_width="3.5dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_marginEnd="10dp"
+                                    android:background="@color/purple_600" />
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyDedication"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:lineSpacingExtra="2dp"
+                                    android:maxLines="3"
+                                    android:text="“Disfruta todos los beneficios de tu plan de cortesía.” — GoMezMart"
+                                    android:textColor="@color/slate_700"
+                                    android:textSize="12sp"
+                                    android:textStyle="italic" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- 3 BENEFICIOS EN UNA FILA COMPACTA Y ESCANEABLE -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:baselineAligned="false"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardBenefitCloud"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                app:cardBackgroundColor="@color/slate_50"
+                                app:cardCornerRadius="14dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:paddingHorizontal="6dp"
+                                    android:paddingVertical="10dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="☁️"
+                                        android:textSize="18sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBenefitCloudValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="3dp"
+                                        android:text="250 MB"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="12.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Nube y chats"
+                                        android:textColor="@color/slate_500"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardBenefitNexi"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginHorizontal="7dp"
+                                android:layout_weight="1"
+                                app:cardBackgroundColor="@color/slate_50"
+                                app:cardCornerRadius="14dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:paddingHorizontal="6dp"
+                                    android:paddingVertical="10dp">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="🤖"
+                                        android:textSize="18sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBenefitNexiValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="3dp"
+                                        android:text="10 / día"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="12.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Nexi IA"
+                                        android:textColor="@color/slate_500"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardBenefitBadge"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                app:cardBackgroundColor="@color/slate_50"
+                                app:cardCornerRadius="14dp"
+                                app:cardElevation="0dp"
+                                app:strokeWidth="0dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center"
+                                    android:orientation="vertical"
+                                    android:paddingHorizontal="6dp"
+                                    android:paddingVertical="10dp">
+
+                                    <TextView
+                                        android:id="@+id/tvBenefitBadgeEmoji"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="🛡️"
+                                        android:textSize="18sp" />
+
+                                    <TextView
+                                        android:id="@+id/tvBenefitBadgeValue"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginTop="3dp"
+                                        android:text="Insignia"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="12.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvBenefitBadgeLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Perfil Pro"
+                                        android:textColor="@color/slate_500"
+                                        android:textSize="10.5sp" />
+                                </LinearLayout>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+
+                        <!-- VIGENCIA MINIMALISTA EN 1 BLOQUE -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="vertical">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyCountdown"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Activo hasta el 05 dic. 2026"
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="12sp" />
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyDaysChip"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="7d restantes"
+                                    android:textColor="@color/purple_700"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <com.google.android.material.progressindicator.LinearProgressIndicator
+                                android:id="@+id/pbCourtesyTimeRemaining"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="7dp"
+                                android:max="100"
+                                android:progress="100"
+                                app:indicatorColor="@color/purple_600"
+                                app:trackColor="@color/purple_100"
+                                app:trackCornerRadius="4dp"
+                                app:trackThickness="5dp" />
+                        </LinearLayout>
+
+                        <!-- AVISO COMPACTO SOLO SI VENCE EN <= 48 HORAS -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardCourtesyExpiringSoon"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/amber_50"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="10dp">
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyExpiringTitle"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="⏳ Tu regalo vence pronto"
+                                    android:textColor="@color/amber_700"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvCourtesyExpiringStats"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:lineSpacingExtra="1.5dp"
+                                    android:textColor="@color/slate_700"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- SUGERENCIA ÚNICA INTELIGENTE (SOLO AL CONSULTAR PASE DESPUÉS, NUNCA EN 1RA CELEBRACIÓN) -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardCourtesyNextStep"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/purple_50"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="10dp">
+
+                                <TextView
+                                    android:id="@+id/tvNextStepIcon"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="✨"
+                                    android:textSize="16sp" />
+
+                                <LinearLayout
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="10dp"
+                                    android:layout_weight="1"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tvNextStepTitle"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Haz tu primera consulta a Nexi IA"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="12.5sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:id="@+id/tvNextStepSub"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Siguiente paso sugerido · 1/3 completado"
+                                        android:textColor="@color/slate_500"
+                                        android:textSize="11sp" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvNextStepArrow"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="›"
+                                    android:textColor="@color/purple_700"
+                                    android:textSize="20sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- UN ÚNICO BOTÓN PROTAGONISTA -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCourtesyClaimOrClose"
+                            android:layout_width="match_parent"
+                            android:layout_height="52dp"
+                            android:layout_marginTop="18dp"
+                            android:text="¡Gracias, Nexi! Disfrutar regalo"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/purple_600"
+                            app:cornerRadius="16dp" />
+
+                        <!-- ACCIÓN SECUNDARIA DISCRETA SOLO SI VENCE PRONTO -->
+                        <TextView
+                            android:id="@+id/tvCourtesySecondaryLink"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center_horizontal"
+                            android:layout_marginTop="8dp"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="4dp"
+                            android:text="Renovar o ampliar plan"
+                            android:textColor="@color/purple_700"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+
+            <!-- CONFETI ANIMADO SUPERPUESTO (NO ESTIRA LA TARJETA NI BLOQUEA TOQUES) -->
+            <com.gomezmart.app.util.ConfettiBurstView
+                android:id="@+id/confettiCourtesyView"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:clickable="false"
+                android:focusable="false"
+                app:layout_constraintBottom_toBottomOf="@id/scrollCourtesyBody"
+                app:layout_constraintEnd_toEndOf="@id/scrollCourtesyBody"
+                app:layout_constraintStart_toStartOf="@id/scrollCourtesyBody"
+                app:layout_constraintTop_toTopOf="@id/scrollCourtesyBody" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

@@ -10,11 +10,10 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <ImageView
+    <com.gomezmart.app.view.ZoomableImageView
         android:id="@+id/ivFullScreenPhoto"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitCenter"
         android:contentDescription="Foto ampliada"
         android:visibility="gone" />
 

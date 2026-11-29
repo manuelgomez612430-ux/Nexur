@@ -1,0 +1,230 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@color/white"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="14dp"
+    android:paddingBottom="24dp">
+
+    <!-- Drag handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="14dp"
+        android:background="@color/slate_200" />
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="✨ Estudio Fotográfico IA"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/slate_900" />
+
+                <TextView
+                    android:id="@+id/tvAiStudioTierBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_pill_amber_light"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="2dp"
+                    android:text="PRUEBA GRATIS"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/amber_700" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvAiStudioSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Transforma tu foto real en 3 fotos comerciales fieles listas para el Mercado."
+                android:textSize="12.5sp"
+                android:textColor="@color/slate_500" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/btnCloseAiStudio"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:src="@android:drawable/ic_menu_close_clear_cancel"
+            app:tint="@color/slate_500"
+            android:contentDescription="Cerrar" />
+    </LinearLayout>
+
+    <!-- Estado Cargando -->
+    <LinearLayout
+        android:id="@+id/layoutAiStudioLoading"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingVertical="36dp"
+        android:visibility="visible">
+
+        <com.gomezmart.app.util.NexiAvatarView
+            android:id="@+id/nexiAiStudioAvatar"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:contentDescription="Nexi está creando tus fotos" />
+
+        <TextView
+            android:id="@+id/tvAiStudioLoadingTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Creando tus 3 fotos comerciales..."
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:textColor="@color/slate_900" />
+
+        <TextView
+            android:id="@+id/tvAiStudioLoadingSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Manteniendo fielmente la forma, color y etiqueta de tu producto real (6-12 seg)."
+            android:textSize="12sp"
+            android:textColor="@color/slate_500" />
+    </LinearLayout>
+
+    <!-- Estado Error -->
+    <LinearLayout
+        android:id="@+id/layoutAiStudioError"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingVertical="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="⚠️"
+            android:textSize="32sp" />
+
+        <TextView
+            android:id="@+id/tvAiStudioErrorMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="No se pudieron generar las fotos."
+            android:textSize="13sp"
+            android:textColor="@color/slate_700" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAiStudioRetry"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Reintentar" />
+    </LinearLayout>
+
+    <!-- Resultados (3 variantes seleccionables) -->
+    <LinearLayout
+        android:id="@+id/layoutAiStudioResults"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:layout_marginTop="14dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Toca las fotos que deseas subir (puedes elegir 1, 2 o las 3):"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/slate_700"
+            android:layout_marginBottom="10dp" />
+
+        <LinearLayout
+            android:id="@+id/containerAiVariantsRow"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="false" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAiStudioCompare"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:text="👁 Ver original"
+                android:textColor="@color/purple_700" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAiStudioDiscard"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:text="Descartar"
+                android:textColor="@color/slate_500" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:layout_marginTop="16dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAiStudioRegenerate"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="8dp"
+                android:text="Regenerar"
+                app:cornerRadius="14dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAiStudioApply"
+                android:layout_width="0dp"
+                android:layout_height="50dp"
+                android:layout_weight="1.5"
+                android:text="Usar 3 fotos"
+                android:textStyle="bold"
+                app:cornerRadius="14dp"
+                app:backgroundTint="@color/purple_600" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

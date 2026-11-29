@@ -22,5 +22,12 @@ data class ExpenseEntity(
     var isDeleted: Boolean = false,
     var fechaProgramada: Long = 0L,
     var isPaid: Boolean = true,
-    var isPersonal: Boolean = false
+    var isPersonal: Boolean = false,
+    var accountId: String = "",
+    var accountName: String = "",
+    var iconKey: String = "",
+    var colorHex: String = "",
+    var receiptPhotoPath: String = "",
+    var businessSystem: String = "PRODUCTS",
+    var recurrenceRule: String = "NONE"
 )

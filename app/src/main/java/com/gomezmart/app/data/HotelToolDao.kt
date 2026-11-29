@@ -32,4 +32,7 @@ interface HotelToolDao {
 
     @Query("UPDATE hotel_tools SET isSynced = 1 WHERE id = :id")
     suspend fun markToolSynced(id: String)
+
+    @Query("SELECT * FROM hotel_tools WHERE id = :id LIMIT 1")
+    suspend fun getToolById(id: String): HotelToolEntity?
 }

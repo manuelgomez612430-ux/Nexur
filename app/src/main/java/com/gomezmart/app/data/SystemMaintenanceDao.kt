@@ -2,6 +2,7 @@ package com.gomezmart.app.data
 
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 
 @Dao
 interface SystemMaintenanceDao {
@@ -65,7 +66,16 @@ interface SystemMaintenanceDao {
     @Query("DELETE FROM loan_budgets")
     suspend fun clearLoanBudgets()
 
+    @Query("DELETE FROM loan_funding_sources")
+    suspend fun clearLoanFundingSources()
+
     // --- GENERAL ---
+    @Query("DELETE FROM expenses")
+    suspend fun clearExpenses()
+
+    @Query("DELETE FROM accounts")
+    suspend fun clearAccounts()
+
     @Query("DELETE FROM commitments")
     suspend fun clearCommitments()
 
@@ -86,4 +96,85 @@ interface SystemMaintenanceDao {
 
     @Query("DELETE FROM cash_sessions")
     suspend fun clearCashSessions()
+
+    /**
+     * Limpia únicamente las tablas operativas del negocio actual al cambiar de sistema o
+     * entorno colaborativo, PRESERVANDO intactos `local_chats`, `local_chat_messages` y
+     * `directory_users` para que el usuario jamás pierda su historial local de mensajería.
+     */
+    @Transaction
+    suspend fun clearBusinessDataOnly() {
+        clearHotelRooms()
+        clearHotelBookings()
+        clearHotelLayouts()
+        clearHotelCharges()
+        clearHotelPayments()
+        clearHotelMaintenance()
+        clearHotelTools()
+        clearHotelClients()
+        clearProducts()
+        clearSales()
+        clearPriceHistory()
+        clearFiados()
+        clearDebtDetails()
+        clearLoanClients()
+        clearLoans()
+        clearLoanInstallments()
+        clearLoanExpenses()
+        clearLoanPayments()
+        clearLoanBudgets()
+        clearLoanFundingSources()
+        clearExpenses()
+        clearAccounts()
+        clearCommitments()
+        clearLogs()
+        clearCalculations()
+        clearProviders()
+        clearCustomers()
+        clearBusinessDebts()
+        clearCashSessions()
+    }
+
+    @Transaction
+    suspend fun clearHotelDataOnly() {
+        clearHotelRooms()
+        clearHotelBookings()
+        clearHotelLayouts()
+        clearHotelCharges()
+        clearHotelPayments()
+        clearHotelMaintenance()
+        clearHotelTools()
+        clearHotelClients()
+    }
+
+    @Transaction
+    suspend fun clearLoansDataOnly() {
+        clearLoanClients()
+        clearLoans()
+        clearLoanInstallments()
+        clearLoanExpenses()
+        clearLoanPayments()
+        clearLoanBudgets()
+        clearLoanFundingSources()
+    }
+
+    @Transaction
+    suspend fun clearProductsDataOnly() {
+        clearProducts()
+        clearSales()
+        clearPriceHistory()
+        clearFiados()
+        clearDebtDetails()
+        clearProviders()
+        clearCustomers()
+        clearCashSessions()
+    }
+
+    suspend fun clearSingleBusinessTables(businessType: String) {
+        when (businessType.trim().uppercase()) {
+            "HOTEL" -> clearHotelDataOnly()
+            "LOANS" -> clearLoansDataOnly()
+            "PRODUCTS", "STORE" -> clearProductsDataOnly()
+        }
+    }
 }

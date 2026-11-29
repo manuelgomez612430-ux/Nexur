@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="@drawable/bg_bottom_sheet_rounded"
+    android:paddingHorizontal="24dp"
+    android:paddingTop="16dp"
+    android:paddingBottom="24dp">
+
+    <!-- Handle bar -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:background="@drawable/bg_bottom_sheet_handle"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Header con Icono y Título -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginBottom="8dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="📋"
+            android:textSize="26sp" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:layout_marginStart="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Registro de Cambios"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_900" />
+
+            <TextView
+                android:id="@+id/tvChangelogSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Auditoría, Seguridad y Optimización"
+                android:textSize="12sp"
+                android:textColor="@color/purple_700"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:cardCornerRadius="12dp"
+            app:cardBackgroundColor="@color/purple_100"
+            app:cardElevation="0dp">
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="v2.5.0"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp" />
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/slate_200"
+        android:layout_marginVertical="12dp" />
+
+    <!-- Contenido Scrollable -->
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:maxHeight="420dp"
+        android:scrollbars="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="12dp">
+
+            <!-- Bloque 1: Seguridad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@drawable/bg_pill_purple_light"
+                android:padding="14dp"
+                android:layout_marginBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🔒 MEJORAS DE SEGURIDAD"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/purple_800"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Cierre estricto de componentes internos no exportados (WelcomeRoleActivity, MainActivity, ProfileSetupActivity, LoanDetailsActivity, LoansClientsActivity).\n• Redirección e inyección bloqueada: sólo SplashActivity y enlaces profundos autorizados quedan expuestos.\n• Política estricta de tráfico de red: eliminación de Cleartext HTTP e implementación de Network Security Config con cifrado HTTPS/TLS forzado en todas las conexiones."
+                    android:textSize="12sp"
+                    android:textColor="@color/slate_700"
+                    android:lineSpacingExtra="2dp" />
+            </LinearLayout>
+
+            <!-- Bloque 2: Privacidad y Protección de Datos -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@color/slate_50"
+                android:padding="14dp"
+                android:layout_marginBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🛡️ PRIVACIDAD Y PROTECCIÓN DE DATOS"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/emerald_700"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Blindaje en copias de seguridad (Data Extraction Rules y Backup Rules): exclusión de credenciales, PINs, tokens de sesión y preferencias de colaboradores de copias en nube y transferencias por USB.\n• Restricción rigurosa del copiloto IA (Nexi): deshabilitado en listas de usuarios, Mercado y cuentas de compradores para proteger la privacidad.\n• Aislamiento y protección de documentos y registros de clientes/huéspedes."
+                    android:textSize="12sp"
+                    android:textColor="@color/slate_700"
+                    android:lineSpacingExtra="2dp" />
+            </LinearLayout>
+
+            <!-- Bloque 3: Rendimiento y Estabilidad -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@color/slate_50"
+                android:padding="14dp"
+                android:layout_marginBottom="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="⚡ RENDIMIENTO, OPTIMIZACIÓN Y ESTABILIDAD"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/sky_700"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Gestión de enlaces profundos optimizada con onNewIntent en StoreProfileActivity y ProductDetailActivity, evitando duplicación de memoria o bloqueos.\n• Suscripciones de Room y Coroutines vinculadas al lifecycleScope, previniendo fugas de memoria y errores de hilo secundario.\n• Carga reactiva de datos en tiempo real sin congelamiento de UI ni riesgos de ANR."
+                    android:textSize="12sp"
+                    android:textColor="@color/slate_700"
+                    android:lineSpacingExtra="2dp" />
+            </LinearLayout>
+
+            <!-- Bloque 4: Ecosistema y Módulos -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:background="@color/slate_50"
+                android:padding="14dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📦 FUNCIONAMIENTO DE MÓDULOS Y SISTEMAS"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/purple_700"
+                    android:layout_marginBottom="6dp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• Hotel: Gestión de habitaciones, historial de huéspedes, check-in/salida y herramientas del hotel verificadas.\n• Préstamos: Clientes, cronogramas de cuotas y arqueo protegidos.\n• Productos: Inventario, código de barras y catálogo optimizados.\n• Mercado en Línea: Nueva identidad visual con logo oficial del carrito y separación con el editor virtual de tienda."
+                    android:textSize="12sp"
+                    android:textColor="@color/slate_700"
+                    android:lineSpacingExtra="2dp" />
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Botón Cerrar -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnCloseChangelog"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="12dp"
+        android:text="Entendido"
+        android:textAllCaps="false"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:textColor="@color/white"
+        app:cornerRadius="16dp"
+        app:backgroundTint="@color/purple_600" />
+
+</LinearLayout>

@@ -52,5 +52,7 @@ data class ChatMessage(
     @get:Exclude
     var localPath: String? = null,
     @get:Exclude
-    var isUploading: Boolean = false
+    var isUploading: Boolean = false,
+    @get:Exclude
+    val deliveryStatus: String = "SENT" // UPLOADING, SENT, DELIVERED, READ, FAILED
 )

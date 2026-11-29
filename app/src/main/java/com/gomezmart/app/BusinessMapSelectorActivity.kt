@@ -3,16 +3,17 @@ package com.gomezmart.app
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Geocoder
-import android.location.Location
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import androidx.core.app.ActivityCompat
-import com.google.android.gms.location.*
+import androidx.lifecycle.lifecycleScope
 import com.gomezmart.app.databinding.ActivityBusinessMapSelectorBinding
+import com.gomezmart.app.util.AppLocationEngine
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.osmdroid.config.Configuration
 import org.osmdroid.events.MapListener
 import org.osmdroid.events.ScrollEvent
@@ -23,20 +24,24 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
-import java.util.*
 
 class BusinessMapSelectorActivity : BaseActivity() {
 
     private lateinit var binding: ActivityBusinessMapSelectorBinding
     private var myLocationOverlay: MyLocationNewOverlay? = null
-    private lateinit var fusedLocationClient: FusedLocationProviderClient
-    
+
     private val geocodeHandler = Handler(Looper.getMainLooper())
     private var geocodeRunnable: Runnable? = null
-    
+    private var geocodeJob: Job? = null
+
     private var selectedLat = 0.0
     private var selectedLng = 0.0
     private var selectedAddress = ""
+    private var selectedCity = ""
+    private var selectedRegion = ""
+    private var selectedCountry = ""
+    private var selectedCountryCode = ""
+    private var selectedPostalCode = ""
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,7 +58,7 @@ class BusinessMapSelectorActivity : BaseActivity() {
         } catch (e: Exception) {
             Log.e("BusinessMapSelector", "Error OSM config: ${e.message}")
         }
-        
+
         binding = ActivityBusinessMapSelectorBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -62,15 +67,12 @@ class BusinessMapSelectorActivity : BaseActivity() {
         applyWindowInsetsMargins(binding.btnSelectorMyLocation, applyTop = true, applyBottom = false)
         applyWindowInsetsMargins(binding.cardSelectorFooter, applyTop = false, applyBottom = true)
 
-        fusedLocationClient = LocationServices.getFusedLocationProviderClient(this)
-
         setupMap()
         setupListeners()
     }
 
     private fun hasLocationPermission(): Boolean {
-        return ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
-               ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+        return AppLocationEngine.hasAnyLocationPermission(this)
     }
 
     private fun setupMap() {
@@ -78,20 +80,37 @@ class BusinessMapSelectorActivity : BaseActivity() {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            
+
             // Mejorar la fluidez del mapa
             isTilesScaledToDpi = true
             setFlingEnabled(true)
-            minZoomLevel = 4.0
+            minZoomLevel = 3.0
             maxZoomLevel = 20.0
-            
-            // Evitar que el mapa se sienta "trabado" al moverlo rápido
             setHasTransientState(true)
         }
-        
+
+        val initialLat = intent.getDoubleExtra("INITIAL_LAT", 0.0)
+        val initialLng = intent.getDoubleExtra("INITIAL_LNG", 0.0)
+        val hasInitialPin = initialLat != 0.0 || initialLng != 0.0
+
         val mapController = binding.mapSelector.controller
-        mapController.setZoom(17.5)
-        
+        if (hasInitialPin) {
+            val startPoint = GeoPoint(initialLat, initialLng)
+            mapController.setZoom(17.5)
+            mapController.setCenter(startPoint)
+            selectedLat = initialLat
+            selectedLng = initialLng
+            reverseGeocode(startPoint)
+        } else {
+            val (centerLat, centerLng) = AppLocationEngine.getInitialMapCenter(this)
+            val startPoint = GeoPoint(centerLat, centerLng)
+            mapController.setZoom(14.5)
+            mapController.setCenter(startPoint)
+            selectedLat = centerLat
+            selectedLng = centerLng
+            reverseGeocode(startPoint)
+        }
+
         myLocationOverlay = MyLocationNewOverlay(GpsMyLocationProvider(this), binding.mapSelector)
         if (hasLocationPermission()) {
             try {
@@ -100,25 +119,32 @@ class BusinessMapSelectorActivity : BaseActivity() {
                 Log.e("BusinessMapSelector", "Error enableMyLocation: ${e.message}")
             }
         }
-        myLocationOverlay?.runOnFirstFix {
-            runOnUiThread {
-                if (!isFinishing && !isDestroyed) {
-                    myLocationOverlay?.myLocation?.let {
-                        binding.mapSelector.controller.animateTo(it)
-                        scheduleGeocoding()
+        binding.mapSelector.overlays.add(myLocationOverlay)
+
+        // Si no se pasó un pin inicial, intentar centrar automáticamente en la ubicación del usuario
+        if (!hasInitialPin) {
+            if (hasLocationPermission()) {
+                centerOnMyLocation(requestPermissionIfNeeded = false)
+            } else {
+                // Sin permiso GPS, al menos centrar en la ciudad/país general detectado en cualquier país
+                lifecycleScope.launch {
+                    val general = AppLocationEngine.resolveGeneralLocation(this@BusinessMapSelectorActivity)
+                    if (!isFinishing && !isDestroyed && general.hasCoordinates) {
+                        val pt = GeoPoint(general.lat, general.lng)
+                        binding.mapSelector.controller.animateTo(pt)
+                        binding.mapSelector.controller.setZoom(13.5)
+                        applyResolvedFields(general)
                     }
                 }
             }
         }
-        binding.mapSelector.overlays.add(myLocationOverlay)
-
-        centerOnMyLocation()
 
         binding.mapSelector.addMapListener(object : MapListener {
             override fun onScroll(event: ScrollEvent?): Boolean {
                 scheduleGeocoding()
                 return true
             }
+
             override fun onZoom(event: ZoomEvent?): Boolean {
                 scheduleGeocoding()
                 return true
@@ -128,32 +154,49 @@ class BusinessMapSelectorActivity : BaseActivity() {
 
     private fun setupListeners() {
         binding.btnBackSelector.setOnClickListener { finish() }
-        
+
         binding.btnSelectorMyLocation.setOnClickListener {
-            centerOnMyLocation()
+            centerOnMyLocation(requestPermissionIfNeeded = true)
         }
 
         binding.btnConfirmSelector.setOnClickListener {
-            if (selectedLat == 0.0) {
-                Toast.makeText(this, "Por favor selecciona una ubicación", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
+            if (selectedLat == 0.0 && selectedLng == 0.0) {
+                val center = binding.mapSelector.mapCenter
+                if (center != null && (center.latitude != 0.0 || center.longitude != 0.0)) {
+                    selectedLat = center.latitude
+                    selectedLng = center.longitude
+                } else {
+                    Toast.makeText(this, "Por favor selecciona una ubicación en el mapa", Toast.LENGTH_SHORT).show()
+                    return@setOnClickListener
+                }
             }
-            val data = Intent()
-            data.putExtra("LAT", selectedLat)
-            data.putExtra("LNG", selectedLng)
-            data.putExtra("ADDRESS", selectedAddress)
+            val data = Intent().apply {
+                putExtra("LAT", selectedLat)
+                putExtra("LNG", selectedLng)
+                putExtra("ADDRESS", selectedAddress)
+                putExtra("CITY", selectedCity)
+                putExtra("REGION", selectedRegion)
+                putExtra("COUNTRY", selectedCountry)
+                putExtra("COUNTRY_CODE", selectedCountryCode)
+                putExtra("POSTAL_CODE", selectedPostalCode)
+            }
             setResult(RESULT_OK, data)
             finish()
         }
     }
 
-    private fun centerOnMyLocation() {
+    private fun centerOnMyLocation(requestPermissionIfNeeded: Boolean = true) {
         if (!hasLocationPermission()) {
-            ActivityCompat.requestPermissions(
-                this,
-                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION),
-                101
-            )
+            if (requestPermissionIfNeeded) {
+                ActivityCompat.requestPermissions(
+                    this,
+                    arrayOf(
+                        Manifest.permission.ACCESS_FINE_LOCATION,
+                        Manifest.permission.ACCESS_COARSE_LOCATION
+                    ),
+                    101
+                )
+            }
             return
         }
 
@@ -163,54 +206,48 @@ class BusinessMapSelectorActivity : BaseActivity() {
             Log.e("BusinessMapSelector", "Error enableMyLocation: ${e.message}")
         }
 
-        val locationRequest = CurrentLocationRequest.Builder()
-            .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
-            .setDurationMillis(5000)
-            .build()
-
-        try {
-            fusedLocationClient.getCurrentLocation(locationRequest, null).addOnSuccessListener { location: Location? ->
-                if (isFinishing || isDestroyed) return@addOnSuccessListener
-                if (location != null) {
-                    val current = GeoPoint(location.latitude, location.longitude)
-                    binding.mapSelector.controller.animateTo(current)
-                    binding.mapSelector.controller.setZoom(18.0)
-                    selectedLat = location.latitude
-                    selectedLng = location.longitude
-                    reverseGeocode(current)
-                } else {
-                    try {
-                        fusedLocationClient.lastLocation.addOnSuccessListener { lastLoc ->
-                            if (isFinishing || isDestroyed) return@addOnSuccessListener
-                            if (lastLoc != null) {
-                                val current = GeoPoint(lastLoc.latitude, lastLoc.longitude)
-                                binding.mapSelector.controller.animateTo(current)
-                                binding.mapSelector.controller.setZoom(18.0)
-                                selectedLat = lastLoc.latitude
-                                selectedLng = lastLoc.longitude
-                                reverseGeocode(current)
-                            } else {
-                                val overlayLoc = myLocationOverlay?.myLocation
-                                if (overlayLoc != null) {
-                                    binding.mapSelector.controller.animateTo(overlayLoc)
-                                    binding.mapSelector.controller.setZoom(18.0)
-                                    selectedLat = overlayLoc.latitude
-                                    selectedLng = overlayLoc.longitude
-                                    reverseGeocode(overlayLoc)
-                                }
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e("BusinessMapSelector", "Error lastLocation: ${e.message}")
-                    }
+        lifecycleScope.launch {
+            val resolved = AppLocationEngine.resolvePreciseGpsLocation(this@BusinessMapSelectorActivity)
+            if (isFinishing || isDestroyed) return@launch
+            if (resolved != null && resolved.hasCoordinates) {
+                val pt = GeoPoint(resolved.lat, resolved.lng)
+                val zoom = if (resolved.isPrecise) 17.5 else 13.5
+                binding.mapSelector.controller.animateTo(pt)
+                binding.mapSelector.controller.setZoom(zoom)
+                applyResolvedFields(resolved)
+                if (resolved.address.isEmpty()) {
+                    reverseGeocode(pt)
                 }
-            }.addOnFailureListener { e ->
-                Log.e("BusinessMapSelector", "Error getCurrentLocation: ${e.message}")
+            } else {
+                val overlayLoc = myLocationOverlay?.myLocation
+                if (overlayLoc != null) {
+                    binding.mapSelector.controller.animateTo(overlayLoc)
+                    binding.mapSelector.controller.setZoom(17.5)
+                    selectedLat = overlayLoc.latitude
+                    selectedLng = overlayLoc.longitude
+                    reverseGeocode(overlayLoc)
+                } else if (requestPermissionIfNeeded) {
+                    Toast.makeText(
+                        this@BusinessMapSelectorActivity,
+                        "No se pudo obtener señal GPS. Puedes mover el pin manualmente en el mapa.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
             }
-        } catch (e: SecurityException) {
-            Log.e("BusinessMapSelector", "SecurityException getCurrentLocation: ${e.message}")
-        } catch (e: Exception) {
-            Log.e("BusinessMapSelector", "Exception getCurrentLocation: ${e.message}")
+        }
+    }
+
+    private fun applyResolvedFields(loc: AppLocationEngine.ResolvedUserLocation) {
+        selectedLat = loc.lat
+        selectedLng = loc.lng
+        selectedCity = loc.cleanCity
+        selectedRegion = loc.region
+        selectedCountry = loc.resolvedCountryName
+        selectedCountryCode = loc.resolvedCountryCode
+        selectedPostalCode = loc.postalCode
+        selectedAddress = loc.address.ifEmpty { loc.formattedLabel() }
+        if (!isFinishing && !isDestroyed) {
+            binding.tvSelectedAddress.text = selectedAddress
         }
     }
 
@@ -218,38 +255,41 @@ class BusinessMapSelectorActivity : BaseActivity() {
         geocodeRunnable?.let { geocodeHandler.removeCallbacks(it) }
         geocodeRunnable = Runnable {
             val center = binding.mapSelector.mapCenter
-            if (center != null) { 
+            if (center != null) {
                 selectedLat = center.latitude
                 selectedLng = center.longitude
-                reverseGeocode(GeoPoint(center.latitude, center.longitude)) 
+                reverseGeocode(GeoPoint(center.latitude, center.longitude))
             }
         }
-        // Reducir el tiempo de espera para que la dirección aparezca más rápido
-        geocodeHandler.postDelayed(geocodeRunnable!!, 600)
+        geocodeHandler.postDelayed(geocodeRunnable!!, 550)
     }
 
     private fun reverseGeocode(geoPoint: GeoPoint) {
-        Thread {
+        geocodeJob?.cancel()
+        geocodeJob = lifecycleScope.launch {
             try {
-                val geocoder = Geocoder(this, Locale.getDefault())
-                val addresses = geocoder.getFromLocation(geoPoint.latitude, geoPoint.longitude, 1)
-                if (!addresses.isNullOrEmpty()) {
-                    val addressLine = addresses[0].getAddressLine(0)
-                    selectedAddress = addressLine
-                    runOnUiThread {
-                        if (!isFinishing && !isDestroyed) {
-                            binding.tvSelectedAddress.text = addressLine
-                        }
-                    }
+                val resolved = AppLocationEngine.reverseGeocodeToLocation(
+                    context = this@BusinessMapSelectorActivity,
+                    lat = geoPoint.latitude,
+                    lng = geoPoint.longitude,
+                    accuracyMode = AppLocationEngine.ACCURACY_PRECISE,
+                    source = AppLocationEngine.SOURCE_GPS
+                )
+                if (!isFinishing && !isDestroyed) {
+                    applyResolvedFields(resolved)
                 }
-            } catch (e: Exception) { 
-                runOnUiThread {
-                    if (!isFinishing && !isDestroyed) {
-                        binding.tvSelectedAddress.text = "Ubicación sin dirección exacta"
-                    }
+            } catch (_: Exception) {
+                if (!isFinishing && !isDestroyed) {
+                    val fallbackText = String.format(
+                        java.util.Locale.getDefault(),
+                        "Ubicación seleccionada (%.4f, %.4f)",
+                        geoPoint.latitude,
+                        geoPoint.longitude
+                    )
+                    binding.tvSelectedAddress.text = fallbackText
                 }
             }
-        }.start()
+        }
     }
 
     override fun onResume() {
@@ -274,13 +314,24 @@ class BusinessMapSelectorActivity : BaseActivity() {
         }
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onDestroy() {
+        geocodeRunnable?.let { geocodeHandler.removeCallbacks(it) }
+        geocodeJob?.cancel()
+        super.onDestroy()
+    }
+
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray
+    ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 101 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (requestCode == 101 && grantResults.any { it == PackageManager.PERMISSION_GRANTED }) {
             try {
                 myLocationOverlay?.enableMyLocation()
-            } catch (e: Exception) {}
-            centerOnMyLocation()
+            } catch (_: Exception) {
+            }
+            centerOnMyLocation(requestPermissionIfNeeded = false)
         }
     }
 }

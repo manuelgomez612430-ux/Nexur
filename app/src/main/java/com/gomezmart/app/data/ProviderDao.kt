@@ -30,4 +30,10 @@ interface ProviderDao {
 
     @Query("UPDATE providers SET isSynced = 1 WHERE id = :id")
     suspend fun markSynced(id: String)
+
+    @Query("SELECT * FROM providers WHERE id = :id LIMIT 1")
+    suspend fun getProviderById(id: String): ProviderEntity?
+
+    @Query("DELETE FROM providers WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

@@ -71,6 +71,8 @@ class StockFragment : Fragment() {
     private var isAscending: Boolean = true
     private var currentCategory: String = "Todos"
     private var currentSearchQuery: String = ""
+    /** null = Todos. */
+    private var marketFilter: com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState? = null
     private var filterLowStock: Boolean = false
     private var isMultiSelectMode: Boolean = false
     private val voiceHelper by lazy { context?.let { VoiceRecognitionHelper(it) } }
@@ -231,9 +233,7 @@ class StockFragment : Fragment() {
             }
         }
 
-        binding.fabAddProducto.setOnClickListener { 
-            startActivity(Intent(requireContext(), AddProductActivity::class.java))
-        }
+        binding.fabAddProducto.setOnClickListener { showAddProductOptions() }
         
         binding.btnExitEditorMode.setOnClickListener { 
             if (isMultiSelectMode) toggleMultiSelectMode(false)
@@ -250,6 +250,17 @@ class StockFragment : Fragment() {
             binding.etSearchInventario.setText("")
             binding.etSearchInventario.clearFocus()
             hideKeyboard()
+        }
+
+        // Filtro de publicación en Mercado
+        binding.chipGroupMarketFilter.setOnCheckedStateChangeListener { _, checkedIds ->
+            marketFilter = when (checkedIds.firstOrNull()) {
+                R.id.chipMarketPublished -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE
+                R.id.chipMarketInternal -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY
+                R.id.chipMarketIncomplete -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE
+                else -> null
+            }
+            loadProducts()
         }
 
         // Filtros en el Drawer
@@ -328,9 +339,31 @@ class StockFragment : Fragment() {
             binding.btnExitEditorMode.text = "SALIR"
             binding.fabAddProducto.setImageResource(android.R.drawable.ic_input_add)
             binding.fabAddProducto.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9333EA"))
-            binding.fabAddProducto.setOnClickListener { startActivity(Intent(requireContext(), AddProductActivity::class.java)) }
+            binding.fabAddProducto.setOnClickListener { showAddProductOptions() }
             loadProducts()
         }
+    }
+
+    /** Botón + del inventario: ficha completa o carga rápida múltiple. */
+    private fun showAddProductOptions() {
+        val ctx = context ?: return
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
+        val sheet = layoutInflater.inflate(R.layout.bottom_sheet_add_product_options, null)
+        dialog.setContentView(sheet)
+        sheet.findViewById<View>(R.id.cardOptionAddProduct).setOnClickListener {
+            dialog.dismiss()
+            startActivity(Intent(ctx, AddProductActivity::class.java))
+        }
+        sheet.findViewById<View>(R.id.cardOptionQuickBatch).setOnClickListener {
+            dialog.dismiss()
+            if (!isAdded) return@setOnClickListener
+            com.gomezmart.app.dialog.QuickBatchProductBottomSheet.show(
+                context = requireContext(),
+                lifecycleScope = viewLifecycleOwner.lifecycleScope,
+                onProductsAdded = { if (_binding != null) loadProducts() }
+            )
+        }
+        dialog.show()
     }
 
     private fun updateMultiSelectUI(count: Int) {
@@ -375,6 +408,15 @@ class StockFragment : Fragment() {
 
                 if (filterLowStock) {
                     dbList = dbList.filter { it.stock <= 5 && !it.isDeleted }
+                }
+
+                val publishFilter = marketFilter
+                if (publishFilter != null) {
+                    dbList = dbList.filter {
+                        runCatching {
+                            com.gomezmart.app.util.ProductMarketplacePolicy.evaluateEntity(it).publishState == publishFilter
+                        }.getOrDefault(false)
+                    }
                 }
 
                 val fullList = when (currentSortAttribute) {

@@ -202,6 +202,15 @@
                         android:layout_marginStart="20dp"
                         android:layout_marginTop="154dp">
 
+                        <!-- ARO EXTERIOR ANCHO DE PLAN (PRO AZUL / EMPRESARIAL DORADO) -->
+                        <View
+                            android:id="@+id/viewProfileLogoOuterRing"
+                            android:layout_width="112dp"
+                            android:layout_height="112dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_avatar_ring_pro_blue"
+                            android:visibility="gone" />
+
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardProfileLogo"
                             android:layout_width="100dp"
@@ -445,38 +454,61 @@
                                     android:visibility="gone" />
                             </LinearLayout>
 
-                            <!-- PÍLDORA INTERACTIVA DE TIENDA VERIFICADA -->
+                            <!-- FILA DE IDENTIDAD: PLAN DEL NEGOCIO (PRO / EMPRESARIAL) + VERIFICACIÓN OFICIAL -->
                             <LinearLayout
-                                android:id="@+id/pillStoreVerified"
+                                android:id="@+id/layoutStoreIdentityBadges"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_gravity="center_horizontal"
                                 android:layout_marginTop="6dp"
-                                android:background="@drawable/bg_verified_pill_blue"
-                                android:clickable="true"
-                                android:focusable="true"
-                                android:foreground="?attr/selectableItemBackgroundBorderless"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="10dp"
-                                android:paddingVertical="4dp"
-                                android:visibility="gone">
-
-                                <ImageView
-                                    android:layout_width="14dp"
-                                    android:layout_height="14dp"
-                                    android:src="@drawable/ic_verified_official"
-                                    android:contentDescription="@null" />
+                                android:gravity="center"
+                                android:orientation="horizontal">
 
                                 <TextView
-                                    android:id="@+id/tvStoreVerifiedPillLabel"
+                                    android:id="@+id/tvStorePlanBadge"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:layout_marginStart="5dp"
-                                    android:text="Tienda Verificada por GoMezMart"
+                                    android:background="@drawable/bg_pill_pro_blue"
+                                    android:paddingHorizontal="11dp"
+                                    android:paddingVertical="4dp"
+                                    android:text="Plan Pro"
                                     android:textColor="#1D4ED8"
                                     android:textSize="11.5sp"
-                                    android:textStyle="bold" />
+                                    android:textStyle="bold"
+                                    android:visibility="gone" />
+
+                                <!-- PÍLDORA INTERACTIVA DE TIENDA VERIFICADA -->
+                                <LinearLayout
+                                    android:id="@+id/pillStoreVerified"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:background="@drawable/bg_verified_pill_blue"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:foreground="?attr/selectableItemBackgroundBorderless"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="10dp"
+                                    android:paddingVertical="4dp"
+                                    android:visibility="gone">
+
+                                    <ImageView
+                                        android:layout_width="14dp"
+                                        android:layout_height="14dp"
+                                        android:src="@drawable/ic_verified_official"
+                                        android:contentDescription="@null" />
+
+                                    <TextView
+                                        android:id="@+id/tvStoreVerifiedPillLabel"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="5dp"
+                                        android:text="Tienda Verificada por GoMezMart"
+                                        android:textColor="#1D4ED8"
+                                        android:textSize="11.5sp"
+                                        android:textStyle="bold" />
+                                </LinearLayout>
                             </LinearLayout>
 
                             <!-- RESUMEN DE CALIFICACIÓN (DEBAJO DEL NOMBRE) -->
@@ -666,6 +698,16 @@
             </com.google.android.material.card.MaterialCardView>
 
 
+
+            <!-- BLOQUES ESPECIALIZADOS PARA PRÉSTAMOS (Visible solo en rubro LOANS) -->
+            <include
+                android:id="@+id/includeLoanStoreBlocks"
+                layout="@layout/layout_loan_store_blocks" />
+
+            <!-- BLOQUES ESPECIALIZADOS PARA TIENDA DE PRODUCTOS (Visible solo en rubro PRODUCTS) -->
+            <include
+                android:id="@+id/includeProductStoreBlocks"
+                layout="@layout/layout_product_store_blocks" />
 
             <!-- SECCIÓN: PRODUCTOS DE LA TIENDA (Oculto en vista principal, disponible vía Catálogo Virtual) -->
             <LinearLayout

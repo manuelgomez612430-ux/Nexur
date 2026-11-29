@@ -57,15 +57,21 @@ data class LoanInstallmentEntity(
 data class LoanExpenseEntity(
     @PrimaryKey val id: String = UUID.randomUUID().toString(),
     val concept: String = "", // Gasolina, Cobrador, Moto, etc.
-    val category: String = "Otros", // NUEVO: Categoría seleccionable
+    val category: String = "Otros", // Categoría seleccionable
     val amount: Double = 0.0,
     val accountId: String = "",
     val accountName: String = "",
-    val tipoCuenta: String = "", // NUEVO: Tipo de cuenta (Billetera, Banco, Efectivo, etc.)
+    val tipoCuenta: String = "", // Tipo de cuenta (Billetera, Banco, Efectivo, etc.)
     val timestamp: Long = System.currentTimeMillis(),
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false,
-    var isPersonal: Boolean = false
+    var isPersonal: Boolean = false,
+    var iconKey: String = "",
+    var colorHex: String = "",
+    var receiptPhotoPath: String = "",
+    var isPaid: Boolean = true,
+    var fechaProgramada: Long = 0L,
+    var recurrenceRule: String = "NONE"
 )
 
 @Entity(tableName = "loan_payments")

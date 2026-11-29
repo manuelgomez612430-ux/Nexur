@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutSystemLoadingRoot"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:clickable="true"
+    android:focusable="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:paddingHorizontal="32dp"
+        android:paddingVertical="32dp">
+
+        <!-- LOGO REPRESENTATIVO DEL SISTEMA -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSystemLoadingLogo"
+            android:layout_width="140dp"
+            android:layout_height="140dp"
+            android:layout_margin="16dp"
+            app:cardCornerRadius="70dp"
+            app:cardElevation="12dp"
+            app:cardBackgroundColor="@color/purple_50"
+            app:strokeColor="@color/purple_200"
+            app:strokeWidth="3dp">
+
+            <ImageView
+                android:id="@+id/ivSystemLoadingLogo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:src="@drawable/logo_sistema_hoteles"
+                android:contentDescription="Sistema" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- TÍTULO DE CARGA -->
+        <TextView
+            android:id="@+id/tvSystemLoadingTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Iniciando Gestión de Hotel"
+            android:textColor="@color/slate_900"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- SUBTÍTULO -->
+        <TextView
+            android:id="@+id/tvSystemLoadingSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Preparando habitaciones y reservaciones 🏨"
+            android:textColor="@color/slate_500"
+            android:textSize="13sp" />
+
+        <ProgressBar
+            android:id="@+id/pbSystemLoading"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginTop="28dp"
+            android:indeterminateTint="@color/purple_600" />
+    </LinearLayout>
+</FrameLayout>

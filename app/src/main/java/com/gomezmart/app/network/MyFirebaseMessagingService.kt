@@ -34,6 +34,26 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             val storeType = remoteMessage.data["storeType"]
             val announcementId = remoteMessage.data["announcementId"]
 
+            if (type == "courtesy_gift") {
+                val inboxIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                    putExtra("chatId", "SYSTEM_ANNOUNCEMENTS_CHAT")
+                    putExtra("senderId", "SYSTEM_NOTIFICATIONS")
+                    setPackage(packageName)
+                }
+                sendBroadcast(inboxIntent)
+                val courtesyIntent = android.content.Intent("com.gomezmart.app.COURTESY_GRANTED").apply {
+                    setPackage(packageName)
+                }
+                sendBroadcast(courtesyIntent)
+                NotificationHelper.showCourtesyGiftNotification(
+                    context = applicationContext,
+                    title = title,
+                    message = message,
+                    dedupKey = announcementId
+                )
+                return
+            }
+
             val isSystemChannel = type in setOf("system_announcement", "support_reply", "moderation") ||
                 chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" ||
                 senderId == "SYSTEM_NOTIFICATIONS"
@@ -56,6 +76,16 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
             when (type) {
                 "chat", "message" -> {
+                    // Descarga inmediata en ventana FCM para confirmar DELIVERED (✓✓) al emisor en milisegundos
+                    try {
+                        kotlinx.coroutines.runBlocking {
+                            kotlinx.coroutines.withTimeoutOrNull(4500L) {
+                                com.gomezmart.app.util.ChatRelayManager.pullPendingInboxNow(applicationContext)
+                            }
+                        }
+                    } catch (_: Exception) {}
+                    // Respaldo con WorkManager por si la red falló durante la ventana FCM
+                    ChatRelayPullWorker.enqueueNow(applicationContext)
                     val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
                         putExtra("chatId", chatId)
                         putExtra("senderId", senderId)
@@ -69,6 +99,16 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 "request" -> NotificationHelper.showRequestNotification(applicationContext, title)
                 "store_update" -> NotificationHelper.showStoreUpdateNotification(applicationContext, title, message, storeId, storeName, storeType)
                 else -> {
+                    if (!chatId.isNullOrBlank()) {
+                        try {
+                            kotlinx.coroutines.runBlocking {
+                                kotlinx.coroutines.withTimeoutOrNull(4500L) {
+                                    com.gomezmart.app.util.ChatRelayManager.pullPendingInboxNow(applicationContext)
+                                }
+                            }
+                        } catch (_: Exception) {}
+                        ChatRelayPullWorker.enqueueNow(applicationContext)
+                    }
                     val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
                         putExtra("chatId", chatId)
                         putExtra("senderId", senderId)

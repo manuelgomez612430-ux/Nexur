@@ -129,8 +129,15 @@ class StoreProfileActivity : BaseActivity() {
     private val viewModel: StoreProfileViewModel by viewModels()
     
     private var storeRegistration: ListenerRegistration? = null
+    private var ownerIdentityRegistration: ListenerRegistration? = null
     private var productsRegistration: ListenerRegistration? = null
     private var updatesRegistration: ListenerRegistration? = null
+    private var lastStoreSnapshot: com.google.firebase.firestore.DocumentSnapshot? = null
+    private var lastOwnerSnapshot: com.google.firebase.firestore.DocumentSnapshot? = null
+    private var storePlanTier: com.gomezmart.app.util.UserPlanVisualHelper.PlanTier =
+        com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
+    private var storeIdentityState: com.gomezmart.app.util.UserPlanVisualHelper.IdentityPlanState =
+        com.gomezmart.app.util.UserPlanVisualHelper.IdentityPlanState()
     
     private lateinit var reviewsAdapter: StoreReviewsAdapter
     private lateinit var recommendationsAdapter: StoreRecommendationsAdapter
@@ -143,6 +150,12 @@ class StoreProfileActivity : BaseActivity() {
     private var isClientPreviewMode: Boolean = false
     private val isEditingStore: Boolean get() = isOwner && !isClientPreviewMode
     private var activeSettingsDocId: String = "business"
+    private var loanSectionController: com.gomezmart.app.view.LoanStoreSectionController? = null
+    private var currentLoanConfig: com.gomezmart.app.data.LoanStoreConfig = com.gomezmart.app.data.LoanStoreConfig()
+    private var currentLoanPlans: MutableList<com.gomezmart.app.data.LoanPlan> = mutableListOf()
+    private var productSectionController: com.gomezmart.app.view.ProductStoreSectionController? = null
+    private var currentProductConfig: com.gomezmart.app.data.ProductStoreConfig = com.gomezmart.app.data.ProductStoreConfig()
+    private var currentStorePromos: MutableList<com.gomezmart.app.data.StorePromoBanner> = mutableListOf()
     private var billingManager: BillingManager? = null
     private var isStoreVerified: Boolean = false
     private var cachedAverageRating: Double = 0.0
@@ -255,7 +268,12 @@ class StoreProfileActivity : BaseActivity() {
             val lat = data?.getDoubleExtra("LAT", 0.0) ?: 0.0
             val lng = data?.getDoubleExtra("LNG", 0.0) ?: 0.0
             val addr = data?.getStringExtra("ADDRESS")?.trim().orEmpty()
-            saveInlineLocation(lat, lng, addr)
+            val city = data?.getStringExtra("CITY")?.trim().orEmpty()
+            val region = data?.getStringExtra("REGION")?.trim().orEmpty()
+            val country = data?.getStringExtra("COUNTRY")?.trim().orEmpty()
+            val countryCode = data?.getStringExtra("COUNTRY_CODE")?.trim().orEmpty()
+            val postalCode = data?.getStringExtra("POSTAL_CODE")?.trim().orEmpty()
+            saveInlineLocation(lat, lng, addr, city, region, country, countryCode, postalCode)
         }
     }
 
@@ -297,6 +315,8 @@ class StoreProfileActivity : BaseActivity() {
             businessType = forcedRubro
             activeSettingsDocId = forcedRubro
         }
+        setupLoanSectionController()
+        setupProductSectionController()
         
         storeProfileBinding.btnBackStoreProfile.setOnClickListener { finish() }
         storeProfileBinding.btnReportStoreProfile.visibility = if (isOwner) View.GONE else View.VISIBLE
@@ -348,9 +368,12 @@ class StoreProfileActivity : BaseActivity() {
             }
         }
         if (isOwner) {
-            billingManager = BillingManager(this) { verified, _ ->
-                isStoreVerified = verified
-                updateVerifiedBadgeUI()
+            billingManager = BillingManager(this) { _, _ ->
+                runOnUiThread {
+                    if (!isFinishing && !isDestroyed) {
+                        recomputeStoreIdentityAndUI()
+                    }
+                }
             }
             billingManager?.startConnection()
             setupOwnerLiveEditorUI()
@@ -362,6 +385,7 @@ class StoreProfileActivity : BaseActivity() {
         setupProductsRecyclerView()
         observeViewModel()
         startStoreListener(storeId, forcedRubro)
+        startOwnerIdentityListener(storeId)
         startReviewsListener(storeId)
         startFollowersListener(storeId)
 
@@ -401,10 +425,10 @@ class StoreProfileActivity : BaseActivity() {
 
         if (!isOwner) {
             storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
-                showCatalogBottomSheetDialog()
+                if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
             }
             storeProfileBinding.btnOpenStoreCatalog.setOnClickListener {
-                showCatalogBottomSheetDialog()
+                if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
             }
             setupScrollAnimationForCatalogButton()
         }
@@ -445,7 +469,8 @@ class StoreProfileActivity : BaseActivity() {
         productsAdapter = StoreProductsAdapter { product ->
             openProductDetail(product)
         }
-        storeProfileBinding.rvStoreProductsProfile.layoutManager = GridLayoutManager(this, 2)
+        storeProfileBinding.rvStoreProductsProfile.layoutManager = com.gomezmart.app.util.ProductGridSpacingDecoration.staggeredTwoColumns()
+        com.gomezmart.app.util.ProductGridSpacingDecoration.applyTo(storeProfileBinding.rvStoreProductsProfile, 10f)
         storeProfileBinding.rvStoreProductsProfile.adapter = productsAdapter
     }
 
@@ -457,6 +482,8 @@ class StoreProfileActivity : BaseActivity() {
             putExtra("PROD_PRICE", p.price)
             putExtra("PROD_CAT", p.category)
             putExtra("PROD_PHOTO", p.photoUrl)
+            putExtra("PROD_ASPECT", p.cardAspectRatio)
+            putStringArrayListExtra("PROD_PHOTOS", ArrayList(p.resolvedPhotoUrls()))
             putExtra("STORE_ID", storeId)
             putExtra("STORE_NAME", storeProfileBinding.tvProfileStoreName.text.toString())
             putExtra("STORE_ADDR", storeProfileBinding.tvProfileStoreAddress.text.toString())
@@ -469,6 +496,12 @@ class StoreProfileActivity : BaseActivity() {
     private var lastStoreProductsType: String? = null
     private fun loadStoreProducts(sId: String, sType: String) {
         if (sId.isEmpty()) return
+        if (sType == "LOANS") {
+            productsRegistration?.remove()
+            allStoreProducts.clear()
+            storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+            return
+        }
         if (productsRegistration != null && sId == lastStoreProductsId && sType == lastStoreProductsType) return
         lastStoreProductsId = sId
         lastStoreProductsType = sType
@@ -481,7 +514,9 @@ class StoreProfileActivity : BaseActivity() {
                 if (snapshot == null) return@addSnapshotListener
                 
                 var availableRooms = 0
-                
+                // Productos solo de inventario o incompletos: el público no los ve.
+                var hiddenInternalCount = 0
+
                 // Filtramos localmente para ser compatibles con cualquier versión de datos
                 val productList = snapshot.documents.mapNotNull { doc ->
                     if (doc.getBoolean("isDeleted") == true) return@mapNotNull null
@@ -501,11 +536,37 @@ class StoreProfileActivity : BaseActivity() {
                             averageRating = avgRat, reviewCount = revCnt
                         )
                     } else {
+                        val stockVal = (doc.getLong("stock") ?: -1L).toInt()
+                        val eligible = runCatching {
+                            com.gomezmart.app.util.ProductMarketplacePolicy.isDocumentEligibleForPublicMarketplace(doc)
+                        }.getOrDefault(false)
+                        if (!eligible) {
+                            hiddenInternalCount++
+                            return@mapNotNull null
+                        }
+                        val urls = com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(doc)
                         MarketplaceProduct(
-                            doc.id, doc.getString("nombre") ?: "Producto", doc.getString("categoria") ?: "General", 
-                            doc.getDouble("precioVenta") ?: 0.0, doc.getString("descripcion") ?: "", 
-                            doc.getString("photoUrl"), sId, "", "", "", sType,
-                            averageRating = avgRat, reviewCount = revCnt
+                            id = doc.id,
+                            name = doc.getString("nombre") ?: "Producto",
+                            category = doc.getString("categoria")?.takeIf { it.isNotBlank() } ?: "General",
+                            price = doc.getDouble("precioVenta") ?: 0.0,
+                            description = doc.getString("descripcion") ?: "",
+                            photoUrl = urls.firstOrNull() ?: doc.getString("photoUrl"),
+                            photoUrls = urls,
+                            cardAspectRatio = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+                                .fromCode(doc.getString("cardAspectRatio")).code,
+                            publishToMarketplace = doc.getBoolean("publishToMarketplace") ?: true,
+                            marketplaceEligible = true,
+                            aiEnhanced = doc.getBoolean("aiEnhanced") ?: false,
+                            storeId = sId,
+                            storeName = storeDisplayName,
+                            storeAddress = storeAddress,
+                            storeLogoUrl = storeLogoUrl,
+                            storeType = sType,
+                            averageRating = avgRat,
+                            reviewCount = revCnt,
+                            isStoreVerified = isStoreVerified,
+                            stock = stockVal
                         )
                     }
                 }
@@ -516,7 +577,12 @@ class StoreProfileActivity : BaseActivity() {
                 
                 allStoreProducts.clear()
                 allStoreProducts.addAll(productList)
+                storeHiddenInternalCount = hiddenInternalCount
                 productsAdapter.updateData(productList)
+                if (sType == "PRODUCTS") {
+                    productSectionController?.updateProductsOnly(productList)
+                }
+                refreshInternalOnlyBanner()
                 
                 if (productList.isNotEmpty() && (!isOwner || isClientPreviewMode)) {
                     storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
@@ -527,6 +593,14 @@ class StoreProfileActivity : BaseActivity() {
                 storeProfileBinding.tvNoStoreProducts.visibility = if (productList.isEmpty()) View.VISIBLE else View.GONE
                 storeProfileBinding.rvStoreProductsProfile.visibility = if (productList.isEmpty()) View.GONE else View.VISIBLE
             }
+    }
+
+    private var storeHiddenInternalCount = 0
+
+    /** Banner del dueño: "Tienes X productos solo en inventario" (oculto en vista previa de cliente). */
+    private fun refreshInternalOnlyBanner() {
+        val count = if (isOwner && !isClientPreviewMode) storeHiddenInternalCount else 0
+        productSectionController?.setInternalOnlyCount(count)
     }
 
     private var hotelStatusPulseAnimator: AnimatorSet? = null
@@ -593,7 +667,107 @@ class StoreProfileActivity : BaseActivity() {
         }
     }
 
-    private fun openChatWithStoreOwner(sId: String, sName: String) {
+    private fun updateLoanAvailabilityStatus(config: com.gomezmart.app.data.LoanStoreConfig) {
+        val card = storeProfileBinding.cardHotelAvailability
+        val tv = storeProfileBinding.tvHotelAvailability
+        val dot = storeProfileBinding.viewHotelStatusDot
+        val pulse = storeProfileBinding.viewHotelStatusPulse
+
+        card.visibility = View.VISIBLE
+        val (colorMain, colorBg, colorStroke, label) = when (config.availabilityStatus) {
+            com.gomezmart.app.data.LoanStoreConfig.AVAILABILITY_APPOINTMENT -> listOf(
+                Color.parseColor("#B45309"),
+                Color.parseColor("#FFFBEB"),
+                Color.parseColor("#FCD34D"),
+                "Solo con cita · ${config.responseTimeLabel.ifBlank { "Consultar" }}"
+            )
+            com.gomezmart.app.data.LoanStoreConfig.AVAILABILITY_PAUSED -> listOf(
+                Color.parseColor("#DC2626"),
+                Color.parseColor("#FEF2F2"),
+                Color.parseColor("#FECACA"),
+                "Cupos pausados temporalmente"
+            )
+            else -> listOf(
+                Color.parseColor("#16A34A"),
+                Color.parseColor("#F0FDF4"),
+                Color.parseColor("#86EFAC"),
+                "Evaluando solicitudes · ${config.responseTimeLabel.ifBlank { "Hoy" }}"
+            )
+        }
+
+        val cMain = colorMain as Int
+        card.setCardBackgroundColor(colorBg as Int)
+        card.strokeColor = colorStroke as Int
+        tv.setTextColor(cMain)
+        tv.text = label as String
+
+        dot.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(cMain)
+        }
+        pulse.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(cMain)
+        }
+        card.setOnClickListener {
+            if (isEditingStore) {
+                loanSectionController?.openConditionsEditor()
+            }
+        }
+    }
+
+    private fun updateProductStoreAvailabilityStatus(config: com.gomezmart.app.data.ProductStoreConfig) {
+        val card = storeProfileBinding.cardHotelAvailability
+        val tv = storeProfileBinding.tvHotelAvailability
+        val dot = storeProfileBinding.viewHotelStatusDot
+        val pulse = storeProfileBinding.viewHotelStatusPulse
+
+        card.visibility = View.VISIBLE
+        val liveStatus = com.gomezmart.app.util.ProductStoreScheduleHelper.evaluateLiveStatus(config)
+        val (colorMain, colorBg, colorStroke) = when (liveStatus.type) {
+            com.gomezmart.app.util.ProductStoreScheduleHelper.LiveStatusType.OPEN -> Triple(
+                Color.parseColor("#16A34A"),
+                Color.parseColor("#F0FDF4"),
+                Color.parseColor("#BBF7D0")
+            )
+            com.gomezmart.app.util.ProductStoreScheduleHelper.LiveStatusType.CLOSING_SOON -> Triple(
+                Color.parseColor("#B45309"),
+                Color.parseColor("#FFFBEB"),
+                Color.parseColor("#FCD34D")
+            )
+            com.gomezmart.app.util.ProductStoreScheduleHelper.LiveStatusType.ORDERS_ONLY -> Triple(
+                Color.parseColor("#6D28D9"),
+                Color.parseColor("#F5F3FF"),
+                Color.parseColor("#DDD6FE")
+            )
+            else -> Triple(
+                Color.parseColor("#DC2626"),
+                Color.parseColor("#FEF2F2"),
+                Color.parseColor("#FECACA")
+            )
+        }
+
+        card.setCardBackgroundColor(colorBg)
+        card.strokeColor = colorStroke
+        tv.text = liveStatus.headline
+        tv.setTextColor(colorMain)
+
+        dot.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(colorMain)
+        }
+        pulse.background = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.OVAL
+            setColor(colorMain)
+        }
+        card.setOnClickListener {
+            if (isEditingStore) {
+                productSectionController?.openLogisticsEditor()
+            }
+        }
+    }
+
+    private fun openChatWithStoreOwner(sId: String, sName: String, prefillMessage: String = "") {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
             Toast.makeText(this, "Inicia sesión para chatear con el vendedor 🔐", Toast.LENGTH_SHORT).show()
@@ -601,22 +775,26 @@ class StoreProfileActivity : BaseActivity() {
         }
         val myUid = user.uid
         if (sId.isEmpty() || sId == myUid) {
-            Toast.makeText(this, "Esta es tu propia tienda", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Esta es tu propia página", Toast.LENGTH_SHORT).show()
             return
         }
 
         val chatId = if (myUid < sId) "${myUid}_${sId}" else "${sId}_${myUid}"
+        val roleTitle = "Dueño de $sName"
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", chatId)
             putExtra("OTHER_USER_ID", sId)
             putExtra("OTHER_USER_NAME", sName)
-            putExtra("OTHER_USER_TITLE", "Dueño de $sName")
+            putExtra("OTHER_USER_TITLE", roleTitle)
             putExtra("IS_DIRECT", true)
+            if (prefillMessage.isNotBlank()) {
+                putExtra("PREFILL_MESSAGE", prefillMessage)
+            }
         }
         startActivityWithFade(intent)
     }
 
-    private fun showCatalogBottomSheetDialog() {
+    private fun showCatalogBottomSheetDialog(initialCategory: String? = null) {
         if (isFinishing || isDestroyed) return
 
         val dialog = BottomSheetDialog(this)
@@ -627,8 +805,15 @@ class StoreProfileActivity : BaseActivity() {
         val tvProductCount = view.findViewById<TextView>(R.id.tvCatalogProductCount)
         val btnClose = view.findViewById<ImageButton>(R.id.btnCloseCatalog)
         val etSearch = view.findViewById<EditText>(R.id.etSearchCatalog)
+        val hsvCategories = view.findViewById<View>(R.id.hsvCatalogCategories)
+        val chipGroupCategories = view.findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupCatalogCategories)
+        val layoutQuickControls = view.findViewById<View>(R.id.layoutCatalogQuickControls)
+        val chipInStock = view.findViewById<com.google.android.material.chip.Chip>(R.id.chipCatalogInStockOnly)
+        val chipSort = view.findViewById<com.google.android.material.chip.Chip>(R.id.chipCatalogSort)
         val rvGrid = view.findViewById<RecyclerView>(R.id.rvCatalogGrid)
         val tvEmpty = view.findViewById<TextView>(R.id.tvEmptyCatalog)
+        val cardCartBar = view.findViewById<View>(R.id.cardCatalogCartBar)
+        val tvCartSummary = view.findViewById<TextView>(R.id.tvCatalogCartSummary)
 
         val isHotel = businessType == "HOTEL"
         val sName = storeProfileBinding.tvProfileStoreName.text.toString().ifEmpty { if (isHotel) "Hospedaje" else "Tienda" }
@@ -637,36 +822,163 @@ class StoreProfileActivity : BaseActivity() {
         if (isHotel) {
             etSearch.hint = "Buscar habitación..."
             tvEmpty.text = "No hay habitaciones disponibles aún 🛎️"
-        } else {
-            etSearch.hint = "Buscar producto..."
-            tvEmpty.text = "No hay productos en este catálogo 🛍️"
-        }
-
-        val catalogAdapter = StoreProductsAdapter { product ->
-            dialog.dismiss()
-            openProductDetail(product)
-        }
-        rvGrid.layoutManager = GridLayoutManager(this, 2)
-        rvGrid.adapter = catalogAdapter
-        catalogAdapter.updateData(allStoreProducts)
-
-        tvEmpty.visibility = if (allStoreProducts.isEmpty()) View.VISIBLE else View.GONE
-        rvGrid.visibility = if (allStoreProducts.isEmpty()) View.GONE else View.VISIBLE
-
-        etSearch.addTextChangedListener { text ->
-            val query = text.toString().trim().lowercase(Locale.getDefault())
-            val filtered = if (query.isEmpty()) {
-                allStoreProducts
-            } else {
-                allStoreProducts.filter {
+            val catalogAdapter = StoreProductsAdapter { product ->
+                dialog.dismiss()
+                openProductDetail(product)
+            }
+            rvGrid.layoutManager = com.gomezmart.app.util.ProductGridSpacingDecoration.staggeredTwoColumns()
+            com.gomezmart.app.util.ProductGridSpacingDecoration.applyTo(rvGrid, 10f)
+            rvGrid.adapter = catalogAdapter
+            catalogAdapter.updateData(allStoreProducts)
+            tvEmpty.visibility = if (allStoreProducts.isEmpty()) View.VISIBLE else View.GONE
+            rvGrid.visibility = if (allStoreProducts.isEmpty()) View.GONE else View.VISIBLE
+            etSearch.addTextChangedListener { text ->
+                val query = text.toString().trim().lowercase(Locale.getDefault())
+                val filtered = if (query.isEmpty()) allStoreProducts else allStoreProducts.filter {
                     it.name.lowercase(Locale.getDefault()).contains(query) ||
                     it.category.lowercase(Locale.getDefault()).contains(query) ||
                     it.description.lowercase(Locale.getDefault()).contains(query)
                 }
+                catalogAdapter.updateData(filtered)
+                tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
+                rvGrid.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
             }
-            catalogAdapter.updateData(filtered)
-            tvEmpty.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
-            rvGrid.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
+        } else {
+            etSearch.hint = "Buscar producto..."
+            tvEmpty.text = "No se encontraron productos con ese filtro 🛍️"
+
+            var selectedCat = initialCategory?.trim().orEmpty()
+            var onlyInStock = false
+            var sortIndex = 0
+            val sortLabels = listOf("↕ Orden: Destacados", "↕ Menor precio", "↕ Mayor precio", "↕ Mejor calificados")
+            val featuredSet = currentProductConfig.featuredProductIds.toSet()
+
+            fun refreshCartBar() {
+                if (!isEditingStore && com.gomezmart.app.data.CartManager.currentStoreId == storeId && com.gomezmart.app.data.CartManager.getTotalCount() > 0) {
+                    val count = com.gomezmart.app.data.CartManager.getTotalCount()
+                    val total = CurrencyManager.format(com.gomezmart.app.data.CartManager.getTotalPrice(), this)
+                    tvCartSummary.text = "🛒 $count producto(s) · $total"
+                    cardCartBar.visibility = View.VISIBLE
+                } else {
+                    cardCartBar.visibility = View.GONE
+                }
+            }
+
+            val catalogAdapter = com.gomezmart.app.adapter.StorefrontShowcaseAdapter(
+                onProductClick = { product ->
+                    dialog.dismiss()
+                    openProductDetail(product)
+                },
+                onQuickAddCart = { product ->
+                    quickAddProductToCart(product)
+                    refreshCartBar()
+                },
+                onTogglePinFeatured = { product ->
+                    val ids = currentProductConfig.featuredProductIds.toMutableList()
+                    if (ids.contains(product.id)) ids.remove(product.id) else {
+                        if (ids.size >= com.gomezmart.app.data.ProductStoreConfig.MAX_FEATURED_PRODUCTS) ids.removeAt(0)
+                        ids.add(product.id)
+                    }
+                    val updated = currentProductConfig.copy(featuredProductIds = ids)
+                    currentProductConfig = updated
+                    saveStoreFields(mapOf("product_store_config" to updated.toFirestoreMap())) {
+                        refreshProductBlocksUI()
+                    }
+                },
+                onViewAllCatalogClick = {}
+            )
+
+            rvGrid.layoutManager = com.gomezmart.app.util.ProductGridSpacingDecoration.staggeredTwoColumns()
+            rvGrid.adapter = catalogAdapter
+
+            fun applyCatalogFilters() {
+                val query = etSearch.text?.toString()?.trim()?.lowercase(Locale.getDefault()).orEmpty()
+                var list = allStoreProducts.toList()
+                if (selectedCat.isNotBlank()) {
+                    list = list.filter { it.category.equals(selectedCat, ignoreCase = true) }
+                }
+                if (onlyInStock) {
+                    list = list.filter { it.stock != 0 }
+                }
+                if (query.isNotEmpty()) {
+                    list = list.filter {
+                        it.name.lowercase(Locale.getDefault()).contains(query) ||
+                        it.category.lowercase(Locale.getDefault()).contains(query) ||
+                        it.description.lowercase(Locale.getDefault()).contains(query)
+                    }
+                }
+                list = when (sortIndex) {
+                    1 -> list.sortedBy { it.price }
+                    2 -> list.sortedByDescending { it.price }
+                    3 -> list.sortedByDescending { it.averageRating }
+                    else -> list.sortedByDescending { if (featuredSet.contains(it.id)) 1 else 0 }
+                }
+
+                tvProductCount.text = "${list.size} de ${allStoreProducts.size} productos"
+                catalogAdapter.submitData(
+                    visibleProducts = list,
+                    featuredProductIds = currentProductConfig.featuredProductIds.toSet(),
+                    editMode = false,
+                    extraCountInCatalog = 0
+                )
+                tvEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+                rvGrid.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+            }
+
+            val categories = allStoreProducts.map { it.category.ifBlank { "General" } }.distinct().sorted()
+            if (categories.isNotEmpty()) {
+                hsvCategories.visibility = View.VISIBLE
+                chipGroupCategories.removeAllViews()
+                chipGroupCategories.addView(com.google.android.material.chip.Chip(this).apply {
+                    text = "Todos"
+                    isCheckable = true
+                    isChecked = selectedCat.isBlank()
+                    setOnClickListener {
+                        selectedCat = ""
+                        applyCatalogFilters()
+                    }
+                })
+                categories.forEach { cat ->
+                    chipGroupCategories.addView(com.google.android.material.chip.Chip(this).apply {
+                        text = cat
+                        isCheckable = true
+                        isChecked = selectedCat.equals(cat, ignoreCase = true)
+                        setOnClickListener {
+                            selectedCat = cat
+                            applyCatalogFilters()
+                        }
+                    })
+                }
+            }
+
+            layoutQuickControls.visibility = if (allStoreProducts.isNotEmpty()) View.VISIBLE else View.GONE
+            chipInStock.setOnCheckedChangeListener { _, checked ->
+                onlyInStock = checked
+                applyCatalogFilters()
+            }
+            chipSort.text = sortLabels[sortIndex]
+            chipSort.setOnClickListener {
+                sortIndex = (sortIndex + 1) % sortLabels.size
+                chipSort.text = sortLabels[sortIndex]
+                applyCatalogFilters()
+            }
+            etSearch.addTextChangedListener { applyCatalogFilters() }
+
+            cardCartBar.setOnClickListener {
+                dialog.dismiss()
+                if (isOwner) {
+                    Toast.makeText(this, "👁️ Vista previa: tus clientes pasan directo al Checkout", Toast.LENGTH_SHORT).show()
+                } else {
+                    startActivity(Intent(this, CartCheckoutActivity::class.java).apply {
+                        putExtra("STORE_ID", storeId)
+                        putExtra("STORE_NAME", storeDisplayName)
+                        putExtra("STORE_LOGO", storeLogoUrl ?: "")
+                    })
+                }
+            }
+
+            applyCatalogFilters()
+            refreshCartBar()
         }
 
         btnClose.setOnClickListener { dialog.dismiss() }
@@ -717,6 +1029,18 @@ class StoreProfileActivity : BaseActivity() {
                     val name = doc.getString("business_name") ?: return@mapNotNull null
                     if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
 
+                    val dirUsersByUid = runCatching {
+                        com.gomezmart.app.data.AppDatabase.getDatabase(this@StoreProfileActivity)
+                            .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
+                    }.getOrDefault(emptyMap())
+                    val ownerDir = dirUsersByUid[sId]
+                    val resolvedRec = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                        ownerPlanTier = doc.getString("ownerPlanTier") ?: ownerDir?.planTier,
+                        ownerPlanExpiresAt = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
+                        rawVerificationStatus = doc.getString("verificationStatus") ?: ownerDir?.verificationStatus,
+                        rawIsVerified = ownerDir?.isVerified ?: com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
+                    )
+
                     StoreModel(
                         id = sId,
                         name = name,
@@ -726,7 +1050,10 @@ class StoreProfileActivity : BaseActivity() {
                         creationDate = doc.getLong("creation_date") ?: 0L,
                         averageRating = doc.getDouble("average_rating") ?: 0.0,
                         reviewCount = (doc.getLong("review_count") ?: 0L).toInt(),
-                        isVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
+                        isVerified = resolvedRec.isOfficiallyVerified,
+                        ownerPlanTier = resolvedRec.planTier.rawCode,
+                        ownerPlanExpiresAt = resolvedRec.planExpiresAt,
+                        verificationStatus = resolvedRec.verificationStatus.rawCode
                     )
                 }.sortedByDescending { it.creationDate }.take(8)
 
@@ -735,7 +1062,11 @@ class StoreProfileActivity : BaseActivity() {
                     
                     if (recommendations.isEmpty()) {
                         storeProfileBinding.tvNoRecommendations.visibility = View.VISIBLE
-                        storeProfileBinding.tvNoRecommendations.text = if (type == "HOTEL") "Hospedaje no encontrado" else "Negocio no encontrado"
+                        storeProfileBinding.tvNoRecommendations.text = when (type) {
+                            "HOTEL" -> "Hospedaje no encontrado"
+                            "LOANS" -> "Aún no hay otras financieras recomendadas"
+                            else -> "Negocio no encontrado"
+                        }
                         storeProfileBinding.rvStoreRecommendations.visibility = View.GONE
                     } else {
                         storeProfileBinding.tvNoRecommendations.visibility = View.GONE
@@ -744,6 +1075,11 @@ class StoreProfileActivity : BaseActivity() {
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    storeProfileBinding.tvNoRecommendations.text = when (type) {
+                        "HOTEL" -> "Hospedaje no encontrado"
+                        "LOANS" -> "Aún no hay otras financieras recomendadas"
+                        else -> "Negocio no encontrado"
+                    }
                     storeProfileBinding.tvNoRecommendations.visibility = View.VISIBLE
                 }
             }
@@ -1055,7 +1391,10 @@ class StoreProfileActivity : BaseActivity() {
     private fun updateMapLocation(lat: Double, lng: Double, businessName: String) {
         currentLat = lat
         currentLng = lng
-        if (lat == 0.0 && lng == 0.0) {
+        if ((businessType == "LOANS" && currentLoanConfig.hideExactAddress) ||
+            (businessType == "PRODUCTS" && currentProductConfig.isOnlineOnly) ||
+            (lat == 0.0 && lng == 0.0)
+        ) {
             storeProfileBinding.cardStoreMap.visibility = View.GONE
             return
         }
@@ -1110,7 +1449,14 @@ class StoreProfileActivity : BaseActivity() {
             if (isStoreVerified) {
                 showVerifiedStoreInfoDialog()
             } else {
-                showSubscriptionBottomSheet()
+                com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(
+                    activity = this,
+                    preferredScope = "STORE",
+                    preferredBusinessType = businessType,
+                    preferredBusinessName = storeDisplayName
+                ) {
+                    updateVerifiedBadgeUI()
+                }
             }
         }
 
@@ -1233,6 +1579,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun toggleClientPreviewMode() {
         isClientPreviewMode = !isClientPreviewMode
         applyEditorOrPreviewVisibility()
+        refreshInternalOnlyBanner()
         refreshStoreTextAndPlaceholdersUI()
         renderPublicPaymentMethods()
         renderExtraSections(lastRawExtraSections)
@@ -1274,29 +1621,157 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.btnChatStoreOwner.visibility = clientVis
         storeProfileBinding.cardAddReview.visibility = clientVis
         storeProfileBinding.btnContactWhatsApp.visibility = if (isClientPreviewMode && storePhone.isNotEmpty()) View.VISIBLE else View.GONE
+        loanSectionController?.setEditMode(isOwner, isEditingStore)
+        productSectionController?.setEditMode(isOwner, isEditingStore)
+        updateVerifiedBadgeUI()
+    }
+
+    private fun startOwnerIdentityListener(ownerUid: String) {
+        if (ownerUid.isBlank()) return
+        ownerIdentityRegistration?.remove()
+
+        // Precarga instantánea offline desde Room o preferencias locales del dueño
+        lifecycleScope.launch(Dispatchers.IO) {
+            val cachedDir = runCatching {
+                com.gomezmart.app.data.AppDatabase.getDatabase(this@StoreProfileActivity)
+                    .directoryUserDao().getByUid(ownerUid)
+            }.getOrNull()
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                if (lastOwnerSnapshot == null && cachedDir != null) {
+                    val cachedState = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromLocalCache(
+                        rawPlanTier = cachedDir.planTier,
+                        planExpiresAt = cachedDir.planExpiresAt,
+                        rawVerificationStatus = cachedDir.verificationStatus,
+                        rawIsVerified = cachedDir.isVerified
+                    )
+                    storeIdentityState = cachedState
+                    storePlanTier = cachedState.planTier
+                    isStoreVerified = cachedState.isOfficiallyVerified
+                    updateVerifiedBadgeUI()
+                } else if (isOwner && lastOwnerSnapshot == null) {
+                    recomputeStoreIdentityAndUI()
+                }
+            }
+        }
+
+        val collection = if (isOwner) "users" else "user_directory"
+        ownerIdentityRegistration = db.collection(collection).document(ownerUid)
+            .addSnapshotListener { snap, err ->
+                if (err != null) return@addSnapshotListener
+                if (snap != null && snap.exists()) {
+                    lastOwnerSnapshot = snap
+                    if (isOwner) {
+                        BillingManager.syncFromUserDocument(this, snap)
+                    }
+                    recomputeStoreIdentityAndUI()
+                }
+            }
+    }
+
+    private fun recomputeStoreIdentityAndUI() {
+        val resolved = if (lastStoreSnapshot != null || lastOwnerSnapshot != null) {
+            val base = com.gomezmart.app.util.UserPlanVisualHelper.resolveStoreIdentityState(
+                storeDoc = lastStoreSnapshot,
+                ownerDoc = lastOwnerSnapshot
+            )
+            if (isOwner && lastOwnerSnapshot == null) {
+                val localPlan = com.gomezmart.app.util.UserPlanVisualHelper.getCurrentLocalPlanTier(this)
+                val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+                val localVerifStatus = prefs.getString("user_verification_status", null)
+                val localVerified = prefs.getBoolean("user_is_verified", false)
+                com.gomezmart.app.util.UserPlanVisualHelper.resolveIdentityState(
+                    effectivePlan = localPlan,
+                    rawVerificationStatus = localVerifStatus,
+                    rawIsVerifiedFlag = localVerified
+                )
+            } else {
+                base
+            }
+        } else if (isOwner) {
+            val localPlan = com.gomezmart.app.util.UserPlanVisualHelper.getCurrentLocalPlanTier(this)
+            val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+            com.gomezmart.app.util.UserPlanVisualHelper.resolveIdentityState(
+                effectivePlan = localPlan,
+                rawVerificationStatus = prefs.getString("user_verification_status", null),
+                rawIsVerifiedFlag = prefs.getBoolean("user_is_verified", false)
+            )
+        } else {
+            storeIdentityState
+        }
+
+        storeIdentityState = resolved
+        storePlanTier = resolved.planTier
+        isStoreVerified = resolved.isOfficiallyVerified
         updateVerifiedBadgeUI()
     }
 
     private fun updateVerifiedBadgeUI() {
         val density = resources.displayMetrics.density
-        storeProfileBinding.ivVerifiedBadgeStore.visibility = if (isStoreVerified) View.VISIBLE else View.GONE
+        com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(
+            storeProfileBinding.ivVerifiedBadgeStore,
+            isStoreVerified
+        )
         storeProfileBinding.pillStoreVerified.visibility = if (isStoreVerified) View.VISIBLE else View.GONE
-        storeProfileBinding.ivProfileLogoVerifiedSeal.visibility = if (isStoreVerified && !isEditingStore) View.VISIBLE else View.GONE
+        storeProfileBinding.ivProfileLogoVerifiedSeal.visibility =
+            if (isStoreVerified && !isEditingStore) View.VISIBLE else View.GONE
+
+        // Píldora del Plan del Negocio (PRO azul / 👑 Plan Empresarial dorado) independiente de la verificación
+        com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+            storeProfileBinding.tvStorePlanBadge,
+            storePlanTier,
+            compact = false
+        )
+
+        // Aro exterior ancho en el logo del negocio (sin ocupar espacio dentro del círculo de la foto)
+        if (storePlanTier.isPaidOrCourtesy) {
+            com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                avatarCard = storeProfileBinding.cardProfileLogo,
+                planTier = storePlanTier,
+                size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.PROFILE_HERO,
+                outerGoldRingView = storeProfileBinding.viewProfileLogoOuterRing
+            )
+        } else {
+            storeProfileBinding.viewProfileLogoOuterRing.visibility = View.GONE
+            storeProfileBinding.cardProfileLogo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
+            storeProfileBinding.cardProfileLogo.strokeWidth = (2.5f * density).toInt()
+        }
+
         if (isStoreVerified) {
             storeProfileBinding.tvStoreVerifiedPillLabel.text = when (businessType.uppercase(Locale.ROOT)) {
                 "HOTEL" -> "Hospedaje Verificado por GoMezMart"
                 "LOANS" -> "Financiera Verificada por GoMezMart"
                 else -> "Tienda Verificada por GoMezMart"
             }
-            storeProfileBinding.cardProfileLogo.strokeColor = Color.parseColor("#1D9BF0")
-            storeProfileBinding.cardProfileLogo.strokeWidth = (3f * density).toInt()
-        } else {
-            storeProfileBinding.cardProfileLogo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
-            storeProfileBinding.cardProfileLogo.strokeWidth = (3f * density).toInt()
         }
+
         if (isOwner && isEditingStore && !isStoreVerified) {
+            val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+            val activePlan = if (storePlanTier.isPaidOrCourtesy) {
+                storePlanTier
+            } else {
+                com.gomezmart.app.util.UserPlanVisualHelper.getCurrentLocalPlanTier(this)
+            }
+            val rawVerifStatus = if (storeIdentityState.verificationStatus != com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.NONE) {
+                storeIdentityState.verificationStatus
+            } else {
+                com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.fromRaw(
+                    prefs.getString("user_verification_status", null)
+                )
+            }
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.visibility = View.VISIBLE
-            storeProfileBinding.btnOwnerVerifiedBadgeStatus.text = "⭐ Comprar Plan Profesional (Insignia + Nube)"
+            storeProfileBinding.btnOwnerVerifiedBadgeStatus.text = when {
+                storeIdentityState.isVerificationPausedByPlan ->
+                    "⏸️ Verificación pausada · Renueva tu plan"
+                !com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(activePlan) ->
+                    "⭐ Hazte Pro o Empresarial para verificar tu tienda"
+                rawVerifStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.PENDING ->
+                    "⏳ Verificación oficial en revisión"
+                rawVerifStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.REJECTED ->
+                    "🛡️ Volver a solicitar Verificación Oficial"
+                else ->
+                    "🛡️ Solicitar Verificación Oficial"
+            }
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.setTextColor(ContextCompat.getColor(this, R.color.sky_700))
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.sky_200))
             storeProfileBinding.btnOwnerVerifiedBadgeStatus.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.white))
@@ -1427,22 +1902,26 @@ class StoreProfileActivity : BaseActivity() {
                 storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
                 storeProfileBinding.tvCatalogButtonIcon.text = "🛎️"
                 storeProfileBinding.tvCatalogButtonText.text = "VER HABITACIONES"
+            } else if (businessType == "LOANS") {
+                storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
+                storeProfileBinding.tvCatalogButtonIcon.text = "💬"
+                storeProfileBinding.tvCatalogButtonText.text = "SOLICITAR PRÉSTAMO"
             } else {
                 storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
                 storeProfileBinding.tvCatalogButtonIcon.text = "🛍️"
                 storeProfileBinding.tvCatalogButtonText.text = "VER CATÁLOGO VIRTUAL"
             }
-            if (allStoreProducts.isNotEmpty()) {
+            if (businessType != "LOANS" && allStoreProducts.isNotEmpty()) {
                 storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
                 storeProfileBinding.tvCatalogBadgeCount.text = allStoreProducts.size.toString()
             } else {
                 storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
             }
             storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
-                showCatalogBottomSheetDialog()
+                if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
             }
             storeProfileBinding.btnOpenStoreCatalog.setOnClickListener {
-                showCatalogBottomSheetDialog()
+                if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
             }
             return
         }
@@ -1455,7 +1934,7 @@ class StoreProfileActivity : BaseActivity() {
 
         val systemLabel = when (businessType) {
             "HOTEL" -> "HOTEL"
-            "LOANS" -> "NEGOCIO"
+            "LOANS" -> "SERVICIO"
             else -> "TIENDA"
         }
 
@@ -1473,14 +1952,22 @@ class StoreProfileActivity : BaseActivity() {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.emerald_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🌐"
             storeProfileBinding.tvCatalogButtonText.text = "$systemLabel EN LÍNEA"
-            storeProfileBinding.tvLiveBuilderBannerTitle.text = if (businessType == "HOTEL") "Tu hotel está activo en el Mercado" else "Tu página está activa en el Mercado"
-            storeProfileBinding.tvLiveBuilderBannerSub.text = "Cualquier cambio que edites aquí (✏️) se actualiza en tiempo real para tus clientes."
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = when (businessType) {
+                "HOTEL" -> "🌐 Tu hotel está publicado · Rol Dueño activo"
+                "LOANS" -> "🌐 Tu página financiera está publicada · Rol Dueño activo"
+                else -> "🌐 Tu tienda está publicada · Rol Dueño activo"
+            }
+            storeProfileBinding.tvLiveBuilderBannerSub.text = "Los clientes pueden visitarte desde el Mercado, Directorio y Chats. Cualquier edición (✏️) se actualiza en vivo."
         } else {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🚀"
             storeProfileBinding.tvCatalogButtonText.text = "PUBLICAR $systemLabel"
-            storeProfileBinding.tvLiveBuilderBannerTitle.text = if (businessType == "HOTEL") "Construye la página de tu hotel en vivo" else "Construye tu página en vivo"
-            storeProfileBinding.tvLiveBuilderBannerSub.text = "Completa las secciones con el botón editar (✏️) y pulsa Publicar abajo cuando estés listo."
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = when (businessType) {
+                "HOTEL" -> "🛠️ Borrador privado · Prepara tu hotel sin prisa"
+                "LOANS" -> "🛠️ Borrador privado · Prepara tu página sin prisa"
+                else -> "🛠️ Borrador privado · Prepara tu tienda sin prisa"
+            }
+            storeProfileBinding.tvLiveBuilderBannerSub.text = "Nadie ve esta página ni cambia tu perfil público (Comprador) hasta que presiones Publicar. Agrega fotos, catálogo y datos a tu ritmo."
         }
         storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
             handleOwnerPublishClick()
@@ -1509,6 +1996,7 @@ class StoreProfileActivity : BaseActivity() {
             return
         }
         val isHotel = businessType == "HOTEL"
+        val isLoans = businessType == "LOANS"
         val systemName = when (businessType) {
             "HOTEL" -> "hotel"
             "LOANS" -> "servicio financiero"
@@ -1527,23 +2015,107 @@ class StoreProfileActivity : BaseActivity() {
                 return
             }
 
+            if (isLoans) {
+                val summary = com.gomezmart.app.util.LoanComplianceValidator.evaluatePublishReadiness(
+                    storeName = storeDisplayName,
+                    storeDescription = storeDescription,
+                    storePhone = storePhone,
+                    storeAddress = storeAddress,
+                    config = currentLoanConfig
+                )
+                val firstIncomplete = summary.items.firstOrNull { !it.completed }
+                if (firstIncomplete != null && firstIncomplete.id != "ETHICS") {
+                    Toast.makeText(this, "⚠️ ${summary.blockingErrors.firstOrNull() ?: "Completa los requisitos antes de publicar"}", Toast.LENGTH_LONG).show()
+                    when (firstIncomplete.id) {
+                        "CONDITIONS" -> loanSectionController?.openConditionsEditor()
+                        "REQUIREMENTS" -> loanSectionController?.openRequirementsEditor()
+                        "CONTACT" -> showInlineAddressOptions()
+                    }
+                    return
+                }
+                if (summary.blockingErrors.any { it.contains("frases prohibidas", ignoreCase = true) }) {
+                    Toast.makeText(this, "⚠️ ${summary.blockingErrors.first()}", Toast.LENGTH_LONG).show()
+                    return
+                }
+                if (!currentLoanConfig.ethicalTermsAccepted) {
+                    loanSectionController?.openEthicalTermsDialog {
+                        showPublishConfirmationDialog(systemName, systemLabel, isHotel = false)
+                    }
+                    return
+                }
+            } else if (businessType == "PRODUCTS") {
+                val summary = com.gomezmart.app.util.ProductStoreComplianceValidator.evaluatePublishReadiness(
+                    storeName = storeDisplayName,
+                    storeDescription = storeDescription,
+                    storePhone = storePhone,
+                    storeAddress = storeAddress,
+                    activeProductsCount = allStoreProducts.count { it.price > 0.0 },
+                    config = currentProductConfig,
+                    promos = currentStorePromos
+                )
+                if (summary.blockingErrors.any { it.contains("prohibidos", ignoreCase = true) }) {
+                    Toast.makeText(this, "⚠️ ${summary.blockingErrors.first()}", Toast.LENGTH_LONG).show()
+                    return
+                }
+                val firstIncomplete = summary.items.firstOrNull { !it.completed }
+                if (firstIncomplete != null && firstIncomplete.id != "TERMS") {
+                    Toast.makeText(this, "⚠️ ${summary.blockingErrors.firstOrNull() ?: "Completa los requisitos antes de publicar"}", Toast.LENGTH_LONG).show()
+                    when (firstIncomplete.id) {
+                        "IDENTITY" -> storeProfileBinding.btnEditNameInline.performClick()
+                        "CATALOG" -> startActivity(Intent(this, AddProductActivity::class.java))
+                        "LOGISTICS" -> productSectionController?.openLogisticsEditor()
+                        "POLICY" -> productSectionController?.openPoliciesEditor()
+                    }
+                    return
+                }
+                if (!currentProductConfig.commerceTermsAccepted) {
+                    productSectionController?.openCommerceTermsDialog {
+                        showPublishConfirmationDialog(systemName, systemLabel, isHotel = false)
+                    }
+                    return
+                }
+            }
+
             showPublishConfirmationDialog(systemName, systemLabel, isHotel)
         } else {
-            val catalogOption = if (isHotel) "🛎️ Ver habitaciones del hotel" else "🛍️ Ver mi catálogo"
-            val shareOption = if (isHotel) "🔗 Compartir enlace de mi hotel" else "🔗 Compartir mi catálogo virtual"
+            val catalogOption = when {
+                isHotel -> "🛎️ Ver habitaciones del hotel"
+                isLoans -> "👁️ Ver vista previa de clientes"
+                else -> "🛍️ Ver mi catálogo"
+            }
+            val shareOption = when {
+                isHotel -> "🔗 Compartir enlace de mi hotel"
+                isLoans -> "🔗 Compartir enlace de mi servicio"
+                else -> "🔗 Compartir mi catálogo virtual"
+            }
             val options = arrayOf(catalogOption, shareOption, "⏸️ Ocultar del Mercado temporalmente")
             AlertDialog.Builder(this)
                 .setTitle("Tu $systemName está en línea 🌐")
                 .setItems(options) { _, which ->
                     when (which) {
-                        0 -> showCatalogBottomSheetDialog()
+                        0 -> if (isLoans) toggleClientPreviewMode() else showCatalogBottomSheetDialog()
                         1 -> storeProfileBinding.btnShareStoreProfile.performClick()
                         2 -> {
-                            saveStoreFields(mapOf("is_online" to false)) {
-                                isStoreOnline = false
-                                updateOwnerPublishButtonUI()
-                                Toast.makeText(this, "Tu $systemName se ocultó del Mercado", Toast.LENGTH_SHORT).show()
-                            }
+                            AlertDialog.Builder(this)
+                                .setTitle("⏸️ ¿Ocultar del Mercado temporalmente?")
+                                .setMessage(
+                                    "Tu $systemName dejará de mostrarse en el Mercado en Línea.\n\n" +
+                                    "Mientras no tengas otra tienda publicada, tu perfil público volverá temporalmente a \"Comprador\" y se ocultará el botón de tienda para otros usuarios.\n\n" +
+                                    "Tus productos, fotos y datos privados siguen intactos. En cuanto vuelvas a publicarla recuperarás automáticamente tu rol de Dueño."
+                                )
+                                .setPositiveButton("Sí, ocultar") { _, _ ->
+                                    saveStoreFields(mapOf("is_online" to false)) {
+                                        isStoreOnline = false
+                                        updateOwnerPublishButtonUI()
+                                        Toast.makeText(
+                                            this,
+                                            "Tu $systemName se ocultó del Mercado (modo privado activo)",
+                                            Toast.LENGTH_LONG
+                                        ).show()
+                                    }
+                                }
+                                .setNegativeButton("Cancelar", null)
+                                .show()
                         }
                     }
                 }
@@ -1561,10 +2133,10 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         val tvInfo = android.widget.TextView(this).apply {
-            text = if (isHotel) {
-                "Tu hotel '$storeDisplayName' se publicará en el Mercado en Línea de Nexur.\nLos huéspedes podrán encontrar tu hospedaje, consultar las habitaciones disponibles y comunicarse contigo para reservar."
-            } else {
-                "Tu $systemName '$storeDisplayName' se publicará en el Mercado en Línea de Nexur.\nTus clientes podrán explorar tu catálogo y hacer pedidos."
+            text = when {
+                isHotel -> "Tu hotel '$storeDisplayName' se publicará en el Mercado en Línea de GoMezMart.\nLos huéspedes podrán encontrar tu hospedaje, consultar las habitaciones disponibles y comunicarse contigo para reservar.\n\n👑 Al publicar, tu perfil público activará oficialmente el rol de Dueño de $storeDisplayName."
+                businessType == "LOANS" -> "Tu servicio financiero '$storeDisplayName' se publicará en el Mercado en Línea de GoMezMart.\nLos solicitantes podrán simular cuotas con tus tasas transparentes y contactarte de forma segura por chat.\n\n👑 Al publicar, tu perfil público activará oficialmente el rol de Dueño de $storeDisplayName."
+                else -> "Tu $systemName '$storeDisplayName' se publicará en el Mercado en Línea de GoMezMart.\nTus clientes podrán explorar tu catálogo y hacer pedidos.\n\n👑 Al publicar, tu perfil público activará oficialmente el rol de Dueño de $storeDisplayName."
             }
             textSize = 14f
             setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_700))
@@ -1613,7 +2185,14 @@ class StoreProfileActivity : BaseActivity() {
                     isStoreOnline = true
                     updateOwnerPublishButtonUI()
                     refreshStoreTextAndPlaceholdersUI()
-                    Toast.makeText(this@StoreProfileActivity, "🎉 ¡Tu $systemName ya está publicado en el Mercado!", Toast.LENGTH_LONG).show()
+                    AlertDialog.Builder(this@StoreProfileActivity)
+                        .setTitle("🎉 ¡Negocio publicado en el Mercado!")
+                        .setMessage(
+                            "Tu $systemName \"$storeDisplayName\" ya está visible para clientes.\n\n" +
+                            "👑 Tu perfil público ahora muestra oficialmente \"Dueño de $storeDisplayName\" y los usuarios podrán visitar tu página desde el Mercado, Directorio y Chats."
+                        )
+                        .setPositiveButton("¡Genial!", null)
+                        .show()
                 }
             }
             .setNegativeButton("Cancelar", null)
@@ -1716,31 +2295,58 @@ class StoreProfileActivity : BaseActivity() {
             .show()
     }
 
-    private fun saveInlineLocation(lat: Double, lng: Double, addressFromMap: String) {
+    private fun saveInlineLocation(
+        lat: Double,
+        lng: Double,
+        addressFromMap: String,
+        cityFromMap: String = "",
+        regionFromMap: String = "",
+        countryFromMap: String = "",
+        countryCodeFromMap: String = "",
+        postalCodeFromMap: String = ""
+    ) {
         lifecycleScope.launch(Dispatchers.IO) {
-            var detectedCity = ""
-            var detectedPostalCode = ""
-            var detectedCountry = ""
-            try {
-                val geocoder = Geocoder(this@StoreProfileActivity, Locale.getDefault())
-                val addresses = geocoder.getFromLocation(lat, lng, 1)
-                if (!addresses.isNullOrEmpty()) {
-                    val addrObj = addresses[0]
-                    detectedCity = addrObj.locality ?: addrObj.subAdminArea ?: ""
-                    detectedPostalCode = addrObj.postalCode ?: ""
-                    detectedCountry = addrObj.countryName ?: ""
-                }
-            } catch (_: Exception) {}
+            val resolved = if (lat != 0.0 || lng != 0.0) {
+                com.gomezmart.app.util.AppLocationEngine.reverseGeocodeToLocation(
+                    context = this@StoreProfileActivity,
+                    lat = lat,
+                    lng = lng,
+                    fallbackAddress = addressFromMap,
+                    accuracyMode = com.gomezmart.app.util.AppLocationEngine.ACCURACY_PRECISE,
+                    source = com.gomezmart.app.util.AppLocationEngine.SOURCE_GPS
+                )
+            } else {
+                com.gomezmart.app.util.AppLocationEngine.getCachedLocation(this@StoreProfileActivity)
+            }
+
+            val detectedCity = com.gomezmart.app.util.MarketplaceGeoHelper.cleanCityLabel(
+                cityFromMap.ifEmpty { resolved.cleanCity }
+            )
+            val detectedRegion = regionFromMap.ifEmpty { resolved.region }
+            val detectedPostalCode = postalCodeFromMap.ifEmpty { resolved.postalCode }
+            val detectedCountryCode = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryCode(
+                countryFromMap.ifEmpty { resolved.country },
+                countryCodeFromMap.ifEmpty { resolved.countryCode }
+            )
+            val detectedCountry = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryName(
+                countryFromMap.ifEmpty { resolved.country },
+                detectedCountryCode
+            )
 
             val fields = mutableMapOf<String, Any>(
                 "latitude" to lat,
                 "longitude" to lng,
                 "business_city" to detectedCity,
+                "business_city_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedCity),
+                "business_region" to detectedRegion,
+                "business_region_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedRegion),
                 "business_postal_code" to detectedPostalCode,
-                "business_country" to detectedCountry
+                "business_country" to detectedCountry,
+                "business_country_code" to detectedCountryCode
             )
-            if (addressFromMap.isNotEmpty()) {
-                fields["business_address"] = addressFromMap
+            val finalAddress = addressFromMap.ifEmpty { resolved.address }
+            if (finalAddress.isNotEmpty()) {
+                fields["business_address"] = finalAddress
             }
             withContext(Dispatchers.Main) {
                 saveStoreFields(fields)
@@ -2668,12 +3274,13 @@ class StoreProfileActivity : BaseActivity() {
                 "DESC_BG" -> "desc_bg/$storeId/${docId}_${System.currentTimeMillis()}.jpg"
                 else -> "misc/$storeId/${System.currentTimeMillis()}.png"
             }
+            val prefix = businessType.lowercase(Locale.ROOT)
             val localFileName = when (type) {
-                "LOGO" -> "logo_live.png"
-                "COVER" -> "cover_live.png"
-                "HEADER_BG" -> "header_bg_live.jpg"
-                "DESC_BG" -> "desc_bg_live.jpg"
-                else -> "misc_live.png"
+                "LOGO" -> "${prefix}_logo_live.png"
+                "COVER" -> "${prefix}_cover_live.png"
+                "HEADER_BG" -> "${prefix}_header_bg_live.jpg"
+                "DESC_BG" -> "${prefix}_desc_bg_live.jpg"
+                else -> "${prefix}_misc_live.png"
             }
             val localPath = saveImageLocally(uri, localFileName)
             val uploadedUrl = localPath?.let { SupabaseManager.uploadImage(bucket, remotePath, File(it)) }
@@ -3310,7 +3917,7 @@ class StoreProfileActivity : BaseActivity() {
                             else -> null
                         }
                     }
-                    if (methods.isNotEmpty()) {
+                    if (methods.isNotEmpty() && docId != "LOANS") {
                         savePaymentMethodsToCache(methods)
                     }
                 }
@@ -3322,6 +3929,30 @@ class StoreProfileActivity : BaseActivity() {
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                 }
                 prefs.apply()
+                if (isOwner && (fields.containsKey("is_online") || fields.containsKey("business_name") || fields.containsKey("business_logo_url"))) {
+                    val currentUid = auth.currentUser?.uid
+                    val currentEmail = auth.currentUser?.email
+                    if (!currentUid.isNullOrBlank() && currentUid == storeId) {
+                        lifecycleScope.launch {
+                            try {
+                                com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                                    context = this@StoreProfileActivity,
+                                    db = db,
+                                    uid = currentUid,
+                                    userEmail = currentEmail,
+                                    force = true
+                                )
+                            } catch (_: Exception) {}
+                        }
+                    }
+                }
+                if (docId == "LOANS") {
+                    (fields["business_name"] as? String)?.let { storeDisplayName = it }
+                    (fields["business_description"] as? String)?.let { storeDescription = it }
+                    (fields["business_address"] as? String)?.let { storeAddress = it }
+                    (fields["business_phone"] as? String)?.let { storePhone = it }
+                    refreshLoanBlocksUI()
+                }
                 onComplete?.invoke()
             }
             .addOnFailureListener { e ->
@@ -3335,11 +3966,13 @@ class StoreProfileActivity : BaseActivity() {
             if (extraSections.isNotEmpty()) {
                 return
             }
-            val cachedJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_extra_sections", "") ?: ""
-            if (cachedJson.isNotBlank()) {
-                val recovered = deserializeSectionsFromJson(cachedJson)
-                if (recovered.isNotEmpty()) {
-                    effectiveSections = recovered
+            if (businessType != "LOANS") {
+                val cachedJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_extra_sections", "") ?: ""
+                if (cachedJson.isNotBlank()) {
+                    val recovered = deserializeSectionsFromJson(cachedJson)
+                    if (recovered.isNotEmpty()) {
+                        effectiveSections = recovered
+                    }
                 }
             }
         }
@@ -3612,71 +4245,137 @@ class StoreProfileActivity : BaseActivity() {
     private var lastStoreData: String = ""
     private var isResolvingSettingsFallback: Boolean = false
     private var isMergingSiblingSettings: Boolean = false
+    private var hasShownUnavailableDialog: Boolean = false
+
+    private fun isDocPublishedOnline(doc: com.google.firebase.firestore.DocumentSnapshot): Boolean {
+        val rawOnline = doc.get("is_online") ?: doc.get("is_online_store")
+        val online = when (rawOnline) {
+            is Boolean -> rawOnline
+            is String -> rawOnline.equals("true", ignoreCase = true)
+            else -> false
+        }
+        if (!online) return false
+        if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return false
+        val name = (doc.getString("business_name")
+            ?: doc.getString("${doc.id}_name")
+            ?: doc.getString("name")
+            ?: "").trim()
+        return com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(name)
+    }
+
+    private fun showStoreUnavailableAndFinish(reason: String = "Esta tienda aún no está publicada en el Mercado.") {
+        if (isFinishing || isDestroyed || hasShownUnavailableDialog) return
+        hasShownUnavailableDialog = true
+        dismissLoadingOverlay()
+        AlertDialog.Builder(this)
+            .setTitle("Tienda no disponible 🏪")
+            .setMessage(reason)
+            .setCancelable(false)
+            .setPositiveButton("Volver") { _, _ -> finish() }
+            .show()
+    }
 
     private fun startStoreListener(sId: String, forcedRubro: String?) {
         if (sId.isEmpty()) return
         storeRegistration?.remove()
-        val docId = forcedRubro ?: "business"
+
+        // Si no llegó FORCE_RUBRO (ej. deep link legacy o notificación antigua), resolver primero
+        // el documento real en `users/{sId}/settings/*` en vez de atascarse en `settings/business` en caché.
+        if (forcedRubro.isNullOrBlank()) {
+            if (!isResolvingSettingsFallback) {
+                isResolvingSettingsFallback = true
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val userRoot = runCatching {
+                            db.collection("users").document(sId).get().await()
+                        }.getOrNull()
+                        val preferredType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(
+                            userRoot?.getString("primaryBusinessType")
+                        )
+                        val allSettings = try {
+                            db.collection("users").document(sId).collection("settings")
+                                .get(com.google.firebase.firestore.Source.SERVER).await()
+                        } catch (_: Exception) {
+                            db.collection("users").document(sId).collection("settings").get().await()
+                        }
+                        val docs = allSettings.documents.filter { it.data?.isNotEmpty() == true }
+                        val publishedDocs = docs.filter { isDocPublishedOnline(it) }
+
+                        val candidateDoc = if (!isOwner) {
+                            // Para visitantes: SOLO abrir documentos realmente publicados y válidos
+                            publishedDocs.firstOrNull { it.id.equals(preferredType, ignoreCase = true) }
+                                ?: publishedDocs.firstOrNull { it.id == "HOTEL" }
+                                ?: publishedDocs.firstOrNull { it.id == "PRODUCTS" }
+                                ?: publishedDocs.firstOrNull { it.id == "LOANS" }
+                                ?: publishedDocs.firstOrNull()
+                        } else {
+                            // Para el dueño: priorizar publicado o su configuración existente
+                            publishedDocs.firstOrNull { it.id.equals(preferredType, ignoreCase = true) }
+                                ?: docs.firstOrNull { it.id.equals(preferredType, ignoreCase = true) }
+                                ?: docs.firstOrNull { it.id == "HOTEL" }
+                                ?: docs.firstOrNull { it.id == "PRODUCTS" }
+                                ?: docs.firstOrNull { it.id == "LOANS" }
+                                ?: docs.firstOrNull { it.id == "business" }
+                                ?: docs.firstOrNull()
+                        }
+
+                        withContext(Dispatchers.Main) {
+                            isResolvingSettingsFallback = false
+                            if (candidateDoc != null) {
+                                activeSettingsDocId = candidateDoc.id
+                                businessType = candidateDoc.getString("business_type")
+                                    ?.takeIf { it in setOf("PRODUCTS", "HOTEL", "LOANS") }
+                                    ?: candidateDoc.id.takeIf { it in setOf("PRODUCTS", "HOTEL", "LOANS") }
+                                    ?: "PRODUCTS"
+                                startStoreListener(sId, candidateDoc.id)
+                            } else if (!isOwner) {
+                                showStoreUnavailableAndFinish()
+                            } else {
+                                activeSettingsDocId = "PRODUCTS"
+                                applyBlankOrDefaultOwnerState()
+                                dismissLoadingOverlay()
+                            }
+                        }
+                    } catch (_: Exception) {
+                        withContext(Dispatchers.Main) {
+                            isResolvingSettingsFallback = false
+                            if (!isOwner) {
+                                showStoreUnavailableAndFinish("No se pudo cargar esta tienda. Revisa tu conexión a internet.")
+                            } else {
+                                activeSettingsDocId = "PRODUCTS"
+                                applyBlankOrDefaultOwnerState()
+                                dismissLoadingOverlay()
+                            }
+                        }
+                    }
+                }
+            }
+            return
+        }
+
+        val docId = forcedRubro
         val intentName = intent.getStringExtra("STORE_NAME") ?: ""
 
+        // MetadataChanges.INCLUDE evita congelamiento cuando el doc no existe en caché local ni en servidor
         storeRegistration = db.collection("users").document(sId)
             .collection("settings").document(docId)
-            .addSnapshotListener { doc, e ->
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, e ->
                 if (e != null) {
-                    showLoadingError("No se pudo conectar con el servidor. Revisa tu conexión a internet.")
+                    if (!isOwner) {
+                        showStoreUnavailableAndFinish("No se pudo conectar con el servidor. Revisa tu conexión a internet.")
+                    } else {
+                        showLoadingError("No se pudo conectar con el servidor. Revisa tu conexión a internet.")
+                    }
                     return@addSnapshotListener
                 }
                 if (doc == null || !doc.exists()) {
                     if (doc?.metadata?.isFromCache == true) {
                         return@addSnapshotListener
                     }
-                    if (!isResolvingSettingsFallback) {
-                        isResolvingSettingsFallback = true
-                        lifecycleScope.launch(Dispatchers.IO) {
-                            try {
-                                val allSettings = db.collection("users").document(sId).collection("settings").get().await()
-                                val candidateDoc = when {
-                                    forcedRubro != null && allSettings.documents.any { it.id == forcedRubro && (it.data?.isNotEmpty() == true) } -> {
-                                        allSettings.documents.first { it.id == forcedRubro }
-                                    }
-                                    forcedRubro != null -> null // Editor independiente: no contaminar con otros sistemas
-                                    allSettings.documents.any { it.id == "HOTEL" && (it.data?.isNotEmpty() == true) } -> {
-                                        allSettings.documents.first { it.id == "HOTEL" }
-                                    }
-                                    allSettings.documents.any { it.id == "PRODUCTS" && (it.data?.isNotEmpty() == true) } -> {
-                                        allSettings.documents.first { it.id == "PRODUCTS" }
-                                    }
-                                    allSettings.documents.any { it.id == "business" && (it.data?.isNotEmpty() == true) } -> {
-                                        allSettings.documents.first { it.id == "business" }
-                                    }
-                                    allSettings.documents.any { (it.data?.isNotEmpty() == true) } -> {
-                                        allSettings.documents.first { it.data?.isNotEmpty() == true }
-                                    }
-                                    else -> null
-                                }
-                                withContext(Dispatchers.Main) {
-                                    isResolvingSettingsFallback = false
-                                    if (candidateDoc != null && candidateDoc.id != docId) {
-                                        activeSettingsDocId = candidateDoc.id
-                                        businessType = candidateDoc.getString("business_type") ?: candidateDoc.id
-                                        startStoreListener(sId, candidateDoc.id)
-                                    } else {
-                                        activeSettingsDocId = forcedRubro ?: "PRODUCTS"
-                                        applyBlankOrDefaultOwnerState()
-                                        dismissLoadingOverlay()
-                                    }
-                                }
-                            } catch (_: Exception) {
-                                withContext(Dispatchers.Main) {
-                                    isResolvingSettingsFallback = false
-                                    activeSettingsDocId = forcedRubro ?: "PRODUCTS"
-                                    applyBlankOrDefaultOwnerState()
-                                    dismissLoadingOverlay()
-                                }
-                            }
-                        }
+                    if (!isOwner) {
+                        showStoreUnavailableAndFinish()
                     } else {
-                        activeSettingsDocId = forcedRubro ?: "PRODUCTS"
+                        activeSettingsDocId = docId
                         applyBlankOrDefaultOwnerState()
                         dismissLoadingOverlay()
                     }
@@ -3713,17 +4412,28 @@ class StoreProfileActivity : BaseActivity() {
                 val logo = doc.getString("business_logo_url")
                 val cover = doc.getString("business_cover_url")
                 val owner = doc.getString("business_owner_name") ?: ""
-                val bType = doc.getString("business_type") ?: forcedRubro ?: doc.id.takeIf { it != "business" } ?: "PRODUCTS"
-                isStoreOnline = doc.getBoolean("is_online") ?: false
+                val bType = doc.getString("business_type")?.takeIf { it in setOf("PRODUCTS", "HOTEL", "LOANS") }
+                    ?: forcedRubro.takeIf { it in setOf("PRODUCTS", "HOTEL", "LOANS") }
+                    ?: doc.id.takeIf { it != "business" }
+                    ?: "PRODUCTS"
+                val rawOnline = doc.get("is_online") ?: doc.get("is_online_store")
+                isStoreOnline = when (rawOnline) {
+                    is Boolean -> rawOnline
+                    is String -> rawOnline.equals("true", ignoreCase = true)
+                    else -> false
+                }
                 isStoreBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)
                 storeBanReason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(doc)
                 if (isStoreBanned && !isOwner) {
-                    Toast.makeText(this, "Esta tienda no está disponible temporalmente", Toast.LENGTH_LONG).show()
-                    finish()
+                    showStoreUnavailableAndFinish("Esta tienda no está disponible temporalmente.")
                     return@addSnapshotListener
                 }
-                isStoreVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
-                updateVerifiedBadgeUI()
+                if (!isOwner && (!isStoreOnline || !com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(cleanName))) {
+                    showStoreUnavailableAndFinish()
+                    return@addSnapshotListener
+                }
+                lastStoreSnapshot = doc
+                recomputeStoreIdentityAndUI()
                 var rubro = doc.getString("business_category") ?: "Tienda"
                 
                 if (bType == "PRODUCTS" && (rubro == "Tienda" || rubro.isEmpty())) {
@@ -3798,21 +4508,62 @@ class StoreProfileActivity : BaseActivity() {
                         storeProfileBinding.tvCatalogButtonIcon.text = "🛎️"
                         storeProfileBinding.tvCatalogButtonText.text = "VER HABITACIONES"
                     }
+                } else if (bType == "LOANS") {
+                    @Suppress("UNCHECKED_CAST")
+                    val rawLoanConfig = doc.get("loan_config") as? Map<String, Any>
+                    val legacyLoanReqs = doc.getString("loan_requirements") ?: ""
+                    val activeCurrencyCode = CurrencyManager.getCurrency(this).code
+                    currentLoanConfig = com.gomezmart.app.data.LoanStoreConfig.fromFirestoreMap(
+                        map = rawLoanConfig,
+                        legacyRequirements = legacyLoanReqs,
+                        defaultCurrencyCode = activeCurrencyCode
+                    )
+                    @Suppress("UNCHECKED_CAST")
+                    val rawLoanPlans = doc.get("loan_plans") as? List<Map<String, Any>> ?: emptyList()
+                    currentLoanPlans.clear()
+                    rawLoanPlans.mapNotNullTo(currentLoanPlans) {
+                        com.gomezmart.app.data.LoanPlan.fromFirestoreMap(it)
+                    }
+                    if (!isOwner) {
+                        storeProfileBinding.tvCatalogButtonIcon.text = "💬"
+                        storeProfileBinding.tvCatalogButtonText.text = "SOLICITAR PRÉSTAMO"
+                        storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+                    }
                 } else {
-                    storeProfileBinding.cardHotelAvailability.visibility = View.GONE
+                    @Suppress("UNCHECKED_CAST")
+                    val rawProdCfg = doc.get("product_store_config") as? Map<String, Any>
+                    currentProductConfig = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(rawProdCfg)
+                    @Suppress("UNCHECKED_CAST")
+                    val rawPromos = doc.get("store_promos") as? List<Map<String, Any>> ?: emptyList()
+                    currentStorePromos.clear()
+                    rawPromos.mapNotNullTo(currentStorePromos) {
+                        com.gomezmart.app.data.StorePromoBanner.fromFirestoreMap(it)
+                    }
+                    updateProductStoreAvailabilityStatus(currentProductConfig)
                     if (!isOwner) {
                         storeProfileBinding.tvCatalogButtonIcon.text = "🛍️"
                         storeProfileBinding.tvCatalogButtonText.text = "VER CATÁLOGO VIRTUAL"
                     }
                 }
+                refreshLoanBlocksUI()
+                refreshProductBlocksUI()
                 updateOwnerPublishButtonUI()
 
-                val localLogo = File(filesDir, "logo_live.png")
-                val effectiveLogo = if (!logo.isNullOrEmpty()) logo else storeLogoUrl.takeIf { !it.isNullOrEmpty() } ?: if (isOwner && localLogo.exists()) localLogo.absolutePath else null
+                val rubroPrefix = bType.lowercase(Locale.ROOT)
+                val scopedLogo = File(filesDir, "${rubroPrefix}_logo_live.png")
+                val legacyLogo = File(filesDir, "logo_live.png")
+                val localLogo = if (scopedLogo.exists()) scopedLogo else legacyLogo
+                val effectiveLogo = if (!logo.isNullOrEmpty()) logo
+                    else storeLogoUrl.takeIf { !it.isNullOrEmpty() }
+                    ?: if (isOwner && bType != "LOANS" && localLogo.exists()) localLogo.absolutePath else null
                 applyLogoImageUI(effectiveLogo)
                 
-                val localCover = File(filesDir, "cover_live.png")
-                val effectiveCover = if (!cover.isNullOrEmpty()) cover else storeCoverUrl.takeIf { !it.isNullOrEmpty() } ?: if (isOwner && localCover.exists()) localCover.absolutePath else null
+                val scopedCover = File(filesDir, "${rubroPrefix}_cover_live.png")
+                val legacyCover = File(filesDir, "cover_live.png")
+                val localCover = if (scopedCover.exists()) scopedCover else legacyCover
+                val effectiveCover = if (!cover.isNullOrEmpty()) cover
+                    else storeCoverUrl.takeIf { !it.isNullOrEmpty() }
+                    ?: if (isOwner && bType != "LOANS" && localCover.exists()) localCover.absolutePath else null
                 applyCoverImageUI(effectiveCover)
 
                 val lat = doc.getDouble("latitude") ?: 0.0
@@ -3823,11 +4574,15 @@ class StoreProfileActivity : BaseActivity() {
                 if (rawExtras.isNotEmpty()) {
                     renderExtraSections(rawExtras)
                 } else if (extraSections.isEmpty()) {
-                    val cachedSectionsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_extra_sections", "") ?: ""
-                    if (cachedSectionsJson.isNotBlank()) {
-                        val recovered = deserializeSectionsFromJson(cachedSectionsJson)
-                        if (recovered.isNotEmpty()) {
-                            renderExtraSections(recovered)
+                    if (bType != "LOANS") {
+                        val cachedSectionsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_extra_sections", "") ?: ""
+                        if (cachedSectionsJson.isNotBlank()) {
+                            val recovered = deserializeSectionsFromJson(cachedSectionsJson)
+                            if (recovered.isNotEmpty()) {
+                                renderExtraSections(recovered)
+                            } else {
+                                renderExtraSections(emptyList())
+                            }
                         } else {
                             renderExtraSections(emptyList())
                         }
@@ -3847,15 +4602,19 @@ class StoreProfileActivity : BaseActivity() {
                         ))
                     }
                     renderPublicPaymentMethods()
-                    savePaymentMethodsToCache(paymentMethods)
+                    if (bType != "LOANS") savePaymentMethodsToCache(paymentMethods)
                 } else if (paymentMethods.isEmpty()) {
-                    val cachedPaymentsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_payment_methods", "") ?: ""
-                    if (cachedPaymentsJson.isNotBlank()) {
-                        val methods = deserializePaymentMethods(cachedPaymentsJson)
-                        if (methods.isNotEmpty()) {
-                            paymentMethods.clear()
-                            paymentMethods.addAll(methods)
-                            renderPublicPaymentMethods()
+                    if (bType != "LOANS") {
+                        val cachedPaymentsJson = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("cached_store_payment_methods", "") ?: ""
+                        if (cachedPaymentsJson.isNotBlank()) {
+                            val methods = deserializePaymentMethods(cachedPaymentsJson)
+                            if (methods.isNotEmpty()) {
+                                paymentMethods.clear()
+                                paymentMethods.addAll(methods)
+                                renderPublicPaymentMethods()
+                            } else {
+                                renderPublicPaymentMethods()
+                            }
                         } else {
                             renderPublicPaymentMethods()
                         }
@@ -3874,9 +4633,9 @@ class StoreProfileActivity : BaseActivity() {
                 }
 
                 // Sincronización y curación multi-documento:
-                // Si el documento actual carece de secciones, métodos de pago, dirección, portada, logo, etc.,
-                // recuperarlos de los documentos hermanos de settings ("business", "HOTEL", "PRODUCTS")
-                val needsSiblingMerge = isOwner && (rawExtras.isEmpty() ||
+                // Nunca fusionar documentos entre rubros independientes (LOANS o PRODUCTS ya configurado)
+                val skipMergeForIsolation = bType == "LOANS" || (bType == "PRODUCTS" && currentProductConfig.isConfigured)
+                val needsSiblingMerge = isOwner && !skipMergeForIsolation && (rawExtras.isEmpty() ||
                         cover.isNullOrEmpty() ||
                         logo.isNullOrEmpty() ||
                         desc.length < 30 ||
@@ -4143,12 +4902,276 @@ class StoreProfileActivity : BaseActivity() {
             "LOANS" -> "SERVICIOS FINANCIEROS"
             else -> "TIENDA DE PRODUCTOS"
         }
+        if (bType == "LOANS") {
+            currentLoanConfig = com.gomezmart.app.data.LoanStoreConfig(
+                currencyCode = CurrencyManager.getCurrency(this).code
+            )
+            currentLoanPlans.clear()
+        } else if (bType == "PRODUCTS") {
+            currentProductConfig = com.gomezmart.app.data.ProductStoreConfig()
+            currentStorePromos.clear()
+        }
         refreshStoreTextAndPlaceholdersUI()
+        refreshLoanBlocksUI()
+        refreshProductBlocksUI()
         if (headerBgType == "NONE") applyHeaderBackgroundUI("NONE", "", 0.45, "DARK")
         if (descBgType == "NONE") applyDescBackgroundUI("NONE", "", 0.45, "DARK")
         renderPublicPaymentMethods()
         updateOwnerPublishButtonUI()
         dismissLoadingOverlay()
+    }
+
+    private fun setupLoanSectionController() {
+        val blocksRoot = storeProfileBinding.root.findViewById<View>(R.id.includeLoanStoreBlocks) ?: return
+        loanSectionController = com.gomezmart.app.view.LoanStoreSectionController(
+            context = this,
+            rootView = blocksRoot,
+            callbacks = object : com.gomezmart.app.view.LoanStoreSectionController.Callbacks {
+                override fun onSaveLoanConfig(updatedConfig: com.gomezmart.app.data.LoanStoreConfig) {
+                    currentLoanConfig = updatedConfig
+                    val fields = mutableMapOf<String, Any>(
+                        "loan_config" to updatedConfig.toFirestoreMap(),
+                        "loan_requirements" to buildLegacyRequirementsString(updatedConfig)
+                    )
+                    if (updatedConfig.hideExactAddress) {
+                        val zone = updatedConfig.publicZoneLabel.ifBlank { storeAddress.ifBlank { "Zona de cobertura local" } }
+                        fields["business_address"] = "Zona de cobertura: $zone"
+                        fields["latitude"] = 0.0
+                        fields["longitude"] = 0.0
+                        storeAddress = "Zona de cobertura: $zone"
+                    } else if (updatedConfig.publicZoneLabel.isNotBlank() && storeAddress.isBlank()) {
+                        fields["business_address"] = updatedConfig.publicZoneLabel
+                        storeAddress = updatedConfig.publicZoneLabel
+                    }
+                    saveStoreFields(fields) {
+                        refreshStoreTextAndPlaceholdersUI()
+                        refreshLoanBlocksUI()
+                        updateMapLocation(if (updatedConfig.hideExactAddress) 0.0 else currentLat, if (updatedConfig.hideExactAddress) 0.0 else currentLng, storeDisplayName)
+                        Toast.makeText(this@StoreProfileActivity, "✅ Condiciones guardadas", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                override fun onSaveLoanPlans(updatedPlans: List<com.gomezmart.app.data.LoanPlan>) {
+                    currentLoanPlans.clear()
+                    currentLoanPlans.addAll(updatedPlans)
+                    saveStoreFields(mapOf("loan_plans" to updatedPlans.map { it.toFirestoreMap() })) {
+                        refreshLoanBlocksUI()
+                        Toast.makeText(this@StoreProfileActivity, "✅ Modalidades actualizadas", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                override fun onRequestLoan(
+                    simulation: com.gomezmart.app.data.LoanSimulationResult?,
+                    selectedPlan: com.gomezmart.app.data.LoanPlan?
+                ) {
+                    openLoanPreRequestSheet()
+                }
+
+                override fun onReportLoanStore() {
+                    val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Financiera GoMezMart" }
+                    com.gomezmart.app.util.ModerationReportHelper.showReportStoreDialog(
+                        activity = this@StoreProfileActivity,
+                        storeOwnerUid = storeId,
+                        storeName = name,
+                        businessType = "LOANS"
+                    )
+                }
+
+                override fun onEditStoreNameRequested() {
+                    storeProfileBinding.btnEditNameInline.performClick()
+                }
+
+                override fun onEditContactOrAddressRequested() {
+                    showInlineAddressOptions()
+                }
+            }
+        )
+        refreshLoanBlocksUI()
+    }
+
+    private fun buildLegacyRequirementsString(config: com.gomezmart.app.data.LoanStoreConfig): String {
+        val parts = config.requirementChips.map { "• ${com.gomezmart.app.data.LoanStoreConfig.getRequirementLabel(it)}" }.toMutableList()
+        if (config.requirementsExtraNote.isNotBlank()) {
+            parts.add(config.requirementsExtraNote)
+        }
+        return parts.joinToString("\n")
+    }
+
+    private fun refreshLoanBlocksUI() {
+        val isLoans = businessType == "LOANS"
+        loanSectionController?.setVisible(isLoans)
+        if (!isLoans) return
+
+        storeProfileBinding.tvProfileStoreCategory.text = currentLoanConfig.getEntityBadgeLabel()
+        updateLoanAvailabilityStatus(currentLoanConfig)
+
+        if (currentLoanConfig.hideExactAddress) {
+            val zone = currentLoanConfig.publicZoneLabel.ifBlank { storeAddress.removePrefix("Zona de cobertura:").trim() }
+            if (zone.isNotBlank()) {
+                storeProfileBinding.tvProfileStoreAddress.text = "📍 Zona de cobertura: $zone (dirección protegida)"
+            }
+            storeProfileBinding.cardStoreMap.visibility = View.GONE
+        }
+
+        loanSectionController?.updateState(
+            newConfig = currentLoanConfig,
+            newPlans = currentLoanPlans.toList(),
+            owner = isOwner,
+            editMode = isEditingStore,
+            storeName = storeDisplayName,
+            storeDesc = storeDescription,
+            storePhone = storePhone,
+            storeAddress = storeAddress
+        )
+    }
+
+    private fun openLoanPreRequestSheet() {
+        if (!isOwner && requireLoginForGuest("solicitar información de préstamo")) return
+        val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Servicio Financiero" }
+        com.gomezmart.app.dialog.LoanPreRequestBottomSheet.show(
+            context = this,
+            storeName = name,
+            simulation = loanSectionController?.getCurrentSimulation(),
+            selectedPlan = loanSectionController?.getSelectedPlan(),
+            hasWhatsApp = storePhone.isNotBlank(),
+            isPreviewDemo = isOwner,
+            onSendViaChat = { msg ->
+                openChatWithStoreOwner(storeId, name, msg)
+            },
+            onSendViaWhatsApp = { msg ->
+                if (storePhone.isNotBlank()) {
+                    val formatted = CurrencyManager.formatWhatsAppNumber(storePhone, this)
+                    val url = "https://api.whatsapp.com/send?phone=$formatted&text=${Uri.encode(msg)}"
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                }
+            }
+        )
+    }
+
+    private fun setupProductSectionController() {
+        val blocksRoot = storeProfileBinding.root.findViewById<View>(R.id.includeProductStoreBlocks) ?: return
+        productSectionController = com.gomezmart.app.view.ProductStoreSectionController(
+            context = this,
+            rootView = blocksRoot,
+            callbacks = object : com.gomezmart.app.view.ProductStoreSectionController.Callbacks {
+                override fun onSaveProductStoreConfig(updatedConfig: com.gomezmart.app.data.ProductStoreConfig) {
+                    currentProductConfig = updatedConfig
+                    val fields = mutableMapOf<String, Any>(
+                        "product_store_config" to updatedConfig.toFirestoreMap()
+                    )
+                    if (updatedConfig.isOnlineOnly) {
+                        val zone = updatedConfig.deliveryZoneLabel.ifBlank { storeAddress.ifBlank { "Envíos a domicilio" } }
+                        fields["business_address"] = "Tienda online · $zone"
+                        fields["latitude"] = 0.0
+                        fields["longitude"] = 0.0
+                        storeAddress = "Tienda online · $zone"
+                    }
+                    saveStoreFields(fields) {
+                        refreshStoreTextAndPlaceholdersUI()
+                        refreshProductBlocksUI()
+                        updateMapLocation(
+                            if (updatedConfig.isOnlineOnly) 0.0 else currentLat,
+                            if (updatedConfig.isOnlineOnly) 0.0 else currentLng,
+                            storeDisplayName
+                        )
+                        Toast.makeText(this@StoreProfileActivity, "✅ Configuración de tienda guardada", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                override fun onSaveStorePromos(updatedPromos: List<com.gomezmart.app.data.StorePromoBanner>) {
+                    currentStorePromos.clear()
+                    currentStorePromos.addAll(updatedPromos)
+                    saveStoreFields(mapOf("store_promos" to updatedPromos.map { it.toFirestoreMap() })) {
+                        refreshProductBlocksUI()
+                        Toast.makeText(this@StoreProfileActivity, "✅ Promociones actualizadas", Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                override fun onProductClicked(product: MarketplaceProduct) {
+                    openProductDetail(product)
+                }
+
+                override fun onQuickAddToCart(product: MarketplaceProduct) {
+                    quickAddProductToCart(product)
+                }
+
+                override fun onOpenFullCatalog(initialCategory: String?) {
+                    showCatalogBottomSheetDialog(initialCategory)
+                }
+
+                override fun onAddNewProductRequested() {
+                    startActivity(Intent(this@StoreProfileActivity, AddProductActivity::class.java))
+                }
+
+                override fun onReportProductStore() {
+                    val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Tienda GoMezMart" }
+                    com.gomezmart.app.util.ModerationReportHelper.showReportStoreDialog(
+                        activity = this@StoreProfileActivity,
+                        storeOwnerUid = storeId,
+                        storeName = name,
+                        businessType = "PRODUCTS"
+                    )
+                }
+
+                override fun onEditStoreNameRequested() {
+                    storeProfileBinding.btnEditNameInline.performClick()
+                }
+            }
+        )
+        refreshProductBlocksUI()
+    }
+
+    private fun refreshProductBlocksUI() {
+        val isProducts = businessType == "PRODUCTS"
+        productSectionController?.setVisible(isProducts)
+        if (!isProducts) return
+
+        storeProfileBinding.tvProfileStoreCategory.text = currentProductConfig.getEntityBadgeLabel()
+        updateProductStoreAvailabilityStatus(currentProductConfig)
+
+        if (currentProductConfig.isOnlineOnly) {
+            val zone = currentProductConfig.deliveryZoneLabel.ifBlank { storeAddress.removePrefix("Tienda online ·").trim() }
+            if (zone.isNotBlank()) {
+                storeProfileBinding.tvProfileStoreAddress.text = "📍 Tienda online · Cobertura: $zone"
+            }
+            storeProfileBinding.cardStoreMap.visibility = View.GONE
+        }
+
+        productSectionController?.updateState(
+            storeId = storeId,
+            newConfig = currentProductConfig,
+            newPromos = currentStorePromos.toList(),
+            storeProducts = allStoreProducts.toList(),
+            owner = isOwner,
+            editMode = isEditingStore,
+            storeName = storeDisplayName,
+            storeDesc = storeDescription,
+            storePhone = storePhone,
+            storeAddress = storeAddress
+        )
+        refreshInternalOnlyBanner()
+    }
+
+    private fun quickAddProductToCart(product: MarketplaceProduct) {
+        if (isOwner) {
+            Toast.makeText(
+                this,
+                "👁️ Vista previa: tus clientes agregan \"${product.name}\" directo al carrito 🛒",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        val enriched = product.copy(
+            storeId = storeId,
+            storeName = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() },
+            storeLogoUrl = storeLogoUrl
+        )
+        com.gomezmart.app.data.CartManager.addItemFromMarketplace(enriched)
+        com.gomezmart.app.data.CartManager.save(this)
+        com.gomezmart.app.util.FloatingCartHelper.show(this)
+        com.gomezmart.app.util.FloatingCartHelper.updateBadge()
+        productSectionController?.refreshFreeShippingProgress()
+        Toast.makeText(this, "🛒 Agregado: ${product.name}", Toast.LENGTH_SHORT).show()
     }
 
     private var loadingLogoAnimator: ObjectAnimator? = null
@@ -4621,6 +5644,7 @@ class StoreProfileActivity : BaseActivity() {
         billingManager?.destroy()
         billingManager = null
         storeRegistration?.remove()
+        ownerIdentityRegistration?.remove()
         productsRegistration?.remove()
         updatesRegistration?.remove()
     }

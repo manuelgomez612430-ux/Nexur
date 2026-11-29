@@ -14,7 +14,7 @@
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="64dp"
+        android:layout_height="70dp"
         android:orientation="horizontal"
         android:gravity="center_vertical"
         android:paddingHorizontal="16dp">
@@ -43,20 +43,40 @@
                 android:background="@color/slate_50" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- NOMBRE -->
-        <TextView
-            android:id="@+id/tvProdItemNombre"
+        <!-- NOMBRE + BADGE DE PUBLICACIÓN -->
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="2"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="8dp"
-            android:text="Nombre del Producto"
-            android:textColor="@color/slate_900"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:maxLines="2"
-            android:ellipsize="end" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvProdItemNombre"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Nombre del Producto"
+                android:textColor="@color/slate_900"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end" />
+
+            <TextView
+                android:id="@+id/tvProdItemMarketBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:background="@drawable/bg_pill_slate_light"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="1dp"
+                android:text="📦 Solo interno"
+                android:textColor="@color/slate_600"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:maxLines="1" />
+        </LinearLayout>
 
         <!-- STOCK (Controles Ultra Compactos) -->
         <LinearLayout

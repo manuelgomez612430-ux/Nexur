@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/slate_50">
@@ -10,11 +11,11 @@
         android:id="@+id/headerAddProduct"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="12dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <ImageButton
@@ -22,63 +23,94 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Regresar"
             android:src="@android:drawable/ic_menu_revert"
-            app:tint="@color/slate_900"
-            android:contentDescription="Regresar" />
+            app:tint="@color/slate_900" />
 
         <TextView
             android:id="@+id/tvAddProductTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
             android:layout_weight="1"
-            android:text="Ficha de Producto"
-            android:textSize="20sp"
-            android:textStyle="bold"
+            android:text="Nuevo producto"
             android:textColor="@color/slate_900"
-            android:layout_marginStart="12dp" />
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
         <ImageButton
             android:id="@+id/btnDeleteProduct"
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Eliminar producto"
             android:src="@android:drawable/ic_menu_delete"
-            app:tint="@color/red_600"
             android:visibility="gone"
-            android:contentDescription="Eliminar Producto" />
+            app:tint="@color/red_600" />
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollAddProduct"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/headerAddProduct"
-        app:layout_constraintBottom_toTopOf="@id/layoutBottomActions">
+        app:layout_constraintBottom_toTopOf="@id/layoutBottomActions"
+        app:layout_constraintTop_toBottomOf="@id/headerAddProduct">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="16dp"
+            android:paddingBottom="24dp">
 
-            <!-- 1. BLOQUE: INFORMACIÓN GENERAL -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="INFORMACIÓN GENERAL"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1"
-                android:textColor="@color/slate_400"
-                android:layout_marginBottom="12dp" />
-
-            <com.google.android.material.card.MaterialCardView
+            <!-- SELECTOR DE MODO -->
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/toggleProductMode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
+                app:checkedButton="@id/btnModeMarket"
+                app:selectionRequired="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnModeQuick"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:text="⚡ Rápido"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnModeMarket"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="52dp"
+                    android:layout_weight="1"
+                    android:text="🌐 Para Mercado"
+                    android:textStyle="bold" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <TextView
+                android:id="@+id/tvModeHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:layout_marginBottom="12dp"
+                android:text="Se publicará en tu catálogo online cuando completes los requisitos (foto, nombre, precio)."
+                android:textColor="@color/slate_500"
+                android:textSize="12sp" />
+
+            <!-- BLOQUE MERCADO: FOTOS + FORMATO + REQUISITOS -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardMarketplaceSection"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/white"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
@@ -90,395 +122,664 @@
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:layout_marginBottom="16dp">
+                        android:orientation="horizontal">
 
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="FOTOS (1 A 3)"
+                            android:letterSpacing="0.1"
+                            android:textColor="@color/slate_400"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAiStudio"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="12dp"
+                            android:text="✨ Estudio IA"
+                            android:textColor="@color/purple_700"
+                            android:textSize="12sp"
+                            app:backgroundTint="@color/purple_50"
+                            app:cornerRadius="12dp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/toggleCardFormat"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        app:checkedButton="@id/btnFormatSquare"
+                        app:selectionRequired="true"
+                        app:singleSelection="true">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFormatSquare"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:text="⬜ Cuadrada 1:1"
+                            android:textSize="12.5sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFormatPortrait"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="44dp"
+                            android:layout_weight="1"
+                            android:text="▯ Vertical 3:4"
+                            android:textSize="12.5sp" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                    <!-- Gestor de 3 slots -->
+                    <LinearLayout
+                        android:id="@+id/containerPhotoSlots"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:baselineAligned="false"
+                        android:orientation="horizontal">
+
+                        <!-- SLOT 1 -->
                         <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardProdPhoto"
-                            android:layout_width="70dp"
-                            android:layout_height="70dp"
-                            android:layout_marginEnd="16dp"
-                            app:cardCornerRadius="14dp"
+                            android:id="@+id/slot1"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            app:cardCornerRadius="12dp"
                             app:cardElevation="0dp"
                             app:cardBackgroundColor="@color/slate_50"
                             app:strokeWidth="1dp"
-                            app:strokeColor="@color/slate_100">
-                            <ImageView
-                                android:id="@+id/ivDialogProdPhoto"
+                            app:strokeColor="@color/slate_200">
+
+                            <androidx.constraintlayout.widget.ConstraintLayout
                                 android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:src="@android:drawable/ic_menu_camera"
-                                android:scaleType="centerInside"
-                                android:padding="18dp"
-                                app:tint="@color/slate_300" />
+                                android:layout_height="wrap_content">
+                                <ImageView
+                                    android:id="@+id/ivSlot1"
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:scaleType="centerInside"
+                                    android:src="@android:drawable/ic_menu_camera"
+                                    app:tint="@color/slate_300"
+                                    android:contentDescription="Foto Portada"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintDimensionRatio="1:1" />
+                                <TextView
+                                    android:id="@+id/badgeSlot1"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="Portada"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/white"
+                                    android:gravity="center"
+                                    android:background="@color/amber_600"
+                                    app:layout_constraintBottom_toBottomOf="parent" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
                         </com.google.android.material.card.MaterialCardView>
+
+                        <!-- SLOT 2 -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/slot2"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:layout_marginEnd="6dp"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="@color/slate_50"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="@color/slate_200">
+
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+                                <ImageView
+                                    android:id="@+id/ivSlot2"
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:scaleType="centerInside"
+                                    android:padding="24dp"
+                                    android:src="@android:drawable/ic_input_add"
+                                    app:tint="@color/slate_300"
+                                    android:contentDescription="Foto extra 1"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintDimensionRatio="1:1" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- SLOT 3 -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/slot3"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="@color/slate_50"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="@color/slate_200">
+
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+                                <ImageView
+                                    android:id="@+id/ivSlot3"
+                                    android:layout_width="0dp"
+                                    android:layout_height="0dp"
+                                    android:scaleType="centerInside"
+                                    android:padding="24dp"
+                                    android:src="@android:drawable/ic_input_add"
+                                    app:tint="@color/slate_300"
+                                    android:contentDescription="Foto extra 2"
+                                    app:layout_constraintTop_toTopOf="parent"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintDimensionRatio="1:1" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Toca una foto para recortarla, marcarla como portada, moverla o eliminarla."
+                        android:textColor="@color/slate_400"
+                        android:textSize="11sp" />
+
+                    <!-- Barra de requisitos en vivo -->
+                    <LinearLayout
+                        android:id="@+id/layoutRequirementsBar"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_pill_slate_light"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="8dp">
+
+                        <TextView
+                            android:id="@+id/tvReqPhoto"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="○ Foto"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvReqName"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="○ Nombre"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvReqPrice"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="○ Precio"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvReqCategory"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1.2"
+                            android:gravity="center"
+                            android:text="○ Categoría"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/tvReqSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="Completa los 4 requisitos para aparecer en el Mercado."
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- DATOS PRINCIPALES -->
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="2dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutProdNombre"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Nombre del producto"
+                        app:endIconContentDescription="Dictar por voz"
+                        app:endIconDrawable="@android:drawable/ic_btn_speak_now"
+                        app:endIconMode="custom">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etProdNombre"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:imeOptions="actionNext"
+                            android:inputType="textCapSentences" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutProdVenta"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1.4"
+                            android:hint="Precio de venta"
+                            app:prefixText="S/ ">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etProdVenta"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionNext"
+                                android:inputType="numberDecimal"
+                                android:textColor="@color/purple_600"
+                                android:textStyle="bold" />
+                        </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="0dp"
-                            android:layout_weight="1"
                             android:layout_height="wrap_content"
-                            android:hint="Nombre del producto"
-                            android:id="@+id/layoutProdNombre">
+                            android:layout_weight="1"
+                            android:hint="Stock"
+                            app:suffixText="uds">
+
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etProdNombre"
+                                android:id="@+id/etProdStock"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textCapSentences" />
+                                android:imeOptions="actionNext"
+                                android:inputType="number"
+                                android:text="1" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:id="@+id/layoutProdCategoria"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Categoría"
-                        android:id="@+id/layoutProdCategoria"
-                        app:endIconMode="dropdown_menu">
+                        android:layout_marginTop="12dp"
+                        android:hint="Categoría">
+
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
                             android:id="@+id/autoProdCategoria"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:completionThreshold="1"
                             android:inputType="textCapSentences" />
                     </com.google.android.material.textfield.TextInputLayout>
 
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:scrollbars="none">
+
+                        <com.google.android.material.chip.ChipGroup
+                            android:id="@+id/chipsRecentCategories"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            app:chipSpacingHorizontal="6dp"
+                            app:singleLine="true" />
+                    </HorizontalScrollView>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- 2. BLOQUE: PRECIOS Y GANANCIA -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PRECIOS Y GANANCIA"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1"
-                android:textColor="@color/slate_400"
-                android:layout_marginBottom="12dp" />
-
+            <!-- ACORDEÓN: MÁS DETALLES -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
+                app:cardBackgroundColor="@color/white"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/white"
                 app:strokeWidth="0dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="20dp">
+                    android:orientation="vertical">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    <TextView
+                        android:id="@+id/tvMoreDetailsToggle"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Precio para el Cliente"
-                        app:prefixText="S/ "
-                        android:layout_marginBottom="16dp">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etProdVenta"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:textStyle="bold"
-                            android:textColor="@color/purple_600" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/cbShowBatchCost"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Registrar cuánto me costó"
-                        android:layout_marginBottom="12dp" />
+                        android:layout_height="56dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="16dp"
+                        android:text="▸ Más detalles (costo, código, ubicación, vencimiento…)"
+                        android:textColor="@color/slate_700"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <LinearLayout
+                        android:id="@+id/layoutMoreDetails"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:id="@+id/layoutProdCostoContainer"
-                        android:visibility="gone">
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingBottom="16dp"
+                        android:visibility="gone"
+                        tools:visibility="visible">
 
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/layoutProdCosto"
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                        <!-- Costo / ganancia -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/cbShowBatchCost"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Lo que me costó cada uno"
-                            app:prefixText="S/ "
-                            android:layout_marginBottom="16dp">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etProdCosto"
+                            android:layout_marginBottom="8dp"
+                            android:text="Registrar cuánto me costó" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutProdCostoContainer"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/layoutProdCosto"
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="12dp"
+                                android:layout_weight="1"
+                                android:hint="Lo que me costó cada uno"
+                                app:prefixText="S/ ">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etProdCosto"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="numberDecimal" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <ImageButton
+                                android:id="@+id/btnInfoCosto"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_marginBottom="12dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="Qué es el costo"
+                                android:src="@android:drawable/ic_dialog_info"
+                                app:tint="@color/slate_400" />
+                        </LinearLayout>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardProfitPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/emerald_50"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp">
+
+                            <TextView
+                                android:id="@+id/tvProfitPreview"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="numberDecimal" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                                android:gravity="center"
+                                android:padding="12dp"
+                                android:text="Ganancia estimada"
+                                android:textColor="@color/emerald_600"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </com.google.android.material.card.MaterialCardView>
 
-                        <ImageButton
-                            android:id="@+id/btnInfoCosto"
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:layout_marginBottom="16dp"
-                            android:background="?attr/selectableItemBackgroundBorderless"
-                            android:src="@android:drawable/ic_dialog_info"
-                            app:tint="@color/slate_400" />
-                    </LinearLayout>
+                        <!-- Códigos -->
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:layout_marginBottom="8dp"
+                            android:text="CÓDIGO DE BARRAS"
+                            android:letterSpacing="0.1"
+                            android:textColor="@color/slate_400"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
 
-                    <!-- VISTA PREVIA DE UTILIDAD -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardProfitPreview"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:visibility="gone"
-                        app:cardCornerRadius="12dp"
-                        app:cardElevation="0dp"
-                        app:cardBackgroundColor="@color/emerald_50">
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:padding="12dp"
-                            android:gravity="center">
-                            <ImageView
-                                android:layout_width="16dp"
-                                android:layout_height="16dp"
-                                android:src="@android:drawable/ic_menu_send"
-                                app:tint="@color/emerald_600"
-                                android:layout_marginEnd="8dp" />
-                            <TextView
-                                android:id="@+id/tvProfitPreview"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Ganancia estimada: S/ 0.00 (0%)"
-                                android:textSize="12sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/emerald_600" />
+                            android:layout_marginBottom="8dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnScanCode"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:text="Escanear"
+                                app:icon="@android:drawable/ic_menu_camera" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnGenerateCode"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:text="Generar"
+                                app:icon="@android:drawable/ic_input_add" />
                         </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
 
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- 3. BLOQUE: IDENTIFICACIÓN Y STOCK -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="IDENTIFICACIÓN Y STOCK"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1"
-                android:textColor="@color/slate_400"
-                android:layout_marginBottom="12dp" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/white"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Cantidad que tengo ahora"
-                        app:suffixText="unidades"
-                        android:layout_marginBottom="20dp">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etProdStock"
+                        <LinearLayout
+                            android:id="@+id/layoutCodesPreview"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="number" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:orientation="vertical" />
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:layout_marginBottom="16dp">
+                        <TextView
+                            android:id="@+id/tvEmptyCodesHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            android:gravity="center"
+                            android:text="Sin códigos de barras vinculados"
+                            android:textColor="@color/slate_400"
+                            android:textSize="12sp" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnScanCode"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
-                            android:layout_height="52dp"
-                            android:text="Escanear"
-                            app:icon="@android:drawable/ic_menu_camera"
-                            android:layout_marginEnd="8dp" />
+                        <!-- Ubicación -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/cbShowLocation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="Registrar ubicación en tienda" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnGenerateCode"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
-                            android:layout_height="52dp"
-                            android:text="Generar"
-                            app:icon="@android:drawable/ic_input_add" />
-                    </LinearLayout>
+                        <LinearLayout
+                            android:id="@+id/layoutProdLocation"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
-                    <LinearLayout
-                        android:id="@+id/layoutCodesPreview"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical" />
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="12dp"
+                                android:hint="Ubicación (Pasillo/Estante)"
+                                app:startIconDrawable="@android:drawable/ic_menu_mylocation">
 
-                    <TextView
-                        android:id="@+id/tvEmptyCodesHint"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Sin códigos de barras vinculados"
-                        android:textSize="12sp"
-                        android:textColor="@color/slate_400"
-                        android:gravity="center"
-                        android:layout_marginTop="8dp" />
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etProdLocation"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="textCapCharacters" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
 
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        <!-- Vencimiento -->
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/cbShowExpiration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="8dp"
+                            android:text="Registrar fecha de vencimiento" />
 
-            <!-- 4. BLOQUE: DETALLES ADICIONALES (OPCIONAL) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="DETALLES ADICIONALES"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1"
-                android:textColor="@color/slate_400"
-                android:layout_marginBottom="12dp" />
+                        <LinearLayout
+                            android:id="@+id/layoutProdExpiration"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical"
+                            android:visibility="gone">
 
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="32dp"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/white"
-                app:strokeWidth="0dp">
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginBottom="12dp"
+                                android:hint="Fecha de vencimiento"
+                                app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
+                                app:endIconMode="custom">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etProdExpiration"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:clickable="true"
+                                    android:focusable="false"
+                                    android:inputType="none" />
+                            </com.google.android.material.textfield.TextInputLayout>
+                        </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/cbShowLocation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Registrar ubicación en tienda"
-                        android:layout_marginBottom="8dp" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutProdLocation"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
+                        <!-- Descripción -->
                         <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutProdNotas"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Ubicación (Pasillo/Estante)"
-                            app:startIconDrawable="@android:drawable/ic_menu_mylocation"
-                            android:layout_marginBottom="16dp">
+                            android:layout_marginBottom="12dp"
+                            android:hint="Descripción">
+
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etProdLocation"
+                                android:id="@+id/etProdDescripcion"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:inputType="textCapCharacters" />
+                                android:inputType="textCapSentences|textMultiLine"
+                                android:maxLines="4" />
                         </com.google.android.material.textfield.TextInputLayout>
-                    </LinearLayout>
 
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/cbShowExpiration"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="Registrar fecha de vencimiento"
-                        android:layout_marginBottom="8dp" />
-
-                    <LinearLayout
-                        android:id="@+id/layoutProdExpiration"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:visibility="gone">
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/cbNotifyFollowers"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Fecha de Vencimiento"
-                            app:endIconMode="custom"
-                            app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
-                            android:layout_marginBottom="16dp">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etProdExpiration"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="none"
-                                android:focusable="false"
-                                android:clickable="true" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                            android:checked="false"
+                            android:text="Notificar novedad a seguidores 🔔" />
                     </LinearLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:hint="Notas internas"
-                        android:id="@+id/layoutProdNotas"
-                        android:layout_marginBottom="12dp">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etProdDescripcion"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textCapSentences|textMultiLine"
-                            android:maxLines="3" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <com.google.android.material.materialswitch.MaterialSwitch
-                        android:id="@+id/cbNotifyFollowers"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:checked="true"
-                        android:text="Notificar novedad a seguidores 🔔" />
-
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
-
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- BARRA INFERIOR FIJA -->
     <LinearLayout
         android:id="@+id/layoutBottomActions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:padding="20dp"
         android:background="@color/white"
         android:elevation="12dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="16dp"
         app:layout_constraintBottom_toBottomOf="parent">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnConfirmAdd"
+        <TextView
+            android:id="@+id/tvSavedCounter"
             android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:text="Guardar Producto"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:text="✓ Guardado"
+            android:textColor="@color/emerald_700"
+            android:textSize="13sp"
             android:textStyle="bold"
-            android:textSize="16sp"
-            app:cornerRadius="16dp"
-            app:backgroundTint="@color/purple_600" />
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSaveAndNext"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:text="+ Guardar y otro"
+                android:textStyle="bold"
+                app:cornerRadius="16dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnConfirmAdd"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_weight="1.2"
+                android:text="Guardar producto"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/purple_600"
+                app:cornerRadius="16dp" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

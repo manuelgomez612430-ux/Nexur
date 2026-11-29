@@ -30,14 +30,26 @@
 
                 <FrameLayout
                     android:id="@+id/layoutChatHeaderAvatarContainer"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content">
+                    android:layout_width="48dp"
+                    android:layout_height="48dp">
+
+                    <View
+                        android:id="@+id/viewChatHeaderGoldRing"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_avatar_ring_premium_gold"
+                        android:visibility="gone" />
 
                     <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardChatHeaderAvatar"
                         android:layout_width="40dp"
                         android:layout_height="40dp"
+                        android:layout_gravity="center"
                         app:cardCornerRadius="20dp"
                         app:cardElevation="0dp"
+                        app:strokeWidth="1.5dp"
+                        app:strokeColor="@color/purple_600"
                         app:cardBackgroundColor="@color/slate_100">
 
                         <FrameLayout
@@ -86,18 +98,63 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:layout_marginStart="12dp">
+                    android:layout_marginStart="10dp">
 
-                    <TextView
-                        android:id="@+id/tvChatHeaderName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Cargando..."
-                        android:textColor="@color/slate_900"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:id="@+id/tvChatHeaderName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Cargando..."
+                            android:textColor="@color/slate_900"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            app:layout_constrainedWidth="true"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintEnd_toStartOf="@id/ivChatHeaderVerified"
+                            app:layout_constraintTop_toTopOf="parent"
+                            app:layout_constraintBottom_toBottomOf="parent"
+                            app:layout_constraintHorizontal_chainStyle="packed"
+                            app:layout_constraintHorizontal_bias="0" />
+
+                        <ImageView
+                            android:id="@+id/ivChatHeaderVerified"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:layout_marginStart="4dp"
+                            android:src="@drawable/ic_verified_official"
+                            android:contentDescription="Usuario verificado"
+                            android:visibility="gone"
+                            app:layout_constraintStart_toEndOf="@id/tvChatHeaderName"
+                            app:layout_constraintEnd_toStartOf="@id/tvChatHeaderPlanBadge"
+                            app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
+                            app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
+
+                        <TextView
+                            android:id="@+id/tvChatHeaderPlanBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="1.5dp"
+                            android:background="@drawable/bg_pill_pro_blue"
+                            android:text="PRO"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold"
+                            android:textColor="#1D4ED8"
+                            android:includeFontPadding="false"
+                            android:maxLines="1"
+                            android:visibility="gone"
+                            app:layout_constraintStart_toEndOf="@id/ivChatHeaderVerified"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
+                            app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <TextView
                         android:id="@+id/tvChatHeaderRole"

@@ -54,4 +54,7 @@ interface MovementLogDao {
 
     @Query("UPDATE movement_logs SET isSynced = 1 WHERE id = :id")
     suspend fun markSynced(id: String)
+
+    @Query("DELETE FROM movement_logs WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

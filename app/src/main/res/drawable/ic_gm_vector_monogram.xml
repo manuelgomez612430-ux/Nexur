@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Monograma geométrico bold "GM" para GoMezMart (Ultra nítido y centrado con safe zone) -->
+    <!-- Letra G -->
+    <path
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M 49,45 C 46.5,40 43,38 38,38 C 29.5,38 27.5,44.5 27.5,54 C 27.5,63.5 29.5,70 38,70 C 44,70 48,66.5 49,62 L 49,54 L 39,54" />
+
+    <!-- Letra M -->
+    <path
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="7"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M 58,70 L 58,38 L 69,53 L 80,38 L 80,70" />
+</vector>

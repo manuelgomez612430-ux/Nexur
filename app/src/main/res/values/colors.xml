@@ -64,5 +64,6 @@
     <!-- GoMezMart E-commerce Palette (Purple Branding) -->
     <color name="gomezmart_primary">#7C3AED</color>
     <color name="gomezmart_primary_dark">#5B21B6</color>
-    <color name="gomezmart_bg_marketplace">#F8FAFC</color>
+    <color name="gomezmart_bg_marketplace">#F5F6FA</color>
+    <color name="marketplace_card_stroke">#E8ECF2</color>
 </resources>

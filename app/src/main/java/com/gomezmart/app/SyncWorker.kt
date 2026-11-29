@@ -1,23 +1,32 @@
 package com.gomezmart.app
 
 import android.content.Context
-import android.net.Uri
 import android.util.Log
 import androidx.work.CoroutineWorker
-import androidx.work.WorkerParameters
 import androidx.work.ListenableWorker.Result
-import com.gomezmart.app.data.*
+import androidx.work.WorkerParameters
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.google.firebase.firestore.DocumentReference
+import com.gomezmart.app.data.*
 import com.gomezmart.app.network.SupabaseManager
+import com.gomezmart.app.sync.BusinessRealtimeSyncEngine
+import com.gomezmart.app.sync.PendingSettingsSyncStore
+import com.gomezmart.app.sync.SyncCompatibilityPolicy
 import com.gomezmart.app.util.BillingManager
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 
 class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
     CoroutineWorker(appContext, workerParams) {
+
+    companion object {
+        val isRunning = AtomicBoolean(false)
+        val resyncRequested = AtomicBoolean(false)
+    }
 
     private val db: FirebaseFirestore? by lazy {
         try {
@@ -27,7 +36,7 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             null
         }
     }
-    
+
     private val auth: FirebaseAuth? by lazy {
         try {
             FirebaseAuth.getInstance()
@@ -36,8 +45,8 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             null
         }
     }
-    
-    private val localDb = try { AppDatabase.getDatabase(appContext) } catch (e: Exception) { null }
+
+    private val localDb = try { AppDatabase.getDatabase(appContext) } catch (_: Exception) { null }
 
     private fun isGuestUser(): Boolean {
         return try {
@@ -51,54 +60,164 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             } else {
                 true
             }
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             true
         }
     }
 
     private fun getEffectiveUserId(): String? {
         if (isGuestUser()) return null
-        try {
+        return try {
             val prefs = applicationContext.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             val isCollaborator = prefs.getBoolean("is_collaborator_mode", false)
-            return if (isCollaborator) {
+            if (isCollaborator) {
                 prefs.getString("collaborator_owner_id", null)
             } else {
                 auth?.currentUser?.uid
             }
-        } catch (e: Exception) { return null }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private suspend fun writeEntityAdditive(
+        firestore: FirebaseFirestore,
+        docRef: DocumentReference,
+        entity: Any
+    ) {
+        val batch = firestore.batch()
+        batch.set(docRef, entity, SetOptions.merge())
+        batch.set(docRef, SyncCompatibilityPolicy.buildAdditiveSyncMetadata(applicationContext), SetOptions.merge())
+        batch.commit().await()
     }
 
     override suspend fun doWork(): Result {
         if (isGuestUser()) {
             return Result.success()
         }
-        Log.d("SyncWorker", "Iniciando sincronización en segundo plano...")
-        
+        Log.d("SyncWorker", "Iniciando sincronización offline -> nube...")
+
         // Si no hay sesión o no hay base de datos NO se debe marcar como "success":
         // WorkManager abortaría el reintento y los cambios pendientes nunca se subirían.
         val firestore = db ?: return Result.retry()
         val userId = getEffectiveUserId() ?: return Result.retry()
+        val ldb = localDb ?: return Result.retry()
         val userRef = firestore.collection("users").document(userId)
 
+        isRunning.set(true)
         return try {
-            processAllDeletions(userRef)
-            processAllUpserts(userRef, userId)
-            Log.d("SyncWorker", "Sincronización finalizada con éxito.")
-            Result.success()
+            var pass = 0
+            val maxPasses = 3
+            var hasPendingPhotoRetry = false
+
+            while (pass < maxPasses) {
+                pass++
+                resyncRequested.set(false)
+                processAllDeletions(ldb, userRef)
+                val photoPending = processAllUpserts(firestore, ldb, userRef, userId)
+                syncPendingSettings(firestore, userRef)
+                if (photoPending) hasPendingPhotoRetry = true
+
+                val needsAnotherPass = resyncRequested.get() || hasRemainingPendingChanges(ldb)
+                if (!needsAnotherPass) {
+                    break
+                }
+                // Si el único pendiente es una foto fallida, no girar en bucle cerrado
+                if (photoPending && !resyncRequested.get() && pass >= 2) break
+            }
+
+            BusinessRealtimeSyncEngine.notifyLocalUploadCompleted()
+            Log.d("SyncWorker", "Sincronización finalizada en $pass pasada(s).")
+            if (hasPendingPhotoRetry) Result.retry() else Result.success()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("SyncWorker", "Error durante la sincronización: ${e.message}")
             Result.retry()
+        } finally {
+            isRunning.set(false)
         }
     }
 
-    private suspend fun processAllDeletions(userRef: DocumentReference) {
-        val ldb = localDb ?: return
+    private suspend fun hasRemainingPendingChanges(ldb: AppDatabase): Boolean {
+        if (PendingSettingsSyncStore.hasPending(applicationContext)) return true
+        return ldb.productDao().allUnsyncedProducts.isNotEmpty() ||
+            ldb.productDao().deletedProducts.isNotEmpty() ||
+            ldb.saleDao().allUnsyncedSales.isNotEmpty() ||
+            ldb.saleDao().deletedSales.isNotEmpty() ||
+            ldb.expenseDao().getAllUnsyncedExpenses().isNotEmpty() ||
+            ldb.expenseDao().getDeletedExpenses().isNotEmpty() ||
+            ldb.expenseCategoryDao().getUnsynced().isNotEmpty() ||
+            ldb.debtorDao().getAllUnsyncedDebtors().isNotEmpty() ||
+            ldb.debtorDao().getDeletedDebtors().isNotEmpty() ||
+            ldb.debtorDao().getAllUnsyncedDebtDetails().isNotEmpty() ||
+            ldb.debtorDao().getDeletedDebtDetails().isNotEmpty() ||
+            ldb.customerDao().getAllUnsyncedCustomers().isNotEmpty() ||
+            ldb.customerDao().getDeletedCustomers().isNotEmpty() ||
+            ldb.providerDao().getAllUnsyncedProviders().isNotEmpty() ||
+            ldb.providerDao().getDeletedProviders().isNotEmpty() ||
+            ldb.movementLogDao().getUnsyncedLogs().isNotEmpty() ||
+            ldb.movementLogDao().getDeletedLogs().isNotEmpty() ||
+            ldb.cashDao().getAllUnsyncedSessions().isNotEmpty() ||
+            ldb.cashDao().getDeletedSessions().isNotEmpty() ||
+            ldb.businessDebtDao().getUnsynced().isNotEmpty() ||
+            ldb.businessDebtDao().getDeletedDebts().isNotEmpty() ||
+            ldb.accountDao().getUnsyncedAccounts().isNotEmpty() ||
+            ldb.accountDao().getDeletedAccounts().isNotEmpty() ||
+            ldb.commitmentDao().getUnsynced().isNotEmpty() ||
+            ldb.commitmentDao().getDeletedCommitments().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedClients().isNotEmpty() ||
+            ldb.loanDao().getDeletedClients().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedLoans().isNotEmpty() ||
+            ldb.loanDao().getDeletedLoans().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedInstallments().isNotEmpty() ||
+            ldb.loanDao().getDeletedInstallments().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedLoanExpenses().isNotEmpty() ||
+            ldb.loanDao().getDeletedLoanExpenses().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedPayments().isNotEmpty() ||
+            ldb.loanDao().getDeletedPayments().isNotEmpty() ||
+            ldb.loanDao().getUnsyncedBudgets().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedRooms().isNotEmpty() ||
+            ldb.hotelDao().getDeletedRooms().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedBookings().isNotEmpty() ||
+            ldb.hotelDao().getDeletedBookings().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedCharges().isNotEmpty() ||
+            ldb.hotelDao().getDeletedCharges().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedPayments().isNotEmpty() ||
+            ldb.hotelDao().getDeletedPayments().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedMaintenance().isNotEmpty() ||
+            ldb.hotelDao().getDeletedMaintenance().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedLayouts().isNotEmpty() ||
+            ldb.hotelDao().getDeletedLayouts().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedClients().isNotEmpty() ||
+            ldb.hotelDao().getDeletedClients().isNotEmpty() ||
+            ldb.hotelToolDao().getUnsyncedTools().isNotEmpty() ||
+            ldb.hotelToolDao().getDeletedTools().isNotEmpty()
+    }
+
+    private suspend fun syncPendingSettings(
+        firestore: FirebaseFirestore,
+        userRef: DocumentReference
+    ) {
+        val pending = PendingSettingsSyncStore.getAllPending(applicationContext)
+        if (pending.isEmpty()) return
+        pending.forEach { (docId, payload) ->
+            val docRef = userRef.collection("settings").document(docId)
+            val batch = firestore.batch()
+            batch.set(docRef, payload, SetOptions.merge())
+            batch.set(docRef, SyncCompatibilityPolicy.buildAdditiveSyncMetadata(applicationContext), SetOptions.merge())
+            batch.commit().await()
+            PendingSettingsSyncStore.markSynced(applicationContext, docId)
+        }
+    }
+
+    private suspend fun processAllDeletions(ldb: AppDatabase, userRef: DocumentReference) {
         deleteProducts(ldb, userRef)
         deleteSales(ldb, userRef)
         deleteDebtors(ldb, userRef)
         deleteExpenses(ldb, userRef)
         deleteContacts(ldb, userRef)
+        deleteBusinessDebtsAndCash(ldb, userRef)
         deleteLoans(ldb, userRef)
         deleteCommitments(ldb, userRef)
         deleteAccounts(ldb, userRef)
@@ -148,6 +267,17 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
         }
     }
 
+    private suspend fun deleteBusinessDebtsAndCash(ldb: AppDatabase, userRef: DocumentReference) {
+        ldb.businessDebtDao().getDeletedDebts().forEach {
+            userRef.collection("business_debts").document(it.id).delete().await()
+            ldb.businessDebtDao().delete(it)
+        }
+        ldb.cashDao().getDeletedSessions().forEach {
+            userRef.collection("cash_sessions").document(it.id.toString()).delete().await()
+            ldb.cashDao().delete(it)
+        }
+    }
+
     private suspend fun deleteLoans(ldb: AppDatabase, userRef: DocumentReference) {
         ldb.loanDao().getDeletedClients().forEach {
             userRef.collection("loan_clients").document(it.id).delete().await()
@@ -162,6 +292,8 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             ldb.loanDao().deleteInstallment(it)
         }
         ldb.loanDao().getDeletedLoanExpenses().forEach {
+            // Unificado: borrar en ambas colecciones (actual y legada)
+            userRef.collection("loan_expenses").document(it.id).delete().await()
             userRef.collection("loan_expenses_system").document(it.id).delete().await()
             ldb.loanDao().deleteExpense(it)
         }
@@ -222,157 +354,189 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
         }
     }
 
-    private suspend fun syncAccounts(ldb: AppDatabase, userRef: DocumentReference) {
+    private suspend fun syncAccounts(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference
+    ) {
         val unsyncedAccounts = ldb.accountDao().getUnsyncedAccounts()
         unsyncedAccounts.forEach {
             val syncedAccount = it.copy(isSynced = true)
-            userRef.collection("accounts").document(it.id).set(syncedAccount, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("accounts").document(it.id), syncedAccount)
             ldb.accountDao().update(syncedAccount)
         }
     }
 
-    private suspend fun processAllUpserts(userRef: DocumentReference, userId: String) {
-        val ldb = localDb ?: return
-        syncInventory(ldb, userRef, userId)
-        syncSalesAndExpenses(ldb, userRef)
-        syncBusinessContactsAndLogs(ldb, userRef)
-        syncLoansSystem(ldb, userRef)
-        syncHotelSystem(ldb, userRef, userId)
-        syncAccounts(ldb, userRef)
+    private suspend fun processAllUpserts(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference,
+        userId: String
+    ): Boolean {
+        val pendingProductPhotos = syncInventory(firestore, ldb, userRef, userId)
+        syncSalesAndExpenses(firestore, ldb, userRef)
+        syncBusinessContactsAndLogs(firestore, ldb, userRef)
+        syncLoansSystem(firestore, ldb, userRef)
+        val pendingRoomPhotos = syncHotelSystem(firestore, ldb, userRef, userId)
+        syncAccounts(firestore, ldb, userRef)
+        return pendingProductPhotos || pendingRoomPhotos
     }
 
-    private suspend fun syncInventory(ldb: AppDatabase, userRef: DocumentReference, userId: String) {
-        val products = ldb.productDao().allUnsyncedProducts
-        for (p in products) {
-            // Si el producto tiene una foto local pendiente de subir, se intenta subir a
-            // Supabase. Si la subida falla NO se marca como sincronizado, de lo contrario
-            // la foto se perdería para siempre (el filtro de "unsynced" ya no lo volvería
-            // a recoger).
-            var pendingPhoto = false
-            if (!p.photoPath.isNullOrEmpty() && p.photoUrl.isNullOrEmpty()) {
-                if (BillingManager.hasCloudSpaceAvailable(applicationContext)) {
-                    try {
-                        val file = File(p.photoPath)
-                        if (file.exists()) {
-                            val path = "users/$userId/products/${p.id}.jpg"
-                            val downloadUrl = SupabaseManager.uploadImage("naxor-imagenes-usuarios", path, file)
-                            if (downloadUrl != null) {
-                                p.photoUrl = downloadUrl
-                                ldb.productDao().update(p)
-                            } else {
-                                pendingPhoto = true
-                            }
-                        }
-                    } catch (e: Exception) {
-                        Log.e("SyncWorker", "Fallo al subir la foto del producto ${p.id}: ${e.message}")
-                        pendingPhoto = true
-                    }
-                } else {
-                    Log.w("SyncWorker", "Límite de almacenamiento en la nube alcanzado para ${p.id}; la foto se conserva localmente en el dispositivo.")
+    private suspend fun syncInventory(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference,
+        userId: String
+    ): Boolean {
+        var anyPendingPhoto = false
+        val productIds = ldb.productDao().allUnsyncedProducts.map { it.id }
+        for (productId in productIds) {
+            val pendingPhoto = com.gomezmart.app.util.ProductPhotoSyncHelper.withProductLock(productId) {
+                // Releer dentro del candado: el usuario o SyncManager pudieron cambiarlo mientras tanto.
+                val p = ldb.productDao().getProductById(productId)
+                if (p == null || p.isSynced) return@withProductLock false
+                val editStamp = p.timestamp
+                val photoSync = try {
+                    com.gomezmart.app.util.ProductPhotoSyncHelper.uploadPendingPhotosForProduct(
+                        context = applicationContext,
+                        userId = userId,
+                        product = p
+                    )
+                } catch (e: Exception) {
+                    Log.e("SyncWorker", "Fallo al subir fotos del producto ${p.id}: ${e.message}")
+                    com.gomezmart.app.util.ProductPhotoSyncHelper.PhotoSyncResult(anyUploaded = false, anyPending = true)
                 }
+                // Si el usuario volvió a editar durante la subida, no pisar su versión nueva.
+                val latest = ldb.productDao().getProductById(productId)
+                if (latest == null || latest.timestamp != editStamp) return@withProductLock true
+                // Persistir siempre: los slots pueden haberse reordenado/limpiado aunque no se subiera nada.
+                ldb.productDao().update(p)
+                val docRef = userRef.collection("inventory").document(p.id)
+                writeEntityAdditive(firestore, docRef, p)
+                docRef.set(
+                    com.gomezmart.app.util.ProductPhotoSyncHelper.buildFirestoreAdditivePhotoFields(p),
+                    SetOptions.merge()
+                ).await()
+                if (photoSync.anyPending) {
+                    Log.w("SyncWorker", "Producto ${p.id} subido con fotos pendientes; se reintentará más tarde.")
+                } else {
+                    ldb.productDao().markSynced(p.id)
+                }
+                photoSync.anyPending
             }
-            userRef.collection("inventory").document(p.id).set(p, SetOptions.merge()).await()
-            if (pendingPhoto) {
-                // Se sube el resto de datos, pero el producto sigue marcado como pendiente
-                // para que el próximo ciclo reintente la foto.
-                Log.w("SyncWorker", "Producto ${p.id} subido sin foto; se reintentará más tarde.")
-            } else {
-                ldb.productDao().markSynced(p.id)
-            }
+            if (pendingPhoto) anyPendingPhoto = true
         }
+        return anyPendingPhoto
     }
 
-    private suspend fun syncSalesAndExpenses(ldb: AppDatabase, userRef: DocumentReference) {
+    private suspend fun syncSalesAndExpenses(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference
+    ) {
         ldb.saleDao().allUnsyncedSales.forEach {
-            userRef.collection("sales").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("sales").document(it.id), it)
             ldb.saleDao().markSynced(it.id)
         }
         ldb.expenseDao().getAllUnsyncedExpenses().forEach {
-            userRef.collection("expenses").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("expenses").document(it.id), it)
             ldb.expenseDao().markSynced(it.id)
         }
+        ldb.expenseCategoryDao().getUnsynced().forEach {
+            writeEntityAdditive(firestore, userRef.collection("expense_categories").document(it.id), it)
+            ldb.expenseCategoryDao().markSynced(it.id)
+        }
         ldb.debtorDao().getAllUnsyncedDebtors().forEach {
-            userRef.collection("debtors").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("debtors").document(it.id), it)
             ldb.debtorDao().markDebtorSynced(it.id)
         }
         ldb.debtorDao().getAllUnsyncedDebtDetails().forEach {
-            userRef.collection("debt_details").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("debt_details").document(it.id), it)
             ldb.debtorDao().markDebtDetailSynced(it.id)
         }
     }
 
-    private suspend fun syncBusinessContactsAndLogs(ldb: AppDatabase, userRef: DocumentReference) {
+    private suspend fun syncBusinessContactsAndLogs(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference
+    ) {
         ldb.customerDao().getAllUnsyncedCustomers().forEach {
-            userRef.collection("customers").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("customers").document(it.id), it)
             ldb.customerDao().markSynced(it.id)
         }
         ldb.providerDao().getAllUnsyncedProviders().forEach {
-            userRef.collection("providers").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("providers").document(it.id), it)
             ldb.providerDao().markSynced(it.id)
         }
-        ldb.movementLogDao().getUnsyncedLogs().forEach {
-            userRef.collection("movement_logs").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.movementLogDao().getUnsyncedLogs().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("movement_logs").document(it.id), it)
             ldb.movementLogDao().markSynced(it.id)
         }
-        // Eliminar del nube los movimientos que el usuario borró
         ldb.movementLogDao().getDeletedLogs().forEach {
             userRef.collection("movement_logs").document(it.id).delete().await()
             ldb.movementLogDao().deleteLog(it)
         }
         ldb.cashDao().getAllUnsyncedSessions().forEach {
-            userRef.collection("cash_sessions").document(it.id.toString()).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("cash_sessions").document(it.id.toString()), it)
             ldb.cashDao().markSynced(it.id.toString())
         }
-        ldb.businessDebtDao().getPendingDebts().filter { !it.isSynced }.forEach {
-            userRef.collection("business_debts").document(it.id).set(it, SetOptions.merge()).await()
-            ldb.businessDebtDao().markSynced(it.id)
-        }
-        ldb.businessDebtDao().getPaidDebts().filter { !it.isSynced }.forEach {
-            userRef.collection("business_debts").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.businessDebtDao().getUnsynced().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("business_debts").document(it.id), it)
             ldb.businessDebtDao().markSynced(it.id)
         }
     }
 
-    private suspend fun syncLoansSystem(ldb: AppDatabase, userRef: DocumentReference) {
+    private suspend fun syncLoansSystem(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference
+    ) {
         ldb.loanDao().getUnsyncedClients().forEach {
-            userRef.collection("loan_clients").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loan_clients").document(it.id), it)
             ldb.loanDao().markLoanClientSynced(it.id)
         }
         ldb.loanDao().getUnsyncedLoans().forEach {
-            userRef.collection("loans").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loans").document(it.id), it)
             ldb.loanDao().markLoanSynced(it.id)
         }
         ldb.loanDao().getUnsyncedInstallments().forEach {
-            userRef.collection("loan_installments").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loan_installments").document(it.id), it)
             ldb.loanDao().markInstallmentSynced(it.id)
         }
         ldb.loanDao().getUnsyncedLoanExpenses().forEach {
-            userRef.collection("loan_expenses").document(it.id).set(it, SetOptions.merge()).await()
-            userRef.collection("loan_expenses_system").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loan_expenses").document(it.id), it)
+            writeEntityAdditive(firestore, userRef.collection("loan_expenses_system").document(it.id), it)
             ldb.loanDao().markLoanExpenseSynced(it.id)
         }
         ldb.loanDao().getUnsyncedPayments().forEach {
-            userRef.collection("loan_payments").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loan_payments").document(it.id), it)
             ldb.loanDao().markLoanPaymentSynced(it.id)
         }
         ldb.loanDao().getUnsyncedBudgets().forEach {
-            userRef.collection("loan_budgets").document(it.id).set(it, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("loan_budgets").document(it.id), it)
             ldb.loanDao().markLoanBudgetSynced(it.id)
         }
         ldb.commitmentDao().getUnsynced().forEach {
             val updated = it.copy(isSynced = true)
-            userRef.collection("commitments").document(it.id).set(updated, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("commitments").document(it.id), updated)
             ldb.commitmentDao().updateCommitment(updated)
         }
     }
 
-    private suspend fun syncHotelSystem(ldb: AppDatabase, userRef: DocumentReference, userId: String) {
+    private suspend fun syncHotelSystem(
+        firestore: FirebaseFirestore,
+        ldb: AppDatabase,
+        userRef: DocumentReference,
+        userId: String
+    ): Boolean {
+        var anyPendingPhoto = false
         val uploadedByPath = ldb.hotelDao().getAllRoomsOnce()
             .filter { !it.photoPath.isNullOrEmpty() && !it.photoUrl.isNullOrEmpty() }
             .associate { it.photoPath!! to it.photoUrl!! }
             .toMutableMap()
 
-        ldb.hotelDao().getUnsyncedRooms().forEach { room ->
+        ldb.hotelDao().getUnsyncedRooms().filter { !it.isDeleted }.forEach { room ->
             var pendingPhoto = false
             var roomToSync = room
             val localPath = room.photoPath?.takeIf { it.isNotBlank() }
@@ -393,48 +557,51 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
                                 ldb.hotelDao().updateRoom(roomToSync)
                             } else {
                                 pendingPhoto = true
+                                anyPendingPhoto = true
                             }
                         }
                     } catch (e: Exception) {
                         Log.e("SyncWorker", "Fallo al subir foto de habitación ${room.id}: ${e.message}")
                         pendingPhoto = true
+                        anyPendingPhoto = true
                     }
                 }
             }
             val finalRoom = if (pendingPhoto) roomToSync else roomToSync.copy(isSynced = true)
-            userRef.collection("hotel_rooms").document(finalRoom.id).set(finalRoom, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("hotel_rooms").document(finalRoom.id), finalRoom)
             if (!pendingPhoto) {
                 ldb.hotelDao().markRoomSynced(finalRoom.id)
             }
         }
-        ldb.hotelDao().getUnsyncedBookings().forEach {
-            userRef.collection("hotel_bookings").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelDao().getUnsyncedBookings().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_bookings").document(it.id), it)
             ldb.hotelDao().markBookingSynced(it.id)
         }
-        ldb.hotelDao().getUnsyncedCharges().forEach {
-            userRef.collection("hotel_charges").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelDao().getUnsyncedCharges().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_charges").document(it.id), it)
             ldb.hotelDao().markChargeSynced(it.id)
         }
-        ldb.hotelDao().getUnsyncedPayments().forEach {
-            userRef.collection("hotel_payments").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelDao().getUnsyncedPayments().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_payments").document(it.id), it)
             ldb.hotelDao().markPaymentSynced(it.id)
         }
-        ldb.hotelDao().getUnsyncedMaintenance().forEach {
-            userRef.collection("hotel_maintenance").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelDao().getUnsyncedMaintenance().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_maintenance").document(it.id), it)
             ldb.hotelDao().markMaintenanceSynced(it.id)
         }
-        ldb.hotelDao().getUnsyncedLayouts().forEach {
-            userRef.collection("hotel_layouts").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelDao().getUnsyncedLayouts().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_layouts").document(it.id), it)
             ldb.hotelDao().markLayoutSynced(it.id)
         }
-        ldb.hotelDao().getUnsyncedClients().forEach {
+        ldb.hotelDao().getUnsyncedClients().filter { !it.isDeleted }.forEach {
             val synced = it.copy(isSynced = true)
-            userRef.collection("hotel_clients").document(it.id).set(synced, SetOptions.merge()).await()
+            writeEntityAdditive(firestore, userRef.collection("hotel_clients").document(it.id), synced)
             ldb.hotelDao().markClientSynced(it.id)
         }
-        ldb.hotelToolDao().getUnsyncedTools().forEach {
-            userRef.collection("hotel_tools").document(it.id).set(it, SetOptions.merge()).await()
+        ldb.hotelToolDao().getUnsyncedTools().filter { !it.isDeleted }.forEach {
+            writeEntityAdditive(firestore, userRef.collection("hotel_tools").document(it.id), it)
             ldb.hotelToolDao().markToolSynced(it.id)
         }
+        return anyPendingPhoto
     }
 }

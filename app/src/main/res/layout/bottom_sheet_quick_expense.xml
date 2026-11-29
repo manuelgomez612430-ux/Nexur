@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootQuickExpenseSheet"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="?attr/colorSurface"
+    android:paddingBottom="12dp">
+
+    <!-- Drag handle -->
+    <View
+        android:layout_width="40dp"
+        android:layout_height="4dp"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="10dp"
+        android:background="@color/slate_300" />
+
+    <!-- Header: Negocio / Personal + Botones IA Voz y Ticket -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp">
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/toggleScopeQuick"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            app:singleSelection="true"
+            app:selectionRequired="true"
+            app:checkedButton="@id/btnScopeBusiness">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScopeBusiness"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Negocio"
+                android:textAllCaps="false"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScopePersonal"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="8dp"
+                android:text="Personal"
+                android:textAllCaps="false"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- Botón Voz IA -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btnQuickVoiceAi"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="10dp"
+            app:cardCornerRadius="19dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/purple_200"
+            app:cardBackgroundColor="@color/purple_50"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_exp_mic"
+                app:tint="@color/purple_700"
+                android:contentDescription="Dictar gasto por voz" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Botón Escáner Ticket / Yape IA -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/btnQuickScanReceipt"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginStart="8dp"
+            app:cardCornerRadius="19dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/sky_200"
+            app:cardBackgroundColor="@color/sky_50"
+            android:clickable="true"
+            android:focusable="true">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_exp_camera"
+                app:tint="@color/sky_700"
+                android:contentDescription="Escanear boleta o captura con IA" />
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- Banner sutil de estado IA / Sistema -->
+    <LinearLayout
+        android:id="@+id/layoutAiStatusBanner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="6dp"
+        android:background="@color/purple_50"
+        android:visibility="gone">
+
+        <ProgressBar
+            android:id="@+id/progressAiParsing"
+            android:layout_width="16dp"
+            android:layout_height="16dp"
+            android:indeterminate="true"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvAiStatusText"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="8dp"
+            android:text="Analizando boleta con Nexi IA..."
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:textColor="@color/purple_700" />
+    </LinearLayout>
+
+    <!-- Cuadrícula visual de Categorías (4 columnas) -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvQuickCategories"
+        android:layout_width="match_parent"
+        android:layout_height="184dp"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="4dp"
+        android:clipToPadding="false"
+        android:overScrollMode="ifContentScrolls" />
+
+    <!-- Divisor sutil -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="?attr/colorOutlineVariant"
+        android:alpha="0.4" />
+
+    <!-- Chips rápidos: Cuenta · Fecha · Programar -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:scrollbars="none"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="4dp"
+        android:clipToPadding="false">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipQuickSystem"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="Tienda"
+                android:textSize="11.5sp"
+                app:chipMinHeight="32dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipQuickAccount"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="Efectivo"
+                android:textSize="11.5sp"
+                app:chipMinHeight="32dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipQuickDate"
+                style="@style/Widget.Material3.Chip.Assist"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:text="Hoy"
+                android:textSize="11.5sp"
+                app:chipIcon="@drawable/ic_exp_calendar"
+                app:chipIconSize="15dp"
+                app:chipMinHeight="32dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipQuickSchedule"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Programar"
+                android:textSize="11.5sp"
+                app:chipMinHeight="32dp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Nota rápida en 1 línea + Indicador de foto adjunta -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="4dp">
+
+        <EditText
+            android:id="@+id/etQuickNote"
+            android:layout_width="0dp"
+            android:layout_height="40dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_expense_calc_key"
+            android:hint="Nota o detalle (opcional)..."
+            android:inputType="textCapSentences"
+            android:imeOptions="actionDone"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:textSize="13.5sp"
+            android:textColor="?attr/colorOnSurface"
+            android:textColorHint="?attr/colorOnSurfaceVariant" />
+
+        <TextView
+            android:id="@+id/tvReceiptAttachedBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_expense_calc_key"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="📎 Ticket"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:textColor="@color/purple_700"
+            android:visibility="gone" />
+    </LinearLayout>
+
+    <!-- Display de la Calculadora -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvSelectedCategoryLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Comida · Negocio"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_600" />
+
+            <TextView
+                android:id="@+id/tvCalcExpression"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text=""
+                android:textSize="12sp"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvCalcAmount"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="S/ 0"
+            android:textSize="28sp"
+            android:textStyle="bold"
+            android:textColor="?attr/colorOnSurface"
+            android:maxLines="1" />
+    </LinearLayout>
+
+    <!-- Teclado-Calculadora integrado 4x4 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="2dp">
+
+        <!-- Fila 1: 7 8 9 ⌫ -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:orientation="horizontal"
+            android:layout_marginBottom="6dp">
+            <TextView android:id="@+id/key7" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="7" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key8" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="8" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key9" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="9" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/keyBack" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="⌫" android:textStyle="bold" android:textColor="@color/red_600" android:clickable="true" android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Fila 2: 4 5 6 + -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:orientation="horizontal"
+            android:layout_marginBottom="6dp">
+            <TextView android:id="@+id/key4" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="4" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key5" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="5" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key6" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="6" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/keyPlus" style="@style/TextAppearance.Material3.TitleLarge" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="+" android:textStyle="bold" android:textColor="@color/purple_600" android:clickable="true" android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Fila 3: 1 2 3 - -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:orientation="horizontal"
+            android:layout_marginBottom="6dp">
+            <TextView android:id="@+id/key1" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="1" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key2" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="2" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key3" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="3" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/keyMinus" style="@style/TextAppearance.Material3.TitleLarge" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="−" android:textStyle="bold" android:textColor="@color/purple_600" android:clickable="true" android:focusable="true" />
+        </LinearLayout>
+
+        <!-- Fila 4: . 0 00 Guardar/= -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:orientation="horizontal">
+            <TextView android:id="@+id/keyDot" style="@style/TextAppearance.Material3.TitleLarge" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="." android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key0" style="@style/TextAppearance.Material3.TitleMedium" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="0" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+            <TextView android:id="@+id/key00" style="@style/TextAppearance.Material3.TitleSmall" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginEnd="6dp" android:background="@drawable/bg_expense_calc_key" android:gravity="center" android:text="00" android:textStyle="bold" android:textColor="?attr/colorOnSurface" android:clickable="true" android:focusable="true" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQuickSave"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1.35"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="6dp"
+                android:text="✓ Listo"
+                android:textAllCaps="false"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/white"
+                app:backgroundTint="@color/purple_600"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+</LinearLayout>

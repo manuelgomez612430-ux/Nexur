@@ -55,6 +55,7 @@
             android:layout_width="40dp"
             android:layout_height="40dp"
             android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Cerrar catálogo"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
             app:tint="@color/slate_500" />
     </LinearLayout>
@@ -65,7 +66,7 @@
         android:layout_height="46dp"
         android:layout_marginStart="20dp"
         android:layout_marginEnd="20dp"
-        android:layout_marginBottom="12dp"
+        android:layout_marginBottom="8dp"
         app:cardCornerRadius="23dp"
         app:cardElevation="0dp"
         app:cardBackgroundColor="@color/slate_50"
@@ -82,6 +83,7 @@
             <ImageView
                 android:layout_width="18dp"
                 android:layout_height="18dp"
+                android:contentDescription="Buscar"
                 android:src="@android:drawable/ic_menu_search"
                 app:tint="@color/slate_400" />
 
@@ -98,6 +100,55 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
+    <!-- Categorías dinámicas -->
+    <HorizontalScrollView
+        android:id="@+id/hsvCatalogCategories"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:clipToPadding="false"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/chipGroupCatalogCategories"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
+
+    <!-- Filtros rápidos: Solo stock + Ordenar -->
+    <LinearLayout
+        android:id="@+id/layoutCatalogQuickControls"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipCatalogInStockOnly"
+            style="@style/Widget.Material3.Chip.Filter"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:checkable="true"
+            android:text="Solo en stock"
+            android:textSize="12sp" />
+
+        <com.google.android.material.chip.Chip
+            android:id="@+id/chipCatalogSort"
+            style="@style/Widget.Material3.Chip.Assist"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="↕ Orden: Destacados"
+            android:textSize="12sp" />
+    </LinearLayout>
+
     <!-- Products Grid -->
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/rvCatalogGrid"
@@ -106,7 +157,7 @@
         android:layout_weight="1"
         android:paddingHorizontal="12dp"
         android:clipToPadding="false"
-        tools:listitem="@layout/item_marketplace_grid_product" />
+        tools:listitem="@layout/item_storefront_product_card" />
 
     <!-- Empty State -->
     <TextView
@@ -119,5 +170,45 @@
         android:textColor="@color/slate_400"
         android:textSize="14sp"
         android:visibility="gone" />
+
+    <!-- Barra resumen de carrito dentro del catálogo -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardCatalogCartBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_margin="14dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/purple_700"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="4dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <TextView
+                android:id="@+id/tvCatalogCartSummary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="🛒 2 productos · S/ 50.00"
+                android:textColor="@color/white"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnCatalogGoCheckout"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ver carrito →"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </LinearLayout>

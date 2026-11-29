@@ -41,9 +41,7 @@ import com.gomezmart.app.databinding.ActivityAccountSettingsBinding
 import com.gomezmart.app.databinding.ItemBusinessProfileBinding
 import com.gomezmart.app.network.SupabaseManager
 import com.gomezmart.app.util.SessionManager
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
+import com.gomezmart.app.util.GoogleAuthHelper
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.Dispatchers
@@ -60,6 +58,8 @@ class AccountSettingsActivity : BaseActivity() {
     private val auth = FirebaseAuth.getInstance()
 
     private var profileRegistration: ListenerRegistration? = null
+    private var userRootRegistration: ListenerRegistration? = null
+    private var latestIdentityState = com.gomezmart.app.util.UserPlanVisualHelper.IdentityPlanState()
     private var selectedPhotoUri: Uri? = null
     private var photoFile: File? = null
     private var initialPhotoUrl: String? = null
@@ -68,14 +68,31 @@ class AccountSettingsActivity : BaseActivity() {
 
     private lateinit var systemsAdapter: SystemsAdapter
 
+    private val googleSignInClient by lazy {
+        GoogleAuthHelper.buildLegacySignInClient(this)
+    }
+
     private val googleSignInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-            try {
-                val account = task.getResult(ApiException::class.java)!!
-                linkAccountWithGoogle(account.idToken!!)
-            } catch (e: ApiException) {
-                Toast.makeText(this, "Error de Google: ${e.message}", Toast.LENGTH_SHORT).show()
+        handleGoogleLinkOutcome(GoogleAuthHelper.parseLegacyGoogleSignInResult(result.data))
+    }
+
+    private fun handleGoogleLinkOutcome(outcome: GoogleAuthHelper.GoogleSignInOutcome) {
+        when (outcome) {
+            is GoogleAuthHelper.GoogleSignInOutcome.Success -> {
+                linkAccountWithGoogle(outcome.account.idToken)
+            }
+            is GoogleAuthHelper.GoogleSignInOutcome.Cancelled -> Unit
+            is GoogleAuthHelper.GoogleSignInOutcome.FallbackToLegacy -> {
+                lifecycleScope.launch {
+                    GoogleAuthHelper.launchLegacySignInSafely(
+                        activity = this@AccountSettingsActivity,
+                        client = googleSignInClient,
+                        launcher = googleSignInLauncher
+                    )
+                }
+            }
+            is GoogleAuthHelper.GoogleSignInOutcome.Error -> {
+                Toast.makeText(this, outcome.userMessage, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -114,23 +131,9 @@ class AccountSettingsActivity : BaseActivity() {
     }
 
     private fun startGoogleSignInForLinking() {
-        val webClientId = try {
-            getString(resources.getIdentifier("default_web_client_id", "string", packageName))
-        } catch (e: Exception) { "" }
-
-        if (webClientId.isEmpty()) {
-            Toast.makeText(this, "Error de configuración de Google", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(webClientId)
-            .requestEmail()
-            .build()
-
-        val client = GoogleSignIn.getClient(this, gso)
-        client.signOut().addOnCompleteListener {
-            googleSignInLauncher.launch(client.signInIntent)
+        lifecycleScope.launch {
+            val outcome = GoogleAuthHelper.requestGoogleSignIn(this@AccountSettingsActivity)
+            handleGoogleLinkOutcome(outcome)
         }
     }
 
@@ -157,19 +160,19 @@ class AccountSettingsActivity : BaseActivity() {
                         apply()
                     }
 
-                    val updates = mutableMapOf<String, Any>("email" to email)
-                    if (name.isNotBlank()) {
-                        updates["name"] = name
-                        updates["user_full_name"] = name
+                    lifecycleScope.launch(Dispatchers.IO) {
+                        try {
+                            com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                                db = db,
+                                uid = linkedUser.uid,
+                                fullName = name.takeIf { it.isNotBlank() },
+                                email = email.takeIf { it.isNotBlank() },
+                                photoUrl = photo.takeIf { it.isNotBlank() },
+                                deduplicate = false,
+                                awaitCompletion = false
+                            )
+                        } catch (_: Exception) {}
                     }
-                    if (photo.isNotBlank()) {
-                        updates["photoUrl"] = photo
-                        updates["user_photo_url"] = photo
-                    }
-                    db.collection("users").document(linkedUser.uid).collection("profile").document("info")
-                        .set(updates, SetOptions.merge())
-                    db.collection("users").document(linkedUser.uid)
-                        .set(updates, SetOptions.merge())
 
                     SyncManager(this).scheduleOfflineSync()
                     loadUserData()
@@ -178,7 +181,11 @@ class AccountSettingsActivity : BaseActivity() {
                 Toast.makeText(this, "Cuenta vinculada con éxito ✅", Toast.LENGTH_SHORT).show()
                 updateGoogleLinkStatus()
             } else {
-                Toast.makeText(this, "Error al vincular: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                val (message, _) = GoogleAuthHelper.formatFirebaseGoogleAuthError(
+                    exception = task.exception,
+                    isLinking = true
+                )
+                Toast.makeText(this, message, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -310,7 +317,12 @@ class AccountSettingsActivity : BaseActivity() {
             binding.tvProfileInitial.text = "?"
             binding.tvUserAccountType.text = "INVITADO"
 
-            // Ocultar campos de información personal, privacidad y contraseña para Modo Invitado
+            // Ocultar campos de información personal, plan/verificación, privacidad y contraseña para Modo Invitado
+            binding.tvHeaderPlanVerification.visibility = View.GONE
+            binding.cardPlanAndVerificationContainer.visibility = View.GONE
+            binding.viewProfileGoldRing.visibility = View.GONE
+            binding.ivProfileVerifiedBadge.visibility = View.GONE
+            binding.tvProfilePlanBadge.visibility = View.GONE
             binding.tvHeaderPersonalInfo.visibility = View.GONE
             binding.cardPersonalInfoContainer.visibility = View.GONE
             binding.tvHeaderPrivacySettings.visibility = View.GONE
@@ -329,6 +341,8 @@ class AccountSettingsActivity : BaseActivity() {
             return
         } else {
             binding.cardGuestBannerAccountSettings.visibility = View.GONE
+            binding.tvHeaderPlanVerification.visibility = View.VISIBLE
+            binding.cardPlanAndVerificationContainer.visibility = View.VISIBLE
             binding.tvHeaderPersonalInfo.visibility = View.VISIBLE
             binding.cardPersonalInfoContainer.visibility = View.VISIBLE
             binding.tvHeaderPrivacySettings.visibility = View.VISIBLE
@@ -385,16 +399,11 @@ class AccountSettingsActivity : BaseActivity() {
             binding.ivProfileImage.visibility = View.GONE
         }
 
-        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val hasLocalBiz = !bizPrefs.getString("business_type", "").isNullOrEmpty()
-        val isOnlineLocal = bizPrefs.getBoolean("is_online_store", false)
-        val isCollabLocal = bizPrefs.getBoolean("is_collaborator_mode", false)
-        binding.tvUserAccountType.text = when {
-            isCollabLocal -> "COLABORADOR"
-            hasLocalBiz && isOnlineLocal -> "DUEÑO DE NEGOCIO"
-            hasLocalBiz -> "ADMINISTRADOR"
-            else -> "ADMINISTRADOR"
-        }
+        val cachedRole = com.gomezmart.app.util.AccountRoleResolver.readCachedRole(this)
+        binding.tvUserAccountType.text = cachedRole.roleLabel.uppercase(Locale.ROOT)
+        try {
+            binding.tvUserAccountRoleIcon.text = cachedRole.icon
+        } catch (_: Exception) {}
 
         isUpdatingPrivacyUi = true
         binding.switchAllowDirectorySearch.isChecked = appPrefs.getBoolean("allow_directory_search", true)
@@ -405,7 +414,176 @@ class AccountSettingsActivity : BaseActivity() {
         binding.tvMessagePrivacyCurrent.text = currentMessagePrivacy.label
         isUpdatingPrivacyUi = false
 
+        val localActiveTier = com.gomezmart.app.util.BillingManager.getActiveTier(this)
+        val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(this)
+        latestIdentityState = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromLocalCache(
+            rawPlanTier = localActiveTier,
+            planExpiresAt = if (hasCourtesy) com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this) else 0L,
+            rawVerificationStatus = appPrefs.getString("user_verification_status", null),
+            rawIsVerified = appPrefs.getBoolean("user_is_verified", false)
+        )
+        renderPlanAndVerificationCard()
+
         updateCurrencyUI()
+    }
+
+    private fun renderPlanAndVerificationCard() {
+        val state = latestIdentityState
+        val planTier = state.planTier
+        val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(this)
+
+        com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+            avatarCard = binding.cardProfileAvatarRing,
+            planTier = planTier,
+            size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.PROFILE_HERO,
+            outerGoldRingView = binding.viewProfileGoldRing
+        )
+        com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(binding.tvProfilePlanBadge, planTier, compact = true)
+        com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(binding.tvAccountPlanCardPill, planTier, compact = true)
+        com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(binding.ivProfileVerifiedBadge, state.isOfficiallyVerified)
+
+        val borderColor = when (planTier) {
+            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
+            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
+            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL -> android.graphics.Color.parseColor("#E2E8F0")
+        }
+        binding.cardPlanAndVerificationContainer.strokeColor = borderColor
+
+        binding.tvAccountPlanTitle.text = when {
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM && hasCourtesy -> "👑 Plan Premium · Cortesía"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> "👑 Plan Premium Activo"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO && hasCourtesy -> "🎁 Plan Pro · Cortesía"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> "⭐ Plan Pro Activo"
+            else -> "Plan Gratuito"
+        }
+
+        binding.tvAccountPlanSubtitle.text = when {
+            planTier.isPaidOrCourtesy && hasCourtesy -> {
+                val time = com.gomezmart.app.util.CourtesyExperienceManager.computeTimeRemaining(
+                    com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this),
+                    com.gomezmart.app.util.BillingManager.getCourtesyGrantedAt(this)
+                )
+                "Vence el ${time.formattedExpiryDate} · Beneficios activos en tu cuenta"
+            }
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM ->
+                "1.5 GB en la nube · Nexi IA ilimitada · Elegible para verificación"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO ->
+                "250 MB en la nube · Nexi IA diaria · Elegible para verificación"
+            else ->
+                "Cuenta estándar · Mejora a Pro o Premium para solicitar verificación"
+        }
+
+        binding.btnManagePlan.setOnClickListener {
+            if (hasCourtesy && planTier.isPaidOrCourtesy) {
+                com.gomezmart.app.util.CourtesyExperienceManager.showCourtesyExperienceDialog(this, isFirstCelebration = false)
+            } else {
+                com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(
+                    this,
+                    com.gomezmart.app.util.BillingManager(this),
+                    planTier.rawCode
+                )
+            }
+        }
+
+        // Estado de Verificación Oficial (desacoplado del plan + Opción A si vence el plan)
+        when {
+            state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.REVOKED -> {
+                binding.ivVerificationStatusIcon.alpha = 0.35f
+                binding.tvVerificationStatusTitle.text = "Verificación revocada"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
+                binding.tvVerificationStatusSubtitle.text = "Tu insignia oficial fue retirada por administración."
+                binding.btnVerificationAction.visibility = View.GONE
+            }
+            state.isVerificationPausedByPlan -> {
+                binding.ivVerificationStatusIcon.alpha = 0.55f
+                binding.tvVerificationStatusTitle.text = "Verificación pausada (Plan vencido)"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B45309"))
+                binding.tvVerificationStatusSubtitle.text =
+                    "Tu cuenta sigue aprobada. Renueva tu Plan Pro o Premium para reactivar automáticamente la insignia ✓."
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "Renovar para reactivar ✓"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D97706"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(this, com.gomezmart.app.util.BillingManager(this))
+                }
+            }
+            state.isOfficiallyVerified -> {
+                binding.ivVerificationStatusIcon.alpha = 1.0f
+                binding.tvVerificationStatusTitle.text = "Verificación Oficial Activa ✓"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#047857"))
+                val scopeMsg = if (state.verifiedScope.equals("STORE", ignoreCase = true)) {
+                    "Tu tienda publicada y perfil muestran la insignia azul oficial."
+                } else {
+                    "Tu cuenta muestra la insignia azul oficial en Comunidad y Chats."
+                }
+                binding.tvVerificationStatusSubtitle.text = scopeMsg
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "Ver estado oficial ✓"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#059669"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
+                }
+            }
+            state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.PENDING -> {
+                binding.ivVerificationStatusIcon.alpha = 0.85f
+                binding.tvVerificationStatusTitle.text = "Solicitud en revisión ⏳"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#1D4ED8"))
+                binding.tvVerificationStatusSubtitle.text =
+                    "El equipo de GoMezMart está revisando tu solicitud. Te avisaremos en el buzón del sistema."
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "Ver / Cancelar solicitud"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#475569"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
+                }
+            }
+            state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.REJECTED -> {
+                binding.ivVerificationStatusIcon.alpha = 0.45f
+                binding.tvVerificationStatusTitle.text = "Solicitud no aprobada"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
+                val reason = state.rejectionReason.takeIf { it.isNotBlank() }?.let { "Motivo: $it" }
+                    ?: "Revisa los datos de tu perfil o negocio e inténtalo nuevamente."
+                binding.tvVerificationStatusSubtitle.text = reason
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                val eligible = com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(planTier)
+                binding.btnVerificationAction.text = if (eligible) "Volver a solicitar ✓" else "Ver planes Pro y Premium"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2563EB"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
+                }
+            }
+            com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(planTier) -> {
+                binding.ivVerificationStatusIcon.alpha = 0.9f
+                binding.tvVerificationStatusTitle.text = "Verificación Oficial disponible"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#0F172A"))
+                binding.tvVerificationStatusSubtitle.text =
+                    "Con tu ${com.gomezmart.app.util.UserPlanVisualHelper.getPlanDisplayName(planTier)} puedes solicitar la insignia azul oficial para tu tienda publicada o tu cuenta."
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "🛡️ Solicitar Verificación"
+                val ctaColor = if (planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM) {
+                    com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
+                } else {
+                    com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
+                }
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(ctaColor)
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
+                }
+            }
+            else -> {
+                binding.ivVerificationStatusIcon.alpha = 0.35f
+                binding.tvVerificationStatusTitle.text = "Verificación Oficial (Pro / Premium)"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#334155"))
+                binding.tvVerificationStatusSubtitle.text =
+                    "Solo usuarios con Plan Pro o Plan Premium activo pueden solicitar la insignia azul oficial."
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "⭐ Ver planes Pro y Premium"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#7C3AED"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(this, com.gomezmart.app.util.BillingManager(this))
+                }
+            }
+        }
     }
 
     private fun syncRemoteProfileAndRole() {
@@ -413,22 +591,57 @@ class AccountSettingsActivity : BaseActivity() {
         if (isGuestUser() || user.isAnonymous) return
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
 
+        // Escuchar documento raíz `users/{uid}` en tiempo real para Plan (Normal/Pro/Premium), Verificación y nombre canónico
+        userRootRegistration?.remove()
+        userRootRegistration = db.collection("users").document(user.uid)
+            .addSnapshotListener { rootSnap, _ ->
+                if (isFinishing || isDestroyed || rootSnap == null || !rootSnap.exists()) return@addSnapshotListener
+                com.gomezmart.app.util.BillingManager.syncFromUserDocument(this, rootSnap)
+                latestIdentityState = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromDocument(rootSnap)
+                renderPlanAndVerificationCard()
+
+                val rootCanonicalName = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveFromUserDocument(rootSnap)
+                if (com.gomezmart.app.util.CanonicalUserIdentityResolver.isUsablePersonName(rootCanonicalName)) {
+                    binding.tvProfileNameDisplay.text = rootCanonicalName
+                    binding.tvProfileInitial.text = rootCanonicalName[0].uppercaseChar().toString()
+                    if (binding.etFullName.text?.toString() != rootCanonicalName && !binding.etFullName.hasFocus()) {
+                        binding.etFullName.setText(rootCanonicalName)
+                    }
+                    if (appPrefs.getString("user_full_name", "") != rootCanonicalName) {
+                        appPrefs.edit().putString("user_full_name", rootCanonicalName).apply()
+                    }
+                }
+            }
+
         // Escuchar cambios en tiempo real del perfil en Firestore
         profileRegistration?.remove()
         profileRegistration = db.collection("users").document(user.uid).collection("profile").document("info")
             .addSnapshotListener { snapshot, _ ->
-                if (isFinishing || isDestroyed || snapshot == null) return@addSnapshotListener
+                if (isFinishing || isDestroyed || snapshot == null || !snapshot.exists()) return@addSnapshotListener
 
-                val firestoreName = snapshot.getString("name")
+                val firestoreName = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveFromUserDocument(snapshot)
+                    .takeIf { it.isNotBlank() }
                 val firestorePhoto = snapshot.getString("photoUrl")
                 val firestoreEmail = snapshot.getString("email") ?: user.email
+                val firestorePhone = snapshot.getString("phone") ?: snapshot.getString("user_phone")
+                val firestoreDni = snapshot.getString("dni") ?: snapshot.getString("user_dni")
+                val firestoreAddress = snapshot.getString("address") ?: snapshot.getString("user_address")
 
                 val finalName = com.gomezmart.app.util.UserNameGenerator.getOrGenerateName(this, firestoreName ?: user.displayName, user.uid)
-                val finalPhoto = firestorePhoto ?: user.photoUrl?.toString()
+                val finalPhoto = firestorePhoto?.takeIf { it.isNotBlank() } ?: user.photoUrl?.toString()
 
                 binding.tvProfileNameDisplay.text = finalName
                 if (binding.etFullName.text?.toString() != finalName && !binding.etFullName.hasFocus()) {
                     binding.etFullName.setText(finalName)
+                }
+                if (!firestorePhone.isNullOrBlank() && binding.etPhone.text?.toString() != firestorePhone && !binding.etPhone.hasFocus()) {
+                    binding.etPhone.setText(firestorePhone)
+                }
+                if (firestoreDni != null && binding.etDni.text?.toString() != firestoreDni && !binding.etDni.hasFocus()) {
+                    binding.etDni.setText(firestoreDni)
+                }
+                if (firestoreAddress != null && binding.etAddress.text?.toString() != firestoreAddress && !binding.etAddress.hasFocus()) {
+                    binding.etAddress.setText(firestoreAddress)
                 }
                 binding.tvProfileEmailDisplay.text = firestoreEmail
                 binding.tvProfileInitial.text = if (finalName.isNotEmpty()) finalName[0].uppercaseChar().toString() else "?"
@@ -455,11 +668,15 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvMessagePrivacyCurrent.text = msgPrivacy.label
                 isUpdatingPrivacyUi = false
 
-                appPrefs.edit()
-                    .putBoolean("allow_directory_search", allowDir)
-                    .putBoolean("share_contact_with_friends", shareContact)
-                    .putString("message_privacy", msgPrivacy.value)
-                    .apply()
+                appPrefs.edit().apply {
+                    putBoolean("allow_directory_search", allowDir)
+                    putBoolean("share_contact_with_friends", shareContact)
+                    putString("message_privacy", msgPrivacy.value)
+                    if (!firestorePhone.isNullOrBlank()) putString("user_phone", firestorePhone)
+                    if (!firestoreDni.isNullOrBlank()) putString("user_dni", firestoreDni)
+                    if (!firestoreAddress.isNullOrBlank()) putString("user_address", firestoreAddress)
+                    apply()
+                }
 
                 val cloudCurrCode = snapshot.getString("currency_code")
                 if (!cloudCurrCode.isNullOrBlank()) {
@@ -468,60 +685,34 @@ class AccountSettingsActivity : BaseActivity() {
                 }
             }
 
-        // Determinar Tipo de Cuenta (Rol) en IO con timeout
+        // Recalcular y mostrar el rol canónico único de la cuenta desde Firestore
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val settingsSnap = kotlinx.coroutines.withTimeoutOrNull(3000L) {
-                    db.collection("users").document(user.uid).collection("settings").get().await()
-                }
-                val isOwner = settingsSnap?.documents?.any { it.id != "business" && (it.getString("business_name")?.isNotEmpty() == true || it.getString("${it.id}_name")?.isNotEmpty() == true) } ?: true
-
-                val email = user.email?.lowercase() ?: ""
-                val collabSnap = kotlinx.coroutines.withTimeoutOrNull(3000L) {
-                    db.collection("access_keys").whereEqualTo("email", email).get().await()
-                }
-                val isCollab = collabSnap?.isEmpty == false
-
-                val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-                val hasLocalBiz = !prefs.getString("business_type", "").isNullOrEmpty()
-                val isOnline = prefs.getBoolean("is_online_store", false)
-                    || (settingsSnap?.documents?.any { it.getBoolean("is_online") == true || it.getBoolean("is_online_store") == true } == true)
+                val resolved = kotlinx.coroutines.withTimeoutOrNull(4500L) {
+                    com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                        context = this@AccountSettingsActivity,
+                        db = db,
+                        uid = user.uid,
+                        userEmail = user.email,
+                        force = true
+                    )
+                } ?: com.gomezmart.app.util.AccountRoleResolver.readCachedRole(this@AccountSettingsActivity)
 
                 withContext(Dispatchers.Main) {
                     if (isFinishing || isDestroyed) return@withContext
-                    val roleText: String
-                    val roleIcon: String
-                    when {
-                        (isOwner || hasLocalBiz) && isCollab -> {
-                            roleIcon = if (isOnline) "👑" else "💼"
-                            roleText = if (isOnline) "DUEÑO Y COLABORADOR" else "ADMINISTRADOR Y COLABORADOR"
-                        }
-                        (isOwner || hasLocalBiz) && isOnline -> {
-                            roleIcon = "👑"
-                            roleText = "DUEÑO DE NEGOCIO"
-                        }
-                        isOwner || hasLocalBiz -> {
-                            roleIcon = "💼"
-                            roleText = "ADMINISTRADOR"
-                        }
-                        isCollab -> {
-                            roleIcon = "🤝"
-                            roleText = "COLABORADOR"
-                        }
-                        else -> {
-                            roleIcon = "🛒"
-                            roleText = "COMPRADOR"
-                        }
-                    }
-                    binding.tvUserAccountType.text = roleText
+                    binding.tvUserAccountType.text = resolved.roleLabel.uppercase(Locale.ROOT)
                     try {
-                        binding.tvUserAccountRoleIcon.text = roleIcon
-                    } catch (e: Exception) {}
+                        binding.tvUserAccountRoleIcon.text = resolved.icon
+                    } catch (_: Exception) {}
                 }
-            } catch (e: Exception) {
+            } catch (_: Exception) {
+                val fallback = com.gomezmart.app.util.AccountRoleResolver.readCachedRole(this@AccountSettingsActivity)
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed) {
-                        binding.tvUserAccountType.text = "ADMINISTRADOR"
+                        binding.tvUserAccountType.text = fallback.roleLabel.uppercase(Locale.ROOT)
+                        try {
+                            binding.tvUserAccountRoleIcon.text = fallback.icon
+                        } catch (_: Exception) {}
                     }
                 }
             }
@@ -540,25 +731,22 @@ class AccountSettingsActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             val items = mutableListOf<StoreModel>()
 
-            // 1. Cargar desde SharedPreferences locales (El sistema activo actual)
+            // 1. Cargar desde SharedPreferences locales solo si tiene nombre real configurado (no en Modo Exploración vacío)
             try {
-                val activeType = bizPrefs.getString("business_type", null)
-                if (!activeType.isNullOrEmpty()) {
+                val activeType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(
+                    bizPrefs.getString("business_type", null)
+                )
+                if (activeType.isNotEmpty() &&
+                    !com.gomezmart.app.util.AuthBootstrapRepository.isExploringSystem(this@AccountSettingsActivity, activeType)
+                ) {
                     val module = when(activeType) {
                         "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
                         "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
                         else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
                     }
-                    if (dynamicManager.isModuleInstalled(module)) {
-                        val activeName = bizPrefs.getString("${activeType}_name", "")
-                            ?.takeIf { it.isNotBlank() }
-                            ?: bizPrefs.getString("business_name", "")
-                            ?.takeIf { it.isNotBlank() }
-                            ?: when(activeType) {
-                                "LOANS" -> "Sistema de Préstamos"
-                                "HOTEL" -> "Hospedaje y Hotel"
-                                else -> "Tienda de Productos"
-                            }
+                    val configuredName = bizPrefs.getString("${activeType}_name", "")
+                        ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
+                    if (dynamicManager.isModuleInstalled(module) && !configuredName.isNullOrBlank()) {
                         val activeLogo = bizPrefs.getString("${activeType}_logo_url", "")
                             ?: bizPrefs.getString("business_logo_url", "")
                         val isOnline = if (isGuest) false else bizPrefs.getBoolean("is_online_store", false)
@@ -566,8 +754,8 @@ class AccountSettingsActivity : BaseActivity() {
                         items.add(
                             StoreModel(
                                 id = userId,
-                                name = activeName,
-                                businessType = activeType.uppercase(),
+                                name = configuredName,
+                                businessType = activeType,
                                 logoUrl = activeLogo,
                                 address = "",
                                 phone = if (isOnline) "ONLINE" else "OFFLINE"
@@ -598,7 +786,9 @@ class AccountSettingsActivity : BaseActivity() {
                             "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
                             else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
                         }
-                        if (dynamicManager.isModuleInstalled(module) && name.isNotEmpty() && !name.equals("Mi Negocio", ignoreCase = true)) {
+                        if (dynamicManager.isModuleInstalled(module) &&
+                            com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(name)
+                        ) {
                             items.add(
                                 StoreModel(
                                     id = userId,
@@ -648,16 +838,23 @@ class AccountSettingsActivity : BaseActivity() {
 
                 if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)) {
                     val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
-                    if (roomsCount > 0 && items.none { it.businessType == "HOTEL" }) {
-                        val name = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() } ?: "Hospedaje y Hotel"
+                    val bookingsCount = roomDb.hotelDao().getAllBookingsOnce().size
+                    if ((roomsCount > 0 || bookingsCount > 0) && items.none { it.businessType == "HOTEL" }) {
+                        val name = bizPrefs.getString("HOTEL_name", "")
+                            ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
+                            ?: "Hospedaje y Hotel"
                         items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "HOTEL", phone = "OFFLINE"))
                     }
                 }
 
                 if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS)) {
                     val productsCount = roomDb.productDao().allProducts.size
-                    if (productsCount > 0 && items.none { it.businessType == "PRODUCTS" }) {
-                        val name = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() } ?: "Tienda de Productos"
+                    val salesCount = roomDb.saleDao().allSales.size
+                    val debtorsCount = roomDb.debtorDao().getAllDebtors().size
+                    if ((productsCount > 0 || salesCount > 0 || debtorsCount > 0) && items.none { it.businessType == "PRODUCTS" }) {
+                        val name = bizPrefs.getString("PRODUCTS_name", "")
+                            ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
+                            ?: "Tienda de Productos"
                         items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "PRODUCTS", phone = "OFFLINE"))
                     }
                 }
@@ -780,19 +977,17 @@ class AccountSettingsActivity : BaseActivity() {
             .putString("message_privacy", messagePrivacy.value)
             .apply()
 
-        val privacyUpdates = mapOf(
-            "allowDirectorySearch" to allowDirectory,
-            "shareContactWithFriends" to shareContact,
-            "messagePrivacy" to messagePrivacy.value,
-            "updatedAt" to System.currentTimeMillis()
-        )
-
         lifecycleScope.launch {
             try {
-                db.collection("users").document(userId).collection("profile").document("info")
-                    .set(privacyUpdates, SetOptions.merge()).await()
-                db.collection("users").document(userId)
-                    .set(privacyUpdates, SetOptions.merge()).await()
+                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                    db = db,
+                    uid = userId,
+                    allowDirectorySearch = allowDirectory,
+                    shareContactWithFriends = shareContact,
+                    messagePrivacy = messagePrivacy.value,
+                    deduplicate = false,
+                    awaitCompletion = true
+                )
                 Toast.makeText(this@AccountSettingsActivity, "Privacidad actualizada 🔒", Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 Toast.makeText(this@AccountSettingsActivity, "No se pudo guardar privacidad en la nube", Toast.LENGTH_SHORT).show()
@@ -928,21 +1123,22 @@ class AccountSettingsActivity : BaseActivity() {
 
         lifecycleScope.launch {
             try {
-                val userId = auth.currentUser?.uid ?: return@launch
-
-                val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-                val oldPhone = appPrefs.getString("user_phone", "")
-                if (phone != oldPhone) {
-                    val duplicatePhoneQuery = db.collection("users").whereEqualTo("phone", phone).get().await()
-                    val duplicate = duplicatePhoneQuery.documents.find { it.id != userId }
-                    if (duplicate != null) {
-                        loading.dismiss()
-                        Toast.makeText(this@AccountSettingsActivity, "Este número de celular ya está registrado 🚫", Toast.LENGTH_LONG).show()
-                        return@launch
-                    }
+                val user = auth.currentUser ?: run {
+                    loading.dismiss()
+                    return@launch
                 }
+                val userId = user.uid
+                val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
 
-                var finalPhotoUrl = initialPhotoUrl ?: ""
+                val normalizedPhone = com.gomezmart.app.util.IdentityGovernanceClient.normalizePhoneE164(phone)
+                if (phone.isNotBlank() && normalizedPhone.isBlank()) {
+                    loading.dismiss()
+                    Toast.makeText(this@AccountSettingsActivity, "Ingresa un número de celular válido 📱", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val phoneToSave = normalizedPhone.ifBlank { phone.trim() }
+
+                var finalPhotoUrl = initialPhotoUrl?.trim().orEmpty()
 
                 selectedPhotoUri?.let { uri ->
                     val file = if (uri.scheme == "file") File(uri.path!!) else saveUriToFile(uri)
@@ -952,36 +1148,84 @@ class AccountSettingsActivity : BaseActivity() {
                     }
                 }
 
-                val updates = mapOf(
-                    "name" to fullName,
-                    "photoUrl" to finalPhotoUrl,
-                    "user_photo_url" to finalPhotoUrl,
-                    "phone" to phone,
-                    "user_phone" to phone,
-                    "dni" to dni,
-                    "address" to address,
-                    "user_address" to address,
-                    "email" to (auth.currentUser?.email ?: ""),
-                    "allowDirectorySearch" to binding.switchAllowDirectorySearch.isChecked,
-                    "shareContactWithFriends" to binding.switchShareContactWithFriends.isChecked,
-                    "messagePrivacy" to currentMessagePrivacy.value,
-                    "updatedAt" to System.currentTimeMillis()
+                // 1. Validar y reclamar identidad canónica en el servidor (libera teléfono anterior y bloquea duplicados)
+                val claimOutcome = com.gomezmart.app.util.IdentityGovernanceClient.claimUserIdentity(
+                    displayName = fullName,
+                    email = user.email.orEmpty(),
+                    phone = phoneToSave,
+                    allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked,
+                    shareContactWithFriends = binding.switchShareContactWithFriends.isChecked,
+                    photoUrl = finalPhotoUrl
                 )
 
-                db.collection("users").document(userId).collection("profile").document("info")
-                    .set(updates, SetOptions.merge()).await()
+                when (claimOutcome) {
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.AlreadyExists -> {
+                        loading.dismiss()
+                        AlertDialog.Builder(this@AccountSettingsActivity)
+                            .setTitle("Número ya registrado")
+                            .setMessage(claimOutcome.message)
+                            .setPositiveButton("Entendido", null)
+                            .show()
+                        return@launch
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.InvalidArgument -> {
+                        loading.dismiss()
+                        Toast.makeText(this@AccountSettingsActivity, claimOutcome.message, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.Success -> {
+                        if (claimOutcome.username.isNotBlank()) {
+                            appPrefs.edit().putString("user_username", claimOutcome.username).apply()
+                        }
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.TransientError -> {
+                        // Fallback seguro si no hay conexión momentánea con Cloud Functions: verificar por E.164 antes de guardar
+                        val oldPhone = com.gomezmart.app.util.IdentityGovernanceClient.normalizePhoneE164(
+                            appPrefs.getString("user_phone", "")
+                        )
+                        if (phoneToSave.isNotBlank() && phoneToSave != oldPhone) {
+                            val duplicatePhoneQuery = db.collection("users")
+                                .whereEqualTo("phoneE164", phoneToSave)
+                                .get().await()
+                            val duplicate = duplicatePhoneQuery.documents.find {
+                                it.id != userId && it.getString("accountStatus") !in setOf("DELETED", "MERGED")
+                            }
+                            if (duplicate != null) {
+                                loading.dismiss()
+                                Toast.makeText(this@AccountSettingsActivity, "Este número de celular ya está registrado 🚫", Toast.LENGTH_LONG).show()
+                                return@launch
+                            }
+                        }
+                    }
+                }
 
-                db.collection("users").document(userId)
-                    .set(updates, SetOptions.merge()).await()
+                // 2. Escritura atómica y no destructiva sobre users/{uid} + users/{uid}/profile/info
+                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                    db = db,
+                    uid = userId,
+                    fullName = fullName,
+                    email = user.email?.takeIf { it.isNotBlank() },
+                    phone = phoneToSave,
+                    dni = dni,
+                    address = address,
+                    photoUrl = finalPhotoUrl.takeIf { it.isNotBlank() },
+                    allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked,
+                    shareContactWithFriends = binding.switchShareContactWithFriends.isChecked,
+                    messagePrivacy = currentMessagePrivacy.value,
+                    allowClearDniAndAddress = true,
+                    deduplicate = false,
+                    awaitCompletion = true
+                )
 
                 appPrefs.edit().apply {
                     putString("user_full_name", fullName)
-                    putString("user_photo_url", finalPhotoUrl)
-                    putString("user_phone", phone)
+                    if (finalPhotoUrl.isNotBlank()) putString("user_photo_url", finalPhotoUrl)
+                    putString("user_phone", phoneToSave)
                     putString("user_dni", dni)
                     putString("user_address", address)
                     apply()
                 }
+                selectedPhotoUri = null
 
                 withContext(Dispatchers.Main) {
                     loading.dismiss()
@@ -1023,7 +1267,7 @@ class AccountSettingsActivity : BaseActivity() {
                 try {
                     if (!isGuestUser()) {
                         withContext(Dispatchers.IO) {
-                            AppDatabase.getDatabase(this@AccountSettingsActivity).clearAllTables()
+                            AppDatabase.getDatabase(this@AccountSettingsActivity).systemMaintenanceDao().clearBusinessDataOnly()
                         }
                     }
 
@@ -1072,7 +1316,7 @@ class AccountSettingsActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    AppDatabase.getDatabase(this@AccountSettingsActivity).clearAllTables()
+                    AppDatabase.getDatabase(this@AccountSettingsActivity).systemMaintenanceDao().clearBusinessDataOnly()
                 }
 
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply {
@@ -1135,6 +1379,97 @@ class AccountSettingsActivity : BaseActivity() {
     override fun onDestroy() {
         super.onDestroy()
         profileRegistration?.remove()
+        userRootRegistration?.remove()
+    }
+
+    private fun showOwnedBusinessOptionsDialog(store: StoreModel, ownedCount: Int, collabCount: Int) {
+        if (auth.currentUser == null || isGuestUser()) return
+
+        val options = mutableListOf<String>()
+        if (ownedCount > 1) {
+            options.add("⭐ Mostrar como negocio principal en mi perfil y chats")
+        }
+        options.add("🗑️ Eliminar este negocio y todos sus datos")
+
+        AlertDialog.Builder(this)
+            .setTitle(store.name)
+            .setItems(options.toTypedArray()) { _, which ->
+                val chosen = options[which]
+                if (chosen.startsWith("⭐")) {
+                    setPrimaryBusinessForRole(store)
+                } else {
+                    confirmDeleteSingleBusiness(store, remainingOwnedCount = (ownedCount - 1).coerceAtLeast(0), collabCount = collabCount)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun setPrimaryBusinessForRole(store: StoreModel) {
+        val user = auth.currentUser ?: return
+        val loading = AlertDialog.Builder(this).setMessage("Actualizando rol principal...").setCancelable(false).show()
+        lifecycleScope.launch {
+            try {
+                val resolved = com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                    context = this@AccountSettingsActivity,
+                    db = db,
+                    uid = user.uid,
+                    userEmail = user.email,
+                    preferredBusinessTypeOverride = store.businessType,
+                    force = true
+                )
+                loading.dismiss()
+                binding.tvUserAccountType.text = resolved.roleLabel.uppercase(Locale.ROOT)
+                try { binding.tvUserAccountRoleIcon.text = resolved.icon } catch (_: Exception) {}
+                Toast.makeText(this@AccountSettingsActivity, "Tu perfil ahora muestra: ${resolved.roleLabel} ✨", Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) {
+                loading.dismiss()
+                Toast.makeText(this@AccountSettingsActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun confirmDeleteSingleBusiness(store: StoreModel, remainingOwnedCount: Int, collabCount: Int) {
+        val user = auth.currentUser ?: return
+        val msg = com.gomezmart.app.util.AccountRoleResolver.buildDeleteBusinessWarningMessage(
+            businessName = store.name,
+            remainingOwnedCount = remainingOwnedCount,
+            activeCollabCount = collabCount
+        )
+        AlertDialog.Builder(this)
+            .setTitle("¿Eliminar \"${store.name}\"? ⚠️")
+            .setMessage(msg)
+            .setPositiveButton("Sí, Eliminar Negocio") { _, _ ->
+                val loading = AlertDialog.Builder(this)
+                    .setMessage("Eliminando datos de ${store.name} y actualizando tu rol...")
+                    .setCancelable(false)
+                    .show()
+                lifecycleScope.launch {
+                    try {
+                        val updatedRole = com.gomezmart.app.util.AccountRoleResolver.deleteSingleBusiness(
+                            context = this@AccountSettingsActivity,
+                            db = db,
+                            uid = user.uid,
+                            userEmail = user.email,
+                            businessType = store.businessType
+                        )
+                        loading.dismiss()
+                        binding.tvUserAccountType.text = updatedRole.roleLabel.uppercase(Locale.ROOT)
+                        try { binding.tvUserAccountRoleIcon.text = updatedRole.icon } catch (_: Exception) {}
+                        loadSavedSystems()
+                        Toast.makeText(
+                            this@AccountSettingsActivity,
+                            "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: Exception) {
+                        loading.dismiss()
+                        Toast.makeText(this@AccountSettingsActivity, "Error al eliminar negocio: ${e.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     inner class SystemsAdapter(private val onClick: (StoreModel) -> Unit) : RecyclerView.Adapter<SystemsAdapter.ViewHolder>() {
@@ -1154,6 +1489,7 @@ class AccountSettingsActivity : BaseActivity() {
                     tvBusinessStatus.visibility = View.VISIBLE
                     tvBusinessStatus.text = "ENTORNO COMPARTIDO ✨"
                     tvBusinessStatus.setTextColor(root.context.getColor(R.color.sky_600))
+                    btnBusinessOptions.visibility = View.GONE
                 } else {
                     tvBusinessType.text = when(item.businessType) {
                         "HOTEL" -> "Hospedaje y Turismo 🏨"
@@ -1168,6 +1504,14 @@ class AccountSettingsActivity : BaseActivity() {
                         tvBusinessStatus.setTextColor(root.context.getColor(R.color.emerald_600))
                     } else {
                         tvBusinessStatus.visibility = View.GONE
+                    }
+
+                    val canManageOwned = !isGuestUser() && auth.currentUser != null
+                    btnBusinessOptions.visibility = if (canManageOwned) View.VISIBLE else View.GONE
+                    btnBusinessOptions.setOnClickListener {
+                        val ownedCount = items.count { it.phone != "COLLAB" }
+                        val collabCount = items.count { it.phone == "COLLAB" }
+                        showOwnedBusinessOptionsDialog(item, ownedCount, collabCount)
                     }
                 }
 

@@ -29,18 +29,35 @@
             android:indeterminateTint="@color/white"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/tvMessageTime"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="bottom|end"
             android:layout_margin="8dp"
-            android:background="#80000000"
+            android:background="#99000000"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
             android:paddingHorizontal="6dp"
-            android:paddingVertical="2dp"
-            android:text="4:56 p.m."
-            android:textColor="@color/white"
-            android:textSize="10sp" />
+            android:paddingVertical="3dp">
+
+            <TextView
+                android:id="@+id/tvMessageTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="4:56 p.m."
+                android:textColor="@color/white"
+                android:textSize="10sp" />
+
+            <ImageView
+                android:id="@+id/ivMessageStatus"
+                android:layout_width="15dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Estado del mensaje"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_msg_status_clock"
+                android:visibility="gone" />
+        </LinearLayout>
 
     </FrameLayout>
 

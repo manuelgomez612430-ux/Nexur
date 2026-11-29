@@ -52,6 +52,8 @@ class HomeFragment : Fragment() {
     private var activityFilters = mutableSetOf<String>()
     private lateinit var quickActionsAdapter: QuickActionsAdapter
     private val registrations = mutableListOf<ListenerRegistration>()
+    private var billingManager: com.gomezmart.app.util.BillingManager? = null
+    private var isStoreVerified: Boolean = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentHomeBinding.inflate(inflater, container, false)
@@ -61,6 +63,7 @@ class HomeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         listenForNewMessages()
+        attachPlanProListener()
         val ctx = context ?: return
         val sm = SyncManager(ctx)
         sm.startRealtimeSalesSync { loadDashboardData() }?.let { registrations.add(it) }
@@ -87,8 +90,10 @@ class HomeFragment : Fragment() {
         loadActivityFilters()
         updateUIForBusinessType()
         setupListeners()
+        setupPlanProButton()
         setupActivityListeners()
         loadDashboardData()
+        renderMarketHero()
     }
 
     private fun listenForNewMessages() {
@@ -148,30 +153,138 @@ class HomeFragment : Fragment() {
         }
     }
 
-    private var hasPlayedNexiWave = false
-
     override fun onResume() {
         super.onResume()
         updateCollabBadge()
+        updatePlanProButtonUI()
         loadUserLogo()
-        if (_binding != null) {
-            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-            homeBinding.nexiHomeAvatar.isNightMode = hour >= 20 || hour < 6
-            homeBinding.nexiHomeAvatar.startAnimationLoop()
-            if (!hasPlayedNexiWave) {
-                hasPlayedNexiWave = true
-                homeBinding.nexiHomeAvatar.postDelayed({
-                    if (_binding != null && isAdded) {
-                        homeBinding.nexiHomeAvatar.triggerWave(1.6f)
-                    }
-                }, 420L)
+        renderMarketHero()
+        (activity as? MainActivity)?.refreshGlobalNexiVisibility()
+    }
+
+    fun refreshFromCopilot() {
+        if (!isAdded || _binding == null) return
+        lastDashboardLoad = 0
+        loadDashboardData()
+    }
+
+    private fun setupPlanProButton() {
+        val ctx = context ?: return
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        if (bizPrefs.getBoolean("is_collaborator_mode", false)) {
+            homeBinding.btnProductsPlanPro.visibility = View.GONE
+            return
+        }
+
+        homeBinding.btnProductsPlanPro.visibility = View.VISIBLE
+        homeBinding.btnProductsPlanPro.setOnClickListener {
+            val baseActivity = activity as? BaseActivity
+            if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
+            val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(ctx)
+            val activeTier = com.gomezmart.app.util.BillingManager.getActiveTier(ctx)
+            if (hasCourtesy) {
+                com.gomezmart.app.util.CourtesyExperienceManager.showCourtesyExperienceDialog(
+                    requireActivity(),
+                    isFirstCelebration = false
+                )
+            } else if (isStoreVerified || activeTier != com.gomezmart.app.util.BillingManager.TIER_FREE) {
+                showVerifiedStoreInfoDialog()
+            } else {
+                showSubscriptionBottomSheet()
             }
+        }
+
+        billingManager = com.gomezmart.app.util.BillingManager(ctx) { verified, _ ->
+            isStoreVerified = verified
+            if (_binding != null && isAdded) activity?.runOnUiThread { updatePlanProButtonUI() }
+        }
+        billingManager?.startConnection()
+        updatePlanProButtonUI()
+    }
+
+    private fun attachPlanProListener() {
+        val ctx = context ?: return
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        if (bizPrefs.getBoolean("is_collaborator_mode", false)) return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (!uid.isNullOrEmpty() && !SyncManager(ctx).isGuestUser()) {
+            val bType = bizPrefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+            val reg = FirebaseFirestore.getInstance().collection("users").document(uid)
+                .collection("settings").document(bType)
+                .addSnapshotListener { doc, _ ->
+                    val safeCtx = context ?: return@addSnapshotListener
+                    if (doc != null && doc.exists()) {
+                        isStoreVerified = doc.getBoolean("is_verified") ?: false
+                        val tier = doc.getString("subscription_tier")
+                        if (!tier.isNullOrEmpty()) {
+                            safeCtx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
+                                .putString("subscription_tier", tier)
+                                .apply()
+                        }
+                        if (_binding != null && isAdded) updatePlanProButtonUI()
+                    }
+                }
+            registrations.add(reg)
         }
     }
 
-    override fun onPause() {
-        super.onPause()
-        _binding?.nexiHomeAvatar?.stopAnimationLoop()
+    fun refreshPlanStatus() {
+        if (_binding != null && isAdded) updatePlanProButtonUI()
+    }
+
+    private fun updatePlanProButtonUI() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(ctx)
+        val tier = com.gomezmart.app.util.BillingManager.getActiveTier(ctx)
+        val hasActivePlan = hasCourtesy || tier != com.gomezmart.app.util.BillingManager.TIER_FREE
+        if (hasActivePlan) {
+            b.btnProductsPlanPro.text = when {
+                hasCourtesy -> com.gomezmart.app.util.CourtesyExperienceManager.formatCompactCountdownBadge(ctx)
+                tier == com.gomezmart.app.util.BillingManager.TIER_VIP_30 -> "👑 Plan Empresarial Activo ✔"
+                else -> "🛡️ Plan Profesional Activo ✔"
+            }
+            val textColorRes = if (hasCourtesy && tier == com.gomezmart.app.util.BillingManager.TIER_VIP_30) R.color.amber_700 else R.color.emerald_700
+            val strokeColorRes = if (hasCourtesy && tier == com.gomezmart.app.util.BillingManager.TIER_VIP_30) R.color.orange_200 else R.color.emerald_200
+            val bgColorRes = if (hasCourtesy && tier == com.gomezmart.app.util.BillingManager.TIER_VIP_30) R.color.amber_50 else R.color.emerald_50
+            b.btnProductsPlanPro.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, textColorRes))
+            b.btnProductsPlanPro.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, strokeColorRes))
+            b.btnProductsPlanPro.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, bgColorRes))
+        } else {
+            b.btnProductsPlanPro.text = "⭐ Comprar Plan Profesional"
+            b.btnProductsPlanPro.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_700))
+            b.btnProductsPlanPro.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_200))
+            b.btnProductsPlanPro.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_50))
+        }
+    }
+
+    private fun showSubscriptionBottomSheet() {
+        val act = activity ?: return
+        com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(act, billingManager)
+    }
+
+    private fun showVerifiedStoreInfoDialog() {
+        val ctx = context ?: return
+        val act = activity ?: return
+        val tier = com.gomezmart.app.util.BillingManager.getActiveTier(ctx)
+        val isVip = tier == com.gomezmart.app.util.BillingManager.TIER_VIP_30
+        val title = if (isVip) "¡Plan Empresarial VIP Activo! 👑" else "¡Plan Profesional Activo! 🛡️"
+        val msg = if (isVip) {
+            "Tu negocio cuenta con el Plan Empresarial VIP (1.5 GB en la Nube, Posicionamiento Top en el Mercado e IA ampliada)."
+        } else {
+            "Tu negocio cuenta con el Plan Profesional (250 MB en la Nube e Insignia Oficial de Verificación). ¿Deseas ver los beneficios del Plan Empresarial VIP (S/ 30/mes)?"
+        }
+        val builder = AlertDialog.Builder(ctx)
+            .setTitle(title)
+            .setMessage(msg)
+            .setIcon(R.drawable.ic_verified_official)
+            .setPositiveButton("Excelente", null)
+        if (!isVip) {
+            builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
+                com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(act, billingManager, com.gomezmart.app.util.BillingManager.TIER_VIP_30)
+            }
+        }
+        builder.show()
     }
 
     private fun updateCollabBadge() {
@@ -196,9 +309,6 @@ class HomeFragment : Fragment() {
         super.onHiddenChanged(hidden)
         if (!hidden) {
             loadDashboardData()
-            _binding?.nexiHomeAvatar?.startAnimationLoop()
-        } else {
-            _binding?.nexiHomeAvatar?.stopAnimationLoop()
         }
     }
 
@@ -223,6 +333,9 @@ class HomeFragment : Fragment() {
     }
 
     private fun setupListeners() {
+        homeBinding.cardMarketHero.setOnClickListener {
+            handleMarketClick()
+        }
         homeBinding.btnIrVentas.setOnClickListener { startToolActivity(Intent(requireContext(), VentasActivity::class.java)) }
         homeBinding.btnScanVenta.setOnClickListener { (activity as? MainActivity)?.startDirectScanner() }
 
@@ -235,23 +348,27 @@ class HomeFragment : Fragment() {
             (activity as? MainActivity)?.navigateToGestion()
         }
         homeBinding.btnInfoDashboard.setOnClickListener { showFinancialInfoDialog() }
-        
-        homeBinding.cardNexiAssistant.setOnClickListener {
-            val ctx = context ?: return@setOnClickListener
-            com.gomezmart.app.util.NexiSoundManager.playPop(ctx)
-            homeBinding.nexiHomeAvatar.triggerHop(5.2f, 0.34f)
-            homeBinding.nexiHomeAvatar.postDelayed({
-                if (isAdded) {
-                    startToolActivity(Intent(requireContext(), AiChatActivity::class.java))
-                }
-            }, 140L)
-        }
 
         homeBinding.btnGastosCentral.setOnClickListener {
-            startToolActivity(Intent(requireContext(), GastosActivity::class.java))
+            startToolActivity(
+                GastosActivity.createIntent(
+                    requireContext(),
+                    com.gomezmart.app.expenses.ExpenseSystemContext.PRODUCTS
+                )
+            )
+        }
+        homeBinding.btnGastosCentral.setOnLongClickListener {
+            com.gomezmart.app.expenses.QuickExpenseBottomSheet
+                .newInstance(com.gomezmart.app.expenses.ExpenseSystemContext.PRODUCTS)
+                .show(childFragmentManager, com.gomezmart.app.expenses.QuickExpenseBottomSheet.TAG)
+            true
         }
 
         homeBinding.btnDeliveriesCentral.setOnClickListener {
+            if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "products_delivery", true)) {
+                Toast.makeText(requireContext(), "Delivery se encuentra en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
             startToolActivity(Intent(requireContext(), DeliveriesActivity::class.java))
         }
 
@@ -274,6 +391,46 @@ class HomeFragment : Fragment() {
         homeBinding.cardDashboard.setOnClickListener { 
             (activity as? MainActivity)?.checkPinAndNavigate { 
                 (activity as? MainActivity)?.navigateToMetricas()
+            }
+        }
+    }
+
+    private fun handleMarketClick() {
+        val baseActivity = activity as? BaseActivity
+        if (baseActivity?.requireLoginForGuest("publicar o editar tu tienda en el Mercado en Línea") == true) return
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val ctx = context ?: return
+        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val storeName = prefs.getString("PRODUCTS_name", prefs.getString("business_name", "Mi Tienda")) ?: "Mi Tienda"
+        startToolActivity(Intent(requireContext(), StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", uid)
+            putExtra("IS_OWNER", true)
+            putExtra("FORCE_RUBRO", "PRODUCTS")
+            putExtra("STORE_NAME", storeName)
+        })
+    }
+
+    private fun renderMarketHero() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+
+        if (isCollab) {
+            b.cardMarketHero.visibility = View.GONE
+        } else {
+            b.cardMarketHero.visibility = View.VISIBLE
+            val isOnline = bizPrefs.getBoolean("PRODUCTS_is_online", bizPrefs.getBoolean("is_online_store", false))
+            if (isOnline) {
+                b.tvMarketHeroTag.text = "🌐 TIENDA PUBLICADA · ROL DUEÑO"
+                b.tvMarketHeroTitle.text = "Mi Tienda & Catálogo Online"
+                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Edita vitrina, ofertas y pedidos"
+                b.tvMarketHeroAction.text = "✏️ Abrir Editor en Vivo ➔"
+            } else {
+                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
+                b.tvMarketHeroTitle.text = "Prepara y publica tu tienda"
+                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
+                b.tvMarketHeroAction.text = "Preparar página ➔"
             }
         }
     }
@@ -383,21 +540,6 @@ class HomeFragment : Fragment() {
                     homeBinding.tvUtilidadHoyMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", totalProfit)}"
                     homeBinding.tvGastosHoyMain.text = "- $currency ${String.format(Locale.getDefault(), "%.2f", totalExpenses)}"
                     homeBinding.tvCapitalMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", capital)}"
-
-                    val formattedSales = "$currency ${String.format(Locale.getDefault(), "%.2f", totalSales)}"
-                    val formattedProfit = "$currency ${String.format(Locale.getDefault(), "%.2f", totalProfit)}"
-                    homeBinding.tvNexiHomeTip.text = when {
-                        totalSales > 0.0 && totalProfit > 0.0 ->
-                            "Llevas $formattedSales en ventas y $formattedProfit de utilidad hoy. ¿Analizamos tus números?"
-                        totalExpenses > 0.0 ->
-                            "Registraste gastos hoy. Pregúntame cómo optimizar tu margen y stock ✨"
-                        else ->
-                            "¿Listo para vender? Pregúntame sobre ventas, stock o finanzas ✨"
-                    }
-                    homeBinding.nexiHomeAvatar.setMood(
-                        if (totalProfit > 0.0) com.gomezmart.app.util.NexiAvatarView.Mood.MONEY_HAPPY
-                        else com.gomezmart.app.util.NexiAvatarView.Mood.IDLE
-                    )
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -440,8 +582,9 @@ class HomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
-        _binding?.nexiHomeAvatar?.stopAnimationLoop()
         super.onDestroyView()
+        billingManager?.destroy()
+        billingManager = null
         _binding = null
     }
 }

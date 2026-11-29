@@ -12,8 +12,12 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
+import android.widget.ImageButton
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -22,17 +26,18 @@ import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.databinding.ActivityWelcomeRoleBinding
+import com.gomezmart.app.util.AccountRoleResolver
+import com.gomezmart.app.util.AuthBootstrapRepository
 import com.gomezmart.app.util.SessionManager
 import com.gomezmart.app.utils.DynamicFeatureModule
 import com.gomezmart.app.utils.DynamicModuleManager
 import com.google.android.gms.auth.api.signin.GoogleSignIn
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
@@ -43,6 +48,36 @@ class WelcomeRoleActivity : BaseActivity() {
     private val auth = FirebaseAuth.getInstance()
     private val db = FirebaseFirestore.getInstance()
 
+    private data class ExploreSystemOption(
+        val businessType: String,
+        val title: String,
+        val subtitle: String,
+        val iconRes: Int
+    )
+
+    private val allExploreOptions = listOf(
+        ExploreSystemOption(
+            businessType = "PRODUCTS",
+            title = "Tienda de Productos",
+            subtitle = "Inventario, ventas rápidas y fiados",
+            iconRes = R.drawable.logo_sistema_productos
+        ),
+        ExploreSystemOption(
+            businessType = "HOTEL",
+            title = "Hospedaje y Hotel",
+            subtitle = "Habitaciones, reservas y huéspedes",
+            iconRes = R.drawable.logo_sistema_hoteles
+        ),
+        ExploreSystemOption(
+            businessType = "LOANS",
+            title = "Servicios de Préstamos",
+            subtitle = "Clientes, cuotas y control de cobros",
+            iconRes = R.drawable.logo_sistema_prestamos
+        )
+    )
+
+    private var hasCompletedInitialLoad = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -50,28 +85,40 @@ class WelcomeRoleActivity : BaseActivity() {
         setContentView(binding.root)
 
         applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
+        binding.tvWelcomeVersion.text = "GoMezMart v${BuildConfig.VERSION_NAME}"
 
         checkExistingData()
         setupListeners()
     }
 
-    private fun checkExistingData() {
+    override fun onResume() {
+        super.onResume()
+        if (hasCompletedInitialLoad && binding.layoutEnvironmentSelectionContent.visibility == View.VISIBLE) {
+            checkExistingData(keepInlineOnEmpty = true)
+        }
+    }
+
+    private fun checkExistingData(keepInlineOnEmpty: Boolean = false) {
         val user = auth.currentUser
         if (user == null || isGuestUser()) {
+            binding.ivWelcomeLogo.visibility = View.VISIBLE
             binding.layoutLoadingSystems.visibility = View.GONE
             binding.layoutEnvironmentSelectionContent.visibility = View.GONE
             binding.layoutRoleSelectionContent.visibility = View.VISIBLE
             return
         }
 
-        binding.layoutLoadingSystems.visibility = View.VISIBLE
-        binding.layoutEnvironmentSelectionContent.visibility = View.GONE
-        binding.layoutRoleSelectionContent.visibility = View.GONE
+        if (!keepInlineOnEmpty) {
+            binding.ivWelcomeLogo.visibility = View.VISIBLE
+            binding.layoutLoadingSystems.visibility = View.VISIBLE
+            binding.layoutEnvironmentSelectionContent.visibility = View.GONE
+            binding.layoutRoleSelectionContent.visibility = View.GONE
+        }
 
         lifecycleScope.launch {
             try {
-                // Timeout amplio de 15 segundos para garantizar que en cualquier red se verifiquen los datos de la nube
-                val allEnvironments = withTimeoutOrNull(15000.milliseconds) {
+                // Arranque paralelo con caché de LoginActivity (0 ms si viene de Login, 1 RTT en arranque en frío)
+                val allEnvironments = withTimeoutOrNull(8000.milliseconds) {
                     withContext(Dispatchers.IO) {
                         loadAllEnvironments(user)
                     }
@@ -93,14 +140,12 @@ class WelcomeRoleActivity : BaseActivity() {
                     return@launch
                 }
 
-                if (allEnvironments.isNotEmpty()) {
-                    // Mostrar siempre la pantalla con los datos guardados del usuario y los entornos disponibles
+                if (allEnvironments.isNotEmpty() || keepInlineOnEmpty) {
                     showInlineEnvironmentSelection(allEnvironments)
                 } else if (currentRole == "BUYER") {
-                    // Si la cuenta registrada es de comprador y no tiene negocios
                     saveRoleAndProceed("BUYER")
                 } else {
-                    // Cuenta verdaderamente nueva sin negocios ni datos creados aún
+                    binding.ivWelcomeLogo.visibility = View.VISIBLE
                     binding.layoutEnvironmentSelectionContent.visibility = View.GONE
                     binding.layoutRoleSelectionContent.visibility = View.VISIBLE
                 }
@@ -108,7 +153,7 @@ class WelcomeRoleActivity : BaseActivity() {
                 Log.e("WelcomeRoleActivity", "Error al verificar datos existentes: ${e.message}")
                 binding.layoutLoadingSystems.visibility = View.GONE
                 val localEnvs = withContext(Dispatchers.IO) { loadLocalEnvironmentsOnly(user) }
-                if (localEnvs.isNotEmpty()) {
+                if (localEnvs.isNotEmpty() || keepInlineOnEmpty) {
                     showInlineEnvironmentSelection(localEnvs)
                 } else {
                     val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
@@ -116,6 +161,7 @@ class WelcomeRoleActivity : BaseActivity() {
                     if (currentRole == "BUYER") {
                         saveRoleAndProceed("BUYER")
                     } else {
+                        binding.ivWelcomeLogo.visibility = View.VISIBLE
                         binding.layoutEnvironmentSelectionContent.visibility = View.GONE
                         binding.layoutRoleSelectionContent.visibility = View.VISIBLE
                     }
@@ -132,16 +178,27 @@ class WelcomeRoleActivity : BaseActivity() {
         val dynamicManager = DynamicModuleManager(this)
         val lastActiveType = bizPrefs.getString("business_type", null)
 
-        // 0. Sincronizar datos de perfil desde Firestore
-        var rawProfilePhoto = ""
-        try {
-            var profileDoc = db.collection("users").document(user.uid).collection("profile").document("info").get().await()
-            if (!profileDoc.exists()) {
-                profileDoc = db.collection("users").document(user.uid).get().await()
-            }
-            if (profileDoc.exists()) {
+        // Saneamiento silencioso de nombres genéricos guardados por versiones anteriores
+        cleanupLegacyGenericNames(bizPrefs)
+
+        // 0. Reutilizar caché paralela de LoginActivity (0 ms) o consultar todo en paralelo en 1 solo RTT
+        val bootstrap = AuthBootstrapRepository.peekValidBootstrap(user.uid)
+            ?: AuthBootstrapRepository.fetchSessionBootstrap(db, user)
+
+        val rootDoc = bootstrap.rootDoc
+        val profileDoc = bootstrap.profileDoc?.takeIf { it.exists() } ?: rootDoc
+        val settingsDocs = bootstrap.settingsDocs
+        val collabDocs = bootstrap.collabDocs
+
+        // Hidratar caché local del rol canónico inmediatamente para el header
+        AccountRoleResolver.cacheFromFirestoreDoc(this, rootDoc)
+            ?: AccountRoleResolver.cacheFromFirestoreDoc(this, profileDoc)
+
+        // Sincronizar perfil local con los documentos ya descargados
+        if (profileDoc != null && profileDoc.exists()) {
+            try {
                 val name = profileDoc.getString("name") ?: profileDoc.getString("user_full_name") ?: user.displayName ?: ""
-                rawProfilePhoto = profileDoc.getString("photoUrl") ?: profileDoc.getString("user_photo_url") ?: user.photoUrl?.toString() ?: ""
+                val rawProfilePhoto = profileDoc.getString("photoUrl") ?: profileDoc.getString("user_photo_url") ?: user.photoUrl?.toString() ?: ""
                 val email = profileDoc.getString("email") ?: profileDoc.getString("user_email") ?: user.email ?: ""
                 val phone = profileDoc.getString("phone") ?: profileDoc.getString("user_phone") ?: ""
                 val dni = profileDoc.getString("dni") ?: profileDoc.getString("user_dni") ?: ""
@@ -159,7 +216,6 @@ class WelcomeRoleActivity : BaseActivity() {
                 }
 
                 val finalUserPhoto = googlePhoto ?: rawProfilePhoto
-
                 val wasVerified = appPrefs.getBoolean("is_profile_verified", false)
                 SessionManager.saveProfileLocally(
                     context = this,
@@ -174,207 +230,164 @@ class WelcomeRoleActivity : BaseActivity() {
                     messagePrivacy = msgPrivacy,
                     verified = wasVerified || SessionManager.isProfileComplete(name, email)
                 )
-            }
-        } catch (_: Exception) {}
-
-        // Obtener datos del rootDoc (users/{uid})
-        var rootBizType = ""
-        var rootBizName = ""
-        var rootBizLogo: String? = null
-        try {
-            val rootDoc = db.collection("users").document(user.uid).get().await()
-            if (rootDoc.exists()) {
-                rootBizType = (rootDoc.getString("business_type") ?: rootDoc.getString("businessType") ?: "").uppercase()
-                rootBizName = rootDoc.getString("business_name") ?: ""
-                rootBizLogo = rootDoc.getString("business_logo_url") ?: rootDoc.getString("logoUrl")
-            }
-        } catch (_: Exception) {}
-
-        // Obtener documentos de configuración en Firestore (users/{uid}/settings)
-        val settingsDocs = try {
-            db.collection("users").document(user.uid).collection("settings").get().await().documents
-        } catch (_: Exception) {
-            emptyList()
+            } catch (_: Exception) {}
         }
 
-        // --- 1. EVALUAR SISTEMA DE HOSPEDAJE (HOTEL) ---
+        val rootBizType = (rootDoc?.getString("business_type") ?: rootDoc?.getString("businessType") ?: "").uppercase()
+        val rootBizName = rootDoc?.getString("business_name")?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }
+        val rootBizLogo = rootDoc?.getString("business_logo_url") ?: rootDoc?.getString("logoUrl")
+
+        // Detección paralela (o 0 ms si `activeModules` ya está guardado)
+        val cloudModules = AuthBootstrapRepository.detectCloudActiveModules(db, user.uid, rootDoc)
+
+        // --- 1. SISTEMA DE HOSPEDAJE (HOTEL) ---
         val localRooms = try { roomDb.hotelDao().getAllRoomsOnce().size } catch (_: Exception) { 0 }
         val localBookings = try { roomDb.hotelDao().getAllBookingsOnce().size } catch (_: Exception) { 0 }
-        var cloudHotelCount = 0
-        try {
-            val r = db.collection("users").document(user.uid).collection("hotel_rooms").limit(1).get().await()
-            val b = db.collection("users").document(user.uid).collection("hotel_bookings").limit(1).get().await()
-            cloudHotelCount = r.size() + b.size()
-        } catch (_: Exception) {}
-
-        val hasHotelData = (localRooms + localBookings + cloudHotelCount) > 0
-        val hotelPref = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() }
+        val hasHotelData = (localRooms + localBookings) > 0 || cloudModules.hasHotel
         val hotelSettingDoc = settingsDocs.firstOrNull { it.id.equals("HOTEL", ignoreCase = true) }
 
-        val hotelLogo: String? = hotelSettingDoc?.getString("business_logo_url")
-            ?: hotelSettingDoc?.getString("HOTEL_logo_url")
-            ?: bizPrefs.getString("HOTEL_logo_url", null)?.takeIf { it.isNotBlank() }
-            ?: bizPrefs.getString("business_logo_url", null)?.takeIf { it.isNotBlank() }
-            ?: (if (rootBizType.contains("HOTEL")) rootBizLogo?.takeIf { it.isNotBlank() } else null)
+        val rawHotelName = listOf(
+            hotelSettingDoc?.getString("business_name"),
+            hotelSettingDoc?.getString("name"),
+            hotelSettingDoc?.getString("HOTEL_name"),
+            bizPrefs.getString("HOTEL_name", null),
+            if (rootBizType.contains("HOTEL")) rootBizName else null
+        ).firstOrNull { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
 
-        val hotelName = hotelSettingDoc?.getString("business_name")
-            ?: hotelSettingDoc?.getString("name")
-            ?: hotelSettingDoc?.getString("HOTEL_name")
-            ?: hotelPref
-            ?: (if (rootBizType.contains("HOTEL") && rootBizName.isNotBlank()) rootBizName else null)
-            ?: "Sistema de Hospedaje"
+        val isHotelConfigured = !rawHotelName.isNullOrBlank()
+        if (hasHotelData || isHotelConfigured) {
+            val hotelLogo: String? = hotelSettingDoc?.getString("business_logo_url")
+                ?: hotelSettingDoc?.getString("HOTEL_logo_url")
+                ?: bizPrefs.getString("HOTEL_logo_url", null)?.takeIf { it.isNotBlank() }
+                ?: (if (rootBizType.contains("HOTEL")) rootBizLogo?.takeIf { it.isNotBlank() } else null)
 
-        val isHotelOnline = hotelSettingDoc?.getBoolean("is_online") ?: hotelSettingDoc?.getBoolean("is_online_store") ?: false
-        val isHotelInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL)
-        val isHotelLastUsed = (lastActiveType == "HOTEL")
-
-        if (hasHotelData || hotelSettingDoc != null || !hotelPref.isNullOrBlank() || rootBizType.contains("HOTEL")) {
             items.add(
                 EnvironmentItem(
                     id = user.uid,
-                    name = hotelName,
+                    name = rawHotelName ?: "Sistema de Hospedaje",
                     businessType = "HOTEL",
                     logoUrl = hotelLogo,
                     isCollab = false,
-                    isOnline = isHotelOnline,
+                    isOnline = hotelSettingDoc?.getBoolean("is_online")
+                        ?: hotelSettingDoc?.getBoolean("is_online_store")
+                        ?: false,
                     hasData = hasHotelData,
-                    isLastUsed = isHotelLastUsed,
-                    isInstalled = isHotelInstalled
+                    isLastUsed = (lastActiveType == "HOTEL" && !bizPrefs.getBoolean("is_collaborator_mode", false)),
+                    isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL),
+                    isConfiguredBusiness = isHotelConfigured
                 )
             )
         }
 
-        // --- 2. EVALUAR SISTEMA DE PRÉSTAMOS (LOANS) ---
+        // --- 2. SISTEMA DE PRÉSTAMOS (LOANS) ---
+        // Nota: `debtors` pertenece a Tienda/Productos, NO a Préstamos.
         val localLoans = try { roomDb.loanDao().getAllLoansOnce().size } catch (_: Exception) { 0 }
         val localClients = try { roomDb.loanDao().getAllClientsOnce().size } catch (_: Exception) { 0 }
-        val localDebtors = try { roomDb.debtorDao().getAllDebtors().size } catch (_: Exception) { 0 }
-        var cloudLoansCount = 0
-        try {
-            val l = db.collection("users").document(user.uid).collection("loans").limit(1).get().await()
-            val c = db.collection("users").document(user.uid).collection("loan_clients").limit(1).get().await()
-            val d = db.collection("users").document(user.uid).collection("debtors").limit(1).get().await()
-            cloudLoansCount = l.size() + c.size() + d.size()
-        } catch (_: Exception) {}
-
-        val hasLoansData = (localLoans + localClients + localDebtors + cloudLoansCount) > 0
-        val loansPref = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() }
+        val hasLoansData = (localLoans + localClients) > 0 || cloudModules.hasLoans
         val loansSettingDoc = settingsDocs.firstOrNull { it.id.equals("LOANS", ignoreCase = true) }
 
-        val loansLogo: String? = loansSettingDoc?.getString("business_logo_url")
-            ?: loansSettingDoc?.getString("LOANS_logo_url")
-            ?: bizPrefs.getString("LOANS_logo_url", null)?.takeIf { it.isNotBlank() }
+        val rawLoansName = listOf(
+            loansSettingDoc?.getString("business_name"),
+            loansSettingDoc?.getString("name"),
+            loansSettingDoc?.getString("LOANS_name"),
+            bizPrefs.getString("LOANS_name", null),
+            if (rootBizType.contains("LOAN")) rootBizName else null
+        ).firstOrNull { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
 
-        val loansName = loansSettingDoc?.getString("business_name")
-            ?: loansSettingDoc?.getString("name")
-            ?: loansSettingDoc?.getString("LOANS_name")
-            ?: loansPref
-            ?: (if (rootBizType.contains("LOAN") && rootBizName.isNotBlank()) rootBizName else null)
-            ?: "Sistema de Préstamos"
+        val isLoansConfigured = !rawLoansName.isNullOrBlank()
+        if (hasLoansData || isLoansConfigured) {
+            val loansLogo: String? = loansSettingDoc?.getString("business_logo_url")
+                ?: loansSettingDoc?.getString("LOANS_logo_url")
+                ?: bizPrefs.getString("LOANS_logo_url", null)?.takeIf { it.isNotBlank() }
 
-        val isLoansOnline = loansSettingDoc?.getBoolean("is_online") ?: false
-        val isLoansInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS)
-        val isLoansLastUsed = (lastActiveType == "LOANS")
-
-        if (hasLoansData || loansSettingDoc != null || !loansPref.isNullOrBlank() || rootBizType.contains("LOAN")) {
             items.add(
                 EnvironmentItem(
                     id = user.uid,
-                    name = loansName,
+                    name = rawLoansName ?: "Sistema de Préstamos",
                     businessType = "LOANS",
                     logoUrl = loansLogo,
                     isCollab = false,
-                    isOnline = isLoansOnline,
+                    isOnline = loansSettingDoc?.getBoolean("is_online") ?: false,
                     hasData = hasLoansData,
-                    isLastUsed = isLoansLastUsed,
-                    isInstalled = isLoansInstalled
+                    isLastUsed = (lastActiveType == "LOANS" && !bizPrefs.getBoolean("is_collaborator_mode", false)),
+                    isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS),
+                    isConfiguredBusiness = isLoansConfigured
                 )
             )
         }
 
-        // --- 3. EVALUAR SISTEMA DE TIENDA (PRODUCTS) ---
+        // --- 3. SISTEMA DE TIENDA (PRODUCTS) ---
         val localProducts = try { roomDb.productDao().allProducts.size } catch (_: Exception) { 0 }
         val localSales = try { roomDb.saleDao().allSales.size } catch (_: Exception) { 0 }
-        var cloudProductsCount = 0
-        try {
-            val p = db.collection("users").document(user.uid).collection("products").limit(1).get().await()
-            val s = db.collection("users").document(user.uid).collection("sales").limit(1).get().await()
-            cloudProductsCount = p.size() + s.size()
-        } catch (_: Exception) {}
-
-        val hasProductsData = (localProducts + localSales + cloudProductsCount) > 0
-        val productsPref = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() }
+        val localDebtors = try { roomDb.debtorDao().getAllDebtors().size } catch (_: Exception) { 0 }
+        val hasProductsData = (localProducts + localSales + localDebtors) > 0 || cloudModules.hasProducts
         val productsSettingDoc = settingsDocs.firstOrNull {
             it.id.equals("PRODUCTS", ignoreCase = true) || it.id.equals("STORE", ignoreCase = true)
         }
 
-        val productsLogo: String? = productsSettingDoc?.getString("business_logo_url")
-            ?: productsSettingDoc?.getString("PRODUCTS_logo_url")
-            ?: bizPrefs.getString("PRODUCTS_logo_url", null)?.takeIf { it.isNotBlank() }
+        val rawProductsName = listOf(
+            productsSettingDoc?.getString("business_name"),
+            productsSettingDoc?.getString("name"),
+            productsSettingDoc?.getString("PRODUCTS_name"),
+            bizPrefs.getString("PRODUCTS_name", null),
+            if (rootBizType.contains("PRODUCT") || rootBizType.contains("STORE")) rootBizName else null
+        ).firstOrNull { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
 
-        val productsName = productsSettingDoc?.getString("business_name")
-            ?: productsSettingDoc?.getString("name")
-            ?: productsSettingDoc?.getString("PRODUCTS_name")
-            ?: productsPref
-            ?: (if ((rootBizType.contains("PRODUCT") || rootBizType.contains("STORE")) && rootBizName.isNotBlank()) rootBizName else null)
-            ?: "Sistema de Tienda"
+        val isProductsConfigured = !rawProductsName.isNullOrBlank()
+        if (hasProductsData || isProductsConfigured) {
+            val productsLogo: String? = productsSettingDoc?.getString("business_logo_url")
+                ?: productsSettingDoc?.getString("PRODUCTS_logo_url")
+                ?: bizPrefs.getString("PRODUCTS_logo_url", null)?.takeIf { it.isNotBlank() }
 
-        val isProductsOnline = productsSettingDoc?.getBoolean("is_online") ?: productsSettingDoc?.getBoolean("is_online_store") ?: false
-        val isProductsInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS)
-        val isProductsLastUsed = (lastActiveType == "PRODUCTS" || lastActiveType == "STORE")
-
-        if (hasProductsData || productsSettingDoc != null || !productsPref.isNullOrBlank() || rootBizType.contains("PRODUCT") || rootBizType.contains("STORE")) {
             items.add(
                 EnvironmentItem(
                     id = user.uid,
-                    name = productsName,
+                    name = rawProductsName ?: "Sistema de Tienda",
                     businessType = "PRODUCTS",
                     logoUrl = productsLogo,
                     isCollab = false,
-                    isOnline = isProductsOnline,
+                    isOnline = productsSettingDoc?.getBoolean("is_online")
+                        ?: productsSettingDoc?.getBoolean("is_online_store")
+                        ?: false,
                     hasData = hasProductsData,
-                    isLastUsed = isProductsLastUsed,
-                    isInstalled = isProductsInstalled
+                    isLastUsed = ((lastActiveType == "PRODUCTS" || lastActiveType == "STORE") &&
+                        !bizPrefs.getBoolean("is_collaborator_mode", false)),
+                    isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS),
+                    isConfiguredBusiness = isProductsConfigured
                 )
             )
         }
 
-        // --- 4. COLABORACIONES (access_keys) ---
-        try {
-            val email = (user.email ?: appPrefs.getString("user_email", ""))?.lowercase()?.trim() ?: ""
-            if (email.isNotEmpty()) {
-                val colabsSnap = db.collection("access_keys").whereEqualTo("email", email).get().await()
-                colabsSnap.documents.forEach { doc ->
-                    val ownerId = doc.getString("ownerId") ?: ""
-                    if (ownerId.isNotEmpty() && ownerId != user.uid) {
-                        val bType = (doc.getString("businessType") ?: "HOTEL").uppercase()
-                        val mod = when (bType) {
-                            "HOTEL" -> DynamicFeatureModule.HOTEL
-                            "LOANS" -> DynamicFeatureModule.LOANS
-                            else -> DynamicFeatureModule.PRODUCTS
-                        }
-                        items.add(
-                            EnvironmentItem(
-                                id = ownerId,
-                                name = doc.getString("businessName") ?: "Colaboración",
-                                businessType = bType,
-                                logoUrl = doc.getString("collab_business_logo"),
-                                isCollab = true,
-                                role = doc.getString("role") ?: "EQUIPO",
-                                isOnline = true,
-                                hasData = true,
-                                isLastUsed = (lastActiveType == bType && bizPrefs.getBoolean("is_collaborator_mode", false)),
-                                isInstalled = dynamicManager.isModuleInstalled(mod)
-                            )
-                        )
-                    }
-                }
+        // --- 4. COLABORACIONES ---
+        collabDocs.forEach { doc ->
+            val ownerId = doc.getString("ownerId") ?: ""
+            if (ownerId.isNotEmpty() && ownerId != user.uid) {
+                val bType = (doc.getString("businessType") ?: "HOTEL").uppercase()
+                items.add(
+                    EnvironmentItem(
+                        id = ownerId,
+                        name = doc.getString("businessName") ?: "Colaboración",
+                        businessType = bType,
+                        logoUrl = doc.getString("collab_business_logo"),
+                        isCollab = true,
+                        role = doc.getString("role") ?: "EQUIPO",
+                        isOnline = true,
+                        hasData = true,
+                        isLastUsed = (lastActiveType == bType && bizPrefs.getBoolean("is_collaborator_mode", false)),
+                        isInstalled = dynamicManager.isModuleInstalled(moduleFor(bType)),
+                        isConfiguredBusiness = true
+                    )
+                )
             }
-        } catch (_: Exception) {}
+        }
 
-        // Ordenar: primero los negocios donde es Dueño (!isCollab), y debajo los sistemas de Colaboración
         return items
             .distinctBy { "${it.businessType}_${it.id}_${it.isCollab}" }
-            .sortedBy { it.isCollab }
+            .sortedWith(
+                compareBy<EnvironmentItem> { it.isCollab }
+                    .thenByDescending { it.isConfiguredBusiness }
+                    .thenByDescending { it.isLastUsed }
+            )
     }
 
     private suspend fun loadLocalEnvironmentsOnly(user: FirebaseUser): List<EnvironmentItem> {
@@ -384,63 +397,69 @@ class WelcomeRoleActivity : BaseActivity() {
         val dynamicManager = DynamicModuleManager(this)
         val lastActiveType = bizPrefs.getString("business_type", null)
 
+        cleanupLegacyGenericNames(bizPrefs)
+
         try {
             val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
-            val hasHotelPref = bizPrefs.getString("HOTEL_name", "")?.isNotEmpty() == true
-            if (roomsCount > 0 || hasHotelPref || lastActiveType == "HOTEL") {
-                val name = bizPrefs.getString("HOTEL_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Hospedaje"
+            val bookingsCount = roomDb.hotelDao().getAllBookingsOnce().size
+            val hotelName = bizPrefs.getString("HOTEL_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
+            val hasHotelData = (roomsCount + bookingsCount) > 0
+            if (hasHotelData || !hotelName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
                         id = user.uid,
-                        name = name,
+                        name = hotelName ?: "Sistema de Hospedaje",
                         businessType = "HOTEL",
-                        logoUrl = bizPrefs.getString("HOTEL_logo_url", null) ?: bizPrefs.getString("business_logo_url", null),
+                        logoUrl = bizPrefs.getString("HOTEL_logo_url", null),
                         isCollab = false,
                         isOnline = false,
-                        hasData = roomsCount > 0,
+                        hasData = hasHotelData,
                         isLastUsed = (lastActiveType == "HOTEL"),
-                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL)
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.HOTEL),
+                        isConfiguredBusiness = !hotelName.isNullOrBlank()
                     )
                 )
             }
 
             val loansCount = roomDb.loanDao().getAllLoansOnce().size
             val clientsCount = roomDb.loanDao().getAllClientsOnce().size
-            val debtorsCount = roomDb.debtorDao().getAllDebtors().size
-            val hasLoansPref = bizPrefs.getString("LOANS_name", "")?.isNotEmpty() == true
-            if (loansCount > 0 || clientsCount > 0 || debtorsCount > 0 || hasLoansPref || lastActiveType == "LOANS") {
-                val name = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Préstamos"
+            val loansName = bizPrefs.getString("LOANS_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
+            val hasLoansData = (loansCount + clientsCount) > 0
+            if (hasLoansData || !loansName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
                         id = user.uid,
-                        name = name,
+                        name = loansName ?: "Sistema de Préstamos",
                         businessType = "LOANS",
                         logoUrl = bizPrefs.getString("LOANS_logo_url", null),
                         isCollab = false,
                         isOnline = false,
-                        hasData = (loansCount + clientsCount + debtorsCount) > 0,
+                        hasData = hasLoansData,
                         isLastUsed = (lastActiveType == "LOANS"),
-                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS)
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.LOANS),
+                        isConfiguredBusiness = !loansName.isNullOrBlank()
                     )
                 )
             }
 
             val productsCount = roomDb.productDao().allProducts.size
             val salesCount = roomDb.saleDao().allSales.size
-            val hasProductsPref = bizPrefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true
-            if (productsCount > 0 || salesCount > 0 || hasProductsPref || lastActiveType == "PRODUCTS" || lastActiveType == "STORE") {
-                val name = bizPrefs.getString("PRODUCTS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Tienda"
+            val debtorsCount = roomDb.debtorDao().getAllDebtors().size
+            val productsName = bizPrefs.getString("PRODUCTS_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
+            val hasProductsData = (productsCount + salesCount + debtorsCount) > 0
+            if (hasProductsData || !productsName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
                         id = user.uid,
-                        name = name,
+                        name = productsName ?: "Sistema de Tienda",
                         businessType = "PRODUCTS",
                         logoUrl = bizPrefs.getString("PRODUCTS_logo_url", null),
                         isCollab = false,
                         isOnline = false,
-                        hasData = (productsCount + salesCount) > 0,
+                        hasData = hasProductsData,
                         isLastUsed = (lastActiveType == "PRODUCTS" || lastActiveType == "STORE"),
-                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS)
+                        isInstalled = dynamicManager.isModuleInstalled(DynamicFeatureModule.PRODUCTS),
+                        isConfiguredBusiness = !productsName.isNullOrBlank()
                     )
                 )
             }
@@ -448,25 +467,37 @@ class WelcomeRoleActivity : BaseActivity() {
         return items
     }
 
+    private fun cleanupLegacyGenericNames(bizPrefs: android.content.SharedPreferences) {
+        val editor = bizPrefs.edit()
+        var changed = false
+        for (type in listOf("HOTEL", "LOANS", "PRODUCTS")) {
+            val saved = bizPrefs.getString("${type}_name", null)
+            if (!saved.isNullOrBlank() && !AccountRoleResolver.isMeaningfulBusinessName(saved)) {
+                editor.remove("${type}_name")
+                changed = true
+            }
+        }
+        if (changed) editor.apply()
+    }
+
     private fun showInlineEnvironmentSelection(items: List<EnvironmentItem>) {
         val user = auth.currentUser
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        val userName = appPrefs.getString("user_full_name", user?.displayName ?: "Usuario Gomezmart") ?: "Usuario Gomezmart"
+        val userName = appPrefs.getString("user_full_name", user?.displayName ?: "Usuario GoMezMart") ?: "Usuario GoMezMart"
         val userEmail = user?.email ?: appPrefs.getString("user_email", "") ?: ""
 
         binding.tvUserNameInline.text = userName
         binding.tvUserEmailInline.text = userEmail
+        bindCanonicalRoleBadge()
 
-        // 1. Extraer foto oficial de Google (desde providerData, GoogleSignIn o AppPrefs)
+        // Foto de perfil de usuario (priorizar foto personal / Google sobre logos de negocio)
         val googlePhoto = user?.providerData?.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
             ?: GoogleSignIn.getLastSignedInAccount(this)?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
             ?: appPrefs.getString("google_photo_url", null)?.takeIf { it.isNotBlank() }
 
-        // 2. Foto guardada localmente
         val localPhoto = appPrefs.getString("user_photo_url", null)?.takeIf { it.isNotBlank() }
             ?: user?.photoUrl?.toString()?.takeIf { it.isNotBlank() }
 
-        // 3. Comprobar si localPhoto coincide con el logo de algún negocio mostrado abajo
         val isBusinessLogo = !localPhoto.isNullOrBlank() && items.any { !it.logoUrl.isNullOrBlank() && it.logoUrl == localPhoto }
 
         val photoToDisplay = when {
@@ -491,28 +522,422 @@ class WelcomeRoleActivity : BaseActivity() {
             saveRoleAndProceed("BUYER")
         }
 
-        binding.btnAddNewSystemInline.setOnClickListener {
-            startActivity(Intent(this, BusinessSelectionActivity::class.java))
-        }
-
         binding.btnCancelAccountInline.setOnClickListener {
-            lifecycleScope.launch {
-                SessionManager.signOutCompletely(this@WelcomeRoleActivity)
-                startActivity(Intent(this@WelcomeRoleActivity, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-                })
-                finish()
+            AlertDialog.Builder(this)
+                .setTitle("Cerrar sesión")
+                .setMessage("¿Deseas salir de $userEmail para cambiar de cuenta?")
+                .setPositiveButton("Salir") { _, _ ->
+                    lifecycleScope.launch {
+                        SessionManager.signOutCompletely(this@WelcomeRoleActivity)
+                        startActivity(Intent(this@WelcomeRoleActivity, LoginActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        })
+                        finish()
+                    }
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+
+        val ownedItems = items.filter { !it.isCollab }
+        val collabItems = items.filter { it.isCollab }
+        val activeOwnedTypes = ownedItems.map { it.businessType }.toSet()
+        val exploreItems = allExploreOptions.filter { it.businessType !in activeOwnedTypes }
+
+        // Bloque 2: Tus sistemas activos
+        if (ownedItems.isNotEmpty()) {
+            binding.layoutOwnedSystemsSection.visibility = View.VISIBLE
+            binding.rvEnvironmentsInline.layoutManager = LinearLayoutManager(this)
+            binding.rvEnvironmentsInline.adapter = EnvironmentAdapter(
+                list = ownedItems,
+                onItemClick = { selectedItem -> selectEnvironmentAndLaunch(selectedItem) },
+                onMoreClick = { selectedItem ->
+                    showManageEnvironmentBottomSheet(selectedItem, ownedItems, collabItems.size)
+                }
+            )
+        } else {
+            binding.layoutOwnedSystemsSection.visibility = View.GONE
+        }
+
+        // Bloque 3: Equipos donde colaboras
+        if (collabItems.isNotEmpty()) {
+            binding.layoutCollabSystemsSection.visibility = View.VISIBLE
+            binding.rvCollabEnvironments.layoutManager = LinearLayoutManager(this)
+            binding.rvCollabEnvironments.adapter = EnvironmentAdapter(
+                list = collabItems,
+                onItemClick = { selectedItem -> selectEnvironmentAndLaunch(selectedItem) },
+                onMoreClick = null
+            )
+        } else {
+            binding.layoutCollabSystemsSection.visibility = View.GONE
+        }
+
+        // Bloque 4: Explorar otros sistemas (solo los restantes)
+        if (exploreItems.isNotEmpty()) {
+            binding.layoutExploreSystemsSection.visibility = View.VISIBLE
+            binding.rvExploreSystems.layoutManager = LinearLayoutManager(this)
+            binding.rvExploreSystems.adapter = ExploreSystemAdapter(exploreItems) { option ->
+                launchExploreSystem(option.businessType)
             }
+        } else {
+            binding.layoutExploreSystemsSection.visibility = View.GONE
         }
 
-        binding.rvEnvironmentsInline.layoutManager = LinearLayoutManager(this)
-        binding.rvEnvironmentsInline.adapter = EnvironmentAdapter(items) { selectedItem ->
-            selectEnvironmentAndLaunch(selectedItem)
-        }
-
+        binding.ivWelcomeLogo.visibility = View.GONE
         binding.layoutLoadingSystems.visibility = View.GONE
         binding.layoutRoleSelectionContent.visibility = View.GONE
         binding.layoutEnvironmentSelectionContent.visibility = View.VISIBLE
+        hasCompletedInitialLoad = true
+    }
+
+    private fun bindCanonicalRoleBadge() {
+        val canonical = AccountRoleResolver.readCachedRole(this)
+        val style = AccountRoleResolver.getVisualStyle(canonical.accountRole)
+        binding.tvUserCanonicalRoleBadge.text = "${canonical.icon} ${canonical.roleLabel}"
+        binding.tvUserCanonicalRoleBadge.setTextColor(style.textColor)
+        binding.tvUserCanonicalRoleBadge.backgroundTintList = ColorStateList.valueOf(style.backgroundColor)
+    }
+
+    private fun launchExploreSystem(businessType: String) {
+        ensureModuleInstalled(businessType) {
+            AuthBootstrapRepository.setExploringSystem(this, businessType, true)
+
+            getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                .putBoolean("is_profile_verified", true)
+                .putString("last_active_interface", "BUSINESS")
+                .putBoolean("is_guest", false)
+                .putBoolean("login_in_progress", false)
+                .apply()
+
+            getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                .putBoolean("is_collaborator_mode", false)
+                .putString("business_type", businessType)
+                .apply()
+
+            SessionManager.setLoginInProgress(this, false)
+            startActivity(Intent(this, MainActivity::class.java))
+            finish()
+        }
+    }
+
+    private fun showManageEnvironmentBottomSheet(
+        item: EnvironmentItem,
+        allOwnedItems: List<EnvironmentItem>,
+        collabCount: Int
+    ) {
+        val user = auth.currentUser ?: return
+        val sheet = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_manage_environment, null)
+        sheet.setContentView(view)
+
+        val ivLogo = view.findViewById<ImageView>(R.id.ivSheetLogo)
+        val tvTitle = view.findViewById<TextView>(R.id.tvSheetTitle)
+        val tvSubtitle = view.findViewById<TextView>(R.id.tvSheetSubtitle)
+        val rowSetPrimary = view.findViewById<View>(R.id.rowSheetSetPrimary)
+        val rowUninstall = view.findViewById<View>(R.id.rowSheetUninstallModule)
+        val dividerDanger = view.findViewById<View>(R.id.dividerSheetDanger)
+        val tvDangerHeader = view.findViewById<TextView>(R.id.tvSheetDangerHeader)
+        val tvDeleteIcon = view.findViewById<TextView>(R.id.tvSheetDeleteIcon)
+        val tvDeleteTitle = view.findViewById<TextView>(R.id.tvSheetDeleteTitle)
+        val tvDeleteSubtitle = view.findViewById<TextView>(R.id.tvSheetDeleteSubtitle)
+        val rowDelete = view.findViewById<View>(R.id.rowSheetDeleteAllData)
+
+        val defaultLogo = defaultLogoFor(item.businessType)
+        if (!item.logoUrl.isNullOrEmpty()) {
+            Glide.with(this).load(item.logoUrl).circleCrop().placeholder(defaultLogo).error(defaultLogo).into(ivLogo)
+        } else {
+            Glide.with(this).load(defaultLogo).circleCrop().into(ivLogo)
+        }
+
+        tvTitle.text = item.name
+        tvSubtitle.text = formatEnvironmentStatusSubtitle(item)
+
+        val configuredOwnedCount = allOwnedItems.count { it.isConfiguredBusiness }
+        val showSetPrimary = item.isConfiguredBusiness && configuredOwnedCount >= 2
+        val showUninstall = item.isInstalled
+        rowSetPrimary.visibility = if (showSetPrimary) View.VISIBLE else View.GONE
+        rowUninstall.visibility = if (showUninstall) View.VISIBLE else View.GONE
+
+        val hasSafeActionsAbove = showSetPrimary || showUninstall
+        dividerDanger.visibility = if (hasSafeActionsAbove) View.VISIBLE else View.GONE
+
+        if (item.isConfiguredBusiness) {
+            tvDangerHeader.visibility = View.VISIBLE
+            tvDangerHeader.text = "ZONA DE PELIGRO"
+            tvDeleteIcon.text = "⚠️"
+            tvDeleteTitle.text = "Eliminar negocio y todos sus datos"
+            tvDeleteSubtitle.text = "Acción irreversible · Requerirá escribir ELIMINAR"
+        } else {
+            tvDangerHeader.visibility = if (hasSafeActionsAbove) View.VISIBLE else View.GONE
+            tvDangerHeader.text = "LIMPIEZA DE DATOS"
+            tvDeleteIcon.text = "🗑️"
+            tvDeleteTitle.text = "Limpiar datos de prueba"
+            tvDeleteSubtitle.text = "Borra los registros de prueba de Firebase y de este teléfono"
+        }
+
+        rowSetPrimary.setOnClickListener {
+            sheet.dismiss()
+            val loading = AlertDialog.Builder(this)
+                .setMessage("Actualizando negocio principal...")
+                .setCancelable(false)
+                .show()
+            lifecycleScope.launch {
+                try {
+                    val resolved = AccountRoleResolver.recomputeFromCloudAndPersist(
+                        context = this@WelcomeRoleActivity,
+                        db = db,
+                        uid = user.uid,
+                        userEmail = user.email,
+                        preferredBusinessTypeOverride = item.businessType,
+                        force = true
+                    )
+                    if (!isFinishing && !isDestroyed) {
+                        loading.dismiss()
+                        bindCanonicalRoleBadge()
+                        Toast.makeText(
+                            this@WelcomeRoleActivity,
+                            "Tu perfil ahora muestra: ${resolved.roleLabel}",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                } catch (_: Exception) {
+                    if (!isFinishing && !isDestroyed) {
+                        loading.dismiss()
+                        Toast.makeText(this@WelcomeRoleActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        }
+
+        rowUninstall.setOnClickListener {
+            sheet.dismiss()
+            showUninstallModuleConfirmation(item)
+        }
+
+        rowDelete.setOnClickListener {
+            sheet.dismiss()
+            showDeleteSystemDataConfirmation(
+                item = item,
+                user = user,
+                configuredOwnedCount = configuredOwnedCount,
+                collabCount = collabCount
+            )
+        }
+
+        sheet.show()
+    }
+
+    private fun showUninstallModuleConfirmation(item: EnvironmentItem) {
+        val friendlyName = systemFriendlyName(item.businessType)
+        AlertDialog.Builder(this)
+            .setTitle("¿Desinstalar módulo del teléfono?")
+            .setMessage(
+                "Se liberará espacio en este dispositivo quitando el módulo de $friendlyName.\n\n" +
+                    "Tus datos y tu negocio en la nube se conservan intactos y podrás volver a descargarlo cuando quieras."
+            )
+            .setPositiveButton("Desinstalar módulo") { _, _ ->
+                DynamicModuleManager(this).uninstallModule(moduleFor(item.businessType))
+                val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+                if (bizPrefs.getString("business_type", null).equals(item.businessType, ignoreCase = true)) {
+                    bizPrefs.edit().remove("business_type").apply()
+                }
+                Toast.makeText(
+                    this,
+                    "Módulo de $friendlyName desinstalado. Tus datos en la nube siguen seguros.",
+                    Toast.LENGTH_LONG
+                ).show()
+                checkExistingData(keepInlineOnEmpty = true)
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun showDeleteSystemDataConfirmation(
+        item: EnvironmentItem,
+        user: FirebaseUser,
+        configuredOwnedCount: Int,
+        collabCount: Int
+    ) {
+        val dataDetails = when (item.businessType) {
+            "HOTEL" -> "habitaciones, reservas, huéspedes y configuración de hospedaje"
+            "LOANS" -> "clientes, préstamos, pagos y configuración"
+            else -> "productos, ventas, fiados, tienda online y configuración"
+        }
+
+        val density = resources.displayMetrics.density
+        val padH = (22 * density).toInt()
+        val padT = (8 * density).toInt()
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(padH, padT, padH, 0)
+        }
+
+        var checkUninstall: CheckBox? = null
+        if (item.isInstalled) {
+            checkUninstall = CheckBox(this).apply {
+                text = "También desinstalar el módulo de este teléfono para liberar espacio"
+                isChecked = true
+                setTextColor(ContextCompat.getColor(context, R.color.slate_700))
+                textSize = 13f
+            }
+            container.addView(checkUninstall)
+        }
+
+        if (item.isConfiguredBusiness) {
+            val roleWarning = AccountRoleResolver.buildDeleteBusinessWarningMessage(
+                businessName = item.name,
+                remainingOwnedCount = (configuredOwnedCount - 1).coerceAtLeast(0),
+                activeCollabCount = collabCount,
+                isCurrentlyPublished = item.isOnline
+            )
+            val safeHint = if (item.isInstalled) {
+                "\n\n💡 Si solo quieres liberar espacio sin perder tu negocio, elige «Solo desinstalar módulo»."
+            } else {
+                "\n\n💡 Tus otros sistemas, tu cuenta y tus chats NO se verán afectados."
+            }
+            val message = "Esta acción es IRREVERSIBLE. Se borrarán permanentemente tus $dataDetails de \"${item.name}\" tanto en Firebase como en este teléfono.\n\n$roleWarning$safeHint"
+
+            val tvConfirmPrompt = TextView(this).apply {
+                text = "Para confirmar, escribe ELIMINAR:"
+                setTextColor(Color.parseColor("#991B1B"))
+                textSize = 13f
+                setTypeface(null, Typeface.BOLD)
+                setPadding(0, (12 * density).toInt(), 0, (4 * density).toInt())
+            }
+            val etConfirm = android.widget.EditText(this).apply {
+                hint = "Escribe ELIMINAR"
+                isSingleLine = true
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            }
+            container.addView(tvConfirmPrompt)
+            container.addView(etConfirm)
+
+            val builder = AlertDialog.Builder(this)
+                .setTitle("⚠️ ¿Eliminar negocio permanentemente?")
+                .setMessage(message)
+                .setView(container)
+                .setPositiveButton("Eliminar definitivamente") { _, _ ->
+                    executeSystemDeletion(item, user, alsoUninstall = checkUninstall?.isChecked == true)
+                }
+                .setNegativeButton("Cancelar", null)
+
+            if (item.isInstalled) {
+                builder.setNeutralButton("Solo desinstalar módulo") { _, _ ->
+                    showUninstallModuleConfirmation(item)
+                }
+            }
+
+            val dialog = builder.create()
+            dialog.setOnShowListener {
+                val positiveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
+                positiveBtn.isEnabled = false
+                positiveBtn.alpha = 0.4f
+                positiveBtn.setTextColor(ContextCompat.getColor(this, R.color.red_600))
+
+                etConfirm.addTextChangedListener(object : android.text.TextWatcher {
+                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                        val matches = s?.toString()?.trim().equals("ELIMINAR", ignoreCase = true)
+                        positiveBtn.isEnabled = matches
+                        positiveBtn.alpha = if (matches) 1.0f else 0.4f
+                    }
+                    override fun afterTextChanged(s: android.text.Editable?) {}
+                })
+            }
+            dialog.show()
+        } else {
+            val message = "Se borrarán permanentemente todos los datos guardados de ${systemFriendlyName(item.businessType)} ($dataDetails) tanto de Firebase como de este teléfono.\n\n" +
+                "• Tus otros sistemas, tu cuenta y tus chats NO se verán afectados.\n" +
+                "• Tu perfil público no cambiará."
+
+            val builder = AlertDialog.Builder(this)
+                .setTitle("¿Limpiar datos de ${item.name}?")
+                .setMessage(message)
+                .setPositiveButton("Sí, limpiar datos") { _, _ ->
+                    executeSystemDeletion(item, user, alsoUninstall = checkUninstall?.isChecked == true)
+                }
+                .setNegativeButton("Cancelar", null)
+
+            if (item.isInstalled) {
+                builder.setView(container)
+            }
+            builder.show()
+        }
+    }
+
+    private fun executeSystemDeletion(
+        item: EnvironmentItem,
+        user: FirebaseUser,
+        alsoUninstall: Boolean
+    ) {
+        val loading = AlertDialog.Builder(this)
+            .setMessage("Eliminando datos de ${item.name} en la nube y en este teléfono...")
+            .setCancelable(false)
+            .show()
+
+        lifecycleScope.launch {
+            try {
+                val updatedRole = AccountRoleResolver.deleteSingleBusiness(
+                    context = this@WelcomeRoleActivity,
+                    db = db,
+                    uid = user.uid,
+                    userEmail = user.email,
+                    businessType = item.businessType
+                )
+                if (alsoUninstall) {
+                    DynamicModuleManager(this@WelcomeRoleActivity).uninstallModule(moduleFor(item.businessType))
+                }
+                if (!isFinishing && !isDestroyed) {
+                    loading.dismiss()
+                    bindCanonicalRoleBadge()
+                    val toastMsg = if (item.isConfiguredBusiness) {
+                        "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}"
+                    } else {
+                        "Datos de ${systemFriendlyName(item.businessType)} eliminados."
+                    }
+                    Toast.makeText(this@WelcomeRoleActivity, toastMsg, Toast.LENGTH_LONG).show()
+                    checkExistingData(keepInlineOnEmpty = true)
+                }
+            } catch (e: Exception) {
+                if (!isFinishing && !isDestroyed) {
+                    loading.dismiss()
+                    Toast.makeText(
+                        this@WelcomeRoleActivity,
+                        "Error al eliminar datos: ${e.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun moduleFor(businessType: String): DynamicFeatureModule = when (businessType.uppercase()) {
+        "HOTEL" -> DynamicFeatureModule.HOTEL
+        "LOANS" -> DynamicFeatureModule.LOANS
+        else -> DynamicFeatureModule.PRODUCTS
+    }
+
+    private fun defaultLogoFor(businessType: String): Int = when (businessType.uppercase()) {
+        "HOTEL" -> R.drawable.logo_sistema_hoteles
+        "LOANS" -> R.drawable.logo_sistema_prestamos
+        else -> R.drawable.logo_sistema_productos
+    }
+
+    private fun systemFriendlyName(businessType: String): String = when (businessType.uppercase()) {
+        "HOTEL" -> "Hospedaje"
+        "LOANS" -> "Préstamos"
+        else -> "Tienda"
+    }
+
+    private fun formatEnvironmentStatusSubtitle(item: EnvironmentItem): String {
+        val rubro = systemFriendlyName(item.businessType)
+        return when {
+            item.isCollab -> "$rubro · 🤝 Colaborador (${item.role})"
+            item.isConfiguredBusiness && item.isOnline -> "$rubro · 🌐 Publicado · 👑 Dueño"
+            item.isConfiguredBusiness -> "$rubro · 🔒 Gestión privada (Sin publicar)"
+            else -> "$rubro · 🧪 Datos guardados · Sin publicar"
+        }
     }
 
     private fun getInitials(name: String): String {
@@ -530,7 +955,7 @@ class WelcomeRoleActivity : BaseActivity() {
         val canvas = Canvas(bitmap)
 
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#7C3AED") // Purple 600
+            color = Color.parseColor("#7C3AED")
             style = Paint.Style.FILL
         }
         canvas.drawCircle(size / 2f, size / 2f, size / 2f, bgPaint)
@@ -555,9 +980,7 @@ class WelcomeRoleActivity : BaseActivity() {
             appEdit.putBoolean("is_profile_verified", true)
             appEdit.putString("last_active_interface", "BUSINESS")
 
-            val newTitle: String
             if (item.isCollab) {
-                newTitle = "Colaborador en ${item.name}"
                 appEdit.putString("user_role", "COLLABORATOR")
                 bizEdit.putBoolean("is_collaborator_mode", true)
                 bizEdit.putString("collaborator_owner_id", item.id)
@@ -569,11 +992,13 @@ class WelcomeRoleActivity : BaseActivity() {
                     .putString("collab_business_logo", item.logoUrl ?: "")
                     .apply()
             } else {
-                newTitle = if (item.isOnline) "Dueño de ${item.name}" else "Gestor de ${item.name}"
+                AuthBootstrapRepository.setExploringSystem(this, item.businessType, false)
                 appEdit.putString("user_role", "SELLER")
                 bizEdit.putBoolean("is_collaborator_mode", false)
                 bizEdit.putString("business_type", item.businessType)
-                bizEdit.putString("${item.businessType}_name", item.name)
+                if (item.isConfiguredBusiness && AccountRoleResolver.isMeaningfulBusinessName(item.name)) {
+                    bizEdit.putString("${item.businessType}_name", item.name)
+                }
                 if (!item.logoUrl.isNullOrEmpty()) {
                     bizEdit.putString("${item.businessType}_logo_url", item.logoUrl)
                 }
@@ -585,11 +1010,18 @@ class WelcomeRoleActivity : BaseActivity() {
 
             val user = auth.currentUser
             if (user != null && !isGuestUser()) {
-                val titleUpdate = mapOf("businessTitle" to newTitle)
-                db.collection("users").document(user.uid).collection("profile").document("info")
-                    .set(titleUpdate, SetOptions.merge())
-                db.collection("users").document(user.uid)
-                    .set(titleUpdate, SetOptions.merge())
+                // Cambiar de entorno de navegación jamás sobrescribe el rol canónico;
+                // solo sincroniza la caché canónica en segundo plano.
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        AccountRoleResolver.recomputeFromCloudAndPersist(
+                            context = this@WelcomeRoleActivity,
+                            db = db,
+                            uid = user.uid,
+                            userEmail = user.email
+                        )
+                    } catch (_: Exception) {}
+                }
 
                 val loading = AlertDialog.Builder(this)
                     .setView(android.widget.ProgressBar(this).apply { setPadding(50, 50, 50, 50) })
@@ -615,17 +1047,17 @@ class WelcomeRoleActivity : BaseActivity() {
 
     inner class EnvironmentAdapter(
         private val list: List<EnvironmentItem>,
-        private val onItemClick: (EnvironmentItem) -> Unit
+        private val onItemClick: (EnvironmentItem) -> Unit,
+        private val onMoreClick: ((EnvironmentItem) -> Unit)?
     ) : RecyclerView.Adapter<EnvironmentAdapter.ViewHolder>() {
 
         inner class ViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
             val ivLogo: ImageView = view.findViewById(R.id.ivEnvLogo)
             val tvName: TextView = view.findViewById(R.id.tvEnvName)
             val tvRole: TextView = view.findViewById(R.id.tvEnvRole)
-            val tvType: TextView = view.findViewById(R.id.tvEnvType)
-            val tvDataStatus: TextView = view.findViewById(R.id.tvEnvDataStatus)
-            val tvLastUsed: TextView = view.findViewById(R.id.tvEnvLastUsed)
-            val tvModuleStatus: TextView = view.findViewById(R.id.tvEnvModuleStatus)
+            val tvMetaLine: TextView = view.findViewById(R.id.tvEnvMetaLine)
+            val btnMoreOptions: ImageButton = view.findViewById(R.id.btnEnvMoreOptions)
+            val tvArrow: TextView = view.findViewById(R.id.tvEnvArrow)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
@@ -635,84 +1067,85 @@ class WelcomeRoleActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val item = list[position]
+            val ctx = holder.itemView.context
             holder.tvName.text = item.name
+            holder.tvRole.text = formatEnvironmentStatusSubtitle(item)
 
             when {
-                item.isCollab -> {
-                    holder.tvRole.text = "🛎️ Colaborador (${item.role})"
-                    holder.tvRole.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.purple_600))
-                }
-                item.isOnline -> {
-                    holder.tvRole.text = "👔 Dueño del Negocio"
-                    holder.tvRole.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.emerald_600))
-                }
-                else -> {
-                    holder.tvRole.text = "💼 Administrador"
-                    holder.tvRole.setTextColor(ContextCompat.getColor(holder.itemView.context, R.color.sky_600))
-                }
+                item.isCollab -> holder.tvRole.setTextColor(ContextCompat.getColor(ctx, R.color.purple_600))
+                item.isConfiguredBusiness && item.isOnline -> holder.tvRole.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_600))
+                item.isConfiguredBusiness -> holder.tvRole.setTextColor(Color.parseColor("#B45309"))
+                else -> holder.tvRole.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
             }
 
-            holder.tvType.text = when (item.businessType) {
-                "HOTEL" -> "Hospedaje y Turismo 🏨"
-                "LOANS" -> "Servicios de Préstamos 💰"
-                "SERVICES" -> "Servicios Profesionales ⚙️"
-                else -> "Tienda de Productos 🛒"
-            }
-
-            // Icono oficial del sistema (NUNCA el logo genérico de GM)
-            val defaultSystemLogo = when (item.businessType) {
-                "HOTEL" -> R.drawable.logo_sistema_hoteles
-                "LOANS" -> R.drawable.logo_sistema_prestamos
-                else -> R.drawable.logo_sistema_productos
-            }
-
+            val defaultSystemLogo = defaultLogoFor(item.businessType)
             if (!item.logoUrl.isNullOrEmpty()) {
-                Glide.with(holder.itemView.context)
+                Glide.with(ctx)
                     .load(item.logoUrl)
                     .circleCrop()
                     .placeholder(defaultSystemLogo)
                     .error(defaultSystemLogo)
                     .into(holder.ivLogo)
             } else {
-                Glide.with(holder.itemView.context)
+                Glide.with(ctx)
                     .load(defaultSystemLogo)
                     .circleCrop()
                     .into(holder.ivLogo)
             }
 
-            // Indicador de Datos Guardados
-            if (item.hasData) {
-                holder.tvDataStatus.text = "🟢 Con datos"
-                holder.tvDataStatus.setTextColor(Color.parseColor("#047857"))
-                holder.tvDataStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DCFCE7"))
-            } else {
-                holder.tvDataStatus.text = "⚪ Sin datos"
-                holder.tvDataStatus.setTextColor(Color.parseColor("#64748B"))
-                holder.tvDataStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F1F5F9"))
-            }
-
-            // Indicador de Última Sesión
-            if (item.isLastUsed) {
-                holder.tvLastUsed.visibility = View.VISIBLE
-                holder.tvLastUsed.text = "⚡ Última sesión activa"
-                holder.tvLastUsed.setTextColor(Color.parseColor("#7C3AED"))
-                holder.tvLastUsed.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F3E8FF"))
-            } else {
-                holder.tvLastUsed.visibility = View.GONE
-            }
-
-            // Indicador de Módulo Instalado
+            val metaParts = mutableListOf<String>()
+            if (item.isLastUsed) metaParts.add("⚡ Última sesión")
             if (item.isInstalled) {
-                holder.tvModuleStatus.text = "📦 Instalado"
-                holder.tvModuleStatus.setTextColor(Color.parseColor("#0369A1"))
-                holder.tvModuleStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#E0F2FE"))
+                metaParts.add("📦 Listo en este equipo")
             } else {
-                holder.tvModuleStatus.text = "⬇️ Descargar"
-                holder.tvModuleStatus.setTextColor(Color.parseColor("#B45309"))
-                holder.tvModuleStatus.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
+                metaParts.add("☁️ En la nube · Toca para descargar")
+            }
+            holder.tvMetaLine.text = metaParts.joinToString(" · ")
+            holder.tvMetaLine.setTextColor(
+                if (item.isLastUsed) ContextCompat.getColor(ctx, R.color.purple_700)
+                else ContextCompat.getColor(ctx, R.color.slate_500)
+            )
+
+            if (!item.isCollab && onMoreClick != null) {
+                holder.btnMoreOptions.visibility = View.VISIBLE
+                holder.tvArrow.visibility = View.GONE
+                holder.btnMoreOptions.setOnClickListener { onMoreClick.invoke(item) }
+            } else {
+                holder.btnMoreOptions.visibility = View.GONE
+                holder.tvArrow.visibility = View.VISIBLE
             }
 
             holder.itemView.setOnClickListener { onItemClick(item) }
+        }
+
+        override fun getItemCount(): Int = list.size
+    }
+
+    private inner class ExploreSystemAdapter(
+        private val list: List<ExploreSystemOption>,
+        private val onExploreClick: (ExploreSystemOption) -> Unit
+    ) : RecyclerView.Adapter<ExploreSystemAdapter.ViewHolder>() {
+
+        inner class ViewHolder(val view: View) : RecyclerView.ViewHolder(view) {
+            val ivLogo: ImageView = view.findViewById(R.id.ivExploreLogo)
+            val tvTitle: TextView = view.findViewById(R.id.tvExploreTitle)
+            val tvSubtitle: TextView = view.findViewById(R.id.tvExploreSubtitle)
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
+            val v = LayoutInflater.from(parent.context).inflate(R.layout.item_explore_system, parent, false)
+            return ViewHolder(v)
+        }
+
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val option = list[position]
+            holder.tvTitle.text = option.title
+            holder.tvSubtitle.text = option.subtitle
+            Glide.with(holder.itemView.context)
+                .load(option.iconRes)
+                .circleCrop()
+                .into(holder.ivLogo)
+            holder.itemView.setOnClickListener { onExploreClick(option) }
         }
 
         override fun getItemCount(): Int = list.size

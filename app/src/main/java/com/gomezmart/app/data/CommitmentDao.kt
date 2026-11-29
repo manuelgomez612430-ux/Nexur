@@ -37,4 +37,10 @@ interface CommitmentDao {
 
     @Query("SELECT SUM(amount) FROM commitments WHERE isDeleted = 0 AND isPaid = 0")
     suspend fun getTotalPendingAmountOnce(): Double?
+
+    @Query("SELECT * FROM commitments WHERE id = :id LIMIT 1")
+    suspend fun getCommitmentById(id: String): CommitmentEntity?
+
+    @Query("DELETE FROM commitments WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

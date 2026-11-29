@@ -92,31 +92,29 @@ class ManageLocationsActivity : BaseActivity() {
                 }
                 batch.commit().await()
 
-                // 2. Geocodificar para obtener ciudad y código postal precisos
-                var city = ""
-                var postalCode = ""
-                
-                if (location.latitude != 0.0 && location.longitude != 0.0) {
-                    withContext(Dispatchers.IO) {
-                        try {
-                            val geocoder = Geocoder(this@ManageLocationsActivity, Locale.getDefault())
-                            val addresses = geocoder.getFromLocation(location.latitude, location.longitude, 1)
-                            if (!addresses.isNullOrEmpty()) {
-                                val addr = addresses[0]
-                                city = addr.locality ?: addr.subAdminArea ?: ""
-                                postalCode = addr.postalCode ?: ""
-                            }
-                        } catch (e: Exception) {}
-                    }
+                // 2. Geocodificar y sincronizar ubicación completa (país, región, ciudad, lat/lng) con BuyerPrefs
+                val resolved = if (location.latitude != 0.0 || location.longitude != 0.0) {
+                    com.gomezmart.app.util.AppLocationEngine.reverseGeocodeToLocation(
+                        context = this@ManageLocationsActivity,
+                        lat = location.latitude,
+                        lng = location.longitude,
+                        fallbackAddress = location.address,
+                        accuracyMode = com.gomezmart.app.util.AppLocationEngine.ACCURACY_PRECISE,
+                        source = com.gomezmart.app.util.AppLocationEngine.SOURCE_SAVED_ADDRESS
+                    )
+                } else {
+                    com.gomezmart.app.util.AppLocationEngine.getCachedLocation(this@ManageLocationsActivity)
+                        .copy(
+                            address = location.address,
+                            source = com.gomezmart.app.util.AppLocationEngine.SOURCE_SAVED_ADDRESS
+                        )
                 }
 
-                // 3. Guardar en BuyerPrefs para actualizar el Mercado inmediatamente
-                val prefs = getSharedPreferences("BuyerPrefs", MODE_PRIVATE)
-                prefs.edit()
-                    .putString("buyer_city", city)
-                    .putString("buyer_postal_code", postalCode)
-                    .putString("buyer_address", location.address)
-                    .apply()
+                // 3. Guardar atómicamente en BuyerPrefs para actualizar el Mercado inmediatamente
+                com.gomezmart.app.util.AppLocationEngine.saveLocation(
+                    this@ManageLocationsActivity,
+                    resolved.copy(address = location.address.ifEmpty { resolved.address })
+                )
 
                 Toast.makeText(this@ManageLocationsActivity, "Ubicación principal establecida 📍", Toast.LENGTH_SHORT).show()
 

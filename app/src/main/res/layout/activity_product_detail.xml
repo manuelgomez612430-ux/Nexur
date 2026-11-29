@@ -32,12 +32,46 @@
                     android:background="@color/slate_50"
                     android:alpha="1" />
 
+                <!-- Carrusel 1 a 3 fotos (se muestra cuando llegan las fotos del producto) -->
+                <androidx.viewpager2.widget.ViewPager2
+                    android:id="@+id/vpProductDetailGallery"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="#F8FAFC"
+                    android:visibility="gone" />
+
                 <ProgressBar
                     android:id="@+id/pbProductDetailLoading"
                     android:layout_width="48dp"
                     android:layout_height="48dp"
                     android:layout_gravity="center"
                     android:indeterminateTint="@color/purple_600"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvProductDetailPhotoCounter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="14dp"
+                    android:layout_marginBottom="34dp"
+                    android:background="@drawable/bg_photo_badge_pill"
+                    android:paddingHorizontal="9dp"
+                    android:paddingVertical="3dp"
+                    android:text="1/3"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/layoutProductDetailDots"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="36dp"
+                    android:gravity="center"
+                    android:orientation="horizontal"
                     android:visibility="gone" />
             </FrameLayout>
 
@@ -236,11 +270,19 @@
                     android:gravity="center_vertical">
 
                     <FrameLayout
-                        android:layout_width="52dp"
-                        android:layout_height="52dp"
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
                         android:layout_marginEnd="14dp"
                         android:clipChildren="false"
                         android:clipToPadding="false">
+
+                        <View
+                            android:id="@+id/viewDetailStoreLogoOuterRing"
+                            android:layout_width="56dp"
+                            android:layout_height="56dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_avatar_ring_pro_blue"
+                            android:visibility="gone" />
 
                         <TextView
                             android:id="@+id/tvStoreEmojiPlaceholder"
@@ -322,20 +364,41 @@
                                 app:layout_constraintBottom_toBottomOf="@id/tvDetailStoreName" />
                         </androidx.constraintlayout.widget.ConstraintLayout>
 
-                        <TextView
-                            android:id="@+id/tvDetailStoreVerifiedPill"
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="3dp"
                             android:layout_marginBottom="2dp"
-                            android:background="@drawable/bg_verified_pill_blue"
-                            android:paddingHorizontal="8dp"
-                            android:paddingVertical="2dp"
-                            android:text="✓ Tienda verificada"
-                            android:textColor="#1D4ED8"
-                            android:textSize="10.5sp"
-                            android:textStyle="bold"
-                            android:visibility="gone" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvDetailStorePlanBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginEnd="6dp"
+                                android:background="@drawable/bg_pill_pro_blue"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:text="PRO"
+                                android:textColor="#1D4ED8"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
+                            <TextView
+                                android:id="@+id/tvDetailStoreVerifiedPill"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_verified_pill_blue"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="2dp"
+                                android:text="✓ Tienda verificada"
+                                android:textColor="#1D4ED8"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvDetailStoreAddress"

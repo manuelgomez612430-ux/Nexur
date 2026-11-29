@@ -145,11 +145,35 @@ class LoanStoreProfileActivity : BaseActivity() {
                     binding.tvLoanRequirements.text = reqs
                     binding.tvLoanStoreAddress.text = "📍 $addr"
 
-                    val isVerified = com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
+                    val ownerCollection = if (isOwner) "users" else "user_directory"
+                    val ownerDoc = runCatching {
+                        db.collection(ownerCollection).document(storeId).get().await()
+                    }.getOrNull()
+                    val storeIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveStoreIdentityState(
+                        storeDoc = doc,
+                        ownerDoc = ownerDoc
+                    )
+                    val isVerified = storeIdentity.isOfficiallyVerified
                     binding.ivVerifiedBadgeLoanStore.visibility = if (isVerified) View.VISIBLE else View.GONE
                     binding.ivLoanLogoVerifiedSeal.visibility = if (isVerified) View.VISIBLE else View.GONE
                     binding.pillLoanStoreVerified.visibility = if (isVerified) View.VISIBLE else View.GONE
-                    binding.cardLoanStoreLogo.strokeColor = if (isVerified) Color.parseColor("#1D9BF0") else Color.WHITE
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+                        binding.tvLoanStorePlanBadge,
+                        storeIdentity.planTier,
+                        compact = false
+                    )
+                    if (storeIdentity.planTier.isPaidOrCourtesy) {
+                        com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                            avatarCard = binding.cardLoanStoreLogo,
+                            planTier = storeIdentity.planTier,
+                            size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.PROFILE_HERO,
+                            outerGoldRingView = binding.viewLoanLogoOuterRing
+                        )
+                    } else {
+                        binding.viewLoanLogoOuterRing.visibility = View.GONE
+                        binding.cardLoanStoreLogo.strokeColor = Color.WHITE
+                        binding.cardLoanStoreLogo.strokeWidth = (2.5f * resources.displayMetrics.density).toInt()
+                    }
 
                     if (!logo.isNullOrEmpty()) {
                         Glide.with(this@LoanStoreProfileActivity)

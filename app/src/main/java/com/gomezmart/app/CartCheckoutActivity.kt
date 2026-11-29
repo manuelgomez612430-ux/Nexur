@@ -41,6 +41,7 @@ class CartCheckoutActivity : BaseActivity() {
     private var deliveryLat = 0.0
     private var deliveryLng = 0.0
     private var deliveryAddress = ""
+    private var storeProductConfig: com.gomezmart.app.data.ProductStoreConfig? = null
 
     private val mapSelectorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
@@ -79,7 +80,23 @@ class CartCheckoutActivity : BaseActivity() {
         setupToolbar()
         setupRecyclerView()
         setupListeners()
+        loadStoreLogisticsConfig()
         updateTotal()
+    }
+
+    private fun loadStoreLogisticsConfig() {
+        if (storeId.isBlank()) return
+        val db = FirebaseFirestore.getInstance()
+        db.collection("users").document(storeId).collection("settings").document("PRODUCTS")
+            .get()
+            .addOnSuccessListener { doc ->
+                @Suppress("UNCHECKED_CAST")
+                val raw = doc.get("product_store_config") as? Map<String, Any>
+                if (raw != null) {
+                    storeProductConfig = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(raw)
+                    updateTotal()
+                }
+            }
     }
 
     private fun setupToolbar() {
@@ -137,6 +154,13 @@ class CartCheckoutActivity : BaseActivity() {
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_location_selection, null)
         val dialog = AlertDialog.Builder(this).setView(view).create()
 
+        val cfg = storeProductConfig
+        val pickupOnly = cfg != null && !cfg.offersDelivery && cfg.offersStorePickup
+        if (pickupOnly) {
+            view.findViewById<View>(R.id.btnLocCurrent).visibility = View.GONE
+            view.findViewById<View>(R.id.btnLocSaved).visibility = View.GONE
+            view.findViewById<View>(R.id.btnLocNew).visibility = View.GONE
+        }
         view.findViewById<View>(R.id.btnLocCurrent).setOnClickListener {
             dialog.dismiss()
             useCurrentLocationForOrder()
@@ -224,6 +248,21 @@ class CartCheckoutActivity : BaseActivity() {
         val buyerPhone = prefs.getString("user_phone", "") ?: ""
 
         val isDelivery = deliveryAddress.isNotEmpty() && deliveryAddress != "Retiro en Local"
+        val subtotal = CartManager.getTotalPrice()
+        val computedDeliveryFee = if (!isDelivery) {
+            0.0
+        } else {
+            val cfg = storeProductConfig
+            if (cfg != null && cfg.isConfigured) {
+                com.gomezmart.app.util.ProductStoreScheduleHelper.calculateShipping(
+                    subtotal = subtotal,
+                    config = cfg,
+                    currencySymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
+                ).fee
+            } else {
+                5.0
+            }
+        }
         val orderId = UUID.randomUUID().toString()
         val order = OrderModel(
             id = orderId,
@@ -233,8 +272,8 @@ class CartCheckoutActivity : BaseActivity() {
             storeId = storeId,
             storeName = storeName,
             items = CartManager.getItems(),
-            totalAmount = CartManager.getTotalPrice(),
-            deliveryFee = if (isDelivery) 5.0 else 0.0, 
+            totalAmount = subtotal,
+            deliveryFee = computedDeliveryFee,
             status = "PENDING",
             timestamp = FieldValue.serverTimestamp(),
             deliveryAddress = deliveryAddress,
@@ -248,32 +287,26 @@ class CartCheckoutActivity : BaseActivity() {
         FirebaseFirestore.getInstance().collection("orders").document(orderId)
             .set(order)
             .addOnSuccessListener {
-                // 1. Notificar en el chat (Tarjeta de Alerta)
+                // 1. Notificar en el chat local-first + relay (Tarjeta de Alerta) + Push
                 val myUid = user.uid
-                val chatId = if (myUid < storeId) "${myUid}_$storeId" else "${storeId}_$myUid"
-                val alertMessage = ChatMessage(
-                    id = UUID.randomUUID().toString(),
-                    senderId = myUid,
-                    message = "¡He realizado un pedido de ${order.items.size} productos! 🛍️ Destino: ${order.deliveryAddress}",
-                    timestamp = FieldValue.serverTimestamp(),
-                    type = "ORDER_ALERT",
-                    linkedOrderId = orderId,
-                    deliveryLat = deliveryLat,
-                    deliveryLng = deliveryLng,
-                    deliveryAddress = deliveryAddress
-                )
-                FirebaseFirestore.getInstance().collection("direct_chats").document(chatId)
-                    .collection("messages").document(alertMessage.id).set(alertMessage)
-
-                // Enviar notificación Push instantánea al dueño del negocio vía Google Play Services (FCM)
-                com.gomezmart.app.network.FcmHelper.sendPushNotification(
-                    targetUserId = storeId,
-                    title = "¡Nuevo Pedido! 🛵",
-                    message = "$buyerName ha realizado un pedido de ${order.items.size} producto(s)",
-                    type = "order",
-                    chatId = chatId,
-                    senderId = myUid
-                )
+                val chatId = com.gomezmart.app.util.ChatRelayManager.buildDirectChatId(myUid, storeId)
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    com.gomezmart.app.util.ChatRelayManager.sendDirectMessage(
+                        context = applicationContext,
+                        chatId = chatId,
+                        otherUid = storeId,
+                        otherName = storeName.ifBlank { "Tienda" },
+                        messageText = "¡He realizado un pedido de ${order.items.size} productos! 🛍️ Destino: ${order.deliveryAddress}",
+                        messageType = "ORDER_ALERT",
+                        linkedOrderId = orderId,
+                        deliveryLat = deliveryLat,
+                        deliveryLng = deliveryLng,
+                        deliveryAddress = deliveryAddress,
+                        customPushTitle = "¡Nuevo Pedido! 🛵",
+                        customPushBody = "$buyerName ha realizado un pedido de ${order.items.size} producto(s)",
+                        pushType = "order"
+                    )
+                }
 
                 loading.dismiss()
                 Toast.makeText(this@CartCheckoutActivity, "¡Pedido realizado con éxito! 🎉", Toast.LENGTH_LONG).show()
@@ -290,6 +323,22 @@ class CartCheckoutActivity : BaseActivity() {
         val items = CartManager.getItems()
         val total = CartManager.getTotalPrice()
         binding.tvCheckoutTotal.text = com.gomezmart.app.util.CurrencyManager.format(total, this)
+
+        val cfg = storeProductConfig
+        if (cfg != null && cfg.isConfigured && items.isNotEmpty()) {
+            val sym = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
+            val ship = com.gomezmart.app.util.ProductStoreScheduleHelper.calculateShipping(total, cfg, sym)
+            val liveStatus = com.gomezmart.app.util.ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
+            val parts = mutableListOf<String>()
+            if (!liveStatus.isOpenForImmediateDelivery) {
+                parts.add("🕒 ${liveStatus.headline} (tu pedido quedará programado)")
+            }
+            parts.add("🛵 ${ship.summaryLabel}")
+            binding.tvCheckoutStoreShippingHint.text = parts.joinToString("\n")
+            binding.tvCheckoutStoreShippingHint.visibility = View.VISIBLE
+        } else {
+            binding.tvCheckoutStoreShippingHint.visibility = View.GONE
+        }
         
         // Actualizar el contador del botón flotante
         FloatingCartHelper.updateBadge()

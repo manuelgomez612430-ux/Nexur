@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "147763245278-ed0f0cap8h9o1hf33fum2toe5vo5m9k5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naxor.app",
+            "certificate_hash": "b279e60b2037fe0ded4db14d85250ddeae31c040"
+          }
+        },
+        {
           "client_id": "147763245278-fqkbhdo2cea4fjb7773nom51304uj8va.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -27,6 +35,14 @@
           "android_info": {
             "package_name": "com.naxor.app",
             "certificate_hash": "28f0a345c97e42238c1100d5e2d4f485d48d9860"
+          }
+        },
+        {
+          "client_id": "147763245278-uqqnttpp11nc3ggjtnlkuf2hcd9e4991.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.naxor.app",
+            "certificate_hash": "30008b238910bea1c227687d726588727a99fd63"
           }
         },
         {

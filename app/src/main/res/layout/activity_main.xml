@@ -24,32 +24,93 @@
                 android:layout_weight="1"
                 android:fitsSystemWindows="false" />
 
+            <!-- Banner discreto y descartable para Modo Exploración (sistema sin datos aún) -->
+            <LinearLayout
+                android:id="@+id/layoutExplorationBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#F5F3FF"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="👀"
+                    android:textSize="14sp"
+                    android:layout_marginEnd="8dp" />
+
+                <TextView
+                    android:id="@+id/tvExplorationBannerText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Modo exploración · No cambia tu rol ni se guarda hasta crear tu primer registro."
+                    android:textColor="@color/purple_700"
+                    android:textSize="11.5sp"
+                    android:lineSpacingExtra="1dp" />
+
+                <TextView
+                    android:id="@+id/btnDismissExplorationBanner"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/purple_600"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+            </LinearLayout>
+
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardBottomNavContainer"
                 android:layout_width="match_parent"
-                android:layout_height="60dp"
+                android:layout_height="wrap_content"
                 android:layout_marginStart="0dp"
                 android:layout_marginEnd="0dp"
                 android:layout_marginBottom="0dp"
                 app:cardCornerRadius="0dp"
-            app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="@color/white"
-            app:cardUseCompatPadding="false"
-            app:cardPreventCornerOverlap="false">
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardUseCompatPadding="false"
+                app:cardPreventCornerOverlap="false">
 
-            <FrameLayout
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/bottomNavInsetWrapper"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent">
+                android:layout_height="wrap_content">
 
-                <!-- BLOQUE INDICADOR DINÁMICO RECTANGULAR CUADRADO -->
                 <View
-                    android:id="@+id/navIndicatorCustom"
                     android:layout_width="0dp"
-                    android:layout_height="match_parent"
-                    android:layout_gravity="start"
-                    android:visibility="invisible"
-                    android:background="@drawable/bg_nav_indicator_pill" />
+                    android:layout_height="1dp"
+                    android:background="@color/slate_100"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent" />
+
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="60dp"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintWidth_max="620dp">
+
+                    <!-- BLOQUE INDICADOR DINÁMICO RECTANGULAR CUADRADO -->
+                    <View
+                        android:id="@+id/navIndicatorCustom"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_gravity="start"
+                        android:visibility="invisible"
+                        android:background="@drawable/bg_nav_indicator_pill" />
 
                 <!-- Custom Navigation Layout for perfect alignment -->
                 <LinearLayout
@@ -191,7 +252,7 @@
                             android:id="@+id/tvLabelMetricas"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Metas"
+                            android:text="Rendimiento"
                             android:textSize="10sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
@@ -262,7 +323,8 @@
                     android:visibility="gone"
                     app:menu="@menu/menu_bottom_nav" />
 
-            </FrameLayout>
+                </FrameLayout>
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>

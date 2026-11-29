@@ -26,13 +26,14 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.lifecycleScope
 import com.gomezmart.app.databinding.ActivityLoginBinding
+import com.gomezmart.app.network.FcmHelper
+import com.gomezmart.app.util.AuthBootstrapRepository
 import com.gomezmart.app.util.FavoritesManager
+import com.gomezmart.app.util.GoogleAuthHelper
 import com.gomezmart.app.util.NexiAvatarView
 import com.gomezmart.app.util.NexiSoundManager
 import com.gomezmart.app.util.SessionManager
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.api.ApiException
+import com.gomezmart.app.util.UserProfileSyncHelper
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
@@ -40,11 +41,9 @@ import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 import java.util.Calendar
 
 data class EnvironmentItem(
@@ -57,7 +56,8 @@ data class EnvironmentItem(
     val isOnline: Boolean = false,
     val hasData: Boolean = false,
     val isLastUsed: Boolean = false,
-    val isInstalled: Boolean = true
+    val isInstalled: Boolean = true,
+    val isConfiguredBusiness: Boolean = false
 )
 
 class LoginActivity : BaseActivity() {
@@ -90,49 +90,46 @@ class LoginActivity : BaseActivity() {
     )
 
     private val googleSignInClient by lazy {
-        val webClientId = try {
-            val resId = resources.getIdentifier("default_web_client_id", "string", packageName)
-            if (resId != 0) getString(resId) else "147763245278-arn7adv7ko9jhdrfli1os4fqa8fqtb8f.apps.googleusercontent.com"
-        } catch (_: Exception) {
-            "147763245278-arn7adv7ko9jhdrfli1os4fqa8fqtb8f.apps.googleusercontent.com"
-        }
-        val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-            .requestIdToken(webClientId)
-            .requestEmail()
-            .build()
-        GoogleSignIn.getClient(this, gso)
+        GoogleAuthHelper.buildLegacySignInClient(this)
     }
 
     private val googleSignInLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val task = GoogleSignIn.getSignedInAccountFromIntent(result.data)
-        try {
-            val account = task.getResult(ApiException::class.java)
-            val idToken = account?.idToken
-            val googlePhoto = account?.photoUrl?.toString()
-            if (!googlePhoto.isNullOrEmpty()) {
-                getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
-                    .putString("google_photo_url", googlePhoto)
-                    .putString("user_photo_url", googlePhoto)
-                    .apply()
+        handleGoogleSignInOutcome(GoogleAuthHelper.parseLegacyGoogleSignInResult(result.data))
+    }
+
+    private fun handleGoogleSignInOutcome(outcome: GoogleAuthHelper.GoogleSignInOutcome) {
+        when (outcome) {
+            is GoogleAuthHelper.GoogleSignInOutcome.Success -> {
+                val googlePhoto = outcome.account.photoUrl
+                if (googlePhoto.isNotEmpty()) {
+                    getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                        .putString("google_photo_url", googlePhoto)
+                        .putString("user_photo_url", googlePhoto)
+                        .apply()
+                }
+                firebaseAuthWithGoogle(outcome.account.idToken)
             }
-            if (!idToken.isNullOrEmpty()) {
-                firebaseAuthWithGoogle(idToken)
-            } else {
+            is GoogleAuthHelper.GoogleSignInOutcome.Cancelled -> {
                 setAuthLoading(false)
-                nexiReactError("No pude recibir tu cuenta de Google. ¿Probamos otra vez?")
-            }
-        } catch (e: ApiException) {
-            Log.e("LoginActivity", "Google Sign In ApiException code ${e.statusCode}: ${e.message}")
-            setAuthLoading(false)
-            if (e.statusCode == 12501) {
                 nexiSpeak(
                     message = "Sin problema, tómate tu tiempo 😊",
                     moodWhileSpeaking = NexiAvatarView.Mood.SPEAKING,
                     restingMood = NexiAvatarView.Mood.IDLE,
                     label = "NEXI"
                 )
-            } else {
-                nexiReactError("No pude conectar con Google (${e.statusCode}). Revisa tu red.")
+            }
+            is GoogleAuthHelper.GoogleSignInOutcome.FallbackToLegacy -> {
+                lifecycleScope.launch {
+                    GoogleAuthHelper.launchLegacySignInSafely(
+                        activity = this@LoginActivity,
+                        client = googleSignInClient,
+                        launcher = googleSignInLauncher
+                    )
+                }
+            }
+            is GoogleAuthHelper.GoogleSignInOutcome.Error -> {
+                setAuthLoading(false)
+                nexiReactError(outcome.userMessage)
             }
         }
     }
@@ -912,74 +909,71 @@ class LoginActivity : BaseActivity() {
 
     private fun signInWithGoogle() {
         setAuthLoading(true, "Abriendo Google... ⚡")
-        googleSignInClient.signOut().addOnCompleteListener {
-            googleSignInLauncher.launch(googleSignInClient.signInIntent)
+        lifecycleScope.launch {
+            val outcome = GoogleAuthHelper.requestGoogleSignIn(this@LoginActivity)
+            handleGoogleSignInOutcome(outcome)
         }
     }
 
     private fun firebaseAuthWithGoogle(idToken: String) {
         setAuthLoading(true, "Sincronizando con Google... ☁️")
+        SessionManager.setLoginInProgress(this@LoginActivity, true)
 
-        lifecycleScope.launch {
-            SessionManager.clearSessionData(this@LoginActivity)
-            SessionManager.setLoginInProgress(this@LoginActivity, true)
-
-            val credential = GoogleAuthProvider.getCredential(idToken, null)
-            auth.signInWithCredential(credential).addOnCompleteListener(this@LoginActivity) { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    if (user == null) {
-                        SessionManager.setLoginInProgress(this@LoginActivity, false)
-                        setAuthLoading(false)
-                        nexiReactError("No pude cargar tu cuenta de Google. Intenta de nuevo.")
-                        return@addOnCompleteListener
-                    }
-
-                    syncUserProfileAndProceed(user, isGoogleSignIn = true)
-                } else {
+        val credential = GoogleAuthProvider.getCredential(idToken, null)
+        auth.signInWithCredential(credential).addOnCompleteListener(this@LoginActivity) { task ->
+            if (task.isSuccessful) {
+                val user = auth.currentUser
+                if (user == null) {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
-                    nexiReactError("No se pudo conectar con Google. Revisa tu conexión.")
+                    nexiReactError("No pude cargar tu cuenta de Google. Intenta de nuevo.")
+                    return@addOnCompleteListener
                 }
+
+                syncUserProfileAndProceed(user, isGoogleSignIn = true)
+            } else {
+                SessionManager.setLoginInProgress(this@LoginActivity, false)
+                setAuthLoading(false)
+                val (message, _) = GoogleAuthHelper.formatFirebaseGoogleAuthError(
+                    exception = task.exception,
+                    isLinking = false
+                )
+                nexiReactError(message)
             }
         }
     }
 
     private fun login(e: String, p: String) {
         setAuthLoading(true, "Un momento, verificando...")
+        SessionManager.setLoginInProgress(this@LoginActivity, true)
 
-        lifecycleScope.launch {
-            SessionManager.clearSessionData(this@LoginActivity)
-            SessionManager.setLoginInProgress(this@LoginActivity, true)
-
-            auth.signInWithEmailAndPassword(e, p).addOnCompleteListener { task ->
-                if (task.isSuccessful) {
-                    val user = auth.currentUser
-                    if (user != null) {
-                        syncUserProfileAndProceed(user, isGoogleSignIn = false)
-                    } else {
-                        SessionManager.setLoginInProgress(this@LoginActivity, false)
-                        setAuthLoading(false)
-                        nexiReactError("No pude completar el acceso. Intenta de nuevo.")
-                    }
+        auth.signInWithEmailAndPassword(e, p).addOnCompleteListener { task ->
+            if (task.isSuccessful) {
+                val user = auth.currentUser
+                if (user != null) {
+                    syncUserProfileAndProceed(user, isGoogleSignIn = false)
                 } else {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
-                    val ex = task.exception
-                    val friendly = when (ex) {
-                        is FirebaseNetworkException -> {
-                            nexiReactOffline()
-                            return@addOnCompleteListener
-                        }
-                        is FirebaseAuthInvalidUserException ->
-                            "Ese correo no me suena. ¿Creamos tu cuenta abajo?"
-                        is FirebaseAuthInvalidCredentialsException ->
-                            "Mmm, esa clave no me coincide. ¿La revisamos?"
-                        else ->
-                            "No pude validar esos datos. Revisa tu correo y clave."
-                    }
-                    nexiReactError(friendly)
+                    nexiReactError("No pude completar el acceso. Intenta de nuevo.")
                 }
+            } else {
+                SessionManager.setLoginInProgress(this@LoginActivity, false)
+                setAuthLoading(false)
+                val ex = task.exception
+                val friendly = when (ex) {
+                    is FirebaseNetworkException -> {
+                        nexiReactOffline()
+                        return@addOnCompleteListener
+                    }
+                    is FirebaseAuthInvalidUserException ->
+                        "Ese correo no me suena. ¿Creamos tu cuenta abajo?"
+                    is FirebaseAuthInvalidCredentialsException ->
+                        "Mmm, esa clave no me coincide. ¿La revisamos?"
+                    else ->
+                        "No pude validar esos datos. Revisa tu correo y clave."
+                }
+                nexiReactError(friendly)
             }
         }
     }
@@ -995,16 +989,26 @@ class LoginActivity : BaseActivity() {
             val defaultPhoto = user.photoUrl?.toString() ?: ""
 
             try {
-                val profileDoc = db.collection("users").document(uid).collection("profile").document("info").get().await()
-                val rootDoc = db.collection("users").document(uid).get().await()
+                // Solo limpiar datos locales si cambió de cuenta o hay datos sucios de otro usuario (0ms si es mismo UID)
+                val wipedPrevious = SessionManager.clearSessionDataIfNeeded(this@LoginActivity, uid)
+                if (wipedPrevious) {
+                    SessionManager.setLoginInProgress(this@LoginActivity, true)
+                }
+                SessionManager.markAuthenticatedUid(this@LoginActivity, uid)
+
+                // Lectura paralela en 1 solo RTT (users/{uid}, profile/info, settings y access_keys)
+                val bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user)
+                val profileDoc = bootstrap.profileDoc
+                val rootDoc = bootstrap.rootDoc
 
                 // Bloquear acceso si la cuenta fue suspendida por el Admin Web (`is_banned: true`)
-                val isAccountBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(rootDoc) ||
-                    com.gomezmart.app.util.ModerationReportHelper.isDocBanned(profileDoc)
+                val isAccountBanned = (rootDoc != null && com.gomezmart.app.util.ModerationReportHelper.isDocBanned(rootDoc)) ||
+                    (profileDoc != null && com.gomezmart.app.util.ModerationReportHelper.isDocBanned(profileDoc))
                 if (isAccountBanned) {
-                    val banReason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(rootDoc)
-                        .ifBlank { com.gomezmart.app.util.ModerationReportHelper.getBanReason(profileDoc) }
+                    val banReason = (rootDoc?.let { com.gomezmart.app.util.ModerationReportHelper.getBanReason(it) }.orEmpty())
+                        .ifBlank { profileDoc?.let { com.gomezmart.app.util.ModerationReportHelper.getBanReason(it) }.orEmpty() }
                     try { auth.signOut() } catch (_: Exception) {}
+                    AuthBootstrapRepository.clearCache()
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
                     nexiReactError("Esta cuenta se encuentra suspendida.")
@@ -1024,65 +1028,86 @@ class LoginActivity : BaseActivity() {
                     return@launch
                 }
 
-                val cloudName = profileDoc.getString("name")
-                    ?: profileDoc.getString("user_full_name")
-                    ?: rootDoc.getString("name")
-                    ?: rootDoc.getString("user_full_name")
+                // Bloquear acceso si la cuenta duplicada fue consolidada (MERGED) o eliminada (DELETED) por el Admin Web
+                val rootAccountStatus = rootDoc?.getString("accountStatus")?.trim()?.uppercase(java.util.Locale.ROOT).orEmpty()
+                if (rootAccountStatus == "MERGED" || rootAccountStatus == "DELETED") {
+                    try { auth.signOut() } catch (_: Exception) {}
+                    AuthBootstrapRepository.clearCache()
+                    SessionManager.setLoginInProgress(this@LoginActivity, false)
+                    setAuthLoading(false)
+                    val title = if (rootAccountStatus == "MERGED") "🔄 Cuenta consolidada" else "ℹ️ Cuenta inactiva"
+                    val msg = if (rootAccountStatus == "MERGED") {
+                        "Esta cuenta duplicada fue fusionada con tu cuenta principal. Por favor inicia sesión con tu cuenta principal."
+                    } else {
+                        "Esta cuenta fue eliminada y ya no se encuentra disponible."
+                    }
+                    nexiReactError(msg)
+                    AlertDialog.Builder(this@LoginActivity)
+                        .setTitle(title)
+                        .setMessage(msg)
+                        .setPositiveButton("Entendido", null)
+                        .show()
+                    return@launch
+                }
+
+                val cloudName = profileDoc?.getString("name")
+                    ?: profileDoc?.getString("user_full_name")
+                    ?: rootDoc?.getString("name")
+                    ?: rootDoc?.getString("user_full_name")
                     ?: ""
 
-                val cloudEmail = profileDoc.getString("email")
-                    ?: profileDoc.getString("user_email")
-                    ?: rootDoc.getString("email")
-                    ?: rootDoc.getString("user_email")
+                val cloudEmail = profileDoc?.getString("email")
+                    ?: profileDoc?.getString("user_email")
+                    ?: rootDoc?.getString("email")
+                    ?: rootDoc?.getString("user_email")
                     ?: email
 
                 val hasExistingAccountInCloud = SessionManager.isProfileComplete(cloudName, cloudEmail)
-
                 val name = cloudName.ifBlank { defaultName }
 
                 val googlePhoto = user.providerData.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()
                     ?: defaultPhoto.takeIf { it.isNotBlank() }
                     ?: getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("google_photo_url", null)
 
-                val rawCloudPhoto = profileDoc.getString("photoUrl")
-                    ?: profileDoc.getString("user_photo_url")
-                    ?: rootDoc.getString("photoUrl")
-                    ?: rootDoc.getString("user_photo_url")
+                val rawCloudPhoto = profileDoc?.getString("photoUrl")
+                    ?: profileDoc?.getString("user_photo_url")
+                    ?: rootDoc?.getString("photoUrl")
+                    ?: rootDoc?.getString("user_photo_url")
 
                 val photo = if (isGoogleSignIn && !googlePhoto.isNullOrEmpty()) {
                     googlePhoto
                 } else {
                     rawCloudPhoto ?: defaultPhoto
                 }
-                val phone = profileDoc.getString("phone")
-                    ?: profileDoc.getString("user_phone")
-                    ?: rootDoc.getString("phone")
-                    ?: rootDoc.getString("user_phone")
+                val phone = profileDoc?.getString("phone")
+                    ?: profileDoc?.getString("user_phone")
+                    ?: rootDoc?.getString("phone")
+                    ?: rootDoc?.getString("user_phone")
                     ?: ""
-                val dni = profileDoc.getString("dni")
-                    ?: profileDoc.getString("user_dni")
-                    ?: rootDoc.getString("dni")
-                    ?: rootDoc.getString("user_dni")
+                val dni = profileDoc?.getString("dni")
+                    ?: profileDoc?.getString("user_dni")
+                    ?: rootDoc?.getString("dni")
+                    ?: rootDoc?.getString("user_dni")
                     ?: ""
-                val address = profileDoc.getString("address")
-                    ?: profileDoc.getString("user_address")
-                    ?: rootDoc.getString("address")
-                    ?: rootDoc.getString("user_address")
+                val address = profileDoc?.getString("address")
+                    ?: profileDoc?.getString("user_address")
+                    ?: rootDoc?.getString("address")
+                    ?: rootDoc?.getString("user_address")
                     ?: ""
-                val allowDirectorySearch = profileDoc.getBoolean("allowDirectorySearch")
-                    ?: rootDoc.getBoolean("allowDirectorySearch")
+                val allowDirectorySearch = profileDoc?.getBoolean("allowDirectorySearch")
+                    ?: rootDoc?.getBoolean("allowDirectorySearch")
                     ?: true
-                val shareContactWithFriends = profileDoc.getBoolean("shareContactWithFriends")
-                    ?: rootDoc.getBoolean("shareContactWithFriends")
+                val shareContactWithFriends = profileDoc?.getBoolean("shareContactWithFriends")
+                    ?: rootDoc?.getBoolean("shareContactWithFriends")
                     ?: false
-                val messagePrivacy = profileDoc.getString("messagePrivacy")
-                    ?: rootDoc.getString("messagePrivacy")
-                val bizTitle = profileDoc.getString("businessTitle")
-                    ?: rootDoc.getString("businessTitle")
+                val messagePrivacy = profileDoc?.getString("messagePrivacy")
+                    ?: rootDoc?.getString("messagePrivacy")
+                val bizTitle = profileDoc?.getString("businessTitle")
+                    ?: rootDoc?.getString("businessTitle")
                     ?: "Comprador"
 
-                val cloudCurrencyCode = profileDoc.getString("currency_code")
-                    ?: rootDoc.getString("currency_code")
+                val cloudCurrencyCode = profileDoc?.getString("currency_code")
+                    ?: rootDoc?.getString("currency_code")
                 if (!cloudCurrencyCode.isNullOrEmpty()) {
                     com.gomezmart.app.util.CurrencyManager.setCurrency(
                         this@LoginActivity,
@@ -1103,43 +1128,63 @@ class LoginActivity : BaseActivity() {
                 }
 
                 val profileComplete = SessionManager.isProfileComplete(name, email)
+                val existingUsername = rootDoc?.getString("username")?.trim().orEmpty()
+                if (existingUsername.isNotBlank()) {
+                    getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                        .putString("user_username", existingUsername)
+                        .apply()
+                } else if (profileComplete) {
+                    // Backfill silencioso de @username + identity_claims en background para cuentas legacy
+                    val appCtx = applicationContext
+                    lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        val outcome = com.gomezmart.app.util.IdentityGovernanceClient.claimUserIdentity(
+                            displayName = name,
+                            email = email,
+                            phone = phone,
+                            allowDirectorySearch = allowDirectorySearch,
+                            shareContactWithFriends = shareContactWithFriends,
+                            businessTitle = bizTitle,
+                            photoUrl = photo
+                        )
+                        if (outcome is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.Success && outcome.username.isNotBlank()) {
+                            appCtx.getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                                .putString("user_username", outcome.username)
+                                .apply()
+                        }
+                    }
+                }
 
-                // Guardar y sincronizar datos básicos
-                val basicProfile = mutableMapOf<String, Any>(
-                    "email" to email,
-                    "user_email" to email,
-                    "businessTitle" to bizTitle,
-                    "allowDirectorySearch" to allowDirectorySearch,
-                    "shareContactWithFriends" to shareContactWithFriends
+                // Hidratar caché local del rol canónico y recalcular en segundo plano desde negocios reales en Firestore
+                com.gomezmart.app.util.AccountRoleResolver.cacheFromFirestoreDoc(this@LoginActivity, rootDoc ?: profileDoc)
+                val appCtxForRole = applicationContext
+                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                            context = appCtxForRole,
+                            db = db,
+                            uid = uid,
+                            userEmail = email,
+                            force = true
+                        )
+                    } catch (_: Exception) {}
+                }
+
+                // Publicar perfil atómicamente en segundo plano (users + profile/info + user_directory) sin bloquear login
+                UserProfileSyncHelper.publishProfileAtomic(
+                    db = db,
+                    uid = uid,
+                    fullName = name,
+                    email = email,
+                    phone = phone,
+                    dni = dni,
+                    address = address,
+                    photoUrl = photo,
+                    businessTitle = bizTitle,
+                    allowDirectorySearch = allowDirectorySearch,
+                    shareContactWithFriends = shareContactWithFriends,
+                    messagePrivacy = messagePrivacy,
+                    awaitCompletion = false
                 )
-                if (name.isNotBlank()) {
-                    basicProfile["name"] = name
-                    basicProfile["user_full_name"] = name
-                }
-                if (photo.isNotBlank()) {
-                    basicProfile["photoUrl"] = photo
-                    basicProfile["user_photo_url"] = photo
-                }
-                if (phone.isNotBlank()) {
-                    basicProfile["phone"] = phone
-                    basicProfile["user_phone"] = phone
-                }
-                if (dni.isNotBlank()) {
-                    basicProfile["dni"] = dni
-                    basicProfile["user_dni"] = dni
-                }
-                if (address.isNotBlank()) {
-                    basicProfile["address"] = address
-                    basicProfile["user_address"] = address
-                }
-                if (!messagePrivacy.isNullOrBlank()) {
-                    basicProfile["messagePrivacy"] = messagePrivacy
-                }
-
-                db.collection("users").document(uid).collection("profile").document("info")
-                    .set(basicProfile, SetOptions.merge())
-                db.collection("users").document(uid)
-                    .set(basicProfile, SetOptions.merge())
 
                 SessionManager.saveProfileLocally(
                     context = this@LoginActivity,
@@ -1155,60 +1200,57 @@ class LoginActivity : BaseActivity() {
                     verified = profileComplete
                 )
 
-                FavoritesManager.loadFromFirebase(this@LoginActivity)
                 if (profileComplete) {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                 }
 
-                // Verificar si la cuenta ya tiene un negocio o rol configurado en la nube
+                // Aplicar settings ya descargados en paralelo (0 lecturas adicionales)
                 var detectedBusinessType: String? = null
+                if (bootstrap.settingsDocs.isNotEmpty()) {
+                    val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                    bootstrap.settingsDocs.forEach { doc ->
+                        val docId = doc.id.uppercase()
+                        val typeFromDoc = (doc.getString("business_type") ?: doc.getString("businessType") ?: docId).uppercase()
+                        val bizName = doc.getString("business_name") ?: doc.getString("name") ?: ""
+                        val logo = doc.getString("business_logo_url")
 
-                try {
-                    val settingsSnap = db.collection("users").document(uid).collection("settings").get().await()
-                    if (!settingsSnap.isEmpty) {
-                        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
-                        settingsSnap.documents.forEach { doc ->
-                            val docId = doc.id.uppercase()
-                            val typeFromDoc = (doc.getString("business_type") ?: doc.getString("businessType") ?: docId).uppercase()
-                            val bizName = doc.getString("business_name") ?: doc.getString("name") ?: ""
-                            val logo = doc.getString("business_logo_url")
-
-                            val targetType = when {
-                                typeFromDoc.contains("LOAN") || docId.contains("LOAN") -> "LOANS"
-                                typeFromDoc.contains("HOTEL") || docId.contains("HOTEL") -> "HOTEL"
-                                typeFromDoc.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
-                                else -> "PRODUCTS"
-                            }
-                            if (detectedBusinessType == null) {
-                                detectedBusinessType = targetType
-                            }
-                            if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
-                            if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
-                            doc.data?.forEach { (k, v) ->
-                                if (k != "business_type") {
-                                    when (v) {
-                                        is String -> bizPrefs.putString(k, v)
-                                        is Boolean -> bizPrefs.putBoolean(k, v)
-                                        is Number -> bizPrefs.putFloat(k, v.toFloat())
-                                    }
+                        val targetType = when {
+                            typeFromDoc.contains("LOAN") || docId.contains("LOAN") -> "LOANS"
+                            typeFromDoc.contains("HOTEL") || docId.contains("HOTEL") -> "HOTEL"
+                            typeFromDoc.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
+                            else -> "PRODUCTS"
+                        }
+                        if (detectedBusinessType == null) {
+                            detectedBusinessType = targetType
+                        }
+                        if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
+                        if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
+                        doc.data?.forEach { (k, v) ->
+                            if (k != "business_type") {
+                                when (v) {
+                                    is String -> bizPrefs.putString(k, v)
+                                    is Boolean -> bizPrefs.putBoolean(k, v)
+                                    is Number -> bizPrefs.putFloat(k, v.toFloat())
                                 }
                             }
                         }
-                        if (detectedBusinessType != null) {
-                            bizPrefs.putString("business_type", detectedBusinessType)
-                        }
-                        bizPrefs.apply()
                     }
-                } catch (e: Exception) {
-                    Log.e("LoginActivity", "Error reading settings: ${e.message}")
+                    if (detectedBusinessType != null) {
+                        bizPrefs.putString("business_type", detectedBusinessType)
+                    }
+                    bizPrefs.apply()
                 }
 
-                if (detectedBusinessType == null) {
+                if (detectedBusinessType == null && rootDoc != null) {
                     val bType = (rootDoc.getString("business_type") ?: rootDoc.getString("businessType") ?: "").uppercase()
                     if (bType.contains("LOAN")) detectedBusinessType = "LOANS"
                     else if (bType.contains("HOTEL")) detectedBusinessType = "HOTEL"
                     else if (bType.contains("PRODUCT") || bType.contains("STORE")) detectedBusinessType = "PRODUCTS"
                 }
+
+                // Tareas secundarias en background sin frenar la transición
+                FavoritesManager.loadFromFirebase(this@LoginActivity)
+                FcmHelper.initUserFcm(this@LoginActivity, force = true)
 
                 val targetActivity = if (profileComplete) {
                     WelcomeRoleActivity::class.java
@@ -1239,6 +1281,9 @@ class LoginActivity : BaseActivity() {
                     photoUrl = defaultPhoto,
                     verified = profileComplete
                 )
+                if (profileComplete) {
+                    SessionManager.setLoginInProgress(this@LoginActivity, false)
+                }
 
                 val targetActivity = if (profileComplete) {
                     WelcomeRoleActivity::class.java
@@ -1261,7 +1306,7 @@ class LoginActivity : BaseActivity() {
         binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.HAPPY)
         binding.nexiLoginAvatar.triggerHop(6.5f, 0.42f)
         binding.tvNexiSpeech.text = welcomeText
-        delay(420L)
+        delay(180L)
         startActivity(intent)
         finish()
     }

@@ -65,6 +65,12 @@ class BuyerSettingsFragment : Fragment() {
             openNotificationSettings()
         }
 
+        binding.btnChatBackupSettings.setOnClickListener {
+            val baseActivity = activity as? BaseActivity
+            if (baseActivity?.requireLoginForGuest("gestionar la copia de seguridad de chats") == true) return@setOnClickListener
+            com.gomezmart.app.util.ChatBackupBottomSheetHelper.show(requireActivity())
+        }
+
         binding.btnPrivacyPolicy.setOnClickListener {
             openPrivacyPolicyDialog()
         }

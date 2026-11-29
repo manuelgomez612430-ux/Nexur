@@ -17,9 +17,12 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -36,6 +39,9 @@ import com.gomezmart.app.data.FriendRequest
 import com.gomezmart.app.data.MessagePrivacy
 import com.gomezmart.app.data.SocialRepository
 import com.gomezmart.app.util.GlideHelper
+import com.gomezmart.app.util.IdentityGovernanceClient
+import com.gomezmart.app.util.UserProfileSheetHelper
+import com.gomezmart.app.util.UserRelationshipResolver
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
@@ -51,17 +57,20 @@ class SearchUsersActivity : BaseActivity() {
     private val blockedUids = mutableSetOf<String>()
     private val friendUids = mutableSetOf<String>()
     private val activeChatUids = mutableSetOf<String>()
+    private val activeChatsByUid = mutableMapOf<String, UserRelationshipResolver.ExistingChatSummary>()
     private val incomingRequestsMap = mutableMapOf<String, FriendRequest>()
     private val outgoingRequestsMap = mutableMapOf<String, FriendRequest>()
     private var currentFilter = UserFilter.ALL
 
-    private var profileRegistration: ListenerRegistration? = null
-    private var chatRegistration: ListenerRegistration? = null
-    private var usersRegistration: ListenerRegistration? = null
+    private var directorySyncRegistration: ListenerRegistration? = null
     private var blockedRegistration: ListenerRegistration? = null
     private var friendsRegistration: ListenerRegistration? = null
     private var incomingReqRegistration: ListenerRegistration? = null
     private var outgoingReqRegistration: ListenerRegistration? = null
+    private var roomObserveJob: kotlinx.coroutines.Job? = null
+    private var chatsObserveJob: kotlinx.coroutines.Job? = null
+    private var serverSearchJob: kotlinx.coroutines.Job? = null
+    private var listenersStarted = false
 
     private enum class UserFilter { ALL, FRIENDS, REQUESTS, BUSINESSES, BUYERS }
 
@@ -99,300 +108,79 @@ class SearchUsersActivity : BaseActivity() {
 
     private fun showUserProfilePreview(user: UserSearchResult) {
         if (requireLoginForGuest("ver los datos de los usuarios")) return
-        val dialogView = DialogUserProfilePreviewBinding.inflate(layoutInflater)
-        val dialog = AlertDialog.Builder(this, R.style.Theme_Gomezmart_Dialog)
-            .setView(dialogView.root as View)
-            .create()
-        
-        dialogView.tvPreviewUserName.text = user.name
-        
-        val title = user.businessTitle ?: ""
-        val isOwnerOrCollab = title.contains("Dueño", ignoreCase = true) || title.contains("Colaborador", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true)
-        
-        if (isOwnerOrCollab) {
-            dialogView.tvPreviewUserRole.text = "$title 🏪 >"
-            dialogView.tvPreviewUserRole.isClickable = true
-            dialogView.tvPreviewUserRole.isFocusable = true
-        } else {
-            dialogView.tvPreviewUserRole.text = if (title.isNotEmpty()) title else "🛒 COMPRADOR"
-        }
-
-        val color = when {
-            title.contains("Dueño", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true) -> Color.parseColor("#B45309")
-            title.contains("Colaborador", ignoreCase = true) -> Color.parseColor("#6D28D9")
-            title.contains("Comprador", ignoreCase = true) -> Color.parseColor("#047857")
-            else -> Color.parseColor("#475569")
-        }
-        dialogView.tvPreviewUserRole.setTextColor(color)
-        dialogView.tvPreviewUserRole.setBackgroundResource(
-            when {
-                title.contains("Dueño", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true) -> R.drawable.bg_pill_amber_light
-                title.contains("Colaborador", ignoreCase = true) -> R.drawable.bg_pill_purple_light
-                else -> R.drawable.bg_pill_emerald_light
-            }
-        )
-
-        // Foto de perfil
-        if (!user.photoUrl.isNullOrEmpty()) {
-            dialogView.pbPreviewUserPhotoLoading.visibility = View.VISIBLE
-            Glide.with(this).load(user.photoUrl)
-                .apply(GlideHelper.getOptions(this))
-                .circleCrop()
-                .listener(object : RequestListener<Drawable> {
-                    override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
-                        dialogView.pbPreviewUserPhotoLoading.visibility = View.GONE
-                        return false
-                    }
-                    override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>?, dataSource: DataSource, isFirstResource: Boolean): Boolean {
-                        dialogView.pbPreviewUserPhotoLoading.visibility = View.GONE
-                        return false
-                    }
-                })
-                .into(dialogView.ivPreviewUserPhoto)
-
-            dialogView.cardPreviewUserPhoto.setOnClickListener {
-                showFullScreenImageDialog(user.photoUrl)
-            }
-        } else {
-            dialogView.pbPreviewUserPhotoLoading.visibility = View.GONE
-            dialogView.ivPreviewUserPhoto.setImageResource(R.drawable.gomezmart_icon)
-        }
-
-        // Lógica de Negocio si existe
-        val openStoreListener = View.OnClickListener {
-            dialog.dismiss()
-            val intent = Intent(this, StoreProfileActivity::class.java).apply {
-                putExtra("STORE_ID", user.uid)
-                putExtra("STORE_NAME", user.name)
-            }
-            startActivityWithFade(intent)
-        }
-
-        if (isOwnerOrCollab) {
-            dialogView.tvPreviewUserRole.setOnClickListener(openStoreListener)
-            
-            if (!user.businessLogoUrl.isNullOrEmpty()) {
-                dialogView.cardPreviewBizLogo.visibility = View.VISIBLE
-                Glide.with(this).load(user.businessLogoUrl)
-                    .apply(GlideHelper.getOptions(this))
-                    .circleCrop()
-                    .into(dialogView.ivPreviewBizLogo)
-                dialogView.cardPreviewBizLogo.setOnClickListener(openStoreListener)
-            } else {
-                dialogView.cardPreviewBizLogo.visibility = View.GONE
-            }
-
-            dialogView.cardPreviewBusinessInfo.visibility = View.VISIBLE
-            val bizName = when {
-                title.contains(" de ") -> title.substringAfter(" de ")
-                title.contains(" en ") -> title.substringAfter(" en ")
-                else -> "Ver tienda de este usuario 🏪 >"
-            }
-            dialogView.tvPreviewBusinessName.text = bizName
-            dialogView.cardPreviewBusinessInfo.setOnClickListener(openStoreListener)
-        } else {
-            dialogView.cardPreviewBizLogo.visibility = View.GONE
-            dialogView.cardPreviewBusinessInfo.visibility = View.GONE
-        }
-
-        // Privacidad por capas: solo negocios o amigos con permiso muestran email/teléfono
-        val isFriend = friendUids.contains(user.uid)
-        val canViewContact = isOwnerOrCollab || (isFriend && user.shareContactWithFriends)
-
-        if (canViewContact) {
-            var userPhone = user.phone ?: ""
-            val userEmail = user.email ?: ""
-
-            if (userPhone.isNotEmpty()) {
-                dialogView.tvPreviewUserPhone.text = userPhone
-                dialogView.btnPreviewCallUser.visibility = View.VISIBLE
-                dialogView.btnPreviewCallUser.isEnabled = true
-            } else {
-                dialogView.tvPreviewUserPhone.text = "Cargando..."
-                dialogView.btnPreviewCallUser.visibility = View.VISIBLE
-                dialogView.btnPreviewCallUser.isEnabled = false
-            }
-
-            dialogView.tvPreviewUserEmail.text = if (userEmail.isNotEmpty()) userEmail else "Cargando..."
-
-            dialogView.btnPreviewCallUser.setOnClickListener {
-                if (userPhone.isNotEmpty()) {
-                    val callIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:$userPhone"))
-                    startActivity(callIntent)
-                } else {
-                    Toast.makeText(this@SearchUsersActivity, "No tiene teléfono registrado", Toast.LENGTH_SHORT).show()
-                }
-            }
-
-            // Carga asíncrona desde Firestore si faltaban datos de contacto comercial/amigo
-            lifecycleScope.launch {
-                try {
-                    val profileDoc = db.collection("users").document(user.uid)
-                        .collection("profile").document("info").get().await()
-
-                    val emailFromProfile = profileDoc.getString("email")
-                    val phoneFromProfile = profileDoc.getString("phone") ?: profileDoc.getString("phoneNumber") ?: profileDoc.getString("user_phone")
-
-                    val mainDoc = db.collection("users").document(user.uid).get().await()
-                    val emailFromMain = mainDoc.getString("email")
-                    val phoneFromMain = mainDoc.getString("phone") ?: mainDoc.getString("phoneNumber") ?: mainDoc.getString("user_phone")
-
-                    val finalEmail = emailFromProfile ?: emailFromMain ?: userEmail.ifEmpty { "No especificado" }
-                    userPhone = phoneFromProfile ?: phoneFromMain ?: userPhone
-
-                    dialogView.tvPreviewUserEmail.text = if (finalEmail.isNotEmpty()) finalEmail else "No especificado"
-                    dialogView.tvPreviewUserPhone.text = if (userPhone.isNotEmpty()) userPhone else "No especificado"
-
-                    dialogView.btnPreviewCallUser.isEnabled = userPhone.isNotEmpty()
-                } catch (e: Exception) {
-                    if (userEmail.isEmpty()) dialogView.tvPreviewUserEmail.text = "No disponible"
-                    if (userPhone.isEmpty()) dialogView.tvPreviewUserPhone.text = "No disponible"
-                }
-            }
-        } else {
-            dialogView.tvPreviewUserEmail.text = "🔒 Privado (solo amigos)"
-            dialogView.tvPreviewUserPhone.text = "🔒 Privado (solo amigos)"
-            dialogView.btnPreviewCallUser.visibility = View.GONE
-        }
-
-        // Ocultar elementos de chat en la búsqueda de usuarios
-        dialogView.cardChatStorageInfo.visibility = View.GONE
-        dialogView.layoutSharedPhotosSection.visibility = View.GONE
-        dialogView.btnDeleteChat.visibility = View.GONE
-        dialogView.btnBlockUser.visibility = View.GONE
-
-        // Estado de amistad y acciones sociales
         val relation = getRelationStatus(user.uid)
-        val incomingReq = incomingRequestsMap[user.uid]
+        val incomingNote = incomingRequestsMap[user.uid]?.note.orEmpty()
 
-        if (relation == FriendRelationStatus.REQUEST_RECEIVED && incomingReq != null && incomingReq.note.isNotBlank()) {
-            dialogView.tvPreviewFriendNote.visibility = View.VISIBLE
-            dialogView.tvPreviewFriendNote.text = "💬 \"${incomingReq.note}\""
-        } else {
-            dialogView.tvPreviewFriendNote.visibility = View.GONE
-        }
-
-        dialogView.btnPreviewFriendAction.visibility = View.VISIBLE
-        when (relation) {
-            FriendRelationStatus.NONE -> {
-                dialogView.btnPreviewFriendAction.text = "🤝 Enviar Solicitud de Amistad"
-                dialogView.btnPreviewFriendSecondary.visibility = View.GONE
-                dialogView.btnPreviewFriendAction.setOnClickListener {
-                    dialog.dismiss()
-                    promptSendFriendRequest(user)
+        UserProfileSheetHelper.show(
+            activity = this,
+            input = UserProfileSheetHelper.ProfileInput(
+                uid = user.uid,
+                displayName = user.name,
+                username = user.username,
+                photoUrl = user.photoUrl,
+                accountRole = user.accountRole,
+                businessTitle = user.businessTitle,
+                businessLogoUrl = user.businessLogoUrl,
+                primaryBusinessType = user.primaryBusinessType,
+                primaryBusinessName = user.primaryBusinessName,
+                primaryBusinessOnline = user.primaryBusinessOnline,
+                primaryBusinessOwnerUid = user.primaryBusinessOwnerUid,
+                publishedStoresCount = user.publishedStoresCount,
+                shareContactWithFriends = user.shareContactWithFriends,
+                messagePrivacy = user.messagePrivacy,
+                isVerified = user.isVerified,
+                initialPlanTier = user.planTier,
+                initialRelation = relation,
+                incomingRequestNote = incomingNote,
+                existingChat = activeChatsByUid[user.uid],
+                mode = UserProfileSheetHelper.Mode.DIRECTORY
+            ),
+            callbacks = UserProfileSheetHelper.Callbacks(
+                onOpenChat = { isMessageRequest ->
+                    openChatWithUser(user, isMessageRequest = isMessageRequest)
+                },
+                onOpenPublishedStore = { _, _, _, _ ->
+                    openPublishedStoreForUser(user)
+                },
+                onUserBlocked = { targetUid ->
+                    blockedUids.add(targetUid)
+                    refreshListView()
+                },
+                onRelationChanged = { targetUid, newRelation ->
+                    when (newRelation) {
+                        FriendRelationStatus.FRIENDS -> {
+                            friendUids.add(targetUid)
+                            incomingRequestsMap.remove(targetUid)
+                            outgoingRequestsMap.remove(targetUid)
+                        }
+                        FriendRelationStatus.NONE -> {
+                            friendUids.remove(targetUid)
+                            incomingRequestsMap.remove(targetUid)
+                            outgoingRequestsMap.remove(targetUid)
+                        }
+                        else -> Unit
+                    }
+                    refreshListView()
                 }
-            }
-            FriendRelationStatus.REQUEST_SENT -> {
-                dialogView.btnPreviewFriendAction.text = "⏳ Solicitud Enviada (Cancelar)"
-                dialogView.btnPreviewFriendSecondary.visibility = View.GONE
-                dialogView.btnPreviewFriendAction.setOnClickListener {
-                    dialog.dismiss()
-                    cancelFriendRequest(user)
-                }
-            }
-            FriendRelationStatus.REQUEST_RECEIVED -> {
-                dialogView.btnPreviewFriendAction.text = "✅ Aceptar Solicitud de Amistad"
-                dialogView.btnPreviewFriendSecondary.visibility = View.VISIBLE
-                dialogView.btnPreviewFriendSecondary.text = "Rechazar solicitud"
-                dialogView.btnPreviewFriendAction.setOnClickListener {
-                    dialog.dismiss()
-                    acceptFriendRequest(user)
-                }
-                dialogView.btnPreviewFriendSecondary.setOnClickListener {
-                    dialog.dismiss()
-                    rejectFriendRequest(user)
-                }
-            }
-            FriendRelationStatus.FRIENDS -> {
-                dialogView.btnPreviewFriendAction.text = "🤝 Son Amigos (Eliminar amistad)"
-                dialogView.btnPreviewFriendSecondary.visibility = View.GONE
-                dialogView.btnPreviewFriendAction.setOnClickListener {
-                    dialog.dismiss()
-                    confirmRemoveFriend(user)
-                }
-            }
-        }
-
-        // Respetar preferencia de quién puede enviar mensajes
-        val canMessageDirectly = isFriend || isOwnerOrCollab
-        when {
-            canMessageDirectly -> {
-                dialogView.tvPreviewMessagePrivacyNotice.visibility = View.GONE
-                dialogView.btnPreviewSendMessage.visibility = View.VISIBLE
-                dialogView.btnPreviewSendMessage.text = "Enviar Mensaje 💬"
-                dialogView.btnPreviewSendMessage.setOnClickListener {
-                    dialog.dismiss()
-                    openChatWithUser(user, isMessageRequest = false)
-                }
-            }
-            user.messagePrivacy == MessagePrivacy.NOBODY -> {
-                dialogView.btnPreviewSendMessage.visibility = View.GONE
-                dialogView.tvPreviewMessagePrivacyNotice.visibility = View.VISIBLE
-                dialogView.tvPreviewMessagePrivacyNotice.text = "🔒 Este usuario no acepta mensajes nuevos"
-            }
-            user.messagePrivacy == MessagePrivacy.FRIENDS_ONLY -> {
-                dialogView.btnPreviewSendMessage.visibility = View.GONE
-                dialogView.tvPreviewMessagePrivacyNotice.visibility = View.VISIBLE
-                dialogView.tvPreviewMessagePrivacyNotice.text = "🔒 Solo acepta mensajes de amigos"
-            }
-            else -> {
-                dialogView.tvPreviewMessagePrivacyNotice.visibility = View.VISIBLE
-                dialogView.tvPreviewMessagePrivacyNotice.text = "Se enviará como solicitud de mensaje"
-                dialogView.btnPreviewSendMessage.visibility = View.VISIBLE
-                dialogView.btnPreviewSendMessage.text = "Enviar Solicitud de Mensaje 💬"
-                dialogView.btnPreviewSendMessage.setOnClickListener {
-                    dialog.dismiss()
-                    openChatWithUser(user, isMessageRequest = true)
-                }
-            }
-        }
-
-        dialogView.btnPreviewClose.setOnClickListener { dialog.dismiss() }
-
-        dialog.show()
-        dialog.window?.let { window ->
-            window.setLayout((resources.displayMetrics.widthPixels * 0.9).toInt(), ViewGroup.LayoutParams.WRAP_CONTENT)
-            window.setBackgroundDrawableResource(android.R.color.transparent)
-        }
-    }
-
-    private fun showFullScreenImageDialog(imageUrl: String?) {
-        if (imageUrl.isNullOrEmpty()) return
-        val dialog = Dialog(this, android.R.style.Theme_Black_NoTitleBar_Fullscreen)
-        val view = layoutInflater.inflate(R.layout.dialog_full_screen_image, null)
-        dialog.setContentView(view)
-
-        val ivFull = view.findViewById<ImageView>(R.id.ivFullScreenPhoto)
-        val pbFull = view.findViewById<ProgressBar>(R.id.pbFullScreenPhoto)
-        val btnClose = view.findViewById<View>(R.id.btnCloseFullScreenPhoto)
-
-        Glide.with(this)
-            .load(imageUrl)
-            .listener(object : RequestListener<Drawable> {
-                override fun onLoadFailed(e: GlideException?, model: Any?, target: Target<Drawable>, isFirstResource: Boolean): Boolean {
-                    pbFull.visibility = View.GONE
-                    return false
-                }
-
-                override fun onResourceReady(resource: Drawable, model: Any, target: Target<Drawable>?, dataSource: DataSource, isFirstResource: Boolean): Boolean {
-                    pbFull.visibility = View.GONE
-                    return false
-                }
-            })
-            .into(ivFull)
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-        view.setOnClickListener { dialog.dismiss() }
-
-        dialog.show()
+            )
+        )
     }
 
     private fun setupListeners() {
         binding.btnBackSearchUsers.setOnClickListener { finish() }
         binding.btnFriendQrCode.setOnClickListener { showFriendQrOptionsDialog() }
+        binding.cardPendingRequestsBanner.setOnClickListener {
+            binding.chipFilterRequests.isChecked = true
+        }
 
         binding.swipeRefreshUsers.setOnRefreshListener {
-            startRealtimeListeners()
+            lifecycleScope.launch {
+                try {
+                    com.gomezmart.app.data.UserDirectoryRepository.forceRefreshFromServer(this@SearchUsersActivity)
+                } finally {
+                    binding.swipeRefreshUsers.isRefreshing = false
+                }
+            }
         }
 
         binding.btnClearSearchUser.setOnClickListener {
@@ -404,6 +192,17 @@ class SearchUsersActivity : BaseActivity() {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 binding.btnClearSearchUser.visibility = if (s.isNullOrEmpty()) View.GONE else View.VISIBLE
                 refreshListView()
+                val query = s?.toString()?.trim().orEmpty()
+                serverSearchJob?.cancel()
+                if (query.length >= 2) {
+                    serverSearchJob = lifecycleScope.launch {
+                        kotlinx.coroutines.delay(250L)
+                        com.gomezmart.app.data.UserDirectoryRepository.searchDirectOnServer(
+                            this@SearchUsersActivity,
+                            query
+                        )
+                    }
+                }
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -420,38 +219,85 @@ class SearchUsersActivity : BaseActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        if (!listenersStarted) {
+            listenersStarted = true
+            startRealtimeListeners()
+        }
+    }
+
     override fun onResume() {
         super.onResume()
-        startRealtimeListeners()
+        // No destruimos ni vaciamos allUsersMap en onResume; Room + Sync en vivo mantienen la lista al instante
+        if (!listenersStarted) {
+            listenersStarted = true
+            startRealtimeListeners()
+        }
     }
 
     private fun startRealtimeListeners() {
-        binding.pbLoadingSearch.visibility = View.VISIBLE
-
-        profileRegistration?.remove()
-        chatRegistration?.remove()
-        usersRegistration?.remove()
-        blockedRegistration?.remove()
-        friendsRegistration?.remove()
-        incomingReqRegistration?.remove()
-        outgoingReqRegistration?.remove()
-        allUsersMap.clear()
-        blockedUids.clear()
-        friendUids.clear()
-        activeChatUids.clear()
-        incomingRequestsMap.clear()
-        outgoingRequestsMap.clear()
-
         val myUid = auth.currentUser?.uid ?: ""
+        if (allUsersMap.isEmpty()) {
+            binding.pbLoadingSearch.visibility = View.VISIBLE
+        }
 
-        // Timeout de seguridad para ocultar el cargador en 2.5 segundos como máximo
+        // Timeout de seguridad para ocultar el cargador rápidamente
         lifecycleScope.launch {
-            kotlinx.coroutines.delay(2500)
+            kotlinx.coroutines.delay(1500)
             binding.pbLoadingSearch.visibility = View.GONE
             binding.swipeRefreshUsers.isRefreshing = false
         }
 
-        // 0. Escuchar usuarios bloqueados, amigos y solicitudes de amistad
+        // 1. Observar Room como fuente única de verdad del directorio (pinta en 0ms sin borrar datos)
+        roomObserveJob?.cancel()
+        roomObserveJob = lifecycleScope.launch {
+            com.gomezmart.app.data.UserDirectoryRepository
+                .observeDirectory(this@SearchUsersActivity, myUid)
+                .collect { entities ->
+                    allUsersMap.clear()
+                    entities.forEach { entity ->
+                        val resolvedPlan = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromLocalCache(
+                            rawPlanTier = entity.planTier,
+                            planExpiresAt = entity.planExpiresAt,
+                            rawVerificationStatus = entity.verificationStatus,
+                            rawIsVerified = entity.isVerified
+                        )
+                        allUsersMap[entity.uid] = UserSearchResult(
+                            uid = entity.uid,
+                            name = entity.displayName,
+                            username = entity.username.takeIf { it.isNotBlank() },
+                            photoUrl = entity.photoUrl.takeIf { it.isNotBlank() },
+                            accountRole = entity.accountRole,
+                            businessTitle = entity.businessTitle.ifBlank { "Comprador" },
+                            businessLogoUrl = entity.businessLogoUrl.takeIf { it.isNotBlank() },
+                            primaryBusinessType = entity.primaryBusinessType,
+                            primaryBusinessName = entity.primaryBusinessName,
+                            primaryBusinessOnline = entity.primaryBusinessOnline,
+                            primaryBusinessOwnerUid = entity.primaryBusinessOwnerUid,
+                            publishedStoresCount = entity.publishedStoresCount,
+                            allowDirectorySearch = entity.allowDirectorySearch,
+                            shareContactWithFriends = entity.shareContactWithFriends,
+                            messagePrivacy = MessagePrivacy.fromValue(entity.messagePrivacy),
+                            isVerified = resolvedPlan.isOfficiallyVerified,
+                            planTier = resolvedPlan.planTier,
+                            lastActiveAt = entity.lastActiveAt
+                        )
+                    }
+                    refreshListView()
+                }
+        }
+
+        // 2. Activar sincronización incremental en tiempo real hacia Room (user_directory + users)
+        directorySyncRegistration?.remove()
+        directorySyncRegistration = com.gomezmart.app.data.UserDirectoryRepository.startRealtimeSync(this)
+
+        // 3. Escuchar relaciones personales del usuario (bloqueados, amigos y solicitudes)
+        blockedRegistration?.remove()
+        friendsRegistration?.remove()
+        incomingReqRegistration?.remove()
+        outgoingReqRegistration?.remove()
+
         if (myUid.isNotEmpty()) {
             blockedRegistration = db.collection("users").document(myUid)
                 .collection("blocked_users")
@@ -465,19 +311,20 @@ class SearchUsersActivity : BaseActivity() {
                 .collection("friends")
                 .addSnapshotListener { snapshot, _ ->
                     friendUids.clear()
-                    snapshot?.documents?.forEach { doc ->
-                        val fUid = doc.id
-                        friendUids.add(fUid)
-                        val name = doc.getString("name") ?: "Amigo"
-                        deduplicateAndAdd(
-                            UserSearchResult(
+                    val docs = snapshot?.documents ?: emptyList()
+                    docs.forEach { doc -> friendUids.add(doc.id) }
+                    lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                        docs.forEach { doc ->
+                            val fUid = doc.id
+                            val name = doc.getString("name") ?: "Amigo"
+                            com.gomezmart.app.data.UserDirectoryRepository.upsertKnownContact(
+                                context = this@SearchUsersActivity,
                                 uid = fUid,
                                 name = name,
                                 photoUrl = doc.getString("photoUrl"),
-                                businessTitle = doc.getString("businessTitle") ?: "Comprador",
-                                businessLogoUrl = null
+                                businessTitle = doc.getString("businessTitle") ?: "Comprador"
                             )
-                        )
+                        }
                     }
                     refreshListView()
                 }
@@ -487,20 +334,21 @@ class SearchUsersActivity : BaseActivity() {
                 .whereEqualTo("status", "PENDING")
                 .addSnapshotListener { snapshot, _ ->
                     incomingRequestsMap.clear()
-                    snapshot?.documents?.forEach { doc ->
+                    val docs = snapshot?.documents ?: emptyList()
+                    docs.forEach { doc ->
                         val req = doc.toObject(FriendRequest::class.java)?.copy(id = doc.id) ?: return@forEach
                         if (req.fromUid.isNotBlank()) {
                             incomingRequestsMap[req.fromUid] = req
-                            if (!allUsersMap.containsKey(req.fromUid) && req.fromName.isNotBlank()) {
-                                deduplicateAndAdd(
-                                    UserSearchResult(
+                            if (req.fromName.isNotBlank()) {
+                                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.gomezmart.app.data.UserDirectoryRepository.upsertKnownContact(
+                                        context = this@SearchUsersActivity,
                                         uid = req.fromUid,
                                         name = req.fromName,
                                         photoUrl = req.fromPhoto,
-                                        businessTitle = req.fromTitle ?: "Comprador",
-                                        businessLogoUrl = null
+                                        businessTitle = req.fromTitle ?: "Comprador"
                                     )
-                                )
+                                }
                             }
                         }
                     }
@@ -517,7 +365,6 @@ class SearchUsersActivity : BaseActivity() {
                         if (req.status == "PENDING") {
                             outgoingRequestsMap[req.toUid] = req
                         } else if (req.status == "ACCEPTED" && !friendUids.contains(req.toUid)) {
-                            // Sincronizar en mi lista de amigos si el otro usuario aceptó
                             val myFriendRef = db.collection("users").document(myUid)
                                 .collection("friends").document(req.toUid)
                             myFriendRef.set(
@@ -534,213 +381,43 @@ class SearchUsersActivity : BaseActivity() {
                     }
                     refreshListView()
                 }
-        }
 
-        // 1. Escuchar TODOS los perfiles registrados (Buscador Global)
-        profileRegistration = db.collectionGroup("profile").addSnapshotListener { snapshot, e ->
-            binding.pbLoadingSearch.visibility = View.GONE
-            binding.swipeRefreshUsers.isRefreshing = false
-
-            if (e != null) {
-                Log.e("SearchUsers", "Error en perfiles: ${e.message}")
-                return@addSnapshotListener
+            // 4. Observar chats locales activos en tiempo real para coherencia total Lista <-> Perfil <-> Chat
+            chatsObserveJob?.cancel()
+            chatsObserveJob = lifecycleScope.launch {
+                try {
+                    com.gomezmart.app.data.ChatDatabase.getInstance(this@SearchUsersActivity)
+                        .chatDao().observeActiveChats(myUid).collect { localChats ->
+                            activeChatUids.clear()
+                            activeChatsByUid.clear()
+                            localChats.forEach { chat ->
+                                if (chat.otherUid.isNotBlank() && chat.otherAccountStatus == "ACTIVE" && !chat.isDeletedLocally) {
+                                    val summary = UserRelationshipResolver.ExistingChatSummary(
+                                        exists = true,
+                                        requestStatus = chat.requestStatus,
+                                        requestedBy = chat.requestedBy,
+                                        hasMessageHistory = chat.lastMessageText.isNotBlank() || chat.lastMessageTime > 0L,
+                                        isDeletedLocally = chat.isDeletedLocally
+                                    )
+                                    val prev = activeChatsByUid[chat.otherUid]
+                                    // Si hay más de un registro, priorizar siempre el que ya está ACCEPTED
+                                    if (prev == null || (prev.requestStatus != "ACCEPTED" && summary.requestStatus == "ACCEPTED")) {
+                                        activeChatsByUid[chat.otherUid] = summary
+                                    }
+                                    activeChatUids.add(chat.otherUid)
+                                }
+                            }
+                            refreshListView()
+                        }
+                } catch (_: Exception) {}
             }
-
-            snapshot?.documents?.forEach { doc ->
-                val rawName = doc.getString("name") ?: doc.getString("fullName") ?: ""
-                val photo = doc.getString("photoUrl") ?: doc.getString("profilePhoto") ?: doc.getString("user_photo_url") ?: ""
-                val email = doc.getString("email") ?: doc.getString("user_email")
-                val phone = doc.getString("phone") ?: doc.getString("user_phone")
-                val allowDirectorySearch = doc.getBoolean("allowDirectorySearch") ?: true
-                val shareContactWithFriends = doc.getBoolean("shareContactWithFriends") ?: false
-                val msgPrivacy = MessagePrivacy.fromValue(doc.getString("messagePrivacy"))
-
-                val pathParts = doc.reference.path.split("/")
-                if (pathParts.size >= 2) {
-                    val uid = pathParts[1]
-                    if (myUid.isNotEmpty() && uid == myUid) return@forEach
-
-                    val name = if (rawName.isNotBlank()) rawName else (email?.substringBefore("@") ?: "")
-                    if (name.isBlank()) return@forEach
-
-                    val user = UserSearchResult(
-                        uid = uid,
-                        name = name,
-                        photoUrl = photo,
-                        businessTitle = doc.getString("businessTitle") ?: "Comprador",
-                        businessLogoUrl = doc.getString("businessLogoUrl") ?: doc.getString("logoUrl"),
-                        email = email,
-                        phone = phone,
-                        allowDirectorySearch = allowDirectorySearch,
-                        shareContactWithFriends = shareContactWithFriends,
-                        messagePrivacy = msgPrivacy
-                    )
-
-                    deduplicateAndAdd(user)
-                }
-            }
-            refreshListView()
-        }
-
-        // 2. Escuchar MIS CHATS (Fallback para asegurar que salgan contactos con chat activo)
-        if (myUid.isNotEmpty()) {
-            chatRegistration = db.collection("direct_chats")
-                .whereArrayContains("participants", myUid)
-                .addSnapshotListener { snapshot, e ->
-                    binding.pbLoadingSearch.visibility = View.GONE
-                    binding.swipeRefreshUsers.isRefreshing = false
-                    if (e != null) return@addSnapshotListener
-
-                    snapshot?.documents?.forEach { doc ->
-                        val participants = doc.get("participants") as? List<String> ?: return@forEach
-                        val otherUid = participants.find { it != myUid } ?: return@forEach
-                        activeChatUids.add(otherUid)
-
-                        val names = doc.get("participantNames") as? Map<String, String>
-                        val photos = doc.get("participantPhotos") as? Map<String, String>
-                        val titles = doc.get("participantTitles") as? Map<String, String>
-                        val emails = doc.get("participantEmails") as? Map<String, String>
-                        val phones = doc.get("participantPhones") as? Map<String, String>
-
-                        val rawName = names?.get(otherUid) ?: ""
-                        val phone = phones?.get(otherUid) ?: ""
-                        val email = emails?.get(otherUid)
-                        val name = if (rawName.isNotBlank()) rawName else (email?.substringBefore("@") ?: "")
-                        if (name.isBlank()) return@forEach
-
-                        val user = UserSearchResult(
-                            uid = otherUid,
-                            name = name,
-                            photoUrl = photos?.get(otherUid),
-                            businessTitle = titles?.get(otherUid) ?: "Comprador",
-                            businessLogoUrl = null,
-                            email = email,
-                            phone = phone
-                        )
-
-                        deduplicateAndAdd(user)
-                    }
-                    refreshListView()
-                }
-        }
-
-        // 3. Escuchar la colección raíz de USUARIOS (Asegura cobertura total)
-        usersRegistration = db.collection("users").addSnapshotListener { snapshot, e ->
-            binding.pbLoadingSearch.visibility = View.GONE
-            binding.swipeRefreshUsers.isRefreshing = false
-            if (e != null || snapshot == null) return@addSnapshotListener
-            snapshot.documents.forEach { doc ->
-                val uid = doc.id
-                if (myUid.isNotEmpty() && uid == myUid) return@forEach
-
-                val rawName = doc.getString("name") ?: doc.getString("fullName") ?: doc.getString("displayName") ?: doc.getString("user_full_name") ?: ""
-                val photo = doc.getString("photoUrl") ?: doc.getString("profilePhoto") ?: doc.getString("user_photo_url") ?: doc.getString("photo")
-                val email = doc.getString("email") ?: doc.getString("user_email")
-                val phone = doc.getString("phone") ?: doc.getString("user_phone")
-                val allowDirectorySearch = doc.getBoolean("allowDirectorySearch") ?: true
-                val shareContactWithFriends = doc.getBoolean("shareContactWithFriends") ?: false
-                val msgPrivacy = MessagePrivacy.fromValue(doc.getString("messagePrivacy"))
-
-                val name = if (rawName.isNotBlank()) rawName else (email?.substringBefore("@") ?: "")
-                if (name.isBlank()) return@forEach
-
-                val user = UserSearchResult(
-                    uid = uid,
-                    name = name,
-                    photoUrl = photo,
-                    businessTitle = "Comprador",
-                    businessLogoUrl = null,
-                    email = email,
-                    phone = phone,
-                    allowDirectorySearch = allowDirectorySearch,
-                    shareContactWithFriends = shareContactWithFriends,
-                    messagePrivacy = msgPrivacy
-                )
-                deduplicateAndAdd(user)
-            }
-            refreshListView()
-        }
-    }
-
-    /**
-     * Lógica centralizada para evitar duplicados por UID, Email, Teléfono o Nombre normalizado, conservando los datos más completos.
-     */
-    private fun deduplicateAndAdd(user: UserSearchResult) {
-        if (user.uid.isEmpty()) return
-
-        val matchingExisting = allUsersMap.values.filter { existing ->
-            existing.uid == user.uid ||
-                (!user.email.isNullOrBlank() && !existing.email.isNullOrBlank() && existing.email.equals(user.email, ignoreCase = true)) ||
-                (!user.phone.isNullOrBlank() && !existing.phone.isNullOrBlank() && existing.phone == user.phone) ||
-                com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
-                    uid1 = existing.uid, name1 = existing.name, email1 = existing.email, phone1 = existing.phone,
-                    uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
-                )
-        }
-
-        if (matchingExisting.isEmpty()) {
-            allUsersMap[user.uid] = user.copy(name = com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(user.name))
-        } else {
-            val allCandidates = matchingExisting + user
-            allCandidates.forEach { allUsersMap.remove(it.uid) }
-
-            // Seleccionar UID canónico: preferir el que ya sea amigo y tenga foto, o amigo, o con foto
-            val canonicalUid = allCandidates.firstOrNull { friendUids.contains(it.uid) && !it.photoUrl.isNullOrBlank() }?.uid
-                ?: allCandidates.firstOrNull { friendUids.contains(it.uid) }?.uid
-                ?: allCandidates.firstOrNull { !it.photoUrl.isNullOrBlank() }?.uid
-                ?: user.uid
-
-            val bestPhoto = allCandidates.mapNotNull { it.photoUrl }.firstOrNull { it.isNotBlank() } ?: ""
-            val bestEmail = allCandidates.mapNotNull { it.email }.firstOrNull { it.isNotBlank() } ?: ""
-            val bestPhone = allCandidates.mapNotNull { it.phone }.firstOrNull { it.isNotBlank() } ?: ""
-            val bestBizLogo = allCandidates.mapNotNull { it.businessLogoUrl }.firstOrNull { it.isNotBlank() }
-            val bestBizTitle = allCandidates.mapNotNull { it.businessTitle }.firstOrNull { it.isNotBlank() && it != "Comprador" } ?: "Comprador"
-
-            val nameCandidates = allCandidates.map { com.gomezmart.app.util.UserDeduplicationHelper.cleanDisplayName(it.name) }.filter { it.isNotBlank() }
-            val bestName = nameCandidates.firstOrNull { it.contains(" ") && !it.contains("goflo", ignoreCase = true) && !it.contains("@") }
-                ?: nameCandidates.firstOrNull { !it.contains("@") }
-                ?: user.name
-
-            val mergedPrivacy = allCandidates.map { it.messagePrivacy }.firstOrNull { it != MessagePrivacy.EVERYONE_WITH_REQUEST } ?: MessagePrivacy.EVERYONE_WITH_REQUEST
-            val allowDir = allCandidates.all { it.allowDirectorySearch }
-            val shareContact = allCandidates.any { it.shareContactWithFriends }
-
-            val mergedUser = UserSearchResult(
-                uid = canonicalUid,
-                name = bestName,
-                photoUrl = bestPhoto,
-                businessTitle = bestBizTitle,
-                businessLogoUrl = bestBizLogo,
-                email = bestEmail,
-                phone = bestPhone,
-                allowDirectorySearch = allowDir,
-                shareContactWithFriends = shareContact,
-                messagePrivacy = mergedPrivacy
-            )
-            allUsersMap[canonicalUid] = mergedUser
         }
     }
 
     private fun getRelationStatus(uid: String): FriendRelationStatus {
-        val user = allUsersMap[uid]
-        val isFriend = friendUids.contains(uid) || (user != null && friendUids.any { fUid ->
-            fUid == user.uid || (allUsersMap[fUid] != null && com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
-                uid1 = fUid, name1 = allUsersMap[fUid]?.name, email1 = allUsersMap[fUid]?.email, phone1 = allUsersMap[fUid]?.phone,
-                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
-            ))
-        })
-        val isIncoming = incomingRequestsMap.containsKey(uid) || (user != null && incomingRequestsMap.values.any { req ->
-            req.fromUid == user.uid || com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
-                uid1 = req.fromUid, name1 = req.fromName, email1 = null, phone1 = null,
-                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
-            )
-        })
-        val isOutgoing = outgoingRequestsMap.containsKey(uid) || (user != null && outgoingRequestsMap.values.any { req ->
-            req.toUid == user.uid || com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
-                uid1 = req.toUid, name1 = req.toName, email1 = null, phone1 = null,
-                uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
-            )
-        })
+        val isFriend = friendUids.contains(uid)
+        val isIncoming = incomingRequestsMap.containsKey(uid)
+        val isOutgoing = outgoingRequestsMap.containsKey(uid)
         return when {
             isFriend -> FriendRelationStatus.FRIENDS
             isIncoming -> FriendRelationStatus.REQUEST_RECEIVED
@@ -751,17 +428,34 @@ class SearchUsersActivity : BaseActivity() {
 
     private fun handleQuickRowAction(user: UserSearchResult) {
         if (requireLoginForGuest("conectar con usuarios")) return
-        when (getRelationStatus(user.uid)) {
-            FriendRelationStatus.FRIENDS -> showUserProfilePreview(user)
-            FriendRelationStatus.REQUEST_SENT -> cancelFriendRequest(user)
-            FriendRelationStatus.REQUEST_RECEIVED -> acceptFriendRequest(user)
-            FriendRelationStatus.NONE -> {
-                if (isBusinessUser(user)) {
-                    showUserProfilePreview(user)
-                } else {
-                    promptSendFriendRequest(user)
-                }
-            }
+        val myUid = auth.currentUser?.uid ?: ""
+        val title = user.businessTitle ?: ""
+        val hasStore = hasPublishedStore(user)
+        val isOwnerOrCollab = hasStore ||
+            user.accountRole == "BUSINESS_OWNER" ||
+            user.accountRole == "COLLABORATOR" ||
+            title.contains("Colaborador", ignoreCase = true)
+
+        val presentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
+            myUid = myUid,
+            relation = getRelationStatus(user.uid),
+            hasPublishedStore = hasStore,
+            isOwnerOrCollaborator = isOwnerOrCollab,
+            messagePrivacy = user.messagePrivacy,
+            existingChat = activeChatsByUid[user.uid]
+        )
+
+        when (presentation.quickAction) {
+            UserRelationshipResolver.RowQuickAction.OPEN_CHAT ->
+                openChatWithUser(user, isMessageRequest = presentation.openAsMessageRequest)
+            UserRelationshipResolver.RowQuickAction.OPEN_STORE ->
+                openPublishedStoreForUser(user)
+            UserRelationshipResolver.RowQuickAction.SEND_FRIEND_REQUEST ->
+                promptSendFriendRequest(user)
+            UserRelationshipResolver.RowQuickAction.CANCEL_FRIEND_REQUEST ->
+                cancelFriendRequest(user)
+            UserRelationshipResolver.RowQuickAction.ACCEPT_OR_REJECT_INCOMING_FRIEND ->
+                acceptFriendRequest(user)
         }
     }
 
@@ -771,9 +465,7 @@ class SearchUsersActivity : BaseActivity() {
         val rawName = appPrefs.getString("user_full_name", auth.currentUser?.displayName)
         val myName = com.gomezmart.app.util.UserNameGenerator.getOrGenerateName(this, rawName, myUid)
         val myPhoto = appPrefs.getString("user_photo_url", auth.currentUser?.photoUrl?.toString())
-        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val bizName = bizPrefs.getString("business_name", "")
-        val myTitle = if (!bizName.isNullOrBlank()) "Dueño de $bizName" else "Comprador"
+        val myTitle = com.gomezmart.app.util.AccountRoleResolver.readCachedRole(this).roleLabel
         return Triple(myName, myPhoto, myTitle)
     }
 
@@ -901,13 +593,93 @@ class SearchUsersActivity : BaseActivity() {
             .show()
     }
 
+    private fun hasPublishedStore(user: UserSearchResult): Boolean {
+        return user.primaryBusinessOnline &&
+            user.primaryBusinessType in setOf("PRODUCTS", "HOTEL", "LOANS") &&
+            user.primaryBusinessOwnerUid.isNotBlank()
+    }
+
     private fun isBusinessUser(user: UserSearchResult): Boolean {
-        val title = user.businessTitle ?: ""
-        return title.contains("Dueño", ignoreCase = true) ||
-            title.contains("Colaborador", ignoreCase = true) ||
-            title.contains("Gestionando", ignoreCase = true) ||
-            title.contains("Tienda", ignoreCase = true) ||
-            title.contains("Negocio", ignoreCase = true)
+        return hasPublishedStore(user)
+    }
+
+    private fun openPublishedStoreForUser(user: UserSearchResult) {
+        val ownerUid = user.primaryBusinessOwnerUid.ifBlank { user.uid }
+        val primaryType = user.primaryBusinessType
+        val primaryName = user.primaryBusinessName.ifBlank { user.name }
+
+        if (user.publishedStoresCount <= 1 && primaryType in setOf("PRODUCTS", "HOTEL", "LOANS")) {
+            val intent = Intent(this, StoreProfileActivity::class.java).apply {
+                putExtra("STORE_ID", ownerUid)
+                putExtra("STORE_NAME", primaryName)
+                putExtra("FORCE_RUBRO", primaryType)
+            }
+            startActivityWithFade(intent)
+            return
+        }
+
+        // Si el usuario tiene 2 o más tiendas publicadas, mostrar selector limpio
+        lifecycleScope.launch {
+            try {
+                val snap = db.collection("users").document(ownerUid).collection("settings").get().await()
+                val stores = snap.documents.mapNotNull { doc ->
+                    val bType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(
+                        doc.getString("business_type"),
+                        doc.id
+                    )
+                    if (bType.isEmpty()) return@mapNotNull null
+                    val rawOnline = doc.get("is_online") ?: doc.get("is_online_store")
+                    val isOnline = (rawOnline as? Boolean == true) || rawOnline?.toString().equals("true", ignoreCase = true)
+                    val isBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)
+                    val sName = (doc.getString("business_name") ?: doc.getString("${bType}_name") ?: "").trim()
+                    if (!isOnline || isBanned || !com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(sName)) {
+                        return@mapNotNull null
+                    }
+                    Triple(bType, sName, when (bType) {
+                        "HOTEL" -> "🏨 Hospedaje"
+                        "LOANS" -> "💰 Préstamos"
+                        else -> "🛒 Tienda"
+                    })
+                }
+                when {
+                    stores.isEmpty() -> {
+                        Toast.makeText(this@SearchUsersActivity, "Esta tienda ya no está publicada en el Mercado", Toast.LENGTH_SHORT).show()
+                    }
+                    stores.size == 1 -> {
+                        val (bType, sName, _) = stores.first()
+                        val intent = Intent(this@SearchUsersActivity, StoreProfileActivity::class.java).apply {
+                            putExtra("STORE_ID", ownerUid)
+                            putExtra("STORE_NAME", sName)
+                            putExtra("FORCE_RUBRO", bType)
+                        }
+                        startActivityWithFade(intent)
+                    }
+                    else -> {
+                        val labels = stores.map { "${it.third} · ${it.second}" }.toTypedArray()
+                        AlertDialog.Builder(this@SearchUsersActivity)
+                            .setTitle("Tiendas publicadas de ${user.name}")
+                            .setItems(labels) { _, which ->
+                                val (bType, sName, _) = stores[which]
+                                val intent = Intent(this@SearchUsersActivity, StoreProfileActivity::class.java).apply {
+                                    putExtra("STORE_ID", ownerUid)
+                                    putExtra("STORE_NAME", sName)
+                                    putExtra("FORCE_RUBRO", bType)
+                                }
+                                startActivityWithFade(intent)
+                            }
+                            .setNegativeButton("Cancelar", null)
+                            .show()
+                    }
+                }
+            } catch (_: Exception) {
+                val intent = Intent(this@SearchUsersActivity, StoreProfileActivity::class.java).apply {
+                    putExtra("STORE_ID", ownerUid)
+                    putExtra("STORE_NAME", primaryName)
+                    if (primaryType.isNotBlank()) putExtra("FORCE_RUBRO", primaryType)
+                }
+                startActivityWithFade(intent)
+            }
+        }
     }
 
     private fun refreshListView() {
@@ -915,43 +687,33 @@ class SearchUsersActivity : BaseActivity() {
         binding.swipeRefreshUsers.isRefreshing = false
 
         val query = binding.etSearchUserAdd.text.toString().trim()
+        val normalizedQuery = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(query)
 
-        // Respetar bloqueos, visibilidad y deduplicar en caliente para garantizar un único registro por persona física
-        val visibleUsers = mutableListOf<UserSearchResult>()
-        for (user in allUsersMap.values) {
-            if (blockedUids.contains(user.uid)) continue
-            val isPermitted = user.allowDirectorySearch ||
+        // Cada UID único en Room representa una cuenta real: respetamos bloqueos y privacidad sin borrar homónimos
+        val visibleUsers = allUsersMap.values.filter { user ->
+            if (blockedUids.contains(user.uid)) return@filter false
+            user.allowDirectorySearch ||
                 friendUids.contains(user.uid) ||
                 incomingRequestsMap.containsKey(user.uid) ||
                 activeChatUids.contains(user.uid)
-            if (!isPermitted) continue
-
-            val existingIdx = visibleUsers.indexOfFirst { ex ->
-                com.gomezmart.app.util.UserDeduplicationHelper.isSamePerson(
-                    uid1 = ex.uid, name1 = ex.name, email1 = ex.email, phone1 = ex.phone,
-                    uid2 = user.uid, name2 = user.name, email2 = user.email, phone2 = user.phone
-                )
-            }
-            if (existingIdx < 0) {
-                visibleUsers.add(user)
-            } else {
-                val ex = visibleUsers[existingIdx]
-                val preferNew = (friendUids.contains(user.uid) && !friendUids.contains(ex.uid)) ||
-                    (!user.photoUrl.isNullOrBlank() && ex.photoUrl.isNullOrBlank())
-                if (preferNew) {
-                    visibleUsers[existingIdx] = user.copy(
-                        photoUrl = if (!user.photoUrl.isNullOrBlank()) user.photoUrl else ex.photoUrl,
-                        email = if (!user.email.isNullOrBlank()) user.email else ex.email,
-                        phone = if (!user.phone.isNullOrBlank()) user.phone else ex.phone
-                    )
-                }
-            }
         }
 
         val friendsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
         val requestsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
         binding.chipFilterFriends.text = "🤝 Amigos ($friendsCount)"
         binding.chipFilterRequests.text = "📩 Solicitudes ($requestsCount)"
+
+        // Banner rápido de solicitudes pendientes (solo cuando hay solicitudes y no estamos ya en ese filtro)
+        if (requestsCount > 0 && currentFilter != UserFilter.REQUESTS) {
+            binding.cardPendingRequestsBanner.visibility = View.VISIBLE
+            binding.tvPendingRequestsBannerText.text = if (requestsCount == 1) {
+                "Tienes 1 solicitud de amistad pendiente"
+            } else {
+                "Tienes $requestsCount solicitudes de amistad pendientes"
+            }
+        } else {
+            binding.cardPendingRequestsBanner.visibility = View.GONE
+        }
 
         val byCategory = when (currentFilter) {
             UserFilter.ALL -> visibleUsers
@@ -961,32 +723,73 @@ class SearchUsersActivity : BaseActivity() {
             UserFilter.BUYERS -> visibleUsers.filter { !isBusinessUser(it) }
         }
 
-        // Búsqueda respetando privacidad: solo busca por nombre público y rol/negocio
+        // Privacidad Zero-PII: búsqueda sin tildes solo por nombre público, negocio o alias público válido (NUNCA por correo)
+        val handleQuery = query.removePrefix("@").lowercase()
         val filtered = if (query.isEmpty()) {
             byCategory
         } else {
-            byCategory.filter {
-                it.name.contains(query, ignoreCase = true) ||
-                    (it.businessTitle ?: "").contains(query, ignoreCase = true)
+            byCategory.filter { user ->
+                val normName = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.name)
+                val normRole = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.businessTitle)
+                val normBiz = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.primaryBusinessName)
+                val safeHandle = user.username?.takeIf {
+                    IdentityGovernanceClient.isSafePublicHandle(it, user.name)
+                }?.lowercase().orEmpty()
+                val matchesHandle = safeHandle.isNotEmpty() && handleQuery.isNotEmpty() && safeHandle.contains(handleQuery)
+                matchesHandle ||
+                    normName.contains(normalizedQuery) ||
+                    normRole.contains(normalizedQuery) ||
+                    (normBiz.isNotEmpty() && normBiz.contains(normalizedQuery))
             }
         }.sortedWith(
             compareByDescending<UserSearchResult> { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
                 .thenByDescending { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
-                .thenByDescending { isBusinessUser(it) }
+                .thenByDescending { activeChatUids.contains(it.uid) }
+                .thenByDescending { it.isVerified || isBusinessUser(it) }
+                .thenByDescending { !it.photoUrl.isNullOrBlank() }
                 .thenBy { it.name.lowercase() }
         )
 
         val label = when (currentFilter) {
-            UserFilter.ALL -> "Lista de usuarios"
+            UserFilter.ALL -> "Comunidad"
             UserFilter.FRIENDS -> "Mis amigos"
             UserFilter.REQUESTS -> "Solicitudes recibidas"
             UserFilter.BUSINESSES -> "Negocios y tiendas"
             UserFilter.BUYERS -> "Compradores"
         }
         binding.tvTitleUserList.text = "$label (${filtered.size})"
-        android.util.Log.d("SearchUsers", "Deduplicated user list (${filtered.size}): " + filtered.map { "${it.name} (${it.uid})" })
 
-        adapter.submitList(filtered)
+        val myUid = auth.currentUser?.uid ?: ""
+        val rows = filtered.map { user ->
+            val relation = getRelationStatus(user.uid)
+            val note = if (relation == FriendRelationStatus.REQUEST_RECEIVED) {
+                incomingRequestsMap[user.uid]?.note.orEmpty()
+            } else {
+                ""
+            }
+            val hasStore = hasPublishedStore(user)
+            val title = user.businessTitle ?: ""
+            val isOwnerOrCollab = hasStore ||
+                user.accountRole == "BUSINESS_OWNER" ||
+                user.accountRole == "COLLABORATOR" ||
+                title.contains("Colaborador", ignoreCase = true)
+            val presentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
+                myUid = myUid,
+                relation = relation,
+                hasPublishedStore = hasStore,
+                isOwnerOrCollaborator = isOwnerOrCollab,
+                messagePrivacy = user.messagePrivacy,
+                existingChat = activeChatsByUid[user.uid]
+            )
+            UserSearchRowUi(
+                user = user,
+                relation = relation,
+                requestNote = note,
+                hasPublishedStore = hasStore,
+                presentation = presentation
+            )
+        }
+        adapter.submitList(rows)
 
         val isEmpty = filtered.isEmpty()
         binding.layoutEmptyUsers.visibility = if (isEmpty) View.VISIBLE else View.GONE
@@ -999,7 +802,7 @@ class SearchUsersActivity : BaseActivity() {
                 else -> "No hay usuarios en esta categoría"
             }
             binding.tvEmptyUsersSubtitle.text = when {
-                query.isNotEmpty() -> "Intenta con otro nombre o selecciona el filtro Todos."
+                query.isNotEmpty() -> "Prueba con otro nombre o nombre de negocio, o cambia al filtro Todos."
                 currentFilter == UserFilter.FRIENDS -> "Explora el directorio en 'Todos' y toca '+ Conectar' para agregar amigos."
                 currentFilter == UserFilter.REQUESTS -> "Cuando alguien quiera conectar contigo aparecerá aquí."
                 else -> "Desliza hacia abajo para actualizar la lista."
@@ -1009,9 +812,10 @@ class SearchUsersActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
-        profileRegistration?.remove()
-        chatRegistration?.remove()
-        usersRegistration?.remove()
+        roomObserveJob?.cancel()
+        chatsObserveJob?.cancel()
+        serverSearchJob?.cancel()
+        directorySyncRegistration?.remove()
         blockedRegistration?.remove()
         friendsRegistration?.remove()
         incomingReqRegistration?.remove()
@@ -1133,29 +937,79 @@ class SearchUsersActivity : BaseActivity() {
 
         lifecycleScope.launch {
             try {
+                val dirDoc = runCatching {
+                    db.collection("user_directory").document(targetUid).get().await()
+                }.getOrNull()
+                val mainDoc = db.collection("users").document(targetUid).get().await()
                 val profileDoc = db.collection("users").document(targetUid)
                     .collection("profile").document("info").get().await()
-                val mainDoc = db.collection("users").document(targetUid).get().await()
                 loading.dismiss()
 
-                val name = profileDoc.getString("name")
-                    ?: profileDoc.getString("fullName")
-                    ?: mainDoc.getString("name")
-                    ?: mainDoc.getString("fullName")
-                    ?: "Usuario GoMezMart"
+                if (!mainDoc.exists() && !profileDoc.exists() && (dirDoc == null || !dirDoc.exists())) {
+                    Toast.makeText(this@SearchUsersActivity, "Esta cuenta ya no está disponible", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
+                val status = (mainDoc.getString("accountStatus") ?: profileDoc.getString("accountStatus") ?: "ACTIVE")
+                    .uppercase(java.util.Locale.ROOT)
+                val isBanned = (mainDoc.getBoolean("is_banned") == true) ||
+                    (mainDoc.getBoolean("isBanned") == true) ||
+                    (profileDoc.getBoolean("is_banned") == true)
+                if (status in setOf("DELETED", "MERGED") || isBanned) {
+                    Toast.makeText(this@SearchUsersActivity, "Esta cuenta ya no está disponible", Toast.LENGTH_SHORT).show()
+                    return@launch
+                }
+
+                val name = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveBestPeerName(
+                    directoryName = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveFromDirectoryDocument(dirDoc),
+                    userRootName = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveFromUserDocument(mainDoc),
+                    fallbackName = com.gomezmart.app.util.CanonicalUserIdentityResolver.resolveFromUserDocument(profileDoc),
+                    defaultFallback = "Usuario GoMezMart"
+                )
+                val username = mainDoc.getString("username")
+                    ?: profileDoc.getString("username")
                 val photo = profileDoc.getString("photoUrl")
                     ?: mainDoc.getString("photoUrl")
-                val title = profileDoc.getString("businessTitle") ?: "Comprador"
+                val title = profileDoc.getString("businessTitle")
+                    ?: mainDoc.getString("businessTitle")
+                    ?: "Comprador"
                 val logo = profileDoc.getString("businessLogoUrl")
-                val shareContact = profileDoc.getBoolean("shareContactWithFriends") ?: mainDoc.getBoolean("shareContactWithFriends") ?: false
-                val msgPrivacy = MessagePrivacy.fromValue(profileDoc.getString("messagePrivacy") ?: mainDoc.getString("messagePrivacy"))
+                    ?: mainDoc.getString("businessLogoUrl")
+                val shareContact = profileDoc.getBoolean("shareContactWithFriends")
+                    ?: mainDoc.getBoolean("shareContactWithFriends")
+                    ?: false
+                val msgPrivacy = MessagePrivacy.fromValue(
+                    profileDoc.getString("messagePrivacy") ?: mainDoc.getString("messagePrivacy")
+                )
+
+                val accountRole = (mainDoc.getString("accountRole") ?: profileDoc.getString("accountRole") ?: "BUYER")
+                    .uppercase(java.util.Locale.ROOT)
+                val primaryBizType = (mainDoc.getString("primaryBusinessType") ?: profileDoc.getString("primaryBusinessType") ?: "")
+                    .uppercase(java.util.Locale.ROOT)
+                val primaryBizName = (mainDoc.getString("primaryBusinessName") ?: profileDoc.getString("primaryBusinessName") ?: "").trim()
+                val primaryBizOnline = (mainDoc.getBoolean("primaryBusinessOnline")
+                    ?: profileDoc.getBoolean("primaryBusinessOnline")
+                    ?: false) && primaryBizType in setOf("PRODUCTS", "HOTEL", "LOANS")
+                val primaryBizOwnerUid = (mainDoc.getString("primaryBusinessOwnerUid")
+                    ?: profileDoc.getString("primaryBusinessOwnerUid")
+                    ?: if (primaryBizOnline && accountRole == "BUSINESS_OWNER") targetUid else "").trim()
+                val publishedStoresCount = ((mainDoc.getLong("publishedStoresCount")
+                    ?: profileDoc.getLong("publishedStoresCount")
+                    ?: if (primaryBizOnline) 1L else 0L)).toInt()
 
                 val user = UserSearchResult(
                     uid = targetUid,
                     name = name,
+                    username = username?.takeIf { it.isNotBlank() },
                     photoUrl = photo,
+                    accountRole = accountRole,
                     businessTitle = title,
-                    businessLogoUrl = logo,
+                    businessLogoUrl = if (primaryBizOnline) logo else null,
+                    primaryBusinessType = if (primaryBizOnline) primaryBizType else "",
+                    primaryBusinessName = if (primaryBizOnline) primaryBizName else "",
+                    primaryBusinessOnline = primaryBizOnline,
+                    primaryBusinessOwnerUid = if (primaryBizOnline) primaryBizOwnerUid else "",
+                    publishedStoresCount = if (primaryBizOnline) publishedStoresCount else 0,
                     shareContactWithFriends = shareContact,
                     messagePrivacy = msgPrivacy
                 )
@@ -1175,6 +1029,7 @@ class SearchUsersActivity : BaseActivity() {
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", chatId)
             putExtra("OTHER_USER_NAME", user.name)
+            putExtra("OTHER_USER_USERNAME", user.username ?: "")
             putExtra("OTHER_USER_ID", user.uid)
             putExtra("OTHER_USER_PHOTO", user.photoUrl)
             putExtra("OTHER_USER_TITLE", user.businessTitle)
@@ -1190,60 +1045,102 @@ class SearchUsersActivity : BaseActivity() {
         val uid: String,
         val name: String,
         val photoUrl: String?,
+        val accountRole: String = "BUYER",
         val businessTitle: String?,
         val businessLogoUrl: String?,
-        val email: String? = null,
-        val phone: String? = null,
+        val primaryBusinessType: String = "",
+        val primaryBusinessName: String = "",
+        val primaryBusinessOnline: Boolean = false,
+        val primaryBusinessOwnerUid: String = "",
+        val publishedStoresCount: Int = 0,
         val allowDirectorySearch: Boolean = true,
         val shareContactWithFriends: Boolean = false,
-        val messagePrivacy: MessagePrivacy = MessagePrivacy.EVERYONE_WITH_REQUEST
+        val messagePrivacy: MessagePrivacy = MessagePrivacy.EVERYONE_WITH_REQUEST,
+        val username: String? = null,
+        val isVerified: Boolean = false,
+        val planTier: com.gomezmart.app.util.UserPlanVisualHelper.PlanTier = com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL,
+        val lastActiveAt: Long = 0L
     )
+
+    data class UserSearchRowUi(
+        val user: UserSearchResult,
+        val relation: FriendRelationStatus,
+        val requestNote: String,
+        val hasPublishedStore: Boolean,
+        val presentation: UserRelationshipResolver.DirectoryRowPresentation
+    )
+
+    private class UserSearchDiffCallback : DiffUtil.ItemCallback<UserSearchRowUi>() {
+        override fun areItemsTheSame(oldItem: UserSearchRowUi, newItem: UserSearchRowUi): Boolean =
+            oldItem.user.uid == newItem.user.uid
+
+        override fun areContentsTheSame(oldItem: UserSearchRowUi, newItem: UserSearchRowUi): Boolean =
+            oldItem == newItem
+    }
 
     inner class UserSearchAdapter(
         private val onClick: (UserSearchResult) -> Unit,
         private val onQuickAction: (UserSearchResult) -> Unit,
         private val onAcceptRequest: (UserSearchResult) -> Unit,
         private val onRejectRequest: (UserSearchResult) -> Unit
-    ) : RecyclerView.Adapter<UserSearchAdapter.ViewHolder>() {
-        private var items = listOf<UserSearchResult>()
-        fun submitList(list: List<UserSearchResult>) { items = list; notifyDataSetChanged() }
-        inner class ViewHolder(val b: ItemUserSearchResultBinding) : RecyclerView.ViewHolder(b.root)
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(ItemUserSearchResultBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val user = items[position]
-            holder.b.tvSearchUserName.text = user.name
-            holder.b.tvSearchUserRole.text = user.businessTitle ?: "Comprador"
+    ) : ListAdapter<UserSearchRowUi, UserSearchAdapter.ViewHolder>(UserSearchDiffCallback()) {
 
+        inner class ViewHolder(val b: ItemUserSearchResultBinding) : RecyclerView.ViewHolder(b.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
+            ViewHolder(ItemUserSearchResultBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+
+        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
+            val row = getItem(position)
+            val user = row.user
             val title = user.businessTitle ?: ""
-            val isOwner = title.contains("Dueño", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true)
-            val isCollab = title.contains("Colaborador", ignoreCase = true)
+            val isOwner = user.accountRole == "BUSINESS_OWNER" ||
+                (row.hasPublishedStore && !title.contains("Colaborador", ignoreCase = true))
+            val isCollab = user.accountRole == "COLLABORATOR" ||
+                title.contains("Colaborador", ignoreCase = true)
+
+            // Fila 1: Nombre completo + Check verificado oficial; Fila 2: [Plan pill] · Rol limpio
+            holder.b.tvSearchUserName.text = user.name
+            com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(holder.b.ivSearchUserVerified, user.isVerified)
+            com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(holder.b.tvSearchUserPlanBadge, user.planTier, compact = true)
+            com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                avatarCard = holder.b.cardSearchUserAvatar,
+                planTier = user.planTier,
+                size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                outerGoldRingView = holder.b.viewSearchUserGoldRing
+            )
+
+            val roleText = when {
+                isOwner && title.isNotBlank() -> title
+                isCollab && title.isNotBlank() -> title
+                else -> "Comprador"
+            }
+            holder.b.tvSearchUserRole.text = roleText
+            holder.b.tvSearchUserRole.background = null
+            holder.b.tvSearchUserRole.setPadding(0, 0, 0, 0)
+
+            val planVisible = holder.b.tvSearchUserPlanBadge.visibility == View.VISIBLE
+            holder.b.tvSearchUserMetaDot.visibility = if (planVisible && roleText.isNotBlank()) View.VISIBLE else View.GONE
 
             when {
-                isOwner -> {
-                    holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#B45309"))
-                    holder.b.tvSearchUserRole.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                }
-                isCollab -> {
-                    holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#6D28D9"))
-                    holder.b.tvSearchUserRole.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                }
-                else -> {
-                    holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#047857"))
-                    holder.b.tvSearchUserRole.setBackgroundResource(R.drawable.bg_pill_emerald_light)
-                }
+                isOwner -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#B45309"))
+                isCollab -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#6D28D9"))
+                else -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#059669"))
             }
 
-            holder.b.ivSearchUserArrow.visibility = View.GONE
-            val relation = getRelationStatus(user.uid)
-            val incomingReq = incomingRequestsMap[user.uid]
+            if (row.presentation.secondaryStatusHint.isNotBlank()) {
+                holder.b.tvSearchUserSecondaryStatus.visibility = View.VISIBLE
+                holder.b.tvSearchUserSecondaryStatus.text = row.presentation.secondaryStatusHint
+            } else {
+                holder.b.tvSearchUserSecondaryStatus.visibility = View.GONE
+            }
 
-            if (relation == FriendRelationStatus.REQUEST_RECEIVED) {
+            if (row.presentation.quickAction == UserRelationshipResolver.RowQuickAction.ACCEPT_OR_REJECT_INCOMING_FRIEND) {
                 holder.b.layoutFriendRequestRowActions.visibility = View.VISIBLE
                 holder.b.tvSearchUserActionBadge.visibility = View.GONE
-                val note = incomingReq?.note ?: ""
-                if (note.isNotBlank()) {
+                if (row.requestNote.isNotBlank()) {
                     holder.b.tvSearchUserRequestNote.visibility = View.VISIBLE
-                    holder.b.tvSearchUserRequestNote.text = "💬 \"$note\""
+                    holder.b.tvSearchUserRequestNote.text = "💬 \"${row.requestNote}\""
                 } else {
                     holder.b.tvSearchUserRequestNote.visibility = View.GONE
                 }
@@ -1253,28 +1150,20 @@ class SearchUsersActivity : BaseActivity() {
                 holder.b.layoutFriendRequestRowActions.visibility = View.GONE
                 holder.b.tvSearchUserRequestNote.visibility = View.GONE
                 holder.b.tvSearchUserActionBadge.visibility = View.VISIBLE
+                holder.b.tvSearchUserActionBadge.text = row.presentation.badgeText
 
-                when (relation) {
-                    FriendRelationStatus.FRIENDS -> {
-                        holder.b.tvSearchUserActionBadge.text = "🤝 Amigo ›"
+                when (row.presentation.badgeStyle) {
+                    UserRelationshipResolver.BadgeStyle.EMERALD -> {
                         holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#047857"))
                         holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                     }
-                    FriendRelationStatus.REQUEST_SENT -> {
-                        holder.b.tvSearchUserActionBadge.text = "⏳ Pendiente"
+                    UserRelationshipResolver.BadgeStyle.AMBER -> {
                         holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#B45309"))
                         holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     }
-                    else -> {
-                        if (isBusinessUser(user)) {
-                            holder.b.tvSearchUserActionBadge.text = "🏪 Tienda ›"
-                            holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#6D28D9"))
-                            holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                        } else {
-                            holder.b.tvSearchUserActionBadge.text = "+ Conectar"
-                            holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#6D28D9"))
-                            holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                        }
+                    UserRelationshipResolver.BadgeStyle.PURPLE -> {
+                        holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#6D28D9"))
+                        holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
                     }
                 }
                 holder.b.tvSearchUserActionBadge.setOnClickListener { onQuickAction(user) }
@@ -1290,11 +1179,12 @@ class SearchUsersActivity : BaseActivity() {
                     .circleCrop()
                     .into(holder.b.ivSearchUserPhoto)
             } else {
+                Glide.with(holder.itemView.context).clear(holder.b.ivSearchUserPhoto)
+                holder.b.ivSearchUserPhoto.setImageDrawable(null)
                 holder.b.ivSearchUserPhoto.visibility = View.GONE
             }
 
             holder.itemView.setOnClickListener { onClick(user) }
         }
-        override fun getItemCount() = items.size
     }
 }

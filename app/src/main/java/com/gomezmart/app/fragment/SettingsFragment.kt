@@ -87,35 +87,37 @@ class SettingsFragment : Fragment() {
                 }
             }
 
-        // Determinar Tipo de Cuenta
-        val bizPrefs = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val appPrefs = requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-        
-        val role = appPrefs.getString("user_role", "BUYER")
-        val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
-        val isOnline = bizPrefs.getBoolean("is_online_store", false)
-        
-        val accountType = when {
-            isCollab -> "COLABORADOR"
-            role == "SELLER" && isOnline -> "DUEÑO DE NEGOCIO"
-            role == "SELLER" -> "ADMINISTRADOR"
-            else -> "COMPRADOR"
+        // Mostrar siempre el rol canónico único de la cuenta (consistente con Mi Cuenta y Chats)
+        val applyRoleUi: (com.gomezmart.app.util.AccountRoleResolver.CanonicalRoleSnapshot) -> Unit = { snap ->
+            if (_binding != null) {
+                binding.tvUserAccountTypeSettings.text = snap.roleLabel.uppercase(java.util.Locale.ROOT)
+                try {
+                    binding.tvUserAccountRoleIconSettings.text = snap.icon
+                } catch (_: Exception) {}
+            }
         }
-        val accountIcon = when {
-            isCollab -> "🤝"
-            role == "SELLER" && isOnline -> "👑"
-            role == "SELLER" -> "💼"
-            else -> "🛒"
-        }
-        binding.tvUserAccountTypeSettings.text = accountType
-        try {
-            binding.tvUserAccountRoleIconSettings.text = accountIcon
-        } catch (e: Exception) {}
+        applyRoleUi(com.gomezmart.app.util.AccountRoleResolver.readCachedRole(requireContext()))
+
+        db.collection("users").document(user.uid)
+            .addSnapshotListener { snapshot, _ ->
+                if (_binding == null || !isAdded || snapshot == null || !snapshot.exists()) return@addSnapshotListener
+                val ctx = context ?: return@addSnapshotListener
+                val updated = com.gomezmart.app.util.AccountRoleResolver.cacheFromFirestoreDoc(ctx, snapshot)
+                if (updated != null) {
+                    applyRoleUi(updated)
+                }
+            }
     }
 
     private fun setupListeners() {
         binding.cardAccountSettings.setOnClickListener {
             startActivity(Intent(requireContext(), AccountSettingsActivity::class.java))
+        }
+
+        binding.cardChatBackupSettings.setOnClickListener {
+            val baseActivity = activity as? BaseActivity
+            if (baseActivity?.requireLoginForGuest("gestionar la copia de seguridad de chats") == true) return@setOnClickListener
+            com.gomezmart.app.util.ChatBackupBottomSheetHelper.show(requireActivity())
         }
 
         binding.cardCheckUpdates.setOnClickListener {
@@ -139,8 +141,9 @@ class SettingsFragment : Fragment() {
     }
 
     private fun checkUpdates() {
-        val updater = Updater(requireContext())
-        updater.checkAndDownload()
+        val act = activity ?: return
+        val updater = Updater(act)
+        updater.checkAndDownload(autoCheck = false)
     }
 
     override fun onDestroyView() {

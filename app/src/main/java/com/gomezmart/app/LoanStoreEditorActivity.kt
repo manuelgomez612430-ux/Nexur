@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.location.Geocoder
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -57,6 +56,11 @@ class LoanStoreEditorActivity : BaseActivity() {
     
     private var businessLat = 0.0
     private var businessLng = 0.0
+    private var businessCity = ""
+    private var businessRegion = ""
+    private var businessCountry = ""
+    private var businessCountryCode = ""
+    private var businessPostalCode = ""
 
     private val currentTheme = mutableMapOf<String, String>()
     private val extraSections = mutableListOf<StoreSection>()
@@ -217,6 +221,11 @@ class LoanStoreEditorActivity : BaseActivity() {
             val data = result.data
             businessLat = data?.getDoubleExtra("LAT", 0.0) ?: 0.0
             businessLng = data?.getDoubleExtra("LNG", 0.0) ?: 0.0
+            data?.getStringExtra("CITY")?.trim()?.let { if (it.isNotEmpty()) businessCity = it }
+            data?.getStringExtra("REGION")?.trim()?.let { if (it.isNotEmpty()) businessRegion = it }
+            data?.getStringExtra("COUNTRY")?.trim()?.let { if (it.isNotEmpty()) businessCountry = it }
+            data?.getStringExtra("COUNTRY_CODE")?.trim()?.let { if (it.isNotEmpty()) businessCountryCode = it }
+            data?.getStringExtra("POSTAL_CODE")?.trim()?.let { if (it.isNotEmpty()) businessPostalCode = it }
             data?.getStringExtra("ADDRESS")?.let { if (it.isNotEmpty()) binding.etEditStoreAddress.setText(it) }
             updateButtonState()
         }
@@ -313,7 +322,13 @@ class LoanStoreEditorActivity : BaseActivity() {
         binding.cardEditCover.setOnLongClickListener { showMainImageOptions("COVER"); true }
         
         binding.btnSelectLocationOnMap.setOnClickListener {
-            mapSelectorLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java))
+            val mapIntent = Intent(this, BusinessMapSelectorActivity::class.java).apply {
+                if (businessLat != 0.0 || businessLng != 0.0) {
+                    putExtra("INITIAL_LAT", businessLat)
+                    putExtra("INITIAL_LNG", businessLng)
+                }
+            }
+            mapSelectorLauncher.launch(mapIntent)
         }
 
         binding.btnAddPaymentMethod.setOnClickListener {
@@ -499,6 +514,11 @@ class LoanStoreEditorActivity : BaseActivity() {
                     
                     businessLat = doc.getDouble("latitude") ?: 0.0
                     businessLng = doc.getDouble("longitude") ?: 0.0
+                    businessCity = doc.getString("business_city") ?: ""
+                    businessRegion = doc.getString("business_region") ?: ""
+                    businessCountry = doc.getString("business_country") ?: ""
+                    businessCountryCode = doc.getString("business_country_code") ?: ""
+                    businessPostalCode = doc.getString("business_postal_code") ?: ""
 
                     doc.getString("business_logo_url")?.let {
                         binding.ivEditLogo.tag = it
@@ -584,21 +604,31 @@ class LoanStoreEditorActivity : BaseActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                var detectedCity = ""
-                var detectedPostalCode = ""
-                var detectedCountry = ""
-                try {
-                    val geocoder = Geocoder(this@LoanStoreEditorActivity, Locale.getDefault())
-                    val addresses = geocoder.getFromLocation(businessLat, businessLng, 1)
-                    if (!addresses.isNullOrEmpty()) {
-                        val addrRes = addresses[0]
-                        detectedCity = addrRes.locality ?: addrRes.subAdminArea ?: ""
-                        detectedPostalCode = addrRes.postalCode ?: ""
-                        detectedCountry = addrRes.countryName ?: ""
-                    }
-                } catch (e: Exception) {
-                    Log.e("LoanStoreEditor", "Error detectando zona: ${e.message}")
+                val resolvedGeo = if (businessLat != 0.0 || businessLng != 0.0) {
+                    com.gomezmart.app.util.AppLocationEngine.reverseGeocodeToLocation(
+                        context = this@LoanStoreEditorActivity,
+                        lat = businessLat,
+                        lng = businessLng,
+                        fallbackAddress = addr,
+                        accuracyMode = com.gomezmart.app.util.AppLocationEngine.ACCURACY_PRECISE,
+                        source = com.gomezmart.app.util.AppLocationEngine.SOURCE_GPS
+                    )
+                } else {
+                    com.gomezmart.app.util.AppLocationEngine.getCachedLocation(this@LoanStoreEditorActivity)
                 }
+                val detectedCity = com.gomezmart.app.util.MarketplaceGeoHelper.cleanCityLabel(
+                    businessCity.ifEmpty { resolvedGeo.cleanCity }
+                )
+                val detectedRegion = businessRegion.ifEmpty { resolvedGeo.region }
+                val detectedPostalCode = businessPostalCode.ifEmpty { resolvedGeo.postalCode }
+                val detectedCountryCode = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryCode(
+                    businessCountry.ifEmpty { resolvedGeo.country },
+                    businessCountryCode.ifEmpty { resolvedGeo.countryCode }
+                )
+                val detectedCountry = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryName(
+                    businessCountry.ifEmpty { resolvedGeo.country },
+                    detectedCountryCode
+                )
 
                 val bucket = "naxor-imagenes-usuarios"
                 val data = mutableMapOf<String, Any>(
@@ -614,8 +644,12 @@ class LoanStoreEditorActivity : BaseActivity() {
                     "latitude" to businessLat,
                     "longitude" to businessLng,
                     "business_city" to detectedCity,
+                    "business_city_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedCity),
+                    "business_region" to detectedRegion,
+                    "business_region_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedRegion),
                     "business_postal_code" to detectedPostalCode,
                     "business_country" to detectedCountry,
+                    "business_country_code" to detectedCountryCode,
                     "theme" to currentTheme,
                     "paymentMethods" to paymentMethods
                 )
@@ -676,9 +710,35 @@ class LoanStoreEditorActivity : BaseActivity() {
 
                 SyncManager(this@LoanStoreEditorActivity).cleanTempCacheFiles()
 
-                if (owner.isNotEmpty()) {
-                    db.collection("users").document(userId).collection("profile").document("info")
-                        .set(mapOf("name" to owner), SetOptions.merge()).await()
+                val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                if (currentUser != null && currentUser.uid == userId) {
+                    try {
+                        if (owner.isNotBlank()) {
+                            com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                                db = db,
+                                uid = userId,
+                                fullName = owner,
+                                deduplicate = false,
+                                awaitCompletion = true
+                            )
+                        }
+                        com.gomezmart.app.util.AuthBootstrapRepository.markModuleActive(
+                            context = this@LoanStoreEditorActivity,
+                            db = db,
+                            uid = userId,
+                            businessType = "LOANS",
+                            active = true
+                        )
+                        com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                            context = this@LoanStoreEditorActivity,
+                            db = db,
+                            uid = userId,
+                            userEmail = currentUser.email,
+                            force = true
+                        )
+                    } catch (e: Exception) {
+                        Log.w("LoanStoreEditor", "No se pudo sincronizar rol canónico: ${e.message}")
+                    }
                 }
 
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply {
@@ -695,8 +755,12 @@ class LoanStoreEditorActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                     progress.dismiss()
-                    val msg = if (isOnline) "¡Negocio guardado y publicado en el mercado! 🚀✨" else "¡Cambios guardados correctamente! 💾"
-                    Toast.makeText(this@LoanStoreEditorActivity, msg, Toast.LENGTH_SHORT).show()
+                    val msg = if (isOnline) {
+                        "¡Servicio publicado en el Mercado! 🚀 Tu rol público ahora es Dueño"
+                    } else {
+                        "Borrador privado guardado 💾 · Publica tu página cuando esté lista para activar el rol Dueño"
+                    }
+                    Toast.makeText(this@LoanStoreEditorActivity, msg, Toast.LENGTH_LONG).show()
                     finish()
                 }
             } catch (e: Exception) {

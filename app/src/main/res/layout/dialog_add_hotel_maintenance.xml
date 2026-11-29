@@ -1,0 +1,421 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="8dp"
+    app:strokeWidth="1dp"
+    app:strokeColor="@color/slate_100"
+    app:cardBackgroundColor="@color/white">
+
+    <androidx.core.widget.NestedScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:fillViewport="true"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="22dp"
+            android:paddingVertical="20dp">
+
+            <!-- CABECERA CON BOTÓN CERRAR -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:layout_marginBottom="4dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Reportar Falla o Avería"
+                        android:textSize="19sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/slate_900" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Registra el problema para que el equipo lo repare pronto."
+                        android:textSize="12.5sp"
+                        android:textColor="@color/slate_500"
+                        android:layout_marginTop="2dp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:id="@+id/btnCloseDialog"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="6dp"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/slate_400"
+                    android:contentDescription="Cerrar" />
+            </LinearLayout>
+
+            <!-- HABITACIÓN AFECTADA -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="HABITACIÓN AFECTADA"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutSelectRoom"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:startIconDrawable="@drawable/ic_door_exit_24"
+                app:startIconTint="@color/purple_700">
+
+                <AutoCompleteTextView
+                    android:id="@+id/actvSelectRoom"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="none"
+                    android:text="Selecciona una habitación"
+                    android:textSize="14sp"
+                    android:textColor="@color/slate_900" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- PLANTILLAS RÁPIDAS (1 TOQUE) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="FALLAS FRECUENTES (1 TOQUE)"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/purple_700"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:scrollbars="none"
+                android:overScrollMode="never">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupTemplates"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    app:singleLine="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintDucha"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🚿 Ducha / Fuga"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintFoco"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="💡 Foco / Luz"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintTv"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📺 TV / Control"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintAire"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="❄️ Aire / Clima"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintPuerta"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🚪 Chapa / Puerta"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintInodoro"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🚽 Inodoro / Baño"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipMaintEnchufe"
+                        style="@style/Widget.Material3.Chip.Assist.Elevated"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🔌 Enchufe"
+                        android:textSize="12sp"
+                        app:chipCornerRadius="16dp"
+                        app:chipBackgroundColor="@color/purple_50"
+                        app:chipStrokeColor="@color/purple_200"
+                        app:chipStrokeWidth="1dp"
+                        android:textColor="@color/purple_700" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <!-- DESCRIPCIÓN DE LA FALLA -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="DESCRIPCIÓN DE LA FALLA"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_600"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/layoutMaintDesc"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="¿Qué está fallando en la habitación?"
+                app:startIconDrawable="@android:drawable/ic_menu_edit">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etMaintDesc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:gravity="top"
+                    android:minLines="3"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <!-- NIVEL DE PRIORIDAD -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="NIVEL DE PRIORIDAD"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_600"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupPriority"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipPriorityNormal"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="🟡 Normal (Atender hoy)"
+                    android:textSize="12sp" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipPriorityUrgent"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🔴 Urgente (Impide hospedar)"
+                    android:textSize="12sp" />
+            </com.google.android.material.chip.ChipGroup>
+
+            <!-- FOTO DE EVIDENCIA (OPCIONAL) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="FOTO DE EVIDENCIA (OPCIONAL)"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_600"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="6dp"
+                android:letterSpacing="0.08" />
+
+            <!-- BOTÓN / TARJETA PARA TOMAR FOTO -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardTakePhotoAction"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/purple_50"
+                app:strokeColor="@color/purple_200"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="📸"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="10dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Tomar Foto de Evidencia"
+                            android:textColor="@color/purple_700"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ayuda a ver el problema claramente"
+                            android:textColor="@color/slate_500"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <ImageView
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/purple_700"
+                        android:contentDescription="@null" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- VISTA PREVIA DE FOTO CAPTURADA -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPhotoPreviewContainer"
+                android:layout_width="match_parent"
+                android:layout_height="160dp"
+                android:layout_marginTop="10dp"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="2dp"
+                app:strokeColor="@color/slate_200"
+                app:strokeWidth="1dp"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent">
+
+                    <ImageView
+                        android:id="@+id/ivMaintPhotoPreview"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:contentDescription="Foto de la avería" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnRemoveMaintPhoto"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_gravity="top|end"
+                        android:layout_margin="8dp"
+                        android:text="✕ Quitar"
+                        android:textSize="11sp"
+                        app:cornerRadius="10dp"
+                        app:backgroundTint="#D9000000"
+                        android:textColor="@color/white" />
+                </FrameLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- BOTONES DE ACCIÓN -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="end"
+                android:layout_marginTop="22dp">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelMaint"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Cancelar"
+                    android:textColor="@color/slate_500" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSubmitMaint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="12dp"
+                    android:text="Enviar Reporte"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:paddingHorizontal="22dp"
+                    app:cornerRadius="14dp"
+                    app:backgroundTint="@color/purple_600" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</com.google.android.material.card.MaterialCardView>

@@ -4,6 +4,10 @@
     <item android:title="Gestión de Cartera">
         <menu>
             <item
+                android:id="@+id/menu_online_store"
+                android:icon="@drawable/logo_editor_negocio_virtual"
+                android:title="Mi Página Financiera (Editor Web)" />
+            <item
                 android:id="@+id/menu_loans_clients"
                 android:icon="@android:drawable/ic_menu_my_calendar"
                 android:title="Mis Clientes" />
@@ -41,6 +45,10 @@
 
     <item android:title="Sistema">
         <menu>
+            <item
+                android:id="@+id/menu_toggle_hotel_nexi"
+                android:icon="@android:drawable/ic_menu_view"
+                android:title="Asistente Nexi: Visible" />
             <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"

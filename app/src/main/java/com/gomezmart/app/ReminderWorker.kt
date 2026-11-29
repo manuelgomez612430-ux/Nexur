@@ -42,11 +42,15 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             showReminderNotification(pendingBusinessDebts.size, totalAmount, "PAGAR_BIZ", 2003)
         }
 
-        // 3. Gastos
+        // 3. Gastos programados / recurrentes (Tienda, Hotel y Préstamos)
         val pendingExpenses = database.expenseDao().getPendingExpenses(timeLimit)
-        if (pendingExpenses.isNotEmpty()) {
-            val totalAmount = pendingExpenses.sumOf { it.monto }
-            showReminderNotification(pendingExpenses.size, totalAmount, "PAGAR_GASTO", 2004)
+        val pendingLoanExpenses = try {
+            database.loanDao().getPendingLoanExpenses(timeLimit)
+        } catch (_: Exception) { emptyList() }
+        val totalPendingCount = pendingExpenses.size + pendingLoanExpenses.size
+        if (totalPendingCount > 0) {
+            val totalAmount = pendingExpenses.sumOf { it.monto } + pendingLoanExpenses.sumOf { it.amount }
+            showReminderNotification(totalPendingCount, totalAmount, "PAGAR_GASTO", 2004)
         }
 
         // 4. Préstamos

@@ -60,6 +60,11 @@ class StoreEditorActivity : BaseActivity() {
     
     private var businessLat = 0.0
     private var businessLng = 0.0
+    private var businessCity = ""
+    private var businessRegion = ""
+    private var businessCountry = ""
+    private var businessCountryCode = ""
+    private var businessPostalCode = ""
 
     private var currentTheme = mutableMapOf<String, String>()
     private val extraSections = mutableListOf<StoreSection>()
@@ -230,7 +235,12 @@ class StoreEditorActivity : BaseActivity() {
             val data = result.data
             businessLat = data?.getDoubleExtra("LAT", 0.0) ?: 0.0
             businessLng = data?.getDoubleExtra("LNG", 0.0) ?: 0.0
-            data?.getStringExtra("ADDRESS")?.let { if(it.isNotEmpty()) binding.etEditStoreAddress.setText(it) }
+            data?.getStringExtra("CITY")?.trim()?.let { if (it.isNotEmpty()) businessCity = it }
+            data?.getStringExtra("REGION")?.trim()?.let { if (it.isNotEmpty()) businessRegion = it }
+            data?.getStringExtra("COUNTRY")?.trim()?.let { if (it.isNotEmpty()) businessCountry = it }
+            data?.getStringExtra("COUNTRY_CODE")?.trim()?.let { if (it.isNotEmpty()) businessCountryCode = it }
+            data?.getStringExtra("POSTAL_CODE")?.trim()?.let { if (it.isNotEmpty()) businessPostalCode = it }
+            data?.getStringExtra("ADDRESS")?.let { if (it.isNotEmpty()) binding.etEditStoreAddress.setText(it) }
             validateAiButton()
         }
     }
@@ -283,7 +293,15 @@ class StoreEditorActivity : BaseActivity() {
         binding.cardEditLogo.setOnLongClickListener { showMainImageOptions("LOGO"); true }
         binding.cardEditCover.setOnClickListener { showImagePickerOptions("COVER") }
         binding.cardEditCover.setOnLongClickListener { showMainImageOptions("COVER"); true }
-        binding.btnSelectLocationOnMap.setOnClickListener { mapSelectorLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java)) }
+        binding.btnSelectLocationOnMap.setOnClickListener {
+            val mapIntent = Intent(this, BusinessMapSelectorActivity::class.java).apply {
+                if (businessLat != 0.0 || businessLng != 0.0) {
+                    putExtra("INITIAL_LAT", businessLat)
+                    putExtra("INITIAL_LNG", businessLng)
+                }
+            }
+            mapSelectorLauncher.launch(mapIntent)
+        }
         binding.btnAddExtraSection.setOnClickListener { syncSectionsFromLayout(); extraSections.add(StoreSection(id = UUID.randomUUID().toString())); renderExtraSections() }
         binding.btnAddPaymentMethod.setOnClickListener { syncPaymentMethodsFromLayout(); paymentMethods.add(PaymentMethod()); renderPaymentMethods() }
         binding.btnAiDesigner.setOnClickListener { generateAiDesign() }
@@ -452,6 +470,11 @@ class StoreEditorActivity : BaseActivity() {
                     binding.switchActivateOnlineStore.isChecked = doc.getBoolean("is_online") ?: false
                     businessLat = doc.getDouble("latitude") ?: 0.0
                     businessLng = doc.getDouble("longitude") ?: 0.0
+                    businessCity = doc.getString("business_city") ?: ""
+                    businessRegion = doc.getString("business_region") ?: ""
+                    businessCountry = doc.getString("business_country") ?: ""
+                    businessCountryCode = doc.getString("business_country_code") ?: ""
+                    businessPostalCode = doc.getString("business_postal_code") ?: ""
                     doc.getString("business_logo_url")?.let { 
                         binding.ivEditLogo.tag = it
                         Glide.with(this@StoreEditorActivity)
@@ -532,22 +555,32 @@ class StoreEditorActivity : BaseActivity() {
         
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                // [NUEVO] Detectar Ciudad, Código Postal y País antes de guardar
-                var detectedCity = ""
-                var detectedPostalCode = ""
-                var detectedCountry = ""
-                try {
-                    val geocoder = Geocoder(this@StoreEditorActivity, Locale.getDefault())
-                    val addresses = geocoder.getFromLocation(businessLat, businessLng, 1)
-                    if (!addresses.isNullOrEmpty()) {
-                        val addrObj = addresses[0]
-                        detectedCity = addrObj.locality ?: addrObj.subAdminArea ?: ""
-                        detectedPostalCode = addrObj.postalCode ?: ""
-                        detectedCountry = addrObj.countryName ?: ""
-                    }
-                } catch (e: Exception) {
-                    Log.e("StoreEditor", "Error detectando zona: ${e.message}")
+                // Detectar Ciudad, Región, Código Postal y País (ISO-2) con el motor unificado
+                val resolvedGeo = if (businessLat != 0.0 || businessLng != 0.0) {
+                    com.gomezmart.app.util.AppLocationEngine.reverseGeocodeToLocation(
+                        context = this@StoreEditorActivity,
+                        lat = businessLat,
+                        lng = businessLng,
+                        fallbackAddress = addr,
+                        accuracyMode = com.gomezmart.app.util.AppLocationEngine.ACCURACY_PRECISE,
+                        source = com.gomezmart.app.util.AppLocationEngine.SOURCE_GPS
+                    )
+                } else {
+                    com.gomezmart.app.util.AppLocationEngine.getCachedLocation(this@StoreEditorActivity)
                 }
+                val detectedCity = com.gomezmart.app.util.MarketplaceGeoHelper.cleanCityLabel(
+                    businessCity.ifEmpty { resolvedGeo.cleanCity }
+                )
+                val detectedRegion = businessRegion.ifEmpty { resolvedGeo.region }
+                val detectedPostalCode = businessPostalCode.ifEmpty { resolvedGeo.postalCode }
+                val detectedCountryCode = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryCode(
+                    businessCountry.ifEmpty { resolvedGeo.country },
+                    businessCountryCode.ifEmpty { resolvedGeo.countryCode }
+                )
+                val detectedCountry = com.gomezmart.app.util.MarketplaceGeoHelper.resolveCountryName(
+                    businessCountry.ifEmpty { resolvedGeo.country },
+                    detectedCountryCode
+                )
 
                 // USAR EL BUCKET QUE FUNCIONA PARA TODOS LOS USUARIOS
                 val bucket = "naxor-imagenes-usuarios"
@@ -562,8 +595,12 @@ class StoreEditorActivity : BaseActivity() {
                     "latitude" to businessLat,
                     "longitude" to businessLng, 
                     "business_city" to detectedCity,
+                    "business_city_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedCity),
+                    "business_region" to detectedRegion,
+                    "business_region_normalized" to com.gomezmart.app.util.MarketplaceGeoHelper.normalizeGeo(detectedRegion),
                     "business_postal_code" to detectedPostalCode,
                     "business_country" to detectedCountry,
+                    "business_country_code" to detectedCountryCode,
                     "business_type" to bType, 
                     "theme" to currentTheme, 
                     "paymentMethods" to paymentMethods
@@ -631,11 +668,36 @@ class StoreEditorActivity : BaseActivity() {
 
                 SyncManager(this@StoreEditorActivity).cleanTempCacheFiles()
 
-                // 4. CORRECCIÓN: Actualizar también el Perfil del Usuario si cambió el nombre del dueño
-                if (owner.isNotEmpty()) {
-                    val profileData = mapOf("name" to owner)
-                    db.collection("users").document(ownerId).collection("profile").document("info")
-                        .set(profileData, SetOptions.merge()).await()
+                // 4. Sincronización atómica del perfil y recálculo del rol canónico (Dueño de <Negocio>, online o privado)
+                val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+                if (currentUser != null && currentUser.uid == ownerId) {
+                    try {
+                        if (owner.isNotBlank()) {
+                            com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                                db = db,
+                                uid = ownerId,
+                                fullName = owner,
+                                deduplicate = false,
+                                awaitCompletion = true
+                            )
+                        }
+                        com.gomezmart.app.util.AuthBootstrapRepository.markModuleActive(
+                            context = this@StoreEditorActivity,
+                            db = db,
+                            uid = ownerId,
+                            businessType = bType,
+                            active = true
+                        )
+                        com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                            context = this@StoreEditorActivity,
+                            db = db,
+                            uid = ownerId,
+                            userEmail = currentUser.email,
+                            force = true
+                        )
+                    } catch (e: Exception) {
+                        Log.w("StoreEditor", "No se pudo sincronizar rol canónico: ${e.message}")
+                    }
                 }
 
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply {
@@ -652,7 +714,12 @@ class StoreEditorActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                     progress.dismiss()
-                    Toast.makeText(this@StoreEditorActivity, "¡Tienda y fotos guardadas! 🌐✨", Toast.LENGTH_SHORT).show()
+                    val msg = if (isOnline) {
+                        "¡Negocio publicado en el Mercado! 🌐 Tu rol público ahora es Dueño"
+                    } else {
+                        "Borrador privado guardado 💾 · Publica tu página cuando esté lista para activar el rol Dueño"
+                    }
+                    Toast.makeText(this@StoreEditorActivity, msg, Toast.LENGTH_LONG).show()
                     finish()
                 }
             } catch (e: Exception) {

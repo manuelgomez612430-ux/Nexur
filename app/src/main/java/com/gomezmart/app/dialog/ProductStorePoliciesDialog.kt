@@ -1,0 +1,178 @@
+package com.gomezmart.app.dialog
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.Typeface
+import android.text.InputType
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.gomezmart.app.data.ProductStoreConfig
+import com.gomezmart.app.util.ProductStoreComplianceValidator
+
+/**
+ * Editor inline de política de cambios, devoluciones y garantía para el consumidor.
+ */
+object ProductStorePoliciesDialog {
+
+    fun show(
+        context: Context,
+        current: ProductStoreConfig,
+        onSave: (ProductStoreConfig) -> Unit
+    ) {
+        val dialog = BottomSheetDialog(context)
+        val d = context.resources.displayMetrics.density
+        val pad = (18 * d).toInt()
+
+        val scroll = ScrollView(context)
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, (26 * d).toInt())
+            setBackgroundColor(Color.WHITE)
+        }
+        scroll.addView(root)
+
+        root.addView(TextView(context).apply {
+            text = "🔄 Política de Cambios y Garantía"
+            textSize = 18.5f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F172A"))
+        })
+        root.addView(TextView(context).apply {
+            text = "Una política transparente protege a tus clientes y aumenta las ventas en tu tienda."
+            textSize = 12.5f
+            setTextColor(Color.parseColor("#475569"))
+            setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
+        })
+
+        var selectedType = current.returnPolicyType
+        val presets = listOf(
+            Triple(
+                ProductStoreConfig.RETURN_EXCHANGE_7_DAYS,
+                "Cambios hasta 7 días",
+                "Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto."
+            ),
+            Triple(
+                ProductStoreConfig.RETURN_EXCHANGE_3_DAYS,
+                "Cambios hasta 3 días",
+                "Cambios o reposición dentro de 3 días calendario presentando el producto sin uso y comprobante."
+            ),
+            Triple(
+                ProductStoreConfig.RETURN_WARRANTY_DEFECT,
+                "Garantía por falla",
+                "Reposición o cambio inmediato si el producto llega dañado, vencido o con falla de fábrica."
+            ),
+            Triple(
+                ProductStoreConfig.RETURN_CUSTOM,
+                "Personalizada",
+                current.returnPolicyDetail
+            )
+        )
+
+        val tilDetail = TextInputLayout(
+            context,
+            null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            hint = "Detalle claro de tu política de cambios/devoluciones"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+        }
+        val etDetail = TextInputEditText(tilDetail.context).apply {
+            setText(current.returnPolicyDetail)
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            minLines = 3
+            maxLines = 5
+        }
+        tilDetail.addView(etDetail)
+
+        val cgPresets = ChipGroup(context).apply {
+            isSingleSelection = true
+            isSelectionRequired = true
+        }
+        presets.forEach { (code, label, defaultText) ->
+            cgPresets.addView(Chip(context).apply {
+                text = label
+                isCheckable = true
+                isChecked = code == selectedType
+                setOnClickListener {
+                    selectedType = code
+                    if (code != ProductStoreConfig.RETURN_CUSTOM) {
+                        etDetail.setText(defaultText)
+                    }
+                }
+            })
+        }
+        root.addView(cgPresets)
+        root.addView(tilDetail)
+
+        val tilWarranty = TextInputLayout(
+            context,
+            null,
+            com.google.android.material.R.attr.textInputOutlinedStyle
+        ).apply {
+            hint = "Resumen de garantía o autenticidad"
+            boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+            helperText = "Ej. Productos originales sellados con garantía de tienda"
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * d).toInt() }
+        }
+        val etWarranty = TextInputEditText(tilWarranty.context).apply {
+            setText(current.warrantySummary)
+        }
+        tilWarranty.addView(etWarranty)
+        root.addView(tilWarranty)
+
+        val btnSave = MaterialButton(context).apply {
+            text = "Guardar políticas ✨"
+            isAllCaps = false
+            setBackgroundColor(Color.parseColor("#7C3AED"))
+            setTextColor(Color.WHITE)
+            cornerRadius = (14 * d).toInt()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (50 * d).toInt()
+            ).apply { topMargin = (18 * d).toInt() }
+        }
+        root.addView(btnSave)
+
+        btnSave.setOnClickListener {
+            val detail = etDetail.text?.toString()?.trim().orEmpty()
+            val warranty = etWarranty.text?.toString()?.trim().orEmpty().ifBlank { "Productos verificados con garantía de tienda" }
+            if (detail.length < 10) {
+                Toast.makeText(context, "Escribe una política clara de al menos 10 caracteres", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(detail, warranty)
+            if (flagged.isNotEmpty()) {
+                Toast.makeText(context, "⚠️ Texto no permitido por políticas al consumidor: \"${flagged.first()}\"", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            onSave(
+                current.copy(
+                    returnPolicyType = selectedType,
+                    returnPolicyDetail = detail,
+                    warrantySummary = warranty
+                )
+            )
+            dialog.dismiss()
+        }
+
+        dialog.setContentView(scroll)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+}

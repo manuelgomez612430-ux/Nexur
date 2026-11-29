@@ -1,0 +1,1316 @@
+package com.gomezmart.app.util
+
+import android.content.Context
+import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.util.Log
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.Query
+import com.google.firebase.firestore.SetOptions
+import com.gomezmart.app.data.ChatDatabase
+import com.gomezmart.app.data.ChatMessage
+import com.gomezmart.app.data.DirectChat
+import com.gomezmart.app.data.LocalChatEntity
+import com.gomezmart.app.data.LocalChatMessageEntity
+import com.gomezmart.app.network.ChatBackupWorker
+import com.gomezmart.app.network.ChatOutboxWorker
+import com.gomezmart.app.network.FcmHelper
+import com.gomezmart.app.network.SupabaseManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import java.io.File
+import java.util.Collections
+import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * Motor de mensajería local-first estilo WhatsApp ("Store-and-Forward"):
+ * - Todo el historial y multimedia vive en Room + `filesDir/chat_media`.
+ * - Firebase (`chat_inbox/{uid}/pending`) y Supabase (`temp_chat_media/`) se usan SOLO
+ *   como buzón temporal mientras el receptor recibe el mensaje.
+ * - Estados determinísticos y monotónicos:
+ *   PENDING (reloj) -> SENT (1 check gris) -> DELIVERED (2 checks grises) -> READ (2 checks azules).
+ * - Usa mapas anidados reales en `chat_status/{chatId}` (sin bug de dot-notation) y compensación
+ *   anti Clock-Skew para garantizar confirmaciones instantáneas entre dispositivos.
+ */
+object ChatRelayManager {
+
+    private const val TAG = "ChatRelayManager"
+    private const val BUCKET_USERS = "naxor-imagenes-usuarios"
+    private const val TEMP_TTL_MS = 30L * 24L * 60L * 60L * 1000L
+
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val inFlightMessageIds: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+    private val inFlightOutboxIds: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+
+    // Caché en memoria de bloqueados por UID para evitar lecturas de red por cada mensaje entrante
+    @Volatile
+    private var blockedCacheUid: String? = null
+    private val blockedUidsCache: MutableSet<String> = Collections.newSetFromMap(ConcurrentHashMap())
+    private var blockedListenerReg: ListenerRegistration? = null
+
+    // Singleton de escucha global de estados (ticks ✓✓ en bandeja y chats)
+    @Volatile
+    private var globalStatusUid: String? = null
+    private var globalStatusReg: ListenerRegistration? = null
+
+    // Singleton de escucha del buzón entrante para evitar listeners duplicados por pantalla
+    @Volatile
+    private var activeInboxUid: String? = null
+    private var activeInboxReg: ListenerRegistration? = null
+    private var activeInboxRefCount: Int = 0
+    private val listenerLock = Any()
+
+    /**
+     * Normaliza cualquier identificador de contacto/tienda al UID canónico de su dueño,
+     * unificando chats abiertos desde una tienda/hotel/préstamo con el chat personal del dueño.
+     */
+    fun canonicalizeOtherUid(rawUid: String?): String {
+        val trimmed = rawUid?.trim().orEmpty()
+        if (trimmed.isBlank()) return ""
+        if (trimmed == "SYSTEM_NOTIFICATIONS" || trimmed == "AI_ASSISTANT") return trimmed
+
+        var cleaned = trimmed
+        if (cleaned.startsWith("store_", ignoreCase = true) && cleaned.length > 6) {
+            cleaned = cleaned.substring(6)
+        }
+        val knownSuffixes = listOf("_PRODUCTS", "_HOTEL", "_LOANS", "_STORE", "_BUSINESS")
+        for (suffix in knownSuffixes) {
+            if (cleaned.endsWith(suffix, ignoreCase = true) && cleaned.length > suffix.length + 4) {
+                cleaned = cleaned.dropLast(suffix.length)
+                break
+            }
+        }
+        return cleaned.trim()
+    }
+
+    /**
+     * Conserva el nombre real de la persona cuando se abre un chat desde su negocio
+     * (evita que "Comercial Gómez" sobrescriba a "Manuel Gómez" cuando el rol ya dice "Dueño de ...").
+     */
+    fun resolvePreferredContactName(
+        existingName: String?,
+        incomingName: String?,
+        incomingTitle: String?
+    ): String {
+        val cleanExisting = UserDeduplicationHelper.cleanDisplayName(existingName.orEmpty())
+        val cleanIncoming = UserDeduplicationHelper.cleanDisplayName(incomingName.orEmpty())
+        val cleanTitle = incomingTitle?.trim().orEmpty()
+
+        val incomingLooksLikeStoreName = CanonicalUserIdentityResolver.looksLikeStoreNameForTitle(cleanIncoming, cleanTitle)
+        if (incomingLooksLikeStoreName && CanonicalUserIdentityResolver.isUsablePersonName(cleanExisting)) {
+            return cleanExisting
+        }
+        return CanonicalUserIdentityResolver.resolveBestPeerName(
+            directoryName = null,
+            userRootName = cleanIncoming,
+            fallbackName = cleanExisting,
+            title = cleanTitle,
+            defaultFallback = "Usuario"
+        )
+    }
+
+    fun buildDirectChatId(uidA: String, uidB: String): String {
+        val a = canonicalizeOtherUid(uidA)
+        val b = canonicalizeOtherUid(uidB)
+        return if (a < b) "${a}_$b" else "${b}_$a"
+    }
+
+    /**
+     * Construye el payload de `chat_status/{chatId}` usando MAPAS ANIDADOS reales.
+     * Evita el bug de Firestore `set(merge)` donde `"lastDeliveredAt.$uid"` creaba una clave
+     * literal con punto en lugar de un mapa anidado `{ lastDeliveredAt: { uid: ts } }`.
+     */
+    fun buildNestedStatusPayload(
+        participants: List<String>,
+        deliveredByUid: Pair<String, Long>? = null,
+        readByUid: Pair<String, Long>? = null,
+        requestStatus: String? = null,
+        requestedBy: String? = null,
+        lastMessageAt: Long? = null,
+        senderProfile: MyProfileSummary? = null
+    ): Map<String, Any> {
+        val payload = mutableMapOf<String, Any>(
+            "participants" to participants.distinct().sorted()
+        )
+        if (deliveredByUid != null && deliveredByUid.first.isNotBlank() && deliveredByUid.second > 0L) {
+            payload["lastDeliveredAt"] = mapOf(deliveredByUid.first to deliveredByUid.second)
+        }
+        if (readByUid != null && readByUid.first.isNotBlank() && readByUid.second > 0L) {
+            payload["lastReadAt"] = mapOf(readByUid.first to readByUid.second)
+        }
+        if (!requestStatus.isNullOrBlank()) {
+            payload["requestStatus"] = requestStatus
+        }
+        if (requestedBy != null) {
+            payload["requestedBy"] = requestedBy
+        }
+        if (lastMessageAt != null && lastMessageAt > 0L) {
+            payload["lastMessageAt"] = lastMessageAt
+        }
+        if (senderProfile != null && senderProfile.uid.isNotBlank()) {
+            payload["participantNames"] = mapOf(senderProfile.uid to senderProfile.name)
+            payload["participantTitles"] = mapOf(senderProfile.uid to senderProfile.title)
+            if (senderProfile.photo.isNotBlank()) {
+                payload["participantPhotos"] = mapOf(senderProfile.uid to senderProfile.photo)
+            }
+            if (senderProfile.bizLogo.isNotBlank()) {
+                payload["participantBusinessLogos"] = mapOf(senderProfile.uid to senderProfile.bizLogo)
+            }
+        }
+        return payload
+    }
+
+    /**
+     * Lee el timestamp por usuario desde un documento `chat_status`, soportando tanto el formato
+     * correcto de mapa anidado `{ lastReadAt: { uid: ts } }` como el formato legacy con punto.
+     */
+    fun extractPerUserTimestamp(snap: DocumentSnapshot, fieldName: String, uid: String): Long {
+        if (uid.isBlank()) return 0L
+        val nestedMap = snap.get(fieldName) as? Map<*, *>
+        val nestedTs = extractMillis(nestedMap?.get(uid))
+        val legacyFlatTs = try {
+            extractMillis(snap.data?.get("$fieldName.$uid"))
+        } catch (_: Exception) {
+            0L
+        }
+        return maxOf(nestedTs, legacyFlatTs)
+    }
+
+    /**
+     * Calcula el timestamp ACK compensando el Clock Skew entre emisor y receptor.
+     */
+    fun computeClockSkewSafeAckTimestamp(messageTimestamp: Long, localNowMs: Long = System.currentTimeMillis()): Long {
+        return maxOf(localNowMs, messageTimestamp)
+    }
+
+    /**
+     * Resuelve el estado monotónico de un mensaje (nunca retrocede de READ a DELIVERED ni de DELIVERED a SENT).
+     */
+    fun resolveMonotonicStatus(
+        currentStatus: String,
+        messageTimestamp: Long,
+        otherDeliveredAt: Long,
+        otherReadAt: Long
+    ): String {
+        val rankCurrent = statusRank(currentStatus)
+        val candidate = when {
+            otherReadAt >= messageTimestamp && otherReadAt > 0L -> "READ"
+            otherDeliveredAt >= messageTimestamp && otherDeliveredAt > 0L -> "DELIVERED"
+            else -> currentStatus
+        }
+        return if (statusRank(candidate) >= rankCurrent) candidate else currentStatus
+    }
+
+    private fun statusRank(status: String): Int = when (status.uppercase()) {
+        "FAILED" -> 0
+        "PENDING", "UPLOADING" -> 1
+        "SENT" -> 2
+        "DELIVERED" -> 3
+        "READ" -> 4
+        else -> 1
+    }
+
+    fun isNetworkConnected(context: Context): Boolean {
+        return try {
+            val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return true
+            val net = cm.activeNetwork ?: return false
+            val cap = cm.getNetworkCapabilities(net) ?: return false
+            cap.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+        } catch (_: Exception) {
+            true
+        }
+    }
+
+    private fun isTransientNetworkError(e: Throwable): Boolean {
+        if (e is FirebaseNetworkException) return true
+        if (e is FirebaseFirestoreException) {
+            return e.code == FirebaseFirestoreException.Code.UNAVAILABLE ||
+                e.code == FirebaseFirestoreException.Code.DEADLINE_EXCEEDED ||
+                e.code == FirebaseFirestoreException.Code.ABORTED
+        }
+        val msg = (e.message ?: "").lowercase()
+        return msg.contains("unavailable") ||
+            msg.contains("unable to resolve host") ||
+            msg.contains("network") ||
+            msg.contains("timeout") ||
+            msg.contains("failed to connect")
+    }
+
+    fun getCurrentUid(): String? {
+        val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
+        if (user == null || user.isAnonymous) return null
+        return user.uid
+    }
+
+    fun getMySenderSummary(context: Context): MyProfileSummary {
+        val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
+        val myUid = user?.uid ?: ""
+        val rawName = prefs.getString("user_full_name", user?.displayName)
+        val myName = UserNameGenerator.getOrGenerateName(context, rawName, myUid)
+        val myPhoto = prefs.getString("user_photo_url", user?.photoUrl?.toString()) ?: ""
+
+        val roleSnapshot = AccountRoleResolver.readCachedRole(context)
+        val myTitle = roleSnapshot.roleLabel
+        val myBizLogo = roleSnapshot.primaryBusinessLogoUrl
+
+        return MyProfileSummary(myUid, myName, myPhoto, myTitle, myBizLogo)
+    }
+
+    data class MyProfileSummary(
+        val uid: String,
+        val name: String,
+        val photo: String,
+        val title: String,
+        val bizLogo: String
+    )
+
+    /**
+     * Inicia escucha consolidada en tiempo real del buzón de entrada `chat_inbox/{myUid}/pending`,
+     * caché de bloqueados, listener global de `chat_status` (ticks ✓✓) y vaciado del Outbox pendiente.
+     * Utiliza conteo de referencias para evitar múltiples listeners Firestore duplicados.
+     */
+    fun startInboxRelayListener(context: Context): ListenerRegistration? {
+        val myUid = getCurrentUid() ?: return null
+        val appCtx = context.applicationContext
+        val db = FirebaseFirestore.getInstance()
+
+        // Lanzar migración suave de chats heredados y vaciado de Outbox pendiente
+        scope.launch {
+            migrateLegacyDirectChatsIfNeeded(appCtx)
+            if (isNetworkConnected(appCtx)) {
+                flushPendingOutbox(appCtx)
+            }
+        }
+
+        synchronized(listenerLock) {
+            // Reiniciar si cambió de cuenta
+            if (activeInboxUid != null && activeInboxUid != myUid) {
+                activeInboxReg?.remove()
+                activeInboxReg = null
+                globalStatusReg?.remove()
+                globalStatusReg = null
+                blockedListenerReg?.remove()
+                blockedListenerReg = null
+                blockedUidsCache.clear()
+                activeInboxRefCount = 0
+            }
+
+            // 1) Caché en vivo de bloqueados (elimina lectura de red por cada mensaje entrante)
+            if (blockedCacheUid != myUid || blockedListenerReg == null) {
+                blockedListenerReg?.remove()
+                blockedCacheUid = myUid
+                blockedUidsCache.clear()
+                blockedListenerReg = db.collection("users").document(myUid)
+                    .collection("blocked_users")
+                    .addSnapshotListener { snap, _ ->
+                        if (snap == null) return@addSnapshotListener
+                        blockedUidsCache.clear()
+                        snap.documents.forEach { blockedUidsCache.add(it.id) }
+                    }
+            }
+
+            // 2) Listener global de chat_status para actualizar ✓✓ y ✓✓ azules en bandeja y chat abierto
+            if (globalStatusUid != myUid || globalStatusReg == null) {
+                globalStatusReg?.remove()
+                globalStatusUid = myUid
+                globalStatusReg = db.collection("chat_status")
+                    .whereArrayContains("participants", myUid)
+                    .addSnapshotListener { snap, _ ->
+                        if (snap == null || snap.isEmpty) return@addSnapshotListener
+                        val docs = snap.documents
+                        scope.launch {
+                            applyChatStatusBatch(appCtx, myUid, docs)
+                        }
+                    }
+            }
+
+            // 3) Listener único del buzón de entrada `chat_inbox/{myUid}/pending`
+            if (activeInboxReg == null) {
+                activeInboxUid = myUid
+                activeInboxReg = db.collection("chat_inbox").document(myUid).collection("pending")
+                    .orderBy("timestamp", Query.Direction.ASCENDING)
+                    .addSnapshotListener { snapshot, error ->
+                        if (error != null || snapshot == null || snapshot.isEmpty) return@addSnapshotListener
+                        val docs = snapshot.documents
+                        scope.launch {
+                            processPendingDocuments(appCtx, myUid, docs)
+                        }
+                    }
+            }
+            activeInboxRefCount++
+        }
+
+        var released = false
+        return ListenerRegistration {
+            synchronized(listenerLock) {
+                if (released) return@synchronized
+                released = true
+                activeInboxRefCount = (activeInboxRefCount - 1).coerceAtLeast(0)
+                if (activeInboxRefCount == 0) {
+                    activeInboxReg?.remove()
+                    activeInboxReg = null
+                    globalStatusReg?.remove()
+                    globalStatusReg = null
+                    blockedListenerReg?.remove()
+                    blockedListenerReg = null
+                    activeInboxUid = null
+                    globalStatusUid = null
+                    blockedCacheUid = null
+                }
+            }
+        }
+    }
+
+    /**
+     * Aplica confirmaciones de entrega/lectura en lote desde el listener global `chat_status`.
+     */
+    private suspend fun applyChatStatusBatch(
+        context: Context,
+        myUid: String,
+        docs: List<DocumentSnapshot>
+    ) {
+        val dao = ChatDatabase.getInstance(context).chatDao()
+        for (snap in docs) {
+            if (!snap.exists()) continue
+            val rawChatId = snap.id
+            if (rawChatId.isBlank() || rawChatId == "SYSTEM_ANNOUNCEMENTS_CHAT" || rawChatId == "AI_ASSISTANT_CHAT") continue
+            val participants = (snap.get("participants") as? List<*>)?.mapNotNull { it?.toString() } ?: emptyList()
+            val rawOther = participants.firstOrNull { it != myUid }
+                ?: dao.getChat(myUid, rawChatId)?.otherUid
+                ?: continue
+            val canonicalOther = canonicalizeOtherUid(rawOther)
+            val canonicalChatId = if (canonicalOther.isNotBlank()) buildDirectChatId(myUid, canonicalOther) else rawChatId
+            applyChatStatusDocument(dao, myUid, canonicalChatId, canonicalOther, snap)
+        }
+    }
+
+    private suspend fun applyChatStatusDocument(
+        dao: com.gomezmart.app.data.ChatDao,
+        myUid: String,
+        chatId: String,
+        otherUid: String,
+        snap: DocumentSnapshot
+    ) {
+        val canonicalOther = canonicalizeOtherUid(otherUid)
+        val canonicalChatId = if (canonicalOther.isNotBlank()) buildDirectChatId(myUid, canonicalOther) else chatId
+        val reqStatus = snap.getString("requestStatus") ?: "ACCEPTED"
+        val reqBy = snap.getString("requestedBy") ?: ""
+        val otherDeliveredAt = extractPerUserTimestamp(snap, "lastDeliveredAt", canonicalOther)
+        val otherReadAt = extractPerUserTimestamp(snap, "lastReadAt", canonicalOther)
+        val myReadAt = extractPerUserTimestamp(snap, "lastReadAt", myUid)
+        val otherDeletedAt = extractPerUserTimestamp(snap, "deletedParticipants", canonicalOther)
+
+        if (otherDeletedAt > 0L) {
+            dao.updateOtherIdentityStatus(myUid, canonicalOther, "", "DELETED")
+        }
+
+        if (otherDeliveredAt > 0L) {
+            dao.markSentAsDeliveredUntil(myUid, canonicalChatId, otherDeliveredAt)
+        }
+        if (otherReadAt > 0L) {
+            dao.markAsReadUntil(myUid, canonicalChatId, otherReadAt)
+        }
+        dao.getChat(myUid, canonicalChatId)?.let { chat ->
+            var updated = chat
+            if (otherDeletedAt > 0L && chat.otherAccountStatus != "DELETED") {
+                updated = updated.copy(otherAccountStatus = "DELETED")
+            }
+            if (chat.requestStatus != reqStatus || chat.requestedBy != reqBy) {
+                updated = updated.copy(requestStatus = reqStatus, requestedBy = reqBy)
+            }
+            if (myReadAt > updated.lastReadByMeAt) {
+                val exactUnread = dao.countUnreadMessagesSince(myUid, canonicalChatId, myReadAt)
+                updated = updated.copy(
+                    lastReadByMeAt = myReadAt,
+                    unreadCount = exactUnread
+                )
+            }
+            if (chat.lastMessageSenderId == myUid) {
+                val newTick = resolveMonotonicStatus(
+                    currentStatus = chat.lastMessageStatus,
+                    messageTimestamp = chat.lastMessageTime,
+                    otherDeliveredAt = otherDeliveredAt,
+                    otherReadAt = otherReadAt
+                )
+                if (newTick != updated.lastMessageStatus) {
+                    updated = updated.copy(lastMessageStatus = newTick)
+                }
+            }
+            if (updated != chat) {
+                dao.upsertChat(updated.copy(updatedAt = System.currentTimeMillis()))
+            }
+        }
+    }
+
+    /**
+     * Descarga bajo demanda todos los mensajes pendientes (usado por FCM / WorkManager en segundo plano).
+     */
+    suspend fun pullPendingInboxNow(context: Context): Int {
+        val myUid = getCurrentUid() ?: return 0
+        val appCtx = context.applicationContext
+        return try {
+            val snap = FirebaseFirestore.getInstance()
+                .collection("chat_inbox").document(myUid).collection("pending")
+                .orderBy("timestamp", Query.Direction.ASCENDING)
+                .get().await()
+            if (snap.isEmpty) 0 else processPendingDocuments(appCtx, myUid, snap.documents)
+        } catch (e: Exception) {
+            Log.w(TAG, "Error en pullPendingInboxNow: ${e.message}")
+            0
+        }
+    }
+
+    private suspend fun processPendingDocuments(
+        context: Context,
+        myUid: String,
+        docs: List<DocumentSnapshot>
+    ): Int {
+        if (docs.isEmpty()) return 0
+        com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+        val firestore = FirebaseFirestore.getInstance()
+
+        // Usar caché en memoria si pertenece al usuario actual; solo consultar si no estaba inicializada
+        val blockedUids = if (blockedCacheUid == myUid && blockedListenerReg != null) {
+            blockedUidsCache.toSet()
+        } else {
+            try {
+                firestore.collection("users").document(myUid).collection("blocked_users")
+                    .get().await().documents.map { it.id }.toSet().also { fetched ->
+                        blockedCacheUid = myUid
+                        blockedUidsCache.clear()
+                        blockedUidsCache.addAll(fetched)
+                    }
+            } catch (_: Exception) {
+                emptySet()
+            }
+        }
+
+        val currentChatId = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            .getString("current_chat_id", "") ?: ""
+
+        var processedCount = 0
+        val touchedChats = mutableSetOf<String>()
+
+        for (doc in docs) {
+            val msgId = doc.getString("id")?.takeIf { it.isNotBlank() } ?: doc.id
+            if (!inFlightMessageIds.add(msgId)) continue
+
+            try {
+                val rawSenderId = doc.getString("senderId") ?: ""
+                val senderId = canonicalizeOtherUid(rawSenderId)
+                val tempMediaUrl = doc.getString("tempMediaUrl") ?: doc.getString("imageUrl") ?: ""
+                val tempMediaPath = doc.getString("tempMediaPath") ?: ""
+
+                if (senderId.isBlank() || blockedUids.contains(senderId) || blockedUids.contains(rawSenderId)) {
+                    acknowledgeAndDeleteRelay(myUid, msgId, tempMediaPath)
+                    continue
+                }
+
+                // Unificar siempre por chatId canónico (evita chats duplicados negocio vs dueño)
+                val chatId = buildDirectChatId(myUid, senderId)
+
+                val messageType = doc.getString("messageType") ?: doc.getString("type") ?: "TEXT"
+                val messageText = doc.getString("message") ?: ""
+                val timestamp = extractMillis(doc.get("timestamp")).takeIf { it > 0L }
+                    ?: System.currentTimeMillis()
+                val reqStatus = doc.getString("requestStatus") ?: "ACCEPTED"
+                val requestedBy = doc.getString("requestedBy") ?: ""
+
+                val existingChat = chatDao.getChat(myUid, chatId)
+                val safeClearedUntil = ChatCloudRecoveryManager.sanitizeClearedUntil(existingChat?.clearedUntil ?: 0L)
+                if (existingChat != null && safeClearedUntil > 0L && timestamp <= safeClearedUntil) {
+                    acknowledgeAndDeleteRelay(myUid, msgId, tempMediaPath)
+                    continue
+                }
+
+                // Descargar imagen temporal a filesDir/chat_media si aplica
+                var localMediaPath: String? = null
+                if (messageType == "IMAGE" && tempMediaUrl.isNotBlank()) {
+                    val savedFile = ChatMediaStorageHelper.downloadRemoteImageToLocal(
+                        context = context,
+                        ownerUid = myUid,
+                        chatId = chatId,
+                        messageId = msgId,
+                        remoteUrl = tempMediaUrl
+                    )
+                    if (savedFile != null) {
+                        localMediaPath = savedFile.absolutePath
+                    }
+                }
+
+                val alreadyExists = chatDao.getMessageById(myUid, msgId) != null
+                val existingReadByMe = existingChat?.lastReadByMeAt ?: 0L
+                val isCurrentlyOpen = currentChatId == chatId
+                val alreadyReadByTimestamp = existingReadByMe > 0L && timestamp <= existingReadByMe
+
+                val entity = LocalChatMessageEntity(
+                    ownerUid = myUid,
+                    id = msgId,
+                    chatId = chatId,
+                    senderId = senderId,
+                    messageText = messageText,
+                    messageType = messageType,
+                    localMediaPath = localMediaPath,
+                    remoteMediaTempUrl = if (localMediaPath != null) null else tempMediaUrl.takeIf { it.isNotBlank() },
+                    remoteMediaStoragePath = null,
+                    productId = doc.getString("productId") ?: "",
+                    productPhoto = doc.getString("productPhoto") ?: "",
+                    productPrice = (doc.get("productPrice") as? Number)?.toDouble() ?: 0.0,
+                    productCategory = doc.getString("productCategory") ?: "",
+                    productStoreId = doc.getString("productStoreId") ?: "",
+                    productStoreName = doc.getString("productStoreName") ?: "",
+                    productStoreType = doc.getString("productStoreType") ?: "PRODUCTS",
+                    linkedOrderId = doc.getString("linkedOrderId") ?: "",
+                    deliveryLat = (doc.get("deliveryLat") as? Number)?.toDouble() ?: 0.0,
+                    deliveryLng = (doc.get("deliveryLng") as? Number)?.toDouble() ?: 0.0,
+                    deliveryAddress = doc.getString("deliveryAddress") ?: "",
+                    deliveryStatus = if (isCurrentlyOpen || alreadyReadByTimestamp) "READ" else "DELIVERED",
+                    timestamp = timestamp,
+                    isDeletedLocally = false
+                )
+                chatDao.upsertMessage(entity)
+
+                val senderTitle = doc.getString("senderTitle")?.takeIf { it.isNotBlank() }
+                    ?: existingChat?.otherTitle?.takeIf { it.isNotBlank() } ?: "Comprador"
+                val canonicalDirName = com.gomezmart.app.data.UserDirectoryRepository
+                    .getCanonicalNameIfPresent(context, senderId)
+                val senderName = if (!canonicalDirName.isNullOrBlank()) {
+                    canonicalDirName
+                } else {
+                    resolvePreferredContactName(
+                        existingName = existingChat?.otherName,
+                        incomingName = doc.getString("senderName"),
+                        incomingTitle = senderTitle
+                    )
+                }
+                val senderPhoto = doc.getString("senderPhoto")?.takeIf { it.isNotBlank() }
+                    ?: existingChat?.otherPhotoUrl ?: ""
+                val senderBizLogo = doc.getString("senderBizLogo")?.takeIf { it.isNotBlank() }
+                    ?: existingChat?.otherBizLogoUrl ?: ""
+
+                val previewText = when (messageType) {
+                    "IMAGE" -> "📷 Foto"
+                    "PRODUCT_CARD" -> if (messageText.isNotBlank()) "🛍️ $messageText" else "🛍️ Producto"
+                    "ORDER_ALERT" -> if (messageText.isNotBlank()) "📦 $messageText" else "📦 Pedido"
+                    else -> messageText
+                }
+
+                val now = System.currentTimeMillis()
+                val nextReadByMeAt = if (isCurrentlyOpen) {
+                    maxOf(existingReadByMe, timestamp, now)
+                } else {
+                    existingReadByMe
+                }
+                val nextUnread = if (alreadyExists || isCurrentlyOpen || alreadyReadByTimestamp) {
+                    existingChat?.unreadCount ?: 0
+                } else {
+                    (existingChat?.unreadCount ?: 0) + 1
+                }
+
+                val resolvedReqStatus = when {
+                    existingChat?.requestStatus == "ACCEPTED" -> "ACCEPTED"
+                    existingChat?.requestStatus == "REJECTED" -> "REJECTED"
+                    else -> reqStatus
+                }
+
+                val isNewerThanLast = timestamp >= (existingChat?.lastMessageTime ?: 0L)
+                val updatedChat = LocalChatEntity(
+                    ownerUid = myUid,
+                    chatId = chatId,
+                    otherUid = senderId,
+                    otherName = senderName,
+                    otherPhotoUrl = senderPhoto.ifBlank { existingChat?.otherPhotoUrl ?: "" },
+                    otherTitle = senderTitle.ifBlank { existingChat?.otherTitle ?: "Comprador" },
+                    otherBizLogoUrl = senderBizLogo.ifBlank { existingChat?.otherBizLogoUrl ?: "" },
+                    otherEmail = existingChat?.otherEmail ?: "",
+                    otherPhone = existingChat?.otherPhone ?: "",
+                    otherUsername = existingChat?.otherUsername ?: "",
+                    otherAccountStatus = existingChat?.otherAccountStatus?.ifBlank { "ACTIVE" } ?: "ACTIVE",
+                    mergedIntoUid = existingChat?.mergedIntoUid ?: "",
+                    lastMessageText = if (isNewerThanLast) previewText else (existingChat?.lastMessageText ?: previewText),
+                    lastMessageType = if (isNewerThanLast) messageType else (existingChat?.lastMessageType ?: messageType),
+                    lastMessageSenderId = if (isNewerThanLast) senderId else (existingChat?.lastMessageSenderId ?: senderId),
+                    lastMessageStatus = if (isNewerThanLast) {
+                        if (isCurrentlyOpen) "READ" else "DELIVERED"
+                    } else {
+                        existingChat?.lastMessageStatus ?: "DELIVERED"
+                    },
+                    lastMessageTime = maxOf(existingChat?.lastMessageTime ?: 0L, timestamp),
+                    unreadCount = nextUnread,
+                    isPinned = existingChat?.isPinned ?: false,
+                    isMuted = existingChat?.isMuted ?: false,
+                    isDeletedLocally = false,
+                    clearedUntil = safeClearedUntil,
+                    requestStatus = resolvedReqStatus,
+                    requestedBy = existingChat?.requestedBy?.takeIf { it.isNotBlank() } ?: requestedBy,
+                    lastReadByMeAt = nextReadByMeAt,
+                    lastSyncedAt = existingChat?.lastSyncedAt ?: 0L,
+                    updatedAt = now
+                )
+                chatDao.upsertChat(updatedChat)
+
+                // ACK: borrar del buzón de Firebase y borrar media temporal de Supabase (si ya quedó en local o era texto)
+                val shouldDeleteRemoteMedia = localMediaPath != null || tempMediaPath.isNotBlank()
+                acknowledgeAndDeleteRelay(
+                    myUid = myUid,
+                    messageId = msgId,
+                    tempMediaPath = if (shouldDeleteRemoteMedia && localMediaPath != null) tempMediaPath else ""
+                )
+
+                // Informar confirmación de entrega / lectura en `chat_status` con MAPAS ANIDADOS reales
+                // y compensación anti Clock-Skew (`maxOf(now, timestamp)`).
+                val ackTs = computeClockSkewSafeAckTimestamp(timestamp)
+                val statusUpdate = buildNestedStatusPayload(
+                    participants = listOf(myUid, senderId),
+                    deliveredByUid = myUid to ackTs,
+                    readByUid = if (isCurrentlyOpen) (myUid to ackTs) else null
+                )
+                firestore.collection("chat_status").document(chatId)
+                    .set(statusUpdate, SetOptions.merge())
+
+                touchedChats.add(chatId)
+                processedCount++
+            } catch (e: Exception) {
+                Log.e(TAG, "Error procesando mensaje pendiente $msgId: ${e.message}")
+            } finally {
+                inFlightMessageIds.remove(msgId)
+            }
+        }
+
+        if (processedCount > 0) {
+            ChatBackupWorker.enqueueDebouncedTextBackup(context)
+            touchedChats.forEach { cid ->
+                val intent = Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                    putExtra("chatId", cid)
+                    setPackage(context.packageName)
+                }
+                context.sendBroadcast(intent)
+            }
+        }
+        return processedCount
+    }
+
+    private suspend fun acknowledgeAndDeleteRelay(myUid: String, messageId: String, tempMediaPath: String) {
+        try {
+            FirebaseFirestore.getInstance()
+                .collection("chat_inbox").document(myUid)
+                .collection("pending").document(messageId)
+                .delete().await()
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo borrar pending/$messageId: ${e.message}")
+        }
+        if (tempMediaPath.isNotBlank()) {
+            try {
+                SupabaseManager.deleteImage(BUCKET_USERS, tempMediaPath)
+            } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Envía un mensaje directo:
+     * 1. Lo guarda instantáneamente en Room local.
+     * 2. Si lleva imagen, la guarda comprimida en `filesDir/chat_media` y sube copia temporal a Supabase.
+     * 3. Deposita el mensaje en `chat_inbox/{otherUid}/pending/{msgId}` + actualiza `chat_status/{chatId}` + Push FCM.
+     */
+    suspend fun sendDirectMessage(
+        context: Context,
+        chatId: String,
+        otherUid: String,
+        otherName: String,
+        otherPhoto: String = "",
+        otherTitle: String = "Comprador",
+        otherBizLogo: String = "",
+        messageText: String,
+        messageType: String = "TEXT",
+        imageFile: File? = null,
+        productId: String = "",
+        productPhoto: String = "",
+        productPrice: Double = 0.0,
+        productCategory: String = "",
+        productStoreId: String = "",
+        productStoreName: String = "",
+        productStoreType: String = "PRODUCTS",
+        linkedOrderId: String = "",
+        deliveryLat: Double = 0.0,
+        deliveryLng: Double = 0.0,
+        deliveryAddress: String = "",
+        isMessageRequest: Boolean = false,
+        customPushTitle: String? = null,
+        customPushBody: String? = null,
+        pushType: String = "chat"
+    ): Result<String> {
+        val me = getMySenderSummary(context)
+        val canonicalOtherUid = canonicalizeOtherUid(otherUid)
+        if (me.uid.isBlank() || canonicalOtherUid.isBlank()) {
+            return Result.failure(IllegalStateException("Usuario no autenticado"))
+        }
+
+        // Unificar siempre por chatId canónico (negocio + dueño = 1 sola conversación)
+        val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
+        val messageId = UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
+        com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+
+        return try {
+            val existingChat = chatDao.getChat(me.uid, resolvedChatId)
+
+            var localMediaFile: File? = null
+            if (messageType == "IMAGE" && imageFile != null && imageFile.exists()) {
+                localMediaFile = ChatMediaStorageHelper.saveCompressedOutgoingImage(
+                    context = context,
+                    ownerUid = me.uid,
+                    chatId = resolvedChatId,
+                    messageId = messageId,
+                    sourceFile = imageFile
+                )
+            }
+
+            // Todo mensaje nace en estado PENDING (reloj) o UPLOADING (reloj) hasta que Firestore confirme
+            val initialStatus = if (localMediaFile != null) "UPLOADING" else "PENDING"
+            val previewText = when (messageType) {
+                "IMAGE" -> "📷 Foto"
+                "PRODUCT_CARD" -> if (messageText.isNotBlank()) "🛍️ $messageText" else "🛍️ Producto"
+                "ORDER_ALERT" -> if (messageText.isNotBlank()) "📦 $messageText" else "📦 Pedido"
+                else -> messageText
+            }
+
+            val localMsg = LocalChatMessageEntity(
+                ownerUid = me.uid,
+                id = messageId,
+                chatId = resolvedChatId,
+                senderId = me.uid,
+                messageText = messageText,
+                messageType = messageType,
+                localMediaPath = localMediaFile?.absolutePath,
+                remoteMediaTempUrl = null,
+                remoteMediaStoragePath = null,
+                productId = productId,
+                productPhoto = productPhoto,
+                productPrice = productPrice,
+                productCategory = productCategory,
+                productStoreId = productStoreId,
+                productStoreName = productStoreName,
+                productStoreType = productStoreType,
+                linkedOrderId = linkedOrderId,
+                deliveryLat = deliveryLat,
+                deliveryLng = deliveryLng,
+                deliveryAddress = deliveryAddress,
+                deliveryStatus = initialStatus,
+                timestamp = now,
+                isDeletedLocally = false
+            )
+            chatDao.upsertMessage(localMsg)
+
+            val resolvedReqStatus = when {
+                existingChat?.requestStatus == "ACCEPTED" -> "ACCEPTED"
+                isMessageRequest || existingChat?.requestStatus == "PENDING" -> "PENDING"
+                else -> "ACCEPTED"
+            }
+            val resolvedReqBy = existingChat?.requestedBy?.takeIf { it.isNotBlank() }
+                ?: if (resolvedReqStatus == "PENDING") me.uid else ""
+
+            if (existingChat?.otherAccountStatus == "DELETED" || existingChat?.otherAccountStatus == "MERGED") {
+                return Result.failure(IllegalStateException("Esta cuenta ya no está disponible para recibir mensajes."))
+            }
+
+            val resolvedOtherTitle = otherTitle.ifBlank { existingChat?.otherTitle ?: "Comprador" }
+            val resolvedOtherName = resolvePreferredContactName(
+                existingName = existingChat?.otherName,
+                incomingName = otherName,
+                incomingTitle = resolvedOtherTitle
+            )
+
+            chatDao.upsertChat(
+                LocalChatEntity(
+                    ownerUid = me.uid,
+                    chatId = resolvedChatId,
+                    otherUid = canonicalOtherUid,
+                    otherName = resolvedOtherName,
+                    otherPhotoUrl = otherPhoto.ifBlank { existingChat?.otherPhotoUrl ?: "" },
+                    otherTitle = resolvedOtherTitle,
+                    otherBizLogoUrl = otherBizLogo.ifBlank { existingChat?.otherBizLogoUrl ?: "" },
+                    otherEmail = existingChat?.otherEmail ?: "",
+                    otherPhone = existingChat?.otherPhone ?: "",
+                    otherUsername = existingChat?.otherUsername ?: "",
+                    otherAccountStatus = existingChat?.otherAccountStatus?.ifBlank { "ACTIVE" } ?: "ACTIVE",
+                    mergedIntoUid = existingChat?.mergedIntoUid ?: "",
+                    lastMessageText = previewText,
+                    lastMessageType = messageType,
+                    lastMessageSenderId = me.uid,
+                    lastMessageStatus = initialStatus,
+                    lastMessageTime = now,
+                    unreadCount = 0,
+                    isPinned = existingChat?.isPinned ?: false,
+                    isMuted = existingChat?.isMuted ?: false,
+                    isDeletedLocally = false,
+                    clearedUntil = existingChat?.clearedUntil ?: 0L,
+                    requestStatus = resolvedReqStatus,
+                    requestedBy = resolvedReqBy,
+                    lastReadByMeAt = maxOf(existingChat?.lastReadByMeAt ?: 0L, now),
+                    lastSyncedAt = existingChat?.lastSyncedAt ?: 0L,
+                    updatedAt = now
+                )
+            )
+
+            // Agendar respaldo ligero automático de texto en segundo plano
+            ChatBackupWorker.enqueueDebouncedTextBackup(context)
+
+            // Si no hay conexión, conservar en PENDING (reloj) y agendar OutboxWorker automático
+            if (!isNetworkConnected(context)) {
+                ChatOutboxWorker.enqueueNow(context)
+                return Result.success(messageId)
+            }
+
+            deliverMessageToRelay(
+                context = context,
+                me = me,
+                chatId = resolvedChatId,
+                otherUid = canonicalOtherUid,
+                msg = localMsg,
+                requestStatus = resolvedReqStatus,
+                requestedBy = resolvedReqBy,
+                customPushTitle = customPushTitle,
+                customPushBody = customPushBody,
+                pushType = pushType
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Error enviando mensaje relay: ${e.message}")
+            if (isTransientNetworkError(e)) {
+                // Mantener PENDING (reloj) y delegar al OutboxWorker al recuperar red
+                try {
+                    chatDao.updateMessageStatus(me.uid, messageId, "PENDING")
+                    chatDao.getChat(me.uid, resolvedChatId)?.let { current ->
+                        if (current.lastMessageSenderId == me.uid && current.lastMessageTime <= now) {
+                            chatDao.upsertChat(current.copy(lastMessageStatus = "PENDING", updatedAt = System.currentTimeMillis()))
+                        }
+                    }
+                } catch (_: Exception) {}
+                ChatOutboxWorker.enqueueNow(context)
+                Result.success(messageId)
+            } else {
+                try {
+                    chatDao.updateMessageStatus(me.uid, messageId, "FAILED")
+                    chatDao.getChat(me.uid, resolvedChatId)?.let { current ->
+                        if (current.lastMessageSenderId == me.uid && current.lastMessageTime <= now) {
+                            chatDao.upsertChat(current.copy(lastMessageStatus = "FAILED", updatedAt = System.currentTimeMillis()))
+                        }
+                    }
+                } catch (_: Exception) {}
+                Result.failure(e)
+            }
+        }
+    }
+
+    /**
+     * Sube la media temporal (si aplica) y deposita el documento en `chat_inbox/{otherUid}/pending/{msgId}`.
+     * Actualiza el estado a `SENT` (1 check) SOLO cuando Firestore confirma el write en servidor.
+     */
+    private suspend fun deliverMessageToRelay(
+        context: Context,
+        me: MyProfileSummary,
+        chatId: String,
+        otherUid: String,
+        msg: LocalChatMessageEntity,
+        requestStatus: String,
+        requestedBy: String,
+        customPushTitle: String? = null,
+        customPushBody: String? = null,
+        pushType: String = "chat"
+    ): Result<String> {
+        if (!inFlightOutboxIds.add(msg.id)) {
+            return Result.success(msg.id)
+        }
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+        return try {
+            var tempUrl: String? = null
+            var tempPath: String? = null
+            if (msg.messageType == "IMAGE" && !msg.localMediaPath.isNullOrBlank()) {
+                val localMediaFile = File(msg.localMediaPath)
+                if (localMediaFile.exists()) {
+                    tempPath = "temp_chat_media/$otherUid/${chatId}_${msg.id}.webp"
+                    tempUrl = SupabaseManager.uploadTempRelayMedia(BUCKET_USERS, tempPath, localMediaFile)
+                    if (tempUrl == null) {
+                        if (!isNetworkConnected(context)) {
+                            chatDao.updateMessageStatus(me.uid, msg.id, "PENDING")
+                            ChatOutboxWorker.enqueueNow(context)
+                            return Result.success(msg.id)
+                        }
+                        chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
+                        return Result.failure(IllegalStateException("No se pudo subir la imagen temporal"))
+                    }
+                }
+            }
+
+            val now = System.currentTimeMillis()
+            val pendingPayload = mutableMapOf<String, Any>(
+                "id" to msg.id,
+                "chatId" to chatId,
+                "senderId" to me.uid,
+                "senderName" to me.name,
+                "senderPhoto" to me.photo,
+                "senderTitle" to me.title,
+                "senderBizLogo" to me.bizLogo,
+                "message" to msg.messageText,
+                "messageType" to msg.messageType,
+                "timestamp" to msg.timestamp,
+                "expiresAt" to (now + TEMP_TTL_MS),
+                "requestStatus" to requestStatus,
+                "requestedBy" to requestedBy
+            )
+            if (!tempUrl.isNullOrBlank()) pendingPayload["tempMediaUrl"] = tempUrl
+            if (!tempPath.isNullOrBlank()) pendingPayload["tempMediaPath"] = tempPath
+            if (msg.productId.isNotBlank()) {
+                pendingPayload["productId"] = msg.productId
+                pendingPayload["productPhoto"] = msg.productPhoto
+                pendingPayload["productPrice"] = msg.productPrice
+                pendingPayload["productCategory"] = msg.productCategory
+                pendingPayload["productStoreId"] = msg.productStoreId
+                pendingPayload["productStoreName"] = msg.productStoreName
+                pendingPayload["productStoreType"] = msg.productStoreType
+            }
+            if (msg.linkedOrderId.isNotBlank()) {
+                pendingPayload["linkedOrderId"] = msg.linkedOrderId
+                pendingPayload["deliveryLat"] = msg.deliveryLat
+                pendingPayload["deliveryLng"] = msg.deliveryLng
+                pendingPayload["deliveryAddress"] = msg.deliveryAddress
+            }
+
+            val firestore = FirebaseFirestore.getInstance()
+            firestore.collection("chat_inbox").document(otherUid)
+                .collection("pending").document(msg.id)
+                .set(pendingPayload)
+                .await()
+
+            // Actualizar estado ligero de conversación con MAPAS ANIDADOS reales
+            val statusPayload = buildNestedStatusPayload(
+                participants = listOf(me.uid, otherUid),
+                requestStatus = requestStatus,
+                requestedBy = requestedBy,
+                lastMessageAt = msg.timestamp,
+                senderProfile = me
+            )
+            firestore.collection("chat_status").document(chatId)
+                .set(statusPayload, SetOptions.merge())
+
+            // Solo pasar a SENT si no fue ya marcado DELIVERED o READ mientras tanto
+            val latestMsg = chatDao.getMessageById(me.uid, msg.id)
+            if (latestMsg == null || latestMsg.deliveryStatus in setOf("PENDING", "UPLOADING", "FAILED")) {
+                chatDao.updateMessageDeliveryAndMedia(me.uid, msg.id, "SENT", null, null)
+            }
+            chatDao.getChat(me.uid, chatId)?.let { current ->
+                if (current.lastMessageSenderId == me.uid &&
+                    current.lastMessageTime <= msg.timestamp &&
+                    current.lastMessageStatus in setOf("PENDING", "UPLOADING", "FAILED")
+                ) {
+                    chatDao.upsertChat(current.copy(lastMessageStatus = "SENT", updatedAt = System.currentTimeMillis()))
+                }
+            }
+
+            val previewText = when (msg.messageType) {
+                "IMAGE" -> "📷 Foto"
+                "PRODUCT_CARD" -> if (msg.messageText.isNotBlank()) "🛍️ ${msg.messageText}" else "🛍️ Producto"
+                "ORDER_ALERT" -> if (msg.messageText.isNotBlank()) "📦 ${msg.messageText}" else "📦 Pedido"
+                else -> msg.messageText
+            }
+            val notifTitle = customPushTitle ?: if (requestStatus == "PENDING") {
+                "📩 Solicitud de mensaje de ${me.name}"
+            } else {
+                "Nuevo mensaje de ${me.name} 💬"
+            }
+            val notifBody = customPushBody ?: previewText
+            FcmHelper.sendPushNotification(
+                targetUserId = otherUid,
+                title = notifTitle,
+                message = notifBody,
+                type = pushType,
+                chatId = chatId,
+                senderId = me.uid,
+                senderPhoto = me.photo
+            )
+
+            Result.success(msg.id)
+        } catch (e: Exception) {
+            Log.e(TAG, "Error en deliverMessageToRelay(${msg.id}): ${e.message}")
+            if (isTransientNetworkError(e) || !isNetworkConnected(context)) {
+                try {
+                    chatDao.updateMessageStatus(me.uid, msg.id, "PENDING")
+                } catch (_: Exception) {}
+                ChatOutboxWorker.enqueueNow(context)
+                Result.success(msg.id)
+            } else {
+                try {
+                    chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
+                } catch (_: Exception) {}
+                Result.failure(e)
+            }
+        } finally {
+            inFlightOutboxIds.remove(msg.id)
+        }
+    }
+
+    /**
+     * Drena la bandeja de salida (Outbox) enviando en orden FIFO todos los mensajes en estado
+     * PENDING o UPLOADING guardados mientras el dispositivo estuvo sin red.
+     * Retorna cuántos mensajes siguen pendientes tras el intento.
+     */
+    suspend fun flushPendingOutbox(context: Context): Int {
+        val me = getMySenderSummary(context)
+        if (me.uid.isBlank() || !isNetworkConnected(context)) return 0
+        val appCtx = context.applicationContext
+        val chatDao = ChatDatabase.getInstance(appCtx).chatDao()
+        val pending = try {
+            chatDao.getPendingOutgoingMessages(me.uid)
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (pending.isEmpty()) return 0
+
+        var remaining = 0
+        for (msg in pending) {
+            val chat = chatDao.getChat(me.uid, msg.chatId) ?: continue
+            if (chat.otherUid.isBlank()) continue
+            if (chat.otherAccountStatus == "DELETED" || chat.otherAccountStatus == "MERGED") {
+                chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
+                continue
+            }
+            val res = deliverMessageToRelay(
+                context = appCtx,
+                me = me,
+                chatId = msg.chatId,
+                otherUid = chat.otherUid,
+                msg = msg,
+                requestStatus = chat.requestStatus,
+                requestedBy = chat.requestedBy
+            )
+            val refreshed = chatDao.getMessageById(me.uid, msg.id)
+            if (res.isFailure || refreshed?.deliveryStatus in setOf("PENDING", "UPLOADING")) {
+                remaining++
+            }
+        }
+        return remaining
+    }
+
+    /**
+     * Reintenta enviar un mensaje guardado localmente en estado FAILED (!) o PENDING.
+     * Reutiliza el mismo messageId para no duplicar burbujas ni perder la posición.
+     */
+    suspend fun retryFailedMessage(
+        context: Context,
+        chatId: String,
+        messageId: String
+    ): Result<String> {
+        val me = getMySenderSummary(context)
+        if (me.uid.isBlank() || chatId.isBlank() || messageId.isBlank()) {
+            return Result.failure(IllegalStateException("Datos inválidos para reintentar"))
+        }
+
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+        val msg = chatDao.getMessageById(me.uid, messageId)
+            ?: return Result.failure(IllegalStateException("Mensaje local no encontrado"))
+        val chat = chatDao.getChat(me.uid, chatId)
+            ?: return Result.failure(IllegalStateException("Chat local no encontrado"))
+        val otherUid = chat.otherUid
+        if (otherUid.isBlank()) {
+            return Result.failure(IllegalStateException("Destinatario no encontrado"))
+        }
+
+        val nextStatus = if (msg.messageType == "IMAGE") "UPLOADING" else "PENDING"
+        chatDao.updateMessageStatus(me.uid, messageId, nextStatus)
+
+        if (!isNetworkConnected(context)) {
+            ChatOutboxWorker.enqueueNow(context)
+            return Result.success(messageId)
+        }
+
+        return deliverMessageToRelay(
+            context = context,
+            me = me,
+            chatId = chatId,
+            otherUid = otherUid,
+            msg = msg.copy(deliveryStatus = nextStatus),
+            requestStatus = chat.requestStatus,
+            requestedBy = chat.requestedBy
+        )
+    }
+
+    /**
+     * Marca un chat como leído en Room y notifica al emisor vía `chat_status/{chatId}`
+     * usando mapas anidados reales y compensación anti Clock-Skew.
+     */
+    fun markChatAsRead(context: Context, chatId: String, otherUid: String = "") {
+        val myUid = getCurrentUid() ?: return
+        if (chatId.isBlank() || chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" || chatId == "AI_ASSISTANT_CHAT") return
+        val appCtx = context.applicationContext
+        val now = System.currentTimeMillis()
+        scope.launch {
+            try {
+                val dao = ChatDatabase.getInstance(appCtx).chatDao()
+                val resolvedOther = canonicalizeOtherUid(
+                    otherUid.ifBlank { dao.getChat(myUid, chatId)?.otherUid ?: "" }
+                )
+                val canonicalChatId = if (resolvedOther.isNotBlank()) buildDirectChatId(myUid, resolvedOther) else chatId
+                val latestReceivedTs = dao.getLatestReceivedTimestamp(myUid, canonicalChatId)
+                val ackTs = computeClockSkewSafeAckTimestamp(latestReceivedTs, now)
+
+                dao.markReadByMe(myUid, canonicalChatId, ackTs, now)
+
+                val participants = if (resolvedOther.isNotBlank()) listOf(myUid, resolvedOther) else listOf(myUid)
+                val statusData = buildNestedStatusPayload(
+                    participants = participants,
+                    deliveredByUid = myUid to ackTs,
+                    readByUid = myUid to ackTs
+                )
+                FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
+                    .set(statusData, SetOptions.merge())
+
+                // Compatibilidad limpia con documento legacy si existiera
+                FirebaseFirestore.getInstance().collection("direct_chats").document(canonicalChatId)
+                    .update("unreadCount.$myUid", 0)
+            } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Escucha confirmaciones de entrega/lectura y estado de solicitud en `chat_status/{chatId}`.
+     */
+    fun observeChatStatus(
+        context: Context,
+        chatId: String,
+        otherUid: String,
+        onStatusChanged: ((requestStatus: String, requestedBy: String) -> Unit)? = null
+    ): ListenerRegistration? {
+        val myUid = getCurrentUid() ?: return null
+        if (chatId.isBlank() || chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" || chatId == "AI_ASSISTANT_CHAT") return null
+        val appCtx = context.applicationContext
+        val canonicalOther = canonicalizeOtherUid(otherUid)
+        val canonicalChatId = if (canonicalOther.isNotBlank()) buildDirectChatId(myUid, canonicalOther) else chatId
+
+        return FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
+            .addSnapshotListener { snap, _ ->
+                if (snap == null || !snap.exists()) return@addSnapshotListener
+                val reqStatus = snap.getString("requestStatus") ?: "ACCEPTED"
+                val reqBy = snap.getString("requestedBy") ?: ""
+                scope.launch {
+                    val dao = ChatDatabase.getInstance(appCtx).chatDao()
+                    applyChatStatusDocument(dao, myUid, canonicalChatId, canonicalOther, snap)
+                }
+                onStatusChanged?.invoke(reqStatus, reqBy)
+            }
+    }
+
+    suspend fun acceptMessageRequest(context: Context, chatId: String) {
+        val myUid = getCurrentUid() ?: return
+        val dao = ChatDatabase.getInstance(context).chatDao()
+        val otherUid = dao.getChat(myUid, chatId)?.otherUid ?: ""
+        dao.updateRequestStatus(myUid, chatId, "ACCEPTED")
+        try {
+            val statusPayload = mutableMapOf<String, Any>("requestStatus" to "ACCEPTED")
+            if (otherUid.isNotBlank()) {
+                statusPayload["participants"] = listOf(myUid, otherUid).sorted()
+            }
+            FirebaseFirestore.getInstance().collection("chat_status").document(chatId)
+                .set(statusPayload, SetOptions.merge()).await()
+            FirebaseFirestore.getInstance().collection("direct_chats").document(chatId)
+                .set(mapOf("requestStatus" to "ACCEPTED", "chatType" to "DIRECT"), SetOptions.merge())
+        } catch (_: Exception) {}
+    }
+
+    suspend fun rejectMessageRequest(context: Context, chatId: String) {
+        val myUid = getCurrentUid() ?: return
+        val now = System.currentTimeMillis()
+        val dao = ChatDatabase.getInstance(context).chatDao()
+        val otherUid = dao.getChat(myUid, chatId)?.otherUid ?: ""
+        dao.updateRequestStatus(myUid, chatId, "REJECTED")
+        dao.markChatDeleted(myUid, chatId, now)
+        try {
+            val statusPayload = mutableMapOf<String, Any>("requestStatus" to "REJECTED")
+            if (otherUid.isNotBlank()) {
+                statusPayload["participants"] = listOf(myUid, otherUid).sorted()
+            }
+            FirebaseFirestore.getInstance().collection("chat_status").document(chatId)
+                .set(statusPayload, SetOptions.merge()).await()
+            FirebaseFirestore.getInstance().collection("direct_chats").document(chatId)
+                .set(mapOf("requestStatus" to "REJECTED", "clearedUntil" to mapOf(myUid to now)), SetOptions.merge())
+        } catch (_: Exception) {}
+    }
+
+    suspend fun clearChatHistoryLocally(context: Context, chatId: String) {
+        val myUid = getCurrentUid() ?: return
+        val now = System.currentTimeMillis()
+        val dao = ChatDatabase.getInstance(context).chatDao()
+        dao.deleteMessagesForChat(myUid, chatId)
+        dao.markChatCleared(myUid, chatId, now)
+        ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
+        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+    }
+
+    suspend fun deleteChatLocally(context: Context, chatId: String) {
+        val myUid = getCurrentUid() ?: return
+        val now = System.currentTimeMillis()
+        val dao = ChatDatabase.getInstance(context).chatDao()
+        dao.deleteMessagesForChat(myUid, chatId)
+        dao.markChatDeleted(myUid, chatId, now)
+        ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
+        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+    }
+
+    /**
+     * Garantiza migración segura desde `AppDatabase` -> `ChatDatabase` y ejecuta recuperación
+     * silenciosa no destructiva si el dispositivo quedó sin historial local (NUNCA escribe
+     * `clearedUntil` destructivo en Firestore `direct_chats`).
+     */
+    suspend fun migrateLegacyDirectChatsIfNeeded(context: Context) {
+        try {
+            com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
+            ChatCloudRecoveryManager.runSilentRecoveryIfLocalEmpty(context)
+        } catch (e: Exception) {
+            Log.w(TAG, "Error en recuperación inicial silenciosa de chats: ${e.message}")
+        }
+    }
+
+    fun extractMillis(raw: Any?): Long {
+        return when (raw) {
+            is Timestamp -> raw.toDate().time
+            is Number -> raw.toLong()
+            is String -> raw.toLongOrNull() ?: 0L
+            else -> 0L
+        }
+    }
+
+    /**
+     * Convierte un LocalChatEntity de Room al modelo de vista usado por BuyerChatsFragment.
+     */
+    fun LocalChatEntity.toDirectChat(myUid: String): DirectChat {
+        return DirectChat(
+            id = chatId,
+            participants = listOf(myUid, otherUid),
+            participantNames = mapOf(otherUid to otherName),
+            participantPhotos = mapOf(otherUid to otherPhotoUrl),
+            participantBusinessLogos = mapOf(otherUid to otherBizLogoUrl),
+            participantTitles = mapOf(otherUid to otherTitle),
+            participantEmails = mapOf(otherUid to otherEmail),
+            participantPhones = mapOf(otherUid to otherPhone),
+            unreadCount = if (unreadCount > 0) mapOf(myUid to unreadCount) else emptyMap(),
+            lastMessage = lastMessageText,
+            lastMessageTime = lastMessageTime,
+            clearedUntil = if (clearedUntil > 0L) mapOf(myUid to clearedUntil) else emptyMap(),
+            requestStatus = requestStatus,
+            requestedBy = requestedBy,
+            chatType = if (requestStatus == "PENDING") "MESSAGE_REQUEST" else "DIRECT"
+        )
+    }
+}

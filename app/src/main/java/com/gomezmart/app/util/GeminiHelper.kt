@@ -12,33 +12,42 @@ import java.util.Locale
 object GeminiHelper {
 
     /**
-     * Modelo principal y ultra-rápido de Google Gemini.
-     * gemini-2.0-flash es el modelo de producción más veloz y eficiente para respuestas en tiempo real.
+     * Modelo principal y ultra-rápido de Google Gemini en Vertex AI (plan Blaze).
      */
-    const val PRIMARY_MODEL = "gemini-2.0-flash"
+    const val PRIMARY_MODEL = "gemini-3.5-flash-lite"
 
     /**
-     * Envía un prompt a Gemini utilizando directamente el modelo principal gemini-2.0-flash.
-     * Devuelve la respuesta o null si falla.
+     * Envía un prompt a Gemini usando Firebase AI Logic (Vertex AI global) con respaldo
+     * automático a la Cloud Function autenticada `nexiAiProxy`.
      */
     private suspend fun askGemini(prompt: String): String? {
-        return try {
-            val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
+        try {
+            val genModel = Firebase.ai(backend = GenerativeBackend.agentPlatform("global"))
                 .generativeModel(PRIMARY_MODEL)
-            val res = withTimeoutOrNull(6000L) {
+            val res = withTimeoutOrNull(8000L) {
                 genModel.generateContent(prompt)
             }
             val text = res?.text
             if (!text.isNullOrBlank()) {
-                Log.i("GeminiHelper", "✅ Respuesta OK con $PRIMARY_MODEL")
-                text
-            } else {
-                null
+                Log.i("GeminiHelper", "✅ Respuesta OK con $PRIMARY_MODEL (FirebaseAI)")
+                return text
             }
         } catch (e: Exception) {
-            Log.e("GeminiHelper", "❌ Error en $PRIMARY_MODEL: ${e.message}")
-            null
+            Log.w("GeminiHelper", "⚠️ FirebaseAI ($PRIMARY_MODEL): ${e.message}")
         }
+
+        // Respaldo autenticado en servidor (inmune a rechazos de App Check en depuración/APK local)
+        val proxyText = NexiAiAgent.callCloudAiProxy(
+            prompt = prompt,
+            preferredModel = PRIMARY_MODEL,
+            maxOutputTokens = 1024,
+            temperature = 0.4
+        )
+        if (!proxyText.isNullOrBlank()) {
+            Log.i("GeminiHelper", "✅ Respuesta OK vía NexiCloudProxy ($PRIMARY_MODEL)")
+            return proxyText
+        }
+        return null
     }
 
     suspend fun askHotelAssistant(
@@ -97,30 +106,23 @@ object GeminiHelper {
             3. Responde de forma concisa, profesional y directa en español, usando emojis sutiles.
         """.trimIndent()
 
-        // 1) Intentar directamente con el modelo ultra-rápido gemini-2.0-flash en Firebase AI (timeout 6s)
-        try {
-            val genModel = Firebase.ai(backend = GenerativeBackend.googleAI())
-                .generativeModel(PRIMARY_MODEL)
-            val res = withTimeoutOrNull(6000L) {
-                genModel.generateContent(prompt).text
-            }
-            if (!res.isNullOrBlank()) {
-                Log.i("GeminiHelper", "✅ Respuesta inmediata obtenida con $PRIMARY_MODEL")
-                return@withContext res
-            }
-        } catch (e: Exception) {
-            Log.w("GeminiHelper", "⚠️ Firebase AI ($PRIMARY_MODEL): ${e.message}")
+        // 1) Firebase AI Logic (Vertex AI global) + respaldo automático vía Cloud Proxy autenticado
+        val aiAnswer = askGemini(prompt)
+        if (!aiAnswer.isNullOrBlank()) {
+            return@withContext aiAnswer
         }
 
-        // 2) Respaldo directo HTTP (timeout 4s)
-        try {
-            val direct = GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
-            if (!direct.isNullOrBlank()) {
-                Log.i("GeminiHelper", "✅ Respuesta directa HTTP con $PRIMARY_MODEL")
-                return@withContext direct
+        // 2) Respaldo directo HTTP (solo si GEMINI_API_KEY fue provisto manualmente)
+        if (com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank()) {
+            try {
+                val direct = GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
+                if (!direct.isNullOrBlank()) {
+                    Log.i("GeminiHelper", "✅ Respuesta directa HTTP con $PRIMARY_MODEL")
+                    return@withContext direct
+                }
+            } catch (e: Exception) {
+                Log.w("GeminiHelper", "⚠️ Direct client ($PRIMARY_MODEL): ${e.message}")
             }
-        } catch (e: Exception) {
-            Log.w("GeminiHelper", "⚠️ Direct client ($PRIMARY_MODEL): ${e.message}")
         }
 
         // 3) Resolución local inteligente instantánea (0 ms de espera)

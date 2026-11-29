@@ -1014,6 +1014,8 @@ class LoanDetailsActivity : BaseActivity() {
                     var hasAnyOverdue = false
                     val now = System.currentTimeMillis()
                     val installments = if (loan != null) database.loanDao().getInstallmentsByLoanSync(loan.id) else emptyList()
+                    val loanPayments = if (loan != null) database.loanDao().getPaymentsByLoanSync(loan.id) else emptyList()
+                    val totalAumentos = loanPayments.filter { !it.isDeleted && it.type == 1 }.sumOf { it.amount }
                     
                     if (installments.any { it.status != "PAID" && it.dueDate < now }) {
                         hasAnyOverdue = true
@@ -1027,16 +1029,25 @@ class LoanDetailsActivity : BaseActivity() {
                         val initialCapital = loan?.amount ?: 0.0
                         val totalToPay = loan?.totalToPay ?: 0.0
                         val rate = loan?.interestRate ?: 0.0
+                        val originalCapital = (initialCapital - totalAumentos).coerceAtLeast(0.0)
 
                         if (rate > 0.0 && totalToPay > initialCapital) {
                             binding.tvDetailCapitalLent.text = "💰 Capital Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
                             binding.tvDetailTotalToPay.visibility = View.VISIBLE
                             binding.tvDetailTotalToPay.text = "📄 Deuda Total (con interés): ${CurrencyManager.format(totalToPay, this@LoanDetailsActivity)}"
-                            binding.tvDetailInterestInfo.text = "Se aplicó el ${String.format(Locale.US, "%.1f", rate)}% de interés para este cliente"
+                            if (totalAumentos > 0) {
+                                binding.tvDetailInterestInfo.text = "Base inicial: ${CurrencyManager.format(originalCapital, this@LoanDetailsActivity)} • Aumentos: +${CurrencyManager.format(totalAumentos, this@LoanDetailsActivity)} (${String.format(Locale.US, "%.1f", rate)}% interés)"
+                            } else {
+                                binding.tvDetailInterestInfo.text = "Se aplicó el ${String.format(Locale.US, "%.1f", rate)}% de interés para este cliente"
+                            }
                         } else {
                             binding.tvDetailCapitalLent.text = "💰 Dinero Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
                             binding.tvDetailTotalToPay.visibility = View.GONE
-                            binding.tvDetailInterestInfo.text = "No se aplicó interés para este cliente"
+                            if (totalAumentos > 0) {
+                                binding.tvDetailInterestInfo.text = "Base inicial: ${CurrencyManager.format(originalCapital, this@LoanDetailsActivity)} • Aumentos: +${CurrencyManager.format(totalAumentos, this@LoanDetailsActivity)}"
+                            } else {
+                                binding.tvDetailInterestInfo.text = "No se aplicó interés para este cliente"
+                            }
                         }
 
                         // --- FECHAS SEPARADAS Y ESTADO DE MORA (2 COLUMNAS REDISEÑADAS) ---
@@ -1849,22 +1860,38 @@ class LoanDetailsActivity : BaseActivity() {
 
         loans.filter { !it.isDeleted }.forEach { loan ->
             val timestamp = if (loan.startDate > 0L) loan.startDate else loan.createdAt
+
+            // Calcular de forma robusta la suma de todos los aumentos de deuda (type == 1) para este préstamo
+            val totalAumentos = payments
+                .filter { !it.isDeleted && (it.loanId == loan.id || loans.size == 1) && it.type == 1 }
+                .sumOf { it.amount }
+
+            // El capital otorgado inicialmente es el monto acumulado menos todos los aumentos posteriores
+            val realInitialAmount = (loan.amount - totalAumentos).coerceAtLeast(0.0)
+
+            // El total a pagar inicial (capital inicial + interés base del préstamo)
+            val realInitialTotalToPay = if (loan.interestRate > 0.0) {
+                realInitialAmount * (1.0 + (loan.interestRate / 100.0))
+            } else {
+                realInitialAmount
+            }
+
             val dummyPayment = LoanPaymentEntity(
                 id = "loan_${loan.id}",
                 loanId = loan.id,
-                amount = loan.amount,
+                amount = realInitialAmount,
                 type = 2, // 2 = PRÉSTAMO OTORGADO
                 timestamp = timestamp
             )
             paymentRows.add(
                 PaymentRow(
                     primary = dummyPayment,
-                    totalAmount = loan.amount,
+                    totalAmount = realInitialAmount,
                     paymentIds = emptyList(),
                     isInitialLoan = true,
-                    initialAmount = loan.amount,
+                    initialAmount = realInitialAmount,
                     interestRate = loan.interestRate,
-                    totalToPay = loan.totalToPay
+                    totalToPay = realInitialTotalToPay
                 )
             )
         }

@@ -4,200 +4,207 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/gomezmart_primary">
+    android:background="@color/gomezmart_bg_marketplace">
 
     <com.google.android.material.appbar.AppBarLayout
         android:id="@+id/appBarMarketplace"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/gomezmart_primary"
-        app:backgroundTint="@color/gomezmart_primary"
+        android:background="@android:color/transparent"
+        app:backgroundTint="@android:color/transparent"
         app:liftOnScroll="false"
         android:fitsSystemWindows="false"
         app:elevation="0dp">
 
+        <!-- CABECERA MORADA REFINADA CON DEGRADADO Y ESQUINAS INFERIORES REDONDEADAS (SOLO REAPARECE AL VOLVER ARRIBA) -->
         <LinearLayout
+            android:id="@+id/layoutPurpleHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:background="@color/gomezmart_primary">
+            android:paddingBottom="16dp"
+            android:background="@drawable/bg_marketplace_header_gradient"
+            app:layout_scrollFlags="scroll|snap">
 
-            <!-- 1. BARRA SUPERIOR: MENU, BÚSQUEDA Y FAVORITOS -->
+            <!-- 1. FILA SUPERIOR: MENÚ + UBICACIÓN GLASS PILL + FAVORITOS VECTORIAL -->
             <LinearLayout
                 android:id="@+id/layoutHeaderBar"
                 android:layout_width="match_parent"
-                android:layout_height="56dp"
+                android:layout_height="52dp"
                 android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:gravity="center_vertical">
+                android:paddingHorizontal="14dp"
+                android:gravity="center_vertical"
+                android:clipChildren="false"
+                android:clipToPadding="false">
 
-                <ImageButton
-                    android:id="@+id/btnOpenMenu"
+                <FrameLayout
+                    android:id="@+id/containerOpenMenu"
                     android:layout_width="40dp"
                     android:layout_height="40dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@android:drawable/ic_menu_sort_by_size"
-                    app:tint="@color/white" />
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardSearchMarketplace"
-                    android:layout_width="0dp"
-                    android:layout_height="42dp"
-                    android:layout_weight="1"
-                    android:layout_marginStart="12dp"
-                    android:layout_marginEnd="12dp"
-                    app:cardCornerRadius="21dp"
-                    app:cardElevation="2dp"
-                    app:strokeWidth="0dp">
-
-                    <LinearLayout
+                    <ImageButton
+                        android:id="@+id/btnOpenMenu"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:src="@drawable/ic_menu_rounded_24"
+                        android:padding="8dp"
+                        android:scaleType="fitCenter"
+                        android:contentDescription="Abrir menú"
+                        app:tint="@color/white" />
+
+                    <TextView
+                        android:id="@+id/tvMenuActiveOrdersBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="18dp"
+                        android:minWidth="18dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="1dp"
+                        android:layout_marginEnd="1dp"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:background="@drawable/bg_circle_green"
+                        android:gravity="center"
+                        android:includeFontPadding="false"
+                        android:text="1"
+                        android:textColor="@color/white"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <!-- SELECTOR DE UBICACIÓN CENTRADO EN PÍLDORA TRASLÚCIDA -->
+                <FrameLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginHorizontal="8dp">
+
+                    <LinearLayout
+                        android:id="@+id/btnLocationSelector"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_gravity="center"
                         android:orientation="horizontal"
+                        android:paddingStart="11dp"
+                        android:paddingEnd="9dp"
                         android:gravity="center_vertical"
-                        android:paddingHorizontal="12dp">
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="@drawable/bg_location_pill_glass">
 
                         <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:src="@android:drawable/ic_menu_search"
-                            app:tint="@color/slate_400" />
+                            android:id="@+id/ivLocationPin"
+                            android:layout_width="15dp"
+                            android:layout_height="15dp"
+                            android:src="@drawable/ic_location_pin_24"
+                            android:layout_marginEnd="5dp"
+                            app:tint="@color/white"
+                            android:contentDescription="Ubicación" />
 
-                        <EditText
-                            android:id="@+id/etSearchMarketplace"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
-                            android:layout_height="match_parent"
-                            android:background="@null"
-                            android:hint="Buscar en GoMezMart"
-                            android:paddingHorizontal="8dp"
-                            android:textSize="14sp"
-                            android:textColor="@color/slate_900"
-                            android:inputType="text"
-                            android:imeOptions="actionSearch" />
+                        <TextView
+                            android:id="@+id/tvCurrentLocation"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Perú"
+                            android:textSize="13sp"
+                            android:fontFamily="sans-serif-medium"
+                            android:textColor="@color/white"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
 
                         <ImageView
-                            android:id="@+id/btnSearchClearMarketplace"
-                            android:layout_width="32dp"
-                            android:layout_height="32dp"
-                            android:padding="4dp"
-                            android:src="@android:drawable/ic_menu_close_clear_cancel"
-                            app:tint="@color/slate_600"
-                            android:visibility="gone"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:contentDescription="Limpiar o cerrar búsqueda"
-                            android:background="?attr/selectableItemBackgroundBorderless" />
+                            android:id="@+id/ivLocationChevron"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginStart="3dp"
+                            android:src="@drawable/ic_expand_more_24"
+                            android:alpha="0.88"
+                            app:tint="@color/white"
+                            android:contentDescription="Cambiar ubicación" />
                     </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
 
+                <!-- FAVORITOS VECTORIAL LIMPIO -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnFavorites"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    app:cardCornerRadius="22dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    app:cardCornerRadius="20dp"
                     app:cardElevation="0dp"
-                    app:cardBackgroundColor="#20FFFFFF"
-                    app:strokeWidth="0dp"
+                    app:cardBackgroundColor="#24FFFFFF"
+                    app:strokeWidth="0.75dp"
+                    app:strokeColor="#33FFFFFF"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="⭐"
-                        android:textSize="20sp"
-                        android:includeFontPadding="false" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_favorite_outline_24"
+                        app:tint="@color/white"
+                        android:contentDescription="Mis favoritos" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- 2. BARRA DE UBICACIÓN (EMOJI + CIUDAD Y CÓDIGO POSTAL + BOTÓN CAMBIAR AL COSTADO) -->
-            <LinearLayout
-                android:id="@+id/btnLocationSelector"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="8dp"
-                android:gravity="center_vertical"
-                android:clickable="true"
-                android:focusable="true"
-                android:background="?attr/selectableItemBackground">
-
-                <TextView
-                    android:id="@+id/tvLocationEmoji"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="📍"
-                    android:textSize="15sp"
-                    android:layout_marginEnd="6dp" />
-
-                <TextView
-                    android:id="@+id/tvCurrentLocation"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Seleccionar ubicación"
-                    android:textSize="13sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/white"
-                    android:maxLines="1"
-                    android:ellipsize="end" />
-
-                <TextView
-                    android:id="@+id/tvChangeLocation"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:text="Cambiar >"
-                    android:textSize="12sp"
-                    android:textColor="@color/white"
-                    android:alpha="0.85" />
-            </LinearLayout>
-
-            <!-- 3. PESTAÑAS DE CATEGORÍA -->
-            <HorizontalScrollView
-                android:id="@+id/hsvCategoryTabs"
+            <!-- 2. BUSCADOR FLOTANTE BLANCO A ANCHO COMPLETO -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSearchMarketplace"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:scrollbars="none"
-                android:paddingBottom="10dp">
+                android:layout_height="46dp"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="6dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="23dp"
+                app:cardElevation="4dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="16dp">
+                    android:gravity="center_vertical"
+                    android:paddingStart="15dp"
+                    android:paddingEnd="10dp">
 
-                    <TextView
-                        android:id="@+id/tabAll"
-                        style="@style/MarketplaceTab"
-                        android:text="Todo"
-                        android:textColor="@color/white"
-                        android:textStyle="bold" />
-                    <TextView
-                        android:id="@+id/tabFollowing"
-                        style="@style/MarketplaceTab"
-                        android:text="⭐ Siguiendo"
-                        android:textColor="@color/white" />
-                    <TextView
-                        android:id="@+id/tabHotel"
-                        style="@style/MarketplaceTab"
-                        android:text="Hotelería y Turismo"
-                        android:textColor="@color/white" />
-                    <TextView
-                        android:id="@+id/tabProducts"
-                        style="@style/MarketplaceTab"
-                        android:text="Productos"
-                        android:textColor="@color/white" />
-                    <TextView
-                        android:id="@+id/tabLoans"
-                        style="@style/MarketplaceTab"
-                        android:text="Préstamos"
-                        android:textColor="@color/white" />
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:src="@drawable/ic_search_24"
+                        app:tint="@color/purple_700"
+                        android:contentDescription="Buscar" />
 
+                    <EditText
+                        android:id="@+id/etSearchMarketplace"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="match_parent"
+                        android:background="@null"
+                        android:hint="Buscar productos, hoteles o tiendas..."
+                        android:textColorHint="@color/slate_400"
+                        android:paddingHorizontal="10dp"
+                        android:textSize="14sp"
+                        android:textColor="@color/slate_900"
+                        android:inputType="text"
+                        android:imeOptions="actionSearch" />
+
+                    <ImageView
+                        android:id="@+id/btnSearchClearMarketplace"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_close_rounded_24"
+                        app:tint="@color/slate_500"
+                        android:visibility="gone"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:contentDescription="Limpiar o cerrar búsqueda"
+                        android:background="?attr/selectableItemBackgroundBorderless" />
                 </LinearLayout>
-            </HorizontalScrollView>
+            </com.google.android.material.card.MaterialCardView>
 
         </LinearLayout>
 
@@ -213,12 +220,180 @@
         <androidx.core.widget.NestedScrollView
             android:id="@+id/nsvMarketplaceMain"
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
+
+                <!-- 2.5 BARRA DE ALCANCE GEOGRÁFICO EN 1 TOQUE (LOCAL · NACIONAL · GLOBAL) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardMarketScopeBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="12dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="1dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/marketplace_card_stroke">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="38dp"
+                        android:orientation="horizontal"
+                        android:padding="3dp"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/btnScopeLocal"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="📍 Local"
+                            android:textSize="12sp"
+                            android:textColor="@color/slate_600"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                        <TextView
+                            android:id="@+id/btnScopeNational"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:background="@drawable/bg_marketplace_chip_active"
+                            android:text="🇵🇪 Nacional"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/white"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:clickable="true"
+                            android:focusable="true" />
+
+                        <TextView
+                            android:id="@+id/btnScopeGlobal"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:gravity="center"
+                            android:text="🌍 Global"
+                            android:textSize="12sp"
+                            android:textColor="@color/slate_600"
+                            android:maxLines="1"
+                            android:ellipsize="end"
+                            android:clickable="true"
+                            android:focusable="true" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- BANNER CONTEXTUAL EN ALCANCE LOCAL (SOLO SI FALTA CIUDAD O HAY RESPALDO REGIONAL) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLocalScopeFallback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="10dp"
+                    app:cardBackgroundColor="@color/purple_50"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="1dp"
+                    app:strokeColor="@color/purple_200"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvLocalScopeFallbackText"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Activa el GPS para detectar tu ciudad y ver tiendas cercanas."
+                            android:textColor="@color/purple_800"
+                            android:textSize="12.5sp"
+                            android:fontFamily="sans-serif-medium" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutLocalFallbackActions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnLocalUseGps"
+                                style="@style/Widget.Material3.Button"
+                                android:layout_width="match_parent"
+                                android:layout_height="38dp"
+                                android:text="📍 Detectar mi ubicación (GPS)"
+                                android:textSize="12.5sp"
+                                android:textStyle="bold"
+                                android:insetTop="0dp"
+                                android:insetBottom="0dp"
+                                app:cornerRadius="12dp"
+                                app:backgroundTint="@color/purple_600" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- 3. CHIPS MULTI-RUBRO TIPO PÍLDORA SOBRE EL FEED CLARO -->
+                <HorizontalScrollView
+                    android:id="@+id/hsvCategoryTabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:clipToPadding="false"
+                    android:paddingTop="10dp"
+                    android:paddingBottom="6dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingStart="16dp"
+                        android:paddingEnd="8dp">
+
+                        <TextView
+                            android:id="@+id/tabAll"
+                            style="@style/MarketplaceTab"
+                            android:text="Todo"
+                            android:background="@drawable/bg_marketplace_chip_active"
+                            android:textColor="@color/white"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tabProducts"
+                            style="@style/MarketplaceTab"
+                            android:text="Productos" />
+
+                        <TextView
+                            android:id="@+id/tabHotel"
+                            style="@style/MarketplaceTab"
+                            android:text="Hoteles" />
+
+                        <TextView
+                            android:id="@+id/tabLoans"
+                            style="@style/MarketplaceTab"
+                            android:text="Préstamos" />
+
+                        <TextView
+                            android:id="@+id/tabFollowing"
+                            style="@style/MarketplaceTab"
+                            android:text="Siguiendo" />
+
+                    </LinearLayout>
+                </HorizontalScrollView>
 
                 <!-- SEARCH SUGGESTIONS OVERLAY (LISTA TIPO GOOGLE) -->
                 <LinearLayout
@@ -241,7 +416,7 @@
                         android:id="@+id/tvNoSearchResults"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="No se encontraron coincidencias 🔍"
+                        android:text="No se encontraron coincidencias"
                         android:textColor="@color/slate_400"
                         android:textSize="14sp"
                         android:gravity="center"
@@ -249,24 +424,27 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
-                <!-- Section: Recently Added Shops -->
+                <!-- Section: Negocios en tu zona -->
                 <LinearLayout
                     android:id="@+id/layoutRecentShopsHeader"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="10dp"
                     android:layout_marginBottom="4dp"
                     android:gravity="center_vertical">
                     <TextView
+                        android:id="@+id/tvRecentShopsTitle"
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Tiendas agregadas recientemente"
+                        android:text="Negocios destacados"
                         android:textColor="@color/slate_900"
+                        android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
-                        android:textSize="15sp" />
+                        android:textSize="15sp"
+                        android:letterSpacing="-0.01" />
                 </LinearLayout>
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -274,8 +452,9 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clipToPadding="false"
-                    android:paddingHorizontal="8dp"
-                    android:layout_marginBottom="8dp" />
+                    android:paddingHorizontal="11dp"
+                    android:layout_marginBottom="6dp"
+                    tools:listitem="@layout/item_store_horizontal" />
 
                 <!-- Section: Novedades de tiendas que sigues -->
                 <LinearLayout
@@ -284,7 +463,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp"
                     android:gravity="center_vertical"
                     android:visibility="gone">
@@ -292,8 +471,9 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Novedades de tiendas que sigues 🔔"
+                        android:text="Novedades de tus tiendas"
                         android:textColor="@color/slate_900"
+                        android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
                         android:textSize="15sp" />
                 </LinearLayout>
@@ -315,6 +495,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingHorizontal="16dp"
+                    android:layout_marginTop="8dp"
                     android:layout_marginBottom="4dp"
                     android:gravity="center_vertical"
                     android:visibility="gone">
@@ -324,6 +505,7 @@
                         android:layout_height="wrap_content"
                         android:text="Visto recientemente"
                         android:textColor="@color/slate_900"
+                        android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
                         android:textSize="15sp" />
                     <TextView
@@ -331,7 +513,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Ver historial"
-                        android:textColor="@color/sky_600"
+                        android:textColor="@color/purple_700"
+                        android:fontFamily="sans-serif-medium"
                         android:textSize="12sp"
                         android:clickable="true"
                         android:focusable="true"
@@ -344,29 +527,50 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:clipToPadding="false"
-                    android:paddingHorizontal="8dp"
-                    android:layout_marginBottom="12dp"
+                    android:paddingHorizontal="10dp"
+                    android:layout_marginBottom="8dp"
                     android:visibility="gone" />
 
-                <!-- Section Title: Main Feed (Oculto) -->
-                <TextView
-                    android:id="@+id/tvMainFeedTitle"
-                    android:layout_width="wrap_content"
+                <!-- Section Title: Main Feed -->
+                <LinearLayout
+                    android:id="@+id/layoutMainFeedHeader"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Inspirado en lo último que viste"
-                    android:textColor="@color/slate_900"
-                    android:textStyle="bold"
-                    android:textSize="17sp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginBottom="12dp"
-                    android:visibility="gone" />
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:visibility="visible">
+
+                    <TextView
+                        android:id="@+id/tvMainFeedTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="Explora cerca de ti"
+                        android:textColor="@color/slate_900"
+                        android:fontFamily="sans-serif-medium"
+                        android:textStyle="bold"
+                        android:textSize="15sp"
+                        android:letterSpacing="-0.01" />
+
+                    <TextView
+                        android:id="@+id/tvMainFeedCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/slate_500"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <!-- Products Grid (Vertical) -->
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvMarketplaceGrid"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:paddingHorizontal="8dp"
+                    android:paddingHorizontal="10dp"
+                    android:clipToPadding="false"
                     android:nestedScrollingEnabled="false"
                     tools:listitem="@layout/item_marketplace_grid_product" />
 
@@ -378,14 +582,15 @@
                     android:orientation="vertical"
                     android:gravity="center"
                     android:paddingHorizontal="32dp"
-                    android:paddingVertical="60dp"
+                    android:paddingVertical="56dp"
                     android:visibility="gone">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🏪"
-                        android:textSize="48sp" />
+                    <ImageView
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:src="@drawable/ic_nav_market_24"
+                        app:tint="@color/slate_300"
+                        android:contentDescription="Sin resultados" />
 
                     <TextView
                         android:id="@+id/tvEmptyMarketplaceTitle"
@@ -393,7 +598,8 @@
                         android:layout_height="wrap_content"
                         android:text="No hay negocios disponibles aún"
                         android:textColor="@color/slate_700"
-                        android:textSize="16sp"
+                        android:textSize="15sp"
+                        android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
                         android:gravity="center"
                         android:layout_marginTop="12dp" />
@@ -425,8 +631,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Cargar más"
-                        android:textColor="@color/gomezmart_primary"
-                        app:strokeColor="@color/gomezmart_primary"
+                        android:textColor="@color/purple_700"
+                        app:strokeColor="@color/purple_700"
                         app:strokeWidth="1.5dp"
                         app:cornerRadius="20dp"
                         android:textSize="14sp"
@@ -439,10 +645,10 @@
                         android:id="@+id/tvNoMoreProductsMarketplace"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Llegaste hasta el final ✨"
-                        android:textColor="@color/slate_500"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
+                        android:text="Has visto todo por ahora"
+                        android:textColor="@color/slate_400"
+                        android:textSize="13sp"
+                        android:fontFamily="sans-serif-medium"
                         android:gravity="center"
                         android:visibility="gone" />
                 </LinearLayout>
@@ -463,13 +669,24 @@
         <ProgressBar
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:indeterminateTint="?attr/colorPrimary" />
+            android:indeterminateTint="@color/purple_700" />
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Cargando mercado..."
             android:textColor="@color/slate_500"
+            android:textSize="13sp"
             android:layout_marginTop="12dp" />
     </LinearLayout>
+
+    <!-- PROTECCIÓN SUTIL DE BARRA DE ESTADO CUANDO LA CABECERA MORADA SE ESCONDE -->
+    <View
+        android:id="@+id/viewStatusBarScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:background="@color/gomezmart_bg_marketplace"
+        android:alpha="0"
+        android:elevation="8dp" />
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

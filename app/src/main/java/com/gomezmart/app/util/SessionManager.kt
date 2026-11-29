@@ -83,18 +83,61 @@ object SessionManager {
         }
     }
 
+    private const val META_PREFS = "SessionMetaPrefs"
+    private const val KEY_LAST_AUTH_UID = "last_authenticated_uid"
+    private const val KEY_SESSION_DATA_CLEAN = "session_data_clean"
+
+    fun markAuthenticatedUid(context: Context, uid: String) {
+        if (uid.isBlank()) return
+        context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_LAST_AUTH_UID, uid)
+            .putBoolean(KEY_SESSION_DATA_CLEAN, false)
+            .apply()
+    }
+
+    /**
+     * Limpia los datos locales únicamente cuando cambia el UID autenticado o cuando existen datos
+     * previos sin limpiar de otra cuenta/sesión. Si el mismo usuario vuelve a iniciar sesión o si
+     * la sesión local ya quedó limpia tras un cierre de sesión previo, evita un borrado innecesario
+     * de Room y disco (0 ms).
+     */
+    suspend fun clearSessionDataIfNeeded(context: Context, newUid: String): Boolean {
+        val meta = context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+        val lastUid = meta.getString(KEY_LAST_AUTH_UID, null)
+        val isClean = meta.getBoolean(KEY_SESSION_DATA_CLEAN, false)
+
+        if (lastUid == newUid && newUid.isNotBlank()) {
+            return false
+        }
+        if (isClean && lastUid.isNullOrBlank()) {
+            return false
+        }
+
+        clearSessionData(context)
+        return true
+    }
+
     /**
      * Cierra completamente la sesión de Firebase Auth, Google Sign-In y limpia toda la base
      * de datos local, caché y SharedPreferences de forma atómica y con timeouts para evitar bloqueos.
      */
     suspend fun signOutCompletely(context: Context) = withContext(Dispatchers.IO) {
+        AuthBootstrapRepository.clearCache()
+
         try {
             FirebaseAuth.getInstance().signOut()
         } catch (_: Exception) {}
 
         try {
+            GoogleAuthHelper.clearCredentialStateSafely(context)
+        } catch (_: Exception) {}
+
+        try {
             withTimeoutOrNull(1500.milliseconds) {
+                @Suppress("DEPRECATION")
                 val gso = GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN).build()
+                @Suppress("DEPRECATION")
                 GoogleSignIn.getClient(context.applicationContext, gso).signOut().await()
             }
         } catch (_: Exception) {}
@@ -108,6 +151,14 @@ object SessionManager {
                 clearSessionData(context)
             }
         } catch (_: Exception) {}
+
+        try {
+            context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .remove(KEY_LAST_AUTH_UID)
+                .putBoolean(KEY_SESSION_DATA_CLEAN, true)
+                .commit()
+        } catch (_: Exception) {}
     }
 
     /**
@@ -115,6 +166,9 @@ object SessionManager {
      * Útil al cerrar sesión para que el próximo usuario encuentre una cuenta vacía.
      */
     suspend fun clearSessionData(context: Context) = withContext(Dispatchers.IO) {
+        AuthBootstrapRepository.clearCache()
+        UserProfileSyncHelper.clearSyncCache()
+        AccountRoleResolver.clearThrottleCache()
         // 1. Limpiar Base de Datos Room
         try {
             withTimeoutOrNull(1500.milliseconds) {
@@ -125,7 +179,10 @@ object SessionManager {
             e.printStackTrace()
         }
 
-        // 2. Limpiar todos los SharedPreferences conocidos (con commit para garantizar persistencia inmediata)
+        // 2. Limpiar todos los SharedPreferences de sesión conocidos (con commit para garantizar persistencia inmediata).
+        // IMPORTANTE: NO incluir "DynamicModulesPrefs" aquí porque el estado de módulos instalados/desinstalados
+        // pertenece al dispositivo, no a la sesión del usuario. Borrarlo haría reaparecer módulos desinstalados
+        // cada vez que el usuario cierra sesión o cambia de cuenta.
         val sharedPrefs = listOf(
             "BusinessPrefs",
             "AppPrefs",
@@ -134,8 +191,7 @@ object SessionManager {
             "DocumentPrefs",
             "CollabPermissions",
             "BuyerPrefs",
-            "HotelPrefs",
-            "DynamicModulesPrefs"
+            "HotelPrefs"
         )
 
         sharedPrefs.forEach { prefName ->

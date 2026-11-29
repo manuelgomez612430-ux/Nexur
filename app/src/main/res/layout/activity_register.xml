@@ -1,0 +1,488 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootRegisterContainer"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/white">
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollRegisterRoot"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content">
+
+            <!-- Fondo superior y botón de volver -->
+            <View
+                android:id="@+id/bgTopRegister"
+                android:layout_width="match_parent"
+                android:layout_height="140dp"
+                android:background="@color/purple_600"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <ImageButton
+                android:id="@+id/btnBackRegister"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="16dp"
+                android:layout_marginTop="32dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:src="@android:drawable/ic_menu_revert"
+                app:tint="@color/white"
+                android:contentDescription="@string/app_name"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Crear Nueva Cuenta"
+                android:textColor="@color/white"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                app:layout_constraintBottom_toBottomOf="@id/btnBackRegister"
+                app:layout_constraintStart_toEndOf="@id/btnBackRegister"
+                app:layout_constraintTop_toTopOf="@id/btnBackRegister" />
+
+            <!-- Contenedor del Formulario Paso a Paso -->
+            <LinearLayout
+                android:id="@+id/layoutRegisterContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingTop="24dp"
+                android:paddingBottom="40dp"
+                app:layout_constraintTop_toBottomOf="@id/bgTopRegister">
+
+                <TextView
+                    android:id="@+id/tvStepIndicator"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Paso 1 de 4"
+                    android:textColor="@color/purple_600"
+                    android:textStyle="bold"
+                    android:textSize="14sp"
+                    android:layout_marginBottom="8dp" />
+
+                <TextView
+                    android:id="@+id/tvStepDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="¡Vamos a crear tu cuenta!\nElige una opción para comenzar."
+                    android:textColor="@color/slate_600"
+                    android:textSize="16sp"
+                    android:layout_marginBottom="24dp" />
+
+                <ViewFlipper
+                    android:id="@+id/vfRegisterSteps"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:measureAllChildren="false"
+                    android:inAnimation="@android:anim/fade_in"
+                    android:outAnimation="@android:anim/fade_out">
+
+                    <!-- PASO 0: Elegir método y Nombres/Apellidos -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- BOTÓN GOOGLE -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btnGoogleRegister"
+                            android:layout_width="match_parent"
+                            android:layout_height="56dp"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1.2dp"
+                            app:strokeColor="@color/slate_200"
+                            app:cardBackgroundColor="@color/white"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:foreground="?attr/selectableItemBackground"
+                            android:layout_marginBottom="24dp">
+                            <LinearLayout
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:layout_gravity="center"
+                                android:orientation="horizontal"
+                                android:gravity="center_vertical">
+                                <ImageView
+                                    android:layout_width="24dp"
+                                    android:layout_height="24dp"
+                                    android:src="@drawable/ic_google_g"
+                                    android:scaleType="fitCenter" />
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="12dp"
+                                    android:text="Registrarse con Google"
+                                    android:textColor="@color/slate_900"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout
+                            android:id="@+id/layoutDividerRegister"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center"
+                            android:layout_marginBottom="24dp">
+                            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/slate_200" />
+                            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text=" O registra tus datos " android:textColor="@color/slate_400" android:textSize="12sp" android:paddingHorizontal="16dp" />
+                            <View android:layout_width="0dp" android:layout_height="1dp" android:layout_weight="1" android:background="@color/slate_200" />
+                        </LinearLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutRegEmail"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Correo electrónico (Obligatorio)"
+                            android:layout_marginBottom="12dp"
+                            app:startIconDrawable="@android:drawable/ic_dialog_email"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegEmail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textEmailAddress" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Nombres (Obligatorio)"
+                            android:layout_marginBottom="12dp"
+                            app:startIconDrawable="@android:drawable/ic_menu_edit"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegNames"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textCapWords" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Apellidos (Obligatorio)"
+                            android:layout_marginBottom="12dp"
+                            app:startIconDrawable="@android:drawable/ic_menu_edit"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegSurnames"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textCapWords" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <!-- PASO 1: Celular (Opcional) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutRegPhone"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Celular (Opcional)"
+                            app:helperText="Opcional. Puedes continuar sin ingresar un número."
+                            android:layout_marginBottom="12dp"
+                            app:startIconDrawable="@android:drawable/stat_sys_phone_call"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegPhone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="phone"
+                                android:maxLength="9" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="🔒 Tu número de celular es opcional y se mantendrá confidencial. No es obligatorio para registrarte ni para iniciar sesión."
+                            android:textColor="@color/slate_500"
+                            android:textSize="12sp"
+                            android:layout_marginTop="4dp" />
+                    </LinearLayout>
+
+                    <!-- PASO 2: Contraseñas (solo para registro por correo) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutRegPassword"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Contraseña"
+                            android:layout_marginBottom="12dp"
+                            app:passwordToggleEnabled="true"
+                            app:startIconDrawable="@android:drawable/ic_lock_idle_lock"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegPassword"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutRegConfirm"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:hint="Confirmar contraseña"
+                            android:layout_marginBottom="24dp"
+                            app:passwordToggleEnabled="true"
+                            app:startIconDrawable="@android:drawable/ic_lock_idle_lock"
+                            app:cornerRadius="16dp">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etRegConfirm"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="textPassword" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <!-- PASO 3: Confirmación de Datos y Privacidad en la Red Global -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <!-- Tarjeta Resumen de Datos Obtenidos -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="16dp"
+                            app:cardBackgroundColor="@color/slate_50"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/slate_200"
+                            app:strokeWidth="1dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="16dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <com.google.android.material.card.MaterialCardView
+                                        android:layout_width="56dp"
+                                        android:layout_height="56dp"
+                                        app:cardBackgroundColor="@color/purple_600"
+                                        app:cardCornerRadius="28dp"
+                                        app:cardElevation="0dp">
+
+                                        <ImageView
+                                            android:id="@+id/ivConfirmPhoto"
+                                            android:layout_width="match_parent"
+                                            android:layout_height="match_parent"
+                                            android:scaleType="centerCrop"
+                                            android:src="@drawable/gomezmart_icon" />
+                                    </com.google.android.material.card.MaterialCardView>
+
+                                    <LinearLayout
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="12dp"
+                                        android:layout_weight="1"
+                                        android:orientation="vertical">
+
+                                        <TextView
+                                            android:id="@+id/tvConfirmFullName"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="Nombre Completo"
+                                            android:textColor="@color/slate_900"
+                                            android:textSize="16sp"
+                                            android:textStyle="bold" />
+
+                                        <TextView
+                                            android:id="@+id/tvConfirmEmail"
+                                            android:layout_width="wrap_content"
+                                            android:layout_height="wrap_content"
+                                            android:text="correo@ejemplo.com"
+                                            android:textColor="@color/slate_600"
+                                            android:textSize="13sp" />
+                                    </LinearLayout>
+                                </LinearLayout>
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="1dp"
+                                    android:layout_marginVertical="12dp"
+                                    android:background="@color/slate_200" />
+
+                                <TextView
+                                    android:id="@+id/tvConfirmPhone"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="📱 Celular: No especificado (Opcional)"
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="13sp" />
+
+                                <TextView
+                                    android:id="@+id/tvConfirmDni"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="🪪 DNI: No especificado (Opcional)"
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="13sp"
+                                    android:visibility="gone" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnEditBasicData"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="4dp"
+                                    android:text="✏️ Editar mis datos personales"
+                                    android:textColor="@color/purple_600"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Tarjeta 1: Privacidad de Datos Sensibles -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="12dp"
+                            app:cardBackgroundColor="@color/white"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/purple_100"
+                            app:strokeWidth="1.2dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="16dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="🛡️ Mantener privados mis datos sensibles"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+
+                                    <com.google.android.material.materialswitch.MaterialSwitch
+                                        android:id="@+id/switchKeepSensitiveDataPrivate"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:checked="true" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvSensitivePrivacyStatus"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="En la red global lo único que se mostrará será tu foto de perfil y tu nombre. Tus datos confidenciales (número de celular, DNI y correo) se mantienen ocultos y solo para ti."
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="12sp"
+                                    android:lineSpacingExtra="2dp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <!-- Tarjeta 2: Aparecer en la Red Global vs Cuenta Privada con QR -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:cardBackgroundColor="@color/white"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/purple_100"
+                            app:strokeWidth="1.2dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:orientation="vertical"
+                                android:padding="16dp">
+
+                                <LinearLayout
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal">
+
+                                    <TextView
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:text="🌐 Aparecer en la Red Global"
+                                        android:textColor="@color/slate_900"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+
+                                    <com.google.android.material.materialswitch.MaterialSwitch
+                                        android:id="@+id/switchAppearInGlobalNetwork"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:checked="true" />
+                                </LinearLayout>
+
+                                <TextView
+                                    android:id="@+id/tvGlobalNetworkExplanation"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="6dp"
+                                    android:text="✅ Visible en la red global: Cualquier persona (amigos, familiares o cualquier usuario del mundo) podrá encontrarte fácilmente viendo solo tu nombre y foto de perfil.\n\nSi lo desactivas, tu cuenta se mantendrá en privado y será difícil encontrarte en el buscador, pero siempre podrás usar tu código QR personal para ser agregado en la lista de amigos."
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="12sp"
+                                    android:lineSpacingExtra="2dp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                    </LinearLayout>
+                </ViewFlipper>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCompleteRegistration"
+                    android:layout_width="match_parent"
+                    android:layout_height="60dp"
+                    android:layout_marginTop="24dp"
+                    android:text="Siguiente"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="16dp"
+                    app:backgroundTint="@color/purple_600"
+                    android:elevation="4dp" />
+
+            </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
+</androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -34,4 +34,10 @@ interface AccountDao {
 
     @Query("SELECT COUNT(*) FROM accounts WHERE isSynced = 0")
     fun getUnsyncedCountFlow(): Flow<Int>
+
+    @Query("SELECT * FROM accounts WHERE id = :id LIMIT 1")
+    suspend fun getAccountById(id: String): AccountEntity?
+
+    @Query("DELETE FROM accounts WHERE id = :id")
+    suspend fun deleteById(id: String)
 }

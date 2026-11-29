@@ -1,0 +1,268 @@
+package com.gomezmart.app.dialog
+
+import android.content.Context
+import android.graphics.Typeface
+import android.text.InputType
+import android.view.View
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import android.widget.Toast
+import androidx.core.content.ContextCompat
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
+import com.gomezmart.app.R
+import com.gomezmart.app.data.LoanPlan
+import com.gomezmart.app.data.LoanStoreConfig
+import com.gomezmart.app.util.LoanComplianceValidator
+import com.gomezmart.app.util.LoanSimulatorCalculator
+import java.util.Locale
+
+/**
+ * BottomSheet para crear o editar una Modalidad / Plan de Préstamo.
+ */
+object LoanPlanEditorDialog {
+
+    fun show(
+        context: Context,
+        existingPlan: LoanPlan?,
+        defaultConfig: LoanStoreConfig,
+        onSave: (LoanPlan) -> Unit
+    ) {
+        val d = context.resources.displayMetrics.density
+        fun dp(v: Int) = (v * d).toInt()
+
+        val base = existingPlan ?: LoanPlan(
+            minAmount = defaultConfig.minAmount.takeIf { it > 0 } ?: 300.0,
+            maxAmount = defaultConfig.maxAmount.takeIf { it > 0 } ?: 2000.0,
+            minTermCount = defaultConfig.minTermCount.coerceAtLeast(2),
+            maxTermCount = defaultConfig.maxTermCount.coerceAtLeast(6),
+            termUnit = defaultConfig.termUnit,
+            interestRatePercent = defaultConfig.interestRatePercent.takeIf { it > 0 } ?: 6.0,
+            interestPeriod = defaultConfig.interestPeriod
+        )
+
+        val dialog = BottomSheetDialog(context)
+        val scroll = ScrollView(context).apply { isFillViewport = true }
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(18), dp(20), dp(26))
+            setBackgroundColor(ContextCompat.getColor(context, R.color.white))
+        }
+        scroll.addView(root)
+
+        fun makeInput(
+            hint: String,
+            initial: String,
+            inputType: Int = InputType.TYPE_CLASS_TEXT
+        ): Pair<TextInputLayout, TextInputEditText> {
+            val til = TextInputLayout(
+                context,
+                null,
+                com.google.android.material.R.attr.textInputOutlinedStyle
+            ).apply {
+                this.hint = hint
+                boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
+                val lp = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                lp.bottomMargin = dp(10)
+                layoutParams = lp
+            }
+            val et = TextInputEditText(til.context).apply {
+                setText(initial)
+                this.inputType = inputType
+                textSize = 14f
+            }
+            til.addView(et)
+            return til to et
+        }
+
+        root.addView(TextView(context).apply {
+            text = if (existingPlan == null) "➕ Nueva Modalidad de Préstamo" else "✏️ Editar Modalidad"
+            textSize = 18f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(context, R.color.slate_900))
+        })
+        root.addView(TextView(context).apply {
+            text = "Cuando tus clientes toquen esta tarjeta, el simulador cargará estos valores automáticamente."
+            textSize = 12f
+            setTextColor(ContextCompat.getColor(context, R.color.slate_500))
+            setPadding(0, dp(4), 0, dp(12))
+        })
+
+        // Categoría
+        val cgCat = ChipGroup(context).apply { isSingleSelection = true; isSelectionRequired = true }
+        val categories = listOf(
+            LoanPlan.CATEGORY_PERSONAL to "👤 Personal",
+            LoanPlan.CATEGORY_BUSINESS to "💼 Negocio / Capital",
+            LoanPlan.CATEGORY_COLLATERAL to "🔐 Con Garantía",
+            LoanPlan.CATEGORY_MICROCREDIT to "⚡ Microcrédito",
+            LoanPlan.CATEGORY_EMERGENCY to "🛡️ Emergencia"
+        )
+        val catChips = categories.map { (code, label) ->
+            Chip(context).apply {
+                id = View.generateViewId()
+                text = label
+                tag = code
+                isCheckable = true
+                isChecked = base.category == code
+            }.also { cgCat.addView(it) }
+        }
+        root.addView(cgCat)
+
+        val (tilTitle, etTitle) = makeInput("Nombre del plan (ej. Capital de Trabajo)", base.title)
+        (tilTitle.layoutParams as LinearLayout.LayoutParams).topMargin = dp(10)
+        root.addView(tilTitle)
+
+        val (tilSub, etSub) = makeInput("Descripción breve (para quién es ideal)", base.subtitle)
+        root.addView(tilSub)
+
+        val (tilTag, etTag) = makeInput("Etiqueta destacada (ej. En 24h, Sin aval)", base.highlightTag)
+        root.addView(tilTag)
+
+        // Montos
+        val amtRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val (tilMinAmt, etMinAmt) = makeInput(
+            "Monto mín.",
+            String.format(Locale.US, "%.0f", base.minAmount),
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        val (tilMaxAmt, etMaxAmt) = makeInput(
+            "Monto máx.",
+            String.format(Locale.US, "%.0f", base.maxAmount),
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        (tilMinAmt.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
+        (tilMaxAmt.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginStart = dp(6) }
+        amtRow.addView(tilMinAmt)
+        amtRow.addView(tilMaxAmt)
+        root.addView(amtRow)
+
+        // Plazos
+        val termRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
+        val (tilMinT, etMinT) = makeInput("Plazo mín.", base.minTermCount.toString(), InputType.TYPE_CLASS_NUMBER)
+        val (tilMaxT, etMaxT) = makeInput("Plazo máx.", base.maxTermCount.toString(), InputType.TYPE_CLASS_NUMBER)
+        (tilMinT.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
+        (tilMaxT.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginStart = dp(6) }
+        termRow.addView(tilMinT)
+        termRow.addView(tilMaxT)
+        root.addView(termRow)
+
+        val cgUnit = ChipGroup(context).apply { isSingleSelection = true; isSelectionRequired = true }
+        val unitChips = listOf(
+            LoanStoreConfig.UNIT_MONTHS to "Meses",
+            LoanStoreConfig.UNIT_WEEKS to "Semanas",
+            LoanStoreConfig.UNIT_DAYS to "Días"
+        ).map { (code, label) ->
+            Chip(context).apply {
+                id = View.generateViewId()
+                text = label
+                tag = code
+                isCheckable = true
+                isChecked = base.termUnit == code
+            }.also { cgUnit.addView(it) }
+        }
+        root.addView(cgUnit)
+
+        // Tasa
+        val (tilRate, etRate) = makeInput(
+            "Tasa referencial (%)",
+            String.format(Locale.US, "%.1f", base.interestRatePercent),
+            InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        (tilRate.layoutParams as LinearLayout.LayoutParams).topMargin = dp(8)
+        root.addView(tilRate)
+
+        val cgPeriod = ChipGroup(context).apply { isSingleSelection = true; isSelectionRequired = true }
+        val periodChips = listOf(
+            LoanStoreConfig.PERIOD_MONTHLY to "Mensual",
+            LoanStoreConfig.PERIOD_BIWEEKLY to "Quincenal",
+            LoanStoreConfig.PERIOD_WEEKLY to "Semanal",
+            LoanStoreConfig.PERIOD_ANNUAL to "Anual"
+        ).map { (code, label) ->
+            Chip(context).apply {
+                id = View.generateViewId()
+                text = label
+                tag = code
+                isCheckable = true
+                isChecked = base.interestPeriod == code
+            }.also { cgPeriod.addView(it) }
+        }
+        root.addView(cgPeriod)
+
+        val btnSave = MaterialButton(context).apply {
+            text = if (existingPlan == null) "Agregar modalidad" else "Guardar cambios"
+            isAllCaps = false
+            textSize = 14.5f
+            cornerRadius = dp(14)
+            setBackgroundColor(ContextCompat.getColor(context, R.color.purple_600))
+            setTextColor(ContextCompat.getColor(context, R.color.white))
+            val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(48))
+            lp.topMargin = dp(14)
+            layoutParams = lp
+        }
+        btnSave.setOnClickListener {
+            val title = etTitle.text?.toString()?.trim().orEmpty()
+            val subtitle = etSub.text?.toString()?.trim().orEmpty()
+            val tag = etTag.text?.toString()?.trim().orEmpty()
+            val minAmt = etMinAmt.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+            val maxAmt = etMaxAmt.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+            val minT = etMinT.text?.toString()?.toIntOrNull() ?: 0
+            val maxT = etMaxT.text?.toString()?.toIntOrNull() ?: 0
+            val unit = unitChips.firstOrNull { it.isChecked }?.tag?.toString() ?: LoanStoreConfig.UNIT_MONTHS
+            val rate = etRate.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
+            val period = periodChips.firstOrNull { it.isChecked }?.tag?.toString() ?: LoanStoreConfig.PERIOD_MONTHLY
+            val cat = catChips.firstOrNull { it.isChecked }?.tag?.toString() ?: LoanPlan.CATEGORY_PERSONAL
+
+            if (title.length < 3) {
+                Toast.makeText(context, "Ingresa un nombre válido para el plan", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (minAmt <= 0 || maxAmt < minAmt) {
+                Toast.makeText(context, "Revisa los montos mínimo y máximo", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (minT <= 0 || maxT < minT || LoanSimulatorCalculator.termToDays(maxT, unit) < LoanComplianceValidator.MIN_PUBLIC_MAX_TERM_DAYS) {
+                Toast.makeText(context, "El plazo máximo debe ser de al menos 60 días (ej. 2 meses o 9 semanas)", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            if (rate <= 0.0 || rate > 300.0) {
+                Toast.makeText(context, "Ingresa una tasa referencial válida", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            if (LoanComplianceValidator.findProhibitedPhrases(title, subtitle, tag).isNotEmpty()) {
+                Toast.makeText(context, "⚠️ Se detectaron términos prohibidos (cobros por adelantado o claves)", Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+
+            onSave(
+                base.copy(
+                    category = cat,
+                    title = title,
+                    subtitle = subtitle,
+                    minAmount = minAmt,
+                    maxAmount = maxAmt,
+                    minTermCount = minT,
+                    maxTermCount = maxT,
+                    termUnit = unit,
+                    interestRatePercent = rate,
+                    interestPeriod = period,
+                    highlightTag = tag
+                )
+            )
+            dialog.dismiss()
+        }
+        root.addView(btnSave)
+
+        dialog.setContentView(scroll)
+        dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        dialog.show()
+    }
+}

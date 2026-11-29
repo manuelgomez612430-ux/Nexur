@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<menu xmlns:android="http://schemas.android.com/apk/res/android">
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
     <group android:checkableBehavior="single">
         <item
             android:id="@+id/buyer_menu_bookings"
             android:title="📅   Mis reservas" />
         <item
             android:id="@+id/buyer_menu_orders"
-            android:title="📦   Mis pedidos / Delivery" />
+            android:title="📦   Mis pedidos / Delivery"
+            app:actionLayout="@layout/layout_drawer_orders_badge" />
         <item
             android:id="@+id/buyer_menu_cart"
             android:title="🛒   Carrito de compras" />
@@ -15,8 +17,8 @@
             android:title="🏷️   Categorías" />
         <item
             android:id="@+id/buyer_menu_nexi_tour"
-            android:title="🤖   Tour de bienvenida con Nexi"
-            android:visible="false" />
+            android:title="🤖   Tour guiado con Nexi"
+            android:visible="true" />
         <item
             android:id="@+id/buyer_menu_report_error"
             android:title="🛠️   Reportar errores" />

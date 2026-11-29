@@ -4,36 +4,85 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@color/white">
+    android:background="@drawable/bg_bottom_sheet_rounded">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="20dp"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="24dp"
         android:gravity="center_horizontal">
 
-        <!-- HANDLE BAR -->
-        <View
-            android:layout_width="40dp"
-            android:layout_height="4dp"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="16dp"
-            android:background="@drawable/bg_bottom_sheet_handle" />
-
-        <!-- FOTO DE PERFIL CON LOGO DE NEGOCIO EN LA ESQUINA -->
+        <!-- BARRA SUPERIOR MINIMALISTA: HANDLE + MÁS OPCIONES (⋮) + CERRAR (✕) -->
         <FrameLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content">
+            android:layout_width="match_parent"
+            android:layout_height="36dp">
+
+            <View
+                android:layout_width="40dp"
+                android:layout_height="4dp"
+                android:layout_gravity="top|center_horizontal"
+                android:layout_marginTop="2dp"
+                android:background="@drawable/bg_bottom_sheet_handle" />
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_gravity="end|center_vertical"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <ImageButton
+                    android:id="@+id/btnPreviewMoreActions"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Más opciones"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_more_vert_24"
+                    app:tint="@color/slate_600"
+                    android:visibility="gone" />
+
+                <ImageButton
+                    android:id="@+id/btnPreviewClose"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Cerrar"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_close_rounded_24"
+                    app:tint="@color/slate_500" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- AVATAR LIMPIO (SIN FRANJA RECORTADA) + LOGO DE TIENDA OPCIONAL -->
+        <FrameLayout
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_marginTop="2dp">
+
+            <!-- ARO EXTERIOR DE PLAN (PRO AZUL / PREMIUM DORADO) -->
+            <View
+                android:id="@+id/viewPreviewGoldRing"
+                android:layout_width="96dp"
+                android:layout_height="96dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_avatar_ring_premium_gold"
+                android:visibility="gone" />
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPreviewUserPhoto"
-                android:layout_width="110dp"
-                android:layout_height="110dp"
-                app:cardCornerRadius="55dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="3dp"
+                android:layout_width="86dp"
+                android:layout_height="86dp"
+                android:layout_gravity="center"
+                app:cardCornerRadius="43dp"
+                app:cardElevation="3dp"
+                app:strokeWidth="2dp"
                 app:strokeColor="@color/purple_600"
+                app:cardBackgroundColor="@color/purple_50"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="?attr/selectableItemBackground">
@@ -42,45 +91,44 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent">
 
+                    <TextView
+                        android:id="@+id/tvPreviewUserInitial"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="U"
+                        android:textColor="@color/purple_700"
+                        android:textSize="32sp"
+                        android:textStyle="bold" />
+
                     <ImageView
                         android:id="@+id/ivPreviewUserPhoto"
                         android:layout_width="match_parent"
                         android:layout_height="match_parent"
                         android:scaleType="centerCrop"
-                        android:src="@drawable/gomezmart_icon" />
+                        android:visibility="gone" />
 
                     <ProgressBar
                         android:id="@+id/pbPreviewUserPhotoLoading"
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:layout_gravity="center"
                         android:indeterminateTint="@color/purple_600"
                         android:visibility="gone" />
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="bottom"
-                        android:background="#99000000"
-                        android:paddingVertical="3dp"
-                        android:text="🔍 Ampliar"
-                        android:textColor="@color/white"
-                        android:textSize="10sp"
-                        android:gravity="center" />
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- LOGOTIPO DE LA TIENDA / NEGOCIO (INSIGNIA EN LA ESQUINA INFERIOR DERECHA) -->
+            <!-- LOGOTIPO DE LA TIENDA PUBLICADA (SOLO SI EXISTE) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardPreviewBizLogo"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
                 android:layout_gravity="bottom|end"
                 android:layout_marginEnd="-2dp"
                 android:layout_marginBottom="-2dp"
-                app:cardCornerRadius="19dp"
-                app:cardElevation="6dp"
-                app:strokeWidth="2.5dp"
+                app:cardCornerRadius="15dp"
+                app:cardElevation="4dp"
+                app:strokeWidth="2dp"
                 app:strokeColor="@color/white"
                 android:visibility="gone"
                 android:clickable="true"
@@ -94,46 +142,258 @@
                     android:scaleType="centerCrop"
                     android:src="@drawable/gomezmart_icon" />
             </com.google.android.material.card.MaterialCardView>
-
         </FrameLayout>
 
-        <!-- NOMBRE Y ROL -->
-        <TextView
-            android:id="@+id/tvPreviewUserName"
+        <!-- NOMBRE + INSIGNIA VERIFICADA EN LA MISMA LÍNEA -->
+        <LinearLayout
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:text="Nombre del Usuario"
-            android:textColor="@color/slate_900"
-            android:textSize="20sp"
-            android:textStyle="bold"
-            android:gravity="center" />
-
-        <TextView
-            android:id="@+id/tvPreviewUserRole"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="🛒 COMPRADOR"
-            android:textColor="@color/purple_700"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:background="@drawable/bg_pill_purple_light"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="4dp"
-            android:gravity="center" />
-
-        <!-- TARJETA INFORMACIÓN DE NEGOCIO (OPCIONAL) -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardPreviewBusinessInfo"
-            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvPreviewUserName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Nombre del Usuario"
+                android:textColor="@color/slate_900"
+                android:textSize="19.5sp"
+                android:textStyle="bold"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:gravity="center" />
+
+            <ImageView
+                android:id="@+id/ivPreviewVerifiedBadge"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_marginStart="5dp"
+                android:src="@drawable/ic_verified_official"
+                android:contentDescription="Usuario verificado"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvPreviewUserHandle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text=""
+            android:textColor="@color/slate_500"
+            android:textSize="12sp"
+            android:gravity="center"
+            android:visibility="gone" />
+
+        <!-- FILA COMPACTA DE CHIPS: ROL + PRO/VIP + ESTADO DE RELACIÓN -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="9dp"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <TextView
+                android:id="@+id/tvPreviewUserRole"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🛒 Comprador"
+                android:textColor="@color/emerald_700"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_pill_emerald_light"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="4dp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:gravity="center" />
+
+            <TextView
+                android:id="@+id/tvPreviewPlanBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="🛡️ Pro"
+                android:textColor="@color/purple_700"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_pill_purple_light"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:gravity="center"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvPreviewRelationBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="✓ Amigos"
+                android:textColor="@color/emerald_700"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:background="@drawable/bg_pill_emerald_light"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:gravity="center"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- BANNER DE SOLICITUD DE AMISTAD RECIBIDA (SOLO CUANDO APLICA) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPreviewIncomingFriend"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/purple_50"
             app:strokeWidth="1dp"
-            app:strokeColor="@color/purple_100"
+            app:strokeColor="@color/purple_200"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="13dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="🤝 Te envió una solicitud de amistad"
+                    android:textColor="@color/purple_800"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPreviewFriendNote"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text=""
+                    android:textColor="@color/slate_600"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPreviewAcceptIncoming"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_weight="1"
+                        android:text="Aceptar"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:backgroundTint="@color/emerald_600" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnPreviewRejectIncoming"
+                        style="@style/Widget.Material3.Button.OutlinedButton"
+                        android:layout_width="0dp"
+                        android:layout_height="42dp"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:text="Rechazar"
+                        android:textColor="@color/red_600"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:cornerRadius="12dp"
+                        app:strokeColor="@color/red_200"
+                        app:strokeWidth="1dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- BARRA PRINCIPAL DE ACCIONES EN 1 FILA BALANCEADA (CHAT + AMISTAD) -->
+        <LinearLayout
+            android:id="@+id/layoutPreviewPrimaryActions"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPreviewSendMessage"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="Abrir chat"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                app:icon="@drawable/ic_nav_chat_24"
+                app:iconSize="17dp"
+                app:iconPadding="6dp"
+                app:iconGravity="textStart"
+                app:iconTint="@color/white"
+                app:cornerRadius="14dp"
+                app:backgroundTint="@color/purple_600"
+                android:visibility="gone" />
+
+            <Space
+                android:id="@+id/spaceBetweenPrimaryActions"
+                android:layout_width="10dp"
+                android:layout_height="1dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPreviewFriendAction"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:text="Agregar amigo"
+                android:textColor="@color/purple_800"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                app:cornerRadius="14dp"
+                app:backgroundTint="@color/purple_50"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/purple_200"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- AVISO CONTEXTUAL BREVE (solo cuando el chat será solicitud o está restringido) -->
+        <TextView
+            android:id="@+id/tvPreviewMessagePrivacyNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="7dp"
+            android:text=""
+            android:textColor="@color/slate_500"
+            android:textSize="11.5sp"
+            android:gravity="center"
+            android:visibility="gone" />
+
+        <!-- TARJETA NEGOCIO PUBLICADO (SOLO SI TIENE TIENDA ONLINE REAL) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardPreviewBusinessInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/purple_50"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/purple_200"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
             android:visibility="gone">
 
             <LinearLayout
@@ -144,353 +404,329 @@
                 android:gravity="center_vertical">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="🏢"
-                    android:textSize="20sp" />
-
-                <TextView
-                    android:id="@+id/tvPreviewBusinessName"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="12dp"
-                    android:text="Nombre del Negocio"
-                    android:textColor="@color/purple_800"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- INFORMACIÓN DE CONTACTO -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardContactInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/slate_50"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/slate_100">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <!-- CORREO ELECTRÓNICO -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:text="📧"
-                        android:textSize="18sp"
-                        android:gravity="center"
-                        android:background="@drawable/bg_circle_surface" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Correo Electrónico"
-                            android:textColor="@color/slate_400"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tvPreviewUserEmail"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Cargando..."
-                            android:textColor="@color/slate_800"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:background="@color/slate_200"
-                    android:layout_marginTop="12dp"
-            android:layout_marginBottom="12dp" />
-
-                <!-- TELÉFONO Y BOTÓN DE LLAMADA -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-
-                    <TextView
-                        android:layout_width="36dp"
-                        android:layout_height="36dp"
-                        android:text="📞"
-                        android:textSize="18sp"
-                        android:gravity="center"
-                        android:background="@drawable/bg_circle_surface" />
-
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical"
-                        android:layout_marginStart="12dp">
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Teléfono / WhatsApp"
-                            android:textColor="@color/slate_400"
-                            android:textSize="11sp" />
-
-                        <TextView
-                            android:id="@+id/tvPreviewUserPhone"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Cargando..."
-                            android:textColor="@color/slate_800"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPreviewCallUser"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:text="Llamar 📞"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        app:cornerRadius="12dp"
-                        app:backgroundTint="@color/emerald_50"
-                        android:textColor="@color/emerald_700" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- SECCIÓN DE ESPACIO OCUPADO Y ALMACENAMIENTO LOCAL -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardChatStorageInfo"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:cardCornerRadius="20dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/slate_50"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/slate_100"
-            android:visibility="gone">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="36dp"
-                    android:layout_height="36dp"
-                    android:text="💾"
-                    android:textSize="18sp"
+                    android:id="@+id/tvPreviewBusinessIcon"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_circle_surface"
                     android:gravity="center"
-                    android:background="@drawable/bg_circle_surface" />
+                    android:text="🏪"
+                    android:textSize="18sp" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="12dp">
+                    android:layout_marginStart="11dp"
+                    android:orientation="vertical">
 
                     <TextView
+                        android:id="@+id/tvPreviewBusinessName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Almacenamiento Local del Chat"
-                        android:textColor="@color/slate_400"
-                        android:textSize="11sp" />
+                        android:text="Nombre del Negocio"
+                        android:textColor="@color/purple_800"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
 
                     <TextView
-                        android:id="@+id/tvStorageUsed"
+                        android:id="@+id/tvPreviewBusinessCta"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Calculando espacio..."
-                        android:textColor="@color/slate_800"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:text="Visitar página en el Mercado"
+                        android:textColor="@color/purple_600"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/purple_700" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- INFORMACIÓN DE CONTACTO AUTORIZADO (SOLO VISIBLE SI EL SERVIDOR LO AUTORIZA) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardContactInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/slate_50"
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/slate_200"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="13dp">
+
+                <TextView
+                    android:id="@+id/tvPreviewContactHeader"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="9dp"
+                    android:text="CONTACTO AUTORIZADO"
+                    android:textColor="@color/slate_500"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.06" />
+
+                <!-- TELÉFONO CON LLAMAR + WHATSAPP + TOCAR PARA COPIAR -->
+                <LinearLayout
+                    android:id="@+id/layoutContactPhoneRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_surface">
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_phone_24"
+                            app:tint="@color/emerald_700" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="10dp"
+                        android:layout_marginEnd="6dp">
+
+                        <TextView
+                            android:id="@+id/tvPreviewPhoneLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Teléfono · Toca para copiar"
+                            android:textColor="@color/slate_500"
+                            android:textSize="10.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewUserPhone"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=""
+                            android:textColor="@color/slate_900"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                    <ImageButton
+                        android:id="@+id/btnPreviewWhatsAppUser"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_pill_emerald_light"
+                        android:contentDescription="WhatsApp"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_whatsapp_24"
+                        app:tint="@color/emerald_700" />
+
+                    <ImageButton
+                        android:id="@+id/btnPreviewCallUser"
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_pill_purple_light"
+                        android:contentDescription="Llamar"
+                        android:padding="8dp"
+                        android:src="@drawable/ic_phone_24"
+                        app:tint="@color/purple_700" />
+                </LinearLayout>
+
+                <View
+                    android:id="@+id/dividerContactRows"
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/slate_200"
+                    android:layout_marginVertical="10dp"
+                    android:visibility="gone" />
+
+                <!-- CORREO O DIRECCIÓN COMERCIAL (TOCA PARA COPIAR) -->
+                <LinearLayout
+                    android:id="@+id/layoutContactEmailRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_circle_surface">
+                        <ImageView
+                            android:layout_width="17dp"
+                            android:layout_height="17dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_login_email"
+                            app:tint="@color/purple_600" />
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="10dp">
+
+                        <TextView
+                            android:id="@+id/tvPreviewEmailLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Correo · Toca para copiar"
+                            android:textColor="@color/slate_500"
+                            android:textSize="10.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvPreviewUserEmail"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text=""
+                            android:textColor="@color/slate_900"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:maxLines="2"
+                            android:ellipsize="end" />
+                    </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- SECCIÓN DE FOTOS COMPARTIDAS EN EL CHAT -->
+        <!-- SECCIÓN COMPACTA EXCLUSIVA DE CHAT (FOTOS SI EXISTEN + ALMACENAMIENTO CON LIMPIAR) -->
         <LinearLayout
-            android:id="@+id/layoutSharedPhotosSection"
+            android:id="@+id/layoutChatDetailsSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
             android:orientation="vertical"
-            android:layout_marginTop="16dp">
+            android:visibility="gone">
 
-            <TextView
-                android:id="@+id/tvSharedPhotosTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🖼️ Fotos compartidas en este chat"
-                android:textColor="@color/slate_800"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="10dp" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvSharedPhotos"
+            <!-- FOTOS COMPARTIDAS (SOLO SE MUESTRA SI HAY AL MENOS 1 FOTO) -->
+            <LinearLayout
+                android:id="@+id/layoutSharedPhotosSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipToPadding="false"
-                android:orientation="horizontal"
-                app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                tools:listitem="@layout/item_chat_image" />
+                android:orientation="vertical"
+                android:layout_marginBottom="12dp"
+                android:visibility="gone">
 
-            <TextView
-                android:id="@+id/tvNoSharedPhotos"
+                <TextView
+                    android:id="@+id/tvSharedPhotosTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Fotos compartidas"
+                    android:textColor="@color/slate_800"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvSharedPhotos"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:orientation="horizontal"
+                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
+                    tools:listitem="@layout/item_chat_image" />
+            </LinearLayout>
+
+            <!-- RESUMEN COMPACTO DE ALMACENAMIENTO CON ACCIÓN REAL DE LIMPIAR -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardChatStorageInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="No hay fotos compartidas aún"
-                android:textColor="@color/slate_400"
-                android:textSize="12sp"
-                android:gravity="center"
-                android:padding="12dp"
-                android:visibility="gone" />
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@color/slate_50"
+                app:strokeWidth="1dp"
+                app:strokeColor="@color/slate_200">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="10dp">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:src="@drawable/ic_cleaning_sparkle_24"
+                        app:tint="@color/purple_600" />
+
+                    <TextView
+                        android:id="@+id/tvStorageUsed"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="9dp"
+                        android:text="Sin archivos multimedia locales"
+                        android:textColor="@color/slate_600"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:id="@+id/btnClearChatMedia"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="5dp"
+                        android:background="@drawable/bg_pill_purple_light"
+                        android:text="Limpiar"
+                        android:textColor="@color/purple_700"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
 
-        <!-- NOTA DE SOLICITUD DE AMISTAD (OPCIONAL) -->
-        <TextView
-            android:id="@+id/tvPreviewFriendNote"
-            android:layout_width="match_parent"
+        <!-- PIE DISCRETO DE PRIVACIDAD (REEMPLAZA LA TARJETA GRANDE VACÍA) -->
+        <LinearLayout
+            android:id="@+id/layoutPreviewPrivacyFooter"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_pill_purple_light"
-            android:padding="10dp"
-            android:text=""
-            android:textColor="@color/purple_800"
-            android:textSize="12sp"
-            android:gravity="center"
-            android:visibility="gone" />
-
-        <!-- BOTÓN ACCIÓN DE AMISTAD -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPreviewFriendAction"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
             android:layout_marginTop="14dp"
-            android:text="🤝 Enviar Solicitud de Amistad"
-            android:textColor="@color/purple_800"
-            android:textStyle="bold"
-            app:cornerRadius="16dp"
-            app:backgroundTint="@color/purple_50"
-            app:strokeWidth="1dp"
-            app:strokeColor="@color/purple_200"
-            android:visibility="gone" />
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:visibility="gone">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPreviewFriendSecondary"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:layout_marginTop="4dp"
-            android:text="Rechazar solicitud"
-            android:textColor="@color/red_600"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:src="@drawable/ic_login_lock"
+                app:tint="@color/slate_400" />
 
-        <TextView
-            android:id="@+id/tvPreviewMessagePrivacyNotice"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:text="🔒 Solo acepta mensajes de amigos"
-            android:textColor="@color/slate_500"
-            android:textSize="12sp"
-            android:gravity="center"
-            android:visibility="gone" />
-
-        <!-- BOTÓN ENVIAR MENSAJE (PARA BÚSQUEDA DE USUARIOS) -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPreviewSendMessage"
-            android:layout_width="match_parent"
-            android:layout_height="54dp"
-            android:layout_marginTop="10dp"
-            android:text="Enviar Mensaje 💬"
-            android:textStyle="bold"
-            app:cornerRadius="16dp"
-            app:backgroundTint="@color/purple_600"
-            android:visibility="gone" />
-
-        <!-- BOTÓN ELIMINAR CHAT -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnDeleteChat"
-            style="@style/Widget.Material3.Button.TonalButton"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="12dp"
-            android:text="Eliminar Chat 🗑️"
-            android:textColor="@color/red_600"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:backgroundTint="@color/red_50"
-            android:visibility="gone" />
-
-        <!-- BOTÓN REPORTAR USUARIO -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnReportUser"
-            style="@style/Widget.Material3.Button.OutlinedButton"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:text="Reportar Usuario 🚩"
-            android:textColor="@color/red_600"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            app:cornerRadius="14dp"
-            app:strokeColor="@color/red_200"
-            app:strokeWidth="1dp"
-            android:visibility="gone" />
-
-        <!-- BOTÓN BLOQUEAR USUARIO -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnBlockUser"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="6dp"
-            android:text="Bloquear Usuario 🚫"
-            android:textColor="@color/red_700"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPreviewClose"
-            style="@style/Widget.Material3.Button.TextButton"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="8dp"
-            android:text="Cerrar"
-            android:textColor="@color/slate_400" />
+            <TextView
+                android:id="@+id/tvPreviewPrivacyFooter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:text="Contacto privado · Comunicación por chat seguro"
+                android:textColor="@color/slate_400"
+                android:textSize="11.5sp" />
+        </LinearLayout>
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

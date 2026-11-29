@@ -12,6 +12,10 @@
     <item android:title="Gestión Principal">
         <menu>
             <item
+                android:id="@+id/menu_online_store"
+                android:icon="@drawable/logo_editor_negocio_virtual"
+                android:title="Mi Tienda en Línea (Editor Web)" />
+            <item
                 android:id="@+id/menu_gastos"
                 android:icon="@android:drawable/ic_menu_send"
                 android:title="Control de Gastos" />
@@ -75,6 +79,10 @@
                 android:id="@+id/menu_instructions"
                 android:icon="@android:drawable/ic_menu_help"
                 android:title="Instrucciones de Uso" />
+            <item
+                android:id="@+id/menu_toggle_hotel_nexi"
+                android:icon="@android:drawable/ic_menu_view"
+                android:title="Asistente Nexi: Visible" />
             <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"

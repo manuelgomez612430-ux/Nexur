@@ -1,0 +1,1352 @@
+package com.gomezmart.app.util
+
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.content.Context
+import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.Editable
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.TextWatcher
+import android.text.style.StyleSpan
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.PopupMenu
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import com.gomezmart.app.BaseActivity
+import com.gomezmart.app.R
+import com.gomezmart.app.databinding.LayoutDialogNexiHotelBottomSheetBinding
+import kotlinx.coroutines.launch
+
+/**
+ * Diálogo BottomSheet para interactuar de forma rápida con Nexi en el sistema hotelero.
+ */
+class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
+
+    private var _binding: LayoutDialogNexiHotelBottomSheetBinding? = null
+    private val binding get() = _binding!!
+
+    var onHideCompanionRequested: (() -> Unit)? = null
+    var onActionCompleted: (() -> Unit)? = null
+
+    private var speechRecognizer: android.speech.SpeechRecognizer? = null
+    private var isListeningVoice = false
+    private var characterAnimator: NexiCharacterAnimator? = null
+    private var micPulseAnimator: AnimatorSet? = null
+    private var textToSpeech: android.speech.tts.TextToSpeech? = null
+    private var isTtsReady = false
+    private var isTtsSpeaking = false
+    private var isTextAnimating = false
+    private var pendingCelebrateAfterReply = false
+    private var pendingReactionAfterReply = NexiHotelBrain.ReactionType.NONE
+    private var completedActionInSession = false
+    private var hiddenByUser = false
+    private var isClosingAnimated = false
+    private var wasDraggedToDismiss = false
+    private var bottomSheetBehavior: com.google.android.material.bottomsheet.BottomSheetBehavior<View>? = null
+    private var bottomSheetContainer: View? = null
+    private var typingJob: kotlinx.coroutines.Job? = null
+
+    override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
+        val dialog = super.onCreateDialog(savedInstanceState) as com.google.android.material.bottomsheet.BottomSheetDialog
+        dialog.dismissWithAnimation = true
+        dialog.window?.let { win ->
+            androidx.core.view.WindowCompat.setDecorFitsSystemWindows(win, false)
+            @Suppress("DEPRECATION")
+            win.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        }
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            if (sheet != null) {
+                bottomSheetContainer = sheet
+                sheet.setBackgroundColor(Color.TRANSPARENT)
+                val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
+                bottomSheetBehavior = behavior
+                behavior.isHideable = true
+                behavior.skipCollapsed = true
+                behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+
+                // Reacción divertida en vivo mientras el usuario desliza el panel con el dedo
+                behavior.addBottomSheetCallback(object : com.google.android.material.bottomsheet.BottomSheetBehavior.BottomSheetCallback() {
+                    override fun onStateChanged(bottomSheet: View, newState: Int) {
+                        when (newState) {
+                            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_DRAGGING -> {
+                                wasDraggedToDismiss = true
+                            }
+                            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED -> {
+                                if (wasDraggedToDismiss && !isClosingAnimated) {
+                                    wasDraggedToDismiss = false
+                                    // Si el usuario soltó y decidió quedarse, Nexi celebra contento
+                                    characterAnimator?.onSheetSlideCancelled()
+                                    _binding?.cardNexiHeaderAvatar?.animate()
+                                        ?.scaleX(1f)?.scaleY(1f)?.rotation(0f)
+                                        ?.setDuration(220L)
+                                        ?.setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+                                        ?.start()
+                                }
+                            }
+                            com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN -> {
+                                if (isAdded) {
+                                    dismissAllowingStateLoss()
+                                }
+                            }
+                            else -> {}
+                        }
+                    }
+
+                    override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                        if (isClosingAnimated) return
+                        // En BottomSheet con skipCollapsed=true, slideOffset va de 0f (expandido) a -1f (oculto)
+                        val pullProgress = (-slideOffset).coerceIn(0f, 1f)
+                        characterAnimator?.onSheetSlide(pullProgress)
+                        _binding?.cardNexiHeaderAvatar?.let { card ->
+                            val scale = 1f - pullProgress * 0.14f
+                            card.scaleX = scale
+                            card.scaleY = scale
+                            card.rotation = kotlin.math.sin(pullProgress * 9f) * 6f
+                        }
+                    }
+                })
+            }
+        }
+        return dialog
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = LayoutDialogNexiHotelBottomSheetBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    private fun resolveBusinessType(ctx: Context): String {
+        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        return when (prefs.getString("business_type", "PRODUCTS")) {
+            "HOTEL" -> "HOTEL"
+            "LOANS" -> "LOANS"
+            else -> "PRODUCTS"
+        }
+    }
+
+    private fun getDefaultPromptForSystem(bType: String, ctx: Context? = context): String {
+        val basePrompt = when (bType) {
+            "HOTEL" -> "Te escucho... ¿Qué deseas hacer en el hotel?"
+            "LOANS" -> "Te escucho... ¿Qué revisamos hoy de tus préstamos o cobranzas?"
+            else -> "Te escucho... ¿Qué revisamos hoy de tus ventas, stock o gastos?"
+        }
+        if (ctx != null && BillingManager.hasActiveCourtesyPlan(ctx)) {
+            val status = NexiQuotaManager.getQuotaStatus(ctx)
+            val label = if (status.tier == BillingManager.TIER_VIP_30) "Cortesía VIP 👑" else "Cortesía Pro 🎁"
+            return "¡Con tu **$label** tienes hasta **${status.limit} consultas diarias** conmigo! $basePrompt"
+        }
+        return basePrompt
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        setupKeyboardInsets()
+        setupTextToSpeech()
+        setupAudioToggle()
+        setupListeners()
+        // Pausa y despega suavemente la burbuja flotante detrás para evitar animaciones duplicadas
+        // y evitar que Nexi se quede dormido detrás mientras chateas.
+        resolveHostCompanion()?.animateLaunchIntoDialog()
+
+        characterAnimator = NexiCharacterAnimator(binding.ivNexiAvatarCenter, binding.viewNexiShadowCenter)
+        characterAnimator?.startLivingLoop()
+        playOpenTransition()
+        updateQuotaUi()
+
+        val ctx = requireContext()
+        val bType = resolveBusinessType(ctx)
+        val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
+        if (quotaStatus.isFreeUser) {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            val featuresText = when (bType) {
+                "HOTEL" -> "gestión hotelera, check-in por voz y estadísticas"
+                "LOANS" -> "gestión de préstamos, cobranzas por voz, gastos y análisis de cartera"
+                else -> "control de ventas, inventario, deudores, gastos por voz y estadísticas"
+            }
+            val proLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_PRO_15)
+            val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_VIP_30)
+            setFormattedResponse("¡Hola! Soy **Nexi**, tu copiloto de Inteligencia Artificial.\n\nPara activar mis funciones de $featuresText, activa el **Plan Profesional** ($proLimit peticiones/día) o **Empresarial VIP** ($vipLimit peticiones/día).")
+            characterAnimator?.playGreetingWave()
+        } else if (!quotaStatus.canMakeQuery) {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            setFormattedResponse("¡Hola! Has completado tus **${quotaStatus.limit} consultas diarias** de hoy en tu plan. Tu cuota se reiniciará automáticamente mañana a medianoche.")
+            characterAnimator?.playShiftGreeting(ctx)
+        } else if (bType == "HOTEL") {
+            val activeAlert = NexiHotelBrain.currentProactiveAlert
+            if (activity is NexiCheckInFormFiller) {
+                applyNormalResponseCard()
+                setFormattedResponse("Estoy contigo en la ficha de **Check-In**. Puedes dictarme el nombre, DNI, teléfono o procedencia y yo lo escribo por ti.")
+                binding.cardNexiAlertAction.visibility = View.GONE
+                characterAnimator?.playShiftGreeting(ctx)
+            } else if (NexiHotelBrain.activeCheckInSession.isActive()) {
+                applyNormalResponseCard()
+                when (NexiHotelBrain.activeCheckInSession.currentStep) {
+                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_ROOM ->
+                        setFormattedResponse("¿En qué **habitación** deseas hospedar al cliente?")
+                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_NAME ->
+                        setFormattedResponse("**Habitación ${NexiHotelBrain.activeCheckInSession.roomNumber}**: ¿Cómo se llama el huésped?")
+                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_DOC ->
+                        setFormattedResponse("Huésped **${NexiHotelBrain.activeCheckInSession.guestName}**: ¿Cuál es su número de DNI o documento?")
+                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_MORE_OR_CONFIRM ->
+                        setFormattedResponse("Tengo listo a **${NexiHotelBrain.activeCheckInSession.guestName}** en la **Hab. ${NexiHotelBrain.activeCheckInSession.roomNumber}**. ¿Deseas agregar teléfono y procedencia, o abrimos ya la ficha?")
+                    else -> {}
+                }
+                binding.cardNexiAlertAction.visibility = View.GONE
+                characterAnimator?.playShiftGreeting(ctx)
+            } else if (activeAlert != null && activeAlert.hasAlertBadge) {
+                // Alerta proactiva estructurada en tarjeta
+                val rawMessage = (activeAlert.detailedMessage ?: activeAlert.bubbleMessage ?: "")
+                    .replace(Regex("^(?:⚠️|⏱️|🧹|📅|🔧|\\s)+"), "")
+                applyAlertCardStyle(activeAlert)
+                setFormattedResponse(rawMessage)
+                if (activeAlert.severity == NexiHotelBrain.AlertSeverity.URGENT) {
+                    characterAnimator?.playWorriedUrgent()
+                } else {
+                    characterAnimator?.playShiftGreeting(ctx)
+                }
+
+                if (!activeAlert.actionText.isNullOrEmpty() && !activeAlert.actionType.isNullOrEmpty()) {
+                    binding.cardNexiAlertAction.visibility = View.VISIBLE
+                    binding.tvNexiAlertAction.text = cleanActionText(activeAlert.actionText)
+                    binding.ivNexiAlertActionIcon.setImageResource(resolveActionIcon(activeAlert.actionType))
+
+                    val actionBgColor = when (activeAlert.severity) {
+                        NexiHotelBrain.AlertSeverity.URGENT -> Color.parseColor("#DC2626")
+                        NexiHotelBrain.AlertSeverity.NOTICE -> Color.parseColor("#7C3AED")
+                        else -> Color.parseColor("#6D28D9")
+                    }
+                    binding.cardNexiAlertAction.setCardBackgroundColor(actionBgColor)
+
+                    binding.cardNexiAlertAction.setOnClickListener {
+                        handleAlertAction(activeAlert)
+                    }
+                } else {
+                    binding.cardNexiAlertAction.visibility = View.GONE
+                }
+
+                // Al abrir la alerta y ser vista por el usuario, limpiamos el badge y la alerta
+                NexiHotelBrain.clearCurrentAlert()
+                (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()?.setStatusBadge(false)
+                NexiFloatingCompanionHelper.getCompanion(activity)?.setStatusBadge(false)
+            } else {
+                applyNormalResponseCard()
+                binding.cardNexiAlertAction.visibility = View.GONE
+                setFormattedResponse(getDefaultPromptForSystem(bType))
+                characterAnimator?.playShiftGreeting(ctx)
+            }
+        } else {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            setFormattedResponse(getDefaultPromptForSystem(bType))
+            characterAnimator?.playShiftGreeting(ctx)
+        }
+    }
+
+    private fun updateQuotaUi() {
+        val ctx = context ?: return
+        val b = _binding ?: return
+        val status = NexiQuotaManager.getQuotaStatus(ctx)
+
+        val isCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
+        val planName = when (status.tier) {
+            BillingManager.TIER_VIP_30 -> if (isCourtesy) "👑 Cortesía VIP" else "Plan Empresarial"
+            BillingManager.TIER_PRO_15 -> if (isCourtesy) "🎁 Cortesía Pro" else "Plan Profesional"
+            else -> "Plan Gratuito"
+        }
+
+        b.tvNexiPlanSubtitle.text = when {
+            status.isFreeUser -> "$planName · Nexi bloqueado 🔒"
+            status.remaining > 0 -> "$planName · ${status.remaining}/${status.limit} consultas hoy"
+            else -> "$planName · Cuota agotada hoy (0/${status.limit}) ⏱️"
+        }
+
+        val voiceEnabled = AppRemoteConfigGuard.isFeatureEnabled(ctx, "nexi_voice_enabled", true)
+        b.cardVoiceButton.alpha = if (voiceEnabled) 1.0f else 0.45f
+
+        if (!status.canMakeQuery) {
+            b.cardNexiQuotaUpgrade.visibility = View.VISIBLE
+            if (status.isFreeUser) {
+                b.tvNexiQuotaUpgradeLabel.text = "⭐ Activar Plan Profesional para usar a Nexi"
+                b.tvVoiceStateHint.text = "Requiere Plan Profesional o VIP"
+            } else {
+                b.tvNexiQuotaUpgradeLabel.text = "👑 Cuota diaria agotada · Subir a Empresarial"
+                b.tvVoiceStateHint.text = "Cuota diaria agotada (0/${status.limit})"
+            }
+            b.cardNexiQuotaUpgrade.setOnClickListener {
+                val act = activity ?: return@setOnClickListener
+                dismissAllowingStateLoss()
+                val targetTier = if (status.tier == BillingManager.TIER_PRO_15) {
+                    BillingManager.TIER_VIP_30
+                } else {
+                    BillingManager.TIER_PRO_15
+                }
+                BillingManager.showSubscriptionBottomSheet(act, BillingManager(act), targetTier)
+            }
+        } else {
+            b.cardNexiQuotaUpgrade.visibility = View.GONE
+            b.tvVoiceStateHint.text = if (voiceEnabled) "Toca para hablar" else "Voz pausada · Usa el cuadro de texto"
+        }
+    }
+
+    private fun setupKeyboardInsets() {
+        val baseBottomPx = (16 * resources.displayMetrics.density).toInt()
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.scrollNexiBottomSheet) { v, insets ->
+            val ime = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.ime())
+            val nav = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+
+            // BottomSheetDialog ya desplaza el contenedor justo encima del teclado (IME).
+            // Por eso NO sumamos ime.bottom (evita el espacio blanco gigante):
+            // - Con teclado abierto: solo un margen compacto de 16dp.
+            // - Con teclado cerrado: 16dp + barra de navegación del sistema.
+            val extraBottom = if (ime.bottom > 0) 0 else nav.bottom
+            binding.layoutNexiSheetRoot.setPadding(
+                binding.layoutNexiSheetRoot.paddingLeft,
+                binding.layoutNexiSheetRoot.paddingTop,
+                binding.layoutNexiSheetRoot.paddingRight,
+                baseBottomPx + extraBottom
+            )
+            if (ime.bottom > 0) {
+                v.post {
+                    _binding?.scrollNexiBottomSheet?.fullScroll(View.FOCUS_DOWN)
+                }
+            }
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.scrollNexiBottomSheet)
+    }
+
+    private fun setFormattedResponse(
+        rawText: String,
+        animateWordByWord: Boolean = false,
+        onTypingFinished: (() -> Unit)? = null
+    ) {
+        typingJob?.cancel()
+        typingJob = null
+        isTextAnimating = false
+        val formatted = formatMarkdownBold(rawText)
+        if (!animateWordByWord || formatted.length < 4) {
+            _binding?.tvNexiDialogResponse?.text = formatted
+            onTypingFinished?.invoke()
+            return
+        }
+        val wordEnds = mutableListOf<Int>()
+        var i = 0
+        while (i < formatted.length) {
+            while (i < formatted.length && formatted[i].isWhitespace()) i++
+            while (i < formatted.length && !formatted[i].isWhitespace()) i++
+            if (i > 0) wordEnds.add(i)
+        }
+        if (wordEnds.size <= 1) {
+            _binding?.tvNexiDialogResponse?.text = formatted
+            onTypingFinished?.invoke()
+            return
+        }
+
+        isTextAnimating = true
+        typingJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val tv = _binding?.tvNexiDialogResponse ?: return@launch
+                val delayPerWord = if (wordEnds.size > 45) 24L else 38L
+                for (end in wordEnds) {
+                    if (_binding == null) break
+                    tv.text = formatted.subSequence(0, end)
+                    kotlinx.coroutines.delay(delayPerWord)
+                }
+                _binding?.tvNexiDialogResponse?.text = formatted
+            } finally {
+                isTextAnimating = false
+                onTypingFinished?.invoke()
+            }
+        }
+    }
+
+    private fun updateSpeakingVisualState() {
+        val anim = characterAnimator ?: return
+        if (isTextAnimating || isTtsSpeaking) {
+            anim.setSpeakingMode(true)
+        } else {
+            anim.setSpeakingMode(false)
+            val reaction = pendingReactionAfterReply
+            val shouldCelebrate = pendingCelebrateAfterReply
+            pendingReactionAfterReply = NexiHotelBrain.ReactionType.NONE
+            pendingCelebrateAfterReply = false
+
+            when (reaction) {
+                NexiHotelBrain.ReactionType.MONEY -> anim.playMoneyCelebration()
+                NexiHotelBrain.ReactionType.CLEAN -> anim.playCleanSparkle()
+                NexiHotelBrain.ReactionType.FULL_HOTEL -> anim.playFullHotelCrown()
+                NexiHotelBrain.ReactionType.URGENT -> anim.playWorriedUrgent()
+                NexiHotelBrain.ReactionType.OFFLINE -> anim.playOfflineConfused()
+                NexiHotelBrain.ReactionType.NONE -> {
+                    if (shouldCelebrate) {
+                        anim.playJoyfulHop()
+                    } else if (kotlin.random.Random.nextFloat() < 0.45f) {
+                        anim.playWink()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun formatMarkdownBold(input: String): CharSequence {
+        val builder = SpannableStringBuilder()
+        var index = 0
+        val regex = Regex("\\*\\*(.+?)\\*\\*|\\*(.+?)\\*")
+        for (match in regex.findAll(input)) {
+            if (match.range.first > index) {
+                builder.append(input.substring(index, match.range.first))
+            }
+            val boldContent = match.groupValues[1]
+            val italicContent = match.groupValues[2]
+            val start = builder.length
+            if (boldContent.isNotEmpty()) {
+                builder.append(boldContent)
+                builder.setSpan(StyleSpan(Typeface.BOLD), start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            } else {
+                builder.append(italicContent)
+                builder.setSpan(StyleSpan(Typeface.ITALIC), start, builder.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            index = match.range.last + 1
+        }
+        if (index < input.length) {
+            builder.append(input.substring(index))
+        }
+        return builder
+    }
+
+    private fun cleanActionText(raw: String): String {
+        return raw.replace(Regex("^[👉⚡✨🔧📅🧹\\s]+"), "").trim()
+    }
+
+    private fun resolveActionIcon(actionType: String?): Int {
+        return when (actionType) {
+            "CLEAN_ROOM" -> R.drawable.ic_cleaning_sparkle_24
+            "OPEN_BOOKINGS" -> R.drawable.ic_calendar_nights_24
+            "OPEN_MAINTENANCE" -> R.drawable.ic_flag_report
+            else -> R.drawable.ic_door_exit_24
+        }
+    }
+
+    private fun applyNormalResponseCard() {
+        _binding?.let { b ->
+            b.tvNexiAlertBadge.visibility = View.GONE
+            b.cardNexiResponseContainer.setCardBackgroundColor(Color.parseColor("#F8FAFC"))
+            b.cardNexiResponseContainer.strokeColor = Color.parseColor("#E2E8F0")
+        }
+    }
+
+    private fun applyAlertCardStyle(alert: NexiHotelBrain.ProactiveAlert) {
+        val b = _binding ?: return
+        val (cardBg, cardStroke, badgeBg, badgeTextColor, badgeLabel) = when (alert.severity) {
+            NexiHotelBrain.AlertSeverity.URGENT -> AlertStyle(
+                cardBg = "#FEF2F2",
+                cardStroke = "#FECACA",
+                badgeBg = "#FEE2E2",
+                badgeTextColor = "#B91C1C",
+                badgeLabel = when (alert.actionType) {
+                    "OPEN_ROOM" -> "SALIDA VENCIDA"
+                    "OPEN_MAINTENANCE" -> "AVERÍA PENDIENTE"
+                    else -> "ATENCIÓN URGENTE"
+                }
+            )
+            NexiHotelBrain.AlertSeverity.NOTICE -> AlertStyle(
+                cardBg = "#F5F3FF",
+                cardStroke = "#DDD6FE",
+                badgeBg = "#EDE9FE",
+                badgeTextColor = "#6D28D9",
+                badgeLabel = when (alert.actionType) {
+                    "CLEAN_ROOM" -> "LIMPIEZA PENDIENTE"
+                    "OPEN_ROOM" -> "PRÓXIMA SALIDA"
+                    "OPEN_BOOKINGS" -> "SALIDAS DE HOY"
+                    else -> "AVISO IMPORTANTE"
+                }
+            )
+            else -> AlertStyle(
+                cardBg = "#F8FAFC",
+                cardStroke = "#E2E8F0",
+                badgeBg = "#EDE9FE",
+                badgeTextColor = "#6D28D9",
+                badgeLabel = "RECORDATORIO"
+            )
+        }
+
+        b.cardNexiResponseContainer.setCardBackgroundColor(Color.parseColor(cardBg))
+        b.cardNexiResponseContainer.strokeColor = Color.parseColor(cardStroke)
+        b.tvNexiAlertBadge.visibility = View.VISIBLE
+        b.tvNexiAlertBadge.text = badgeLabel
+        b.tvNexiAlertBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(badgeBg))
+        b.tvNexiAlertBadge.setTextColor(Color.parseColor(badgeTextColor))
+    }
+
+    private data class AlertStyle(
+        val cardBg: String,
+        val cardStroke: String,
+        val badgeBg: String,
+        val badgeTextColor: String,
+        val badgeLabel: String
+    )
+
+    private fun handleAlertAction(alert: NexiHotelBrain.ProactiveAlert) {
+        val act = activity ?: return
+        dismiss()
+        when (alert.actionType) {
+            "OPEN_ROOM" -> {
+                val intent = Intent().setClassName(act.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity").apply {
+                    putExtra("ROOM_ID", alert.targetRoomId)
+                    putExtra("ROOM_NUMBER", alert.targetRoomNumber)
+                }
+                (act as? BaseActivity)?.safeStartToolActivity(intent, "HOTEL") ?: act.startActivity(intent)
+            }
+            "CLEAN_ROOM" -> {
+                val companion = resolveHostCompanion()
+                lifecycleScope.launch {
+                    val roomNum = alert.targetRoomNumber ?: return@launch
+                    val resp = NexiHotelBrain.updateRoomStatusByNumber(act, roomNum, "FREE")
+                    Toast.makeText(act, resp.message, Toast.LENGTH_SHORT).show()
+                    companion?.playCleanSparkleAnimation()
+                    onActionCompleted?.invoke()
+                }
+            }
+            "OPEN_BOOKINGS" -> {
+                val intent = Intent().setClassName(act.packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity")
+                (act as? BaseActivity)?.safeStartToolActivity(intent, "HOTEL") ?: act.startActivity(intent)
+            }
+            "OPEN_MAINTENANCE" -> {
+                val intent = Intent().setClassName(act.packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity")
+                (act as? BaseActivity)?.safeStartToolActivity(intent, "HOTEL") ?: act.startActivity(intent)
+            }
+        }
+    }
+
+    private fun resolveHostCompanion(): NexiHotelCompanionView? {
+        val act = activity ?: return null
+        return (act as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()
+            ?: NexiFloatingCompanionHelper.getCompanion(act)
+    }
+
+    /**
+     * Entrada orgánica y fluida del panel y aterrizaje del avatar de Nexi.
+     */
+    private fun playOpenTransition() {
+        val b = _binding ?: return
+        val density = resources.displayMetrics.density
+
+        b.layoutNexiSheetRoot.apply {
+            alpha = 0f
+            translationY = 28f * density
+            animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(230L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.6f))
+                .start()
+        }
+
+        b.cardNexiHeaderAvatar.apply {
+            alpha = 0f
+            scaleX = 0.52f
+            scaleY = 0.52f
+            translationY = -18f * density
+            animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .translationY(0f)
+                .setStartDelay(45L)
+                .setDuration(340L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.65f))
+                .start()
+        }
+
+        b.cardNexiResponseContainer.apply {
+            alpha = 0f
+            translationY = 14f * density
+            animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setStartDelay(85L)
+                .setDuration(240L)
+                .setInterpolator(android.view.animation.DecelerateInterpolator(1.5f))
+                .start()
+        }
+    }
+
+    /**
+     * Salida fluida y divertida al tocar la X:
+     * 1. Nexi saluda despidiéndose con la manita y un pequeño giro del botón X.
+     * 2. Todo el BottomSheet se desliza suavemente hacia abajo con su fondo real hasta ocultarse.
+     */
+    private fun dismissWithAnimation() {
+        if (isClosingAnimated) return
+        val b = _binding
+        if (b == null || !isAdded) {
+            dismissAllowingStateLoss()
+            return
+        }
+        isClosingAnimated = true
+        stopSpeaking()
+        stopVoiceListening()
+        context?.let { NexiSoundManager.playPop(it) }
+
+        // 1. Micro-animación divertida en el botón X + despedida de Nexi con la manita
+        b.btnCloseNexiSheet.animate()
+            .rotation(90f)
+            .scaleX(0.84f)
+            .scaleY(0.84f)
+            .setDuration(180L)
+            .start()
+
+        characterAnimator?.playFarewellWave()
+
+        b.cardNexiHeaderAvatar.animate()
+            .scaleX(1.12f)
+            .scaleY(1.12f)
+            .setDuration(230L)
+            .setInterpolator(android.view.animation.OvershootInterpolator(1.7f))
+            .withEndAction {
+                val bindingNow = _binding ?: return@withEndAction
+                bindingNow.cardNexiHeaderAvatar.animate()
+                    .scaleX(0.75f)
+                    .scaleY(0.75f)
+                    .setDuration(240L)
+                    .start()
+
+                // 2. Desliza suavemente el BottomSheet completo hacia abajo (incluye fondo y dim)
+                val behavior = bottomSheetBehavior
+                if (behavior != null && behavior.isHideable) {
+                    behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
+                } else {
+                    val sheet = bottomSheetContainer ?: bindingNow.scrollNexiBottomSheet
+                    val targetY = (sheet.height.takeIf { it > 0 } ?: 900).toFloat()
+                    sheet.animate()
+                        .translationY(targetY)
+                        .alpha(0.2f)
+                        .setDuration(260L)
+                        .setInterpolator(android.view.animation.AccelerateInterpolator(1.35f))
+                        .withEndAction {
+                            if (isAdded) dismissAllowingStateLoss()
+                        }
+                        .start()
+                }
+            }
+            .start()
+    }
+
+    override fun onDismiss(dialog: android.content.DialogInterface) {
+        super.onDismiss(dialog)
+        characterAnimator?.stop()
+        if (!hiddenByUser) {
+            resolveHostCompanion()?.animateReturnFromDialog(celebrate = completedActionInSession)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        typingJob?.cancel()
+        typingJob = null
+        isTextAnimating = false
+        isTtsSpeaking = false
+        pendingCelebrateAfterReply = false
+        pendingReactionAfterReply = NexiHotelBrain.ReactionType.NONE
+        stopMicPulseAnimation()
+        characterAnimator?.stop()
+        characterAnimator = null
+        stopVoiceListening()
+        try {
+            textToSpeech?.stop()
+            textToSpeech?.shutdown()
+        } catch (_: Exception) {}
+        textToSpeech = null
+        isTtsReady = false
+        _binding = null
+    }
+
+    private fun setupTextToSpeech() {
+        val appCtx = context?.applicationContext ?: return
+        textToSpeech = android.speech.tts.TextToSpeech(appCtx) { status ->
+            if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+                val res = textToSpeech?.setLanguage(java.util.Locale("es", "PE"))
+                if (res == android.speech.tts.TextToSpeech.LANG_MISSING_DATA ||
+                    res == android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    textToSpeech?.setLanguage(java.util.Locale("es", "ES"))
+                }
+                textToSpeech?.setSpeechRate(1.05f)
+                textToSpeech?.setOnUtteranceProgressListener(object : android.speech.tts.UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        activity?.runOnUiThread {
+                            if (_binding != null) {
+                                isTtsSpeaking = true
+                                updateSpeakingVisualState()
+                            }
+                        }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        activity?.runOnUiThread {
+                            if (_binding != null) {
+                                isTtsSpeaking = false
+                                updateSpeakingVisualState()
+                            }
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        activity?.runOnUiThread {
+                            if (_binding != null) {
+                                isTtsSpeaking = false
+                                updateSpeakingVisualState()
+                            }
+                        }
+                    }
+                })
+                isTtsReady = true
+            }
+        }
+    }
+
+    private fun speakIfEnabled(rawText: String) {
+        val ctx = context ?: return
+        if (!isTtsReady || !NexiSoundManager.isSoundEnabled(ctx)) return
+        val clean = rawText
+            .replace("**", "")
+            .replace(Regex("[\\uD83C-\\uDBFF\\uDC00-\\uDFFF]+"), "")
+            .replace(Regex("[⚠️⏱️🧹📅🔧✨✍️✅❌🔴🟢📊💡👉]+"), "")
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        if (clean.isNotEmpty()) {
+            isTtsSpeaking = true
+            textToSpeech?.speak(clean, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "nexi_reply")
+        }
+    }
+
+    private fun stopSpeaking() {
+        try {
+            textToSpeech?.stop()
+        } catch (_: Exception) {}
+        isTtsSpeaking = false
+        updateSpeakingVisualState()
+    }
+
+    private fun setupAudioToggle() {
+        val context = requireContext()
+        val isSoundOn = NexiSoundManager.isSoundEnabled(context)
+        updateAudioUi(isSoundOn)
+
+        val toggleAction = View.OnClickListener {
+            val current = NexiSoundManager.isSoundEnabled(context)
+            val newStatus = !current
+            NexiSoundManager.setSoundEnabled(context, newStatus)
+            updateAudioUi(newStatus)
+            if (newStatus) {
+                NexiSoundManager.playPop(context)
+                characterAnimator?.playWink()
+                Toast.makeText(context, "Voz de Nexi activada", Toast.LENGTH_SHORT).show()
+            } else {
+                stopSpeaking()
+                characterAnimator?.playShushMute()
+                Toast.makeText(context, "Voz de Nexi silenciada", Toast.LENGTH_SHORT).show()
+            }
+        }
+
+        binding.cardToggleNexiSound.setOnClickListener(toggleAction)
+        binding.btnToggleNexiSound.setOnClickListener(toggleAction)
+    }
+
+    private fun updateAudioUi(isSoundOn: Boolean) {
+        val b = _binding ?: return
+        if (isSoundOn) {
+            b.btnToggleNexiSound.setImageResource(android.R.drawable.ic_lock_silent_mode_off)
+            b.btnToggleNexiSound.imageTintList = ColorStateList.valueOf(Color.parseColor("#6D28D9"))
+            b.tvToggleNexiSoundLabel.text = "Voz ON"
+            b.tvToggleNexiSoundLabel.setTextColor(Color.parseColor("#6D28D9"))
+            b.cardToggleNexiSound.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
+            b.cardToggleNexiSound.strokeColor = Color.parseColor("#DDD6FE")
+        } else {
+            b.btnToggleNexiSound.setImageResource(android.R.drawable.ic_lock_silent_mode)
+            b.btnToggleNexiSound.imageTintList = ColorStateList.valueOf(Color.parseColor("#64748B"))
+            b.tvToggleNexiSoundLabel.text = "Silencio"
+            b.tvToggleNexiSoundLabel.setTextColor(Color.parseColor("#64748B"))
+            b.cardToggleNexiSound.setCardBackgroundColor(Color.parseColor("#F1F5F9"))
+            b.cardToggleNexiSound.strokeColor = Color.parseColor("#E2E8F0")
+        }
+    }
+
+    private fun startMicPulseAnimation() {
+        val ring = _binding?.viewMicPulseRing ?: return
+        stopMicPulseAnimation()
+        ring.alpha = 0.7f
+        ring.scaleX = 0.85f
+        ring.scaleY = 0.85f
+
+        val scaleX = ObjectAnimator.ofFloat(ring, View.SCALE_X, 0.85f, 1.35f).apply {
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+        }
+        val scaleY = ObjectAnimator.ofFloat(ring, View.SCALE_Y, 0.85f, 1.35f).apply {
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+        }
+        val alpha = ObjectAnimator.ofFloat(ring, View.ALPHA, 0.7f, 0f).apply {
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+        }
+
+        micPulseAnimator = AnimatorSet().apply {
+            playTogether(scaleX, scaleY, alpha)
+            duration = 1100
+            start()
+        }
+    }
+
+    private fun stopMicPulseAnimation() {
+        micPulseAnimator?.cancel()
+        micPulseAnimator = null
+        _binding?.viewMicPulseRing?.apply {
+            alpha = 0f
+            scaleX = 1f
+            scaleY = 1f
+        }
+    }
+
+    private val requestAudioPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            toggleVoiceListening()
+        } else {
+            Toast.makeText(requireContext(), "Se requiere permiso de micrófono para hablar con Nexi", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun handleMicClick() {
+        val ctx = context ?: return
+        if (!AppRemoteConfigGuard.isFeatureEnabled(ctx, "nexi_voice_enabled", true)) {
+            Toast.makeText(ctx, "La entrada por voz está pausada temporalmente. Escribe tu consulta abajo.", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val status = NexiQuotaManager.getQuotaStatus(ctx)
+        if (!status.canMakeQuery) {
+            updateQuotaUi()
+            NexiSoundManager.playAlert(ctx)
+            activity?.let { act ->
+                dismissAllowingStateLoss()
+                NexiQuotaManager.showUpgradeOrLimitDialog(act)
+            }
+            return
+        }
+        if (androidx.core.content.ContextCompat.checkSelfPermission(ctx, android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            toggleVoiceListening()
+        } else {
+            requestAudioPermissionLauncher.launch(android.Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun toggleVoiceListening() {
+        if (isListeningVoice) {
+            stopVoiceListening()
+        } else {
+            startVoiceListening()
+        }
+    }
+
+    private fun startVoiceListening() {
+        stopSpeaking()
+        val ctx = context ?: return
+        if (!android.speech.SpeechRecognizer.isRecognitionAvailable(ctx)) {
+            startVoiceRecognitionFallback()
+            return
+        }
+
+        try {
+            stopVoiceListening()
+            val recognizer = android.speech.SpeechRecognizer.createSpeechRecognizer(ctx)
+            speechRecognizer = recognizer
+
+            val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault())
+                putExtra(android.speech.RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+                putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            }
+
+            recognizer.setRecognitionListener(object : android.speech.RecognitionListener {
+                override fun onReadyForSpeech(params: android.os.Bundle?) {
+                    isListeningVoice = true
+                    NexiSoundManager.playPop(ctx)
+                    _binding?.let { b ->
+                        applyNormalResponseCard()
+                        b.cardNexiAlertAction.visibility = View.GONE
+                        b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#EF4444"))
+                        b.cardVoiceButton.strokeColor = Color.parseColor("#DC2626")
+                        b.viewMicAura.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
+                        b.viewMicAura.animate().scaleX(1.2f).scaleY(1.2f).alpha(0.95f).setDuration(200).start()
+                        b.tvVoiceStateHint.text = "Escuchando... Toca para detener"
+                        b.tvVoiceStateHint.setTextColor(Color.parseColor("#DC2626"))
+                        setFormattedResponse("Te estoy escuchando... **Habla con confianza.**")
+                    }
+                    startMicPulseAnimation()
+                    characterAnimator?.setListeningMode(true)
+                }
+
+                override fun onBeginningOfSpeech() {
+                    _binding?.tvVoiceStateHint?.text = "Escuchando tu voz..."
+                }
+
+                override fun onRmsChanged(rmsdB: Float) {
+                    val scale = 1.0f + (rmsdB / 14f).coerceIn(0f, 0.35f)
+                    _binding?.viewMicAura?.let { aura ->
+                        aura.scaleX = scale
+                        aura.scaleY = scale
+                    }
+                    characterAnimator?.onVoiceLevel(rmsdB)
+                }
+
+                override fun onBufferReceived(buffer: ByteArray?) {}
+
+                override fun onEndOfSpeech() {
+                    resetVoiceUiState()
+                    _binding?.let { b ->
+                        b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#6366F1"))
+                        b.tvVoiceStateHint.text = "Procesando tu orden..."
+                        b.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
+                    }
+                    characterAnimator?.setThinkingMode(true)
+                }
+
+                override fun onError(error: Int) {
+                    resetVoiceUiState()
+                    characterAnimator?.setThinkingMode(false)
+                    val errorMsg = when (error) {
+                        android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "No alcancé a captar tu orden. Toca el micrófono para intentar de nuevo."
+                        android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No detecté voz. Habla cerca del micrófono."
+                        android.speech.SpeechRecognizer.ERROR_AUDIO -> "Error al acceder al micrófono."
+                        android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permiso de micrófono denegado."
+                        else -> null
+                    }
+                    if (errorMsg != null) {
+                        setFormattedResponse(errorMsg)
+                        characterAnimator?.playAlertReaction()
+                        NexiSoundManager.playAlert(ctx)
+                    } else {
+                        startVoiceRecognitionFallback()
+                    }
+                }
+
+                override fun onPartialResults(partialResults: android.os.Bundle?) {
+                    val matches = partialResults?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                    val partial = matches?.firstOrNull()
+                    if (!partial.isNullOrBlank()) {
+                        _binding?.let { b ->
+                            b.etNexiHotelInput.setText(partial)
+                            b.etNexiHotelInput.setSelection(partial.length)
+                            setFormattedResponse("«$partial»")
+                        }
+                    }
+                }
+
+                override fun onResults(results: android.os.Bundle?) {
+                    resetVoiceUiState()
+                    characterAnimator?.setThinkingMode(false)
+                    val matches = results?.getStringArrayList(android.speech.SpeechRecognizer.RESULTS_RECOGNITION)
+                    val spokenText = matches?.firstOrNull()
+                    if (!spokenText.isNullOrBlank()) {
+                        _binding?.etNexiHotelInput?.setText(spokenText)
+
+                        val currentAct = activity
+                        if (currentAct is NexiCheckInFormFiller) {
+                            val fillResult = tryFillCheckInForm(currentAct, spokenText)
+                            if (fillResult != null) {
+                                characterAnimator?.playJoyfulHop()
+                                setFormattedResponse(fillResult)
+                                NexiSoundManager.playSuccess(ctx)
+                                onActionCompleted?.invoke()
+                                return
+                            }
+                        }
+
+                        executeQuery(spokenText)
+                    } else {
+                        setFormattedResponse("No alcancé a captar tu orden. Intenta dictar nuevamente.")
+                    }
+                }
+
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
+            })
+
+            recognizer.startListening(intent)
+        } catch (e: Exception) {
+            android.util.Log.e("NexiDialog", "Error starting speech recognizer", e)
+            startVoiceRecognitionFallback()
+        }
+    }
+
+    private fun stopVoiceListening() {
+        try {
+            speechRecognizer?.stopListening()
+            speechRecognizer?.destroy()
+        } catch (_: Exception) {}
+        speechRecognizer = null
+        isListeningVoice = false
+        resetVoiceUiState()
+    }
+
+    private fun resetVoiceUiState() {
+        isListeningVoice = false
+        stopMicPulseAnimation()
+        characterAnimator?.setListeningMode(false)
+        _binding?.let { b ->
+            b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#7C3AED"))
+            b.cardVoiceButton.strokeColor = Color.parseColor("#6D28D9")
+            b.viewMicAura.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EDE9FE"))
+            b.viewMicAura.animate().scaleX(1.0f).scaleY(1.0f).alpha(0.85f).setDuration(180).start()
+            b.tvVoiceStateHint.text = "Toca para hablar"
+            b.tvVoiceStateHint.setTextColor(Color.parseColor("#475569"))
+        }
+    }
+
+    private val speechIntentLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK && result.data != null) {
+            val spokenText = result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+            if (!spokenText.isNullOrBlank()) {
+                binding.etNexiHotelInput.setText(spokenText)
+
+                val currentAct = activity
+                if (currentAct is NexiCheckInFormFiller) {
+                    val fillResult = tryFillCheckInForm(currentAct, spokenText)
+                    if (fillResult != null) {
+                        characterAnimator?.playJoyfulHop()
+                        setFormattedResponse(fillResult)
+                        context?.let { NexiSoundManager.playSuccess(it) }
+                        onActionCompleted?.invoke()
+                        return@registerForActivityResult
+                    }
+                }
+
+                executeQuery(spokenText)
+            }
+        }
+    }
+
+    private fun startVoiceRecognitionFallback() {
+        val ctx = context ?: return
+        NexiSoundManager.playPop(ctx)
+        try {
+            val intent = android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault())
+                putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Habla con Nexi...")
+            }
+            speechIntentLauncher.launch(intent)
+        } catch (_: Exception) {
+            Toast.makeText(ctx, "El servicio de reconocimiento de voz no está habilitado en este dispositivo", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun setupListeners() {
+        binding.btnCloseNexiSheet.setOnClickListener {
+            dismissWithAnimation()
+        }
+
+        binding.btnHideNexiCompanion.setOnClickListener { anchor ->
+            val popup = PopupMenu(requireContext(), anchor)
+            popup.menu.add(0, 2, 0, "Nueva conversación")
+            popup.menu.add(0, 1, 1, "Ocultar burbuja de Nexi")
+            popup.setOnMenuItemClickListener { item ->
+                when (item.itemId) {
+                    2 -> {
+                        stopSpeaking()
+                        NexiAiAgent.clearHistory()
+                        applyNormalResponseCard()
+                        binding.cardNexiAlertAction.visibility = View.GONE
+                        val resetMsg = when (resolveBusinessType(requireContext())) {
+                            "HOTEL" -> "Conversación reiniciada. ¿En qué te ayudo en el hotel?"
+                            "LOANS" -> "Conversación reiniciada. ¿En qué te ayudo con tus préstamos?"
+                            else -> "Conversación reiniciada. ¿En qué te ayudo en tu negocio?"
+                        }
+                        setFormattedResponse(resetMsg)
+                        characterAnimator?.playGreetingWave()
+                        true
+                    }
+                    1 -> {
+                        showHideConfirmationDialog()
+                        true
+                    }
+                    else -> false
+                }
+            }
+            popup.show()
+        }
+
+        binding.ivNexiAvatarCenter.setOnClickListener {
+            characterAnimator?.playTapReaction()
+            val ctx = context ?: return@setOnClickListener
+            NexiSoundManager.playPop(ctx)
+        }
+
+        binding.cardSendNexiHotel.setOnClickListener { submitInput() }
+        binding.btnSendNexiHotel.setOnClickListener { submitInput() }
+
+        binding.cardVoiceButton.setOnClickListener { handleMicClick() }
+        binding.btnMicNexiHotel.setOnClickListener { handleMicClick() }
+
+        binding.etNexiHotelInput.setOnFocusChangeListener { _, hasFocus ->
+            characterAnimator?.onInputFocused(hasFocus)
+        }
+
+        binding.etNexiHotelInput.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                val hasText = !s.isNullOrBlank()
+                _binding?.cardSendNexiHotel?.alpha = if (hasText) 1.0f else 0.45f
+                characterAnimator?.onUserTyping(s?.length ?: 0)
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        binding.etNexiHotelInput.setOnEditorActionListener { _, actionId, event ->
+            if (actionId == EditorInfo.IME_ACTION_SEND ||
+                actionId == EditorInfo.IME_ACTION_DONE ||
+                actionId == EditorInfo.IME_ACTION_GO ||
+                actionId == EditorInfo.IME_ACTION_SEARCH ||
+                actionId == EditorInfo.IME_NULL ||
+                (event != null && event.keyCode == android.view.KeyEvent.KEYCODE_ENTER)
+            ) {
+                submitInput()
+                true
+            } else {
+                false
+            }
+        }
+    }
+
+    private fun submitInput() {
+        val text = binding.etNexiHotelInput.text?.toString()?.trim() ?: ""
+        if (text.isEmpty()) return
+        val ctx = context ?: return
+        val status = NexiQuotaManager.getQuotaStatus(ctx)
+        if (!status.canMakeQuery) {
+            updateQuotaUi()
+            NexiSoundManager.playAlert(ctx)
+            activity?.let { act ->
+                dismissAllowingStateLoss()
+                NexiQuotaManager.showUpgradeOrLimitDialog(act)
+            }
+            return
+        }
+        binding.etNexiHotelInput.setText("")
+        executeQuery(text)
+    }
+
+    private fun tryFillCheckInForm(filler: NexiCheckInFormFiller, query: String): String? {
+        val q = query.trim()
+        var name: String? = null
+        var doc: String? = null
+        var phone: String? = null
+        var origin: String? = null
+
+        val docMatch = Regex("\\b(\\d{8}|\\d{9,12})\\b").find(q)
+        if (docMatch != null) {
+            doc = docMatch.value
+        }
+
+        val phoneMatch = Regex("\\b(9\\d{8}|\\d{7,9})\\b").find(q)
+        if (phoneMatch != null && phoneMatch.value != doc) {
+            phone = phoneMatch.value
+        }
+
+        val originMatch = Regex("(?:de|desde|procedencia|viene de)\\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ ]+)").find(q)
+        if (originMatch != null) {
+            origin = originMatch.groupValues[1].trim().replaceFirstChar { it.uppercase() }
+        }
+
+        val nameMatch = Regex("(?:nombre|huésped|huesped|se llama|para|a nombre de)\\s+([a-zA-ZáéíóúÁÉÍÓÚñÑ ]+)").find(q)
+        if (nameMatch != null) {
+            name = nameMatch.groupValues[1].trim().replaceFirstChar { it.uppercase() }
+        }
+
+        val updated = filler.fillGuestData(name, doc, phone, origin)
+        if (!updated) return null
+
+        val summaryList = mutableListOf<String>()
+        name?.let { summaryList.add("Huésped: **$it**") }
+        doc?.let { summaryList.add("DNI: **$it**") }
+        phone?.let { summaryList.add("Teléfono: **$it**") }
+        origin?.let { summaryList.add("Procedencia: **$it**") }
+
+        return "**Anotado en la ficha:**\n\n• " + summaryList.joinToString("\n• ") + "\n\nSe completaron los datos en la pantalla."
+    }
+
+    private fun executeQuery(query: String) {
+        val context = context ?: return
+        val bType = resolveBusinessType(context)
+
+        val status = NexiQuotaManager.getQuotaStatus(context)
+        if (!status.canMakeQuery) {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            updateQuotaUi()
+            val targetName = when (bType) {
+                "HOTEL" -> "tu hotel"
+                "LOANS" -> "tu cartera de préstamos"
+                else -> "tu negocio"
+            }
+            val msg = if (status.isFreeUser) {
+                "Nexi está disponible exclusivamente en el **Plan Profesional** (10 consultas/día) o **Empresarial VIP** (50 consultas/día).\n\n¡Activa tu plan para gestionar $targetName con IA!"
+            } else {
+                "Has alcanzado tu límite de **${status.limit} consultas diarias** de hoy en tu plan. Tu cuota se reinicia automáticamente mañana a medianoche."
+            }
+            setFormattedResponse(msg)
+            NexiSoundManager.playAlert(context)
+            activity?.let { act ->
+                dismissAllowingStateLoss()
+                NexiQuotaManager.showUpgradeOrLimitDialog(act)
+            }
+            return
+        }
+
+        val currentAct = activity
+        if (bType == "HOTEL" && currentAct is NexiCheckInFormFiller) {
+            val fillResult = tryFillCheckInForm(currentAct, query)
+            if (fillResult != null) {
+                NexiQuotaManager.consumeQuery(context)
+                updateQuotaUi()
+                applyNormalResponseCard()
+                binding.cardNexiAlertAction.visibility = View.GONE
+                characterAnimator?.setThinkingMode(false)
+                characterAnimator?.playJoyfulHop()
+                binding.progressNexiThinking.visibility = View.GONE
+                setFormattedResponse(fillResult)
+                NexiSoundManager.playSuccess(context)
+                onActionCompleted?.invoke()
+                return
+            }
+        }
+
+        applyNormalResponseCard()
+        binding.cardNexiAlertAction.visibility = View.GONE
+        characterAnimator?.setThinkingMode(true)
+        binding.progressNexiThinking.visibility = View.VISIBLE
+        binding.tvVoiceStateHint.text = "Procesando tu orden..."
+        binding.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
+        setFormattedResponse("Pensando...")
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val response = if (bType == "HOTEL") {
+                NexiHotelBrain.processQuery(context, query)
+            } else {
+                NexiAiAgent.processQueryWithAi(context, query)
+            }
+            android.util.Log.d("NexiDialog", "[$bType] Query: '$query' -> Response: '${response.message}', hasNavIntent: ${response.navigationIntent != null}")
+            if (!isAdded || _binding == null) return@launch
+
+            characterAnimator?.setThinkingMode(false)
+            binding.progressNexiThinking.visibility = View.GONE
+            binding.tvVoiceStateHint.text = "Toca para hablar"
+            binding.tvVoiceStateHint.setTextColor(Color.parseColor("#475569"))
+
+            if (response.isError) {
+                pendingCelebrateAfterReply = false
+                pendingReactionAfterReply = NexiHotelBrain.ReactionType.NONE
+                binding.cardNexiResponseContainer.setCardBackgroundColor(Color.parseColor("#FEF2F2"))
+                binding.cardNexiResponseContainer.strokeColor = Color.parseColor("#FECACA")
+                binding.tvNexiAlertBadge.visibility = View.VISIBLE
+                binding.tvNexiAlertBadge.text = if (response.reactionType == NexiHotelBrain.ReactionType.OFFLINE) {
+                    "SIN CONEXIÓN A INTERNET"
+                } else {
+                    "ERROR DE CONEXIÓN IA"
+                }
+                binding.tvNexiAlertBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
+                binding.tvNexiAlertBadge.setTextColor(Color.parseColor("#B91C1C"))
+                if (response.reactionType == NexiHotelBrain.ReactionType.OFFLINE) {
+                    characterAnimator?.playOfflineConfused()
+                } else {
+                    characterAnimator?.playAlertReaction()
+                }
+                setFormattedResponse(response.message, animateWordByWord = false)
+                speakIfEnabled("Error de conexión con la inteligencia artificial.")
+            } else {
+                // Solo descontar cuota cuando Nexi respondió exitosamente (nunca descontar en errores)
+                NexiQuotaManager.consumeQuery(context)
+                updateQuotaUi()
+                applyNormalResponseCard()
+                pendingCelebrateAfterReply = response.actionCompleted
+                pendingReactionAfterReply = response.reactionType
+                characterAnimator?.setSpeakingMode(true)
+                setFormattedResponse(response.message, animateWordByWord = true) {
+                    updateSpeakingVisualState()
+                }
+                speakIfEnabled(response.message)
+                updateSpeakingVisualState()
+            }
+
+            when (response.soundType) {
+                NexiHotelBrain.SoundType.POP -> NexiSoundManager.playPop(context)
+                NexiHotelBrain.SoundType.SUCCESS -> NexiSoundManager.playSuccess(context)
+                NexiHotelBrain.SoundType.ALERT -> NexiSoundManager.playAlert(context)
+                NexiHotelBrain.SoundType.THINKING -> NexiSoundManager.playThinking(context)
+                NexiHotelBrain.SoundType.NONE -> {}
+            }
+
+            if (response.actionCompleted) {
+                completedActionInSession = true
+                onActionCompleted?.invoke()
+            }
+
+            if (response.navigationIntent != null) {
+                val act = activity
+                val baseAct = act as? BaseActivity
+                try {
+                    if (baseAct != null) {
+                        baseAct.safeStartToolActivity(response.navigationIntent, bType)
+                    } else {
+                        val ctx = act ?: context
+                        ctx.startActivity(response.navigationIntent)
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("NexiDialog", "Error starting activity", e)
+                }
+                dismissAllowingStateLoss()
+            }
+        }
+    }
+
+    private fun showHideConfirmationDialog() {
+        val context = context ?: return
+        AlertDialog.Builder(context)
+            .setTitle("Ocultar a Nexi")
+            .setMessage("¿Deseas ocultar a Nexi de la pantalla?\n\nPuedes volver a mostrarlo en cualquier momento desde el Menú lateral ☰ > Asistente Nexi en Pantalla.")
+            .setPositiveButton("Ocultar") { _, _ ->
+                hiddenByUser = true
+                val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                prefs.edit().putBoolean("hotel_nexi_companion_enabled", false).apply()
+                NexiSoundManager.playDismiss(context)
+                onHideCompanionRequested?.invoke()
+                dismissWithAnimation()
+                Toast.makeText(context, "Nexi ocultado. Reactívalo en el menú lateral ☰", Toast.LENGTH_LONG).show()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+}

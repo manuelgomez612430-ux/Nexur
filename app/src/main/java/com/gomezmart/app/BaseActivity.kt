@@ -174,6 +174,25 @@ open class BaseActivity : AppCompatActivity() {
                 if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(snapshot)) {
                     val reason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(snapshot)
                     handleAccountSuspendedForceLogout(reason)
+                    return@addSnapshotListener
+                }
+                val accountStatus = snapshot?.getString("accountStatus")?.trim()?.uppercase(Locale.ROOT).orEmpty()
+                if (accountStatus == "MERGED" || accountStatus == "DELETED") {
+                    handleAccountMergedOrDeletedForceLogout(accountStatus)
+                    return@addSnapshotListener
+                }
+                // Sincroniza cortesías manuales y revocaciones de verificación del Panel Web SuperAdmin en vivo
+                com.gomezmart.app.util.BillingManager.syncFromUserDocument(this, snapshot)
+                if (this is MainActivity || this is BuyerHomeActivity) {
+                    com.gomezmart.app.util.CourtesyExperienceManager.onCourtesySynced(this)
+                }
+                // Señal ligera (cada 6h) de cuenta real activa hacia el motor de auditoría web
+                if (snapshot != null && snapshot.exists()) {
+                    com.gomezmart.app.util.UserProfileSyncHelper.recordAppSessionHeartbeatIfNeeded(
+                        context = applicationContext,
+                        db = FirebaseFirestore.getInstance(),
+                        user = user
+                    )
                 }
             }
     }
@@ -181,6 +200,41 @@ open class BaseActivity : AppCompatActivity() {
     private fun stopAccountBanGuardListener() {
         accountBanListener?.remove()
         accountBanListener = null
+    }
+
+    private fun handleAccountMergedOrDeletedForceLogout(accountStatus: String) {
+        if (isFinishing || isDestroyed || isAccountBanDialogShowing) return
+        isAccountBanDialogShowing = true
+        stopAccountBanGuardListener()
+
+        val title = if (accountStatus == "MERGED") "🔄 Cuenta consolidada" else "ℹ️ Sesión finalizada"
+        val message = if (accountStatus == "MERGED") {
+            "Esta cuenta duplicada fue consolidada con tu cuenta principal para mantener tus datos organizados. Inicia sesión nuevamente con tu cuenta principal."
+        } else {
+            "Esta cuenta ya no se encuentra activa en GoMezMart. Inicia sesión con tu cuenta vigente."
+        }
+
+        try {
+            FirebaseAuth.getInstance().signOut()
+        } catch (_: Exception) {}
+        getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+            .putBoolean("is_guest", false)
+            .remove("user_role")
+            .apply()
+
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setCancelable(false)
+            .setPositiveButton("Entendido") { _, _ ->
+                isAccountBanDialogShowing = false
+                val intent = Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                }
+                startActivity(intent)
+                finish()
+            }
+            .show()
     }
 
     private fun handleAccountSuspendedForceLogout(reason: String) {
@@ -235,9 +289,12 @@ open class BaseActivity : AppCompatActivity() {
             SpanishInputHelper.configureAllEditTextsInTree(window?.decorView)
         } catch (_: Exception) {}
         com.gomezmart.app.network.FcmHelper.initUserFcm(this)
+        com.gomezmart.app.sync.BusinessRealtimeSyncEngine.onActivityResumed(this)
+        com.gomezmart.app.util.AppUpdateCoordinator.onActivityResumed(this)
     }
 
     override fun onPause() {
+        com.gomezmart.app.util.AppUpdateCoordinator.onActivityPaused(this)
         super.onPause()
         CartManager.save(this)
     }
@@ -245,11 +302,39 @@ open class BaseActivity : AppCompatActivity() {
     open fun shouldShowNexiHotelCompanion(): Boolean {
         val name = this::class.java.simpleName
         
-        // 1. Exclusión total de Mercado, pantallas de clientes/compradores y lista de usuarios
-        val excludedActivities = listOf(
+        // 1. Exclusión total de Mercado, configuración/cuenta, perfil, onboarding, login, chats y utilidades
+        val excludedActivities = setOf(
             "MainActivity",
             "ChatActivity",
             "AiChatActivity",
+            "MailboxActivity",
+            "MessageDetailActivity",
+            "LoginActivity",
+            "RegisterActivity",
+            "SplashActivity",
+            "WelcomeRoleActivity",
+            "BusinessSelectionActivity",
+            "DownloadedModulesActivity",
+            "AccountSettingsActivity",
+            "NotificationSettingsActivity",
+            "SettingsActivity",
+            "SystemSettingsActivity",
+            "DeleteDataOrAccountActivity",
+            "EditProfileActivity",
+            "ProfileSetupActivity",
+            "CollabAccountActivity",
+            "MyBusinessesActivity",
+            "TutorialActivity",
+            "InstruccionesActivity",
+            "FutureVisionActivity",
+            "PdfViewerActivity",
+            "AddLocationActivity",
+            "ManageLocationsActivity",
+            "BusinessMapSelectorActivity",
+            "OrderTrackingActivity",
+            "OrderTrackingFullscreenActivity",
+            "StoreEditorActivity",
+            "LoanStoreEditorActivity",
             "BuyerHomeActivity",
             "ProductDetailActivity",
             "StoreProfileActivity",
@@ -259,14 +344,17 @@ open class BaseActivity : AppCompatActivity() {
             "CartCheckoutActivity",
             "SearchUsersActivity",
             "SearchBusinessActivity",
-            "HotelManageTeamActivity"
+            "HotelManageTeamActivity",
+            "HotelBookingRequestActivity"
         )
         if (excludedActivities.contains(name) ||
+            name.contains("Settings", ignoreCase = true) ||
             name.contains("MapEditor", ignoreCase = true) ||
             name.contains("Graph", ignoreCase = true) ||
             name.contains("Buyer", ignoreCase = true) ||
             name.contains("Market", ignoreCase = true) ||
-            name.contains("SearchUsers", ignoreCase = true)
+            name.contains("SearchUsers", ignoreCase = true) ||
+            name.contains("Scanner", ignoreCase = true)
         ) {
             return false
         }
@@ -274,20 +362,17 @@ open class BaseActivity : AppCompatActivity() {
         val appPrefs = getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
         val bizPrefs = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
 
-        // 2. Exclusión para cuentas o entornos que son solo clientes o compradores
+        // 2. Exclusión cuando el usuario está en la interfaz de Comprador / Mercado en Línea
         val lastInterface = appPrefs.getString("last_active_interface", "BUSINESS")
         if (lastInterface.equals("BUYER", ignoreCase = true)) {
             return false
         }
 
-        val userRole = appPrefs.getString("user_role", "SELLER")
-        if (userRole.equals("BUYER", ignoreCase = true) || userRole.equals("CLIENT", ignoreCase = true)) {
-            return false
-        }
-
-        val isHotel = bizPrefs.getString("business_type", "") == "HOTEL"
+        val bType = bizPrefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+        val isBusinessSupported = bType == "HOTEL" || bType == "LOANS" || bType == "PRODUCTS" || bType == "SERVICES"
         val isEnabled = appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
-        return isHotel && isEnabled
+        val isRemotelyEnabled = com.gomezmart.app.util.AppRemoteConfigGuard.isNexiEnabledForSystem(this, bType)
+        return isBusinessSupported && isEnabled && isRemotelyEnabled
     }
 
     open fun shouldShowFloatingCart(): Boolean {
@@ -305,47 +390,69 @@ open class BaseActivity : AppCompatActivity() {
     }
 
     /**
-     * Aplica relleno (padding) dinámico para evitar que la UI sea tapada por barras del sistema.
-     * [AJUSTE] Ahora se pega al borde de los botones sin dejar espacio extra.
+     * Aplica relleno (padding) dinámico para evitar que la UI sea tapada por barras del sistema o recortes de pantalla (notch/cutout).
      */
-    fun applyWindowInsets(view: View, applyTop: Boolean = true, applyBottom: Boolean = true) {
+    fun applyWindowInsets(
+        view: View,
+        applyTop: Boolean = true,
+        applyBottom: Boolean = true,
+        applyHorizontal: Boolean = false
+    ) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val systemBarsAndCutout = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
-            
+
             val initialTop = v.getTag(R.id.tag_initial_padding_top) as? Int ?: v.paddingTop.also { v.setTag(R.id.tag_initial_padding_top, it) }
             val initialBottom = v.getTag(R.id.tag_initial_padding_bottom) as? Int ?: v.paddingBottom.also { v.setTag(R.id.tag_initial_padding_bottom, it) }
+            val initialLeft = v.getTag(R.id.tag_initial_padding_left) as? Int ?: v.paddingLeft.also { v.setTag(R.id.tag_initial_padding_left, it) }
+            val initialRight = v.getTag(R.id.tag_initial_padding_right) as? Int ?: v.paddingRight.also { v.setTag(R.id.tag_initial_padding_right, it) }
 
-            val safeTop = if (applyTop) initialTop + statusBars.top else initialTop
-            val safeBottom = if (applyBottom) initialBottom + kotlin.math.max(navBars.bottom, ime.bottom) else initialBottom
+            val safeTop = if (applyTop) initialTop + systemBarsAndCutout.top else initialTop
+            val safeBottom = if (applyBottom) initialBottom + kotlin.math.max(systemBarsAndCutout.bottom, ime.bottom) else initialBottom
+            val safeLeft = if (applyHorizontal) initialLeft + systemBarsAndCutout.left else initialLeft
+            val safeRight = if (applyHorizontal) initialRight + systemBarsAndCutout.right else initialRight
 
-            v.setPadding(v.paddingLeft, safeTop, v.paddingRight, safeBottom)
+            if (v.paddingLeft != safeLeft || v.paddingTop != safeTop || v.paddingRight != safeRight || v.paddingBottom != safeBottom) {
+                v.setPadding(safeLeft, safeTop, safeRight, safeBottom)
+            }
             insets
         }
-        ViewCompat.requestApplyInsets(view)
+        requestInsetsWhenAttached(view)
     }
 
     /**
-     * Aplica márgenes dinámicos para mover elementos enteros lejos de las barras del sistema.
-     * [AJUSTE] Ahora se pega al borde de los botones sin dejar espacio extra.
+     * Aplica márgenes dinámicos para mover elementos enteros lejos de las barras del sistema o recortes de pantalla.
      */
-    fun applyWindowInsetsMargins(view: View, applyTop: Boolean = true, applyBottom: Boolean = true) {
+    fun applyWindowInsetsMargins(
+        view: View,
+        applyTop: Boolean = true,
+        applyBottom: Boolean = true,
+        applyHorizontal: Boolean = false
+    ) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val systemBarsAndCutout = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
             val params = v.layoutParams as? ViewGroup.MarginLayoutParams ?: return@setOnApplyWindowInsetsListener insets
-            
+
             val initialTop = v.getTag(R.id.tag_initial_margin_top) as? Int ?: params.topMargin.also { v.setTag(R.id.tag_initial_margin_top, it) }
             val initialBottom = v.getTag(R.id.tag_initial_margin_bottom) as? Int ?: params.bottomMargin.also { v.setTag(R.id.tag_initial_margin_bottom, it) }
+            val initialLeft = v.getTag(R.id.tag_initial_margin_left) as? Int ?: params.leftMargin.also { v.setTag(R.id.tag_initial_margin_left, it) }
+            val initialRight = v.getTag(R.id.tag_initial_margin_right) as? Int ?: params.rightMargin.also { v.setTag(R.id.tag_initial_margin_right, it) }
 
-            val targetTop = if (applyTop) initialTop + statusBars.top else initialTop
-            val targetBottom = if (applyBottom) initialBottom + kotlin.math.max(navBars.bottom, ime.bottom) else initialBottom
+            val targetTop = if (applyTop) initialTop + systemBarsAndCutout.top else initialTop
+            val targetBottom = if (applyBottom) initialBottom + kotlin.math.max(systemBarsAndCutout.bottom, ime.bottom) else initialBottom
+            val targetLeft = if (applyHorizontal) initialLeft + systemBarsAndCutout.left else initialLeft
+            val targetRight = if (applyHorizontal) initialRight + systemBarsAndCutout.right else initialRight
 
-            if (params.topMargin != targetTop || params.bottomMargin != targetBottom) {
+            if (params.topMargin != targetTop || params.bottomMargin != targetBottom || params.leftMargin != targetLeft || params.rightMargin != targetRight) {
                 params.topMargin = targetTop
                 params.bottomMargin = targetBottom
+                params.leftMargin = targetLeft
+                params.rightMargin = targetRight
                 if (v.isInLayout) {
                     v.post { if (v.isAttachedToWindow) v.layoutParams = params }
                 } else {
@@ -354,25 +461,26 @@ open class BaseActivity : AppCompatActivity() {
             }
             insets
         }
-        ViewCompat.requestApplyInsets(view)
+        requestInsetsWhenAttached(view)
     }
 
     /**
-     * Ajusta la altura de una vista sumándole el tamaño de las barras del sistema.
+     * Ajusta la altura de una vista sumándole el tamaño de las barras del sistema y recortes de pantalla.
      * Útil para fondos de cabecera.
      */
     fun applyWindowInsetsHeight(view: View, applyTop: Boolean = true, applyBottom: Boolean = false) {
         ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val systemBarsAndCutout = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
             val params = v.layoutParams
-            
+
             val initialHeight = v.getTag(R.id.tag_initial_height) as? Int ?: params.height.also { v.setTag(R.id.tag_initial_height, it) }
 
             var extra = 0
-            if (applyTop) extra += statusBars.top
-            if (applyBottom) extra += navBars.bottom
-            
+            if (applyTop) extra += systemBarsAndCutout.top
+            if (applyBottom) extra += systemBarsAndCutout.bottom
+
             val targetHeight = if (initialHeight > 0) initialHeight + extra else params.height
 
             if (params.height != targetHeight) {
@@ -385,7 +493,21 @@ open class BaseActivity : AppCompatActivity() {
             }
             insets
         }
-        ViewCompat.requestApplyInsets(view)
+        requestInsetsWhenAttached(view)
+    }
+
+    private fun requestInsetsWhenAttached(view: View) {
+        if (view.isAttachedToWindow) {
+            ViewCompat.requestApplyInsets(view)
+        } else {
+            view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    ViewCompat.requestApplyInsets(v)
+                }
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
+        }
     }
 
     /**
@@ -731,7 +853,7 @@ open class BaseActivity : AppCompatActivity() {
                     onError = { err ->
                         if (!isFinishing && !isDestroyed) {
                             progressDialog.dismiss()
-                            Toast.makeText(this, "Error al instalar: $err", Toast.LENGTH_LONG).show()
+                            showModuleInstallErrorDialog(systemName, err)
                         }
                     }
                 )
@@ -744,6 +866,32 @@ open class BaseActivity : AppCompatActivity() {
             }
             .setCancelable(false)
             .show()
+    }
+
+    protected fun showModuleInstallErrorDialog(systemName: String, errorMessage: String) {
+        if (isFinishing || isDestroyed) return
+        val isPlayOwnershipError = errorMessage.contains("Google Play", ignoreCase = true) ||
+            errorMessage.contains("-15")
+
+        val builder = androidx.appcompat.app.AlertDialog.Builder(this)
+        if (isPlayOwnershipError) {
+            builder
+                .setTitle("Descarga disponible en Google Play")
+                .setMessage(
+                    "Para descargar $systemName bajo demanda, la aplicación debe estar instalada desde Google Play Store (o mediante el paquete completo con sus módulos).\n\n" +
+                        "Si instalaste la app manualmente desde un archivo APK, ábrela en Google Play para obtener la versión completa."
+                )
+                .setPositiveButton("Ir a Google Play") { _, _ ->
+                    Updater.openPlayStore(this)
+                }
+                .setNegativeButton("Entendido", null)
+        } else {
+            builder
+                .setTitle("No se pudo instalar $systemName")
+                .setMessage(errorMessage.ifBlank { "Ocurrió un problema al descargar el módulo. Verifica tu conexión e inténtalo nuevamente." })
+                .setPositiveButton("Entendido", null)
+        }
+        builder.show()
     }
 
     fun safeStartToolActivity(intent: Intent, businessType: String = "HOTEL") {

@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="24dp"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="8dp"
+    app:strokeColor="#DDD6FE"
+    app:strokeWidth="1.5dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="24dp">
+
+        <!-- Avatar de Nexi -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="72dp"
+            android:layout_height="72dp"
+            android:layout_marginBottom="14dp"
+            app:cardBackgroundColor="#FAF5FF"
+            app:cardCornerRadius="36dp"
+            app:cardElevation="2dp"
+            app:strokeColor="#DDD6FE"
+            app:strokeWidth="1.5dp">
+
+            <com.gomezmart.app.util.NexiAvatarView
+                android:id="@+id/ivNexiUpgradeAvatar"
+                android:layout_width="54dp"
+                android:layout_height="54dp"
+                android:layout_gravity="center"
+                android:contentDescription="Nexi" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Insignia de cuota / plan -->
+        <TextView
+            android:id="@+id/tvNexiQuotaBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_pill_rounded_soft"
+            android:backgroundTint="#FEF3C7"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="3dp"
+            android:text="🔒 Exclusivo de Planes de Pago"
+            android:textColor="#B45309"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <!-- Título -->
+        <TextView
+            android:id="@+id/tvNexiUpgradeTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Desbloquea a Nexi con un Plan"
+            android:textColor="#0F172A"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- Descripción -->
+        <TextView
+            android:id="@+id/tvNexiUpgradeDesc"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:lineSpacingExtra="3dp"
+            android:text="Nexi es tu copiloto inteligente para el hotel. Te ayuda a responder consultas, registrar gastos y gestionar habitaciones."
+            android:textColor="#475569"
+            android:textSize="13sp" />
+
+        <!-- Botón de acción principal -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNexiUpgradeAction"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="20dp"
+            android:text="Ver Planes Profesionales ⭐"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textStyle="bold"
+            app:backgroundTint="@color/purple_600"
+            app:cornerRadius="14dp" />
+
+        <!-- Botón cerrar -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnNexiUpgradeCancel"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="40dp"
+            android:layout_marginTop="4dp"
+            android:text="Entendido, cerrar"
+            android:textAllCaps="false"
+            android:textColor="#64748B"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

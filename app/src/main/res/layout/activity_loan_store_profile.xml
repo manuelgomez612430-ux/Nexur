@@ -109,10 +109,18 @@
                 android:padding="24dp">
 
                 <FrameLayout
-                    android:layout_width="86dp"
-                    android:layout_height="86dp"
+                    android:layout_width="90dp"
+                    android:layout_height="90dp"
                     android:clipChildren="false"
                     android:clipToPadding="false">
+
+                    <View
+                        android:id="@+id/viewLoanLogoOuterRing"
+                        android:layout_width="90dp"
+                        android:layout_height="90dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_avatar_ring_pro_blue"
+                        android:visibility="gone" />
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/cardLoanStoreLogo"
@@ -169,33 +177,54 @@
                 </LinearLayout>
 
                 <LinearLayout
-                    android:id="@+id/pillLoanStoreVerified"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
-                    android:background="@drawable/bg_verified_pill_blue"
-                    android:clickable="true"
-                    android:focusable="true"
                     android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="3dp"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:layout_width="13dp"
-                        android:layout_height="13dp"
-                        android:src="@drawable/ic_verified_official"
-                        android:contentDescription="@null" />
+                    android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tvLoanStorePlanBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="5dp"
-                        android:text="Financiera Verificada por GoMezMart"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_pill_pro_blue"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:text="Plan Pro"
                         android:textColor="#1D4ED8"
                         android:textSize="11sp"
-                        android:textStyle="bold" />
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <LinearLayout
+                        android:id="@+id/pillLoanStoreVerified"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_verified_pill_blue"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="3dp"
+                        android:visibility="gone">
+
+                        <ImageView
+                            android:layout_width="13dp"
+                            android:layout_height="13dp"
+                            android:src="@drawable/ic_verified_official"
+                            android:contentDescription="@null" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="5dp"
+                            android:text="Financiera Verificada por GoMezMart"
+                            android:textColor="#1D4ED8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
                 </LinearLayout>
 
                 <TextView

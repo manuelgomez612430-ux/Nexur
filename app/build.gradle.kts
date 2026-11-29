@@ -25,8 +25,8 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 74
-        versionName = "1.5.61"
+        versionCode = 78
+        versionName = "1.5.65"
 
         resourceConfigurations += listOf("es")
 
@@ -158,8 +158,11 @@ dependencies {
     implementation(libs.material)
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
     
-    // GMS Code Scanner (Ligero, usa Google Play Services)
+    // GMS Code Scanner y Google Sign-In (Credential Manager + fallback legacy)
     implementation(libs.google.scanner)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation("com.google.android.gms:play-services-auth:21.2.0")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     
@@ -192,7 +195,7 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-crashlytics")
     implementation("com.google.firebase:firebase-messaging")
-    implementation("com.google.firebase:firebase-ai:16.0.0-beta01")
+    implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-appcheck-playintegrity")
     implementation("com.google.firebase:firebase-appcheck-debug")
 

@@ -52,6 +52,16 @@ class GomezmartApplication : Application() {
         }
     }
 
+    private fun reportStartupError(step: String, e: Exception) {
+        Log.e("GomezmartApp", "Startup step '$step' failed: ${e.message}", e)
+        try {
+            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().apply {
+                log("Startup step failed: $step")
+                recordException(e)
+            }
+        } catch (_: Exception) {}
+    }
+
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         SplitCompat.install(this)
@@ -89,8 +99,24 @@ class GomezmartApplication : Application() {
             Log.e("GomezmartApp", "NightMode error: ${e.message}")
         }
 
-        // Bloquear orientación en vertical (Portrait) para todas las pantallas de la aplicación
-        // y registrar breadcrumbs de navegación en Crashlytics
+        // Monitor reactivo de conectividad real (NET_CAPABILITY_VALIDATED)
+        com.gomezmart.app.network.NetworkConnectivityMonitor.init(this)
+        com.gomezmart.app.network.NetworkConnectivityMonitor.registerOnValidatedOnlineListener {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.onNetworkReconnected(applicationContext)
+        }
+        try {
+            com.google.firebase.auth.FirebaseAuth.getInstance().addAuthStateListener { firebaseAuth ->
+                val u = firebaseAuth.currentUser
+                if (u == null || u.isAnonymous) {
+                    com.gomezmart.app.sync.BusinessRealtimeSyncEngine.stopAll()
+                    com.gomezmart.app.sync.PendingSettingsSyncStore.clear(applicationContext)
+                }
+            }
+        } catch (_: Exception) {}
+
+        // Bloquear orientación en vertical (Portrait), registrar breadcrumbs en Crashlytics
+        // y coordinar el ciclo de vida foreground/background para sync tiempo real + actualizaciones
+        var startedActivitiesCount = 0
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
                 if (!activity.javaClass.name.contains("GmsBarcodeScanning")) {
@@ -99,7 +125,12 @@ class GomezmartApplication : Application() {
                     } catch (_: Exception) {}
                 }
             }
-            override fun onActivityStarted(activity: Activity) {}
+            override fun onActivityStarted(activity: Activity) {
+                if (startedActivitiesCount == 0) {
+                    com.gomezmart.app.util.AppUpdateCoordinator.onAppForegrounded()
+                }
+                startedActivitiesCount++
+            }
             override fun onActivityResumed(activity: Activity) {
                 try {
                     val screenName = activity.javaClass.simpleName
@@ -109,7 +140,13 @@ class GomezmartApplication : Application() {
                 } catch (_: Exception) {}
             }
             override fun onActivityPaused(activity: Activity) {}
-            override fun onActivityStopped(activity: Activity) {}
+            override fun onActivityStopped(activity: Activity) {
+                startedActivitiesCount = (startedActivitiesCount - 1).coerceAtLeast(0)
+                if (startedActivitiesCount == 0 && !activity.isChangingConfigurations) {
+                    com.gomezmart.app.sync.BusinessRealtimeSyncEngine.onAppBackgrounded()
+                    com.gomezmart.app.util.AppUpdateCoordinator.onAppBackgrounded()
+                }
+            }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}
             override fun onActivityDestroyed(activity: Activity) {}
         })
@@ -125,11 +162,30 @@ class GomezmartApplication : Application() {
 
                 ensureOsmConfigured(applicationContext)
 
+                // Re-enviar deferredUninstall a Google Play para cualquier módulo previamente desinstalado
+                try {
+                    com.gomezmart.app.utils.DynamicModuleManager(applicationContext).reapplyPendingUninstalls()
+                } catch (_: Exception) {}
+
+                // Cada paso va en su propio try: si uno falla, los demás siguen ejecutándose
+                // y el error queda registrado en Logcat y Crashlytics.
                 try {
                     val db = com.gomezmart.app.data.AppDatabase.getDatabase(applicationContext)
                     db.loanDao().sanitizeAllLoans()
+                } catch (e: Exception) {
+                    reportStartupError("sanitizeAllLoans", e)
+                }
+                try {
+                    // Migrar chats heredados de AppDatabase -> gomezmart_chats.db dedicada antes de abrir Mensajes
+                    com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(applicationContext)
+                } catch (e: Exception) {
+                    reportStartupError("ChatDatabaseMigrator", e)
+                }
+                try {
                     SyncManager(applicationContext).scheduleOfflineSync()
-                } catch (ignored: Exception) {}
+                } catch (e: Exception) {
+                    reportStartupError("scheduleOfflineSync", e)
+                }
 
                 // Si la base local tuvo que ser recreada (actualización desde una
                 // versión muy antigua), la nube conserva la copia: se avisa al

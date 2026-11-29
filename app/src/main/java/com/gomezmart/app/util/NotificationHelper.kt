@@ -724,6 +724,53 @@ object NotificationHelper {
         getManager(context).notify(SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG, notifId, builder.build())
     }
 
+    fun showCourtesyGiftNotification(
+        context: Context,
+        title: String,
+        message: String,
+        dedupKey: String? = null
+    ) {
+        if (!isNotificationEnabled(context, "notify_system")) return
+        val cleanTitle = title.trim().ifBlank { "🎁 ¡Tienes un Regalo Pro/VIP!" }
+        val cleanMessage = message.trim().ifBlank { "Toca para abrir tu celebración con Nexi y descubrir tus beneficios." }
+
+        val now = System.currentTimeMillis()
+        val key = "courtesy::" + (dedupKey?.trim()?.takeIf { it.isNotBlank() } ?: "$cleanTitle|||$cleanMessage")
+        val prev = recentSystemAnnouncements[key]
+        if (prev != null && (now - prev) < 60_000L) {
+            return
+        }
+        recentSystemAnnouncements[key] = now
+
+        val intent = Intent(context, SplashActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("OPEN_COURTESY_CELEBRATION", true)
+        }
+
+        val notifId = (key.hashCode() and 0x7FFFFFFF).coerceAtLeast(5001)
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notifId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ANNOUNCEMENTS_ID)
+            .setSmallIcon(R.drawable.ic_notification_gomezmart)
+            .setColor(Color.parseColor("#7C3AED"))
+            .setContentTitle(cleanTitle)
+            .setContentText(cleanMessage)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(cleanMessage))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_PROMO)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setNumber(1)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        getManager(context).notify(SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG, notifId, builder.build())
+    }
+
     fun showStoreUpdateNotification(
         context: Context,
         title: String,

@@ -159,28 +159,21 @@ class BusinessSelectionActivity : BaseActivity() {
     private fun saveAndContinue() {
         ensureModuleInstalled(selectedType) {
             if (isGuestUser()) {
-                proceedToMain()
+                proceedToMain(isExploring = true)
             } else {
-                AlertDialog.Builder(this)
-                    .setTitle("Cambio de Perfil ⚠️")
-                    .setMessage("Al entrar en un sistema de gestión, tu cuenta cambiará al rol de 'Dueño de Negocio'.\n\nEsto aplicará cambios automáticos en tu interfaz y habilitará funciones administrativas. Ten en cuenta que estamos optimizando el sistema y corrigiendo posibles errores en cada actualización.\n\n¿Deseas proceder?")
-                    .setPositiveButton("Sí, Aceptar") { _, _ ->
-                        checkCloudDataAndProceed()
-                    }
-                    .setNegativeButton("Cancelar", null)
-                    .show()
+                checkCloudDataAndProceed()
             }
         }
     }
 
     private fun checkCloudDataAndProceed() {
         if (isGuestUser()) {
-            proceedToMain()
+            proceedToMain(isExploring = true)
             return
         }
         val userId = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
         if (userId == null) {
-            proceedToMain()
+            proceedToMain(isExploring = true)
             return
         }
 
@@ -191,26 +184,27 @@ class BusinessSelectionActivity : BaseActivity() {
             .show()
 
         val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
-        val collectionName = when(selectedType) {
+        val collectionName = when (selectedType) {
             "LOANS" -> "loans"
             "HOTEL" -> "hotel_rooms"
-            else -> "inventory"
+            else -> "products"
         }
 
         db.collection("users").document(userId).collection(collectionName).limit(1).get()
             .addOnSuccessListener { snapshot ->
                 loading.dismiss()
                 if (!snapshot.isEmpty) {
-                    // Hay datos existentes, preguntar si desea restaurar
                     showRestoreDataDialog()
                 } else {
-                    // No hay datos, continuar normal
-                    proceedToMain()
+                    val savedName = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+                        .getString("${selectedType}_name", null)
+                    val isConfigured = com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(savedName)
+                    proceedToMain(isExploring = !isConfigured)
                 }
             }
             .addOnFailureListener {
                 loading.dismiss()
-                proceedToMain()
+                proceedToMain(isExploring = true)
             }
     }
 
@@ -222,7 +216,7 @@ class BusinessSelectionActivity : BaseActivity() {
                 performFullSync()
             }
             .setNegativeButton("Empezar de cero") { _, _ ->
-                proceedToMain()
+                proceedToMain(isExploring = true)
             }
             .show()
     }
@@ -235,27 +229,30 @@ class BusinessSelectionActivity : BaseActivity() {
 
         SyncManager(this).downloadEverythingFromCloud {
             loading.dismiss()
-            proceedToMain()
+            proceedToMain(isExploring = false)
         }
     }
 
-    private fun proceedToMain() {
+    private fun proceedToMain(isExploring: Boolean = false) {
         com.gomezmart.app.util.SystemLoadingDialog.show(this, selectedType) {
             com.gomezmart.app.util.SessionManager.setLoginInProgress(this, false)
             val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
             appPrefs.edit()
-                .putString("user_role", "SELLER")
                 .putString("last_active_interface", "BUSINESS")
                 .putBoolean("is_profile_verified", true)
                 .apply()
 
             val prefs = getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-            prefs.edit().putString("business_type", selectedType).apply()
-            
-            if (!isGuestUser()) {
-                SyncManager(this).syncBusinessSettingsToCloud()
-            }
-            
+            prefs.edit()
+                .putBoolean("is_collaborator_mode", false)
+                .putString("business_type", selectedType)
+                .apply()
+
+            // En Modo Exploración NO se guarda configuración ni se altera el rol público
+            // hasta que el usuario cree su primer registro real o configure su negocio.
+            com.gomezmart.app.util.AuthBootstrapRepository.setExploringSystem(this, selectedType, isExploring)
+            com.gomezmart.app.util.InterfaceMenuOrderHelper.recordSystemSelected(this, selectedType)
+
             startActivity(Intent(this, MainActivity::class.java))
             finish()
         }

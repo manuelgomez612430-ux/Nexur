@@ -188,6 +188,7 @@ class SplashActivity : BaseActivity() {
             val bizType = bizPrefs.getString("business_type", null)
 
             val startUpdate = intent.getBooleanExtra("START_UPDATE", false)
+            val openCourtesy = intent.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false)
             val openChatId = intent.getStringExtra("OPEN_CHAT_ID")
             val openSenderId = intent.getStringExtra("OPEN_SENDER_ID")
 
@@ -203,9 +204,10 @@ class SplashActivity : BaseActivity() {
             }
 
             // 1. Respetar si el usuario estaba navegando activamente en el Mercado
-            if (lastInterface == "MARKET") {
+            if (lastInterface == "MARKET" || lastInterface == "BUYER") {
                 val nextIntent = Intent(this, BuyerHomeActivity::class.java)
                 if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
+                if (openCourtesy) nextIntent.putExtra("OPEN_COURTESY_CELEBRATION", true)
                 startActivity(nextIntent)
                 finish()
                 return
@@ -213,8 +215,19 @@ class SplashActivity : BaseActivity() {
 
             // 2. Si el usuario estaba en Gestión de Negocio o tiene un rubro activo configurado (LOANS, PRODUCTS, HOTEL)
             if (!bizType.isNullOrEmpty() || lastInterface == "BUSINESS" || role == "SELLER" || role == "COLLABORATOR") {
+                val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(this)
+                val hasAnyModule = try { dynamicManager.hasAnyModuleInstalled() } catch (_: Throwable) { false }
+                if (!hasAnyModule) {
+                    // En builds de depuración (Run desde Android Studio) o dispositivos sin Google Play Services,
+                    // los módulos dinámicos pueden no reportarse como instalados.
+                    // Enviamos al usuario a MainActivity de todos modos: los dashboards
+                    // (HomeFragment, HotelHomeFragment, LoansHomeFragment) viven en :app
+                    // y no requieren el split APK para mostrarse.
+                    android.util.Log.w("SplashActivity", "Ningún dynamic feature reportado; enviando a MainActivity con dashboard embebido")
+                }
                 val nextIntent = Intent(this, MainActivity::class.java)
                 if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
+                if (openCourtesy) nextIntent.putExtra("OPEN_COURTESY_CELEBRATION", true)
                 startActivity(nextIntent)
                 finish()
                 return
@@ -227,6 +240,7 @@ class SplashActivity : BaseActivity() {
             }
 
             if (startUpdate) nextIntent.putExtra("START_UPDATE", true)
+            if (openCourtesy) nextIntent.putExtra("OPEN_COURTESY_CELEBRATION", true)
             startActivity(nextIntent)
             finish()
         } catch (t: Throwable) {

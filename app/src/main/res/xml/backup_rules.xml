@@ -7,4 +7,5 @@
     <exclude domain="sharedpref" path="SessionPrefs.xml" />
     <exclude domain="sharedpref" path="DocumentPrefs.xml" />
     <exclude domain="sharedpref" path="AiChatPrefs.xml" />
+    <exclude domain="sharedpref" path="DynamicModulesPrefs.xml" />
 </full-backup-content>

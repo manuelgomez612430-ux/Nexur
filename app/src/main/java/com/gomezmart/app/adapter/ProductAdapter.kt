@@ -42,7 +42,11 @@ class ProductAdapter(
                    oldItem.stock == newItem.stock &&
                    oldItem.precioVenta == newItem.precioVenta &&
                    (oldItem.categoria ?: "") == (newItem.categoria ?: "") &&
-                   (oldItem.photoPath ?: "") == (newItem.photoPath ?: "")
+                   (oldItem.photoPath ?: "") == (newItem.photoPath ?: "") &&
+                   (oldItem.photoUrl ?: "") == (newItem.photoUrl ?: "") &&
+                   oldItem.extraPhotoUrls == newItem.extraPhotoUrls &&
+                   oldItem.extraPhotoPaths == newItem.extraPhotoPaths &&
+                   oldItem.publishToMarketplace == newItem.publishToMarketplace
         }
         override fun getChangePayload(oldItem: ProductEntity, newItem: ProductEntity): Any? {
             return if (oldItem.stock != newItem.stock) "STOCK" else null
@@ -106,11 +110,28 @@ class ProductAdapter(
         with(holder.binding) {
             val context = root.context
             
-            // 1. Mostrar Foto (Optimizado: soporta tanto archivo local como URL de Supabase)
-            val imageSource: Any? = when {
-                !item.photoPath.isNullOrEmpty() && File(item.photoPath!!).exists() -> item.photoPath
-                !item.photoUrl.isNullOrEmpty() -> item.photoUrl
-                else -> null
+            // 1. Miniatura 1:1 de la portada (archivo local, content://, URL o data URI)
+            val imageSource: Any? = com.gomezmart.app.util.ProductCardVisualHelper
+                .resolveModel(item.photoPath, item.photoUrl)
+
+            // Badge de publicación: 🌐 En Mercado · 📦 Solo interno · ⚠️ Falta foto / Por completar
+            val eligibility = com.gomezmart.app.util.ProductMarketplacePolicy.evaluateEntity(item)
+            when (eligibility.publishState) {
+                com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE -> {
+                    tvProdItemMarketBadge.text = "🌐 En Mercado"
+                    tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
+                    tvProdItemMarketBadge.setTextColor(context.getColor(R.color.emerald_700))
+                }
+                com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY -> {
+                    tvProdItemMarketBadge.text = "📦 Solo interno"
+                    tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_slate_light)
+                    tvProdItemMarketBadge.setTextColor(context.getColor(R.color.slate_600))
+                }
+                com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE -> {
+                    tvProdItemMarketBadge.text = if (!eligibility.hasValidPhoto) "⚠️ Falta foto" else "⚠️ Por completar"
+                    tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                    tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
+                }
             }
 
             if (imageSource != null) {

@@ -5,11 +5,12 @@
     android:layout_height="match_parent"
     android:background="?attr/colorSurface">
 
+    <!-- Cabecera degradada premium coherente con el Mercado -->
     <View
         android:id="@+id/topHeaderBackgroundSearch"
         android:layout_width="match_parent"
-        android:layout_height="112dp"
-        android:background="@color/purple_600"
+        android:layout_height="148dp"
+        android:background="@drawable/bg_marketplace_header_gradient"
         app:layout_constraintTop_toTopOf="parent" />
 
     <LinearLayout
@@ -17,8 +18,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingTop="18dp"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="6dp"
         app:layout_constraintTop_toTopOf="parent">
 
         <RelativeLayout
@@ -33,28 +35,44 @@
                 android:layout_centerVertical="true"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/white"
+                android:contentDescription="Volver"
+                app:cardBackgroundColor="#2EFFFFFF"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="0dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#40FFFFFF"
                 android:foreground="?attr/selectableItemBackground">
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="⬅️"
-                    android:textSize="20sp"
-                    android:includeFontPadding="false" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@android:color/white" />
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_centerInParent="true"
-                android:text="Comunidad y Usuarios"
-                android:textColor="@android:color/white"
-                android:textSize="19sp"
-                android:textStyle="bold" />
+                android:gravity="center"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Comunidad"
+                    android:textColor="@android:color/white"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Personas y tiendas verificadas"
+                    android:textColor="#E2D9FF"
+                    android:textSize="11.5sp" />
+            </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnFriendQrCode"
@@ -64,66 +82,134 @@
                 android:layout_centerVertical="true"
                 android:clickable="true"
                 android:focusable="true"
-                app:cardBackgroundColor="@color/white"
+                android:contentDescription="Código QR de amistad"
+                app:cardBackgroundColor="#2EFFFFFF"
                 app:cardCornerRadius="20dp"
-                app:cardElevation="4dp"
-                app:strokeWidth="0dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#40FFFFFF"
                 android:foreground="?attr/selectableItemBackground">
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:gravity="center"
-                    android:text="🪪"
-                    android:textSize="18sp"
-                    android:includeFontPadding="false" />
+
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_id_card_24"
+                    app:tint="@android:color/white" />
             </com.google.android.material.card.MaterialCardView>
         </RelativeLayout>
 
+        <!-- Barra de búsqueda flotante tipo pill -->
         <com.google.android.material.card.MaterialCardView
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="16dp"
-            app:cardCornerRadius="14dp"
-            app:cardElevation="3dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="25dp"
+            app:cardElevation="5dp"
             app:strokeWidth="1dp"
-            app:strokeColor="?attr/colorOutlineVariant">
+            app:strokeColor="#EFEAFF">
+
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:orientation="horizontal"
                 android:gravity="center_vertical"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="16dp">
+
                 <ImageView
                     android:layout_width="20dp"
                     android:layout_height="20dp"
-                    android:src="@android:drawable/ic_menu_search"
-                    app:tint="?attr/colorOnSurfaceVariant" />
+                    android:src="@drawable/ic_search_24"
+                    app:tint="@color/purple_600" />
+
                 <EditText
                     android:id="@+id/etSearchUserAdd"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:layout_marginStart="8dp"
+                    android:layout_marginStart="10dp"
                     android:background="@android:color/transparent"
                     android:hint="Buscar por nombre o negocio..."
+                    android:textColorHint="@color/slate_400"
                     android:textSize="14sp"
                     android:inputType="text"
                     android:imeOptions="actionSearch"
                     android:maxLines="1"
-                    android:textColor="?attr/colorOnSurface" />
+                    android:textColor="@color/slate_900" />
+
                 <ImageView
                     android:id="@+id/btnClearSearchUser"
                     android:layout_width="28dp"
                     android:layout_height="28dp"
-                    android:padding="4dp"
-                    android:src="@android:drawable/ic_menu_close_clear_cancel"
-                    app:tint="?attr/colorOnSurfaceVariant"
+                    android:padding="5dp"
+                    android:src="@drawable/ic_close_rounded_24"
+                    app:tint="@color/slate_500"
                     android:visibility="gone"
                     android:clickable="true"
-                    android:focusable="true" />
+                    android:focusable="true"
+                    android:contentDescription="Limpiar búsqueda" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
+
+    <!-- Banner rápido colapsable para solicitudes de amistad pendientes -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardPendingRequestsBanner"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginTop="10dp"
+        app:cardBackgroundColor="@color/purple_50"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/purple_200"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="?attr/selectableItemBackground"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/headerSearchUsers"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📩"
+                android:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/tvPendingRequestsBannerText"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="10dp"
+                android:text="Tienes solicitudes de amistad pendientes"
+                android:textColor="@color/purple_800"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_purple_light"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Revisar ›"
+                android:textColor="@color/purple_700"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
 
     <HorizontalScrollView
         android:id="@+id/hsvUserFilters"
@@ -133,7 +219,7 @@
         android:scrollbars="none"
         android:paddingHorizontal="16dp"
         android:clipToPadding="false"
-        app:layout_constraintTop_toBottomOf="@id/headerSearchUsers">
+        app:layout_constraintTop_toBottomOf="@id/cardPendingRequestsBanner">
 
         <com.google.android.material.chip.ChipGroup
             android:id="@+id/chipGroupUserFilters"
@@ -141,7 +227,8 @@
             android:layout_height="wrap_content"
             app:singleLine="true"
             app:singleSelection="true"
-            app:selectionRequired="true">
+            app:selectionRequired="true"
+            app:chipSpacingHorizontal="8dp">
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterAll"
@@ -149,35 +236,40 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="Todos" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipFilterFriends"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="🤝 Amigos (0)" />
-
-            <com.google.android.material.chip.Chip
-                android:id="@+id/chipFilterRequests"
-                style="@style/Widget.Material3.Chip.Filter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📩 Solicitudes (0)" />
+                android:text="Todos"
+                app:chipCornerRadius="20dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterBusinesses"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🏪 Negocios" />
+                android:text="🏪 Negocios"
+                app:chipCornerRadius="20dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterFriends"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🤝 Amigos (0)"
+                app:chipCornerRadius="20dp" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/chipFilterRequests"
+                style="@style/Widget.Material3.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="📩 Solicitudes (0)"
+                app:chipCornerRadius="20dp" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterBuyers"
                 style="@style/Widget.Material3.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="🛒 Compradores" />
+                android:text="🛒 Compradores"
+                app:chipCornerRadius="20dp" />
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
 
@@ -187,8 +279,9 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:paddingHorizontal="20dp"
-        android:layout_marginTop="10dp"
+        android:paddingHorizontal="18dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="4dp"
         app:layout_constraintTop_toBottomOf="@id/hsvUserFilters">
 
         <TextView
@@ -196,28 +289,45 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Lista de usuarios"
+            android:text="COMUNIDAD"
             android:textColor="@color/slate_500"
-            android:textSize="12sp"
+            android:textSize="11.5sp"
             android:textStyle="bold"
             android:textAllCaps="true"
-            android:letterSpacing="0.08" />
+            android:letterSpacing="0.06" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/tvPrivacyDirectoryBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="🔒 Datos privados protegidos"
-            android:textColor="@color/emerald_700"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+            android:background="@drawable/bg_pill_emerald_light"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="9dp"
+            android:paddingVertical="3dp">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_login_lock"
+                app:tint="@color/emerald_700" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:text="Correos ocultos"
+                android:textColor="@color/emerald_700"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipeRefreshUsers"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="2dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintTop_toBottomOf="@id/layoutUserListHeader">
 
@@ -226,7 +336,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
-            android:paddingBottom="16dp" />
+            android:paddingTop="4dp"
+            android:paddingBottom="24dp" />
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
@@ -273,6 +384,7 @@
         android:id="@+id/pbLoadingSearch"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:indeterminateTint="@color/purple_600"
         android:visibility="gone"
         app:layout_constraintTop_toTopOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"

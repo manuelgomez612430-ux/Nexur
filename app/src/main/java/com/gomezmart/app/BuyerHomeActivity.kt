@@ -84,7 +84,7 @@ class BuyerHomeActivity : BaseActivity() {
         WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
 
         applyWindowInsets(binding.mainContentRoot, applyTop = false, applyBottom = false)
-        applyWindowInsetsMargins(binding.cardBottomNavContainer, applyTop = false, applyBottom = true)
+        applyWindowInsets(binding.bottomNavInsetWrapper, applyTop = false, applyBottom = true, applyHorizontal = true)
 
         checkBusinessStatus()
         setupDrawer()
@@ -99,9 +99,19 @@ class BuyerHomeActivity : BaseActivity() {
         listenForNewIncomingMessages()
         listenForActiveOrders()
 
-        nexiGuestTourController = NexiGuestTourController(this) {
-            navigateToMarketplace()
-        }
+        nexiGuestTourController = NexiGuestTourController(
+            activity = this,
+            isGuestSession = { isGuestUser() },
+            onNavigateToTab = { tabIndex, scrollToViewId, onReady ->
+                navigateToTabForTour(tabIndex, scrollToViewId, onReady)
+            },
+            onSetInterfaceMenuPreview = { visible, onReady ->
+                setInterfaceMenuPreviewForTour(visible, onReady)
+            },
+            onEnsureMarketplaceTab = {
+                navigateToMarketplace()
+            }
+        )
 
         onBackPressedDispatcher.addCallback(this, object : androidx.activity.OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -137,11 +147,8 @@ class BuyerHomeActivity : BaseActivity() {
             }
         }
 
-        if (intent.getBooleanExtra("START_UPDATE", false)) {
-            Updater(this).checkAndDownload(autoCheck = true)
-        }
-
         maybeTriggerGuestWelcomeTour(intent)
+        handleCourtesyLaunchIntent(intent)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -155,15 +162,36 @@ class BuyerHomeActivity : BaseActivity() {
             }
         }
         maybeTriggerGuestWelcomeTour(intent)
+        handleCourtesyLaunchIntent(intent)
+    }
+
+    private fun handleCourtesyLaunchIntent(sourceIntent: Intent?) {
+        if (isGuestUser()) return
+        val forceOpen = sourceIntent?.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false) == true
+        if (forceOpen) {
+            sourceIntent.removeExtra("OPEN_COURTESY_CELEBRATION")
+        }
+        binding.mainContentRoot.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                com.gomezmart.app.util.CourtesyExperienceManager.maybeShowPendingCelebration(
+                    activity = this,
+                    forceOpen = forceOpen
+                )
+            }
+        }, 420L)
     }
 
     private fun maybeTriggerGuestWelcomeTour(sourceIntent: Intent?) {
-        if (!isGuestUser()) return
         val fromIntent = sourceIntent?.getBooleanExtra(NexiGuestTourController.EXTRA_START_GUEST_TOUR, false) == true
         if (fromIntent) {
             sourceIntent.removeExtra(NexiGuestTourController.EXTRA_START_GUEST_TOUR)
         }
-        nexiGuestTourController?.scheduleStartIfNeeded(fromIntent = fromIntent, delayMs = 560L)
+        val uid = if (isGuestUser()) null else FirebaseAuth.getInstance().currentUser?.uid
+        nexiGuestTourController?.scheduleStartIfNeeded(
+            fromIntent = fromIntent,
+            uid = uid,
+            delayMs = 560L
+        )
     }
 
     private fun setupViewPager() {
@@ -183,6 +211,15 @@ class BuyerHomeActivity : BaseActivity() {
         binding.buyerViewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
             override fun onPageSelected(position: Int) {
                 updateCustomNavUI(position)
+                updateBottomNavOrdersBadge()
+                if (position == 0) {
+                    supportFragmentManager.fragments
+                        .filterIsInstance<BuyerMarketplaceFragment>()
+                        .firstOrNull()
+                        ?.syncStatusBarAppearance()
+                } else {
+                    WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars = false
+                }
             }
         })
     }
@@ -207,14 +244,17 @@ class BuyerHomeActivity : BaseActivity() {
                 .commit()
         }
         checkBusinessStatus()
+        if (!isGuestUser()) {
+            binding.mainContentRoot.postDelayed({
+                if (!isFinishing && !isDestroyed) {
+                    com.gomezmart.app.util.CourtesyExperienceManager.maybeShowPendingCelebration(this)
+                }
+            }, 460L)
+        }
     }
 
     private fun refreshIndicatorPosition() {
-        val icons = listOf(binding.tvIconHome, binding.tvIconChats, binding.tvIconAccount, binding.tvIconSettings, binding.tvIconGestion)
-        val activeIdx = icons.indexOfFirst { it.alpha == 1.0f }
-        if (activeIdx != -1) {
-            updateCustomNavUI(activeIdx, animate = false)
-        }
+        updateCustomNavUI(currentNavIndex, animate = false)
     }
 
     private fun hasAnySystemInstalled(): Boolean {
@@ -246,15 +286,63 @@ class BuyerHomeActivity : BaseActivity() {
         }
     }
 
+    private var activeOrdersCount: Int = 0
+
+    fun getActiveOrdersCount(): Int = activeOrdersCount
+
+    private fun updateBottomNavOrdersBadge() {
+        val isOnMarketplace = binding.buyerViewPager.currentItem == 0
+        // Badge contextual único: en Mercado ya se muestra sobre el botón de menú hamburguesa,
+        // por lo que en la barra inferior solo aparece cuando el usuario está en Mensajes o Cuenta.
+        if (activeOrdersCount > 0 && !isOnMarketplace) {
+            binding.tvActiveOrdersBadge.visibility = View.VISIBLE
+            binding.tvActiveOrdersBadge.text = if (activeOrdersCount > 9) "9+" else activeOrdersCount.toString()
+        } else {
+            binding.tvActiveOrdersBadge.visibility = View.GONE
+        }
+    }
+
+    private fun updateActiveOrdersBadges(count: Int) {
+        activeOrdersCount = count
+
+        // 1. Badge contextual en la pestaña inferior "Mercado" (solo visible fuera de Mercado)
+        updateBottomNavOrdersBadge()
+
+        // 2. Badge en el menú lateral "Mis pedidos / Delivery"
+        updateDrawerOrdersBadge(count)
+
+        // 3. Badge sobre el botón de menú hamburguesa en BuyerMarketplaceFragment
+        supportFragmentManager.fragments.forEach { fragment ->
+            if (fragment is BuyerMarketplaceFragment) {
+                fragment.updateActiveOrdersBadge(count)
+            }
+        }
+    }
+
+    private fun updateDrawerOrdersBadge(count: Int) {
+        try {
+            val ordersItem = binding.navBuyerHome.menu.findItem(R.id.buyer_menu_orders)
+            val actionView = ordersItem?.actionView
+            val tvBadge = actionView?.findViewById<TextView>(R.id.tvDrawerOrdersBadge)
+            if (tvBadge != null) {
+                if (count > 0) {
+                    tvBadge.visibility = View.VISIBLE
+                    tvBadge.text = if (count > 9) "9+" else count.toString()
+                } else {
+                    tvBadge.visibility = View.GONE
+                }
+            }
+        } catch (_: Exception) {}
+    }
+
     private fun listenForActiveOrders() {
         try {
             SyncManager(this).startRealtimeBuyerActiveOrdersCountSync { count ->
                 try {
-                    if (count > 0) {
-                        binding.tvActiveOrdersBadge.visibility = View.VISIBLE
-                        binding.tvActiveOrdersBadge.text = if (count > 9) "9+" else count.toString()
-                    } else {
-                        binding.tvActiveOrdersBadge.visibility = View.GONE
+                    runOnUiThread {
+                        if (!isFinishing && !isDestroyed) {
+                            updateActiveOrdersBadges(count)
+                        }
                     }
                 } catch (e: Exception) {}
             }?.let { registrations.add(it) }
@@ -286,8 +374,17 @@ class BuyerHomeActivity : BaseActivity() {
                     val address = snapshot.getString("address") ?: snapshot.getString("user_address")
                     
                     if (photo.isNullOrEmpty() && user.photoUrl != null) {
-                        FirebaseFirestore.getInstance().collection("users").document(user.uid).collection("profile").document("info")
-                            .update("photoUrl", user.photoUrl.toString())
+                        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                            try {
+                                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                                    db = FirebaseFirestore.getInstance(),
+                                    uid = user.uid,
+                                    photoUrl = user.photoUrl.toString(),
+                                    deduplicate = true,
+                                    awaitCompletion = false
+                                )
+                            } catch (_: Exception) {}
+                        }
                     }
 
                     val edit = getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
@@ -309,56 +406,35 @@ class BuyerHomeActivity : BaseActivity() {
     private fun updatePublicIdentity() {
         if (isGuestUser()) return
         val user = FirebaseAuth.getInstance().currentUser ?: return
-        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        
-        val businessType = bizPrefs.getString("business_type", "") ?: ""
-        val bizName = bizPrefs.getString("${businessType}_name", null) ?: bizPrefs.getString("business_name", "") ?: ""
-        val bizLogo = bizPrefs.getString("${businessType}_logo_url", null) ?: bizPrefs.getString("business_logo_url", "") ?: ""
-        
-        val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
-        val collabBizName = collabPrefs.getString("collab_business_name", "") ?: ""
-        val collabBizLogo = collabPrefs.getString("collab_business_logo", "") ?: ""
 
-        val isOnline = bizPrefs.getBoolean("${businessType}_is_online", bizPrefs.getBoolean("is_online_store", false))
+        val storedName = appPrefs.getString("user_full_name", null)?.takeIf { it.isNotBlank() } ?: user.displayName
+        val realPhoto = appPrefs.getString("user_photo_url", null)?.takeIf { it.isNotBlank() } ?: user.photoUrl?.toString()
+        val storedPhone = appPrefs.getString("user_phone", null)?.takeIf { it.isNotBlank() }
 
-        val title = when {
-            bizName.isNotEmpty() && collabBizName.isNotEmpty() -> "Gestionando y Colaborando"
-            bizName.isNotEmpty() && isOnline -> "Dueño de $bizName"
-            collabBizName.isNotEmpty() -> "Colaborador en $collabBizName"
-            else -> "Comprador"
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val firestore = FirebaseFirestore.getInstance()
+                // Nunca sobrescribir businessTitle desde la pantalla de Mercado:
+                // el rol canónico lo resuelve AccountRoleResolver a partir de los negocios reales en la nube.
+                com.gomezmart.app.util.UserProfileSyncHelper.updatePartialProfileSafely(
+                    db = firestore,
+                    uid = user.uid,
+                    fullName = storedName,
+                    email = user.email,
+                    phone = storedPhone,
+                    photoUrl = realPhoto,
+                    deduplicate = true,
+                    awaitCompletion = false
+                )
+                com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                    context = this@BuyerHomeActivity,
+                    db = firestore,
+                    uid = user.uid,
+                    userEmail = user.email
+                )
+            } catch (_: Exception) {}
         }
-
-        val publicLogo = if (bizLogo.isNotEmpty()) bizLogo else collabBizLogo
-        val storedName = appPrefs.getString("user_full_name", null) ?: user.displayName ?: ""
-        val realPhoto = appPrefs.getString("user_photo_url", null) ?: user.photoUrl?.toString() ?: ""
-
-        val updates = mutableMapOf<String, Any>(
-            "businessTitle" to title,
-            "photoUrl" to realPhoto,
-            "user_photo_url" to realPhoto,
-            "email" to (user.email ?: ""),
-            "phone" to (appPrefs.getString("user_phone", "") ?: "")
-        )
-        if (!SessionManager.isPlaceholderName(storedName)) {
-            updates["name"] = storedName.trim()
-        }
-        
-        if (publicLogo.isNotEmpty()) updates["businessLogoUrl"] = publicLogo
-
-        FirebaseFirestore.getInstance().collection("users").document(user.uid).collection("profile").document("info")
-            .set(updates, SetOptions.merge())
-            
-        val rootUpdates = mutableMapOf<String, Any>(
-            "photoUrl" to realPhoto,
-            "businessTitle" to title,
-            "email" to (user.email ?: ""),
-            "phone" to (appPrefs.getString("user_phone", "") ?: "")
-        )
-        if (!SessionManager.isPlaceholderName(storedName)) {
-            rootUpdates["name"] = storedName.trim()
-        }
-        FirebaseFirestore.getInstance().collection("users").document(user.uid).set(rootUpdates, SetOptions.merge())
     }
 
     private fun showGestionButton(show: Boolean) {
@@ -369,9 +445,7 @@ class BuyerHomeActivity : BaseActivity() {
         binding.layoutCustomNav.weightSum = vCount.toFloat()
 
         binding.layoutCustomNav.post {
-            val icons = listOf(binding.tvIconHome, binding.tvIconChats, binding.tvIconAccount, binding.tvIconGestion)
-            val activeIdx = icons.indexOfFirst { it.alpha == 1.0f }.coerceAtLeast(0)
-            updateCustomNavUI(activeIdx)
+            updateCustomNavUI(currentNavIndex, animate = false)
         }
     }
 
@@ -379,7 +453,8 @@ class BuyerHomeActivity : BaseActivity() {
         binding.navBuyerHome.menu.clear()
         binding.navBuyerHome.inflateMenu(R.menu.menu_buyer_drawer)
         binding.navBuyerHome.itemIconTintList = null
-        binding.navBuyerHome.menu.findItem(R.id.buyer_menu_nexi_tour)?.isVisible = isGuestUser()
+        binding.navBuyerHome.menu.findItem(R.id.buyer_menu_nexi_tour)?.isVisible = true
+        updateDrawerOrdersBadge(activeOrdersCount)
         val user = FirebaseAuth.getInstance().currentUser
         if (binding.navBuyerHome.headerCount > 0) {
             val header = binding.navBuyerHome.getHeaderView(0)
@@ -450,6 +525,7 @@ class BuyerHomeActivity : BaseActivity() {
     // que las dos versiones se desincronizasen.
 
     private var lastActiveNavIndex = 0
+    private var currentNavIndex = 0
 
     private fun setupCustomBottomNav() {
         binding.btnNavSettings.visibility = View.GONE
@@ -463,33 +539,30 @@ class BuyerHomeActivity : BaseActivity() {
         binding.btnNavGestion.setOnClickListener { 
             showFloatingInterfaceMenu()
         }
-        binding.layoutCustomNav.post { updateCustomNavUI(0) }
+        binding.layoutCustomNav.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
+            if ((right - left) != (oldRight - oldLeft) && (right - left) > 0) {
+                binding.navIndicatorCustom.post {
+                    if (this::binding.isInitialized && !isDestroyed && !isFinishing) {
+                        refreshIndicatorPosition()
+                    }
+                }
+            }
+        }
+        binding.layoutCustomNav.post { updateCustomNavUI(0, animate = false) }
     }
 
     private fun openMarketBusiness() {
         if (requireLoginForGuest("publicar o administrar tu tienda en el Mercado en Línea")) return
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val businessType = prefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
-        val isOnline = prefs.getBoolean("is_online_store", false)
         val auth = FirebaseAuth.getInstance()
 
-        if (businessType == "LOANS") {
-            if (isOnline) {
-                startActivity(Intent(this, LoanStoreProfileActivity::class.java).apply { 
-                    putExtra("STORE_ID", auth.currentUser?.uid)
-                    putExtra("IS_OWNER", true) 
-                })
-            } else {
-                startActivity(Intent(this, LoanStoreEditorActivity::class.java))
-            }
-        } else {
-            startActivity(Intent(this, StoreProfileActivity::class.java).apply { 
-                putExtra("STORE_ID", auth.currentUser?.uid)
-                putExtra("IS_OWNER", true)
-                putExtra("FORCE_RUBRO", businessType)
-                putExtra("STORE_NAME", prefs.getString("${businessType}_name", "Mi Negocio"))
-            })
-        }
+        startActivity(Intent(this, StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", auth.currentUser?.uid)
+            putExtra("IS_OWNER", true)
+            putExtra("FORCE_RUBRO", businessType)
+            putExtra("STORE_NAME", prefs.getString("${businessType}_name", if (businessType == "LOANS") "" else "Mi Negocio"))
+        })
     }
 
     private fun showFloatingInterfaceMenu() {
@@ -564,6 +637,12 @@ class BuyerHomeActivity : BaseActivity() {
             setCardBackgroundColor(menuBgInactive)
         }
 
+        // Colocar la interfaz seleccionada (Mercado en Línea) primero en "Opciones de Interfaz"
+        com.gomezmart.app.util.InterfaceMenuOrderHelper.reorderMainInterfaceCards(
+            optionsBinding = optionsBinding,
+            isBusinessActive = false
+        )
+
         binding.viewInterfaceBackdrop.setOnClickListener {
             hideFloatingInterfaceMenu()
         }
@@ -585,6 +664,12 @@ class BuyerHomeActivity : BaseActivity() {
             optionsBinding.cardSystemProducts.visibility = if (hasProducts) View.VISIBLE else View.GONE
             optionsBinding.cardSystemLoans.visibility = if (hasLoans) View.VISIBLE else View.GONE
             optionsBinding.cardSystemHotel.visibility = if (hasHotel) View.VISIBLE else View.GONE
+
+            // Colocar el último sistema seleccionado primero en "Sistemas Disponibles"
+            com.gomezmart.app.util.InterfaceMenuOrderHelper.reorderAvailableSystemCards(
+                context = this,
+                optionsBinding = optionsBinding
+            )
 
             val anyInstalled = hasProducts || hasLoans || hasHotel
             optionsBinding.tvNoInstalledSystems.visibility = if (anyInstalled) View.GONE else View.VISIBLE
@@ -645,6 +730,7 @@ class BuyerHomeActivity : BaseActivity() {
                 getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).edit()
                     .putString("business_type", type)
                     .apply()
+                com.gomezmart.app.util.InterfaceMenuOrderHelper.recordSystemSelected(this, type)
                 val intent = Intent(this, MainActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                 }
@@ -689,11 +775,11 @@ class BuyerHomeActivity : BaseActivity() {
     private fun updateCustomNavUI(index: Int, animate: Boolean = true) {
         binding.btnNavSettings.visibility = View.GONE
         val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#94A3B8") 
+        val inactiveColor = Color.parseColor("#94A3B8")
         val buttons = listOf(binding.btnNavHome, binding.btnNavChats, binding.btnNavAccount, binding.btnNavGestion)
         val icons = listOf(binding.tvIconHome, binding.tvIconChats, binding.tvIconAccount, binding.tvIconGestion)
         val labels = listOf(binding.tvLabelHome, binding.tvLabelChats, binding.tvLabelAccount, binding.tvLabelGestion)
-        
+
         val visibleButtons = buttons.filter { it.isVisible }
         if (visibleButtons.isEmpty()) return
 
@@ -701,12 +787,13 @@ class BuyerHomeActivity : BaseActivity() {
         if (targetIdx !in buttons.indices || !buttons[targetIdx].isVisible) {
             targetIdx = buttons.indexOf(visibleButtons.firstOrNull() ?: buttons[0])
         }
+        currentNavIndex = targetIdx
 
-        labels.forEachIndexed { i, tv -> 
+        labels.forEachIndexed { i, tv ->
             val color = if (i == targetIdx) activeColor else inactiveColor
             if (tv.currentTextColor != color) tv.setTextColor(color)
         }
-        icons.forEachIndexed { i, iv -> 
+        icons.forEachIndexed { i, iv ->
             val alpha = if (i == targetIdx) 1.0f else 0.6f
             if (iv.alpha != alpha) iv.alpha = alpha
         }
@@ -732,7 +819,7 @@ class BuyerHomeActivity : BaseActivity() {
             if (animate) {
                 binding.navIndicatorCustom.animate()
                     .translationX(x)
-                    .setDuration(180)
+                    .setDuration(120)
                     .setInterpolator(AccelerateDecelerateInterpolator())
                     .start()
             } else {
@@ -750,8 +837,14 @@ class BuyerHomeActivity : BaseActivity() {
     }
 
     private fun navigateToMarketplace() { binding.buyerViewPager.setCurrentItem(0, false); updateCustomNavUI(0) }
-    private fun navigateToChats() { binding.buyerViewPager.setCurrentItem(1, false); updateCustomNavUI(1) }
-    private fun navigateToAccount() { binding.buyerViewPager.setCurrentItem(2, false); updateCustomNavUI(2) }
+    private fun navigateToChats() {
+        supportFragmentManager.fragments.filterIsInstance<BuyerMarketplaceFragment>().firstOrNull()?.ensureHeaderAlignedIfNearTop()
+        binding.buyerViewPager.setCurrentItem(1, false); updateCustomNavUI(1)
+    }
+    private fun navigateToAccount() {
+        supportFragmentManager.fragments.filterIsInstance<BuyerMarketplaceFragment>().firstOrNull()?.ensureHeaderAlignedIfNearTop()
+        binding.buyerViewPager.setCurrentItem(2, false); updateCustomNavUI(2)
+    }
     private fun navigateToSettings() { binding.buyerViewPager.setCurrentItem(3, false); updateCustomNavUI(3) }
     
     // Función para mostrar el menú de opciones (igual que en MainActivity)
@@ -762,6 +855,64 @@ class BuyerHomeActivity : BaseActivity() {
 
     
 
+
+    private fun navigateToTabForTour(tabIndex: Int, scrollToViewId: Int?, onReady: () -> Unit) {
+        if (!this::binding.isInitialized || isFinishing || isDestroyed) {
+            onReady()
+            return
+        }
+        val clamped = tabIndex.coerceIn(0, 2)
+        val changed = binding.buyerViewPager.currentItem != clamped
+        when (clamped) {
+            0 -> navigateToMarketplace()
+            1 -> navigateToChats()
+            2 -> navigateToAccount()
+        }
+
+        val afterTabSettled = Runnable {
+            if (!this::binding.isInitialized || isFinishing || isDestroyed) {
+                onReady()
+            } else if (clamped == 2 && scrollToViewId != null) {
+                val accountFragment = supportFragmentManager.fragments
+                    .filterIsInstance<BuyerAccountFragment>()
+                    .firstOrNull()
+                if (accountFragment != null) {
+                    accountFragment.scrollToCardForTour(scrollToViewId, onReady)
+                } else {
+                    binding.mainContentRoot.postDelayed(onReady, 120L)
+                }
+            } else {
+                onReady()
+            }
+        }
+
+        if (changed) {
+            binding.buyerViewPager.postDelayed(afterTabSettled, 150L)
+        } else {
+            binding.buyerViewPager.post(afterTabSettled)
+        }
+    }
+
+    private fun setInterfaceMenuPreviewForTour(visible: Boolean, onReady: () -> Unit) {
+        if (!this::binding.isInitialized || isFinishing || isDestroyed) {
+            onReady()
+            return
+        }
+        if (visible) {
+            if (binding.cardInterfaceMenuOverlay.visibility != View.VISIBLE) {
+                showFloatingInterfaceMenu()
+                binding.cardInterfaceMenuOverlay.postDelayed(onReady, 220L)
+            } else {
+                onReady()
+            }
+        } else {
+            if (binding.cardInterfaceMenuOverlay.visibility == View.VISIBLE) {
+                hideFloatingInterfaceMenu(immediate = true)
+                updateCustomNavUI(binding.buyerViewPager.currentItem, animate = false)
+            }
+            onReady()
+        }
+    }
 
     override fun onDestroy() {
         nexiGuestTourController?.destroy()

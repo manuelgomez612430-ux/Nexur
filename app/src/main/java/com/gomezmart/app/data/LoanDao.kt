@@ -251,6 +251,9 @@ interface LoanDao {
     @Query("SELECT * FROM loan_expenses WHERE isDeleted = 0 AND isPersonal = 0 AND timestamp >= :start AND timestamp <= :end")
     fun getExpensesInRange(start: Long, end: Long): Flow<List<LoanExpenseEntity>>
 
+    @Query("SELECT * FROM loan_expenses WHERE isDeleted = 0 AND isPaid = 0 AND fechaProgramada > 0 AND fechaProgramada <= :timeLimit ORDER BY fechaProgramada ASC")
+    suspend fun getPendingLoanExpenses(timeLimit: Long): List<LoanExpenseEntity>
+
     @Query("SELECT SUM(amount) FROM loan_expenses WHERE isDeleted = 0 AND isPersonal = 0")
     fun getTotalExpensesFlow(): Flow<Double?>
 
@@ -681,4 +684,31 @@ interface LoanDao {
 
     @Query("DELETE FROM loan_expenses")
     suspend fun clearAllExpenses()
+
+    @Query("SELECT * FROM loan_expenses WHERE id = :id LIMIT 1")
+    suspend fun getExpenseById(id: String): LoanExpenseEntity?
+
+    @Query("SELECT * FROM loan_budgets WHERE id = :id LIMIT 1")
+    suspend fun getBudgetById(id: String): LoanBudgetEntity?
+
+    @Delete
+    suspend fun deleteBudget(budget: LoanBudgetEntity)
+
+    @Query("DELETE FROM loan_budgets WHERE id = :id")
+    suspend fun deleteBudgetById(id: String)
+
+    @Query("DELETE FROM loan_clients WHERE id = :id")
+    suspend fun deleteClientById(id: String)
+
+    @Query("DELETE FROM loans WHERE id = :id")
+    suspend fun deleteLoanById(id: String)
+
+    @Query("DELETE FROM loan_installments WHERE id = :id")
+    suspend fun deleteInstallmentById(id: String)
+
+    @Query("DELETE FROM loan_payments WHERE id = :id")
+    suspend fun deletePaymentById(id: String)
+
+    @Query("DELETE FROM loan_expenses WHERE id = :id")
+    suspend fun deleteExpenseById(id: String)
 }

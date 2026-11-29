@@ -37,7 +37,12 @@ object SupabaseManager {
      * Sube una imagen a Supabase Storage comprimiéndola automáticamente para ahorrar hasta 90% de espacio
      * real en el servidor y devuelve la URL pública.
      */
-    suspend fun uploadImage(bucket: String, path: String, file: File): String? {
+    suspend fun uploadImage(
+        bucket: String,
+        path: String,
+        file: File,
+        allowDataUriFallback: Boolean = true
+    ): String? {
         return try {
             Log.d("SupabaseManager", "Iniciando subida optimizada a bucket: $bucket, path: $path")
             val bucketRef = client.storage.from(bucket)
@@ -65,6 +70,10 @@ object SupabaseManager {
             Log.d("SupabaseManager", "Subida exitosa. URL generada: $url")
             url
         } catch (e: Exception) {
+            if (!allowDataUriFallback) {
+                Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message}); se reintentará más tarde.")
+                return null
+            }
             Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message}), generando Data URI comprimido como respaldo...")
             encodeFileAsCompressedDataUri(file)
         }
@@ -170,6 +179,163 @@ object SupabaseManager {
         } catch (ex: Exception) {
             Log.e("SupabaseManager", "Error al comprimir respaldo Base64: ${ex.message}")
             null
+        }
+    }
+
+    /**
+     * Sube una imagen temporal de tránsito para mensajería estilo WhatsApp.
+     * NO consume la cuota comercial del usuario porque se elimina apenas el receptor la descarga.
+     */
+    suspend fun uploadTempRelayMedia(bucket: String, path: String, file: File): String? {
+        return try {
+            val bucketRef = client.storage.from(bucket)
+            val optimizedBytes = compressImageBytesForServer(file) ?: file.readBytes()
+            bucketRef.upload(path, optimizedBytes) {
+                upsert = true
+            }
+            bucketRef.publicUrl(path)
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "Fallo subida temporal de chat (${e.message}), usando Data URI en tránsito")
+            encodeFileAsCompressedDataUri(file)
+        }
+    }
+
+    /**
+     * Sube bytes crudos (ej: archivo .json.gz o .webp de respaldo de chats) a Supabase Storage.
+     */
+    suspend fun uploadBackupBytes(bucket: String, path: String, bytes: ByteArray): String? {
+        return try {
+            val bucketRef = client.storage.from(bucket)
+            bucketRef.upload(path, bytes) {
+                upsert = true
+            }
+            bucketRef.publicUrl(path)
+        } catch (e: Exception) {
+            Log.e("SupabaseManager", "Error subiendo bytes de respaldo ($path): ${e.message}")
+            null
+        }
+    }
+
+    /**
+     * Descarga bytes crudos desde Supabase Storage (para restaurar copia de seguridad).
+     */
+    suspend fun downloadBackupBytes(bucket: String, path: String): ByteArray? {
+        return try {
+            client.storage.from(bucket).downloadPublic(path)
+        } catch (_: Exception) {
+            try {
+                client.storage.from(bucket).downloadAuthenticated(path)
+            } catch (_: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    try {
+                        val url = java.net.URL(client.storage.from(bucket).publicUrl(path))
+                        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
+                            connectTimeout = 15000
+                            readTimeout = 30000
+                            instanceFollowRedirects = true
+                        }
+                        conn.connect()
+                        if (conn.responseCode in 200..299) {
+                            conn.inputStream.use { it.readBytes() }
+                        } else {
+                            null
+                        }
+                    } catch (e3: Exception) {
+                        Log.e("SupabaseManager", "Error descargando respaldo ($path): ${e3.message}")
+                        null
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Actualiza por delta el espacio consumido por la copia de seguridad de chats en la cuota del usuario
+     * (aplica por igual a planes Gratis 15 MB, Profesional 250 MB y Empresarial VIP 1.5 GB).
+     */
+    fun recordChatBackupQuotaDelta(
+        context: Context,
+        newBackupCommercialBytes: Long,
+        newBackupRealBytes: Long,
+        includesMedia: Boolean,
+        chatsCount: Int,
+        messagesCount: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    ) {
+        try {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+            val db = FirebaseFirestore.getInstance()
+            val userRef = db.collection("users").document(uid)
+            db.runTransaction { transaction ->
+                val snap = transaction.get(userRef)
+                val prevCommercial = snap.getLong("cloud_storage_commercial_bytes") ?: 0L
+                val prevReal = snap.getLong("cloud_storage_real_bytes") ?: 0L
+                val prevBackupCommercial = snap.getLong("chat_backup_bytes") ?: 0L
+                val prevBackupReal = snap.getLong("chat_backup_real_bytes") ?: 0L
+
+                val deltaCommercial = newBackupCommercialBytes - prevBackupCommercial
+                val deltaReal = newBackupRealBytes - prevBackupReal
+
+                val finalCommercial = (prevCommercial + deltaCommercial).coerceAtLeast(0L)
+                val finalReal = (prevReal + deltaReal).coerceAtLeast(0L)
+
+                transaction.set(
+                    userRef,
+                    mapOf(
+                        "cloud_storage_commercial_bytes" to finalCommercial,
+                        "cloud_storage_real_bytes" to finalReal,
+                        "chat_backup_bytes" to newBackupCommercialBytes.coerceAtLeast(0L),
+                        "chat_backup_real_bytes" to newBackupRealBytes.coerceAtLeast(0L),
+                        "chat_backup_updated_at" to updatedAt,
+                        "chat_backup_includes_media" to includesMedia,
+                        "chat_backup_chats_count" to chatsCount,
+                        "chat_backup_messages_count" to messagesCount,
+                        "cloud_storage_updated_at" to updatedAt
+                    ),
+                    SetOptions.merge()
+                )
+                finalCommercial
+            }.addOnSuccessListener { updatedCommercial ->
+                context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
+                    .putLong("cloud_storage_commercial_bytes", updatedCommercial)
+                    .putLong("chat_backup_bytes", newBackupCommercialBytes.coerceAtLeast(0L))
+                    .putLong("chat_backup_updated_at", updatedAt)
+                    .putBoolean("chat_backup_includes_media", includesMedia)
+                    .putInt("chat_backup_chats_count", chatsCount)
+                    .putInt("chat_backup_messages_count", messagesCount)
+                    .apply()
+            }
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "No se pudo actualizar cuota de respaldo de chats: ${e.message}")
+        }
+    }
+
+    /**
+     * Libera el cupo comercial de fotos eliminadas o reemplazadas (contraparte de
+     * [recordCommercialCloudUsage]) para que editar fotos no agote el plan.
+     */
+    fun releaseCommercialCloudUsage(photoCount: Int) {
+        if (photoCount <= 0) return
+        try {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+            val db = FirebaseFirestore.getInstance()
+            val userRef = db.collection("users").document(uid)
+            db.runTransaction { transaction ->
+                val snap = transaction.get(userRef)
+                val currentCommercial = snap.getLong("cloud_storage_commercial_bytes") ?: 0L
+                val currentPhotos = snap.getLong("cloud_photos_count") ?: 0L
+                transaction.set(
+                    userRef,
+                    mapOf(
+                        "cloud_storage_commercial_bytes" to (currentCommercial - MIN_COMMERCIAL_PHOTO_BYTES * photoCount).coerceAtLeast(0L),
+                        "cloud_photos_count" to (currentPhotos - photoCount).coerceAtLeast(0L),
+                        "cloud_storage_updated_at" to System.currentTimeMillis()
+                    ),
+                    SetOptions.merge()
+                )
+            }
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "No se pudo liberar métrica de nube: ${e.message}")
         }
     }
 

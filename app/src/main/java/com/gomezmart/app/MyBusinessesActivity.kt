@@ -120,8 +120,7 @@ class MyBusinessesActivity : BaseActivity() {
     }
 
     private fun openStoreEditor(store: StoreModel) {
-        val targetClass = if (store.businessType == "LOANS") LoanStoreEditorActivity::class.java else StoreProfileActivity::class.java
-        val intent = Intent(this, targetClass).apply {
+        val intent = Intent(this, StoreProfileActivity::class.java).apply {
             putExtra("STORE_ID", auth.currentUser?.uid)
             putExtra("STORE_NAME", store.name)
             putExtra("IS_OWNER", true)
@@ -153,7 +152,7 @@ class MyBusinessesActivity : BaseActivity() {
                     val logo = doc.getString("business_logo_url")
                     val isOnline = doc.getBoolean("is_online") ?: false
                     
-                    if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
+                    if (!com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(name)) return@mapNotNull null
 
                     StoreModel(
                         id = userId,
@@ -251,7 +250,7 @@ class MyBusinessesActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    AppDatabase.getDatabase(this@MyBusinessesActivity).clearAllTables()
+                    AppDatabase.getDatabase(this@MyBusinessesActivity).systemMaintenanceDao().clearBusinessDataOnly()
                 }
 
                 val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
@@ -290,7 +289,7 @@ class MyBusinessesActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    AppDatabase.getDatabase(this@MyBusinessesActivity).clearAllTables()
+                    AppDatabase.getDatabase(this@MyBusinessesActivity).systemMaintenanceDao().clearBusinessDataOnly()
                 }
                 
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply {
@@ -323,6 +322,84 @@ class MyBusinessesActivity : BaseActivity() {
         }
     }
 
+    private fun showOwnedBusinessOptionsDialog(store: StoreModel) {
+        val user = auth.currentUser ?: return
+        val ownedCount = fullList.count { it.phone != "COLLAB" }
+        val collabCount = fullList.count { it.phone == "COLLAB" }
+
+        val options = mutableListOf<String>()
+        if (ownedCount > 1) {
+            options.add("⭐ Mostrar como negocio principal en mi perfil y chats")
+        }
+        options.add("🗑️ Eliminar este negocio y todos sus datos")
+
+        AlertDialog.Builder(this)
+            .setTitle(store.name)
+            .setItems(options.toTypedArray()) { _, which ->
+                val chosen = options[which]
+                if (chosen.startsWith("⭐")) {
+                    val loading = AlertDialog.Builder(this).setMessage("Actualizando rol principal...").setCancelable(false).show()
+                    lifecycleScope.launch {
+                        try {
+                            val resolved = com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
+                                context = this@MyBusinessesActivity,
+                                db = db,
+                                uid = user.uid,
+                                userEmail = user.email,
+                                preferredBusinessTypeOverride = store.businessType,
+                                force = true
+                            )
+                            loading.dismiss()
+                            Toast.makeText(this@MyBusinessesActivity, "Tu perfil ahora muestra: ${resolved.roleLabel} ✨", Toast.LENGTH_SHORT).show()
+                        } catch (_: Exception) {
+                            loading.dismiss()
+                            Toast.makeText(this@MyBusinessesActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                } else {
+                    val msg = com.gomezmart.app.util.AccountRoleResolver.buildDeleteBusinessWarningMessage(
+                        businessName = store.name,
+                        remainingOwnedCount = (ownedCount - 1).coerceAtLeast(0),
+                        activeCollabCount = collabCount
+                    )
+                    AlertDialog.Builder(this)
+                        .setTitle("¿Eliminar \"${store.name}\"? ⚠️")
+                        .setMessage(msg)
+                        .setPositiveButton("Sí, Eliminar Negocio") { _, _ ->
+                            val loading = AlertDialog.Builder(this)
+                                .setMessage("Eliminando datos de ${store.name} y actualizando tu rol...")
+                                .setCancelable(false)
+                                .show()
+                            lifecycleScope.launch {
+                                try {
+                                    val updatedRole = com.gomezmart.app.util.AccountRoleResolver.deleteSingleBusiness(
+                                        context = this@MyBusinessesActivity,
+                                        db = db,
+                                        uid = user.uid,
+                                        userEmail = user.email,
+                                        businessType = store.businessType
+                                    )
+                                    loading.dismiss()
+                                    Toast.makeText(
+                                        this@MyBusinessesActivity,
+                                        "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}",
+                                        Toast.LENGTH_LONG
+                                    ).show()
+                                    loadMyBusinesses()
+                                } catch (e: Exception) {
+                                    loading.dismiss()
+                                    Toast.makeText(this@MyBusinessesActivity, "Error al eliminar negocio: ${e.message}", Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
+                        .setNegativeButton("Cancelar", null)
+                        .show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
     inner class BusinessesAdapter(private val onClick: (StoreModel) -> Unit) : RecyclerView.Adapter<BusinessesAdapter.ViewHolder>() {
         private var items = listOf<StoreModel>()
         fun setItems(list: List<StoreModel>) { items = list; notifyDataSetChanged() }
@@ -340,6 +417,7 @@ class MyBusinessesActivity : BaseActivity() {
                     tvBusinessStatus.visibility = View.VISIBLE
                     tvBusinessStatus.text = "ENTORNO COMPARTIDO ✨"
                     tvBusinessStatus.setTextColor(root.context.getColor(R.color.sky_600))
+                    btnBusinessOptions.visibility = View.GONE
                 } else {
                     tvBusinessType.text = when(item.businessType) {
                         "HOTEL" -> "Hospedaje y Turismo 🏨"
@@ -355,6 +433,9 @@ class MyBusinessesActivity : BaseActivity() {
                     } else {
                         tvBusinessStatus.visibility = View.GONE
                     }
+
+                    btnBusinessOptions.visibility = if (auth.currentUser != null) View.VISIBLE else View.GONE
+                    btnBusinessOptions.setOnClickListener { showOwnedBusinessOptionsDialog(item) }
                 }
                 
                 if (!item.logoUrl.isNullOrEmpty()) {

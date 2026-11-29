@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:dist="http://schemas.android.com/apk/distribution">
+
+    <dist:module
+        dist:instant="false"
+        dist:title="@string/title_feature_loans">
+        <dist:delivery>
+            <dist:on-demand />
+        </dist:delivery>
+        <dist:fusing dist:include="true" />
+    </dist:module>
+
+    <application>
+        <activity
+            android:name=".LoansClientsActivity"
+            android:exported="false"
+            android:label="Clientes y Préstamos" />
+        <activity
+            android:name=".AddLoanActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LoansCollectionsActivity"
+            android:exported="false" />
+        <activity
+            android:name=".LoansExpensesActivity"
+            android:exported="false" />
+    </application>
+</manifest>

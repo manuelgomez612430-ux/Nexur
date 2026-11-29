@@ -269,4 +269,19 @@ interface HotelDao {
 
     @Query("DELETE FROM hotel_clients")
     suspend fun clearAllClients()
+
+    @Query("SELECT * FROM hotel_bookings WHERE id = :id LIMIT 1")
+    suspend fun getBookingById(id: String): HotelBookingEntity?
+
+    @Query("SELECT * FROM hotel_charges WHERE id = :id LIMIT 1")
+    suspend fun getChargeById(id: String): HotelChargeEntity?
+
+    @Query("SELECT * FROM hotel_payments WHERE id = :id LIMIT 1")
+    suspend fun getPaymentById(id: String): HotelPaymentEntity?
+
+    @Query("SELECT * FROM hotel_maintenance WHERE id = :id LIMIT 1")
+    suspend fun getMaintenanceById(id: String): HotelMaintenanceEntity?
+
+    @Query("SELECT * FROM hotel_room_layouts WHERE id = :id LIMIT 1")
+    suspend fun getLayoutById(id: String): HotelRoomLayoutEntity?
 }

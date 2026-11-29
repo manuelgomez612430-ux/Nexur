@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- DIADEMA / HEADBAND -->
+    <path
+        android:strokeColor="#6D28D9"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M16,28 C16,14 48,14 48,28" />
+
+    <!-- ANTENA INTELIGENTE SUPERIOR -->
+    <path
+        android:strokeColor="#7C3AED"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M32,15 L32,7" />
+
+    <!-- GEMA / CHISPA DORADA DE LA ANTENA -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M32,3 C34.2,3 36,4.8 36,7 C36,9.2 34.2,11 32,11 C29.8,11 28,9.2 28,7 C28,4.8 29.8,3 32,3 Z" />
+    <path
+        android:fillColor="#FEF3C7"
+        android:pathData="M32,4.5 C33.4,4.5 34.5,5.6 34.5,7 C34.5,7.5 34.1,8 33.5,8 C33,8 32,7.5 32,7 C32,6 31.5,5.5 31.5,5 C31.5,4.7 31.7,4.5 32,4.5 Z" />
+
+    <!-- AURICULAR IZQUIERDO -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M11,24 L15,24 C16.5,24 17,25.5 17,27 L17,35 C17,36.5 16.5,38 15,38 L11,38 C9.5,38 8,36.5 8,35 L8,27 C8,25.5 9.5,24 11,24 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M11,28 C11.5,28 12,28.5 12,29 L12,33 C12,33.5 11.5,34 11,34 C10.5,34 10,33.5 10,33 L10,29 C10,28.5 10.5,28 11,28 Z" />
+
+    <!-- AURICULAR DERECHO -->
+    <path
+        android:fillColor="#7C3AED"
+        android:pathData="M49,24 L53,24 C54.5,24 56,25.5 56,27 L56,35 C56,36.5 54.5,38 53,38 L49,38 C47.5,38 47,36.5 47,35 L47,27 C47,25.5 47.5,24 49,24 Z" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M53,28 C53.5,28 54,28.5 54,29 L54,33 C54,33.5 53.5,34 53,34 C52.5,34 52,33.5 52,33 L52,29 C52,28.5 52.5,28 53,28 Z" />
+
+    <!-- CUERPO / CABEZA CÁPSULA BLANCA Y BRILLANTE -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,15 C43,15 49,21 49,31 C49,42 42,49 32,49 C22,49 15,42 15,31 C15,21 21,15 32,15 Z" />
+
+    <!-- DETALLE DE SOMBRA SUAVE EN EL CUERPO -->
+    <path
+        android:fillColor="#EEF2FF"
+        android:pathData="M15.5,33 C16,42 22.5,49 32,49 C41.5,49 48,42 48.5,33 C45,41 39,46 32,46 C25,46 19,41 15.5,33 Z" />
+
+    <!-- PANTALLA VISOR CYBER TECH -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M32,22 C41,22 45,25 45,31 C45,37 41,41 32,41 C23,41 19,37 19,31 C19,25 23,22 32,22 Z" />
+
+    <!-- BRILLO REFLEJO DEL VISOR -->
+    <path
+        android:fillColor="#1E293B"
+        android:pathData="M23,24 C28,23 37,23 41,24 C43,24.5 44,25.5 44,27 C39,25.5 28,25.5 20,27 C20,25.5 21,24.5 23,24 Z" />
+
+    <!-- MEJILLAS ROSADAS TERNURA TECH -->
+    <path
+        android:fillColor="#F472B6"
+        android:pathData="M21.5,34 C22.3,34 23,34.7 23,35.5 C23,36.3 22.3,37 21.5,37 C20.7,37 20,36.3 20,35.5 C20,34.7 20.7,34 21.5,34 Z" />
+    <path
+        android:fillColor="#F472B6"
+        android:pathData="M42.5,34 C43.3,34 44,34.7 44,35.5 C44,36.3 43.3,37 42.5,37 C41.7,37 41,36.3 41,35.5 C41,34.7 41.7,34 42.5,34 Z" />
+
+    <!-- OJOS DIGITALES PARPADEANDO (LÍNEAS SUAVES) -->
+    <path
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M24,31.5 L30,31.5" />
+
+    <path
+        android:strokeColor="#22D3EE"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M34,31.5 L40,31.5" />
+
+    <!-- SONRISA TIERNA CIAN -->
+    <path
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M30.5,36 C31.2,37.5 32.8,37.5 33.5,36" />
+
+    <!-- MANITAS FLOTANTES TECH BLANCAS -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M13,42 C14.6,42 16,43.4 16,45 C16,46.6 14.6,48 13,48 C11.4,48 10,46.6 10,45 C10,43.4 11.4,42 13,42 Z" />
+    <path
+        android:strokeColor="#E2E8F0"
+        android:strokeWidth="1"
+        android:fillColor="#00000000"
+        android:pathData="M13,42 C14.6,42 16,43.4 16,45 C16,46.6 14.6,48 13,48 C11.4,48 10,46.6 10,45 C10,43.4 11.4,42 13,42 Z" />
+
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51,40 C52.6,40 54,41.4 54,43 C54,44.6 52.6,46 51,46 C49.4,46 48,44.6 48,43 C48,41.4 49.4,40 51,40 Z" />
+    <path
+        android:strokeColor="#E2E8F0"
+        android:strokeWidth="1"
+        android:fillColor="#00000000"
+        android:pathData="M51,40 C52.6,40 54,41.4 54,43 C54,44.6 52.6,46 51,46 C49.4,46 48,44.6 48,43 C48,41.4 49.4,40 51,40 Z" />
+
+</vector>

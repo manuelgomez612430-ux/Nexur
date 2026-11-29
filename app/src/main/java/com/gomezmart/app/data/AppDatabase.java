@@ -8,13 +8,14 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class}, version = 63, exportSchema = false)
+@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, LocalChatEntity.class, LocalChatMessageEntity.class, DirectoryUserEntity.class}, version = 72, exportSchema = false)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract CalculationDao calculationDao();
     public abstract ProductDao productDao();
     public abstract SaleDao saleDao();
     public abstract DebtorDao debtorDao();
     public abstract ExpenseDao expenseDao();
+    public abstract ExpenseCategoryDao expenseCategoryDao();
     public abstract ProviderDao providerDao();
     public abstract CustomerDao customerDao();
     public abstract CashDao cashDao();
@@ -27,6 +28,8 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract LoanDao loanDao();
     public abstract AccountDao accountDao();
     public abstract SystemMaintenanceDao systemMaintenanceDao();
+    public abstract ChatDao chatDao();
+    public abstract DirectoryUserDao directoryUserDao();
 
     private static volatile AppDatabase INSTANCE;
 
@@ -205,6 +208,190 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_63_64 = new Migration(63, 64) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try {
+                database.execSQL("CREATE TABLE IF NOT EXISTS `local_chats` (" +
+                        "`ownerUid` TEXT NOT NULL, " +
+                        "`chatId` TEXT NOT NULL, " +
+                        "`otherUid` TEXT NOT NULL, " +
+                        "`otherName` TEXT NOT NULL, " +
+                        "`otherPhotoUrl` TEXT NOT NULL, " +
+                        "`otherTitle` TEXT NOT NULL, " +
+                        "`otherBizLogoUrl` TEXT NOT NULL, " +
+                        "`otherEmail` TEXT NOT NULL, " +
+                        "`otherPhone` TEXT NOT NULL, " +
+                        "`lastMessageText` TEXT NOT NULL, " +
+                        "`lastMessageType` TEXT NOT NULL, " +
+                        "`lastMessageSenderId` TEXT NOT NULL, " +
+                        "`lastMessageStatus` TEXT NOT NULL, " +
+                        "`lastMessageTime` INTEGER NOT NULL, " +
+                        "`unreadCount` INTEGER NOT NULL, " +
+                        "`isPinned` INTEGER NOT NULL, " +
+                        "`isMuted` INTEGER NOT NULL, " +
+                        "`isDeletedLocally` INTEGER NOT NULL, " +
+                        "`clearedUntil` INTEGER NOT NULL, " +
+                        "`requestStatus` TEXT NOT NULL, " +
+                        "`requestedBy` TEXT NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`ownerUid`, `chatId`))");
+
+                database.execSQL("CREATE TABLE IF NOT EXISTS `local_chat_messages` (" +
+                        "`ownerUid` TEXT NOT NULL, " +
+                        "`id` TEXT NOT NULL, " +
+                        "`chatId` TEXT NOT NULL, " +
+                        "`senderId` TEXT NOT NULL, " +
+                        "`messageText` TEXT NOT NULL, " +
+                        "`messageType` TEXT NOT NULL, " +
+                        "`localMediaPath` TEXT, " +
+                        "`remoteMediaTempUrl` TEXT, " +
+                        "`remoteMediaStoragePath` TEXT, " +
+                        "`productId` TEXT NOT NULL, " +
+                        "`productPhoto` TEXT NOT NULL, " +
+                        "`productPrice` REAL NOT NULL, " +
+                        "`productCategory` TEXT NOT NULL, " +
+                        "`productStoreId` TEXT NOT NULL, " +
+                        "`productStoreName` TEXT NOT NULL, " +
+                        "`productStoreType` TEXT NOT NULL, " +
+                        "`linkedOrderId` TEXT NOT NULL, " +
+                        "`deliveryLat` REAL NOT NULL, " +
+                        "`deliveryLng` REAL NOT NULL, " +
+                        "`deliveryAddress` TEXT NOT NULL, " +
+                        "`deliveryStatus` TEXT NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, " +
+                        "`isDeletedLocally` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`ownerUid`, `id`))");
+
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_local_chat_messages_ownerUid_chatId_timestamp` ON `local_chat_messages` (`ownerUid`, `chatId`, `timestamp`)");
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_local_chat_messages_ownerUid_chatId_isDeletedLocally` ON `local_chat_messages` (`ownerUid`, `chatId`, `isDeletedLocally`)");
+            } catch (Exception e) {}
+        }
+    };
+
+    public static final Migration MIGRATION_64_65 = new Migration(64, 65) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try {
+                database.execSQL("CREATE TABLE IF NOT EXISTS `directory_users` (" +
+                        "`uid` TEXT NOT NULL, " +
+                        "`displayName` TEXT NOT NULL, " +
+                        "`nameNormalized` TEXT NOT NULL, " +
+                        "`photoUrl` TEXT NOT NULL, " +
+                        "`businessTitle` TEXT NOT NULL, " +
+                        "`businessLogoUrl` TEXT NOT NULL, " +
+                        "`isBusiness` INTEGER NOT NULL, " +
+                        "`email` TEXT NOT NULL, " +
+                        "`phone` TEXT NOT NULL, " +
+                        "`allowDirectorySearch` INTEGER NOT NULL, " +
+                        "`shareContactWithFriends` INTEGER NOT NULL, " +
+                        "`messagePrivacy` TEXT NOT NULL, " +
+                        "`isBanned` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, " +
+                        "PRIMARY KEY(`uid`))");
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_directory_users_nameNormalized` ON `directory_users` (`nameNormalized`)");
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_directory_users_updatedAt` ON `directory_users` (`updatedAt`)");
+            } catch (Exception e) {}
+        }
+    };
+
+    public static final Migration MIGRATION_65_66 = new Migration(65, 66) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `username` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `accountStatus` TEXT NOT NULL DEFAULT 'ACTIVE'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `mergedIntoUid` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `isVerified` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `lastActiveAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("CREATE INDEX IF NOT EXISTS `index_directory_users_username` ON `directory_users` (`username`)"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `otherUsername` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `otherAccountStatus` TEXT NOT NULL DEFAULT 'ACTIVE'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `mergedIntoUid` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_66_67 = new Migration(66, 67) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `accountRole` TEXT NOT NULL DEFAULT 'BUYER'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `primaryBusinessType` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `primaryBusinessName` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `primaryBusinessOnline` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `primaryBusinessOwnerUid` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `publishedStoresCount` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_67_68 = new Migration(67, 68) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // Privacidad Zero-PII: purgar cualquier correo o teléfono personal cacheado en el directorio local
+            try { database.execSQL("UPDATE `directory_users` SET `email` = '', `phone` = ''"); } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_68_69 = new Migration(68, 69) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `lastReadByMeAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `lastSyncedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_69_70 = new Migration(69, 70) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `planTier` TEXT NOT NULL DEFAULT 'FREE'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `planExpiresAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `directory_users` ADD COLUMN `verificationStatus` TEXT NOT NULL DEFAULT 'NONE'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `otherPlanTier` TEXT NOT NULL DEFAULT 'FREE'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `otherPlanExpiresAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chats` ADD COLUMN `otherIsVerified` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_70_71 = new Migration(70, 71) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // Extensión retrocompatible de `expenses` (Productos + Hotel)
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `accountId` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `accountName` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `iconKey` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `colorHex` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `receiptPhotoPath` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `businessSystem` TEXT NOT NULL DEFAULT 'PRODUCTS'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `expenses` ADD COLUMN `recurrenceRule` TEXT NOT NULL DEFAULT 'NONE'"); } catch (Exception ignored) {}
+
+            // Extensión retrocompatible de `loan_expenses` (Préstamos)
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `iconKey` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `colorHex` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `receiptPhotoPath` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `isPaid` INTEGER NOT NULL DEFAULT 1"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `fechaProgramada` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `loan_expenses` ADD COLUMN `recurrenceRule` TEXT NOT NULL DEFAULT 'NONE'"); } catch (Exception ignored) {}
+
+            // Nueva tabla de categorías personalizables y presupuestos de gastos
+            try {
+                database.execSQL("CREATE TABLE IF NOT EXISTS `expense_categories` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `iconKey` TEXT NOT NULL, `colorHex` TEXT NOT NULL, `isPersonal` INTEGER NOT NULL, `businessSystem` TEXT NOT NULL, `monthlyBudget` REAL NOT NULL, `sortOrder` INTEGER NOT NULL, `isCustom` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_expense_categories_businessSystem` ON `expense_categories` (`businessSystem`)");
+                database.execSQL("CREATE INDEX IF NOT EXISTS `index_expense_categories_isPersonal` ON `expense_categories` (`isPersonal`)");
+            } catch (Exception ignored) {}
+        }
+    };
+
+    public static final Migration MIGRATION_71_72 = new Migration(71, 72) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // Extensión retrocompatible de `products`: multi-imagen (1-3 fotos), formato de tarjeta y elegibilidad Mercado
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `extraPhotoPaths` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `extraPhotoUrls` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `cardAspectRatio` TEXT NOT NULL DEFAULT '1:1'"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `publishToMarketplace` INTEGER NOT NULL DEFAULT 1"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `marketplaceEligible` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `aiEnhanced` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+        }
+    };
+
     private static final java.util.concurrent.atomic.AtomicReference<Context> context_holder =
             new java.util.concurrent.atomic.AtomicReference<>();
 
@@ -236,7 +423,7 @@ public abstract class AppDatabase extends RoomDatabase {
                     context_holder.set(context.getApplicationContext());
                     INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
                                     AppDatabase.class, "asistente_comercial_db")
-                            .addMigrations(MIGRATION_48_49, MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53, MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57, MIGRATION_57_58, MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63)
+                            .addMigrations(MIGRATION_48_49, MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53, MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57, MIGRATION_57_58, MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68, MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72)
                             .fallbackToDestructiveMigration(true)
                             .fallbackToDestructiveMigrationOnDowngrade(true)
                             .addCallback(DB_CALLBACK)

@@ -1,0 +1,246 @@
+package com.gomezmart.app.util
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.view.View
+import android.widget.ProgressBar
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.materialswitch.MaterialSwitch
+import com.gomezmart.app.BaseActivity
+import com.gomezmart.app.R
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+object ChatBackupBottomSheetHelper {
+
+    fun show(activity: FragmentActivity, onChatsChanged: (() -> Unit)? = null) {
+        if ((activity as? BaseActivity)?.requireLoginForGuest("gestionar la copia de seguridad de tus chats") == true) {
+            return
+        }
+        val uid = ChatRelayManager.getCurrentUid() ?: return
+
+        val dialog = BottomSheetDialog(activity)
+        val view = activity.layoutInflater.inflate(R.layout.dialog_chat_backup, null)
+        dialog.setContentView(view)
+
+        val tvPlanTitle = view.findViewById<TextView>(R.id.tvBackupPlanTitle)
+        val tvQuotaBadge = view.findViewById<TextView>(R.id.tvBackupQuotaBadge)
+        val pbQuota = view.findViewById<ProgressBar>(R.id.pbBackupQuota)
+        val tvQuotaNote = view.findViewById<TextView>(R.id.tvBackupQuotaNote)
+        val btnUpgrade = view.findViewById<MaterialButton>(R.id.btnUpgradePlanForBackup)
+
+        val tvLastBackup = view.findViewById<TextView>(R.id.tvLastBackupStatus)
+        val tvDetails = view.findViewById<TextView>(R.id.tvLocalVsBackupDetails)
+
+        val btnRunBackup = view.findViewById<MaterialButton>(R.id.btnRunBackupNow)
+        val pbProgress = view.findViewById<ProgressBar>(R.id.pbBackupProgress)
+        val tvProgressLabel = view.findViewById<TextView>(R.id.tvBackupProgressLabel)
+
+        val swAuto = view.findViewById<MaterialSwitch>(R.id.swBackupAutoEnabled)
+        val cgFreq = view.findViewById<ChipGroup>(R.id.cgBackupFrequency)
+        val chipManual = view.findViewById<Chip>(R.id.chipFreqManual)
+        val chipDaily = view.findViewById<Chip>(R.id.chipFreqDaily)
+        val chipWeekly = view.findViewById<Chip>(R.id.chipFreqWeekly)
+        val swWifi = view.findViewById<MaterialSwitch>(R.id.swBackupWifiOnly)
+        val swMedia = view.findViewById<MaterialSwitch>(R.id.swBackupIncludeMedia)
+
+        val btnRestore = view.findViewById<MaterialButton>(R.id.btnRestoreFromCloudNow)
+        val btnDelete = view.findViewById<MaterialButton>(R.id.btnDeleteCloudBackup)
+
+        // Cargar preferencias actuales
+        swAuto.isChecked = ChatBackupManager.isBackupEnabled(activity, uid)
+        when (ChatBackupManager.getFrequency(activity, uid)) {
+            ChatBackupManager.FREQ_DAILY -> chipDaily.isChecked = true
+            ChatBackupManager.FREQ_WEEKLY -> chipWeekly.isChecked = true
+            else -> chipManual.isChecked = true
+        }
+        swWifi.isChecked = ChatBackupManager.isWifiOnly(activity, uid)
+        swMedia.isChecked = ChatBackupManager.isIncludeMedia(activity, uid)
+
+        fun persistControls() {
+            val freq = when (cgFreq.checkedChipId) {
+                R.id.chipFreqDaily -> ChatBackupManager.FREQ_DAILY
+                R.id.chipFreqWeekly -> ChatBackupManager.FREQ_WEEKLY
+                else -> ChatBackupManager.FREQ_MANUAL
+            }
+            ChatBackupManager.saveSettings(
+                context = activity,
+                uid = uid,
+                enabled = swAuto.isChecked,
+                frequency = freq,
+                wifiOnly = swWifi.isChecked,
+                includeMedia = swMedia.isChecked
+            )
+        }
+
+        fun refreshEstimate() {
+            activity.lifecycleScope.launch {
+                val est = ChatBackupManager.estimateBackup(activity, swMedia.isChecked)
+                if (!dialog.isShowing) return@launch
+
+                val planLabel = when (est.tier) {
+                    BillingManager.TIER_VIP_30 -> "Nube • Plan Empresarial VIP"
+                    BillingManager.TIER_PRO_15 -> "Nube • Plan Profesional"
+                    else -> "Nube • Plan Gratis"
+                }
+                tvPlanTitle.text = planLabel
+
+                val limitLabel = if (est.limitCloudBytes >= 1000L * 1024L * 1024L) {
+                    "1.5 GB"
+                } else {
+                    "${BillingManager.getCloudLimitMb(est.tier)} MB"
+                }
+                val usedLabel = ChatMediaStorageHelper.formatSize(est.usedCloudBytes)
+                tvQuotaBadge.text = "$usedLabel / $limitLabel"
+
+                val pct = ((est.usedCloudBytes.toDouble() / est.limitCloudBytes.toDouble()) * 100.0)
+                    .toInt().coerceIn(3, 100)
+                pbQuota.progress = pct
+                val tintColor = if (!est.fitsInQuota || pct >= 85) R.color.amber_600 else R.color.purple_600
+                pbQuota.progressTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, tintColor))
+
+                btnUpgrade.visibility = if (est.tier == BillingManager.TIER_VIP_30) View.GONE else View.VISIBLE
+
+                val appPrefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                val lastAt = appPrefs.getLong("chat_backup_updated_at", 0L)
+                val lastCloudBytes = appPrefs.getLong("chat_backup_bytes", 0L)
+                if (lastAt > 0L) {
+                    val sdf = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault())
+                    tvLastBackup.text = "Última copia: ${sdf.format(Date(lastAt))} (${ChatMediaStorageHelper.formatSize(lastCloudBytes)})"
+                } else {
+                    tvLastBackup.text = "Última copia: Sin respaldo en la nube"
+                }
+
+                val textSizeStr = ChatMediaStorageHelper.formatSize(est.compressedTextBytes)
+                val mediaSizeStr = ChatMediaStorageHelper.formatSize(est.localMediaBytes)
+                val targetSizeStr = ChatMediaStorageHelper.formatSize(est.backedUpTotalBytes)
+                tvDetails.text = "${est.chatsCount} chats · ${est.messagesCount} mensajes ($textSizeStr comprimido) · ${est.mediaFilesCount} fotos locales ($mediaSizeStr).\nTamaño estimado de subida: $targetSizeStr"
+
+                tvQuotaNote.text = if (!est.fitsInQuota) {
+                    "⚠️ El respaldo con multimedia supera tu espacio libre. Desactiva fotos para respaldar solo texto ($textSizeStr) o amplía tu plan."
+                } else {
+                    "Se descuenta de tu espacio compartido. El texto comprimido usa muy pocos KB."
+                }
+            }
+        }
+
+        swAuto.setOnCheckedChangeListener { _, isChecked ->
+            if (isChecked && cgFreq.checkedChipId == R.id.chipFreqManual) {
+                chipDaily.isChecked = true
+            }
+            persistControls()
+        }
+        cgFreq.setOnCheckedStateChangeListener { _, _ -> persistControls() }
+        swWifi.setOnCheckedChangeListener { _, _ -> persistControls() }
+        swMedia.setOnCheckedChangeListener { _, _ ->
+            persistControls()
+            refreshEstimate()
+        }
+
+        btnUpgrade.setOnClickListener {
+            val bm = BillingManager(activity)
+            BillingManager.showSubscriptionBottomSheet(activity, bm)
+        }
+
+        fun setBusy(busy: Boolean, label: String = "") {
+            btnRunBackup.isEnabled = !busy
+            btnRestore.isEnabled = !busy
+            btnDelete.isEnabled = !busy
+            pbProgress.visibility = if (busy) View.VISIBLE else View.GONE
+            tvProgressLabel.visibility = if (busy && label.isNotBlank()) View.VISIBLE else View.GONE
+            tvProgressLabel.text = label
+        }
+
+        fun executeBackup(forceTextOnly: Boolean) {
+            setBusy(true, "Preparando respaldo...")
+            activity.lifecycleScope.launch {
+                val res = ChatBackupManager.performBackup(
+                    context = activity,
+                    forceTextOnly = forceTextOnly
+                ) { step ->
+                    activity.runOnUiThread { tvProgressLabel.text = step }
+                }
+                setBusy(false)
+                when (res) {
+                    is ChatBackupManager.BackupOutcome.Success -> {
+                        Toast.makeText(
+                            activity,
+                            "Copia guardada (${ChatMediaStorageHelper.formatSize(res.totalBackupBytes)}) ✅",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        refreshEstimate()
+                    }
+                    is ChatBackupManager.BackupOutcome.NothingToBackup -> {
+                        Toast.makeText(activity, "No tienes mensajes locales para respaldar todavía.", Toast.LENGTH_SHORT).show()
+                    }
+                    is ChatBackupManager.BackupOutcome.QuotaExceeded -> {
+                        val builder = AlertDialog.Builder(activity)
+                            .setTitle("Espacio en nube insuficiente")
+                            .setMessage(
+                                "Necesitas ${ChatMediaStorageHelper.formatSize(res.neededDeltaBytes)} adicionales y te quedan " +
+                                "${ChatMediaStorageHelper.formatSize(res.remainingBytes)} disponibles en tu plan actual."
+                            )
+                            .setNegativeButton("Cerrar", null)
+                            .setNeutralButton("Ampliar plan") { _, _ ->
+                                BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
+                            }
+                        if (res.textOnlyFits) {
+                            builder.setPositiveButton("Respaldar solo texto (${ChatMediaStorageHelper.formatSize(res.textBundleBytes)})") { _, _ ->
+                                swMedia.isChecked = false
+                                executeBackup(forceTextOnly = true)
+                            }
+                        }
+                        builder.show()
+                    }
+                    is ChatBackupManager.BackupOutcome.Error -> {
+                        Toast.makeText(activity, "Error: ${res.message}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        }
+
+        btnRunBackup.setOnClickListener { executeBackup(forceTextOnly = false) }
+
+        btnRestore.setOnClickListener {
+            dialog.dismiss()
+            NexiChatSyncBottomSheet.show(activity, autoStart = true) {
+                onChatsChanged?.invoke()
+            }
+        }
+
+        btnDelete.setOnClickListener {
+            AlertDialog.Builder(activity)
+                .setTitle("¿Eliminar copia de la nube?")
+                .setMessage("Se liberará todo el espacio que ocupa tu respaldo de chats en la nube. Tus mensajes locales en este teléfono NO se borrarán.")
+                .setPositiveButton("Eliminar copia") { _, _ ->
+                    setBusy(true, "Eliminando respaldo...")
+                    activity.lifecycleScope.launch {
+                        val ok = ChatBackupManager.deleteCloudBackup(activity)
+                        setBusy(false)
+                        Toast.makeText(
+                            activity,
+                            if (ok) "Copia eliminada y espacio liberado ✅" else "No se pudo eliminar la copia",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        refreshEstimate()
+                    }
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+
+        refreshEstimate()
+        dialog.show()
+    }
+}

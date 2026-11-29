@@ -255,23 +255,23 @@ class ProfileSetupActivity : BaseActivity() {
 
         lifecycleScope.launch {
             try {
-                val userId = auth.currentUser?.uid ?: return@launch
-
-                // VALIDACIÓN DE CELULAR ÚNICO (solo si ingresó número de celular)
-                if (phone.isNotEmpty()) {
-                    val duplicatePhoneQuery = db.collection("users")
-                        .whereEqualTo("phone", phone)
-                        .get().await()
-
-                    val duplicate = duplicatePhoneQuery.documents.find { it.id != userId }
-                    if (duplicate != null) {
-                        loading.dismiss()
-                        Toast.makeText(this@ProfileSetupActivity, "Este número de celular ya está registrado en otra cuenta 🚫", Toast.LENGTH_LONG).show()
-                        return@launch
-                    }
+                val userId = auth.currentUser?.uid ?: run {
+                    loading.dismiss()
+                    return@launch
                 }
 
-                var finalPhotoUrl = initialPhotoUrl ?: ""
+                val normalizedPhone = if (phone.isNotBlank()) {
+                    com.gomezmart.app.util.IdentityGovernanceClient.normalizePhoneE164(phone)
+                } else {
+                    ""
+                }
+                if (phone.isNotBlank() && normalizedPhone.isBlank()) {
+                    loading.dismiss()
+                    Toast.makeText(this@ProfileSetupActivity, "Si ingresas un celular, debe ser un número válido 📱", Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+
+                var finalPhotoUrl = initialPhotoUrl?.trim().orEmpty()
 
                 // 1. Subir foto si se seleccionó una nueva
                 selectedPhotoUri?.let { uri ->
@@ -282,35 +282,80 @@ class ProfileSetupActivity : BaseActivity() {
                     }
                 }
 
+                // 2. Reclamar identidad canónica (@username + email + teléfono E.164) antes de persistir
+                val claimOutcome = com.gomezmart.app.util.IdentityGovernanceClient.claimUserIdentity(
+                    displayName = fullName,
+                    email = email,
+                    phone = normalizedPhone,
+                    allowDirectorySearch = true,
+                    photoUrl = finalPhotoUrl
+                )
+                when (claimOutcome) {
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.AlreadyExists -> {
+                        loading.dismiss()
+                        AlertDialog.Builder(this@ProfileSetupActivity)
+                            .setTitle("Datos ya registrados")
+                            .setMessage(claimOutcome.message)
+                            .setPositiveButton("Entendido", null)
+                            .show()
+                        return@launch
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.InvalidArgument -> {
+                        loading.dismiss()
+                        Toast.makeText(this@ProfileSetupActivity, claimOutcome.message, Toast.LENGTH_LONG).show()
+                        return@launch
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.Success -> {
+                        if (claimOutcome.username.isNotBlank()) {
+                            getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                                .putString("user_username", claimOutcome.username)
+                                .apply()
+                        }
+                    }
+                    is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.TransientError -> {
+                        // Fallback offline/transitorio: validar duplicado de teléfono E.164 en Firestore
+                        if (normalizedPhone.isNotEmpty()) {
+                            val duplicatePhoneQuery = db.collection("users")
+                                .whereEqualTo("phoneE164", normalizedPhone)
+                                .get().await()
+                            val duplicate = duplicatePhoneQuery.documents.find {
+                                it.id != userId && it.getString("accountStatus") !in setOf("DELETED", "MERGED")
+                            }
+                            if (duplicate != null) {
+                                loading.dismiss()
+                                Toast.makeText(this@ProfileSetupActivity, "Este número de celular ya está registrado en otra cuenta 🚫", Toast.LENGTH_LONG).show()
+                                return@launch
+                            }
+                        }
+                    }
+                }
+
                 val detectedCurrency = com.gomezmart.app.util.CurrencyManager.getCurrency(this@ProfileSetupActivity)
-                val updates = mutableMapOf<String, Any>(
-                    "name" to fullName,
-                    "user_full_name" to fullName,
-                    "photoUrl" to finalPhotoUrl,
-                    "user_photo_url" to finalPhotoUrl,
-                    "email" to email,
-                    "user_email" to email,
-                    "phone" to phone,
-                    "user_phone" to phone,
+                val extraFields = mapOf<String, Any>(
                     "country" to detectedCurrency.countryName,
                     "country_code" to detectedCurrency.countryCode,
                     "currency_code" to detectedCurrency.code,
-                    "currency_symbol" to detectedCurrency.symbol,
-                    "updatedAt" to System.currentTimeMillis()
+                    "currency_symbol" to detectedCurrency.symbol
                 )
 
-                db.collection("users").document(userId).collection("profile").document("info")
-                    .set(updates, SetOptions.merge()).await()
-
-                db.collection("users").document(userId)
-                    .set(updates, SetOptions.merge()).await()
+                com.gomezmart.app.util.UserProfileSyncHelper.publishProfileAtomic(
+                    db = db,
+                    uid = userId,
+                    fullName = fullName,
+                    email = email,
+                    phone = normalizedPhone,
+                    photoUrl = finalPhotoUrl,
+                    allowDirectorySearch = true,
+                    extraFields = extraFields,
+                    awaitCompletion = true
+                )
 
                 // 3. Guardar en SharedPreferences
                 SessionManager.saveProfileLocally(
                     context = this@ProfileSetupActivity,
                     fullName = fullName,
                     email = email,
-                    phone = phone,
+                    phone = normalizedPhone,
                     photoUrl = finalPhotoUrl,
                     verified = true
                 )
