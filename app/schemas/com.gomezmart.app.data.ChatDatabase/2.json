@@ -1,0 +1,378 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "84c5f1767a537dc8b392cd95ddb2e527",
+    "entities": [
+      {
+        "tableName": "local_chats",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `chatId` TEXT NOT NULL, `otherUid` TEXT NOT NULL, `otherName` TEXT NOT NULL, `otherPhotoUrl` TEXT NOT NULL, `otherTitle` TEXT NOT NULL, `otherBizLogoUrl` TEXT NOT NULL, `otherEmail` TEXT NOT NULL, `otherPhone` TEXT NOT NULL, `otherUsername` TEXT NOT NULL, `otherAccountStatus` TEXT NOT NULL, `mergedIntoUid` TEXT NOT NULL, `lastMessageText` TEXT NOT NULL, `lastMessageType` TEXT NOT NULL, `lastMessageSenderId` TEXT NOT NULL, `lastMessageStatus` TEXT NOT NULL, `lastMessageTime` INTEGER NOT NULL, `unreadCount` INTEGER NOT NULL, `isPinned` INTEGER NOT NULL, `isMuted` INTEGER NOT NULL, `isDeletedLocally` INTEGER NOT NULL, `clearedUntil` INTEGER NOT NULL, `requestStatus` TEXT NOT NULL, `requestedBy` TEXT NOT NULL, `lastReadByMeAt` INTEGER NOT NULL, `lastSyncedAt` INTEGER NOT NULL, `otherPlanTier` TEXT NOT NULL, `otherPlanExpiresAt` INTEGER NOT NULL, `otherIsVerified` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`ownerUid`, `chatId`))",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chatId",
+            "columnName": "chatId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherUid",
+            "columnName": "otherUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherName",
+            "columnName": "otherName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherPhotoUrl",
+            "columnName": "otherPhotoUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherTitle",
+            "columnName": "otherTitle",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherBizLogoUrl",
+            "columnName": "otherBizLogoUrl",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherEmail",
+            "columnName": "otherEmail",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherPhone",
+            "columnName": "otherPhone",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherUsername",
+            "columnName": "otherUsername",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherAccountStatus",
+            "columnName": "otherAccountStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "mergedIntoUid",
+            "columnName": "mergedIntoUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMessageText",
+            "columnName": "lastMessageText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMessageType",
+            "columnName": "lastMessageType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMessageSenderId",
+            "columnName": "lastMessageSenderId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMessageStatus",
+            "columnName": "lastMessageStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastMessageTime",
+            "columnName": "lastMessageTime",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "unreadCount",
+            "columnName": "unreadCount",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPinned",
+            "columnName": "isPinned",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isMuted",
+            "columnName": "isMuted",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeletedLocally",
+            "columnName": "isDeletedLocally",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "clearedUntil",
+            "columnName": "clearedUntil",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestStatus",
+            "columnName": "requestStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "requestedBy",
+            "columnName": "requestedBy",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastReadByMeAt",
+            "columnName": "lastReadByMeAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSyncedAt",
+            "columnName": "lastSyncedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherPlanTier",
+            "columnName": "otherPlanTier",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherPlanExpiresAt",
+            "columnName": "otherPlanExpiresAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "otherIsVerified",
+            "columnName": "otherIsVerified",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "updatedAt",
+            "columnName": "updatedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUid",
+            "chatId"
+          ]
+        }
+      },
+      {
+        "tableName": "local_chat_messages",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ownerUid` TEXT NOT NULL, `id` TEXT NOT NULL, `chatId` TEXT NOT NULL, `senderId` TEXT NOT NULL, `messageText` TEXT NOT NULL, `messageType` TEXT NOT NULL, `localMediaPath` TEXT, `remoteMediaTempUrl` TEXT, `remoteMediaStoragePath` TEXT, `productId` TEXT NOT NULL, `productPhoto` TEXT NOT NULL, `productPrice` REAL NOT NULL, `productCategory` TEXT NOT NULL, `productStoreId` TEXT NOT NULL, `productStoreName` TEXT NOT NULL, `productStoreType` TEXT NOT NULL, `linkedOrderId` TEXT NOT NULL, `deliveryLat` REAL NOT NULL, `deliveryLng` REAL NOT NULL, `deliveryAddress` TEXT NOT NULL, `deliveryStatus` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `isDeletedLocally` INTEGER NOT NULL, PRIMARY KEY(`ownerUid`, `id`))",
+        "fields": [
+          {
+            "fieldPath": "ownerUid",
+            "columnName": "ownerUid",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chatId",
+            "columnName": "chatId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "senderId",
+            "columnName": "senderId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageText",
+            "columnName": "messageText",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "messageType",
+            "columnName": "messageType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "localMediaPath",
+            "columnName": "localMediaPath",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "remoteMediaTempUrl",
+            "columnName": "remoteMediaTempUrl",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "remoteMediaStoragePath",
+            "columnName": "remoteMediaStoragePath",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "productId",
+            "columnName": "productId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productPhoto",
+            "columnName": "productPhoto",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productPrice",
+            "columnName": "productPrice",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productCategory",
+            "columnName": "productCategory",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productStoreId",
+            "columnName": "productStoreId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productStoreName",
+            "columnName": "productStoreName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "productStoreType",
+            "columnName": "productStoreType",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "linkedOrderId",
+            "columnName": "linkedOrderId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryLat",
+            "columnName": "deliveryLat",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryLng",
+            "columnName": "deliveryLng",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryAddress",
+            "columnName": "deliveryAddress",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "deliveryStatus",
+            "columnName": "deliveryStatus",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isDeletedLocally",
+            "columnName": "isDeletedLocally",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ownerUid",
+            "id"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_local_chat_messages_ownerUid_chatId_timestamp",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "chatId",
+              "timestamp"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_chat_messages_ownerUid_chatId_timestamp` ON `${TABLE_NAME}` (`ownerUid`, `chatId`, `timestamp`)"
+          },
+          {
+            "name": "index_local_chat_messages_ownerUid_chatId_isDeletedLocally",
+            "unique": false,
+            "columnNames": [
+              "ownerUid",
+              "chatId",
+              "isDeletedLocally"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_local_chat_messages_ownerUid_chatId_isDeletedLocally` ON `${TABLE_NAME}` (`ownerUid`, `chatId`, `isDeletedLocally`)"
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '84c5f1767a537dc8b392cd95ddb2e527')"
+    ]
+  }
+}

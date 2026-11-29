@@ -3,8 +3,15 @@ import java.util.Properties
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.androidx.room)
     id("com.google.gms.google-services")
     id("com.google.firebase.crashlytics")
+}
+
+room {
+    // Esquemas exportados: permiten verificar migraciones y deben versionarse en git.
+    schemaDirectory("$projectDir/schemas")
 }
 
 android {
@@ -38,15 +45,21 @@ android {
         }
     }
 
+    // Las credenciales de firma se leen de ~/.gradle/gradle.properties o de variables
+    // de entorno ORG_GRADLE_PROJECT_MYAPP_RELEASE_*; nunca se guardan en el repositorio.
+    val releaseStorePath = project.findProperty("MYAPP_RELEASE_STORE_FILE")?.toString()
+    val releaseStorePassword = project.findProperty("MYAPP_RELEASE_STORE_PASSWORD")?.toString()
+    val hasReleaseSigning = releaseStorePath != null && releaseStorePassword != null &&
+        file(releaseStorePath).exists()
+
     signingConfigs {
-        val keystorePath = project.findProperty("MYAPP_RELEASE_STORE_FILE")?.toString() ?: "gomezmart.jks"
-        val keystoreFile = file(keystorePath)
-        
-        create("release") {
-            storeFile = keystoreFile
-            storePassword = project.findProperty("MYAPP_RELEASE_STORE_PASSWORD")?.toString()
-            keyAlias = project.findProperty("MYAPP_RELEASE_KEY_ALIAS")?.toString()
-            keyPassword = project.findProperty("MYAPP_RELEASE_KEY_PASSWORD")?.toString()
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(releaseStorePath!!)
+                storePassword = releaseStorePassword
+                keyAlias = project.findProperty("MYAPP_RELEASE_KEY_ALIAS")?.toString()
+                keyPassword = project.findProperty("MYAPP_RELEASE_KEY_PASSWORD")?.toString()
+            }
         }
     }
 
@@ -61,17 +74,13 @@ android {
                 debugSymbolLevel = "SYMBOL_TABLE"
             }
 
-            val keystorePath = project.findProperty("MYAPP_RELEASE_STORE_FILE")?.toString() ?: "gomezmart.jks"
-            if (file(keystorePath).exists()) {
+            if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }
         debug {
+            // Debug usa la llave de depuración estándar (su SHA-1 ya está registrado en Firebase).
             isMinifyEnabled = false
-            val keystorePath = project.findProperty("MYAPP_RELEASE_STORE_FILE")?.toString() ?: "gomezmart.jks"
-            if (file(keystorePath).exists()) {
-                signingConfig = signingConfigs.getByName("release")
-            }
         }
     }
     compileOptions {
@@ -171,7 +180,6 @@ dependencies {
     
     // Imágenes (Optimización)
     implementation(libs.glide)
-    annotationProcessor(libs.glide.compiler)
 
     // Gráficos
     implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
@@ -182,7 +190,7 @@ dependencies {
     // Room
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    annotationProcessor(libs.room.compiler)
+    ksp(libs.room.compiler)
     
     // WorkManager
     implementation("androidx.work:work-runtime-ktx:2.9.1")

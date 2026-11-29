@@ -22,7 +22,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
 @Database(
         entities = {LocalChatEntity.class, LocalChatMessageEntity.class},
         version = 2,
-        exportSchema = false
+        exportSchema = true
 )
 public abstract class ChatDatabase extends RoomDatabase {
     public abstract ChatDao chatDao();
