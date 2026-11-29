@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, LocalChatEntity.class, LocalChatMessageEntity.class, DirectoryUserEntity.class}, version = 72, exportSchema = true)
+@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 73, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract CalculationDao calculationDao();
     public abstract ProductDao productDao();
@@ -28,7 +28,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract LoanDao loanDao();
     public abstract AccountDao accountDao();
     public abstract SystemMaintenanceDao systemMaintenanceDao();
-    public abstract ChatDao chatDao();
     public abstract DirectoryUserDao directoryUserDao();
 
     private static volatile AppDatabase INSTANCE;
@@ -392,27 +391,57 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * 72 → 73: `local_chats` y `local_chat_messages` dejan de pertenecer a esta base
+     * (viven en {@link ChatDatabase}). Las tablas físicas NO se borran aquí: las copia y
+     * elimina {@link ChatDatabaseMigrator} para no perder chats que aún no se migraron.
+     */
+    public static final Migration MIGRATION_72_73 = new Migration(72, 73) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            // Sin cambios estructurales en las tablas que siguen perteneciendo a AppDatabase.
+        }
+    };
+
+    public static final String DB_NAME = "asistente_comercial_db";
+    public static final int DB_VERSION = 73;
+    /** Primera versión con migraciones explícitas; desde las anteriores no hay camino posible. */
+    private static final int FIRST_MIGRATABLE_VERSION = 48;
+    private static final int MAX_BACKUPS = 2;
+    private static final String TAG = "AppDatabase";
+
+    /** Todas las migraciones, en orden. Las usa también el test de cadena de migraciones. */
+    public static final Migration[] ALL_MIGRATIONS = {
+            MIGRATION_48_49, MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53,
+            MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57, MIGRATION_57_58,
+            MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63,
+            MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
+            MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73
+    };
+
     private static final java.util.concurrent.atomic.AtomicReference<Context> context_holder =
             new java.util.concurrent.atomic.AtomicReference<>();
 
     /**
-     * Callback que deja constancia de si la base de datos local tuvo que ser
-     * RECREADA (por `fallbackToDestructiveMigration`). Esto ocurre cuando la
-     * versión instalada de la app es muy antigua y no existe un camino de
-     * migración válido. Sin este aviso, el usuario perdería sus datos locales
-     * sin saber por qué.
+     * Deja constancia de que la base local tuvo que recrearse. Solo puede ocurrir al
+     * actualizar desde una versión anterior a la 48 o al instalar una versión más antigua
+     * (downgrade). Antes se usaba `onCreate`, que también se dispara en instalaciones nuevas.
      */
     private static final RoomDatabase.Callback DB_CALLBACK = new RoomDatabase.Callback() {
         @Override
-        public void onCreate(@NonNull SupportSQLiteDatabase db) {
-            super.onCreate(db);
+        public void onDestructiveMigration(@NonNull SupportSQLiteDatabase db) {
+            super.onDestructiveMigration(db);
             try {
                 Context ctx = context_holder.get();
                 if (ctx != null) {
                     ctx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
                             .edit().putBoolean("db_was_recreated", true).apply();
                 }
-            } catch (Exception ignored) { }
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
+                        .log("AppDatabase recreada por migración destructiva");
+            } catch (Exception e) {
+                android.util.Log.w(TAG, "No se pudo registrar la recreación de la base", e);
+            }
         }
     };
 
@@ -420,11 +449,15 @@ public abstract class AppDatabase extends RoomDatabase {
         if (INSTANCE == null) {
             synchronized (AppDatabase.class) {
                 if (INSTANCE == null) {
-                    context_holder.set(context.getApplicationContext());
-                    INSTANCE = Room.databaseBuilder(context.getApplicationContext(),
-                                    AppDatabase.class, "asistente_comercial_db")
-                            .addMigrations(MIGRATION_48_49, MIGRATION_49_50, MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53, MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57, MIGRATION_57_58, MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63, MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68, MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72)
-                            .fallbackToDestructiveMigration(true)
+                    Context appContext = context.getApplicationContext();
+                    context_holder.set(appContext);
+                    backupBeforeUpgradeIfNeeded(appContext);
+                    INSTANCE = Room.databaseBuilder(appContext, AppDatabase.class, DB_NAME)
+                            .addMigrations(ALL_MIGRATIONS)
+                            // Solo se recrea la base si viene de versiones sin migración posible (1–47).
+                            // Desde la 48 en adelante una migración faltante es un error de programación
+                            // y debe detectarse en los tests, no borrar los datos del usuario.
+                            .fallbackToDestructiveMigrationFrom(true, legacyVersionsWithoutMigration())
                             .fallbackToDestructiveMigrationOnDowngrade(true)
                             .addCallback(DB_CALLBACK)
                             .build();
@@ -432,5 +465,75 @@ public abstract class AppDatabase extends RoomDatabase {
             }
         }
         return INSTANCE;
+    }
+
+    static int[] legacyVersionsWithoutMigration() {
+        int[] versions = new int[FIRST_MIGRATABLE_VERSION - 1];
+        for (int i = 0; i < versions.length; i++) versions[i] = i + 1;
+        return versions;
+    }
+
+    /**
+     * Si la base instalada es de una versión anterior, guarda una copia del archivo en
+     * `no_backup/db_backups/` antes de que Room la migre. Así, si una migración falla o la
+     * base se recrea, los datos del usuario siguen siendo recuperables.
+     */
+    private static void backupBeforeUpgradeIfNeeded(Context appContext) {
+        java.io.File dbFile = appContext.getDatabasePath(DB_NAME);
+        if (!dbFile.exists()) return;
+        int installedVersion;
+        try (android.database.sqlite.SQLiteDatabase db = android.database.sqlite.SQLiteDatabase.openDatabase(
+                dbFile.getPath(), null, android.database.sqlite.SQLiteDatabase.OPEN_READONLY)) {
+            installedVersion = db.getVersion();
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "No se pudo leer la versión de la base instalada", e);
+            return;
+        }
+        if (installedVersion <= 0 || installedVersion >= DB_VERSION) return;
+
+        java.io.File backupDir = new java.io.File(appContext.getNoBackupFilesDir(), "db_backups");
+        if (!backupDir.exists() && !backupDir.mkdirs()) return;
+        String prefix = DB_NAME + ".v" + installedVersion;
+        try {
+            for (String suffix : new String[]{"", "-wal", "-shm"}) {
+                java.io.File source = new java.io.File(dbFile.getPath() + suffix);
+                if (source.exists()) {
+                    copyFile(source, new java.io.File(backupDir, prefix + suffix + ".bak"));
+                }
+            }
+            pruneOldBackups(backupDir);
+        } catch (Exception e) {
+            android.util.Log.w(TAG, "No se pudo respaldar la base antes de migrar", e);
+            try {
+                com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().recordException(e);
+            } catch (Exception ignored) {
+                // Crashlytics puede no estar inicializado (por ejemplo, en tests).
+            }
+        }
+    }
+
+    private static void copyFile(java.io.File source, java.io.File target) throws java.io.IOException {
+        try (java.io.InputStream in = new java.io.FileInputStream(source);
+             java.io.OutputStream out = new java.io.FileOutputStream(target)) {
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = in.read(buffer)) != -1) out.write(buffer, 0, read);
+        }
+    }
+
+    /** Conserva solo los respaldos de las {@link #MAX_BACKUPS} versiones más recientes. */
+    private static void pruneOldBackups(java.io.File backupDir) {
+        java.io.File[] mains = backupDir.listFiles((dir, name) ->
+                name.startsWith(DB_NAME + ".v") && name.endsWith(".bak")
+                        && !name.contains("-wal") && !name.contains("-shm"));
+        if (mains == null || mains.length <= MAX_BACKUPS) return;
+        java.util.Arrays.sort(mains, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        for (int i = MAX_BACKUPS; i < mains.length; i++) {
+            String base = mains[i].getName().substring(0, mains[i].getName().length() - ".bak".length());
+            for (String suffix : new String[]{"", "-wal", "-shm"}) {
+                //noinspection ResultOfMethodCallIgnored
+                new java.io.File(backupDir, base + suffix + ".bak").delete();
+            }
+        }
     }
 }

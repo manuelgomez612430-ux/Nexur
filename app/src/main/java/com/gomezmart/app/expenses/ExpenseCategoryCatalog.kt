@@ -77,10 +77,11 @@ object ExpenseCategoryCatalog {
                 "food" to "#F97316"
             text.containsAny("mercader", "mercanc", "stock", "proveedor", "insumo", "empaque", "bolsa") ->
                 "merchandise" to "#8B5CF6"
-            text.containsAny("alquiler", "renta", "local", "hogar", "casa", "departamento") ->
-                "rent" to "#6366F1"
+            // Servicios va antes que Alquiler: "luz del local" es un servicio, no un alquiler.
             text.containsAny("luz", "agua", "servicio", "internet", "gas", "electric") ->
                 "utilities" to "#F59E0B"
+            text.containsAny("alquiler", "renta", "local", "hogar", "casa", "departamento") ->
+                "rent" to "#6366F1"
             text.containsAny("combustible", "gasolina", "petroleo", "grifo", "tanque") ->
                 "fuel" to "#EF4444"
             text.containsAny("transporte", "taxi", "pasaje", "delivery", "envio", "envío", "moto", "flete", "uber") ->
