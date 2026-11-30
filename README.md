@@ -36,8 +36,8 @@ MYAPP_RELEASE_KEY_ALIAS=...
 MYAPP_RELEASE_KEY_PASSWORD=...
 ```
 
-Sin ellas, `bundleRelease` genera un bundle sin firmar. Los builds de debug usan la llave de
-depuración estándar (su SHA-1 está registrado en Firebase).
+Sin ellas, `bundleRelease` genera un bundle sin firmar. Con ellas, debug también se firma con la
+llave de producción, para poder instalarlo encima de la app ya instalada sin perder sus datos.
 
 ## Base de datos local (Room)
 

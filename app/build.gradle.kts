@@ -71,8 +71,12 @@ android {
             }
         }
         debug {
-            // Debug usa la llave de depuración estándar (su SHA-1 ya está registrado en Firebase).
+            // Debug se firma con la misma llave que release (si está configurada): así se puede
+            // instalar encima de la app ya instalada sin desinstalarla ni perder sus datos locales.
             isMinifyEnabled = false
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
     compileOptions {
