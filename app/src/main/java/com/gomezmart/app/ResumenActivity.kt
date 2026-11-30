@@ -44,7 +44,10 @@ class ResumenActivity : BaseActivity() {
         setContentView(binding.root)
         // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
         // y los botones de abajo bajo la barra de navegación.
-        binding.drawerLayoutResumen.getChildAt(0)?.let { applyWindowInsets(it, applyTop = true, applyBottom = true) }
+        binding.drawerLayoutResumen.getChildAt(0)?.let {
+            (it as? android.view.ViewGroup)?.clipToPadding = false // si no, recorta la cabecera al desplazar
+            applyWindowInsets(it, applyTop = true, applyBottom = true)
+        }
 
         binding.btnOpenMenuResumen.setOnClickListener {
             binding.drawerLayoutResumen.openDrawer(GravityCompat.START)

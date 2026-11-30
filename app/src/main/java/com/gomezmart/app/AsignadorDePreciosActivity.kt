@@ -36,6 +36,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
         setContentView(binding.root)
         // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
         // y los botones de abajo bajo la barra de navegación.
+        binding.root.clipToPadding = false // la raíz es un ScrollView: sin esto recorta el contenido bajo el margen
         applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
 
         setupCategoriaDropdown()

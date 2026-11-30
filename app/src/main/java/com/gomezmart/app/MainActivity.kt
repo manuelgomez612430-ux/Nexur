@@ -955,6 +955,9 @@ class MainActivity : BaseActivity() {
         // de corregir hijos con 0×0 sin recursión.
         binding.mainFragmentContainer.requestLayout()
         refreshGlobalNexiVisibility(fragment)
+        // Íconos de la barra de estado según el fondo real de la pestaña (antes siempre blancos: invisibles
+        // en Inventario y en las demás pestañas claras).
+        com.gomezmart.app.util.StatusBarAppearance.syncWithContent(window, binding.mainFragmentContainer)
     }
 
     fun getGlobalNexiCompanion(): com.gomezmart.app.util.NexiHotelCompanionView? {

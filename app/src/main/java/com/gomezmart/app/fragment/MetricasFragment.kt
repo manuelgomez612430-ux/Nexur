@@ -77,14 +77,16 @@ class MetricasFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         // Manejar insets para que la cabecera no sea tapada por la barra de estado
+        // Margen (no relleno): la cabecera es un RelativeLayout con hijos centrados verticalmente, que no
+        // descuentan el relleno; con relleno los botones subían bajo la barra de estado y quedaban recortados.
         ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            binding.layoutMetricasHeader.setPadding(
-                binding.layoutMetricasHeader.paddingLeft,
-                statusBars.top,
-                binding.layoutMetricasHeader.paddingRight,
-                binding.layoutMetricasHeader.paddingBottom
-            )
+            (binding.layoutMetricasHeader.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
+                if (lp.topMargin != statusBars.top) {
+                    lp.topMargin = statusBars.top
+                    binding.layoutMetricasHeader.layoutParams = lp
+                }
+            }
             insets
         }
 
