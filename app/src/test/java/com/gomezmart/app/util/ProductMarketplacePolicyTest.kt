@@ -1,31 +1,3 @@
-    @Test
-    fun `normalizacion de formato de tarjeta soporta 1_1 y 16_9`() {
-        val f = ProductMarketplacePolicy.CardFormat
-        assertEquals(f.SQUARE_1_1, f.fromCode(null))
-        assertEquals(f.SQUARE_1_1, f.fromCode("1:1"))
-        assertEquals(f.LANDSCAPE_16_9, f.fromCode("16:9"))
-        assertEquals(f.LANDSCAPE_16_9, f.fromCode("horizontal"))
-        assertEquals(1600, f.LANDSCAPE_16_9.outputWidth)
-        assertEquals(900, f.LANDSCAPE_16_9.outputHeight)
-    }
-
-    @Test
-    fun `el formato vertical antiguo se muestra cuadrado`() {
-        val f = ProductMarketplacePolicy.CardFormat
-        assertEquals(f.SQUARE_1_1, f.fromCode("3:4"))
-        assertEquals(f.SQUARE_1_1, f.fromCode("PORTRAIT_3_4"))
-        assertEquals(f.SQUARE_1_1, f.fromCode("9:16"))
-    }
-
-    @Test
-    fun `decodifica listas de fotos guardadas en JSON sin TypeToken`() {
-        assertEquals(listOf("https://a/1.webp", "https://a/2.webp"),
-            ProductMarketplacePolicy.decodeImageList("[\"https://a/1.webp\",\"https://a/2.webp\"]"))
-        assertEquals(listOf("", "https://a/2.webp"),
-            ProductMarketplacePolicy.decodeSlotList("[\"\",\"https://a/2.webp\"]"))
-        assertEquals(listOf("", "https://a/2.webp"),
-            ProductMarketplacePolicy.decodeSlotList(ProductMarketplacePolicy.encodeSlotList(listOf("", "https://a/2.webp"))))
-    }
 package com.gomezmart.app.util
 
 import org.junit.Assert.assertEquals
@@ -242,21 +214,19 @@ class ProductMarketplacePolicyTest {
 
     @Test
     fun `normalizacion de formato de tarjeta soporta 1_1 y 16_9`() {
-        val f = ProductMarketplacePolicy.CardFormat
-        assertEquals(f.SQUARE_1_1, f.fromCode(null))
-        assertEquals(f.SQUARE_1_1, f.fromCode("1:1"))
-        assertEquals(f.LANDSCAPE_16_9, f.fromCode("16:9"))
-        assertEquals(f.LANDSCAPE_16_9, f.fromCode("horizontal"))
-        assertEquals(1600, f.LANDSCAPE_16_9.outputWidth)
-        assertEquals(900, f.LANDSCAPE_16_9.outputHeight)
+        assertEquals(ProductMarketplacePolicy.CardFormat.SQUARE_1_1, ProductMarketplacePolicy.CardFormat.fromCode(null))
+        assertEquals(ProductMarketplacePolicy.CardFormat.SQUARE_1_1, ProductMarketplacePolicy.CardFormat.fromCode("1:1"))
+        assertEquals(ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9, ProductMarketplacePolicy.CardFormat.fromCode("16:9"))
+        assertEquals(ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9, ProductMarketplacePolicy.CardFormat.fromCode("horizontal"))
+        assertEquals(1600, ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9.outputWidth)
+        assertEquals(900, ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9.outputHeight)
     }
 
     @Test
     fun `el formato vertical antiguo se muestra cuadrado`() {
-        val f = ProductMarketplacePolicy.CardFormat
-        assertEquals(f.SQUARE_1_1, f.fromCode("3:4"))
-        assertEquals(f.SQUARE_1_1, f.fromCode("PORTRAIT_3_4"))
-        assertEquals(f.SQUARE_1_1, f.fromCode("9:16"))
+        assertEquals(ProductMarketplacePolicy.CardFormat.SQUARE_1_1, ProductMarketplacePolicy.CardFormat.fromCode("3:4"))
+        assertEquals(ProductMarketplacePolicy.CardFormat.SQUARE_1_1, ProductMarketplacePolicy.CardFormat.fromCode("PORTRAIT_3_4"))
+        assertEquals(ProductMarketplacePolicy.CardFormat.SQUARE_1_1, ProductMarketplacePolicy.CardFormat.fromCode("9:16"))
     }
 
     @Test
