@@ -68,3 +68,16 @@
 # Se serializa por reflexión: si R8 renombra los campos, el historial guardado por una versión
 # anterior se lee con campos nulos al actualizar la app.
 -keep class com.gomezmart.app.AiChatActivity$AiMessage { *; }
+
+# --- NOMBRES DE FRAGMENTOS ---
+# MainActivity decide si mostrar a Nexi según el nombre de la clase del fragmento activo
+# (contains("Chat"), contains("Buyer"), ...): sin esto R8 los renombra y la regla deja de funcionar.
+-keepnames class com.gomezmart.app.fragment.** extends androidx.fragment.app.Fragment
+
+# --- GSON: TypeToken (CRÍTICO) ---
+# Gson 2.10 no trae reglas para R8. Sin estas, R8 (modo completo) borra la firma genérica de
+# `object : TypeToken<List<X>>() {}` y la app se cierra al entrar al marketplace con
+# "TypeToken must be created with a type argument" (crash de la 1.5.65 en Play Store).
+-keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
+-keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
+-keepattributes Signature
