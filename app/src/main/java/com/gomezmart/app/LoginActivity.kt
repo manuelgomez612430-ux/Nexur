@@ -1206,6 +1206,7 @@ class LoginActivity : BaseActivity() {
 
                 // Aplicar settings ya descargados en paralelo (0 lecturas adicionales)
                 var detectedBusinessType: String? = null
+                val onlineByType = mutableMapOf<String, Boolean>()
                 if (bootstrap.settingsDocs.isNotEmpty()) {
                     val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
                     bootstrap.settingsDocs.forEach { doc ->
@@ -1234,9 +1235,25 @@ class LoginActivity : BaseActivity() {
                                 }
                             }
                         }
+                        // En la nube se llama "is_online", pero Inicio, el menú y el perfil leen
+                        // "<TIPO>_is_online" / "is_online_store": sin esto, tras reinstalar, una tienda
+                        // publicada aparecía como "Modo privado · Sin publicar".
+                        val onlineRaw = doc.get("is_online") ?: doc.get("is_online_store")
+                        val isOnline = when (onlineRaw) {
+                            is Boolean -> onlineRaw
+                            is String -> onlineRaw.equals("true", ignoreCase = true)
+                            else -> null
+                        }
+                        if (isOnline != null) {
+                            bizPrefs.putBoolean("${targetType}_is_online", isOnline)
+                            onlineByType[targetType] = isOnline
+                        }
                     }
                     if (detectedBusinessType != null) {
                         bizPrefs.putString("business_type", detectedBusinessType)
+                        detectedBusinessType?.let { type ->
+                            onlineByType[type]?.let { bizPrefs.putBoolean("is_online_store", it) }
+                        }
                     }
                     bizPrefs.apply()
                 }

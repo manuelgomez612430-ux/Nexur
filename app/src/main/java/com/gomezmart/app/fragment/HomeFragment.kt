@@ -420,7 +420,7 @@ class HomeFragment : Fragment() {
             b.cardMarketHero.visibility = View.GONE
         } else {
             b.cardMarketHero.visibility = View.VISIBLE
-            val isOnline = bizPrefs.getBoolean("PRODUCTS_is_online", bizPrefs.getBoolean("is_online_store", false))
+            val isOnline = com.gomezmart.app.util.StorePublishPrefs.isOnline(bizPrefs, "PRODUCTS")
             if (isOnline) {
                 b.tvMarketHeroTag.text = "🌐 TIENDA PUBLICADA · ROL DUEÑO"
                 b.tvMarketHeroTitle.text = "Mi Tienda & Catálogo Online"

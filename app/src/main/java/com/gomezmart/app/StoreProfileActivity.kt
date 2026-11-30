@@ -2882,7 +2882,7 @@ class StoreProfileActivity : BaseActivity() {
 
         val savedOnline = if (isHotel) prefs.getBoolean("HOTEL_is_online", false)
             else if (isLoans) prefs.getBoolean("LOANS_is_online", false)
-            else prefs.getBoolean("PRODUCTS_is_online", prefs.getBoolean("is_online_store", false))
+            else com.gomezmart.app.util.StorePublishPrefs.isOnline(prefs, "PRODUCTS")
         if (savedOnline) {
             isStoreOnline = true
         }

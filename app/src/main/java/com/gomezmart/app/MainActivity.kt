@@ -1041,7 +1041,7 @@ class MainActivity : BaseActivity() {
         val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
         if (isCollab) return
-        val isOnline = bizPrefs.getBoolean("${normType}_is_online", bizPrefs.getBoolean("is_online_store", false))
+        val isOnline = com.gomezmart.app.util.StorePublishPrefs.isOnline(bizPrefs, normType)
         if (isOnline) return
 
         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
