@@ -5,6 +5,7 @@ const identityGovernance = require("./identityGovernance");
 const roleGovernance = require("./roleGovernance");
 const marketplaceIndex = require("./marketplaceIndex");
 const marketplaceProducts = require("./marketplaceProducts");
+const userDirectory = require("./userDirectory");
 const geoLocation = require("./geoLocation");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
@@ -1276,131 +1277,42 @@ exports.syncUserDirectoryOnWrite = onDocumentWritten(
     const uid = event.params.userId;
     if (!uid) return;
 
-    const after = event.data?.after?.data();
+    const before = event.data?.before?.data() || null;
+    const after = event.data?.after?.data() || null;
     const dirRef = admin.firestore().collection("user_directory").doc(uid);
 
-    if (!after) {
-      await dirRef.delete().catch(() => {});
-      return;
-    }
-
-    const accountStatus = String(after.accountStatus || "ACTIVE").toUpperCase();
-    const isBanned = Boolean(after.is_banned || after.isBanned);
-    const allowDirectorySearch =
-      after.allowDirectorySearch !== undefined ? Boolean(after.allowDirectorySearch) : true;
-
-    if (
-      isBanned ||
-      !allowDirectorySearch ||
-      accountStatus === "DELETED" ||
-      accountStatus === "MERGED" ||
-      accountStatus === "ONBOARDING"
-    ) {
-      await dirRef.delete().catch(() => {});
-      return;
-    }
-
-    const email = identityGovernance.normalizeEmail(after.email || after.user_email || "");
-    const rawName = identityGovernance.resolveCanonicalUserName(after);
-    const displayName = rawName || (email ? email.split("@")[0] : "");
-    if (identityGovernance.isPlaceholderName(displayName)) {
-      await dirRef.delete().catch(() => {});
-      return;
-    }
-
-    // Auto-curación idempotente: si `users/{uid}` tiene deriva entre `name`, `user_full_name`,
-    // `displayName` y `fullName`, alinear los 4 alias en `users/{uid}` y `users/{uid}/profile/info`
-    // (guarda anti-bucle: solo escribe cuando realmente difieren).
-    if (identityGovernance.hasNameFieldDrift(after, displayName)) {
-      const namePatch = identityGovernance.buildCanonicalNamePatch(displayName);
-      if (Object.keys(namePatch).length > 0) {
-        const userRef = admin.firestore().collection("users").doc(uid);
-        await Promise.all([
-          userRef.set(namePatch, { merge: true }).catch(() => {}),
-          userRef.collection("profile").doc("info").set(namePatch, { merge: true }).catch(() => {}),
-        ]);
+    if (after) {
+      // Auto-curación idempotente: si `users/{uid}` tiene deriva entre `name`, `user_full_name`,
+      // `displayName` y `fullName`, alinear los 4 alias en `users/{uid}` y `users/{uid}/profile/info`
+      // (guarda anti-bucle: solo escribe cuando realmente difieren).
+      const email = identityGovernance.normalizeEmail(after.email || after.user_email || "");
+      const displayName = identityGovernance.resolveCanonicalUserName(after) || (email ? email.split("@")[0] : "");
+      if (!identityGovernance.isPlaceholderName(displayName) && identityGovernance.hasNameFieldDrift(after, displayName)) {
+        const namePatch = identityGovernance.buildCanonicalNamePatch(displayName);
+        if (Object.keys(namePatch).length > 0) {
+          const userRef = admin.firestore().collection("users").doc(uid);
+          await Promise.all([
+            userRef.set(namePatch, { merge: true }).catch(() => {}),
+            userRef.collection("profile").doc("info").set(namePatch, { merge: true }).catch(() => {}),
+          ]);
+        }
       }
     }
 
-    const username = String(after.username || "").trim().toLowerCase();
-    const photoUrl = String(
-      after.photoUrl || after.profilePhoto || after.user_photo_url || after.photo || ""
-    ).trim();
-    const accountRole = String(after.accountRole || "").trim().toUpperCase();
-    const businessTitle = String(after.roleLabel || after.businessTitle || "Comprador").trim() || "Comprador";
-    const roleShortLabel = String(
-      after.roleShortLabel ||
-        (accountRole === "BUSINESS_OWNER"
-          ? "DUEÑO DE NEGOCIO"
-          : accountRole === "COLLABORATOR"
-            ? "COLABORADOR"
-            : "COMPRADOR")
-    ).trim();
-    const businessLogoUrl = String(after.businessLogoUrl || after.logoUrl || "").trim();
-    const primaryBusinessType = String(after.primaryBusinessType || "").trim().toUpperCase();
-    const primaryBusinessName = String(after.primaryBusinessName || "").trim();
-    const primaryBusinessOnline = Boolean(after.primaryBusinessOnline);
-    const primaryBusinessOwnerUid = String(
-      after.primaryBusinessOwnerUid || (primaryBusinessOnline ? uid : "")
-    ).trim();
-    const publishedStoresCount = Number(
-      after.publishedStoresCount !== undefined
-        ? after.publishedStoresCount
-        : primaryBusinessOnline
-          ? 1
-          : 0
-    );
-    const isBusiness = accountRole
-      ? accountRole !== "BUYER"
-      : primaryBusinessOnline ||
-        /dueño|colaborador|gestionando|gestor|titular|tienda|negocio/i.test(businessTitle);
-    const shareContactWithFriends = Boolean(after.shareContactWithFriends);
-    const messagePrivacy = String(after.messagePrivacy || "EVERYONE_WITH_REQUEST");
-    const planAndVerif = identityGovernance.resolvePublicPlanAndVerification(after, Date.now());
-    const isVerified = planAndVerif.isVerified;
+    const now = Date.now();
+    const prevEntry = userDirectory.buildUserDirectoryProjection(uid, before, now);
+    const nextEntry = userDirectory.buildUserDirectoryProjection(uid, after, now);
 
-    const publicBusinessForSearch = primaryBusinessOnline ? primaryBusinessName : "";
-    const safeHandleForSearch = identityGovernance.isSafePublicHandle(username, email)
-      ? username
-      : "";
-    const { normalized, prefixes } = identityGovernance.buildDirectorySearchPrefixes(
-      displayName,
-      publicBusinessForSearch,
-      safeHandleForSearch
-    );
+    // Costos: `users/{uid}` se escribe muy seguido (última conexión, token de notificaciones…).
+    // Si nada de lo público cambió, no se toca el directorio: cada escritura ahí la leen todos los
+    // teléfonos que tienen abierto Chats o Buscar usuarios.
+    if (!nextEntry) {
+      if (prevEntry || !before) await dirRef.delete().catch(() => {});
+      return;
+    }
+    if (prevEntry && JSON.stringify(prevEntry) === JSON.stringify(nextEntry)) return;
 
-    await dirRef.set(
-      {
-        uid,
-        displayName,
-        username,
-        nameNormalized: normalized,
-        searchPrefixes: prefixes,
-        photoUrl,
-        accountRole: accountRole || (isBusiness ? "BUSINESS_OWNER" : "BUYER"),
-        roleLabel: businessTitle,
-        roleShortLabel,
-        businessTitle,
-        businessLogoUrl,
-        primaryBusinessType,
-        primaryBusinessName,
-        primaryBusinessOnline,
-        primaryBusinessOwnerUid,
-        publishedStoresCount,
-        isBusiness,
-        allowDirectorySearch: true,
-        shareContactWithFriends,
-        messagePrivacy,
-        accountStatus: "ACTIVE",
-        publicPlanTier: planAndVerif.publicPlanTier,
-        publicPlanExpiresAt: planAndVerif.publicPlanExpiresAt,
-        verificationStatus: planAndVerif.verificationStatus,
-        isVerified,
-        isBanned: false,
-        updatedAt: Date.now(),
-      },
-      { merge: true }
-    );
+    await dirRef.set({ ...nextEntry, updatedAt: now }, { merge: true });
 
     await marketplaceIndex
       .syncOwnerMarketplaceStoresIdentity(admin.firestore(), uid, after)

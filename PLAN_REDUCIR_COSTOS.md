@@ -86,6 +86,18 @@ userRef.collection("sales")
 
 ## Fase 2: directorio de usuarios bajo demanda
 
+> **Estado (30-11-2026): implementada con otro enfoque; falta desplegar las funciones.**
+> Chats y Buscar usuarios muestran el directorio completo desde Room, así que no se cambió a una
+> búsqueda con límite (eso sí se habría notado). En su lugar:
+> - `syncUserDirectoryOnWrite` solo escribe `user_directory` (y la identidad de las tiendas) si cambió
+>   algo público. Antes reescribía en cada escritura de `users/{uid}`, y cada una la leían todos los
+>   teléfonos con Chats abierto. La proyección está en `functions/userDirectory.js`, con tests.
+> - La app escucha solo `updatedAt > cursor`. Hace una carga completa con poda cada 3 días, si Room
+>   está vacío o al deslizar para refrescar en Buscar usuarios. Las cuentas borradas dentro de la
+>   ventana de cambios se quitan al instante.
+> - La parte de la app ahorra sola. La de las funciones ahorra al desplegar:
+>   `firebase deploy --only functions`.
+
 1. **Buscar usuarios:** reemplazar el listener global por una consulta de prefijo con límite, que se
    lanza mientras se escribe:
    `whereGreaterThanOrEqualTo("searchKey", q).whereLessThan("searchKey", q + "").limit(20)`,

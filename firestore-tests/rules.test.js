@@ -286,3 +286,13 @@ describe('Índice público de productos del Mercado (marketplace_products)', () 
     }
   });
 });
+
+describe('Directorio de usuarios: sincronización por cambios', () => {
+  it('un usuario con sesión consulta solo lo que cambió; sin sesión no', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'user_directory/owner1'), { uid: 'owner1', displayName: 'Dueño', updatedAt: 10 });
+    });
+    await assertSucceeds(getDocs(query(collection(ctx.buyer(), 'user_directory'), where('updatedAt', '>', 5))));
+    await assertFails(getDocs(query(collection(ctx.unauth(), 'user_directory'), where('updatedAt', '>', 5))));
+  });
+});

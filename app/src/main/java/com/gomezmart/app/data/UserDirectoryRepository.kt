@@ -45,9 +45,46 @@ object UserDirectoryRepository {
             .observeAllUsers(excludeUid)
     }
 
+    // --- Sincronización por cambios (costos) ---
+    // Antes se escuchaba `user_directory` completo: cada apertura de Chats o Buscar usuarios leía a TODOS
+    // los usuarios de la app. Ahora Room guarda el directorio y solo se piden los documentos cambiados
+    // desde la última vez (`updatedAt > cursor`). Una carga completa cada pocos días (o al deslizar para
+    // refrescar) poda las cuentas eliminadas.
+    private const val SYNC_PREFS = "user_directory_sync"
+    private const val KEY_CURSOR = "cursor"
+    private const val KEY_LAST_FULL = "last_full_at"
+    private const val FULL_REFRESH_INTERVAL_MS = 3L * 24 * 60 * 60 * 1000
+    /** Margen por diferencias de reloj (algunas versiones de la app escriben `updatedAt` con su reloj). */
+    private const val CURSOR_OVERLAP_MS = 10L * 60 * 1000
+
+    private fun syncPrefs(appCtx: Context) =
+        appCtx.getSharedPreferences(SYNC_PREFS, Context.MODE_PRIVATE)
+
+    private fun needsFullRefresh(appCtx: Context): Boolean {
+        val prefs = syncPrefs(appCtx)
+        val lastFull = prefs.getLong(KEY_LAST_FULL, 0L)
+        val age = System.currentTimeMillis() - lastFull
+        return lastFull <= 0L || prefs.getLong(KEY_CURSOR, 0L) <= 0L || age !in 0..FULL_REFRESH_INTERVAL_MS
+    }
+
+    /** Avanza el cursor sin pasar del reloj local (un `updatedAt` adelantado haría perder cambios). */
+    private fun advanceCursor(appCtx: Context, docs: List<DocumentSnapshot>) {
+        val maxTs = docs.maxOfOrNull { (it.get("updatedAt") as? Number)?.toLong() ?: 0L } ?: return
+        val safeTs = minOf(maxTs, System.currentTimeMillis())
+        val prefs = syncPrefs(appCtx)
+        synchronized(syncLock) {
+            if (safeTs > prefs.getLong(KEY_CURSOR, 0L)) prefs.edit().putLong(KEY_CURSOR, safeTs).apply()
+        }
+    }
+
+    /** Borra los datos de sincronización (p. ej. al cerrar sesión) para que la próxima vez se haga una carga completa. */
+    fun resetSyncState(context: Context) {
+        syncPrefs(context.applicationContext).edit().clear().apply()
+    }
+
     /**
-     * Inicia la sincronización en tiempo real desde `user_directory` (SSOT) hacia Room
-     * con conteo de referencias y poda automática por set-diff.
+     * Inicia la sincronización en tiempo real desde `user_directory` (SSOT) hacia Room,
+     * con conteo de referencias. Solo escucha los documentos que cambiaron desde la última vez.
      */
     fun startRealtimeSync(context: Context): ListenerRegistration {
         val appCtx = context.applicationContext
@@ -56,18 +93,7 @@ object UserDirectoryRepository {
 
         synchronized(syncLock) {
             if (directoryReg == null) {
-                directoryReg = db.collection("user_directory")
-                    .addSnapshotListener { snap, err ->
-                        if (err != null || snap == null) {
-                            if (err != null) Log.w(TAG, "user_directory listener: ${err.message}")
-                            return@addSnapshotListener
-                        }
-                        val docs = snap.documents
-                        val isFromCache = snap.metadata.isFromCache
-                        scope.launch {
-                            reconcileFullDirectorySnapshot(appCtx, dao, docs, pruneMissing = !isFromCache)
-                        }
-                    }
+                directoryReg = startDeltaListener(appCtx, db, dao)
             }
             activeRefCount++
         }
@@ -87,6 +113,64 @@ object UserDirectoryRepository {
     }
 
     /**
+     * Si toca, primero una carga completa (con poda); después un listener solo sobre los cambios.
+     * Un documento que sale del resultado (`REMOVED`) es una cuenta eliminada del directorio.
+     */
+    private fun startDeltaListener(
+        appCtx: Context,
+        db: FirebaseFirestore,
+        dao: DirectoryUserDao
+    ): ListenerRegistration {
+        val inner = java.util.concurrent.atomic.AtomicReference<ListenerRegistration?>(null)
+        val stopped = java.util.concurrent.atomic.AtomicBoolean(false)
+
+        val job = scope.launch {
+            // Room vacío con cursor guardado (datos borrados a medias): también carga completa.
+            if (needsFullRefresh(appCtx) || runCatching { dao.getAllUids().isEmpty() }.getOrDefault(true)) {
+                forceRefreshFromServer(appCtx)
+            }
+            if (stopped.get()) return@launch
+            val since = (syncPrefs(appCtx).getLong(KEY_CURSOR, 0L) - CURSOR_OVERLAP_MS).coerceAtLeast(0L)
+            val reg = db.collection("user_directory")
+                .whereGreaterThan("updatedAt", since)
+                .addSnapshotListener { snap, err ->
+                    if (err != null || snap == null) {
+                        if (err != null) Log.w(TAG, "user_directory listener: ${err.message}")
+                        return@addSnapshotListener
+                    }
+                    val isFromCache = snap.metadata.isFromCache
+                    val changed = mutableListOf<DocumentSnapshot>()
+                    val removedUids = mutableListOf<String>()
+                    for (change in snap.documentChanges) {
+                        if (change.type == com.google.firebase.firestore.DocumentChange.Type.REMOVED) {
+                            removedUids.add(change.document.id)
+                        } else {
+                            changed.add(change.document)
+                        }
+                    }
+                    if (changed.isEmpty() && removedUids.isEmpty()) return@addSnapshotListener
+                    scope.launch {
+                        if (changed.isNotEmpty()) {
+                            reconcileFullDirectorySnapshot(appCtx, dao, changed, pruneMissing = false)
+                        }
+                        if (!isFromCache) {
+                            removedUids.forEach { dao.deleteByUid(it) }
+                            advanceCursor(appCtx, changed)
+                        }
+                    }
+                }
+            inner.set(reg)
+            if (stopped.get()) inner.getAndSet(null)?.remove()
+        }
+
+        return ListenerRegistration {
+            stopped.set(true)
+            job.cancel()
+            inner.getAndSet(null)?.remove()
+        }
+    }
+
+    /**
      * Fuerza una recarga fresca desde el servidor (`user_directory`) y purga en Room
      * cualquier UID obsoleto/fantasma mediante set-diff.
      */
@@ -99,6 +183,10 @@ object UserDirectoryRepository {
                 db.collection("user_directory").get(Source.SERVER).await()
             } catch (_: Exception) {
                 db.collection("user_directory").get().await()
+            }
+            if (!dirSnap.metadata.isFromCache) {
+                syncPrefs(appCtx).edit().putLong(KEY_LAST_FULL, System.currentTimeMillis()).apply()
+                advanceCursor(appCtx, dirSnap.documents)
             }
             reconcileFullDirectorySnapshot(appCtx, dao, dirSnap.documents, pruneMissing = !dirSnap.metadata.isFromCache)
         } catch (e: Exception) {
