@@ -395,29 +395,9 @@ const PRODUCT_STUDIO_IMAGE_MODELS = [
   "gemini-2.5-flash-image",
   "gemini-2.5-flash-image-preview",
 ];
-let cachedStudioGateConfig = { fetchedAt: 0, proOnly: false };
-
-async function isProductAiStudioProOnlyEnabled() {
-  const now = Date.now();
-  if (now - cachedStudioGateConfig.fetchedAt < 60_000) {
-    return cachedStudioGateConfig.proOnly;
-  }
-  try {
-    const snap = await admin.firestore().collection("app_config").doc("system_settings").get();
-    const data = snap.exists ? snap.data() || {} : {};
-    const flags = data.feature_flags && typeof data.feature_flags === "object" ? data.feature_flags : {};
-    const proOnly =
-      data.product_ai_studio_pro_only === true || flags.product_ai_studio_pro_only === true;
-    cachedStudioGateConfig = { fetchedAt: now, proOnly };
-    return proOnly;
-  } catch (err) {
-    console.warn("No se pudo leer app_config/system_settings para AI Studio:", err.message);
-    return false;
-  }
-}
 
 /**
- * Plan pagado verificable en servidor. NO se usa `planTier`/`planExpiresAt` porque el
+ * Plan Empresarial (VIP_30) verificable en servidor: el Estudio IA es solo para ese plan. NO se usa `planTier`/`planExpiresAt` porque el
  * cliente puede escribirlos en `users/{uid}`. Solo cuentan campos que las reglas
  * de Firestore bloquean al cliente (reservedAuthorityFields):
  *  - `courtesy_plan_tier` + `courtesy_expires_at` (otorgados desde el panel Super Admin).
@@ -425,20 +405,21 @@ async function isProductAiStudioProOnlyEnabled() {
  *    verificación de compras de Google Play en servidor; hay que añadirlos a
  *    reservedAuthorityFields antes de usarlos).
  */
-function hasTrustedPaidPlan(userData) {
+function hasTrustedEnterprisePlan(userData) {
   const now = Date.now();
-  const isActivePaid = (tierRaw, expiresRaw) => {
+  const isActiveEnterprise = (tierRaw, expiresRaw) => {
     const tier = String(tierRaw || "").trim().toUpperCase();
     const expiresAt = Number(expiresRaw || 0);
-    return (tier === "PRO_15" || tier === "VIP_30") && Number.isFinite(expiresAt) && expiresAt > now;
+    return tier === "VIP_30" && Number.isFinite(expiresAt) && expiresAt > now;
   };
   return (
-    isActivePaid(userData.courtesy_plan_tier, userData.courtesy_expires_at) ||
-    isActivePaid(userData.verified_plan_tier, userData.verified_plan_expires_at)
+    isActiveEnterprise(userData.courtesy_plan_tier, userData.courtesy_expires_at) ||
+    isActiveEnterprise(userData.verified_plan_tier, userData.verified_plan_expires_at)
   );
 }
 
-const PRODUCT_STUDIO_DAILY_LIMIT = 20;
+// Cada generación crea 3 imágenes en Vertex AI (~US$0.12): 6 al día ≈ US$0.70 máx. por usuario.
+const PRODUCT_STUDIO_DAILY_LIMIT = 6;
 
 /**
  * Cupo diario persistente por usuario (sobrevive a reinicios y a varias instancias,
@@ -583,15 +564,16 @@ exports.generateProductStudioPhotos = onRequest(
         return;
       }
 
-      const proOnly = await isProductAiStudioProOnlyEnabled();
-      if (proOnly) {
+      // Solo plan Empresarial: cada generación tiene costo real en Vertex AI. Ya no depende del
+      // flag product_ai_studio_pro_only de app_config (podía quedar en false desde las pruebas).
+      {
         const userSnap = await admin.firestore().collection("users").doc(decoded.uid).get();
         const userData = userSnap.exists ? userSnap.data() || {} : {};
-        if (!hasTrustedPaidPlan(userData)) {
+        if (!hasTrustedEnterprisePlan(userData)) {
           res.status(403).json({
             ok: false,
             code: "PRO_REQUIRED",
-            error: "El Estudio Fotográfico IA está disponible en Plan Profesional y Empresarial.",
+            error: "El Estudio Fotográfico IA está disponible solo en el Plan Empresarial.",
           });
           return;
         }
@@ -720,7 +702,7 @@ exports.generateProductStudioPhotos = onRequest(
       res.status(200).json({
         ok: true,
         aspectRatio: safeRatio,
-        proOnlyEnforced: proOnly,
+        proOnlyEnforced: true,
         variants,
       });
     } catch (error) {

@@ -58,7 +58,7 @@ object ProductAiPhotoStudioClient {
                 "Tu sesión expiró. Cierra sesión y vuelve a entrar para usar el Estudio IA."
             )
             code == 403 && serverCode == "PRO_REQUIRED" -> StudioResult.ProRequired(
-                serverMsg ?: "El Estudio Fotográfico IA está disponible en Plan Profesional y Empresarial."
+                serverMsg ?: "El Estudio Fotográfico IA está disponible solo en el Plan Empresarial."
             )
             code == 403 -> StudioResult.Error("No tienes permiso para usar el Estudio IA en este momento.", retryable = false)
             code == 429 && serverCode == "DAILY_LIMIT" -> StudioResult.DailyLimit(

@@ -108,21 +108,11 @@ object AppRemoteConfigGuard {
     }
 
     /**
-     * Control remoto del Estudio Fotográfico IA de productos:
-     * - Por defecto `false` (abierto gratis durante la fase de pruebas).
-     * - Cuando `app_config/system_settings.product_ai_studio_pro_only = true`,
-     *   solo usuarios con Plan Profesional (PRO_15) o Empresarial (VIP_30) pueden usarlo.
+     * Estudio Fotográfico IA de productos: solo Plan Empresarial (VIP_30). Cada generación crea
+     * 3 imágenes en Vertex AI con costo real; el servidor aplica la misma regla y es quien decide.
      */
-    fun isProductAiStudioProOnly(context: Context): Boolean {
-        val cache = context.getSharedPreferences(CACHE_PREFS, Context.MODE_PRIVATE)
-        return cache.getBoolean("product_ai_studio_pro_only", false)
-    }
-
-    fun canUseProductAiStudio(context: Context): Boolean {
-        if (!isProductAiStudioProOnly(context)) return true
-        val tier = BillingManager.getActiveTier(context)
-        return tier == BillingManager.TIER_PRO_15 || tier == BillingManager.TIER_VIP_30
-    }
+    fun canUseProductAiStudio(context: Context): Boolean =
+        BillingManager.getActiveTier(context) == BillingManager.TIER_VIP_30
 
     private fun ensureListener() {
         if (listenerRegistration != null) return
@@ -187,12 +177,6 @@ object AppRemoteConfigGuard {
                     ?: doc.getString("update_message")?.trim().orEmpty()
             )
             editor.putString("recommended_update_url", doc.getString("update_url")?.trim().orEmpty())
-
-            editor.putBoolean(
-                "product_ai_studio_pro_only",
-                readBoolDefault(doc, "product_ai_studio_pro_only", false) ||
-                    (doc.get("feature_flags") as? Map<*, *>)?.get("product_ai_studio_pro_only") == true
-            )
 
             val flagsRaw = doc.get("feature_flags") as? Map<*, *>
             val knownFlags = listOf(
