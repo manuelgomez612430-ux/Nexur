@@ -506,7 +506,8 @@ class ProductDetailActivity : BaseActivity() {
     }
 
     private fun renderGalleryDots(total: Int, selected: Int) {
-        binding.tvProductDetailPhotoCounter.text = "${selected + 1}/$total"
+        binding.tvProductDetailPhotoCounter.text = com.gomezmart.app.util.ProductCardVisualHelper.photoCountPill(selected, total)
+        binding.tvProductDetailPhotoCounter.contentDescription = com.gomezmart.app.util.ProductCardVisualHelper.photoCountDescription(selected, total)
         val dots = binding.layoutProductDetailDots
         dots.removeAllViews()
         if (total <= 1) return

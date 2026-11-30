@@ -91,7 +91,7 @@ object ProductCardVisualHelper {
         }
     }
 
-    /** Texto de la pill "1/3" (vacío si hay 0 o 1 foto). */
-    fun photoCountPill(current: Int, total: Int): String =
-        if (total <= 1) "" else "${(current + 1).coerceIn(1, total)}/$total"
+    fun photoCountPill(current: Int, total: Int): String = PhotoCountText.pill(current, total)
+    fun photosAvailableBadge(total: Int): String = PhotoCountText.available(total)
+    fun photoCountDescription(current: Int?, total: Int): String = PhotoCountText.description(current, total)
 }

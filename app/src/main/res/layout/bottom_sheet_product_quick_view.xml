@@ -102,7 +102,7 @@
                 android:layout_height="wrap_content"
                 android:layout_gravity="top|end"
                 android:layout_margin="10dp"
-                android:background="@drawable/bg_photo_badge_pill"
+                android:background="@drawable/bg_photo_counter_pill"
                 android:paddingHorizontal="10dp"
                 android:paddingVertical="3dp"
                 android:textColor="@color/white"

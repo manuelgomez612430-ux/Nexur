@@ -153,7 +153,7 @@ class StorefrontShowcaseAdapter(
         val format = if (p.storeType == "HOTEL") ProductMarketplacePolicy.CardFormat.SQUARE_1_1 else p.resolvedCardFormat()
         ProductCardVisualHelper.applyRatio(h.ivImage, format)
         val urls = p.resolvedPhotoUrls()
-        val pill = ProductCardVisualHelper.photoCountPill(0, urls.size)
+        val pill = ProductCardVisualHelper.photosAvailableBadge(urls.size)
         h.tvPhotoCount?.visibility = if (pill.isEmpty()) View.GONE else View.VISIBLE
         h.tvPhotoCount?.text = pill
         ProductCardVisualHelper.loadProductImage(

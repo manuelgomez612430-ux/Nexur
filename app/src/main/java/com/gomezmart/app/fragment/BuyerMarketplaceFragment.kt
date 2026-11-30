@@ -2280,7 +2280,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 }
                 com.gomezmart.app.util.ProductCardVisualHelper.applyRatio(ivProductImage, format)
                 val urls = p.resolvedPhotoUrls()
-                val pill = com.gomezmart.app.util.ProductCardVisualHelper.photoCountPill(0, urls.size)
+                val pill = com.gomezmart.app.util.ProductCardVisualHelper.photosAvailableBadge(urls.size)
                 tvProductPhotoCount.visibility = if (pill.isEmpty()) View.GONE else View.VISIBLE
                 tvProductPhotoCount.text = pill
                 pbProductLoadingGrid.visibility = View.GONE

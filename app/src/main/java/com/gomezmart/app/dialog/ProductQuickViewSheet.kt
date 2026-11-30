@@ -202,7 +202,8 @@ object ProductQuickViewSheet {
         counter.visibility = if (multi) View.VISIBLE else View.GONE
         dots.visibility = if (multi) View.VISIBLE else View.GONE
         fun render(selected: Int) {
-            counter.text = "${selected + 1}/${photos.size}"
+            counter.text = com.gomezmart.app.util.ProductCardVisualHelper.photoCountPill(selected, photos.size)
+            counter.contentDescription = com.gomezmart.app.util.ProductCardVisualHelper.photoCountDescription(selected, photos.size)
             dots.removeAllViews()
             if (!multi) return
             val d = activity.resources.displayMetrics.density
