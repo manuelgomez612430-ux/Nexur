@@ -31,6 +31,7 @@ import androidx.lifecycle.lifecycleScope
 import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.SyncManager
+import com.gomezmart.app.util.LoanScheduleCalculator
 import com.gomezmart.app.data.AccountEntity
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.util.CurrencyManager
@@ -603,7 +604,7 @@ class AddLoanActivity : BaseActivity() {
         if (amount > 0) {
             binding.cardLoanCalculationSummary.visibility = View.VISIBLE
 
-            val total = amount + (amount * (interest / 100))
+            val total = LoanScheduleCalculator.totalToPay(amount, interest)
             val quota = if (hasPlan && installments > 0) total / installments else total
 
             when {
@@ -738,7 +739,7 @@ class AddLoanActivity : BaseActivity() {
                 }
             }
 
-            val total = amount + (amount * (interest / 100))
+            val total = LoanScheduleCalculator.totalToPay(amount, interest)
             val freq = if (!hasPaymentPlan) "NONE" else when(binding.toggleLoanFrequency.checkedButtonId) {
                 R.id.btnFreqWeekly -> "WEEKLY"
                 R.id.btnFreqMonthly -> "MONTHLY"
@@ -754,14 +755,7 @@ class AddLoanActivity : BaseActivity() {
 
             val finalCreatedAt = System.currentTimeMillis()
             val skipSundays = binding.cbSkipSundays.isChecked
-            val quotaAmount = if (installments > 0) total / installments else total
-            val cal = Calendar.getInstance().apply { 
-                timeInMillis = if (hasDueDate) selectedDueDate else selectedStartDate 
-            }
-            cal.set(Calendar.HOUR_OF_DAY, 23)
-            cal.set(Calendar.MINUTE, 59)
-            cal.set(Calendar.SECOND, 59)
-            cal.set(Calendar.MILLISECOND, 999)
+            val firstDueDate = if (hasDueDate) selectedDueDate else selectedStartDate
 
             val schedule = mutableListOf<LoanInstallmentEntity>()
             val syncManager = SyncManager(this@AddLoanActivity)
@@ -784,35 +778,22 @@ class AddLoanActivity : BaseActivity() {
                 val existingInsts = database.loanDao().getInstallmentsByLoanSync(existingPrimaryLoan.id)
                 val nextNum = (existingInsts.maxOfOrNull { it.installmentNumber } ?: 0) + 1
 
-                if (!hasPaymentPlan || freq == "NONE") {
+                LoanScheduleCalculator.buildSchedule(
+                    total = total,
+                    installments = installments,
+                    frequency = freq,
+                    hasPaymentPlan = hasPaymentPlan,
+                    hasDueDate = hasDueDate,
+                    firstDueDate = firstDueDate,
+                    skipSundays = skipSundays,
+                    firstNumber = nextNum
+                ).forEach { s ->
                     schedule.add(LoanInstallmentEntity(
                         loanId = existingPrimaryLoan.id,
-                        installmentNumber = nextNum,
-                        amount = total,
-                        dueDate = if (hasDueDate) selectedDueDate else 0L
+                        installmentNumber = s.number,
+                        amount = s.amount,
+                        dueDate = s.dueDate
                     ))
-                } else {
-                    for (i in 0 until installments) {
-                        if (i > 0) {
-                            do {
-                                when(freq) {
-                                    "DAILY" -> cal.add(Calendar.DAY_OF_YEAR, 1)
-                                    "WEEKLY" -> cal.add(Calendar.WEEK_OF_YEAR, 1)
-                                    "MONTHLY" -> cal.add(Calendar.MONTH, 1)
-                                }
-                            } while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
-                        } else {
-                            while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-                                cal.add(Calendar.DAY_OF_YEAR, 1)
-                            }
-                        }
-                        schedule.add(LoanInstallmentEntity(
-                            loanId = existingPrimaryLoan.id,
-                            installmentNumber = nextNum + i,
-                            amount = quotaAmount,
-                            dueDate = if (hasDueDate) cal.timeInMillis else 0L
-                        ))
-                    }
                 }
                 database.loanDao().insertInstallments(schedule)
 
@@ -862,36 +843,21 @@ class AddLoanActivity : BaseActivity() {
                     )
                 )
 
-                if (!hasPaymentPlan || freq == "NONE") {
+                LoanScheduleCalculator.buildSchedule(
+                    total = total,
+                    installments = installments,
+                    frequency = freq,
+                    hasPaymentPlan = hasPaymentPlan,
+                    hasDueDate = hasDueDate,
+                    firstDueDate = firstDueDate,
+                    skipSundays = skipSundays
+                ).forEach { s ->
                     schedule.add(LoanInstallmentEntity(
                         loanId = loanId,
-                        installmentNumber = 1,
-                        amount = total,
-                        dueDate = if (hasDueDate) selectedDueDate else 0L
+                        installmentNumber = s.number,
+                        amount = s.amount,
+                        dueDate = s.dueDate
                     ))
-                } else {
-                    for (i in 1..installments) {
-                        if (i > 1) {
-                            do {
-                                when(freq) {
-                                    "DAILY" -> cal.add(Calendar.DAY_OF_YEAR, 1)
-                                    "WEEKLY" -> cal.add(Calendar.WEEK_OF_YEAR, 1)
-                                    "MONTHLY" -> cal.add(Calendar.MONTH, 1)
-                                }
-                            } while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
-                        } else {
-                            while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-                                cal.add(Calendar.DAY_OF_YEAR, 1)
-                            }
-                        }
-                        
-                        schedule.add(LoanInstallmentEntity(
-                            loanId = loanId,
-                            installmentNumber = i,
-                            amount = quotaAmount,
-                            dueDate = if (hasDueDate) cal.timeInMillis else 0L
-                        ))
-                    }
                 }
                 database.loanDao().insertInstallments(schedule)
 
