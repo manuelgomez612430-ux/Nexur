@@ -111,8 +111,15 @@ class ProductAdapter(
             val context = root.context
             
             // 1. Miniatura 1:1 de la portada (archivo local, content://, URL o data URI)
+            // Si la portada no está disponible (archivo local borrado y sin URL), usar la primera
+            // foto extra que sí lo esté: el producto puede seguir en el Mercado gracias a ella.
             val imageSource: Any? = com.gomezmart.app.util.ProductCardVisualHelper
                 .resolveModel(item.photoPath, item.photoUrl)
+                ?: runCatching {
+                    com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(item).asSequence()
+                        .mapNotNull { com.gomezmart.app.util.ProductCardVisualHelper.resolveModel(it.path, it.url) }
+                        .firstOrNull()
+                }.getOrNull()
 
             // Badge de publicación: 🌐 En Mercado · 📦 Solo interno · ⚠️ Falta foto / Por completar
             val eligibility = com.gomezmart.app.util.ProductMarketplacePolicy.evaluateEntity(item)
