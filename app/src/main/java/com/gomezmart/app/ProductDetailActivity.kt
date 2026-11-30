@@ -317,8 +317,9 @@ class ProductDetailActivity : BaseActivity() {
                         ?: snapshot.getString("photo")?.takeIf { it.isNotBlank() }
                         ?: snapshot.getString("image")?.takeIf { it.isNotBlank() }
 
-                    // Si no vino foto o descripción en el documento de nube, buscar en base de datos local
-                    val localProduct = if (photoFromDoc.isNullOrEmpty() || descFromDoc.isBlank()) {
+                    // Buscar en la base local si falta foto o descripción, o si quien mira es el dueño
+                    // (puede tener fotos guardadas que aún no se subieron a la nube).
+                    val localProduct = if (isOwnerViewing || photoFromDoc.isNullOrEmpty() || descFromDoc.isBlank()) {
                         runCatching {
                             AppDatabase.getDatabase(this@ProductDetailActivity).productDao().getProductById(id)
                         }.getOrNull()
@@ -333,7 +334,26 @@ class ProductDetailActivity : BaseActivity() {
                     val docGallery = runCatching {
                         com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(snapshot)
                     }.getOrDefault(emptyList())
-                    val galleryForUi = docGallery.ifEmpty { listOfNotNull(photo?.takeIf { it.isNotBlank() }) }
+                    // Para el dueño: fotos del inventario local (URL si ya se subió, si no el archivo local).
+                    val ownerLocalGallery = if (isOwnerViewing && localProduct != null) {
+                        com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(localProduct)
+                            .filterNot { it.isEmpty }
+                            .map { slot ->
+                                if (com.gomezmart.app.util.ProductMarketplacePolicy.isHttpUrl(slot.url)) slot.url else slot.path
+                            }
+                            .filter { it.isNotBlank() }
+                    } else emptyList()
+                    val galleryForUi = when {
+                        ownerLocalGallery.size > docGallery.size -> ownerLocalGallery
+                        docGallery.isNotEmpty() -> docGallery
+                        else -> listOfNotNull(photo?.takeIf { it.isNotBlank() })
+                    }
+                    if (ownerLocalGallery.size > docGallery.size) {
+                        android.util.Log.w(
+                            "ProductDetail",
+                            "Producto $id: ${ownerLocalGallery.size} fotos locales pero solo ${docGallery.size} en la nube (subida pendiente)"
+                        )
+                    }
                     val formatForUi = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
                         .fromCode(snapshot.getString("cardAspectRatio"))
                     withContext(Dispatchers.Main) {
@@ -543,7 +563,10 @@ class ProductDetailActivity : BaseActivity() {
         if (currentStoreType != "HOTEL") {
             val initialFormat = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
                 .fromCode(intent.getStringExtra("PROD_ASPECT"))
+            // Si la tarjeta no trajo la lista (favoritos, historial, chat), se usa al menos la portada,
+            // para que la galería (sin recorte) se muestre desde el principio.
             val initialUrls = intent.getStringArrayListExtra("PROD_PHOTOS").orEmpty()
+                .ifEmpty { listOfNotNull(currentProductPhoto?.takeIf { it.isNotBlank() }) }
             bindPhotoGallery(initialUrls, initialFormat)
         }
     }
