@@ -55,6 +55,8 @@
                 app:strokeWidth="0dp">
 
                 <ImageView
+                    android:src="@drawable/ic_arrow_back"
+                    android:contentDescription="Volver"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
@@ -147,7 +149,13 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        app:boxBackgroundColor="#20000000"
+                        app:boxBackgroundColor="#33FFFFFF"
+                        app:hintEnabled="false"
+                        app:placeholderText="0.00"
+                        app:placeholderTextColor="#B3FFFFFF"
+                        app:helperTextEnabled="true"
+                        app:helperTextTextColor="@color/purple_100"
+                        android:id="@+id/tilCajaMonto"
                         app:boxStrokeWidth="0dp"
                         app:boxStrokeWidthFocused="0dp"
                         app:prefixText="S/ "
@@ -284,18 +292,58 @@
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- BOTÓN HISTORIAL -->
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnVerHistorialCaja"
-                    style="@style/Widget.Material3.Button.TonalButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="56dp"
-                    android:layout_marginTop="32dp"
-                    android:text="Ver cierres anteriores"
-                    app:icon="@android:drawable/ic_menu_recent_history"
-                    app:cornerRadius="16dp" />
-
             </LinearLayout>
+
+            <!-- Explicación cuando la caja está cerrada (evita una pantalla en blanco) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardCajaInfoCerrada"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="20dp"
+                app:cardBackgroundColor="@color/purple_50"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/purple_100"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="¿Cómo funciona el arqueo?"
+                        android:textColor="@color/purple_700"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="1. Al empezar el día, escribe el efectivo que tienes en el cajón para dar cambio y toca «Abrir Caja».\n2. Durante el día, aquí verás las ventas y gastos en efectivo y digitales.\n3. Al terminar, cuenta el dinero, escríbelo y toca «Cerrar Caja»: la app te dirá si sobra o falta."
+                        android:textColor="@color/slate_700"
+                        android:textSize="13sp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- BOTÓN HISTORIAL (visible siempre, también con la caja cerrada) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVerHistorialCaja"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="56dp"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginTop="20dp"
+                android:text="Ver cierres anteriores"
+                app:icon="@android:drawable/ic_menu_recent_history"
+                app:cornerRadius="16dp" />
+
         </LinearLayout>
     </ScrollView>
 </androidx.constraintlayout.widget.ConstraintLayout>

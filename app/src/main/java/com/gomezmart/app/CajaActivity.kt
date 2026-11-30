@@ -39,7 +39,7 @@ class CajaActivity : BaseActivity() {
 
         binding.btnBackCaja.setOnClickListener { finish() }
         binding.btnHelpCaja.setOnClickListener { showHelpDialog() }
-        (binding.etCajaMonto.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
+        binding.tilCajaMonto.prefixText = CurrencyManager.getPrefix(this)
         setupNetworkMonitoring()
         setupSyncIndicator()
         checkSession()
@@ -187,6 +187,8 @@ class CajaActivity : BaseActivity() {
             binding.btnCajaAction.text = "Abrir Caja"
             binding.btnCajaAction.setIconResource(android.R.drawable.ic_menu_add)
             binding.layoutCajaResumen.visibility = View.GONE
+            binding.cardCajaInfoCerrada.visibility = View.VISIBLE
+            binding.tilCajaMonto.helperText = "Efectivo con el que empiezas el día para dar cambio. Si no tienes, deja 0."
             binding.btnCajaAction.setOnClickListener { openCaja() }
         } else {
             binding.tvCajaStatus.text = "Estado: EN PROCESO 🟢"
@@ -194,6 +196,8 @@ class CajaActivity : BaseActivity() {
             binding.btnCajaAction.text = "Cerrar Caja"
             binding.btnCajaAction.setIconResource(android.R.drawable.ic_lock_power_off)
             binding.layoutCajaResumen.visibility = View.VISIBLE
+            binding.cardCajaInfoCerrada.visibility = View.GONE
+            binding.tilCajaMonto.helperText = "Cuenta billetes y monedas del cajón y escribe el total."
             loadRealTimeData(session)
             binding.btnCajaAction.setOnClickListener { closeCaja(session) }
         }
