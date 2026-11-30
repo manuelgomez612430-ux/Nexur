@@ -20,7 +20,7 @@ import java.net.URL
 /**
  * Cliente HTTP autenticado para la Cloud Function `generateProductStudioPhotos`.
  * Envía la foto real del producto (optimizada <= 1024px) y guarda localmente las 3
- * variantes comerciales fieles recortadas al formato canónico (`1:1` o `3:4`).
+ * variantes comerciales fieles recortadas al formato canónico (`1:1` o `16:9`).
  */
 object ProductAiPhotoStudioClient {
 
@@ -223,7 +223,7 @@ object ProductAiPhotoStudioClient {
 
     /**
      * Garantiza que cualquier imagen generada por IA salga EXACTAMENTE en la relación de aspecto
-     * seleccionada (`1:1` o `3:4`) y resolución óptima antes de aplicarse al producto.
+     * seleccionada (`1:1` o `16:9`) y resolución óptima antes de aplicarse al producto.
      */
     private fun decodeAndNormalizeToAspectRatio(
         base64: String,
@@ -250,7 +250,7 @@ object ProductAiPhotoStudioClient {
                 src
             }
 
-            // Salida exacta del formato del producto: 1080x1080 (1:1) o 1080x1440 (3:4).
+            // Salida exacta del formato del producto: 1080x1080 (1:1) o 1600x900 (16:9).
             val finalBitmap = if (cropped.width != format.outputWidth || cropped.height != format.outputHeight) {
                 Bitmap.createScaledBitmap(cropped, format.outputWidth, format.outputHeight, true)
             } else {

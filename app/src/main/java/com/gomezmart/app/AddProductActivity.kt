@@ -62,7 +62,7 @@ import java.util.Locale
 /**
  * Ficha de producto con 2 modos:
  * - ⚡ Rápido (solo inventario): nombre, precio, stock y categoría; `publishToMarketplace=false`, sin foto.
- * - 🌐 Para Mercado: gestor de 1 a 3 fotos recortadas (1:1 o 3:4), barra de requisitos en vivo.
+ * - 🌐 Para Mercado: gestor de 1 a 3 fotos recortadas (1:1 o 16:9), barra de requisitos en vivo.
  *   Si se guarda sin cumplirlos, queda como "📦 Solo interno" y se le indica qué le falta.
  *
  * Barra fija: "+ Guardar y otro" (alta en serie) y "Guardar producto".
@@ -294,7 +294,7 @@ class AddProductActivity : BaseActivity() {
         }
         binding.toggleCardFormat.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
-                val newFormat = if (checkedId == R.id.btnFormatPortrait) CardFormat.PORTRAIT_3_4 else CardFormat.SQUARE_1_1
+                val newFormat = if (checkedId == R.id.btnFormatLandscape) CardFormat.LANDSCAPE_16_9 else CardFormat.SQUARE_1_1
                 if (newFormat != cardFormat) onFormatChanged(newFormat)
             }
         }
@@ -383,7 +383,7 @@ class AddProductActivity : BaseActivity() {
     }
 
     private fun applyFormatToggle() {
-        val targetId = if (cardFormat == CardFormat.PORTRAIT_3_4) R.id.btnFormatPortrait else R.id.btnFormatSquare
+        val targetId = if (cardFormat == CardFormat.LANDSCAPE_16_9) R.id.btnFormatLandscape else R.id.btnFormatSquare
         if (binding.toggleCardFormat.checkedButtonId != targetId) binding.toggleCardFormat.check(targetId)
     }
 

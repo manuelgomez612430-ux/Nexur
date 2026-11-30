@@ -454,7 +454,7 @@ class ProductDetailActivity : BaseActivity() {
         com.gomezmart.app.adapter.ProductDetailGalleryAdapter { position -> openFullScreenGallery(position) }
     }
 
-    /** Ajusta la altura de la cabecera a la proporción del producto (1:1 o 3:4), con tope de 72% de pantalla. */
+    /** Ajusta la altura de la cabecera a la proporción del producto (1:1 o 16:9), con tope de 72% de pantalla. */
     private fun applyHeaderHeightForFormat(format: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat) {
         val dm = resources.displayMetrics
         val target = com.gomezmart.app.util.ProductCardVisualHelper.heightForWidth(dm.widthPixels, format)

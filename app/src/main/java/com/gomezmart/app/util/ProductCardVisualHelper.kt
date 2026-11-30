@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * Helper visual compartido para tarjetas de producto (Mercado, Tienda, Detalle, Inventario):
- * - Proporciones canónicas `1:1` / `3:4` aplicadas a vistas dentro de un ConstraintLayout.
+ * - Proporciones canónicas `1:1` / `16:9` aplicadas a vistas dentro de un ConstraintLayout.
  * - Carga robusta (URL, archivo local, content://, data URI) con Glide y placeholders.
  * - Fotos legacy sin recortar: `fitCenter` sobre fondo #F8FAFC para no deformar ni cortar el producto.
  */

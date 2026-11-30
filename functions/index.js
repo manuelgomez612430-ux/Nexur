@@ -499,7 +499,7 @@ async function callVertexImageStudioVariant(accessToken, model, base64Image, mim
       responseModalities: ["IMAGE"],
       temperature: 0.35,
       imageConfig: {
-        aspectRatio: aspectRatio === "3:4" ? "3:4" : "1:1",
+        aspectRatio: aspectRatio === "16:9" ? "16:9" : "1:1",
       },
     },
   };
@@ -540,7 +540,7 @@ async function callVertexImageStudioVariant(accessToken, model, base64Image, mim
 /**
  * Estudio Fotográfico IA para Productos GoMezMart.
  * Transforma la foto real del producto en hasta 3 variantes comerciales ultra-fieles
- * (Estudio limpio, Presentación comercial y Escena realista) respetando el formato 1:1 o 3:4.
+ * (Estudio limpio, Presentación comercial y Escena realista) respetando el formato 1:1 (cuadrado) o 16:9 (horizontal).
  *
  * Control de plan:
  * - Por defecto abierto gratis para pruebas (`product_ai_studio_pro_only = false`).
@@ -626,7 +626,7 @@ exports.generateProductStudioPhotos = onRequest(
 
       const safeName = String(productName || "producto comercial").trim().slice(0, 90);
       const safeCat = String(category || "tienda general").trim().slice(0, 60);
-      const safeRatio = aspectRatio === "3:4" ? "3:4" : "1:1";
+      const safeRatio = aspectRatio === "16:9" ? "16:9" : "1:1";
 
       const sharedFidelityDirectives =
         `PRODUCT RECOGNITION & AUTHENTICITY DIRECTIVE: Carefully inspect the uploaded reference photo. ` +

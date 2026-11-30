@@ -764,9 +764,9 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.rvMarketplaceGrid.visibility = View.VISIBLE
             }
             
-            // Intercala 1:1 y 3:4 y equilibra columnas de la grilla escalonada.
+            // Intercala 1:1 y 16:9 y equilibra columnas de la grilla escalonada.
             val displayedProducts = com.gomezmart.app.util.MarketplaceGridOrganizer
-                .arrange(filteredProducts) { it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.PORTRAIT_3_4 }
+                .arrange(filteredProducts) { it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9 }
                 .take(visibleProductLimit)
             marketplaceAdapter.updateData(displayedProducts)
             

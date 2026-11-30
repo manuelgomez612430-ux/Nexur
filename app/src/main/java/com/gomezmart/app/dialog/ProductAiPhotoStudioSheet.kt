@@ -61,7 +61,7 @@ object ProductAiPhotoStudioSheet {
         if (!AppRemoteConfigGuard.canUseProductAiStudio(context)) {
             showProUpsellDialog(
                 context = context,
-                message = "El Estudio Fotográfico IA transforma tus fotos en catálogo profesional y está disponible para Plan Profesional y Empresarial. En Plan Gratis puedes seguir recortando tus fotos manualmente en 1:1 o 3:4.",
+                message = "El Estudio Fotográfico IA transforma tus fotos en catálogo profesional y está disponible para Plan Profesional y Empresarial. En Plan Gratis puedes seguir recortando tus fotos manualmente en 1:1 o 16:9.",
                 onUpgradeProRequested = onUpgradeProRequested
             )
             return

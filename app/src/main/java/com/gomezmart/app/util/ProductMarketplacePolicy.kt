@@ -3,12 +3,11 @@ package com.gomezmart.app.util
 import com.gomezmart.app.data.ProductEntity
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import java.io.File
 
 /**
  * Fuente única de verdad para:
- * 1. Formatos canónicos de tarjeta de producto (`1:1` Cuadrada y `3:4` Vertical estilizada).
+ * 1. Formatos canónicos de tarjeta de producto (`1:1` Cuadrada y `16:9` Horizontal tipo pantalla).
  * 2. Gestión de galería multi-imagen (1 a 3 fotos por producto).
  * 3. Requisitos ligeros y deterministas para aparecer en el Mercado GoMezMart.
  */
@@ -37,22 +36,27 @@ object ProductMarketplacePolicy {
             label = "Cuadrada 1:1",
             shortBadge = "1:1"
         ),
-        PORTRAIT_3_4(
-            code = "3:4",
-            aspectX = 3,
-            aspectY = 4,
-            constraintRatio = "3:4",
-            outputWidth = 1080,
-            outputHeight = 1440,
-            label = "Vertical 3:4",
-            shortBadge = "3:4"
+        LANDSCAPE_16_9(
+            code = "16:9",
+            aspectX = 16,
+            aspectY = 9,
+            constraintRatio = "16:9",
+            outputWidth = 1600,
+            outputHeight = 900,
+            label = "Horizontal 16:9",
+            shortBadge = "16:9"
         );
+
+        /** Alto de la imagen respecto a su ancho (1.0 cuadrada, 0.5625 horizontal). */
+        val heightRatio: Double get() = aspectY.toDouble() / aspectX.toDouble()
 
         companion object {
             fun fromCode(raw: String?): CardFormat {
                 val clean = raw?.trim()?.uppercase().orEmpty()
                 return when (clean) {
-                    "3:4", "4:5", "9:16", "PORTRAIT", "VERTICAL", "PORTRAIT_3_4" -> PORTRAIT_3_4
+                    "16:9", "LANDSCAPE", "HORIZONTAL", "LANDSCAPE_16_9" -> LANDSCAPE_16_9
+                    // El formato vertical (3:4) ya no existe: esas fotos se muestran cuadradas,
+                    // que recorta mucho menos que pasarlas a 16:9.
                     else -> SQUARE_1_1
                 }
             }
@@ -210,7 +214,10 @@ object ProductMarketplacePolicy {
     }
 
     private val gson = Gson()
-    private val stringListType = object : TypeToken<List<String>>() {}.type
+    // Se decodifica como arreglo (no con TypeToken): no depende de firmas genéricas que R8 puede
+    // borrar. En la 1.5.65 ese TypeToken rompía esta clase entera en release (fotos sin subir).
+    private fun parseJsonStringArray(json: String): List<String?> =
+        gson.fromJson(json, Array<String?>::class.java)?.toList().orEmpty()
 
     fun encodeImageList(items: List<String>): String {
         val clean = items
@@ -227,7 +234,7 @@ object ProductMarketplacePolicy {
         if (trimmed.isEmpty()) return emptyList()
         if (trimmed.startsWith("[")) {
             return runCatching {
-                val parsed: List<String>? = gson.fromJson(trimmed, stringListType)
+                val parsed: List<String> = parseJsonStringArray(trimmed).filterNotNull()
                 parsed.orEmpty()
                     .map { it.trim() }
                     .filter { it.isNotEmpty() }
@@ -278,7 +285,7 @@ object ProductMarketplacePolicy {
         if (trimmed.isEmpty()) return emptyList()
         if (trimmed.startsWith("[")) {
             return runCatching {
-                val parsed: List<String?>? = gson.fromJson(trimmed, stringListType)
+                val parsed: List<String?> = parseJsonStringArray(trimmed)
                 parsed.orEmpty().map { it?.trim().orEmpty() }.take(MAX_PRODUCT_IMAGES - 1)
             }.getOrDefault(emptyList())
         }

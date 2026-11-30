@@ -168,12 +168,12 @@
                             android:textSize="12.5sp" />
 
                         <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnFormatPortrait"
+                            android:id="@+id/btnFormatLandscape"
                             style="@style/Widget.Material3.Button.OutlinedButton"
                             android:layout_width="0dp"
                             android:layout_height="44dp"
                             android:layout_weight="1"
-                            android:text="▯ Vertical 3:4"
+                            android:text="▭ Horizontal 16:9"
                             android:textSize="12.5sp" />
                     </com.google.android.material.button.MaterialButtonToggleGroup>
 
