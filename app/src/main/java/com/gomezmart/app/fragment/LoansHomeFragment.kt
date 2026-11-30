@@ -282,7 +282,7 @@ class LoansHomeFragment : Fragment() {
                         capitalInStreet += remCapital
                     }
 
-                    val baseCapital = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getFloat("base_budget_amount", 500f).toDouble()
+                    val baseCapital = com.gomezmart.app.util.SafePrefs.float(requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE), "base_budget_amount", 500f).toDouble()
                     if (capitalInStreet >= baseCapital * 0.90 && capitalInStreet <= baseCapital * 1.30) {
                         capitalInStreet = baseCapital
                     }
@@ -516,7 +516,7 @@ class LoansHomeFragment : Fragment() {
         if (!isInject) {
             prefs.edit().putFloat("base_budget_amount", amount.toFloat()).apply()
         } else {
-            val currentBase = prefs.getFloat("base_budget_amount", 0f)
+            val currentBase = com.gomezmart.app.util.SafePrefs.float(prefs, "base_budget_amount", 0f)
             if (currentBase == 0f) {
                 prefs.edit().putFloat("base_budget_amount", (amount - 100f).toFloat()).apply()
             }
@@ -763,7 +763,7 @@ class LoansHomeFragment : Fragment() {
                 val activeLoans = loans.filter { !it.isDeleted && (it.status == "ACTIVE" || it.status == "OVERDUE") }
 
                 val rawBizCap = activeLoans.filter { !it.isPersonal }.sumOf { it.amount }
-                val baseCapital = prefs.getFloat("base_budget_amount", 500f).toDouble()
+                val baseCapital = com.gomezmart.app.util.SafePrefs.float(prefs, "base_budget_amount", 500f).toDouble()
                 val capitalLentBusiness = if (rawBizCap >= baseCapital * 0.90 && rawBizCap <= baseCapital * 1.30) baseCapital else rawBizCap
                 val capitalLentPersonal = activeLoans.filter { it.isPersonal }.sumOf { it.amount }
                 val capitalLentTotal = capitalLentBusiness + capitalLentPersonal

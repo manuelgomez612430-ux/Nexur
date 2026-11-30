@@ -355,7 +355,7 @@ object NexiAiAgent {
         val sdf = SimpleDateFormat("dd/MM/yyyy hh:mm a", Locale("es", "PE"))
         val currency = CurrencyManager.getSymbol(context)
         val bizPrefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val capital = bizPrefs.getFloat("business_capital", 0f).toDouble()
+        val capital = com.gomezmart.app.util.SafePrefs.float(bizPrefs, "business_capital", 0f).toDouble()
 
         val calStart = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)

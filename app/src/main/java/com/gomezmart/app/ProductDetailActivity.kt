@@ -31,7 +31,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
 import android.content.Context
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.bumptech.glide.load.DataSource
 import com.bumptech.glide.load.engine.GlideException
 import com.bumptech.glide.request.RequestListener
@@ -188,9 +187,8 @@ class ProductDetailActivity : BaseActivity() {
             try {
                 val prefs = appContext.getSharedPreferences("BuyerPrefs", MODE_PRIVATE)
                 val json = prefs.getString("recently_viewed", null)
-                val type = object : TypeToken<MutableList<MarketplaceProduct>>() {}.type
                 val gson = Gson()
-                val list: MutableList<MarketplaceProduct> = if (json != null) gson.fromJson(json, type) ?: mutableListOf() else mutableListOf()
+                val list: MutableList<MarketplaceProduct> = if (json != null) gson.fromJson(json, Array<MarketplaceProduct>::class.java)?.toMutableList() ?: mutableListOf() else mutableListOf()
                 list.removeAll { it.id == product.id }
                 list.add(0, product)
                 if (list.size > 10) list.removeAt(list.size - 1)

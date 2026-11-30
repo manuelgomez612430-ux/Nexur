@@ -176,7 +176,7 @@ class HotelMetricsFragment : Fragment() {
         val ctx = context ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val isCustomized = prefs.getBoolean("hotel_monthly_target_customized", false)
-        val currentGoal = if (isCustomized) prefs.getFloat("hotel_monthly_target", 0f).toDouble() else 0.0
+        val currentGoal = if (isCustomized) com.gomezmart.app.util.SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
 
         val input = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -318,7 +318,7 @@ class HotelMetricsFragment : Fragment() {
         // 1. Termómetro de Metas
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val isCustomized = prefs.getBoolean("hotel_monthly_target_customized", false)
-        val goalTarget = if (isCustomized) prefs.getFloat("hotel_monthly_target", 0f).toDouble() else 0.0
+        val goalTarget = if (isCustomized) com.gomezmart.app.util.SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
 
         val cal = Calendar.getInstance()
         val monthName = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("es-PE")).format(cal.time).replaceFirstChar { it.uppercase() }

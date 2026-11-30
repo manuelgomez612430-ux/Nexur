@@ -1226,12 +1226,23 @@ class LoginActivity : BaseActivity() {
                         }
                         if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
                         if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
+                        // Respetar el tipo ya guardado (como BusinessRealtimeSyncEngine): cambiarlo hace que
+                        // un lector con getLong/getInt cierre la app con ClassCastException.
+                        val existingAll = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).all
                         doc.data?.forEach { (k, v) ->
                             if (k != "business_type") {
+                                val existing = existingAll[k]
                                 when (v) {
-                                    is String -> bizPrefs.putString(k, v)
-                                    is Boolean -> bizPrefs.putBoolean(k, v)
-                                    is Number -> bizPrefs.putFloat(k, v.toFloat())
+                                    is String -> if (existing == null || existing is String) bizPrefs.putString(k, v)
+                                    is Boolean -> if (existing == null || existing is Boolean) bizPrefs.putBoolean(k, v)
+                                    is Number -> when (existing) {
+                                        is Float -> bizPrefs.putFloat(k, v.toFloat())
+                                        is Int -> bizPrefs.putInt(k, v.toInt())
+                                        is Long -> bizPrefs.putLong(k, v.toLong())
+                                        null -> if (v is Double || v is Float) bizPrefs.putFloat(k, v.toFloat())
+                                            else bizPrefs.putLong(k, v.toLong())
+                                        else -> Unit
+                                    }
                                 }
                             }
                         }

@@ -79,8 +79,7 @@ class AiChatActivity : BaseActivity() {
             val prefs = getSharedPreferences("AiChatPrefs", Context.MODE_PRIVATE)
             val json = prefs.getString("saved_ai_messages", null)
             if (!json.isNullOrEmpty()) {
-                val type = object : com.google.gson.reflect.TypeToken<List<AiMessage>>() {}.type
-                val savedList: List<AiMessage> = com.google.gson.Gson().fromJson(json, type)
+                val savedList: List<AiMessage> = com.google.gson.Gson().fromJson(json, Array<AiMessage>::class.java)?.toList().orEmpty()
                 if (!savedList.isNullOrEmpty()) {
                     messages.clear()
                     // Gson puede dejar nulo un campo no nulo si el JSON guardado está incompleto.

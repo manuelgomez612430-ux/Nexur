@@ -6,7 +6,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.gomezmart.app.data.MarketplaceProduct
 
 object FavoritesManager {
@@ -52,8 +51,7 @@ object FavoritesManager {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val json = prefs.getString(KEY_FAVORITES, null) ?: return emptyList()
         return try {
-            val type = object : TypeToken<List<MarketplaceProduct>>() {}.type
-            Gson().fromJson(json, type)
+            Gson().fromJson(json, Array<MarketplaceProduct>::class.java)?.toList().orEmpty()
         } catch (e: Exception) {
             emptyList()
         }
@@ -107,8 +105,7 @@ object FavoritesManager {
                         if (items != null) {
                             val gson = Gson()
                             val json = gson.toJson(items)
-                            val type = object : TypeToken<List<MarketplaceProduct>>() {}.type
-                            val list: List<MarketplaceProduct> = gson.fromJson(json, type)
+                            val list: List<MarketplaceProduct> = gson.fromJson(json, Array<MarketplaceProduct>::class.java)?.toList().orEmpty()
                             saveFavorites(context, list)
                         }
                     } catch (e: Exception) {

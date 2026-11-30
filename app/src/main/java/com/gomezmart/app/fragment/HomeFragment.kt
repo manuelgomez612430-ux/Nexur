@@ -519,7 +519,7 @@ class HomeFragment : Fragment() {
         }
         
         val currency = bizPrefs.getString("currency_symbol", "S/") ?: "S/"
-        val capital = bizPrefs.getFloat("business_capital", 0f)
+        val capital = com.gomezmart.app.util.SafePrefs.float(bizPrefs, "business_capital", 0f)
 
         lifecycleScope.launch(Dispatchers.Main) {
             try {

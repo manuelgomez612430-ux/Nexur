@@ -3,7 +3,6 @@ package com.gomezmart.app.data
 import android.content.Context
 import com.google.firebase.firestore.Exclude
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 
 data class CartItem(
     val productId: String = "",
@@ -154,8 +153,8 @@ object CartManager {
         currentStoreLogo = prefs.getString("store_logo", "") ?: ""
         if (json != null) {
             val gson = Gson()
-            val type = object : TypeToken<List<CartItem>>() {}.type
-            val list = gson.fromJson<List<CartItem>>(json, type)
+            // Un carrito guardado corrupto no debe cerrar la app: se descarta.
+            val list = runCatching { gson.fromJson(json, Array<CartItem>::class.java)?.toList() }.getOrNull()
             items.clear()
             list?.forEach { items[it.productId] = it }
         }

@@ -12,7 +12,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.gomezmart.app.data.MarketplaceProduct
 import com.gomezmart.app.databinding.ActivityViewedHistoryBinding
 import com.gomezmart.app.databinding.ItemViewedHistoryListBinding
@@ -57,8 +56,7 @@ class ViewedHistoryActivity : BaseActivity() {
         try {
             val prefs = getSharedPreferences("BuyerPrefs", MODE_PRIVATE)
             val json = prefs.getString("recently_viewed", null)
-            val type = object : TypeToken<MutableList<MarketplaceProduct>>() {}.type
-            historyList = if (json != null) Gson().fromJson(json, type) ?: mutableListOf() else mutableListOf()
+            historyList = if (json != null) Gson().fromJson(json, Array<MarketplaceProduct>::class.java)?.toMutableList() ?: mutableListOf() else mutableListOf()
             
             updateUI()
         } catch (e: Exception) {

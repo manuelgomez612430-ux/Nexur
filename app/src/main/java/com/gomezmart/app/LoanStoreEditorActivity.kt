@@ -31,7 +31,6 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.gomezmart.app.data.PaymentMethod
 import com.gomezmart.app.data.StoreSection
 import com.gomezmart.app.databinding.ActivityLoanStoreEditorBinding
@@ -822,8 +821,8 @@ class LoanStoreEditorActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 val jsonResponse = GeminiHelper.generateStoreDesignProposal(name, "SERVICIOS FINANCIEROS", desc, owner)
-                val type = object : TypeToken<Map<String, Any>>() {}.type
-                val responseMap: Map<String, Any> = Gson().fromJson(jsonResponse, type)
+                @Suppress("UNCHECKED_CAST")
+                val responseMap: Map<String, Any> = (Gson().fromJson(jsonResponse, Map::class.java) as? Map<String, Any>).orEmpty()
                 val businessInfo = responseMap["businessInfo"] as? Map<String, String> ?: emptyMap()
                 val themeMap = responseMap["theme"] as? Map<String, String> ?: emptyMap()
                 val sectionsList = responseMap["sections"] as? List<Map<String, String>> ?: emptyList()

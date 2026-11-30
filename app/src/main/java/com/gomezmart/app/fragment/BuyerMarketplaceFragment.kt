@@ -40,7 +40,6 @@ import com.google.firebase.firestore.QuerySnapshot
 import com.google.firebase.firestore.Source
 import android.widget.TextView
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.google.firebase.auth.FirebaseAuth
 import com.gomezmart.app.*
 import com.gomezmart.app.data.MarketplaceProduct
@@ -984,9 +983,8 @@ class BuyerMarketplaceFragment : Fragment() {
             try {
                 val prefs = appContext.getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
                 val json = prefs.getString("recently_viewed", null)
-                val type = object : TypeToken<MutableList<MarketplaceProduct>>() {}.type
                 val gson = Gson()
-                val list: MutableList<MarketplaceProduct> = if (json != null) gson.fromJson(json, type) ?: mutableListOf() else mutableListOf()
+                val list: MutableList<MarketplaceProduct> = if (json != null) gson.fromJson(json, Array<MarketplaceProduct>::class.java)?.toMutableList() ?: mutableListOf() else mutableListOf()
                 list.removeAll { it.id == product.id }
                 list.add(0, product)
                 if (list.size > 10) list.removeAt(list.size - 1)
@@ -1007,8 +1005,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 try {
                     val prefs = appContext.getSharedPreferences("BuyerPrefs", Context.MODE_PRIVATE)
                     val json = prefs.getString("recently_viewed", null)
-                    val type = object : TypeToken<List<MarketplaceProduct>>() {}.type
-                    val list: List<MarketplaceProduct> = if (json != null) Gson().fromJson(json, type) ?: emptyList() else emptyList()
+                    val list: List<MarketplaceProduct> = if (json != null) Gson().fromJson(json, Array<MarketplaceProduct>::class.java)?.toList() ?: emptyList() else emptyList()
                     list.filter { recent ->
                         if (recent.storeId.isBlank() || recent.storeId == "local") return@filter false
                         val key = recent.storeId to recent.storeType.uppercase(Locale.ROOT)

@@ -202,6 +202,13 @@ class ChatActivity : BaseActivity() {
                 orderId = ChatRelayManager.buildDirectChatId(currentUid, otherUserId)
             }
         }
+        // Sin id de chat (notificación o enlace incompleto) Firestore lanza IllegalArgumentException
+        // con document(""): cerrar la pantalla en vez de cerrar la app.
+        if (orderId.isBlank()) {
+            Toast.makeText(this, "No se pudo abrir este chat", Toast.LENGTH_SHORT).show()
+            finish()
+            return
+        }
         isMessageRequestIntent = intent.getBooleanExtra("IS_MESSAGE_REQUEST", false)
         if (isMessageRequestIntent) {
             chatRequestStatus = "PENDING"
