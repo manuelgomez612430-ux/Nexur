@@ -35,7 +35,6 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.databinding.ActivityInventarioBinding
-import com.gomezmart.app.databinding.DialogViewLabelBinding
 import com.gomezmart.app.util.VoiceRecognitionHelper
 import kotlinx.coroutines.*
 import java.io.File
@@ -581,79 +580,9 @@ class StockFragment : Fragment() {
     }
 
     private fun showProductLabel(p: ProductEntity) {
-        val db = DialogViewLabelBinding.inflate(layoutInflater)
-        val d = AlertDialog.Builder(requireContext(), R.style.Theme_Gomezmart_Dialog).setView(db.root).create()
-        db.tvLabelProdName.text = p.nombre
-        db.tvLabelProdDesc.text = p.descripcion ?: "Sin descripción."
-
-        if (!p.photoPath.isNullOrEmpty()) {
-            try {
-                Glide.with(this).load(p.photoPath).into(db.ivLabelProdPhoto)
-                db.ivLabelProdPhoto.alpha = 1.0f
-            } catch (e: Exception) {}
+        com.gomezmart.app.dialog.ProductQuickViewSheet.show(requireActivity(), viewLifecycleOwner, p) { product ->
+            startActivity(Intent(requireContext(), AddProductActivity::class.java).putExtra("PRODUCT_ID", product.id))
         }
-
-        val content = if (!p.codigo.isNullOrBlank()) p.codigo!!.split(",")[0] else p.nombre
-        var currentBitmap: Bitmap? = null
-
-        fun generateCode(format: BarcodeFormat, width: Int, height: Int): Bitmap? {
-            return try {
-                val bitMatrix = MultiFormatWriter().encode(content, format, width, height)
-                val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.RGB_565)
-                for (x in 0 until width) for (y in 0 until height) {
-                    bitmap.setPixel(x, y, if (bitMatrix.get(x, y)) Color.BLACK else Color.WHITE)
-                }
-                bitmap
-            } catch (e: Exception) { null }
-        }
-
-        val qrBitmap = generateCode(BarcodeFormat.QR_CODE, 500, 500)
-        val barBitmap = generateCode(BarcodeFormat.CODE_128, 800, 300)
-
-        db.ivProductCode.setImageBitmap(qrBitmap)
-        db.ivProductBarcode.setImageBitmap(barBitmap)
-        currentBitmap = qrBitmap
-
-        db.chipGroupCodeType.setOnCheckedStateChangeListener { _, checkedIds ->
-            if (checkedIds.contains(R.id.chipShowQR)) {
-                db.ivProductCode.visibility = View.VISIBLE
-                db.ivProductBarcode.visibility = View.GONE
-                currentBitmap = qrBitmap
-            } else {
-                db.ivProductCode.visibility = View.GONE
-                db.ivProductBarcode.visibility = View.VISIBLE
-                currentBitmap = barBitmap
-            }
-        }
-
-        db.btnEditProductFromLabel.setOnClickListener {
-            d.dismiss()
-            val intent = Intent(requireContext(), AddProductActivity::class.java)
-            intent.putExtra("PRODUCT_ID", p.id)
-            startActivity(intent)
-        }
-
-        db.btnShareLabel.setOnClickListener { currentBitmap?.let { shareLabelBitmap(it, p.nombre ?: "") } }
-        db.tvLabelProdCode.text = if (!p.codigo.isNullOrBlank()) p.codigo!!.replace(",", "\n• ") else "---"
-        db.btnCloseLabel.setOnClickListener { d.dismiss() }
-        d.show()
-        d.window?.let {
-            it.setLayout((resources.displayMetrics.widthPixels * 0.95).toInt(), android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
-            it.setBackgroundDrawableResource(android.R.color.transparent)
-        }
-    }
-
-    private fun shareLabelBitmap(bitmap: Bitmap, name: String) {
-        val file = File(requireContext().getExternalFilesDir(Environment.DIRECTORY_PICTURES), "Ficha_$name.png")
-        try {
-            FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.provider", file)
-            startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply { 
-                type = "image/png"
-                putExtra(Intent.EXTRA_STREAM, uri)
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) 
-            }, "Compartir"))
-        } catch (e: Exception) {}
     }
 
     override fun onDestroyView() {
