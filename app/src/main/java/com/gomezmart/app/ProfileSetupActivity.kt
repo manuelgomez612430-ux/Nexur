@@ -278,7 +278,7 @@ class ProfileSetupActivity : BaseActivity() {
                     val file = if (uri.scheme == "file") File(uri.path!!) else saveUriToFile(uri)
                     file?.let {
                         val path = "profiles/$userId/profile_v2.jpg"
-                        finalPhotoUrl = SupabaseManager.uploadImage("naxor-imagenes-usuarios", path, it) ?: finalPhotoUrl
+                        finalPhotoUrl = SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, path, it) ?: finalPhotoUrl
                     }
                 }
 

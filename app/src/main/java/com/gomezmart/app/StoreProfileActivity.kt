@@ -3277,7 +3277,7 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val bucket = "naxor-imagenes-usuarios"
+            val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
             val remotePath = when (type) {
                 "LOGO" -> "logos/$storeId/$docId.png"
                 "COVER" -> "covers/$storeId/$docId.png"
@@ -3419,7 +3419,7 @@ class StoreProfileActivity : BaseActivity() {
         Toast.makeText(this, "Guardando imagen recortada... ⏳", Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch(Dispatchers.IO) {
-            val bucket = "naxor-imagenes-usuarios"
+            val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
             val localPath = saveImageLocally(uri, "sec_${UUID.randomUUID()}.png")
             val uploadedUrl = localPath?.let {
                 SupabaseManager.uploadImage(bucket, "sections/$storeId/${UUID.randomUUID()}.png", File(it))
@@ -3542,7 +3542,7 @@ class StoreProfileActivity : BaseActivity() {
 
         lifecycleScope.launch(Dispatchers.IO) {
             val uploadedUrls = mutableListOf<String>()
-            val bucket = "naxor-imagenes-usuarios"
+            val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
 
             uris.forEachIndexed { i, uri ->
                 val currentNum = i + 1

@@ -676,7 +676,7 @@ open class BaseActivity : AppCompatActivity() {
                     if (tempFile.exists() && tempFile.length() > 0L) {
                         val storagePath = "reports/errors/${uid}_${System.currentTimeMillis()}.jpg"
                         screenshotUrl = com.gomezmart.app.network.SupabaseManager.uploadImage(
-                            bucket = "naxor-imagenes-usuarios",
+                            bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET,
                             path = storagePath,
                             file = tempFile
                         ).orEmpty()

@@ -19,6 +19,13 @@ import java.io.File
 object SupabaseManager {
 
     // --- CONFIGURACIÓN DE SUPABASE ---
+    /**
+     * Bucket de imágenes de usuarios (productos, logos, perfiles, chats). El bucket
+     * com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET NUNCA existió en Supabase: desde que el código lo usó (oct. 2026)
+     * todas las subidas fallaban con "Bucket not found". Usar siempre esta constante.
+     */
+    const val USER_IMAGES_BUCKET = "gomezmart-imagenes-usuarios"
+
     private const val SUPABASE_URL = "https://gohjlkcwzduxqntrhlgv.supabase.co"
     private const val SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdvaGpsa2N3emR1eHFudHJobGd2Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg3NDUyMzcsImV4cCI6MjEwNDMyMTIzN30.dblTJHjk1uNtaHLMfN_hwNjgrb_zR8vRM6nTpinnWzo"
 
@@ -71,10 +78,10 @@ object SupabaseManager {
             url
         } catch (e: Exception) {
             if (!allowDataUriFallback) {
-                Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message}); se reintentará más tarde.")
+                Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message?.lineSequence()?.firstOrNull()}); se reintentará más tarde.")
                 return null
             }
-            Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message}), generando Data URI comprimido como respaldo...")
+            Log.w("SupabaseManager", "Fallo subida a Supabase (${e.message?.lineSequence()?.firstOrNull()}), generando Data URI comprimido como respaldo...")
             encodeFileAsCompressedDataUri(file)
         }
     }
@@ -195,7 +202,7 @@ object SupabaseManager {
             }
             bucketRef.publicUrl(path)
         } catch (e: Exception) {
-            Log.w("SupabaseManager", "Fallo subida temporal de chat (${e.message}), usando Data URI en tránsito")
+            Log.w("SupabaseManager", "Fallo subida temporal de chat (${e.message?.lineSequence()?.firstOrNull()}), usando Data URI en tránsito")
             encodeFileAsCompressedDataUri(file)
         }
     }

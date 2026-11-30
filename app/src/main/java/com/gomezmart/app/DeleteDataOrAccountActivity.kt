@@ -139,7 +139,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         "stores/$userId/banner.jpg"
                     )
                     try {
-                        SupabaseManager.deleteFiles("naxor-imagenes-usuarios", pathsToDelete)
+                        SupabaseManager.deleteFiles(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, pathsToDelete)
                     } catch (e: Exception) { Log.e("DeleteAccount", "Error borrando imagenes Supabase: ${e.message}") }
 
                     // Resetear de forma atómica el rol canónico y la identidad pública a Comprador
@@ -236,7 +236,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         "stores/$userId/banner.jpg"
                     )
                     try {
-                        SupabaseManager.deleteFiles("naxor-imagenes-usuarios", pathsToDelete)
+                        SupabaseManager.deleteFiles(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, pathsToDelete)
                     } catch (e: Exception) { Log.e("DeleteAccount", "Error borrando imagenes Supabase: ${e.message}") }
 
                     // 2. Ejecutar borrado atómico server-side (Cloud Function `deleteMyAccount` con Admin SDK):

@@ -583,7 +583,7 @@ class StoreEditorActivity : BaseActivity() {
                 )
 
                 // USAR EL BUCKET QUE FUNCIONA PARA TODOS LOS USUARIOS
-                val bucket = "naxor-imagenes-usuarios"
+                val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
                 
                 val data = mutableMapOf<String, Any>(
                     "business_name" to name, 

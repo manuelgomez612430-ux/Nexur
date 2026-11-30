@@ -868,7 +868,7 @@ class ChatActivity : BaseActivity() {
             try {
                 val path = "chat_images/$orderId/${UUID.randomUUID()}.jpg"
                 val url = withContext(Dispatchers.IO) {
-                    SupabaseManager.uploadImage("naxor-imagenes-usuarios", path, compressedFile)
+                    SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, path, compressedFile)
                 }
 
                 if (url != null) {

@@ -123,11 +123,24 @@ class ProductAdapter(
 
             // Badge de publicación: 🌐 En Mercado · 📦 Solo interno · ⚠️ Falta foto / Por completar
             val eligibility = com.gomezmart.app.util.ProductMarketplacePolicy.evaluateEntity(item)
+            // Fotos que están en el teléfono pero no en la nube: los compradores no las ven.
+            val pendingPhotos = runCatching {
+                com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
+                    com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(item)
+                ) { path -> java.io.File(path).exists() }
+            }.getOrDefault(0)
+            val pendingLabel = if (pendingPhotos == 1) "1 foto sin subir" else "$pendingPhotos fotos sin subir"
             when (eligibility.publishState) {
                 com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE -> {
-                    tvProdItemMarketBadge.text = "🌐 En Mercado"
-                    tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
-                    tvProdItemMarketBadge.setTextColor(context.getColor(R.color.emerald_700))
+                    if (pendingPhotos > 0) {
+                        tvProdItemMarketBadge.text = "🌐 En Mercado · ⚠️ $pendingLabel"
+                        tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                        tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
+                    } else {
+                        tvProdItemMarketBadge.text = "🌐 En Mercado"
+                        tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
+                        tvProdItemMarketBadge.setTextColor(context.getColor(R.color.emerald_700))
+                    }
                 }
                 com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY -> {
                     tvProdItemMarketBadge.text = "📦 Solo interno"
@@ -135,7 +148,12 @@ class ProductAdapter(
                     tvProdItemMarketBadge.setTextColor(context.getColor(R.color.slate_600))
                 }
                 com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE -> {
-                    tvProdItemMarketBadge.text = if (!eligibility.hasValidPhoto) "⚠️ Falta foto" else "⚠️ Por completar"
+                    tvProdItemMarketBadge.text = when {
+                        // Tiene foto en el teléfono, solo falta subirla: no es "Falta foto".
+                        !eligibility.hasValidPhoto && pendingPhotos > 0 -> "⏳ $pendingLabel"
+                        !eligibility.hasValidPhoto -> "⚠️ Falta foto"
+                        else -> "⚠️ Por completar"
+                    }
                     tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
                 }

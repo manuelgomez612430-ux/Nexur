@@ -630,7 +630,7 @@ class LoanStoreEditorActivity : BaseActivity() {
                     detectedCountryCode
                 )
 
-                val bucket = "naxor-imagenes-usuarios"
+                val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
                 val data = mutableMapOf<String, Any>(
                     "business_name" to name,
                     "business_description" to desc,

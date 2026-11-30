@@ -31,7 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
 object ProductPhotoSyncHelper {
 
     private const val TAG = "ProductPhotoSync"
-    private const val BUCKET = "naxor-imagenes-usuarios"
+    private const val BUCKET = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
 
     /** Candado por producto para serializar subidas del mismo producto entre procesos de sync. */
     private val productLocks = ConcurrentHashMap<String, Mutex>()

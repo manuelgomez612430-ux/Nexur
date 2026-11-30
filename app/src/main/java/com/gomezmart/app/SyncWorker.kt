@@ -550,7 +550,7 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
                         val file = File(localPath)
                         if (file.exists()) {
                             val storagePath = "users/$userId/hotel_rooms/${room.id}.jpg"
-                            val downloadUrl = SupabaseManager.uploadImage("naxor-imagenes-usuarios", storagePath, file)
+                            val downloadUrl = SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, storagePath, file)
                             if (!downloadUrl.isNullOrEmpty()) {
                                 uploadedByPath[localPath] = downloadUrl
                                 roomToSync = room.copy(photoUrl = downloadUrl)

@@ -19,7 +19,7 @@ import org.json.JSONObject
  * Antes quedaban "pendientes" en silencio y los compradores solo veían la portada.
  *
  * - Límite de nube: se avisa de inmediato (no se resuelve solo).
- * - Fallo de subida (red/servidor): la sync reintenta sola; se avisa a partir del 3.er intento fallido seguido.
+ * - Fallo de subida (sin internet o error del servidor): la sync reintenta sola; se avisa a partir del 3.er intento fallido seguido.
  * Cada producto se notifica como máximo una vez cada [RENOTIFY_MS] por el mismo motivo.
  */
 object ProductPhotoUploadNotice {
@@ -91,7 +91,7 @@ object ProductPhotoUploadNotice {
         val fotos = if (issue.pendingCount == 1) "1 foto no se publicó" else "${issue.pendingCount} fotos no se publicaron"
         return when (issue.reason) {
             Reason.QUOTA -> "$fotos: alcanzaste el límite de almacenamiento de tu plan. Los compradores solo ven las fotos ya publicadas. Libera espacio o mejora tu plan."
-            Reason.UPLOAD_FAILED -> "$fotos por un problema de conexión. Se seguirá intentando automáticamente."
+            Reason.UPLOAD_FAILED -> "$fotos: no se pudieron subir a la nube (sin internet o error del servidor de fotos). Se reintenta sola; también puedes tocar SUBIR en Inventario."
         }
     }
 

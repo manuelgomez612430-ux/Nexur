@@ -413,7 +413,7 @@ class SyncManager(private val context: Context) {
             if (!file.exists()) return@withLock null
 
             val storagePath = "users/$userId/hotel_rooms/${room.id}_${System.currentTimeMillis()}.jpg"
-            val downloadUrl = SupabaseManager.uploadImage("naxor-imagenes-usuarios", storagePath, file)
+            val downloadUrl = SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, storagePath, file)
             if (!downloadUrl.isNullOrEmpty()) {
                 uploadedRoomPhotosByPath[localPath] = downloadUrl
             }
@@ -1894,14 +1894,25 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                firestore.collection("users").document(userId).collection("inventory").document(productId).delete().await()
+                val inventoryRef = firestore.collection("users").document(userId).collection("inventory").document(productId)
+                // Leer las URLs ANTES de borrar el documento: los llamadores no las pasan y, sin esto,
+                // las fotos quedaban huérfanas en Supabase ocupando el espacio del plan.
+                val remoteUrls = runCatching {
+                    com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(inventoryRef.get().await())
+                }.getOrDefault(emptyList())
+
+                inventoryRef.delete().await()
                 firestore.collection("users").document(userId).collection("products").document(productId).delete().await()
 
                 val allUrls = buildList {
                     if (!photoUrl.isNullOrBlank()) add(photoUrl)
                     addAll(extraPhotoUrls)
+                    addAll(remoteUrls)
                 }
-                com.gomezmart.app.util.ProductPhotoSyncHelper.deleteAllRemotePhotos(allUrls)
+                // Solo fotos subidas para ESTE producto (su ruta lleva el id): nunca borrar una foto
+                // que otro producto pudiera estar usando.
+                val ownUrls = allUrls.filter { it.contains("/products/${productId}_") }
+                com.gomezmart.app.util.ProductPhotoSyncHelper.deleteAllRemotePhotos(ownUrls)
             } catch (e: Exception) { Log.e("SyncManager", "Error delete product: ${e.message}") }
         }
     }

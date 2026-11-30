@@ -274,7 +274,7 @@ object ProductQuickViewSheet {
             issue?.reason == ProductPhotoUploadNotice.Reason.QUOTA ->
                 group.addStatusChip(context, "${issue.pendingCount} foto(s) sin publicar: sin espacio en la nube", R.color.red_50, R.color.red_700)
             issue != null ->
-                group.addStatusChip(context, "${issue.pendingCount} foto(s) sin subir: problema de conexión", R.color.amber_50, R.color.amber_700)
+                group.addStatusChip(context, "${issue.pendingCount} foto(s) sin subir a la nube", R.color.amber_50, R.color.amber_700)
             pendingLocal > 0 ->
                 group.addStatusChip(context, "$pendingLocal foto(s) subiéndose…", R.color.sky_50, R.color.sky_700)
         }

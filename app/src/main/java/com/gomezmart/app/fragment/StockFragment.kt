@@ -239,32 +239,70 @@ class StockFragment : Fragment() {
         binding.btnUploadPendingPhotos.setOnClickListener { uploadPendingPhotosNow() }
     }
 
+    private var isUploadingPendingPhotos = false
+
+    private fun countPendingPhotos(p: ProductEntity): Int = runCatching {
+        com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
+            com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
+        ) { path -> File(path).exists() }
+    }.getOrDefault(0)
+
     private fun uploadPendingPhotosNow() {
+        if (isUploadingPendingPhotos) return
         val dbInstance = database ?: return
-        lifecycleScope.launch(Dispatchers.IO) {
-            // SyncWorker solo reintenta productos sin sincronizar. Algunos quedaron marcados como
-            // sincronizados sin que sus fotos subieran (1.5.65): volver a marcarlos para reintentar.
-            dbInstance.productDao().allProducts
-                .filter { p ->
-                    !p.isDeleted && p.isSynced && runCatching {
-                        com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
-                            com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
-                        ) { path -> File(path).exists() } > 0
-                    }.getOrDefault(false)
-                }
-                .forEach { p ->
+        val ctx = context?.applicationContext ?: return
+        isUploadingPendingPhotos = true
+        binding.btnUploadPendingPhotos.isEnabled = false
+        binding.btnUploadPendingPhotos.text = "SUBIENDO…"
+
+        lifecycleScope.launch {
+            val pendingBefore = withContext(Dispatchers.IO) {
+                // SyncWorker solo reintenta productos sin sincronizar. Algunos quedaron marcados como
+                // sincronizados sin que sus fotos subieran (1.5.65): volver a marcarlos para reintentar.
+                val withPending = dbInstance.productDao().allProducts.filter { !it.isDeleted && countPendingPhotos(it) > 0 }
+                withPending.filter { it.isSynced }.forEach { p ->
                     p.isSynced = false
                     dbInstance.productDao().update(p)
                 }
-            withContext(Dispatchers.Main) {
-                if (_binding != null && isAdded) forceFullSync()
+                withPending.sumOf { countPendingPhotos(it) }
             }
+
+            // immediate = true: si una sincronización anterior falló, WorkManager la deja esperando
+            // para reintentar (cada vez más tarde) y con KEEP este pedido se ignoraba en silencio.
+            SyncManager(ctx).scheduleOfflineSync(immediate = true)
+
+            // Esperar a que la sincronización arranque y termine (máx. ~2 min) para informar el resultado.
+            withTimeoutOrNull(10_000) { while (!SyncWorker.isRunning.get()) delay(300) }
+            withTimeoutOrNull(120_000) { while (SyncWorker.isRunning.get()) delay(500) }
+
+            val (pendingAfter, quotaBlocked) = withContext(Dispatchers.IO) {
+                val stillPending = dbInstance.productDao().allProducts.filter { !it.isDeleted && countPendingPhotos(it) > 0 }
+                val quota = stillPending.any {
+                    com.gomezmart.app.util.ProductPhotoUploadNotice.getIssue(ctx, it.id)?.reason ==
+                        com.gomezmart.app.util.ProductPhotoUploadNotice.Reason.QUOTA
+                }
+                stillPending.sumOf { countPendingPhotos(it) } to quota
+            }
+
+            isUploadingPendingPhotos = false
+            if (_binding == null || !isAdded) return@launch
+            binding.btnUploadPendingPhotos.isEnabled = true
+            binding.btnUploadPendingPhotos.text = "SUBIR"
+            val uploaded = (pendingBefore - pendingAfter).coerceAtLeast(0)
+            val message = when {
+                pendingAfter == 0 -> "✅ Listo: se subieron $uploaded foto(s) a la nube."
+                quotaBlocked -> "No se subieron $pendingAfter foto(s): alcanzaste el límite de almacenamiento de tu plan."
+                !isNetworkAvailable -> "No se subieron $pendingAfter foto(s): no hay conexión a internet."
+                else -> "No se subieron $pendingAfter foto(s): el servidor de fotos rechazó la subida. Vuelve a intentarlo más tarde."
+            }
+            Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
+            loadProducts()
         }
     }
 
     private fun forceFullSync() {
         Toast.makeText(requireContext(), "Iniciando sincronización total...", Toast.LENGTH_SHORT).show()
-        SyncManager(requireContext()).scheduleOfflineSync()
+        SyncManager(requireContext()).scheduleOfflineSync(immediate = true)
         loadProducts()
     }
 

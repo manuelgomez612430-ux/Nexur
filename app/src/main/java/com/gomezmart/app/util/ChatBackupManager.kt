@@ -43,7 +43,7 @@ import javax.crypto.spec.SecretKeySpec
 object ChatBackupManager {
 
     private const val TAG = "ChatBackupManager"
-    private const val BUCKET_USERS = "naxor-imagenes-usuarios"
+    private const val BUCKET_USERS = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
     private const val PREFS_NAME = "ChatBackupPrefs"
     private val MAGIC_HEADER = byteArrayOf('G'.code.toByte(), 'M'.code.toByte(), 'B'.code.toByte(), '1'.code.toByte())
     private val MAGIC_HEADER_V2 = byteArrayOf('G'.code.toByte(), 'M'.code.toByte(), 'B'.code.toByte(), '2'.code.toByte())

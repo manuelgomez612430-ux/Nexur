@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap
 object ChatRelayManager {
 
     private const val TAG = "ChatRelayManager"
-    private const val BUCKET_USERS = "naxor-imagenes-usuarios"
+    private const val BUCKET_USERS = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
     private const val TEMP_TTL_MS = 30L * 24L * 60L * 60L * 1000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
