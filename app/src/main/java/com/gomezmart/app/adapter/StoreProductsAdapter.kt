@@ -65,7 +65,8 @@ class StoreProductsAdapter(
             pbProductLoadingGrid.visibility = View.GONE
             ProductCardVisualHelper.loadProductImage(
                 ivProductImage,
-                ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl)
+                ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl),
+                preferThumbnail = true
             )
             root.setOnClickListener { onClick(p) }
         }

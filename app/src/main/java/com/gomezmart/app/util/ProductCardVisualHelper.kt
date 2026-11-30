@@ -60,12 +60,17 @@ object ProductCardVisualHelper {
      * Carga la foto de un producto.
      * Por defecto usa fitCenter sobre #F8FAFC: una foto ya recortada al formato llena la tarjeta igual,
      * y una foto legacy sin recortar se ve completa sin deformarse. `centerCrop=true` para miniaturas.
+     *
+     * `preferThumbnail=true` (tarjetas y listas): si la foto tiene miniatura de 480 px (ver
+     * [ProductImageThumbnails]) se descarga esa, unas 3 veces más liviana; si la miniatura fallara, se carga
+     * la foto completa. El detalle del producto sigue usando la foto completa.
      */
     fun loadProductImage(
         imageView: ImageView,
         model: Any?,
         centerCrop: Boolean = false,
-        placeholderRes: Int = R.drawable.gomezmart_icon
+        placeholderRes: Int = R.drawable.gomezmart_icon,
+        preferThumbnail: Boolean = false
     ) {
         val ctx = imageView.context ?: return
         if (model == null) {
@@ -76,12 +81,23 @@ object ProductCardVisualHelper {
             return
         }
         imageView.setBackgroundColor(LEGACY_BACKGROUND)
-        val request = Glide.with(ctx)
+        val thumbUrl = if (preferThumbnail) ProductImageThumbnails.thumbnailUrl(model as? String) else null
+        val fullRequest = Glide.with(ctx)
             .load(model)
-            .placeholder(GlideHelper.getLoadingPlaceholder(ctx))
             .error(placeholderRes)
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
             .timeout(25_000)
+            .let { if (centerCrop) it.centerCrop() else it.fitCenter() }
+        val request = if (thumbUrl != null) {
+            Glide.with(ctx)
+                .load(thumbUrl)
+                .placeholder(GlideHelper.getLoadingPlaceholder(ctx))
+                .error(fullRequest)
+                .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                .timeout(25_000)
+        } else {
+            fullRequest.placeholder(GlideHelper.getLoadingPlaceholder(ctx))
+        }
         if (centerCrop) {
             imageView.scaleType = ImageView.ScaleType.CENTER_CROP
             request.centerCrop().into(imageView)

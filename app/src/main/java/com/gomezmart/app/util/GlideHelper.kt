@@ -58,7 +58,9 @@ object GlideHelper {
         skipCache: Boolean = false,
         overrideWidth: Int = 1080,
         overrideHeight: Int = 1080,
-        onSuccess: (() -> Unit)? = null
+        onSuccess: (() -> Unit)? = null,
+        /** Si la carga de [url] falla (p. ej. una miniatura), se intenta con esta URL. */
+        fallbackUrl: String? = null
     ) {
         if (url.isNullOrEmpty()) {
             progressBar?.visibility = View.GONE
@@ -124,11 +126,11 @@ object GlideHelper {
 
         var request = Glide.with(context)
             .load(loadTarget)
-            .thumbnail(
-                Glide.with(context)
-                    .load(loadTarget)
-                    .override(120, 120)
-            )
+            .let {
+                // Vista previa de 120 px solo para archivos locales. Con una URL remota, la vista previa pedía
+                // la MISMA imagen completa en paralelo (se descargaba dos veces) y no llegaba antes.
+                if (localFile != null) it.thumbnail(Glide.with(context).load(loadTarget).override(120, 120)) else it
+            }
             .override(overrideWidth, overrideHeight)
             .apply(getOptions(context, showPlaceholder = false))
             .listener(object : RequestListener<Drawable> {
@@ -158,6 +160,12 @@ object GlideHelper {
 
         if (skipCache) {
             request = request.diskCacheStrategy(DiskCacheStrategy.NONE).skipMemoryCache(true)
+        }
+        if (!fallbackUrl.isNullOrBlank() && fallbackUrl != url) {
+            request = request.error(
+                Glide.with(context).load(fallbackUrl).override(overrideWidth, overrideHeight)
+                    .apply(getOptions(context, showPlaceholder = false))
+            )
         }
 
         request.into(imageView)

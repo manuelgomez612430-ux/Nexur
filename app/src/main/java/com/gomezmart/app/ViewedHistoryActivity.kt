@@ -146,10 +146,12 @@ class ViewedHistoryActivity : BaseActivity() {
                 }
                 
                 if (!p.photoUrl.isNullOrEmpty()) {
+                    // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
                     Glide.with(ivHistoryProductImage.context)
-                        .load(p.photoUrl)
+                        .load(com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(p.photoUrl) ?: p.photoUrl)
                         .apply(GlideHelper.getOptions(ivHistoryProductImage.context, showPlaceholder = false))
                         .centerCrop()
+                        .error(Glide.with(ivHistoryProductImage.context).load(p.photoUrl).centerCrop())
                         .into(ivHistoryProductImage)
                 } else {
                     ivHistoryProductImage.setImageResource(R.drawable.gomezmart_icon)

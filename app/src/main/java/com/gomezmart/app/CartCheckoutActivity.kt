@@ -446,10 +446,12 @@ class CartCheckoutActivity : BaseActivity() {
                 tvCartItemTotal.text = "Total: ${com.gomezmart.app.util.CurrencyManager.format(item.total, root.context)}"
 
                 if (!item.photoUrl.isNullOrEmpty()) {
+                    // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
                     Glide.with(ivCartProductPhoto.context)
-                        .load(item.photoUrl)
+                        .load(com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(item.photoUrl) ?: item.photoUrl)
                         .centerCrop()
                         .placeholder(R.drawable.gomezmart_icon)
+                        .error(Glide.with(ivCartProductPhoto.context).load(item.photoUrl).centerCrop())
                         .into(ivCartProductPhoto)
                 } else {
                     ivCartProductPhoto.setImageResource(R.drawable.gomezmart_icon)

@@ -116,10 +116,12 @@ class BuyerFavoritesActivity : BaseActivity() {
                 tvFavProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 
                 if (!p.photoUrl.isNullOrEmpty()) {
+                    // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
                     Glide.with(ivFavProductImage.context)
-                        .load(p.photoUrl)
+                        .load(com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(p.photoUrl) ?: p.photoUrl)
                         .apply(GlideHelper.getOptions(ivFavProductImage.context, showPlaceholder = false))
                         .centerCrop()
+                        .error(Glide.with(ivFavProductImage.context).load(p.photoUrl).centerCrop())
                         .into(ivFavProductImage)
                 } else {
                     ivFavProductImage.setImageResource(R.drawable.gomezmart_icon)

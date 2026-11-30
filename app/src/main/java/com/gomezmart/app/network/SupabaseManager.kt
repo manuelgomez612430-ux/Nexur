@@ -87,13 +87,35 @@ object SupabaseManager {
     }
 
     /**
+     * Sube la miniatura de una foto de producto (máx. 480 px, ~10-20 KB) para las tarjetas del Mercado y de
+     * la tienda: cada vista de una tarjeta descarga unas 3 veces menos datos que la foto de 1080 px.
+     * No suma al cupo de nube del usuario (es una copia pequeña de una foto que ya cuenta).
+     * Devuelve la URL pública o null si falló.
+     */
+    suspend fun uploadThumbnail(bucket: String, path: String, file: File): String? {
+        return try {
+            val bytes = compressImageBytesForServer(file, maxDim = 480, maxBytes = 22_000, startQuality = 75)
+                ?: return null
+            client.storage.from(bucket).upload(path, bytes) { upsert = true }
+            client.storage.from(bucket).publicUrl(path)
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "No se pudo subir la miniatura (${e.message?.lineSequence()?.firstOrNull()})")
+            null
+        }
+    }
+
+    /**
      * Comprime cualquier imagen antes de subirla a Supabase (máx 1080px, ~45-65 KB reales)
      * para que el 1 GB gratuito de Supabase soporte ~20,000 fotos sin perder nitidez en móvil.
      */
-    private fun compressImageBytesForServer(file: File): ByteArray? {
+    private fun compressImageBytesForServer(
+        file: File,
+        maxDim: Int = 1080,
+        maxBytes: Int = 68_000,
+        startQuality: Int = 78
+    ): ByteArray? {
         return try {
             val original = BitmapFactory.decodeFile(file.absolutePath) ?: return null
-            val maxDim = 1080
             val w = original.width
             val h = original.height
             val scaled = if (w > maxDim || h > maxDim) {
@@ -116,9 +138,9 @@ object SupabaseManager {
                 Bitmap.CompressFormat.WEBP
             }
 
-            var quality = 78
+            var quality = startQuality
             scaled.compress(format, quality, baos)
-            while (baos.size() > 68_000 && quality > 42) {
+            while (baos.size() > maxBytes && quality > 42) {
                 baos.reset()
                 quality -= 10
                 scaled.compress(format, quality, baos)

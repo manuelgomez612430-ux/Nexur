@@ -2374,7 +2374,8 @@ class BuyerMarketplaceFragment : Fragment() {
                 // fitCenter sobre #F8FAFC: las fotos legacy sin recortar se ven completas.
                 com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
                     ivProductImage,
-                    com.gomezmart.app.util.ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl)
+                    com.gomezmart.app.util.ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl),
+                    preferThumbnail = true
                 )
 
                 val logoToLoad = p.storeLogoUrl?.takeIf { it.startsWith("http") }
@@ -2434,12 +2435,14 @@ class BuyerMarketplaceFragment : Fragment() {
                     tvRecentProductRating.visibility = View.GONE
                 }
                 
+                // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
                 GlideHelper.loadImageWithProgressBar(
                     context = ivRecentProductImage.context,
-                    url = p.photoUrl,
+                    url = com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(p.photoUrl) ?: p.photoUrl,
                     imageView = ivRecentProductImage,
                     progressBar = null,
-                    errorPlaceholder = R.drawable.gomezmart_icon
+                    errorPlaceholder = R.drawable.gomezmart_icon,
+                    fallbackUrl = p.photoUrl
                 )
                     
                 root.setOnClickListener { onClick(p) }

@@ -158,7 +158,8 @@ class StorefrontShowcaseAdapter(
         h.tvPhotoCount?.text = pill
         ProductCardVisualHelper.loadProductImage(
             h.ivImage,
-            ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl)
+            ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl),
+            preferThumbnail = true
         )
 
         // Badge de stock o destacado

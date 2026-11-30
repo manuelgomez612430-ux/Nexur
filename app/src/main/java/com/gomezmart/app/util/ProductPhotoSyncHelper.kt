@@ -124,10 +124,20 @@ object ProductPhotoSyncHelper {
             }
 
             val suffix = if (index == 0) "main" else "extra_$index"
-            val storagePath = "users/$userId/products/${product.id}_${suffix}_${System.currentTimeMillis()}.webp"
+            val basePath = "users/$userId/products/${product.id}_${suffix}_${System.currentTimeMillis()}"
+            // Primero la miniatura para las tarjetas (ver ProductImageThumbnails). Si sale bien, la foto
+            // completa se nombra `_v2`, así las tarjetas saben que existe; si no, se nombra como siempre.
+            val thumbPath = basePath + ProductImageThumbnails.THUMB_SUFFIX
+            val thumbUploaded = ProductMarketplacePolicy.isHttpUrl(
+                runCatching { SupabaseManager.uploadThumbnail(BUCKET, thumbPath, file) }.getOrNull()
+            )
+            val storagePath = if (thumbUploaded) basePath + ProductImageThumbnails.FULL_SUFFIX else "$basePath.webp"
             val uploadedUrl = runCatching {
                 SupabaseManager.uploadImage(BUCKET, storagePath, file, allowDataUriFallback = false)
             }.getOrNull()
+            if (thumbUploaded && !ProductMarketplacePolicy.isHttpUrl(uploadedUrl)) {
+                runCatching { SupabaseManager.deleteImage(BUCKET, thumbPath) }
+            }
 
             if (ProductMarketplacePolicy.isHttpUrl(uploadedUrl)) {
                 val cleanUrl = uploadedUrl!!.trim()
@@ -231,6 +241,10 @@ object ProductPhotoSyncHelper {
                 val path = url.substringAfter("$BUCKET/").substringBefore("?")
                 if (path.isNotBlank()) {
                     runCatching { SupabaseManager.deleteImage(BUCKET, path) }
+                    // Su miniatura, si la tiene.
+                    ProductImageThumbnails.thumbnailPath(path)?.let { thumb ->
+                        runCatching { SupabaseManager.deleteImage(BUCKET, thumb) }
+                    }
                 }
             }
         }

@@ -207,6 +207,20 @@ userRef.collection("sales")
 
 ## Fase 6: imágenes y almacenamiento
 
+> **Estado (30-11-2026): hecha.**
+> - Miniaturas: las fotos nuevas se suben también a 480 px (`..._v2_t.webp`, unos 10-20 KB contra
+>   50-65 KB). Las tarjetas del Mercado, de la tienda, de favoritos, del historial, del carrito y de
+>   vistos recientemente cargan la miniatura; el detalle usa la foto completa. La URL se deduce del
+>   nombre (`ProductImageThumbnails`), sin campos nuevos. Las fotos viejas se ven igual que antes, y
+>   si una miniatura falla se carga la foto completa. Al borrar o reemplazar una foto se borra también
+>   su miniatura.
+> - `GlideHelper.loadImageWithProgressBar` descargaba dos veces cada imagen remota (la "vista previa"
+>   pedía la misma URL completa). Ahora la vista previa solo se usa con archivos locales.
+> - El punto 1 de abajo no aplicaba: los `DiskCacheStrategy.NONE` de `StoreProfileActivity` son de
+>   archivos locales o base64, que no se descargan; las URLs remotas ya usaban caché.
+> - Costo: el almacenamiento en Supabase crece ~25 % por foto nueva (la miniatura), a cambio de unas 3
+>   veces menos descarga en las listas, que es lo que más se repite.
+
 1. Quitar `DiskCacheStrategy.NONE` en `StoreProfileActivity`. Para que una foto actualizada no se vea
    vieja, versionar la URL (`?v=updatedAt`) o usar `signature(ObjectKey(updatedAt))`.
 2. **Miniaturas:** subir también una versión de 320 px para tarjetas y listas, y dejar la de
