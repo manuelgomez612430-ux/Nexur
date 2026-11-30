@@ -34,6 +34,9 @@ class AsignadorDePreciosActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityAsignadorDePreciosBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
+        // y los botones de abajo bajo la barra de navegación.
+        applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
 
         setupCategoriaDropdown()
         setupListeners()

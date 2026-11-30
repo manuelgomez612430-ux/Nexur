@@ -34,6 +34,10 @@ class FinancialReorganizationActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityFinancialReorganizationBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
+        // y los botones de abajo bajo la barra de navegación.
+        applyWindowInsets(binding.toolbarReorganization, applyTop = true, applyBottom = false)
+        applyWindowInsets(binding.root, applyTop = false, applyBottom = true)
 
         database = AppDatabase.getDatabase(this)
 

@@ -11,6 +11,9 @@ class InstruccionesActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityInstruccionesBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
+        // y los botones de abajo bajo la barra de navegación.
+        applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
 
         binding.btnBackInstrucciones.setOnClickListener {
             finish()

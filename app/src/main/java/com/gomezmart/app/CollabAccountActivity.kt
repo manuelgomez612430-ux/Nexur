@@ -25,6 +25,10 @@ class CollabAccountActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityCollabAccountBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
+        // y los botones de abajo bajo la barra de navegación.
+        (binding.toolbarCollabAccount.parent as? android.view.View)?.let { applyWindowInsets(it, applyTop = true, applyBottom = false) }
+        applyWindowInsets(binding.root, applyTop = false, applyBottom = true)
 
         binding.toolbarCollabAccount.setNavigationOnClickListener { finish() }
         

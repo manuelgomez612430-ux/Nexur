@@ -38,6 +38,10 @@ class OrderTrackingFullscreenActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityOrderTrackingFullscreenBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Barras del sistema: la app dibuja de borde a borde (BaseActivity); sin esto la cabecera queda bajo la hora
+        // y los botones de abajo bajo la barra de navegación.
+        applyWindowInsetsMargins(binding.btnBackFullscreen, applyTop = true, applyBottom = false)
+        (binding.tvFullscreenStatus.parent?.parent as? android.view.View)?.let { applyWindowInsetsMargins(it, applyTop = false, applyBottom = true) }
 
         orderId = intent.getStringExtra("ORDER_ID") ?: ""
         if (orderId.isEmpty()) {
