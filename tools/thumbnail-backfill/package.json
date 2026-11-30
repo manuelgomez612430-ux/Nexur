@@ -1,0 +1,11 @@
+{
+  "name": "nexur-thumbnail-backfill",
+  "private": true,
+  "description": "Genera miniaturas para las fotos de producto que ya existen. Ver backfill.js.",
+  "scripts": {
+    "test": "node --test lib.test.js"
+  },
+  "dependencies": {
+    "sharp": "^0.35.6"
+  }
+}

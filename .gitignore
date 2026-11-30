@@ -51,3 +51,7 @@ usage.json
 *service-account*.json
 *firebase-adminsdk*.json
 firebase-admin*.json
+
+# Registro local del llenado de miniaturas (contiene rutas de fotos de usuarios)
+tools/thumbnail-backfill/backfill-log.jsonl
+tools/thumbnail-backfill/node_modules/
