@@ -76,6 +76,8 @@ object ProductPhotoSyncHelper {
 
         var anyUploaded = false
         var anyPending = false
+        var pendingByQuota = 0
+        var pendingByFailure = 0
 
         val needsUpload = slots.any { !it.hasRemoteUrl && it.path.isNotBlank() && !ProductMarketplacePolicy.isHttpUrl(it.path) }
         val remoteDoc: DocumentSnapshot? = if (needsUpload) fetchRemoteDoc(userId, product.id) else null
@@ -116,6 +118,7 @@ object ProductPhotoSyncHelper {
             val isReplacement = freeReplacements > 0
             if (!isReplacement && !BillingManager.hasCloudSpaceAvailable(context)) {
                 Log.w(TAG, "Límite de nube alcanzado para producto ${product.id} (slot $index).")
+                pendingByQuota++
                 anyPending = true
                 continue
             }
@@ -134,6 +137,7 @@ object ProductPhotoSyncHelper {
                 if (isReplacement) freeReplacements--
             } else {
                 // Se deja pendiente (URL vacía) para reintentar; nunca se guarda base64.
+                pendingByFailure++
                 slots[index] = slot.copy(url = "")
                 anyPending = true
             }
@@ -144,6 +148,26 @@ object ProductPhotoSyncHelper {
 
         if (!anyPending) {
             cleanupReplacedRemotePhotos(userId, product, remoteDoc)
+        }
+
+        // Avisar al vendedor si hay fotos que los compradores no verán (o borrar el aviso si ya se subieron).
+        try {
+            val pendingTotal = pendingByQuota + pendingByFailure
+            if (pendingTotal == 0) {
+                ProductPhotoUploadNotice.clear(context, product.id)
+            } else {
+                ProductPhotoUploadNotice.record(
+                    context = context,
+                    userId = userId,
+                    productId = product.id,
+                    productName = product.nombre,
+                    pendingCount = pendingTotal,
+                    reason = if (pendingByQuota > 0) ProductPhotoUploadNotice.Reason.QUOTA
+                    else ProductPhotoUploadNotice.Reason.UPLOAD_FAILED
+                )
+            }
+        } catch (e: Exception) {
+            ErrorReporter.report(TAG, e, "No se pudo registrar el aviso de fotos pendientes")
         }
 
         return PhotoSyncResult(anyUploaded = anyUploaded, anyPending = anyPending)

@@ -114,6 +114,7 @@ class ProductDetailActivity : BaseActivity() {
         registrations.forEach { it.remove() }
         registrations.clear()
         productReviewsRegistration?.remove()
+        photoUploadNoticeShown = false
         initProductFromIntent()
     }
 
@@ -356,8 +357,22 @@ class ProductDetailActivity : BaseActivity() {
                     }
                     val formatForUi = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
                         .fromCode(snapshot.getString("cardAspectRatio"))
+                    val uploadIssue = if (isOwnerViewing && sType != "HOTEL") {
+                        com.gomezmart.app.util.ProductPhotoUploadNotice.getIssue(this@ProductDetailActivity, id)
+                    } else null
                     withContext(Dispatchers.Main) {
                         if (sType != "HOTEL") bindPhotoGallery(galleryForUi, formatForUi)
+                        if (uploadIssue != null && !photoUploadNoticeShown) {
+                            photoUploadNoticeShown = true
+                            com.google.android.material.snackbar.Snackbar.make(
+                                binding.root,
+                                com.gomezmart.app.util.ProductPhotoUploadNotice.message(uploadIssue),
+                                com.google.android.material.snackbar.Snackbar.LENGTH_INDEFINITE
+                            ).apply {
+                                setTextMaxLines(5)
+                                setAction("Entendido") { dismiss() }
+                            }.show()
+                        }
                     }
 
                     val desc = if (descFromDoc.isNotBlank()) {
@@ -431,6 +446,8 @@ class ProductDetailActivity : BaseActivity() {
     // ---------------------------------------------------------------------
 
     private var galleryUrls: List<String> = emptyList()
+    /** El aviso de fotos sin publicar se muestra una sola vez por apertura de la pantalla. */
+    private var photoUploadNoticeShown = false
     private var galleryFormat: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat? = null
     private var galleryPageCallbackRegistered = false
     private val galleryAdapter by lazy {
@@ -1180,6 +1197,7 @@ class ProductDetailActivity : BaseActivity() {
         val collectionName = if (sType == "HOTEL") "hotel_rooms" else "inventory"
         
         productReviewsRegistration?.remove()
+        photoUploadNoticeShown = false
         productReviewsRegistration = db.collection("users").document(sId)
             .collection(collectionName).document(prodId).collection("reviews")
             .addSnapshotListener { snapshot, _ ->
