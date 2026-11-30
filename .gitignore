@@ -55,3 +55,6 @@ firebase-admin*.json
 # Registro local del llenado de miniaturas (contiene rutas de fotos de usuarios)
 tools/thumbnail-backfill/backfill-log.jsonl
 tools/thumbnail-backfill/node_modules/
+
+# Íconos del instalador del programa de escritorio (la regla build/ de arriba es para Android)
+!escritorio/build/
