@@ -61,3 +61,5 @@ jobs:
         run: npm --prefix functions ci
       - name: Verificar que todos los módulos cargan
         run: for f in functions/*.js; do node --check "$f"; done
+      - name: Tests del índice de productos del Mercado
+        run: node --test functions/test/marketplaceProducts.test.js

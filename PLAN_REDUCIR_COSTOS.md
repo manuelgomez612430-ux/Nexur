@@ -103,6 +103,18 @@ userRef.collection("sales")
 
 ## Fase 3: Mercado liviano
 
+> **Estado (30-11-2026): implementada; falta desplegar.**
+> - Funciones nuevas en `functions/marketplaceProducts.js` (índice `marketplace_products`, estrellas
+>   calculadas en el servidor y limpieza diaria de lápidas). App: `util/MarketplaceProductIndex.kt` y
+>   `BuyerMarketplaceFragment`.
+> - Al reabrir el Mercado antes de 10 minutos se usa solo la caché. Sin índice, la app sigue con la
+>   carga antigua, así que el usuario no nota nada.
+>
+> **Pasos para activarla:**
+> 1. `firebase deploy --only firestore:rules,firestore:indexes,functions`
+> 2. `node tools/backfill-marketplace-products.js` (simulación) y luego el mismo comando con `--write`.
+> 3. Publicar la versión de la app. Las versiones viejas siguen funcionando igual.
+
 1. **Estrellas:** usar `averageRating` y `reviewCount` del documento de la tienda, que ya existen.
    Una función `onDocumentCreated` en `reviews` mantiene esos totales al día. Se elimina la lectura
    de 500 reseñas y el respaldo por tienda.

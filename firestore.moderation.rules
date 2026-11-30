@@ -558,6 +558,12 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Índice público de productos del Mercado (copia de tarjetas publicables; 100% mantenido por Cloud Functions)
+    match /marketplace_products/{productKey} {
+      allow read: if true;
+      allow write: if false;
+    }
+
     // Índice hash de unicidad de identidad (Email / Phone E.164) — 100% server-side Admin SDK (cero enumeración/PII)
     match /identity_claims/{claimId} {
       allow read, write: if false;

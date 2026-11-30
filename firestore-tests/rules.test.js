@@ -270,3 +270,19 @@ describe('Secreto de cifrado de copias de chats (users/{uid}/private)', () => {
     }
   });
 });
+
+describe('Índice público de productos del Mercado (marketplace_products)', () => {
+  it('cualquiera lo lee (también sin sesión) y consulta por cambios', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'marketplace_products/owner1_inventory_p1'), { nombre: 'Prod', active: true, updatedAt: 10 });
+    });
+    await assertSucceeds(getDoc(doc(ctx.unauth(), 'marketplace_products/owner1_inventory_p1')));
+    await assertSucceeds(getDocs(query(collection(ctx.buyer(), 'marketplace_products'), where('updatedAt', '>', 5))));
+  });
+  it('ningún cliente lo escribe (ni el dueño del producto)', async () => {
+    // El SuperAdmin escribe en todo por la regla general {document=**}, igual que en marketplace_stores.
+    for (const c of [ctx.owner, ctx.collab, ctx.buyer, ctx.evil, ctx.unauth]) {
+      await assertFails(setDoc(doc(c(), 'marketplace_products/owner1_inventory_p1'), { nombre: 'Falso', active: true }));
+    }
+  });
+});

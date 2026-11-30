@@ -317,9 +317,16 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
     ? productConfig.offers_pickup !== false
     : true;
 
-  const averageRating = toFiniteNumber(settingsData?.averageRating, 0);
-  const reviewCount = Math.max(0, Math.round(toFiniteNumber(settingsData?.reviewCount, 0)));
-  const followersCount = Math.max(0, Math.round(toFiniteNumber(settingsData?.followersCount, 0)));
+  // La app guarda estos valores en snake_case (`average_rating`, `review_count`, `followers_count`).
+  const averageRating = toFiniteNumber(settingsData?.average_rating ?? settingsData?.averageRating, 0);
+  const reviewCount = Math.max(
+    0,
+    Math.round(toFiniteNumber(settingsData?.review_count ?? settingsData?.reviewCount, 0))
+  );
+  const followersCount = Math.max(
+    0,
+    Math.round(toFiniteNumber(settingsData?.followers_count ?? settingsData?.followersCount, 0))
+  );
   const storePlanState = identityGovernance.resolveStorePlanAndVerification(
     settingsData,
     userData,
@@ -378,6 +385,20 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
   return doc;
 }
 
+/**
+ * Las estrellas calculadas en el servidor desde las reseñas (`ratingsUpdatedAt`, ver
+ * marketplaceProducts.js) mandan sobre las copiadas de settings, que dependen de que alguien abra la tienda.
+ */
+function withServerRatings(storeDoc, existing) {
+  if (!existing || !existing.ratingsUpdatedAt) return storeDoc;
+  return {
+    ...storeDoc,
+    averageRating: toFiniteNumber(existing.averageRating, storeDoc.averageRating),
+    reviewCount: Math.max(0, Math.round(toFiniteNumber(existing.reviewCount, storeDoc.reviewCount))),
+    ratingsUpdatedAt: existing.ratingsUpdatedAt,
+  };
+}
+
 async function syncMarketplaceStoreFromSettings(db, uid, businessType, afterData) {
   const type = roleGovernance.normalizeBusinessType(afterData?.business_type, businessType);
   if (!uid || !type || !roleGovernance.VALID_BUSINESS_TYPES.has(type)) return { action: "SKIP" };
@@ -402,7 +423,12 @@ async function syncMarketplaceStoreFromSettings(db, uid, businessType, afterData
     return { action: "DELETED", storeKey };
   }
 
-  await ref.set(storeDoc, { merge: false });
+  let existing = null;
+  try {
+    const existingSnap = await ref.get();
+    if (existingSnap.exists) existing = existingSnap.data() || null;
+  } catch (_err) {}
+  await ref.set(withServerRatings(storeDoc, existing), { merge: false });
   return { action: "UPSERTED", storeKey, countryCode: storeDoc.countryCode, city: storeDoc.city };
 }
 
@@ -431,6 +457,9 @@ async function backfillMarketplaceStores(db) {
     toUpsert.push(storeDoc);
   }
 
+  const existingByKey = new Map();
+  existingStoresSnap.docs.forEach((d) => existingByKey.set(d.id, d.data() || {}));
+
   const staleKeys = [];
   existingStoresSnap.docs.forEach((d) => {
     if (!validKeys.has(d.id)) {
@@ -449,7 +478,11 @@ async function backfillMarketplaceStores(db) {
   };
 
   for (const store of toUpsert) {
-    batch.set(db.collection("marketplace_stores").doc(store.storeKey), store, { merge: false });
+    batch.set(
+      db.collection("marketplace_stores").doc(store.storeKey),
+      withServerRatings(store, existingByKey.get(store.storeKey)),
+      { merge: false }
+    );
     ops += 1;
     if (ops >= 400) await flush();
   }
@@ -539,6 +572,7 @@ module.exports = {
   resolveCountryCode,
   resolveCountryName,
   buildMarketplaceStoreDoc,
+  withServerRatings,
   syncMarketplaceStoreFromSettings,
   syncOwnerMarketplaceStoresIdentity,
   backfillMarketplaceStores,

@@ -4,7 +4,9 @@ const admin = require("firebase-admin");
 const identityGovernance = require("./identityGovernance");
 const roleGovernance = require("./roleGovernance");
 const marketplaceIndex = require("./marketplaceIndex");
+const marketplaceProducts = require("./marketplaceProducts");
 const geoLocation = require("./geoLocation");
+const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
 
@@ -2520,6 +2522,79 @@ exports.backfillMarketplaceStores = onCall(
     await assertSuperAdmin(request);
     const db = admin.firestore();
     return marketplaceIndex.backfillMarketplaceStores(db);
+  }
+);
+
+/**
+ * 15b) ÍNDICE DE PRODUCTOS DEL MERCADO (`marketplace_products`) Y ESTRELLAS
+ * Mantiene una copia liviana de los productos publicables para que el Mercado no lea el inventario
+ * de todas las tiendas en cada apertura. Ver functions/marketplaceProducts.js.
+ */
+function onMarketplaceProductWritten(collection) {
+  return onDocumentWritten(
+    { document: `users/{uid}/${collection}/{productId}`, region: "us-central1" },
+    async (event) => {
+      const { uid, productId } = event.params;
+      try {
+        await marketplaceProducts.syncMarketplaceProduct(
+          admin.firestore(),
+          uid,
+          collection,
+          productId,
+          event.data?.before?.data() || null,
+          event.data?.after?.data() || null
+        );
+      } catch (err) {
+        console.error(`marketplaceProducts sync ${uid}/${collection}/${productId}:`, err?.message || err);
+      }
+    }
+  );
+}
+
+exports.onMarketplaceInventoryWritten = onMarketplaceProductWritten("inventory");
+exports.onMarketplaceHotelRoomWritten = onMarketplaceProductWritten("hotel_rooms");
+exports.onMarketplaceLegacyProductWritten = onMarketplaceProductWritten("products");
+
+exports.onStoreReviewWritten = onDocumentWritten(
+  { document: "users/{uid}/reviews/{reviewId}", region: "us-central1" },
+  async (event) => {
+    try {
+      await marketplaceProducts.refreshStoreRating(admin.firestore(), event.params.uid);
+    } catch (err) {
+      console.error(`refreshStoreRating ${event.params.uid}:`, err?.message || err);
+    }
+  }
+);
+
+exports.onProductReviewWritten = onDocumentWritten(
+  { document: "users/{uid}/{collection}/{productId}/reviews/{reviewId}", region: "us-central1" },
+  async (event) => {
+    const { uid, collection, productId } = event.params;
+    if (!marketplaceProducts.PRODUCT_COLLECTIONS.has(collection)) return;
+    try {
+      await marketplaceProducts.refreshProductRating(admin.firestore(), uid, collection, productId);
+    } catch (err) {
+      console.error(`refreshProductRating ${uid}/${collection}/${productId}:`, err?.message || err);
+    }
+  }
+);
+
+/** Solo SuperAdmin. Llenar el índice una vez después de desplegar (o usar tools/backfill-marketplace-products.js). */
+exports.backfillMarketplaceProducts = onCall(
+  { region: "us-central1", timeoutSeconds: 540, memory: "1GiB" },
+  async (request) => {
+    await assertSuperAdmin(request);
+    return marketplaceProducts.backfillMarketplaceProducts(admin.firestore(), {
+      dryRun: Boolean(request.data?.dryRun),
+    });
+  }
+);
+
+exports.purgeMarketplaceProductTombstones = onSchedule(
+  { schedule: "every day 04:00", timeZone: "America/Lima", region: "us-central1" },
+  async () => {
+    const result = await marketplaceProducts.purgeTombstones(admin.firestore());
+    if (result.deleted > 0) console.log(`marketplace_products: ${result.deleted} lápidas borradas`);
   }
 );
 

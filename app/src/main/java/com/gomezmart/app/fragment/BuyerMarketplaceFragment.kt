@@ -73,6 +73,13 @@ class BuyerMarketplaceFragment : Fragment() {
     companion object {
         @Volatile
         var needsMarketplaceRefresh: Boolean = false
+
+        private const val MARKETPLACE_CACHE_PREFS = "marketplace_index_cache"
+        private const val KEY_STORES_SERVER_AT = "stores_server_at"
+        private const val KEY_STORES_TRUNCATED = "stores_truncated"
+        /** Tiempo durante el que reabrir el Mercado usa solo la caché local (sin lecturas cobradas). */
+        private const val STORES_FRESH_MS = 10L * 60 * 1000
+        private val sharedStoreLogoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
     }
 
     private var allMarketplaceProducts = mutableListOf<MarketplaceProduct>()
@@ -84,6 +91,7 @@ class BuyerMarketplaceFragment : Fragment() {
     private var unpublishedStoreKeys = setOf<Pair<String, String>>()
     private var hasLoadedStoresFromServer = false
     private var storesSnapWasTruncated = false
+    @Volatile private var usingProductIndex = false
     private var followedStoreIds = emptySet<String>()
     private var followedStoreUpdates = listOf<StoreUpdate>()
     private var currentMode = "ALL"
@@ -1319,7 +1327,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     try {
                         val mktCacheSnap = db.collection("marketplace_stores").limit(200).get(Source.CACHE).await()
                         if (_binding != null && mktCacheSnap != null && !mktCacheSnap.isEmpty) {
-                            processAndRenderMarketplaceIndex(mktCacheSnap, isPullToRefresh = false, enrichRatings = false)
+                            processAndRenderMarketplaceIndex(mktCacheSnap, isPullToRefresh = false, enrichRatings = false, cacheOnly = true)
                             renderedAny = true
                         }
                     } catch (_: Exception) {
@@ -1329,11 +1337,20 @@ class BuyerMarketplaceFragment : Fragment() {
                         try {
                             val cacheSnap = db.collectionGroup("settings").limit(200).get(Source.CACHE).await()
                             if (_binding != null && cacheSnap != null && !cacheSnap.isEmpty) {
-                                processAndRenderStoresAndProducts(cacheSnap, isPullToRefresh = false, enrichRatings = false)
+                                processAndRenderStoresAndProducts(cacheSnap, isPullToRefresh = false, enrichRatings = false, cacheOnly = true)
                                 renderedAny = true
                             }
                         } catch (_: Exception) {}
                     }
+                }
+
+                // Costos: si la caché local tiene datos de hace menos de STORES_FRESH_MS, no se vuelve a
+                // pedir al servidor al reabrir el Mercado. Deslizar para refrescar siempre consulta.
+                if (!isPullToRefresh && renderedAny && allMarketplaceProductsGlobal.isNotEmpty() && isServerSnapshotFresh()) {
+                    hasLoadedStoresFromServer = true
+                    storesSnapWasTruncated = marketplaceCachePrefs()?.getBoolean(KEY_STORES_TRUNCATED, false) ?: false
+                    if (!usingProductIndex) enrichRatingsFromReviews(cacheOnly = true)
+                    return@launch
                 }
 
                 if (!isNetworkAvailable()) {
@@ -1353,6 +1370,7 @@ class BuyerMarketplaceFragment : Fragment() {
                         processAndRenderMarketplaceIndex(mktServerSnap, isPullToRefresh = isPullToRefresh, enrichRatings = true)
                         renderedAny = true
                         loadedFromIndex = true
+                        markServerSnapshotLoaded(storesSnapWasTruncated)
                     }
                 } catch (e: Exception) {
                     android.util.Log.w("BuyerMarketplaceFragment", "Fallback a settings por error en marketplace_stores: ${e.message}")
@@ -1372,11 +1390,13 @@ class BuyerMarketplaceFragment : Fragment() {
                         storesSnapWasTruncated = serverSnap.size() >= 200
                         processAndRenderStoresAndProducts(serverSnap, isPullToRefresh = isPullToRefresh, enrichRatings = true)
                         renderedAny = true
+                        markServerSnapshotLoaded(storesSnapWasTruncated)
                     }
                 }
 
-                // Si no se obtuvieron productos (por reglas de permisos o filtrado), ejecutar respaldo SOLO sobre tiendas publicadas
-                if (_binding != null && allMarketplaceProductsGlobal.isEmpty() && allPublishedStoresGlobal.isNotEmpty()) {
+                // Si no se obtuvieron productos (por reglas de permisos o filtrado), ejecutar respaldo SOLO sobre tiendas publicadas.
+                // Con el índice de productos no hace falta: si viene vacío es que no hay productos publicados.
+                if (_binding != null && !usingProductIndex && allMarketplaceProductsGlobal.isEmpty() && allPublishedStoresGlobal.isNotEmpty()) {
                     loadDirectInventoryFallback()
                     renderedAny = true
                 }
@@ -1433,14 +1453,76 @@ class BuyerMarketplaceFragment : Fragment() {
         }
     }
 
-    private suspend fun fetchAllProductsParallel(publishedStores: List<StoreModel>): List<MarketplaceProduct> = coroutineScope {
-        if (publishedStores.isEmpty()) return@coroutineScope emptyList()
+    private fun marketplaceCachePrefs(): android.content.SharedPreferences? =
+        context?.applicationContext?.getSharedPreferences(MARKETPLACE_CACHE_PREFS, Context.MODE_PRIVATE)
 
+    private fun isServerSnapshotFresh(): Boolean {
+        val loadedAt = marketplaceCachePrefs()?.getLong(KEY_STORES_SERVER_AT, 0L) ?: 0L
+        val age = System.currentTimeMillis() - loadedAt
+        return loadedAt > 0L && age in 0 until STORES_FRESH_MS
+    }
+
+    private fun markServerSnapshotLoaded(truncated: Boolean) {
+        marketplaceCachePrefs()?.edit()
+            ?.putLong(KEY_STORES_SERVER_AT, System.currentTimeMillis())
+            ?.putBoolean(KEY_STORES_TRUNCATED, truncated)
+            ?.apply()
+    }
+
+    /**
+     * Productos del Mercado. Primero el índice `marketplace_products` (caché local + solo cambios);
+     * si aún no existe, la carga antigua por `collectionGroup`.
+     *
+     * @param cacheOnly true = solo caché local, sin lecturas cobradas (pintado instantáneo).
+     */
+    private suspend fun fetchAllProductsParallel(
+        publishedStores: List<StoreModel>,
+        cacheOnly: Boolean = false
+    ): List<MarketplaceProduct> {
+        if (publishedStores.isEmpty()) return emptyList()
+        val appCtx = context?.applicationContext ?: return emptyList()
+
+        val indexDocs = runCatching {
+            com.gomezmart.app.util.MarketplaceProductIndex.load(appCtx, db, cacheOnly)
+        }.getOrNull()
+        if (indexDocs != null) {
+            usingProductIndex = true
+            return withContext(Dispatchers.Default) { buildProductsFromIndex(indexDocs, publishedStores) }
+        }
+        usingProductIndex = false
+        return fetchLegacyProducts(publishedStores, cacheOnly)
+    }
+
+    private fun buildProductsFromIndex(
+        indexDocs: List<DocumentSnapshot>,
+        publishedStores: List<StoreModel>
+    ): List<MarketplaceProduct> {
+        val storesById = publishedStores.groupBy { it.id }
+        return indexDocs.mapNotNull { pDoc ->
+            val ownerUid = pDoc.getString("ownerUid").orEmpty()
+            val productId = pDoc.getString("productId").orEmpty()
+            val coll = pDoc.getString("sourceCollection").orEmpty()
+            if (ownerUid.isBlank() || productId.isBlank()) return@mapNotNull null
+            val store = storesById[ownerUid]?.firstOrNull { isMatchingStoreForCollection(it, coll) }
+                ?: return@mapNotNull null
+            if (store.country.isNotEmpty() && buyerCountry.isNotEmpty() && !isSameCountry(store.country, buyerCountry)) {
+                return@mapNotNull null
+            }
+            val isHotel = coll == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
+            buildMarketplaceProductFromDoc(pDoc, store, ownerUid, isHotel, productId)
+        }
+    }
+
+    private suspend fun fetchLegacyProducts(
+        publishedStores: List<StoreModel>,
+        cacheOnly: Boolean
+    ): List<MarketplaceProduct> = coroutineScope {
+        val source = if (cacheOnly) Source.CACHE else Source.DEFAULT
         val collections = listOf("inventory", "hotel_rooms", "products")
         val jobs = collections.map { coll ->
             async(Dispatchers.IO) {
                 try {
-                    val snap = db.collectionGroup(coll).limit(150).get().await()
+                    val snap = db.collectionGroup(coll).limit(150).get(source).await()
                     snap.documents.mapNotNull { pDoc ->
                         if (pDoc.getBoolean("isDeleted") == true) return@mapNotNull null
                         if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(pDoc)) return@mapNotNull null
@@ -1466,7 +1548,7 @@ class BuyerMarketplaceFragment : Fragment() {
             }
         }
         val results = jobs.awaitAll().flatten()
-        if (results.isNotEmpty()) {
+        if (results.isNotEmpty() || cacheOnly) {
             results
         } else {
             fetchFallbackProducts(publishedStores)
@@ -1482,7 +1564,8 @@ class BuyerMarketplaceFragment : Fragment() {
         pDoc: DocumentSnapshot,
         store: StoreModel,
         storeId: String,
-        isHotel: Boolean
+        isHotel: Boolean,
+        productId: String = pDoc.id
     ): MarketplaceProduct? {
         return try {
             if (!com.gomezmart.app.util.ProductMarketplacePolicy.isDocumentEligibleForPublicMarketplace(pDoc, isHotelOrLoan = isHotel)) {
@@ -1493,7 +1576,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 ?: pDoc.getDouble("baseRate")
                 ?: 0.0
             val name = if (isHotel) {
-                "Habitación ${pDoc.getString("number") ?: pDoc.id}"
+                "Habitación ${pDoc.getString("number") ?: productId}"
             } else {
                 pDoc.getString("nombre") ?: pDoc.getString("name") ?: pDoc.getString("title") ?: "Producto"
             }
@@ -1505,7 +1588,7 @@ class BuyerMarketplaceFragment : Fragment() {
             val publish = pDoc.getBoolean("publishToMarketplace") ?: true
 
             MarketplaceProduct(
-                id = pDoc.id,
+                id = productId,
                 name = name,
                 category = pDoc.getString("categoria")?.takeIf { it.isNotBlank() } ?: pDoc.getString("type") ?: "General",
                 price = price,
@@ -1563,7 +1646,8 @@ class BuyerMarketplaceFragment : Fragment() {
     private suspend fun processAndRenderMarketplaceIndex(
         mktSnap: QuerySnapshot,
         isPullToRefresh: Boolean = false,
-        enrichRatings: Boolean = true
+        enrichRatings: Boolean = true,
+        cacheOnly: Boolean = false
     ) {
         val appCtx = context?.applicationContext
         val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -1657,7 +1741,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         publishedStoreKeys = pubKeys
         unpublishedStoreKeys = emptySet()
-        finalizeGlobalStoresAndLoadProducts(globalStores, isPullToRefresh, enrichRatings)
+        finalizeGlobalStoresAndLoadProducts(globalStores, isPullToRefresh, enrichRatings, cacheOnly)
     }
 
     private fun buildEnrichedStoreDescription(doc: DocumentSnapshot, sType: String, baseDesc: String): String {
@@ -1701,7 +1785,8 @@ class BuyerMarketplaceFragment : Fragment() {
     private suspend fun processAndRenderStoresAndProducts(
         storesSnap: QuerySnapshot,
         isPullToRefresh: Boolean = false,
-        enrichRatings: Boolean = true
+        enrichRatings: Boolean = true,
+        cacheOnly: Boolean = false
     ) {
         val appCtx = context?.applicationContext
         val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
@@ -1826,13 +1911,14 @@ class BuyerMarketplaceFragment : Fragment() {
 
         publishedStoreKeys = seenPublishedKeys
         unpublishedStoreKeys = seenUnpublishedKeys
-        finalizeGlobalStoresAndLoadProducts(newStoresList, isPullToRefresh, enrichRatings)
+        finalizeGlobalStoresAndLoadProducts(newStoresList, isPullToRefresh, enrichRatings, cacheOnly)
     }
 
     private suspend fun finalizeGlobalStoresAndLoadProducts(
         globalStores: List<StoreModel>,
         isPullToRefresh: Boolean,
-        enrichRatings: Boolean
+        enrichRatings: Boolean,
+        cacheOnly: Boolean = false
     ) {
         val storesChanged = globalStores != allPublishedStoresGlobal
         if (storesChanged) {
@@ -1844,7 +1930,7 @@ class BuyerMarketplaceFragment : Fragment() {
             loadRecentlyViewed()
         }
 
-        val rawProducts = fetchAllProductsParallel(allPublishedStoresGlobal)
+        val rawProducts = fetchAllProductsParallel(allPublishedStoresGlobal, cacheOnly)
 
         if (_binding == null) return
 
@@ -1884,12 +1970,14 @@ class BuyerMarketplaceFragment : Fragment() {
 
         applyScopeFilterToCurrentCache()
 
-        if (enrichRatings) {
+        // Con el índice las estrellas ya vienen calculadas por el servidor: no se leen 500 reseñas.
+        if (enrichRatings && !usingProductIndex) {
             enrichRatingsFromReviews()
         }
     }
 
-    private fun enrichRatingsFromReviews() {
+    /** @param cacheOnly true = reseñas desde la caché local (sin lecturas cobradas), sin respaldo por tienda. */
+    private fun enrichRatingsFromReviews(cacheOnly: Boolean = false) {
         enrichRatingsJob?.cancel()
         enrichRatingsJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -1915,11 +2003,12 @@ class BuyerMarketplaceFragment : Fragment() {
                 }
 
                 val reviewsSnap = runCatching {
-                    db.collectionGroup("reviews").limit(500).get().await()
+                    db.collectionGroup("reviews").limit(500)
+                        .get(if (cacheOnly) Source.CACHE else Source.DEFAULT).await()
                 }.getOrNull()
 
                 if (reviewsSnap != null && !reviewsSnap.isEmpty) {
-                    fetchedFullGroup = reviewsSnap.size() < 500
+                    fetchedFullGroup = !cacheOnly && reviewsSnap.size() < 500
                     for (doc in reviewsSnap.documents) {
                         if (com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(doc)) continue
                         val parts = doc.reference.path.split("/")
@@ -1930,7 +2019,7 @@ class BuyerMarketplaceFragment : Fragment() {
                             recordRating(productRatings, key, doc)
                         }
                     }
-                } else {
+                } else if (!cacheOnly) {
                     val storesCopy = withContext(Dispatchers.Main) { ArrayList(allStores).take(25) }
                     if (storesCopy.isNotEmpty()) {
                         coroutineScope {
@@ -2052,7 +2141,8 @@ class BuyerMarketplaceFragment : Fragment() {
         return null
     }
 
-    private val storeLogoCache = mutableMapOf<String, String>()
+    // Compartida entre aperturas del Mercado: evita repetir hasta 3 lecturas por tienda sin logo.
+    private val storeLogoCache get() = sharedStoreLogoCache
 
     private fun loadStoreLogoAsync(storeId: String, onLoaded: (String) -> Unit) {
         if (storeId.isBlank() || storeId == "local") return
