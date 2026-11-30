@@ -4,8 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
-    id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
+    alias(libs.plugins.google.services)
+    alias(libs.plugins.firebase.crashlytics)
 }
 
 room {
@@ -125,7 +125,14 @@ tasks.matching { it.name == "extractReleaseNativeSymbolTables" }.configureEach {
         val mergedLibDir = layout.buildDirectory.dir("intermediates/merged_native_libs/release/mergeReleaseNativeLibs/out/lib").get().asFile
         val outSymDir = layout.buildDirectory.dir("intermediates/native_symbol_tables/release/extractReleaseNativeSymbolTables/out").get().asFile
         val sdkDir = android.sdkDirectory
-        val objcopy = File(sdkDir, "ndk/${android.ndkVersion}/toolchains/llvm/prebuilt/windows-x86_64/bin/llvm-objcopy.exe")
+        // Carpeta del NDK según el sistema donde se compila (Windows, macOS o Linux/CI).
+        val osName = System.getProperty("os.name").lowercase()
+        val (hostTag, exeSuffix) = when {
+            osName.contains("windows") -> "windows-x86_64" to ".exe"
+            osName.contains("mac") -> "darwin-x86_64" to ""
+            else -> "linux-x86_64" to ""
+        }
+        val objcopy = File(sdkDir, "ndk/${android.ndkVersion}/toolchains/llvm/prebuilt/$hostTag/bin/llvm-objcopy$exeSuffix")
         if (mergedLibDir.exists()) {
             mergedLibDir.listFiles()?.filter { it.isDirectory }?.forEach { abiDir ->
                 val targetAbiDir = File(outSymDir, abiDir.name)
@@ -157,27 +164,27 @@ dependencies {
     implementation(libs.androidx.constraintlayout)
     implementation(libs.androidx.core.ktx)
     implementation(libs.material)
-    implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
+    implementation(libs.androidx.swiperefreshlayout)
     
     // GMS Code Scanner y Google Sign-In (Credential Manager + fallback legacy)
     implementation(libs.google.scanner)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)
-    implementation("com.google.android.gms:play-services-auth:21.2.0")
-    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation(libs.google.auth)
+    implementation(libs.google.location)
     
     // Mapa Gratuito (Sin necesidad de tarjeta)
-    implementation("org.osmdroid:osmdroid-android:6.1.20")
+    implementation(libs.osmdroid)
     
     // Imágenes (Optimización)
     implementation(libs.glide)
 
     // Gráficos
-    implementation("com.github.PhilJay:MPAndroidChart:v3.1.0")
+    implementation(libs.mpandroidchart)
 
     // Generador de códigos
-    implementation("com.google.zxing:core:3.5.3")
+    implementation(libs.zxing.core)
 
     // Room
     implementation(libs.room.runtime)
@@ -185,23 +192,23 @@ dependencies {
     ksp(libs.room.compiler)
     
     // WorkManager
-    implementation("androidx.work:work-runtime-ktx:2.9.1")
+    implementation(libs.androidx.work.runtime.ktx)
 
     // Firebase
     implementation(platform(libs.firebase.bom))
-    implementation("com.google.firebase:firebase-auth")
-    implementation("com.google.firebase:firebase-firestore")
-    implementation("com.google.firebase:firebase-storage")
-    implementation("com.google.firebase:firebase-analytics")
-    implementation("com.google.firebase:firebase-crashlytics")
-    implementation("com.google.firebase:firebase-messaging")
-    implementation("com.google.firebase:firebase-ai")
-    implementation("com.google.firebase:firebase-appcheck-playintegrity")
-    implementation("com.google.firebase:firebase-appcheck-debug")
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.firebase.analytics)
+    implementation(libs.firebase.crashlytics)
+    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.ai)
+    implementation(libs.firebase.appcheck.playintegrity)
+    debugImplementation(libs.firebase.appcheck.debug)
 
     // Network (Consultas RUC/DNI)
-    implementation("com.squareup.retrofit2:retrofit:2.9.0")
-    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.gson)
 
     // Supabase (Almacenamiento de Imágenes)
     implementation(platform(libs.supabase.bom))
@@ -210,20 +217,20 @@ dependencies {
     implementation(libs.ktor.client.core)
 
     // Recorte de Imágenes (Moderno)
-    implementation("com.github.CanHub:Android-Image-Cropper:4.5.0")
+    implementation(libs.image.cropper)
 
     // Play Feature Delivery y Updates (Descarga de Módulos y Actualización desde Play Store)
     implementation(libs.play.feature.delivery)
-    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    implementation(libs.play.app.update)
 
     // Google Play Billing (Suscripciones y Productos In-App)
     implementation(libs.play.billing)
 
     // Forzar j2objc-annotations como implementation para compatibilidad con AGP Dynamic Features
-    implementation("com.google.j2objc:j2objc-annotations:2.8")
+    implementation(libs.j2objc.annotations)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
-    androidTestImplementation("androidx.room:room-testing:2.8.4")
+    androidTestImplementation(libs.room.testing)
 }

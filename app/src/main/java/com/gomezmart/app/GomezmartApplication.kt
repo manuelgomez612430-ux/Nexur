@@ -73,15 +73,7 @@ class GomezmartApplication : Application() {
         try {
             FirebaseApp.initializeApp(this)
             val appCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
-            if (BuildConfig.DEBUG) {
-                appCheck.installAppCheckProviderFactory(
-                    com.google.firebase.appcheck.debug.DebugAppCheckProviderFactory.getInstance()
-                )
-            } else {
-                appCheck.installAppCheckProviderFactory(
-                    com.google.firebase.appcheck.playintegrity.PlayIntegrityAppCheckProviderFactory.getInstance()
-                )
-            }
+            appCheck.installAppCheckProviderFactory(AppCheckProvider.factory())
             try {
                 val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
                 crashlytics.setCrashlyticsCollectionEnabled(true)
