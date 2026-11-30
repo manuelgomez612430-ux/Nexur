@@ -46,3 +46,8 @@ replay_pid*
 craft.json
 feed.json
 usage.json
+
+# Credenciales de Firebase Admin / cuentas de servicio (nunca al repo)
+*service-account*.json
+*firebase-adminsdk*.json
+firebase-admin*.json
