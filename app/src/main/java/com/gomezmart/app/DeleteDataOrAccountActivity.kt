@@ -97,7 +97,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         chatDao.deleteAllMessagesForOwner(user.uid)
                         chatDao.deleteAllChatsForOwner(user.uid)
                         com.gomezmart.app.util.ChatMediaStorageHelper.deleteAllMediaForOwner(this@DeleteDataOrAccountActivity, user.uid)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("DeleteData", e, "No se borraron los chats locales del usuario") }
                     val syncManager = SyncManager(this@DeleteDataOrAccountActivity)
                     
                     // Lista completa de todas las colecciones existentes para dejar la cuenta vacía
@@ -303,7 +303,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         chatDao.deleteAllMessagesForOwner(userId)
                         chatDao.deleteAllChatsForOwner(userId)
                         com.gomezmart.app.util.ChatMediaStorageHelper.deleteAllMediaForOwner(this@DeleteDataOrAccountActivity, userId)
-                    } catch (_: Exception) {}
+                    } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("DeleteData", e, "No se borraron los chats locales del usuario") }
                     AppDatabase.getDatabase(this@DeleteDataOrAccountActivity).clearAllTables()
                 }
 

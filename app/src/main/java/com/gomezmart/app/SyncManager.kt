@@ -758,7 +758,7 @@ class SyncManager(private val context: Context) {
                         .mapNotNull { it.toObject(com.gomezmart.app.data.ExpenseCategoryEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingCatIds }
                     if (catList.isNotEmpty()) localDb?.expenseCategoryDao()?.insertAll(catList)
-                } catch (_: Exception) {}
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SyncManager", e, "No se guardaron categorías de gastos descargadas") }
 
                 // 2. Descargar Deudores (Fiados), Clientes, Proveedores, Caja, Deudas de Negocio e Historial
                 try {
@@ -1831,7 +1831,7 @@ class SyncManager(private val context: Context) {
                                 emitTotal()
                             }
                         }
-                } catch (_: Exception) {}
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SyncManager", e, "Falló el conteo de chats en sync") }
             }
         } else null
 

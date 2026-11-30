@@ -170,7 +170,7 @@ class LoanDetailsActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 database.loanDao().sanitizeAllLoans()
-            } catch (e: Exception) {}
+            } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
         }
         loadLoanData(clientId)
     }
@@ -557,7 +557,7 @@ class LoanDetailsActivity : BaseActivity() {
                         isSynced = false
                     )
                     database.accountDao().update(updatedAcc)
-                } catch (e: Exception) { }
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
             }
 
             if (targetLoanId.isNotEmpty()) {
@@ -1526,7 +1526,7 @@ class LoanDetailsActivity : BaseActivity() {
                                     updatedAt = System.currentTimeMillis(),
                                     isSynced = false
                                 ))
-                            } catch (e: Exception) { }
+                            } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
                         }
 
                         SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
@@ -1593,7 +1593,7 @@ class LoanDetailsActivity : BaseActivity() {
                         autoAccount?.setText("Sin cuenta registrada", false)
                     }
                 }
-            } catch (e: Exception) { }
+            } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
         }
 
         autoAccount?.setOnItemClickListener { _, _, position, _ ->
@@ -1738,7 +1738,7 @@ class LoanDetailsActivity : BaseActivity() {
                             isSynced = false
                         ))
                     }
-                } catch (e: Exception) { }
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
             }
 
             SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
@@ -1756,7 +1756,7 @@ class LoanDetailsActivity : BaseActivity() {
                 )
                 database.movementLogDao().insert(log)
                 SyncManager(this@LoanDetailsActivity).syncLogToCloud(log)
-            } catch (e: Exception) { }
+            } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
 
             withContext(Dispatchers.Main) { 
                 val accToast = if (accountName.isNotEmpty()) " en $accountName" else ""
@@ -2071,7 +2071,7 @@ class LoanDetailsActivity : BaseActivity() {
                                 isSynced = false
                             ))
                         }
-                    } catch (e: Exception) { }
+                    } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
                 }
 
                 val total = row.totalAmount

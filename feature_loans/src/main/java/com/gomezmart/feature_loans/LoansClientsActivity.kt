@@ -240,7 +240,7 @@ class LoansClientsActivity : BaseActivity() {
             withContext(Dispatchers.IO) {
                 try {
                     database.loanDao().sanitizeAllLoans()
-                } catch (e: Exception) {}
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoansClients", e, "sanitizeAllLoans falló") }
             }
             val now = System.currentTimeMillis()
             val flow = if (query.isEmpty()) database.loanDao().getAllClientsWithDebtFlow(now) 

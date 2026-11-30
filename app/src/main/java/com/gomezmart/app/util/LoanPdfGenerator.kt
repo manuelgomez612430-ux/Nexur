@@ -11,7 +11,8 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.LoanClientEntity
 import com.gomezmart.app.data.LoanEntity
 import com.gomezmart.app.data.LoanInstallmentEntity
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
@@ -478,7 +479,8 @@ class LoanPdfGenerator(private val context: Context) {
         return file
     }
 
-    fun generateDailyCollectionReport(installments: List<LoanInstallmentEntity>): File? {
+    /** Genera el PDF en un hilo de E/S: consulta la base de datos y escribe el archivo. */
+    suspend fun generateDailyCollectionReport(installments: List<LoanInstallmentEntity>): File? = withContext(Dispatchers.IO) {
         val document = PdfDocument()
         val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create()
         val page = document.startPage(pageInfo)
@@ -505,7 +507,7 @@ class LoanPdfGenerator(private val context: Context) {
         val db = AppDatabase.getDatabase(context)
         val rowPaint = Paint().apply { textSize = 12f; color = Color.DKGRAY }
 
-        runBlocking {
+        run {
             installments.forEach { inst ->
                 val loan = db.loanDao().getLoanById(inst.loanId)
                 val client = loan?.let { db.loanDao().getClientById(it.clientId) }
@@ -526,8 +528,8 @@ class LoanPdfGenerator(private val context: Context) {
         
         document.finishPage(page)
         val file = File(context.getExternalFilesDir(null), "Reporte_Cobros_Diario.pdf")
-        document.writeTo(file.outputStream())
+        file.outputStream().use { document.writeTo(it) }
         document.close()
-        return file
+        file
     }
 }

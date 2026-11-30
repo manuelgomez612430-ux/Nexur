@@ -1048,13 +1048,13 @@ object ChatRelayManager {
             if (isTransientNetworkError(e) || !isNetworkConnected(context)) {
                 try {
                     chatDao.updateMessageStatus(me.uid, msg.id, "PENDING")
-                } catch (_: Exception) {}
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("ChatRelay", e, "No se marcó el mensaje como PENDING") }
                 ChatOutboxWorker.enqueueNow(context)
                 Result.success(msg.id)
             } else {
                 try {
                     chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
-                } catch (_: Exception) {}
+                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("ChatRelay", e, "No se marcó el mensaje como FAILED") }
                 Result.failure(e)
             }
         } finally {

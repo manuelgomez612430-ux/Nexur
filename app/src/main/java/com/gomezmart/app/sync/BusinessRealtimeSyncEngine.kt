@@ -1456,7 +1456,7 @@ object BusinessRealtimeSyncEngine {
             delay(800L)
             try {
                 loanDao.sanitizeAllLoans()
-            } catch (_: Exception) {}
+            } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("BusinessSync", e, "sanitizeAllLoans falló") }
         }
     }
 

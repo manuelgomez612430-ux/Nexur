@@ -698,16 +698,15 @@ class AddLoanActivity : BaseActivity() {
                 database.accountDao().update(acc)
             }
             
-            var clientId = selectedClientId
             val existingByExactName = allClients.find { it.name.equals(clientName, ignoreCase = true) }
-            if (clientId == null && existingByExactName != null) {
-                clientId = existingByExactName.id
-            }
+            // Cliente existente (seleccionado o con el mismo nombre) o uno nuevo: clientId nunca es null.
+            val existingClientId = selectedClientId ?: existingByExactName?.id
+            val isNewClient = existingClientId == null
+            val clientId: String = existingClientId ?: UUID.randomUUID().toString()
 
-            if (clientId == null) {
-                clientId = UUID.randomUUID().toString()
+            if (isNewClient) {
                 val client = LoanClientEntity(
-                    id = clientId!!, 
+                    id = clientId, 
                     name = clientName, 
                     doc = clientDoc, 
                     phone = clientPhone,
@@ -728,7 +727,7 @@ class AddLoanActivity : BaseActivity() {
                 database.movementLogDao().insert(clientLog)
                 SyncManager(this@AddLoanActivity).syncLogToCloud(clientLog)
             } else {
-                val existing = database.loanDao().getClientById(clientId!!)
+                val existing = database.loanDao().getClientById(clientId)
                 existing?.let {
                     database.loanDao().updateClient(it.copy(
                         phone = if (clientPhone.isNotEmpty()) clientPhone else it.phone,
@@ -749,7 +748,7 @@ class AddLoanActivity : BaseActivity() {
             
             val isPersonalFunding = binding.toggleFundingSource.checkedButtonId == R.id.btnFundingPersonal
 
-            val existingActiveLoans = database.loanDao().getLoansByClientSync(clientId!!)
+            val existingActiveLoans = database.loanDao().getLoansByClientSync(clientId)
                 .filter { !it.isDeleted && (it.status == "ACTIVE" || it.status == "OVERDUE") }
             val existingPrimaryLoan = if (oldLoanId == null) existingActiveLoans.maxByOrNull { it.createdAt } else null
 
@@ -839,7 +838,7 @@ class AddLoanActivity : BaseActivity() {
                 val loanId = UUID.randomUUID().toString()
                 val loan = LoanEntity(
                     id = loanId,
-                    clientId = clientId!!,
+                    clientId = clientId,
                     amount = amount,
                     interestRate = interest,
                     totalToPay = total,

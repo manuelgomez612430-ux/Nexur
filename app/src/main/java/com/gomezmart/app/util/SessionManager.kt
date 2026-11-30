@@ -150,7 +150,7 @@ object SessionManager {
             withTimeoutOrNull(2500.milliseconds) {
                 clearSessionData(context)
             }
-        } catch (_: Exception) {}
+        } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SessionManager", e, "clearSessionData falló al cerrar sesión") }
 
         try {
             context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
@@ -158,7 +158,7 @@ object SessionManager {
                 .remove(KEY_LAST_AUTH_UID)
                 .putBoolean(KEY_SESSION_DATA_CLEAN, true)
                 .commit()
-        } catch (_: Exception) {}
+        } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SessionManager", e, "No se marcó la sesión como limpia") }
     }
 
     /**

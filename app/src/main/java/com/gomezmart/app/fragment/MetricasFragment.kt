@@ -279,19 +279,22 @@ class MetricasFragment : Fragment() {
 
     private fun loadStatistics() {
         val dbInstance = database ?: return
+        // Copia local: startDate/endDate pueden cambiar mientras corre la corrutina.
+        val start = startDate
+        val end = endDate
         lifecycleScope.launch {
             try {
                 val sales = withContext(Dispatchers.IO) { 
-                    if (startDate != null && endDate != null) {
-                        dbInstance.saleDao().getSalesInRange(startDate!!, endDate!!)
+                    if (start != null && end != null) {
+                        dbInstance.saleDao().getSalesInRange(start, end)
                     } else {
                         dbInstance.saleDao().allSales 
                     }
                 }
                 val products = withContext(Dispatchers.IO) { dbInstance.productDao().allProducts }
                 val expenses = withContext(Dispatchers.IO) { 
-                    if (startDate != null && endDate != null) {
-                        dbInstance.expenseDao().getExpensesInRange(startDate!!, endDate!!)
+                    if (start != null && end != null) {
+                        dbInstance.expenseDao().getExpensesInRange(start, end)
                     } else {
                         dbInstance.expenseDao().getAllExpenses()
                     }
