@@ -1226,39 +1226,6 @@ object NexiHotelBrain {
     private suspend fun askGeminiWithHotelContext(context: Context, userQuery: String): NexiResponse {
         val db = AppDatabase.getDatabase(context)
         val rooms = db.hotelDao().getAllRoomsOnce()
-        val total = rooms.size
-        val freeRooms = rooms.filter { it.status == "FREE" }
-        val free = freeRooms.size
-        val occupied = rooms.count { it.status == "OCCUPIED" }
-        val dirty = rooms.count { it.status == "DIRTY" }
-        val freeList = freeRooms.take(8).joinToString(", ") { "Hab. ${it.number}" }
-
-        val hotelContext = """
-            Contexto operativo del Hotel:
-            - Total de habitaciones: $total
-            - Disponibles ($free): $freeList
-            - Ocupadas: $occupied
-            - En limpieza: $dirty
-        """.trimIndent()
-
-        // Solo intentar con Gemini si hay una clave de API configurada en BuildConfig y con timeout ultrarrápido (2.5s)
-        var responseText: String? = null
-        if (com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank()) {
-            try {
-                val prompt = "Actúa como Nexi ✨, copiloto inteligente del hotel en Nexur / GoMezMart. $hotelContext\nConsulta del usuario: $userQuery"
-                responseText = GeminiDirectClient.generate(
-                    context = context,
-                    model = GeminiHelper.PRIMARY_MODEL,
-                    prompt = prompt,
-                    timeoutMs = 2500
-                )
-            } catch (_: Exception) {}
-        }
-
-        if (!responseText.isNullOrBlank()) {
-            return NexiResponse(message = responseText, soundType = SoundType.POP)
-        }
-
         // Resolución local inteligente instantánea (0 ms, sin bloqueos de red)
         return resolveLocalHotelAssistantResponse(userQuery, rooms)
     }

@@ -112,20 +112,7 @@ object GeminiHelper {
             return@withContext aiAnswer
         }
 
-        // 2) Respaldo directo HTTP (solo si GEMINI_API_KEY fue provisto manualmente)
-        if (com.gomezmart.app.BuildConfig.GEMINI_API_KEY.isNotBlank()) {
-            try {
-                val direct = GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
-                if (!direct.isNullOrBlank()) {
-                    Log.i("GeminiHelper", "✅ Respuesta directa HTTP con $PRIMARY_MODEL")
-                    return@withContext direct
-                }
-            } catch (e: Exception) {
-                Log.w("GeminiHelper", "⚠️ Direct client ($PRIMARY_MODEL): ${e.message}")
-            }
-        }
-
-        // 3) Resolución local inteligente instantánea (0 ms de espera)
+        // 2) Resolución local inteligente instantánea (0 ms de espera)
         resolveSmartAssistantResponse(
             totalLent = totalLent,
             pendingBalance = pendingBalance,
@@ -140,13 +127,10 @@ object GeminiHelper {
     }
 
     /**
-     * Envía un prompt libre a Gemini con gemini-2.0-flash.
+     * Envía un prompt libre a Gemini (Firebase AI Logic con respaldo en nexiAiProxy).
      */
-    suspend fun askRaw(context: android.content.Context, prompt: String): String? {
-        val fromSdk = askGemini(prompt)
-        if (!fromSdk.isNullOrBlank()) return fromSdk
-        return GeminiDirectClient.generate(context, PRIMARY_MODEL, prompt, timeoutMs = 4000)
-    }
+    suspend fun askRaw(@Suppress("UNUSED_PARAMETER") context: android.content.Context, prompt: String): String? =
+        askGemini(prompt)?.takeIf { it.isNotBlank() }
 
     private fun resolveSmartAssistantResponse(
         totalLent: Double,

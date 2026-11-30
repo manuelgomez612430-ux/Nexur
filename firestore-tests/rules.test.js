@@ -254,3 +254,19 @@ describe('Panel web (SuperAdmin)', () => {
     await assertFails(setDoc(doc(ctx.evil(), 'admins/evil'), { role: 'SUPER' }));
   });
 });
+
+describe('Secreto de cifrado de copias de chats (users/{uid}/private)', () => {
+  it('el dueño crea y lee su secreto', async () => {
+    await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/private/chat_backup_key'), { secret: 'abc', createdAt: 1 }));
+    await assertSucceeds(getDoc(doc(ctx.owner(), 'users/owner1/private/chat_backup_key')));
+  });
+  it('nadie más lo lee ni lo sobrescribe (incluidos colaboradores)', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'users/owner1/private/chat_backup_key'), { secret: 'abc', createdAt: 1 });
+    });
+    for (const c of [ctx.collab, ctx.buyer, ctx.evil, ctx.anon, ctx.unauth]) {
+      await assertFails(getDoc(doc(c(), 'users/owner1/private/chat_backup_key')));
+      await assertFails(setDoc(doc(c(), 'users/owner1/private/chat_backup_key'), { secret: 'hack' }));
+    }
+  });
+});

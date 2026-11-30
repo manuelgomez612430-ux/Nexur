@@ -1,4 +1,3 @@
-import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -21,12 +20,6 @@ android {
 
     dynamicFeatures += setOf(":feature_hotel", ":feature_loans", ":feature_products")
 
-    val localProperties = Properties()
-    val localPropertiesFile = project.rootProject.file("local.properties")
-    if (localPropertiesFile.exists()) {
-        localProperties.load(localPropertiesFile.inputStream())
-    }
-    val geminiKey = localProperties.getProperty("GEMINI_API_KEY") ?: ""
 
     defaultConfig {
         applicationId = "com.naxor.app"
@@ -38,7 +31,6 @@ android {
         resourceConfigurations += listOf("es")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        buildConfigField("String", "GEMINI_API_KEY", "\"$geminiKey\"")
 
         ndk {
             debugSymbolLevel = "SYMBOL_TABLE"

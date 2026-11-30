@@ -32,7 +32,7 @@ import java.util.Locale
  * 1. Firebase AI Logic SDK (Vertex AI / Google AI).
  * 2. Cloud Function autenticada `nexiAiProxy` (Vertex AI vía ADC, protegida con Firebase Auth),
  *    que garantiza operación continua incluso ante rechazos de App Check en depuración o APKs locales.
- * 3. Respaldo HTTP directo únicamente si `BuildConfig.GEMINI_API_KEY` está configurado.
+ * (La clave de Gemini vive solo en el servidor; la app no incluye ninguna API key.)
  */
 object NexiAiAgent {
 
@@ -129,12 +129,6 @@ object NexiAiAgent {
         if (structured == null) {
             structured = callNexiCloudProxyFallback(context, businessType, userMessage, snapshot, history, diagnostics)
             source = "NexiCloudProxy"
-        }
-
-        // Canal 3 (Opcional — solo si BuildConfig.GEMINI_API_KEY fue provisto manualmente)
-        if (structured == null && BuildConfig.GEMINI_API_KEY.isNotBlank()) {
-            structured = callDirectGeminiFallback(context, businessType, userMessage, snapshot, history, diagnostics)
-            source = "GeminiDirect"
         }
 
         if (structured == null) {
@@ -795,45 +789,6 @@ object NexiAiAgent {
         return parsed
     }
 
-    private suspend fun callDirectGeminiFallback(
-        context: Context,
-        businessType: String,
-        userMessage: String,
-        snapshot: String,
-        history: List<ConversationTurn>,
-        diagnostics: MutableList<String>
-    ): AgentStructuredOutput? {
-        val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history)
-        val remoteModel = AppRemoteConfigGuard.getNexiGeminiModel(context)
-        val models = buildList {
-            if (remoteModel.isNotBlank()) add(remoteModel)
-            listOf(GeminiHelper.PRIMARY_MODEL, "gemini-4-hydrogen").forEach {
-                if (it !in this) add(it)
-            }
-        }
-        for (modelName in models) {
-            try {
-                val text = GeminiDirectClient.generate(
-                    context = context,
-                    model = modelName,
-                    prompt = prompt,
-                    timeoutMs = 12000
-                )
-                if (!text.isNullOrBlank()) {
-                    val parsed = parseAgentJson(text)
-                    if (parsed != null) return parsed
-                    diagnostics.add("GeminiDirect [$modelName]: PARSE_ERROR")
-                } else {
-                    diagnostics.add("GeminiDirect [$modelName]: EMPTY_RESPONSE")
-                }
-            } catch (e: Exception) {
-                val entry = "GeminiDirect [$modelName]: ${e.javaClass.simpleName}: ${(e.message ?: "sin detalle").take(180)}"
-                Log.w(TAG, entry)
-                diagnostics.add(entry)
-            }
-        }
-        return null
-    }
 
     private fun buildFullJsonPrompt(
         businessType: String,

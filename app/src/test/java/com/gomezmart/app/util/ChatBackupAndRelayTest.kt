@@ -35,6 +35,44 @@ class ChatBackupAndRelayTest {
     }
 
     @Test
+    fun backupV2RequiresUserSecretAndCannotBeOpenedWithUidAlone() {
+        val uid = "user_abc_123"
+        val secret = ByteArray(32) { it.toByte() }
+        val otherSecret = ByteArray(32) { (it + 1).toByte() }
+        val raw = "Mensaje privado de prueba. ".repeat(20).toByteArray(Charsets.UTF_8)
+
+        val encrypted = ChatBackupManager.encryptAndCompress(uid, raw, secret)
+        assertEquals('2'.code.toByte(), encrypted[3])
+        assertEquals(String(raw, Charsets.UTF_8), String(ChatBackupManager.decryptAndDecompress(uid, encrypted, secret), Charsets.UTF_8))
+
+        // Sin secreto (lo único que tendría un tercero que conoce el uid) no se puede abrir.
+        var failedWithoutSecret = false
+        try {
+            ChatBackupManager.decryptAndDecompress(uid, encrypted)
+        } catch (_: IllegalStateException) {
+            failedWithoutSecret = true
+        }
+        assertTrue(failedWithoutSecret)
+
+        var failedWithWrongSecret = false
+        try {
+            ChatBackupManager.decryptAndDecompress(uid, encrypted, otherSecret)
+        } catch (_: AEADBadTagException) {
+            failedWithWrongSecret = true
+        }
+        assertTrue(failedWithWrongSecret)
+    }
+
+    @Test
+    fun legacyV1BackupStillRestoresWhenUserHasSecret() {
+        val uid = "user_abc_123"
+        val raw = "copia antigua".toByteArray(Charsets.UTF_8)
+        val legacy = ChatBackupManager.encryptAndCompress(uid, raw)
+        val restored = ChatBackupManager.decryptAndDecompress(uid, legacy, ByteArray(32))
+        assertEquals("copia antigua", String(restored, Charsets.UTF_8))
+    }
+
+    @Test
     fun billingManagerCloudLimitsMatchSubscriptionTiers() {
         assertEquals(15L * 1024L * 1024L, BillingManager.getCloudLimitBytes(BillingManager.TIER_FREE))
         assertEquals(250L * 1024L * 1024L, BillingManager.getCloudLimitBytes(BillingManager.TIER_PRO_15))

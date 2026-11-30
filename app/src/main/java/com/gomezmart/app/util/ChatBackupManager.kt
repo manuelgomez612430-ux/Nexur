@@ -46,6 +46,9 @@ object ChatBackupManager {
     private const val BUCKET_USERS = "naxor-imagenes-usuarios"
     private const val PREFS_NAME = "ChatBackupPrefs"
     private val MAGIC_HEADER = byteArrayOf('G'.code.toByte(), 'M'.code.toByte(), 'B'.code.toByte(), '1'.code.toByte())
+    private val MAGIC_HEADER_V2 = byteArrayOf('G'.code.toByte(), 'M'.code.toByte(), 'B'.code.toByte(), '2'.code.toByte())
+    private const val HEADER_SIZE = 4
+    private const val IV_SIZE = 12
 
     const val FREQ_MANUAL = "MANUAL"
     const val FREQ_DAILY = "DAILY"
@@ -308,7 +311,9 @@ object ChatBackupManager {
             Triple(msg.id, path, file.length())
         }
         val rawJsonBytes = buildBackupJson(uid, chats, messages, manifestForBundle).toByteArray(Charsets.UTF_8)
-        val textBundleBytes = encryptAndCompress(uid, rawJsonBytes)
+        val backupSecret = ChatBackupKeyStore.getOrCreate(uid)
+            ?: return@withContext BackupOutcome.Error("No se pudo preparar el cifrado de la copia. Revisa tu conexión e inténtalo de nuevo.")
+        val textBundleBytes = encryptAndCompress(uid, rawJsonBytes, backupSecret)
         val newMediaBytes = desiredMediaEntries.sumOf { it.third.length() }
         val newTotalBytes = textBundleBytes.size.toLong() + newMediaBytes
         val deltaBytes = newTotalBytes - prevBackupBytes
@@ -413,7 +418,7 @@ object ChatBackupManager {
                 ?: return@withContext null
 
             onProgress?.invoke("Descifrando copia de seguridad...")
-            val jsonBytes = decryptAndDecompress(uid, encrypted)
+            val jsonBytes = decryptAndDecompress(uid, encrypted, ChatBackupKeyStore.getExisting(uid))
             val root = JSONObject(String(jsonBytes, Charsets.UTF_8))
 
             val chatsJson = root.optJSONArray("chats") ?: JSONArray()
@@ -596,7 +601,7 @@ object ChatBackupManager {
             try {
                 val remoteEncrypted = SupabaseManager.downloadBackupBytes(BUCKET_USERS, textBundlePath(uid))
                 if (remoteEncrypted != null) {
-                    val jsonBytes = decryptAndDecompress(uid, remoteEncrypted)
+                    val jsonBytes = decryptAndDecompress(uid, remoteEncrypted, ChatBackupKeyStore.getExisting(uid))
                     val root = JSONObject(String(jsonBytes, Charsets.UTF_8))
                     val mediaArr = root.optJSONArray("backedUpMedia") ?: JSONArray()
                     for (i in 0 until mediaArr.length()) {
@@ -769,41 +774,67 @@ object ChatBackupManager {
         return root.toString()
     }
 
-    private fun deriveAesKey(uid: String): SecretKeySpec {
+    /** Clave v1 (heredada): solo depende del uid. Se mantiene únicamente para leer copias antiguas. */
+    private fun deriveLegacyAesKey(uid: String): SecretKeySpec {
         val digest = MessageDigest.getInstance("SHA-256")
             .digest("GoMezMart_ChatBackup_AES_V1:$uid".toByteArray(Charsets.UTF_8))
         return SecretKeySpec(digest, "AES")
     }
 
-    internal fun encryptAndCompress(uid: String, rawJsonBytes: ByteArray): ByteArray {
+    /** Clave v2: secreto aleatorio por usuario (ver [ChatBackupKeyStore]) ligado a su uid. */
+    private fun deriveAesKeyV2(uid: String, secret: ByteArray): SecretKeySpec {
+        val digest = MessageDigest.getInstance("SHA-256").apply {
+            update("GoMezMart_ChatBackup_AES_V2:".toByteArray(Charsets.UTF_8))
+            update(secret)
+            update(uid.toByteArray(Charsets.UTF_8))
+        }.digest()
+        return SecretKeySpec(digest, "AES")
+    }
+
+    private fun ByteArray.startsWith(header: ByteArray): Boolean =
+        size > HEADER_SIZE + IV_SIZE && header.indices.all { this[it] == header[it] }
+
+    /**
+     * Comprime y cifra con AES-GCM. Con [secret] usa el formato v2 (recomendado); sin él,
+     * el formato v1 heredado (solo para compatibilidad y estimaciones de tamaño).
+     */
+    internal fun encryptAndCompress(uid: String, rawJsonBytes: ByteArray, secret: ByteArray? = null): ByteArray {
         val gzipOut = ByteArrayOutputStream()
         GZIPOutputStream(gzipOut).use { it.write(rawJsonBytes) }
         val compressed = gzipOut.toByteArray()
 
-        val iv = ByteArray(12)
+        val iv = ByteArray(IV_SIZE)
         SecureRandom().nextBytes(iv)
+        val key = if (secret != null) deriveAesKeyV2(uid, secret) else deriveLegacyAesKey(uid)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.ENCRYPT_MODE, deriveAesKey(uid), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.ENCRYPT_MODE, key, GCMParameterSpec(128, iv))
         val encrypted = cipher.doFinal(compressed)
 
         return ByteArrayOutputStream().apply {
-            write(MAGIC_HEADER)
+            write(if (secret != null) MAGIC_HEADER_V2 else MAGIC_HEADER)
             write(iv)
             write(encrypted)
         }.toByteArray()
     }
 
-    internal fun decryptAndDecompress(uid: String, payload: ByteArray): ByteArray {
-        val compressed = if (payload.size > 16 &&
-            payload[0] == MAGIC_HEADER[0] &&
-            payload[1] == MAGIC_HEADER[1] &&
-            payload[2] == MAGIC_HEADER[2] &&
-            payload[3] == MAGIC_HEADER[3]
-        ) {
-            val iv = payload.copyOfRange(4, 16)
-            val ciphertext = payload.copyOfRange(16, payload.size)
+    /**
+     * Descifra y descomprime una copia v2, v1 o sin cifrar.
+     * Una copia v2 sin [secret] lanza [IllegalStateException].
+     */
+    internal fun decryptAndDecompress(uid: String, payload: ByteArray, secret: ByteArray? = null): ByteArray {
+        val key = when {
+            payload.startsWith(MAGIC_HEADER_V2) -> deriveAesKeyV2(
+                uid,
+                secret ?: throw IllegalStateException("La copia está cifrada con el secreto del usuario y no se pudo obtener")
+            )
+            payload.startsWith(MAGIC_HEADER) -> deriveLegacyAesKey(uid)
+            else -> null
+        }
+        val compressed = if (key != null) {
+            val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
+            val ciphertext = payload.copyOfRange(HEADER_SIZE + IV_SIZE, payload.size)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, deriveAesKey(uid), GCMParameterSpec(128, iv))
+            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
             cipher.doFinal(ciphertext)
         } else {
             payload

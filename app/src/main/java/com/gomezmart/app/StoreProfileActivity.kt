@@ -1186,7 +1186,6 @@ class StoreProfileActivity : BaseActivity() {
 
         val drawableRes = when {
             titleLower.contains("yape") -> R.drawable.logo_yape
-            titleLower.contains("bcp") -> R.drawable.logo_bcp
             titleLower.contains("plin") -> R.drawable.logo_plin
             titleLower.contains("interbank") -> R.drawable.logo_interbank
             titleLower.contains("bbva") -> R.drawable.logo_bbva
