@@ -182,11 +182,20 @@ class StockFragment : Fragment() {
         }
         val dbInstance = database ?: return
         lifecycleScope.launch(Dispatchers.IO) {
-            val unsynced = dbInstance.productDao().allProducts.count { !it.isSynced && !it.isDeleted }
+            val activeProducts = dbInstance.productDao().allProducts.filter { !it.isDeleted }
+            val unsynced = activeProducts.count { !it.isSynced }
             lastUnsyncedCount = unsynced
-            
+            val pendingPhotos = activeProducts.sumOf { p ->
+                runCatching {
+                    com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
+                        com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
+                    ) { path -> File(path).exists() }
+                }.getOrDefault(0)
+            }
+
             withContext(Dispatchers.Main) {
                 if (_binding == null) return@withContext
+                renderPendingPhotosBanner(pendingPhotos)
                 val networkStatus = if (isNetworkAvailable) "Conectado" else "Sin internet"
                 syncStatusText = if (unsynced > 0) "Sincronizando ($unsynced pendientes)" else "Todo al día"
                 
@@ -205,6 +214,50 @@ class StockFragment : Fragment() {
                         .setPositiveButton("Sincronizar ahora") { _, _ -> forceFullSync() }
                         .setNegativeButton("Cerrar", null).show()
                 }
+            }
+        }
+    }
+
+    /**
+     * Las fotos sin subir viven solo en la carpeta de la app: si se desinstala o se borran sus datos,
+     * se pierden para siempre. Avisar al dueño y dejarle forzar la subida.
+     */
+    private fun renderPendingPhotosBanner(pendingPhotos: Int) {
+        val card = binding.cardPendingPhotosBanner
+        if (pendingPhotos <= 0) {
+            card.visibility = View.GONE
+            return
+        }
+        card.visibility = View.VISIBLE
+        val fotos = if (pendingPhotos == 1) "1 foto que aún no se sube" else "$pendingPhotos fotos que aún no se suben"
+        binding.tvPendingPhotosBanner.text = if (isNetworkAvailable) {
+            "📤 Tienes $fotos a la nube. No desinstales la app ni borres sus datos hasta que se suban, o se perderán."
+        } else {
+            "📵 Tienes $fotos a la nube. Conéctate a internet y no desinstales la app, o se perderán."
+        }
+        binding.btnUploadPendingPhotos.visibility = if (isNetworkAvailable) View.VISIBLE else View.GONE
+        binding.btnUploadPendingPhotos.setOnClickListener { uploadPendingPhotosNow() }
+    }
+
+    private fun uploadPendingPhotosNow() {
+        val dbInstance = database ?: return
+        lifecycleScope.launch(Dispatchers.IO) {
+            // SyncWorker solo reintenta productos sin sincronizar. Algunos quedaron marcados como
+            // sincronizados sin que sus fotos subieran (1.5.65): volver a marcarlos para reintentar.
+            dbInstance.productDao().allProducts
+                .filter { p ->
+                    !p.isDeleted && p.isSynced && runCatching {
+                        com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
+                            com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
+                        ) { path -> File(path).exists() } > 0
+                    }.getOrDefault(false)
+                }
+                .forEach { p ->
+                    p.isSynced = false
+                    dbInstance.productDao().update(p)
+                }
+            withContext(Dispatchers.Main) {
+                if (_binding != null && isAdded) forceFullSync()
             }
         }
     }

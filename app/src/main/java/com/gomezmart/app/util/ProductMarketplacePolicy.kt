@@ -313,6 +313,20 @@ object ProductMarketplacePolicy {
             .filterNot { it.isEmpty }
     }
 
+    /**
+     * Fotos que existen solo en este teléfono: archivo local presente y sin URL remota.
+     * Se pierden si se desinstala la app o se borran sus datos antes de subirlas.
+     */
+    fun countPendingLocalPhotos(slots: List<PhotoSlot>, fileExists: (String) -> Boolean): Int =
+        slots.count { slot ->
+            val path = slot.path.trim()
+            !slot.hasRemoteUrl &&
+                path.isNotEmpty() &&
+                !isHttpUrl(path) &&
+                !path.startsWith("content://", ignoreCase = true) &&
+                fileExists(path.removePrefix("file://"))
+        }
+
     fun readSlots(product: ProductEntity): List<PhotoSlot> =
         readSlots(product.photoPath, product.photoUrl, product.extraPhotoPaths, product.extraPhotoUrls)
 

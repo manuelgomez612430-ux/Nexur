@@ -241,4 +241,19 @@ class ProductMarketplacePolicyTest {
             ProductMarketplacePolicy.decodeSlotList(ProductMarketplacePolicy.encodeSlotList(listOf("", "https://a/2.webp")))
         )
     }
+
+    @Test
+    fun `cuenta solo fotos locales existentes sin url remota`() {
+        val Slot = ProductMarketplacePolicy::PhotoSlot
+        val slots = listOf(
+            Slot("/data/fotos/a.jpg", ""),                       // pendiente
+            Slot("file:///data/fotos/b.jpg", ""),                // pendiente (prefijo file://)
+            Slot("/data/fotos/c.jpg", "https://cdn/c.webp"),     // ya subida
+            Slot("/data/fotos/borrada.jpg", ""),                 // archivo perdido: no se puede subir
+            Slot("content://media/1", ""),                       // content:// no cuenta
+            Slot("", "https://cdn/d.webp")                       // solo remota
+        )
+        val existing = setOf("/data/fotos/a.jpg", "/data/fotos/b.jpg", "/data/fotos/c.jpg")
+        assertEquals(2, ProductMarketplacePolicy.countPendingLocalPhotos(slots) { it in existing })
+    }
 }
