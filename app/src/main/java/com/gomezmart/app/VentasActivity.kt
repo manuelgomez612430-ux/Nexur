@@ -533,13 +533,33 @@ class VentasActivity : BaseActivity() {
         }
     }
 
+    // Venta pendiente de imprimir mientras se pide el permiso de Bluetooth (Android 12+)
+    private var pendingTicketItems: List<SaleEntity>? = null
+
+    private val bluetoothPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val items = pendingTicketItems
+        pendingTicketItems = null
+        if (granted && items != null) {
+            printBluetoothTicket(items)
+        } else if (!granted) {
+            Toast.makeText(this, "Sin acceso a dispositivos cercanos no se puede imprimir por Bluetooth", Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun printBluetoothTicket(items: List<SaleEntity>) {
         val printerHelper = BluetoothPrinterHelper(this)
+        if (!printerHelper.hasConnectPermission() && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            pendingTicketItems = items
+            bluetoothPermissionLauncher.launch(android.Manifest.permission.BLUETOOTH_CONNECT)
+            return
+        }
         val devices = printerHelper.getPairedDevices()
         if (devices.isEmpty()) {
             Toast.makeText(this, "No hay impresoras vinculadas", Toast.LENGTH_SHORT).show()
         } else {
-            val deviceNames = devices.map { it.name ?: "Desconocido" }.toTypedArray()
+            val deviceNames = devices.map { printerHelper.deviceName(it) }.toTypedArray()
             AlertDialog.Builder(this)
                 .setTitle("Seleccionar Impresora")
                 .setItems(deviceNames) { _, which ->

@@ -244,7 +244,7 @@ class ProveedoresActivity : BaseActivity() {
     }
 
     private fun contactProvider(provider: ProviderEntity) {
-        val mensaje = "Hola ${provider.contacto}, te saludo de *Gomezmart*. Quisiera hacer una consulta sobre sus productos. 📦"
+        val mensaje = "Hola ${provider.contacto}, te saludo de *GoMezMart*. Quisiera hacer una consulta sobre sus productos. 📦"
         try {
             val finalNumber = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(provider.telefono, this)
             val url = "https://api.whatsapp.com/send?phone=$finalNumber&text=" + URLEncoder.encode(mensaje, "UTF-8")

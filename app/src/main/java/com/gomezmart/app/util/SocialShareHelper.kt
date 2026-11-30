@@ -122,13 +122,13 @@ object SocialShareHelper {
         val priceFormatted = CurrencyManager.format(productPrice, activity)
 
         val shareMessage = buildString {
-            append("¡Mira este producto en GomezMart! 🛍️✨\n\n")
+            append("¡Mira este producto en GoMezMart! 🛍️✨\n\n")
             append("🏷️ $productName\n")
             append("💰 Precio: $priceFormatted\n")
             if (storeName.isNotBlank() && storeName != "Tienda") {
                 append("🏪 Tienda: $storeName\n")
             }
-            append("\n👉 Toca aquí para ver el producto en GomezMart:\n")
+            append("\n👉 Toca aquí para ver el producto en GoMezMart:\n")
             append(deepLink)
             append("\n\n📲 ¿Aún no tienes la app? Descárgala gratis en Google Play:\n")
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
@@ -187,7 +187,7 @@ object SocialShareHelper {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareMessage)
                     }
-                    putExtra(Intent.EXTRA_SUBJECT, "$productName en GomezMart")
+                    putExtra(Intent.EXTRA_SUBJECT, "$productName en GoMezMart")
                 }
 
                 val chooser = Intent.createChooser(sendIntent, "Compartir producto mediante").apply {
@@ -221,12 +221,12 @@ object SocialShareHelper {
         }
 
         val shareMessage = buildString {
-            append("¡Conoce la tienda \"$storeName\" en GomezMart! 🏪✨\n\n")
+            append("¡Conoce la tienda \"$storeName\" en GoMezMart! 🏪✨\n\n")
             if (!storeAddress.isNullOrBlank() && storeAddress != "Sin dirección") {
                 append("📍 Ubicación: $storeAddress\n")
             }
             append("Explora todo su catálogo de productos y haz tus pedidos al instante.\n\n")
-            append("👉 Toca aquí para ver la tienda en GomezMart:\n")
+            append("👉 Toca aquí para ver la tienda en GoMezMart:\n")
             append(deepLink)
             append("\n\n📲 ¿Aún no tienes la app? Descárgala gratis en Google Play:\n")
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
@@ -281,7 +281,7 @@ object SocialShareHelper {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, shareMessage)
                     }
-                    putExtra(Intent.EXTRA_SUBJECT, "Tienda $storeName en GomezMart")
+                    putExtra(Intent.EXTRA_SUBJECT, "Tienda $storeName en GoMezMart")
                 }
 
                 val chooser = Intent.createChooser(sendIntent, "Compartir tienda mediante").apply {
@@ -331,7 +331,7 @@ object SocialShareHelper {
 
                 if (friends.isEmpty()) {
                     AlertDialog.Builder(activity)
-                        .setTitle("Aún no tienes amigos en GomezMart 👥")
+                        .setTitle("Aún no tienes amigos en GoMezMart 👥")
                         .setMessage("Conecta con personas en la Comunidad para recomendarles productos directamente en su chat.")
                         .setPositiveButton("Buscar en Comunidad") { _, _ ->
                             activity.startActivity(Intent(activity, SearchUsersActivity::class.java))

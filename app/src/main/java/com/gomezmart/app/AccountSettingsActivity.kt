@@ -1062,6 +1062,7 @@ class AccountSettingsActivity : BaseActivity() {
         photoFile = File(getExternalFilesDir(null), "profile_edit_${System.currentTimeMillis()}.jpg")
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
         intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         takePhotoLauncher.launch(intent)
     }
 
@@ -1120,6 +1121,9 @@ class AccountSettingsActivity : BaseActivity() {
     private fun saveAllProfileInfo(fullName: String, phone: String, dni: String, address: String) {
         if (isGuestUser()) return
         val loading = AlertDialog.Builder(this).setMessage("Guardando cambios de cuenta...").setCancelable(false).show()
+        // Se leen en el hilo principal antes de lanzar el trabajo en segundo plano.
+        val allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked
+        val shareContactWithFriends = binding.switchShareContactWithFriends.isChecked
 
         lifecycleScope.launch {
             try {
@@ -1141,7 +1145,7 @@ class AccountSettingsActivity : BaseActivity() {
                 var finalPhotoUrl = initialPhotoUrl?.trim().orEmpty()
 
                 selectedPhotoUri?.let { uri ->
-                    val file = if (uri.scheme == "file") File(uri.path!!) else saveUriToFile(uri)
+                    val file = if (uri.scheme == "file") File(uri.path!!) else withContext(Dispatchers.IO) { saveUriToFile(uri) }
                     file?.let {
                         val path = "profiles/$userId/profile_edit.jpg"
                         finalPhotoUrl = SupabaseManager.uploadImage("naxor-imagenes-usuarios", path, it) ?: finalPhotoUrl
@@ -1153,8 +1157,8 @@ class AccountSettingsActivity : BaseActivity() {
                     displayName = fullName,
                     email = user.email.orEmpty(),
                     phone = phoneToSave,
-                    allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked,
-                    shareContactWithFriends = binding.switchShareContactWithFriends.isChecked,
+                    allowDirectorySearch = allowDirectorySearch,
+                    shareContactWithFriends = shareContactWithFriends,
                     photoUrl = finalPhotoUrl
                 )
 
@@ -1209,8 +1213,8 @@ class AccountSettingsActivity : BaseActivity() {
                     dni = dni,
                     address = address,
                     photoUrl = finalPhotoUrl.takeIf { it.isNotBlank() },
-                    allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked,
-                    shareContactWithFriends = binding.switchShareContactWithFriends.isChecked,
+                    allowDirectorySearch = allowDirectorySearch,
+                    shareContactWithFriends = shareContactWithFriends,
                     messagePrivacy = currentMessagePrivacy.value,
                     allowClearDniAndAddress = true,
                     deduplicate = false,
@@ -1244,9 +1248,9 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun saveUriToFile(uri: Uri): File? {
         return try {
-            val inputStream = contentResolver.openInputStream(uri)
             val file = File(cacheDir, "temp_account_settings_profile.jpg")
-            file.outputStream().use { output -> inputStream?.copyTo(output) }
+            val inputStream = contentResolver.openInputStream(uri) ?: return null
+            inputStream.use { input -> file.outputStream().use { output -> input.copyTo(output) } }
             file
         } catch (e: Exception) { null }
     }

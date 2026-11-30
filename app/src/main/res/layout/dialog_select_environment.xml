@@ -84,7 +84,7 @@
                         android:id="@+id/tvUserDialogName"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Usuario Gomezmart"
+                        android:text="Usuario GoMezMart"
                         android:textSize="14sp"
                         android:textStyle="bold"
                         android:textColor="@color/slate_900" />

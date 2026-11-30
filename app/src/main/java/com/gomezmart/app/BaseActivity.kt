@@ -70,6 +70,9 @@ open class BaseActivity : AppCompatActivity() {
         try {
             com.gomezmart.app.util.NexiFloatingCompanionHelper.hide(this)
         } catch (_: Exception) {}
+        try {
+            FloatingCartHelper.releaseIfOwnedBy(this)
+        } catch (_: Exception) {}
         super.onDestroy()
     }
 

@@ -415,7 +415,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="12dp"
                             android:gravity="center"
-                            android:text="Toca para comenzar el recorrido por las funciones de Gomezmart."
+                            android:text="Toca para comenzar el recorrido por las funciones de GoMezMart."
                             android:textColor="?attr/colorOnSurface"
                             android:textSize="15sp" />
 

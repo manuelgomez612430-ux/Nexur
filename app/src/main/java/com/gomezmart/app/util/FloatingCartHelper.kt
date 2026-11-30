@@ -189,6 +189,14 @@ object FloatingCartHelper {
         }
     }
 
+    /** Libera la vista si pertenece a la Activity que se destruye (evita retenerla en memoria). */
+    fun releaseIfOwnedBy(activity: Activity) {
+        val view = floatingView ?: return
+        if (view.context === activity || view.rootView === activity.window?.decorView?.rootView) {
+            hide()
+        }
+    }
+
     fun hide() {
         try {
             (floatingView?.parent as? ViewGroup)?.removeView(floatingView)

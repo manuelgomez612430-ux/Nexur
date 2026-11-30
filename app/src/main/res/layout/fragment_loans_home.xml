@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/slate_50">
@@ -1511,7 +1512,7 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginEnd="16dp"
                 android:gravity="center"
-                android:text="GoMezMart Préstamos · v1.5.63"
+                tools:text="GoMezMart Préstamos · v1.5.66"
                 android:textColor="@color/slate_400"
                 android:textSize="10.5sp"
                 app:layout_constraintEnd_toEndOf="parent"

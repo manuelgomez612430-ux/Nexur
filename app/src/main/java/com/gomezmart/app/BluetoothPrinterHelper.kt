@@ -1,62 +1,98 @@
 package com.gomezmart.app
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothDevice
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothSocket
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import java.io.OutputStream
-import java.util.*
+import java.util.UUID
 
 class BluetoothPrinterHelper(context: Context) {
 
     private val appContext = context.applicationContext
     private val SPP_UUID = UUID.fromString("00001101-0000-1000-8000-00805f9b34fb")
-    private var bluetoothSocket: BluetoothSocket? = null
-    private var outputStream: OutputStream? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var bluetoothSocket: BluetoothSocket? = null
+    @Volatile private var outputStream: OutputStream? = null
+
+    /** En Android 12+ listar o conectar impresoras exige el permiso BLUETOOTH_CONNECT. */
+    fun hasConnectPermission(): Boolean =
+        Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            ContextCompat.checkSelfPermission(appContext, Manifest.permission.BLUETOOTH_CONNECT) ==
+            PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
     fun getPairedDevices(): List<BluetoothDevice> {
-        val bluetoothManager = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
-        val adapter = bluetoothManager?.adapter
-        return adapter?.bondedDevices?.toList() ?: emptyList()
+        if (!hasConnectPermission()) return emptyList()
+        return try {
+            val bluetoothManager = appContext.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
+            val adapter = bluetoothManager?.adapter
+            adapter?.bondedDevices?.toList() ?: emptyList()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Sin permiso para listar dispositivos Bluetooth", e)
+            emptyList()
+        }
     }
 
     @SuppressLint("MissingPermission")
+    fun deviceName(device: BluetoothDevice): String =
+        try { device.name ?: "Desconocido" } catch (_: SecurityException) { "Desconocido" }
+
+    /**
+     * Conecta e imprime en un hilo aparte: connect() bloquea varios segundos y en el hilo
+     * principal provocaba un ANR. Los avisos al usuario se muestran en el hilo principal.
+     */
+    @SuppressLint("MissingPermission")
     fun connectAndPrint(device: BluetoothDevice, content: String) {
-        try {
-            bluetoothSocket = device.createRfcommSocketToServiceRecord(SPP_UUID)
-            bluetoothSocket?.connect()
-            outputStream = bluetoothSocket?.outputStream
+        Thread({
+            try {
+                val socket = device.createRfcommSocketToServiceRecord(SPP_UUID)
+                bluetoothSocket = socket
+                socket.connect()
+                val stream = socket.outputStream
+                outputStream = stream
 
-            val stream = outputStream ?: return
-            val cleanContent = content.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u").replace("ñ", "n")
-            
-            // Comandos ESC/POS (Inicializar + Centrar)
-            writeInChunks(stream, byteArrayOf(0x1B, 0x40, 0x1B, 0x61, 0x01))
-            
-            // Cuerpo del ticket en paquetes para evitar desbordamiento del búfer
-            writeInChunks(stream, cleanContent.toByteArray(Charsets.UTF_8))
-            
-            // Alimentación de papel (3 líneas)
-            writeInChunks(stream, byteArrayOf(0x1B, 0x64, 0x03))
-            
-            stream.flush()
-            Toast.makeText(appContext, "Imprimiendo comprobante...", Toast.LENGTH_SHORT).show()
-            
-            // Cerrar socket Bluetooth limpiamente tras la transmisión
-            Timer().schedule(object : TimerTask() {
-                override fun run() {
-                    disconnect()
-                }
-            }, 1500)
+                val cleanContent = content.replace("á", "a").replace("é", "e").replace("í", "i")
+                    .replace("ó", "o").replace("ú", "u").replace("ñ", "n")
 
-        } catch (e: Exception) {
-            e.printStackTrace()
-            Toast.makeText(appContext, "Error de impresión: ${e.message}", Toast.LENGTH_LONG).show()
-            disconnect()
-        }
+                // Comandos ESC/POS (Inicializar + Centrar)
+                writeInChunks(stream, byteArrayOf(0x1B, 0x40, 0x1B, 0x61, 0x01))
+
+                // Cuerpo del ticket en paquetes para evitar desbordamiento del búfer
+                writeInChunks(stream, cleanContent.toByteArray(Charsets.UTF_8))
+
+                // Alimentación de papel (3 líneas)
+                writeInChunks(stream, byteArrayOf(0x1B, 0x64, 0x03))
+
+                stream.flush()
+                showToast("Imprimiendo comprobante...", Toast.LENGTH_SHORT)
+
+                // Cerrar el socket tras dar tiempo a la impresora a vaciar su búfer
+                Thread.sleep(1500)
+                disconnect()
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Sin permiso de Bluetooth para imprimir", e)
+                showToast("Permite el acceso a dispositivos cercanos para imprimir", Toast.LENGTH_LONG)
+                disconnect()
+            } catch (e: Exception) {
+                Log.e(TAG, "Error de impresión", e)
+                showToast("Error de impresión: ${e.message ?: "no se pudo conectar"}", Toast.LENGTH_LONG)
+                disconnect()
+            }
+        }, "BluetoothPrinter").start()
+    }
+
+    private fun showToast(message: String, duration: Int) {
+        mainHandler.post { Toast.makeText(appContext, message, duration).show() }
     }
 
     private fun writeInChunks(stream: OutputStream, bytes: ByteArray) {
@@ -79,10 +115,14 @@ class BluetoothPrinterHelper(context: Context) {
             outputStream?.close()
             bluetoothSocket?.close()
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.w(TAG, "Error al cerrar la conexión Bluetooth", e)
         } finally {
             outputStream = null
             bluetoothSocket = null
         }
+    }
+
+    private companion object {
+        const val TAG = "BluetoothPrinter"
     }
 }

@@ -330,7 +330,7 @@ class StoreProfileActivity : BaseActivity() {
             )
         }
         storeProfileBinding.btnShareStoreProfile.setOnClickListener {
-            val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Tienda GomezMart" }
+            val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Tienda GoMezMart" }
             val addr = storeAddress.ifBlank { storeProfileBinding.tvProfileStoreAddress.text.toString() }
             SocialShareHelper.shareStoreExternal(
                 activity = this,

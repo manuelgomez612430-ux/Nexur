@@ -42,7 +42,6 @@
     <!-- Permisos de Bluetooth -->
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="31" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
@@ -104,7 +103,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="false"
-            android:label="Gomezmart"
+            android:label="GoMezMart"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 
@@ -155,7 +154,7 @@
   <activity android:name=".MetricsDetailActivity" android:exported="false" android:label="Detalle de Rendimiento" />
         <activity android:name=".BuyerHomeActivity"
             android:exported="false"
-            android:label="Gomezmart: Compras"
+            android:label="GoMezMart: Compras"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize" />
 

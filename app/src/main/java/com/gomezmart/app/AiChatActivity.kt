@@ -68,7 +68,8 @@ class AiChatActivity : BaseActivity() {
     private fun saveMessages() {
         try {
             val prefs = getSharedPreferences("AiChatPrefs", Context.MODE_PRIVATE)
-            val json = com.google.gson.Gson().toJson(messages)
+            // El indicador de "escribiendo" es temporal: no se guarda.
+            val json = com.google.gson.Gson().toJson(messages.filterNot { it.isTyping })
             prefs.edit().putString("saved_ai_messages", json).apply()
         } catch (e: Exception) {}
     }
@@ -82,7 +83,8 @@ class AiChatActivity : BaseActivity() {
                 val savedList: List<AiMessage> = com.google.gson.Gson().fromJson(json, type)
                 if (!savedList.isNullOrEmpty()) {
                     messages.clear()
-                    messages.addAll(savedList)
+                    // Gson puede dejar nulo un campo no nulo si el JSON guardado está incompleto.
+                    messages.addAll(savedList.filter { (it.text as String?) != null && !it.isTyping })
                 }
             }
         } catch (e: Exception) {}
@@ -229,11 +231,15 @@ class AiChatActivity : BaseActivity() {
 
         // Mensaje temporal con animación de "escribiendo"
         val thinkingIndex = messages.size
-        messages.add(AiMessage("", false, isTyping = true))
+        val typingPlaceholder = AiMessage("", false, isTyping = true)
+        messages.add(typingPlaceholder)
         adapter.notifyItemInserted(thinkingIndex)
         binding.rvAiMessages.smoothScrollToPosition(thinkingIndex)
+        // Copia del historial tomada en el hilo principal (la lista se modifica desde la UI).
+        val historySnapshot = messages.filterNot { it.isTyping }.drop(1).takeLast(10)
 
         lifecycleScope.launch(Dispatchers.IO) {
+          try {
             val db = AppDatabase.getDatabase(this@AiChatActivity)
             val loans = db.loanDao().getAllLoansOnce()
             val installments = db.loanDao().getAllInstallmentsOnce()
@@ -269,7 +275,7 @@ class AiChatActivity : BaseActivity() {
             }.joinToString("\n")
 
             // Solo los últimos mensajes para no saturar el contexto de la IA
-            val history = messages.drop(1).takeLast(10).joinToString("\n") {
+            val history = historySnapshot.joinToString("\n") {
                 (if (it.isFromUser) "Usuario: " else "IA: ") + it.text.take(600)
             }
 
@@ -300,18 +306,36 @@ class AiChatActivity : BaseActivity() {
             } else null
 
             withContext(Dispatchers.Main) {
-                messages[thinkingIndex] = AiMessage(
+                replaceTypingPlaceholder(typingPlaceholder, AiMessage(
                     text = answer,
                     isFromUser = false,
                     whatsappMessage = extractedWhatsappMsg,
                     clientPhone = clientPhone
-                )
-                saveMessages()
-                // Se notifica el cambio de tipo de vista (typing -> mensaje real)
-                adapter.notifyItemChanged(thinkingIndex, PAYLOAD_TYPING_REPLACED)
-                binding.rvAiMessages.smoothScrollToPosition(thinkingIndex)
+                ))
             }
+          } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            android.util.Log.e("AiChatActivity", "Error al consultar a Nexi", e)
+            withContext(Dispatchers.Main) {
+                replaceTypingPlaceholder(typingPlaceholder, AiMessage(
+                    text = "No pude procesar tu consulta en este momento. Por favor, inténtalo de nuevo.",
+                    isFromUser = false
+                ))
+            }
+          }
         }
+    }
+
+    /** Sustituye el indicador de "escribiendo"; si la conversación se reinició mientras tanto, no hace nada. */
+    private fun replaceTypingPlaceholder(placeholder: AiMessage, reply: AiMessage) {
+        val index = messages.indexOfFirst { it === placeholder }
+        if (index < 0) return
+        messages[index] = reply
+        saveMessages()
+        // Se notifica el cambio de tipo de vista (typing -> mensaje real)
+        adapter.notifyItemChanged(index, PAYLOAD_TYPING_REPLACED)
+        binding.rvAiMessages.smoothScrollToPosition(index)
     }
 
     class AiChatAdapter(private val list: List<AiMessage>) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {

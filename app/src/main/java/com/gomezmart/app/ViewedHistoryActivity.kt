@@ -138,7 +138,7 @@ class ViewedHistoryActivity : BaseActivity() {
             val p = items[position]
             with(holder.b) {
                 tvHistoryProductName.text = p.name
-                tvHistoryProductStore.text = p.storeName.ifEmpty { "Tienda GomezMart" }
+                tvHistoryProductStore.text = p.storeName.ifEmpty { "Tienda GoMezMart" }
                 
                 val formattedPrice = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 if (p.storeType == "HOTEL") {

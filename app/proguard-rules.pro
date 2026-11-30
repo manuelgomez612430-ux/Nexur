@@ -63,3 +63,8 @@
 
 # --- Zxing (generador de códigos QR) ---
 -dontwarn com.google.zxing.**
+
+# --- HISTORIAL DEL ASESOR IA (Gson en SharedPreferences) ---
+# Se serializa por reflexión: si R8 renombra los campos, el historial guardado por una versión
+# anterior se lee con campos nulos al actualizar la app.
+-keep class com.gomezmart.app.AiChatActivity$AiMessage { *; }

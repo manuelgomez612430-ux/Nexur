@@ -1621,6 +1621,7 @@ class LoanDetailsActivity : BaseActivity() {
                             paymentReceiptFile = File(getExternalFilesDir(null), "receipt_${System.currentTimeMillis()}.jpg")
                             val uri = FileProvider.getUriForFile(this, "$packageName.provider", paymentReceiptFile!!)
                             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+                            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
                             takePaymentReceiptLauncher.launch(intent)
                         }
                     } else {

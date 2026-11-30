@@ -159,7 +159,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Enviar al chat de tus contactos en GomezMart"
+                    android:text="Enviar al chat de tus contactos en GoMezMart"
                     android:textSize="12sp"
                     android:textColor="@color/slate_500" />
             </LinearLayout>
@@ -177,7 +177,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="El enlace abrirá automáticamente este producto en GomezMart."
+        android:text="El enlace abrirá automáticamente este producto en GoMezMart."
         android:textSize="11sp"
         android:textColor="@color/slate_400" />
 
