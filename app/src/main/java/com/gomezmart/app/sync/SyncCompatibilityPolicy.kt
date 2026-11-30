@@ -16,6 +16,11 @@ object SyncCompatibilityPolicy {
     const val REALTIME_INFRA_MIN_VERSION_CODE = 77
 
     const val FIELD_SYNC_UPDATED_AT = "syncUpdatedAt"
+    /**
+     * Hora del SERVIDOR de la última escritura. La usa la sincronización por cambios (`syncServerAt > cursor`);
+     * no se usa `syncUpdatedAt` porque viene del reloj del teléfono, que puede estar atrasado.
+     */
+    const val FIELD_SYNC_SERVER_AT = "syncServerAt"
     const val FIELD_SYNC_SCHEMA_VERSION = "syncSchemaVersion"
     const val FIELD_SYNC_APP_VERSION = "syncAppVersion"
     const val FIELD_SYNC_DEVICE_ID = "syncDeviceId"
@@ -128,6 +133,7 @@ object SyncCompatibilityPolicy {
         updatedAtMs: Long = System.currentTimeMillis()
     ): Map<String, Any> = mapOf(
         FIELD_SYNC_UPDATED_AT to updatedAtMs,
+        FIELD_SYNC_SERVER_AT to com.google.firebase.firestore.FieldValue.serverTimestamp(),
         FIELD_SYNC_SCHEMA_VERSION to CURRENT_SYNC_SCHEMA_VERSION,
         FIELD_SYNC_APP_VERSION to BuildConfig.VERSION_CODE,
         FIELD_SYNC_DEVICE_ID to getOrCreateDeviceId(context)

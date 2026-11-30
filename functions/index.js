@@ -6,6 +6,7 @@ const roleGovernance = require("./roleGovernance");
 const marketplaceIndex = require("./marketplaceIndex");
 const marketplaceProducts = require("./marketplaceProducts");
 const userDirectory = require("./userDirectory");
+const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
@@ -2512,6 +2513,39 @@ exports.backfillMarketplaceProducts = onCall(
     return marketplaceProducts.backfillMarketplaceProducts(admin.firestore(), {
       dryRun: Boolean(request.data?.dryRun),
     });
+  }
+);
+
+/**
+ * 15c) SINCRONIZACIÓN POR CAMBIOS DEL NEGOCIO (ver functions/businessSync.js)
+ * Sella `syncServerAt` en lo que escriben versiones viejas, el escritorio o el panel, y registra los borrados.
+ * Sale enseguida para las subcolecciones que no son del negocio (chats, reseñas, etc.).
+ */
+exports.onBusinessDocWritten = onDocumentWritten(
+  { document: "users/{uid}/{collection}/{docId}", region: "us-central1", retry: true },
+  async (event) => {
+    const { uid, collection, docId } = event.params;
+    if (!businessSync.SYNC_COLLECTIONS.has(collection)) return;
+    try {
+      await businessSync.handleBusinessDocWrite(admin.firestore(), admin.firestore.FieldValue, {
+        uid,
+        collection,
+        docId,
+        before: event.data?.before?.data() || null,
+        after: event.data?.after?.data() || null,
+      });
+    } catch (err) {
+      console.error(`businessSync ${uid}/${collection}/${docId}:`, err?.message || err);
+      throw err; // Reintento automático: un borrado sin registrar no llegaría a los otros teléfonos.
+    }
+  }
+);
+
+exports.purgeSyncDeletionLogs = onSchedule(
+  { schedule: "every day 04:30", timeZone: "America/Lima", region: "us-central1" },
+  async () => {
+    const result = await businessSync.purgeOldDeletionLogs(admin.firestore(), admin.firestore.Timestamp);
+    if (result.deleted > 0) console.log(`sync_deletions: ${result.deleted} registros viejos borrados`);
   }
 );
 

@@ -6,9 +6,13 @@ import android.content.Intent
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentChange
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import com.google.firebase.firestore.MetadataChanges
+import com.google.firebase.firestore.Query
 import com.gomezmart.app.SyncManager
 import com.gomezmart.app.data.*
 import com.gomezmart.app.network.NetworkConnectivityMonitor
@@ -214,6 +218,248 @@ object BusinessRealtimeSyncEngine {
             "LOANS" -> attachLoansListeners(appCtx, localDb, userRef)
             else -> attachProductsListeners(appCtx, localDb, userRef)
         }
+
+        // 3. Borrados de otros dispositivos (solo con la sincronización por cambios)
+        attachDeletionLogListener(appCtx, localDb, userRef)
+    }
+
+    // =========================================================================
+    // SINCRONIZACIÓN POR CAMBIOS (costos) — ver DeltaSyncPlanner y functions/businessSync.js
+    // =========================================================================
+
+    /** Bandera en `feature_flags` de la configuración remota. Apagada por defecto. */
+    private const val DELTA_SYNC_FLAG = "delta_sync"
+    private const val DELETIONS_COLLECTION = "sync_deletions"
+
+    private val collectionDispatchers =
+        java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.CoroutineDispatcher>()
+
+    /** Un hilo lógico por colección: los cambios se aplican en orden y el cursor avanza después. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun serialDispatcher(key: String): kotlinx.coroutines.CoroutineDispatcher =
+        collectionDispatchers.getOrPut(key) { Dispatchers.IO.limitedParallelism(1) }
+
+    private fun isDeltaSyncEnabled(appCtx: Context): Boolean =
+        com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(appCtx, DELTA_SYNC_FLAG, false)
+
+    private fun serverStampMs(doc: DocumentSnapshot): Long = runCatching {
+        doc.getTimestamp(SyncCompatibilityPolicy.FIELD_SYNC_SERVER_AT, DocumentSnapshot.ServerTimestampBehavior.NONE)
+            ?.toDate()?.time ?: 0L
+    }.getOrDefault(0L)
+
+    private fun timestampOf(ms: Long) = Timestamp(java.util.Date(ms))
+
+    /**
+     * Escucha una colección del negocio. Con la bandera encendida y un cursor válido, solo pide los documentos
+     * con `syncServerAt` posterior al cursor; si no, la colección completa (como siempre).
+     * El cursor avanza solo después de aplicar los cambios en Room y con datos confirmados por el servidor.
+     */
+    private fun listenBusiness(
+        appCtx: Context,
+        userRef: DocumentReference,
+        coll: String,
+        handler: suspend (List<DocumentChange>) -> Unit
+    ): ListenerRegistration {
+        val uid = userRef.id
+        val enabled = isDeltaSyncEnabled(appCtx)
+        val state = DeltaSyncCursorStore.read(appCtx, uid, coll)
+        val isDelta = DeltaSyncPlanner.modeFor(enabled, state.cursorMs, state.lastFullMs, System.currentTimeMillis()) ==
+            DeltaSyncPlanner.Mode.DELTA
+        val query: Query = if (isDelta) {
+            userRef.collection(coll).whereGreaterThan(
+                SyncCompatibilityPolicy.FIELD_SYNC_SERVER_AT,
+                timestampOf(DeltaSyncPlanner.querySinceMs(state.cursorMs))
+            )
+        } else {
+            userRef.collection(coll)
+        }
+        val dispatcher = serialDispatcher("$uid|$coll")
+        val applyFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+        // Mayor hora de servidor vista en esta sesión (también en lo que llegó primero desde la caché): al
+        // confirmarse con el servidor, todo eso refleja su estado, así que sirve como cursor.
+        val sessionMaxStampMs = java.util.concurrent.atomic.AtomicLong(0L)
+
+        // INCLUDE: también avisa cuando los datos en caché quedan confirmados por el servidor sin cambios
+        // (no cuesta lecturas). `documentChanges` sigue excluyendo esos avisos, así que los handlers solo ven
+        // cambios reales; el aviso sirve para fijar el cursor de una colección que no cambió.
+        return query.addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+            if (err != null || snap == null) {
+                if (err != null) Log.w(TAG, "Listener $coll: ${err.message}")
+                return@addSnapshotListener
+            }
+            // Con filtro por fecha, REMOVED solo significa "salió del filtro" (p. ej. una escritura local aún sin
+            // hora del servidor). Los borrados reales llegan por `sync_deletions`.
+            val changes = if (isDelta) {
+                snap.documentChanges.filter { it.type != DocumentChange.Type.REMOVED }
+            } else {
+                snap.documentChanges
+            }
+            val confirmed = !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites()
+            val recordCursor = enabled && confirmed
+            if (changes.isEmpty() && !recordCursor) return@addSnapshotListener
+            val eventMaxStampMs = changes.maxOfOrNull { serverStampMs(it.document) } ?: 0L
+            val maxStampMs = sessionMaxStampMs.accumulateAndGet(eventMaxStampMs) { a, b -> maxOf(a, b) }
+
+            scope.launch(dispatcher) {
+                if (changes.isNotEmpty()) {
+                    try {
+                        handler(changes)
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        // Un lote no aplicado: el cursor ya no es confiable para esta colección. Se deja de
+                        // mover en esta sesión y la próxima vez se carga completa.
+                        Log.e(TAG, "Error aplicando cambios de $coll: ${e.message}")
+                        applyFailed.set(true)
+                        DeltaSyncCursorStore.invalidate(appCtx, uid, coll)
+                        return@launch
+                    }
+                }
+                if (recordCursor && !applyFailed.get()) {
+                    DeltaSyncCursorStore.recordConfirmedSnapshot(appCtx, uid, coll, maxStampMs, fullLoad = !isDelta)
+                }
+            }
+        }
+    }
+
+    /**
+     * Borrados hechos en otros dispositivos, para cualquier colección del negocio (también las de otros
+     * módulos, para que su cursor siga siendo válido al cambiar de módulo).
+     */
+    private fun attachDeletionLogListener(appCtx: Context, localDb: AppDatabase, userRef: DocumentReference) {
+        if (!isDeltaSyncEnabled(appCtx)) return
+        val uid = userRef.id
+        val baseCursor = DeltaSyncCursorStore.deletionCursor(appCtx, uid)
+        if (baseCursor <= 0L) return // Primera carga: cada colección escucha completa y ve sus borrados.
+
+        val dispatcher = serialDispatcher("$uid|$DELETIONS_COLLECTION")
+        val applyFailed = java.util.concurrent.atomic.AtomicBoolean(false)
+        val reg = userRef.collection(DELETIONS_COLLECTION)
+            .whereGreaterThan(SyncCompatibilityPolicy.FIELD_SYNC_SERVER_AT, timestampOf(DeltaSyncPlanner.querySinceMs(baseCursor)))
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snap, err ->
+                if (err != null || snap == null) {
+                    if (err != null) Log.w(TAG, "Listener $DELETIONS_COLLECTION: ${err.message}")
+                    return@addSnapshotListener
+                }
+                val entries = snap.documentChanges
+                    .filter { it.type != DocumentChange.Type.REMOVED }
+                    .map { it.document }
+                val confirmed = !snap.metadata.isFromCache && !snap.metadata.hasPendingWrites()
+                if (entries.isEmpty() && !confirmed) return@addSnapshotListener
+                val maxStampMs = entries.maxOfOrNull { serverStampMs(it) } ?: 0L
+
+                scope.launch(dispatcher) {
+                    var pending = false
+                    val appliedByDomain = mutableMapOf<SyncDomain, Int>()
+                    try {
+                        for (entry in entries) {
+                            val coll = entry.getString("collection").orEmpty()
+                            val docId = entry.getString("docId") ?: entry.id.substringAfter("__", "")
+                            if (coll.isBlank() || docId.isBlank()) continue
+                            val (domain, outcome) = applyRemoteDeletion(localDb, coll, docId) ?: continue
+                            when (outcome) {
+                                DeletionOutcome.APPLIED -> appliedByDomain[domain] = (appliedByDomain[domain] ?: 0) + 1
+                                DeletionOutcome.KEPT_LOCAL_PENDING -> pending = true
+                                DeletionOutcome.ABSENT -> Unit
+                            }
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.e(TAG, "Error aplicando borrados remotos: ${e.message}")
+                        applyFailed.set(true) // El cursor guardado no avanza: se reintenta la próxima vez.
+                        return@launch
+                    }
+                    if (pending) triggerPendingUpload(appCtx)
+                    appliedByDomain.forEach { (domain, count) -> emitDomainEvent(appCtx, domain, count) }
+                    if (confirmed && !applyFailed.get()) DeltaSyncCursorStore.recordDeletionCursor(appCtx, uid, baseCursor, maxStampMs)
+                }
+            }
+        activeRegistrations.add(reg)
+    }
+
+    private enum class DeletionOutcome { APPLIED, KEPT_LOCAL_PENDING, ABSENT }
+
+    /** Misma regla que los listeners: nunca se borra algo con cambios locales sin subir. */
+    private suspend fun <T : Any> deleteIfSynced(
+        local: T?,
+        isSynced: (T) -> Boolean,
+        isDeleted: (T) -> Boolean,
+        delete: suspend () -> Unit
+    ): DeletionOutcome {
+        if (local == null) return DeletionOutcome.ABSENT
+        if (isDeleted(local) || !isSynced(local)) return DeletionOutcome.KEPT_LOCAL_PENDING
+        delete()
+        return DeletionOutcome.APPLIED
+    }
+
+    private suspend fun applyRemoteDeletion(
+        localDb: AppDatabase,
+        coll: String,
+        id: String
+    ): Pair<SyncDomain, DeletionOutcome>? {
+        val hotel by lazy { localDb.hotelDao() }
+        val loan by lazy { localDb.loanDao() }
+        return when (coll) {
+            "accounts" -> localDb.accountDao().let { d ->
+                SyncDomain.ACCOUNTS to deleteIfSynced(d.getAccountById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "commitments" -> localDb.commitmentDao().let { d ->
+                SyncDomain.COMMITMENTS to deleteIfSynced(d.getCommitmentById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "inventory" -> localDb.productDao().let { d ->
+                SyncDomain.INVENTORY to deleteIfSynced(d.getProductById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "sales" -> localDb.saleDao().let { d ->
+                SyncDomain.SALES to deleteIfSynced(d.getSaleById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "expenses" -> localDb.expenseDao().let { d ->
+                SyncDomain.EXPENSES to deleteIfSynced(d.getExpenseById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "debtors" -> localDb.debtorDao().let { d ->
+                SyncDomain.DEBTORS to deleteIfSynced(d.getDebtorById(id), { it.isSynced }, { it.isDeleted }) { d.deleteDebtorById(id) }
+            }
+            "debt_details" -> localDb.debtorDao().let { d ->
+                SyncDomain.DEBTORS to deleteIfSynced(d.getDebtDetailById(id), { it.isSynced }, { it.isDeleted }) { d.deleteDebtDetailById(id) }
+            }
+            "customers" -> localDb.customerDao().let { d ->
+                SyncDomain.CUSTOMERS to deleteIfSynced(d.getCustomerById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "providers" -> localDb.providerDao().let { d ->
+                SyncDomain.PROVIDERS to deleteIfSynced(d.getProviderById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "movement_logs" -> localDb.movementLogDao().let { d ->
+                SyncDomain.MOVEMENTS to deleteIfSynced(d.getLogById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "cash_sessions" -> {
+                val sessionId = id.toIntOrNull() ?: return null
+                localDb.cashDao().let { d ->
+                    SyncDomain.CASH to deleteIfSynced(d.getSessionById(sessionId), { it.isSynced }, { it.isDeleted }) { d.deleteById(sessionId) }
+                }
+            }
+            "business_debts" -> localDb.businessDebtDao().let { d ->
+                SyncDomain.BUSINESS_DEBTS to deleteIfSynced(d.getById(id), { it.isSynced }, { it.isDeleted }) { d.deleteById(id) }
+            }
+            "hotel_rooms" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getRoomById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteRoomHard(id) }
+            "hotel_bookings" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getBookingById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteBookingHard(id) }
+            "hotel_clients" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getClientById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteClientHard(id) }
+            "hotel_charges" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getChargeById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteChargeHard(id) }
+            "hotel_payments" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getPaymentById(id), { it.isSynced }, { it.isDeleted }) { hotel.deletePaymentHard(id) }
+            "hotel_maintenance" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getMaintenanceById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteMaintenanceHard(id) }
+            "hotel_layouts", "hotel_room_layouts" ->
+                SyncDomain.HOTEL to deleteIfSynced(hotel.getLayoutById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteLayoutHard(id) }
+            "hotel_tools" -> localDb.hotelToolDao().let { d ->
+                SyncDomain.HOTEL to deleteIfSynced(d.getToolById(id), { it.isSynced }, { it.isDeleted }) { d.deleteToolHard(id) }
+            }
+            "loan_clients" -> SyncDomain.LOANS to deleteIfSynced(loan.getClientById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteClientById(id) }
+            "loans" -> SyncDomain.LOANS to deleteIfSynced(loan.getLoanById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteLoanById(id) }
+            "loan_installments" -> SyncDomain.LOANS to deleteIfSynced(loan.getInstallmentById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteInstallmentById(id) }
+            "loan_payments" -> SyncDomain.LOANS to deleteIfSynced(loan.getPaymentById(id), { it.isSynced }, { it.isDeleted }) { loan.deletePaymentById(id) }
+            "loan_expenses", "loan_expenses_system" ->
+                SyncDomain.LOANS to deleteIfSynced(loan.getExpenseById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteExpenseById(id) }
+            "loan_budgets" -> SyncDomain.LOANS to deleteIfSynced(loan.getBudgetById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteBudgetById(id) }
+            else -> null
+        }
     }
 
     // =========================================================================
@@ -225,13 +471,11 @@ object BusinessRealtimeSyncEngine {
         localDb: AppDatabase,
         userRef: DocumentReference
     ) {
-        val reg = userRef.collection("accounts").addSnapshotListener { snap, err ->
-            if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-            scope.launch {
+        val reg = listenBusiness(appCtx, userRef, "accounts") { changes ->
                 var dirtyDetected = false
                 var appliedCount = 0
                 val dao = localDb.accountDao()
-                snap.documentChanges.forEach { change ->
+                changes.forEach { change ->
                     val doc = change.document
                     val docId = doc.id
                     val remote = runCatching { doc.toObject(AccountEntity::class.java) }.getOrNull()
@@ -260,7 +504,6 @@ object BusinessRealtimeSyncEngine {
                 }
                 if (dirtyDetected) triggerPendingUpload(appCtx)
                 if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.ACCOUNTS, appliedCount)
-            }
         }
         activeRegistrations.add(reg)
     }
@@ -270,13 +513,11 @@ object BusinessRealtimeSyncEngine {
         localDb: AppDatabase,
         userRef: DocumentReference
     ) {
-        val reg = userRef.collection("commitments").addSnapshotListener { snap, err ->
-            if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-            scope.launch {
+        val reg = listenBusiness(appCtx, userRef, "commitments") { changes ->
                 var dirtyDetected = false
                 var appliedCount = 0
                 val dao = localDb.commitmentDao()
-                snap.documentChanges.forEach { change ->
+                changes.forEach { change ->
                     val doc = change.document
                     val docId = doc.id
                     val remote = runCatching { doc.toObject(CommitmentEntity::class.java) }.getOrNull()
@@ -305,7 +546,6 @@ object BusinessRealtimeSyncEngine {
                 }
                 if (dirtyDetected) triggerPendingUpload(appCtx)
                 if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.COMMITMENTS, appliedCount)
-            }
         }
         activeRegistrations.add(reg)
     }
@@ -413,13 +653,11 @@ object BusinessRealtimeSyncEngine {
     ) {
         // 1. inventory
         activeRegistrations.add(
-            userRef.collection("inventory").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "inventory") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.productDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(ProductEntity::class.java) }.getOrNull()
@@ -467,19 +705,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.INVENTORY, appliedCount)
-                }
             }
         )
 
         // 2. sales (ADDED + MODIFIED + REMOVED sin límite destructivo de 24h)
         activeRegistrations.add(
-            userRef.collection("sales").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "sales") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.saleDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(SaleEntity::class.java) }.getOrNull()
@@ -509,19 +744,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.SALES, appliedCount)
-                }
             }
         )
 
         // 3. expenses
         activeRegistrations.add(
-            userRef.collection("expenses").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "expenses") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.expenseDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(ExpenseEntity::class.java) }.getOrNull()
@@ -551,19 +783,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.EXPENSES, appliedCount)
-                }
             }
         )
 
         // 4. debtors
         activeRegistrations.add(
-            userRef.collection("debtors").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "debtors") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.debtorDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(DebtorEntity::class.java) }.getOrNull()
@@ -593,19 +822,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.DEBTORS, appliedCount)
-                }
             }
         )
 
         // 5. debt_details
         activeRegistrations.add(
-            userRef.collection("debt_details").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "debt_details") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.debtorDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(DebtDetailEntity::class.java) }.getOrNull()
@@ -635,19 +861,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.DEBTORS, appliedCount)
-                }
             }
         )
 
         // 6. customers
         activeRegistrations.add(
-            userRef.collection("customers").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "customers") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.customerDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(CustomerEntity::class.java) }.getOrNull()
@@ -677,19 +900,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.CUSTOMERS, appliedCount)
-                }
             }
         )
 
         // 7. providers
         activeRegistrations.add(
-            userRef.collection("providers").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "providers") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.providerDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(ProviderEntity::class.java) }.getOrNull()
@@ -718,19 +938,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.PROVIDERS, appliedCount)
-                }
             }
         )
 
         // 8. movement_logs
         activeRegistrations.add(
-            userRef.collection("movement_logs").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "movement_logs") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.movementLogDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(MovementLogEntity::class.java) }.getOrNull()
@@ -760,19 +977,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.MOVEMENTS, appliedCount)
-                }
             }
         )
 
         // 9. cash_sessions
         activeRegistrations.add(
-            userRef.collection("cash_sessions").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "cash_sessions") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.cashDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val remote = runCatching { doc.toObject(CashSessionEntity::class.java) }.getOrNull()
                         val sessionId = remote?.id ?: doc.id.toIntOrNull() ?: return@forEach
@@ -802,19 +1016,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.CASH, appliedCount)
-                }
             }
         )
 
         // 10. business_debts
         activeRegistrations.add(
-            userRef.collection("business_debts").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "business_debts") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val dao = localDb.businessDebtDao()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(BusinessDebtEntity::class.java) }.getOrNull()
@@ -844,7 +1055,6 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.BUSINESS_DEBTS, appliedCount)
-                }
             }
         )
     }
@@ -863,12 +1073,10 @@ object BusinessRealtimeSyncEngine {
 
         // 1. hotel_rooms
         activeRegistrations.add(
-            userRef.collection("hotel_rooms").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_rooms") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelRoomEntity::class.java) }.getOrNull()
@@ -897,18 +1105,15 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 2. hotel_bookings
         activeRegistrations.add(
-            userRef.collection("hotel_bookings").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_bookings") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelBookingEntity::class.java) }.getOrNull()
@@ -937,18 +1142,15 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 3. hotel_clients
         activeRegistrations.add(
-            userRef.collection("hotel_clients").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_clients") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelClientEntity::class.java) }.getOrNull()
@@ -977,18 +1179,15 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 4. hotel_charges
         activeRegistrations.add(
-            userRef.collection("hotel_charges").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_charges") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelChargeEntity::class.java) }.getOrNull()
@@ -1017,18 +1216,15 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 5. hotel_payments
         activeRegistrations.add(
-            userRef.collection("hotel_payments").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_payments") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelPaymentEntity::class.java) }.getOrNull()
@@ -1057,18 +1253,15 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 6. hotel_maintenance
         activeRegistrations.add(
-            userRef.collection("hotel_maintenance").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_maintenance") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelMaintenanceEntity::class.java) }.getOrNull()
@@ -1097,19 +1290,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
 
         // 7. hotel_layouts (+ legado hotel_room_layouts)
         listOf("hotel_layouts", "hotel_room_layouts").forEach { collName ->
             activeRegistrations.add(
-                userRef.collection(collName).addSnapshotListener { snap, err ->
-                    if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                    scope.launch {
+                listenBusiness(appCtx, userRef, collName) { changes ->
                         var dirtyDetected = false
                         var appliedCount = 0
-                        snap.documentChanges.forEach { change ->
+                        changes.forEach { change ->
                             val doc = change.document
                             val docId = doc.id
                             val remote = runCatching { doc.toObject(HotelRoomLayoutEntity::class.java) }.getOrNull()
@@ -1137,19 +1327,16 @@ object BusinessRealtimeSyncEngine {
                         }
                         if (dirtyDetected) triggerPendingUpload(appCtx)
                         if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                    }
                 }
             )
         }
 
         // 8. hotel_tools
         activeRegistrations.add(
-            userRef.collection("hotel_tools").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "hotel_tools") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelToolEntity::class.java) }.getOrNull()
@@ -1178,7 +1365,6 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
-                }
             }
         )
     }
@@ -1196,13 +1382,11 @@ object BusinessRealtimeSyncEngine {
 
         // 1. loan_clients
         activeRegistrations.add(
-            userRef.collection("loan_clients").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "loan_clients") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val toUpsert = mutableListOf<LoanClientEntity>()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(LoanClientEntity::class.java) }.getOrNull()
@@ -1231,19 +1415,16 @@ object BusinessRealtimeSyncEngine {
                     if (toUpsert.isNotEmpty()) loanDao.insertClients(toUpsert)
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                }
             }
         )
 
         // 2. loans (conservando origen de fondos local si está dirty)
         activeRegistrations.add(
-            userRef.collection("loans").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "loans") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val toUpsert = mutableListOf<LoanEntity>()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(LoanEntity::class.java) }.getOrNull()
@@ -1273,19 +1454,16 @@ object BusinessRealtimeSyncEngine {
                     if (toUpsert.isNotEmpty()) loanDao.insertLoans(toUpsert)
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                }
             }
         )
 
         // 3. loan_installments
         activeRegistrations.add(
-            userRef.collection("loan_installments").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "loan_installments") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val toUpsert = mutableListOf<LoanInstallmentEntity>()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(LoanInstallmentEntity::class.java) }.getOrNull()
@@ -1317,19 +1495,16 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                }
             }
         )
 
         // 4. loan_payments
         activeRegistrations.add(
-            userRef.collection("loan_payments").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "loan_payments") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
                     val toUpsert = mutableListOf<LoanPaymentEntity>()
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(LoanPaymentEntity::class.java) }.getOrNull()
@@ -1359,19 +1534,16 @@ object BusinessRealtimeSyncEngine {
                     if (toUpsert.isNotEmpty()) loanDao.insertPayments(toUpsert)
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                }
             }
         )
 
         // 5. loan_expenses + loan_expenses_system (unificado para compatibilidad total)
         listOf("loan_expenses", "loan_expenses_system").forEach { collName ->
             activeRegistrations.add(
-                userRef.collection(collName).addSnapshotListener { snap, err ->
-                    if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                    scope.launch {
+                listenBusiness(appCtx, userRef, collName) { changes ->
                         var dirtyDetected = false
                         var appliedCount = 0
-                        snap.documentChanges.forEach { change ->
+                        changes.forEach { change ->
                             val doc = change.document
                             val docId = doc.id
                             val remote = runCatching { doc.toObject(LoanExpenseEntity::class.java) }.getOrNull()
@@ -1400,19 +1572,16 @@ object BusinessRealtimeSyncEngine {
                         }
                         if (dirtyDetected) triggerPendingUpload(appCtx)
                         if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                    }
                 }
             )
         }
 
         // 6. loan_budgets
         activeRegistrations.add(
-            userRef.collection("loan_budgets").addSnapshotListener { snap, err ->
-                if (err != null || snap == null || snap.documentChanges.isEmpty()) return@addSnapshotListener
-                scope.launch {
+            listenBusiness(appCtx, userRef, "loan_budgets") { changes ->
                     var dirtyDetected = false
                     var appliedCount = 0
-                    snap.documentChanges.forEach { change ->
+                    changes.forEach { change ->
                         val doc = change.document
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(LoanBudgetEntity::class.java) }.getOrNull()
@@ -1441,7 +1610,6 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.LOANS, appliedCount)
-                }
             }
         )
     }

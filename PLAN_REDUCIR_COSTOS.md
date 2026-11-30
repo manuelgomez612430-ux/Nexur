@@ -46,6 +46,28 @@ Con esto sabremos qué fase da más ahorro real y podremos demostrarlo después.
 
 ## Fase 1: sincronización por cambios (delta sync) ⭐ mayor ahorro
 
+> **Estado (30-11-2026): implementada; queda APAGADA hasta activarla.** El diseño cambió respecto del
+> borrador de abajo:
+> - **Sin borrado suave:** los borrados siguen siendo reales (el escritorio y las versiones viejas no
+>   cambian). La función `onBusinessDocWritten` (functions/businessSync.js) deja cada borrado en
+>   `users/{uid}/sync_deletions` y sella `syncServerAt` (hora del servidor) en lo que escriben versiones
+>   viejas, el escritorio o el panel. Los registros se borran a los 30 días.
+> - **Hora del servidor, no del teléfono:** la app escribe `syncServerAt` con `serverTimestamp()`
+>   (`SyncCompatibilityPolicy.buildAdditiveSyncMetadata`) y consulta `syncServerAt > cursor - 5 min`.
+> - **Motor:** `listenBusiness` en `BusinessRealtimeSyncEngine`, con cursores por cuenta y colección
+>   (`DeltaSyncPlanner` / `DeltaSyncCursorStore`, con tests). Hace carga completa la primera vez, cada
+>   25 días, si falla aplicar un lote o tras cerrar sesión o borrar datos. Los cambios de cada colección
+>   se aplican en orden y el cursor avanza después de guardar en Room.
+>
+> **Pasos para activarla:**
+> 1. `firebase deploy --only firestore:rules,firestore:indexes,functions` y esperar unas horas (las
+>    escrituras nuevas quedan selladas).
+> 2. Publicar la versión de la app.
+> 3. Encender en `app_config/global` → `feature_flags.delta_sync = true`. Para probar primero, encenderla
+>    solo en tu teléfono no es posible con este mecanismo, así que conviene hacerlo un día tranquilo y
+>    mirar Crashlytics y las lecturas diarias.
+> 4. Para apagarla basta `delta_sync = false`: se vuelve a la carga completa de siempre.
+
 **Qué cambia:** en vez de escuchar la colección completa, cada listener pide solo lo que cambió desde
 la última vez:
 

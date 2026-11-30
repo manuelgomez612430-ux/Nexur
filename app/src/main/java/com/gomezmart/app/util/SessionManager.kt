@@ -175,6 +175,8 @@ object SessionManager {
                 val database = AppDatabase.getDatabase(context)
                 database.clearAllTables()
             }
+            // Room quedó vacío: la sincronización por cambios debe volver a cargar todo.
+            com.gomezmart.app.sync.DeltaSyncCursorStore.clearAll(context)
         } catch (e: Exception) {
             e.printStackTrace()
         }

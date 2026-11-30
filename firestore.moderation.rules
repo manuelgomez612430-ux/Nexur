@@ -374,6 +374,12 @@ service cloud.firestore {
       match /hotel_room_layouts/{item} { allow read, write: if canAccessBusiness(userId); }
       match /hotel_tools/{item} { allow read, write: if canAccessBusiness(userId); }
 
+      // Registro de borrados para la sincronización por cambios (lo escribe solo la función onBusinessDocWritten)
+      match /sync_deletions/{item} {
+        allow read: if canAccessBusiness(userId);
+        allow write: if false;
+      }
+
       // Solicitudes de reserva de hotel: las crea el comprador para sí mismo; las gestiona el negocio
       match /booking_requests/{item} {
         allow read: if canAccessBusiness(userId)

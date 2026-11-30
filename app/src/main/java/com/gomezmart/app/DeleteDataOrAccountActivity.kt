@@ -73,6 +73,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 AppDatabase.getDatabase(this@DeleteDataOrAccountActivity).clearAllTables()
+                com.gomezmart.app.sync.DeltaSyncCursorStore.clearAll(this@DeleteDataOrAccountActivity)
                 CartManager.clear()
                 
                 // Limpiar todas las preferencias para dejar la cuenta en blanco
@@ -305,6 +306,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         com.gomezmart.app.util.ChatMediaStorageHelper.deleteAllMediaForOwner(this@DeleteDataOrAccountActivity, userId)
                     } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("DeleteData", e, "No se borraron los chats locales del usuario") }
                     AppDatabase.getDatabase(this@DeleteDataOrAccountActivity).clearAllTables()
+                    com.gomezmart.app.sync.DeltaSyncCursorStore.clearAll(this@DeleteDataOrAccountActivity)
                 }
 
                 progressDialog.dismiss()

@@ -296,3 +296,27 @@ describe('Directorio de usuarios: sincronización por cambios', () => {
     await assertFails(getDocs(query(collection(ctx.unauth(), 'user_directory'), where('updatedAt', '>', 5))));
   });
 });
+
+describe('Sincronización por cambios del negocio (sync_deletions)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'users/owner1/sync_deletions/sales__s9'), { collection: 'sales', docId: 's9', syncServerAt: 10 });
+    });
+  });
+  it('dueño y colaborador leen los borrados y consultan por cambios', async () => {
+    await assertSucceeds(getDocs(query(collection(ctx.owner(), 'users/owner1/sync_deletions'), where('syncServerAt', '>', 5))));
+    await assertSucceeds(getDocs(query(collection(ctx.collab(), 'users/owner1/sync_deletions'), where('syncServerAt', '>', 5))));
+    await assertSucceeds(getDocs(query(collection(ctx.owner(), 'users/owner1/sales'), where('syncServerAt', '>', 5))));
+  });
+  it('compradores, revocados y extraños no los leen', async () => {
+    for (const c of [ctx.buyer, ctx.revoked, ctx.evil, ctx.unauth]) {
+      await assertFails(getDoc(doc(c(), 'users/owner1/sync_deletions/sales__s9')));
+    }
+  });
+  it('nadie los escribe desde el cliente (solo la función)', async () => {
+    for (const c of [ctx.owner, ctx.collab, ctx.buyer]) {
+      await assertFails(setDoc(doc(c(), 'users/owner1/sync_deletions/sales__x'), { collection: 'sales', docId: 'x' }));
+      await assertFails(deleteDoc(doc(c(), 'users/owner1/sync_deletions/sales__s9')));
+    }
+  });
+});
