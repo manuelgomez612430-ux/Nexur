@@ -108,8 +108,9 @@ object AppRemoteConfigGuard {
     }
 
     /**
-     * Estudio Fotográfico IA de productos: solo Plan Empresarial (VIP_30). Cada generación crea
-     * 3 imágenes en Vertex AI con costo real; el servidor aplica la misma regla y es quien decide.
+     * Estudio Fotográfico IA de productos: solo Plan Empresarial (VIP_30). Desde que las fotos se
+     * crean en el teléfono (ProductLocalPhotoStudio) no tiene costo por imagen: la restricción es
+     * comercial y se puede abrir a otros planes cambiando solo esta función.
      */
     fun canUseProductAiStudio(context: Context): Boolean =
         BillingManager.getActiveTier(context) == BillingManager.TIER_VIP_30

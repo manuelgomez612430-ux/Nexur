@@ -172,6 +172,8 @@ dependencies {
     
     // GMS Code Scanner y Google Sign-In (Credential Manager + fallback legacy)
     implementation(libs.google.scanner)
+    // Estudio de fotos: recorte del producto en el teléfono (gratis, sin servidor)
+    implementation(libs.mlkit.subject.segmentation)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

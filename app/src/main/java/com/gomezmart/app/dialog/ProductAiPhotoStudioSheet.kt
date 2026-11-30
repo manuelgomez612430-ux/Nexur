@@ -24,6 +24,7 @@ import com.gomezmart.app.util.AppRemoteConfigGuard
 import com.gomezmart.app.util.NexiCharacterAnimator
 import com.gomezmart.app.util.ProductAiPhotoStudioClient
 import com.gomezmart.app.util.ProductCardVisualHelper
+import com.gomezmart.app.util.ProductLocalPhotoStudio
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -33,7 +34,8 @@ import java.io.File
 
 /**
  * BottomSheet del Estudio Fotográfico IA para Productos.
- * - Nexi animado mientras se generan las 3 propuestas (6-12 s).
+ * - Las 3 propuestas se crean en el teléfono (ProductLocalPhotoStudio): recorte con ML Kit + fondos comerciales.
+ * - Nexi animado mientras se generan (1-3 s; la primera vez puede descargar el modelo de recorte).
  * - 3 variantes con checkbox, comparar con el original, regenerar o descartar.
  * - Al confirmar entrega las rutas locales (ya ajustadas al formato) para cargarlas en los slots.
  * - Errores amables: sesión (401), Pro (403 PRO_REQUIRED), límite diario (429 DAILY_LIMIT), servidor (5xx).
@@ -41,11 +43,11 @@ import java.io.File
 object ProductAiPhotoStudioSheet {
 
     private val LOADING_STEPS = listOf(
-        "Nexi está analizando tu producto…",
+        "Nexi está recortando tu producto…",
         "Ajustando la luz de estudio…",
-        "Creando la vitrina comercial…",
+        "Montando la vitrina comercial…",
         "Preparando la escena realista…",
-        "Retocando los detalles finales…"
+        "Agregando sombras y reflejos…"
     )
 
     fun show(
@@ -108,6 +110,7 @@ object ProductAiPhotoStudioSheet {
         var showingOriginal = false
         var applied = false
         var runningJob: Job? = null
+        var variation = 0
 
         fun setLoading(loading: Boolean) {
             layoutLoading.visibility = if (loading) View.VISIBLE else View.GONE
@@ -244,12 +247,12 @@ object ProductAiPhotoStudioSheet {
             layoutResults.visibility = View.GONE
 
             runningJob = lifecycleScope.launch {
-                val result = ProductAiPhotoStudioClient.generateThreeCommercialVariants(
+                // Recorte y montaje en el teléfono: sin costo por imagen.
+                val result = ProductLocalPhotoStudio.generateThreeVariants(
                     context = context,
                     sourceFile = sourceFile,
-                    productName = productName,
-                    category = category,
-                    format = format
+                    format = format,
+                    variation = variation
                 )
                 if (!dialog.isShowing) {
                     if (result is ProductAiPhotoStudioClient.StudioResult.Success) {
@@ -282,7 +285,10 @@ object ProductAiPhotoStudioSheet {
 
         btnClose.setOnClickListener { dialog.dismiss() }
         btnRetry.setOnClickListener { runGeneration() }
-        btnRegenerate.setOnClickListener { runGeneration() }
+        btnRegenerate.setOnClickListener {
+            variation++ // otra paleta de fondos para Vitrina y Escena
+            runGeneration()
+        }
         btnDiscard.setOnClickListener { dialog.dismiss() }
         btnCompare.setOnClickListener {
             showingOriginal = !showingOriginal
