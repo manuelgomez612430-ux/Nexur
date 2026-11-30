@@ -144,6 +144,8 @@ exports.nexiHotelAgent = onRequest(
     cors: true,
     timeoutSeconds: 30,
     memory: "256MiB",
+    // Costos: tope de instancias para que un abuso no escale sin límite (la app ya no usa este endpoint).
+    maxInstances: 3,
   },
   async (req, res) => {
     if (req.method !== "POST") {
@@ -166,11 +168,10 @@ exports.nexiHotelAgent = onRequest(
           return;
         }
       } else {
-        const appHeader = req.headers["x-nexur-app"];
-        if (appHeader !== "com.naxor.app" && appHeader !== "com.gomezmart.app") {
-          res.status(403).json({ ok: false, error: "Cliente no autorizado" });
-          return;
-        }
+        // Antes bastaba la cabecera `x-nexur-app`, que cualquiera puede copiar para gastar la clave
+        // de Gemini del proyecto. Ahora se exige sesión de Firebase (la app ya no llama a este endpoint).
+        res.status(401).json({ ok: false, error: "Se requiere sesión autenticada de Firebase" });
+        return;
       }
 
       if (isRateLimited(callerKey)) {
@@ -255,7 +256,16 @@ exports.nexiHotelAgent = onRequest(
 
 const NEXI_VERTEX_PROJECT = process.env.GCLOUD_PROJECT || "naxor-9d571";
 const NEXI_VERTEX_DEFAULT_MODELS = ["gemini-3.5-flash-lite", "gemini-4-hydrogen"];
-const NEXI_MODEL_NAME_REGEX = /^gemini-[a-z0-9.-]{2,48}$/i;
+/**
+ * Modelos que el cliente puede pedir al proxy: solo los económicos (flash / flash-lite) y los por defecto.
+ * Antes valía cualquier `gemini-*`, así que alguien con sesión podía pedir un modelo caro.
+ * Si pide otro, se ignora y se usan los por defecto (no falla).
+ */
+const NEXI_ALLOWED_MODEL_REGEX = /^gemini-[0-9.]+-flash(-lite)?(-[0-9]{3})?$/i;
+function isAllowedNexiModel(name) {
+  const clean = String(name || "").trim();
+  return NEXI_VERTEX_DEFAULT_MODELS.includes(clean) || NEXI_ALLOWED_MODEL_REGEX.test(clean);
+}
 
 async function callVertexAiWithAdc(model, prompt, maxOutputTokens, temperature) {
   const tokenObj = await admin.credential.applicationDefault().getAccessToken();
@@ -325,6 +335,8 @@ exports.nexiAiProxy = onRequest(
     cors: true,
     timeoutSeconds: 30,
     memory: "256MiB",
+    // Costos: tope de instancias simultáneas (cada una atiende varias peticiones a la vez).
+    maxInstances: 20,
   },
   async (req, res) => {
     if (req.method !== "POST") {
@@ -363,7 +375,7 @@ exports.nexiAiProxy = onRequest(
 
       const safePrompt = prompt.trim().slice(0, 24000);
       const models = [];
-      if (typeof preferredModel === "string" && NEXI_MODEL_NAME_REGEX.test(preferredModel.trim())) {
+      if (typeof preferredModel === "string" && isAllowedNexiModel(preferredModel)) {
         models.push(preferredModel.trim());
       }
       for (const m of NEXI_VERTEX_DEFAULT_MODELS) {
@@ -537,6 +549,7 @@ exports.generateProductStudioPhotos = onRequest(
     cors: true,
     timeoutSeconds: 60,
     memory: "512MiB",
+    maxInstances: 10,
   },
   async (req, res) => {
     if (req.method !== "POST") {
@@ -2521,6 +2534,7 @@ exports.resolveApproximateLocation = onRequest(
     cors: true,
     memory: "256MiB",
     timeoutSeconds: 10,
+    maxInstances: 20,
   },
   async (req, res) => {
     try {

@@ -37,6 +37,8 @@ import java.util.Locale
 object NexiAiAgent {
 
     private const val TAG = "NexiAiAgent"
+    /** Intentos cobrables (tarde, vacíos o mal formados) por el SDK antes de pasar al proxy. */
+    private const val MAX_BILLED_SDK_ATTEMPTS = 2
     private const val MAX_HISTORY_TURNS = 10
     private const val NEXI_CLOUD_PROXY_URL = "https://us-central1-naxor-9d571.cloudfunctions.net/nexiAiProxy"
 
@@ -621,8 +623,12 @@ object NexiAiAgent {
                 if (it !in this) add(it)
             }
         }
+        // Costos: una respuesta que llega tarde, vacía o mal formada igual se cobra. Antes se podía
+        // repetir hasta 6 veces (2 backends x 3 modelos) antes del proxy; ahora como máximo 2.
+        var billedAttempts = 0
         for ((backendName, backend) in backends) {
             for (modelName in models) {
+                if (billedAttempts >= MAX_BILLED_SDK_ATTEMPTS) return null
                 try {
                     val genModel = Firebase.ai(backend = backend).generativeModel(
                         modelName = modelName,
@@ -632,6 +638,7 @@ object NexiAiAgent {
                         genModel.generateContent(prompt)
                     }
                     if (res == null) {
+                        billedAttempts++
                         val msg = "FirebaseAI [$backendName/$modelName]: Timeout (>14s)"
                         Log.w(TAG, msg)
                         diagnostics.add(msg)
@@ -639,6 +646,7 @@ object NexiAiAgent {
                     }
                     val text = res.text
                     if (text.isNullOrBlank()) {
+                        billedAttempts++
                         val msg = "FirebaseAI [$backendName/$modelName]: EMPTY_RESPONSE"
                         Log.w(TAG, msg)
                         diagnostics.add(msg)
@@ -646,6 +654,7 @@ object NexiAiAgent {
                     }
                     val parsed = parseAgentJson(text)
                     if (parsed != null) return parsed
+                    billedAttempts++
                     diagnostics.add("FirebaseAI [$backendName/$modelName]: PARSE_ERROR (${text.take(80)})")
                 } catch (e: Exception) {
                     val causeMsg = e.cause?.message?.takeIf { it != e.message }?.let { " | cause: $it" } ?: ""

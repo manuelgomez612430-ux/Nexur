@@ -159,6 +159,17 @@ userRef.collection("sales")
 
 ## Fase 5: IA más barata con la misma calidad
 
+> **Estado (30-11-2026): hecho lo que no cambia la experiencia.**
+> - Nexi: como máximo 2 intentos cobrables (respuesta tardía, vacía o mal formada) antes del proxy;
+>   antes eran hasta 6.
+> - Escáner de boletas: si el modelo responde bien pero no hay un total legible, ya no se reintenta con
+>   otros 5 modelos enviando la imagen otra vez. Máximo 2 intentos cobrables.
+> - Proxy `nexiAiProxy`: solo acepta modelos flash o flash-lite (antes cualquier `gemini-*`, también
+>   los caros). Si piden otro, usa los por defecto sin fallar.
+> - Ya estaba hecho: el dictado de gastos se interpreta en el teléfono, sin IA.
+> - No se hizo: cachear respuestas (los mensajes llevan los datos del negocio y casi nunca se repiten),
+>   ni bajar el Estudio IA a 2 variantes (sí se notaría).
+
 1. **Nexi y el lector de gastos:** dejar `gemini-3.5-flash-lite` como modelo único por defecto, que
    ya es el primero de la lista. Usar `gemini-4-hydrogen` solo si flash-lite falla dos veces, o solo
    para planes de pago, controlado por Remote Config (`AppRemoteConfigGuard`).
@@ -183,6 +194,18 @@ userRef.collection("sales")
 ---
 
 ## Fase 7: infraestructura (costos invisibles)
+
+> **Estado (30-11-2026):**
+> - Hecho: `maxInstances` en las funciones HTTP (`nexiAiProxy` 20, `generateProductStudioPhotos` 10,
+>   `resolveApproximateLocation` 20, `nexiHotelAgent` 3).
+> - Hecho: `nexiHotelAgent` exige sesión. Antes bastaba una cabecera que cualquiera puede copiar para
+>   gastar la clave de Gemini, y la app ya no lo usa.
+> - Pendiente (lo ejecuta el dueño del proyecto): limpieza de imágenes de funciones con
+>   `firebase functions:artifacts:setpolicy --days 7`.
+> - Logs: las funciones escriben poco (8 `console.log`), no vale la pena tocarlas.
+> - App Check obligatorio: se activa en la consola de Firebase, pero antes hay que revisar en
+>   App Check → Métricas que casi todo el tráfico sea "verificado". Si no, se cortaría a usuarios
+>   reales.
 
 1. **Artifact Registry:** poner una política de limpieza que guarde solo las últimas 2 imágenes de
    cada función. Cada `firebase deploy` acumula imágenes que se cobran por mes.

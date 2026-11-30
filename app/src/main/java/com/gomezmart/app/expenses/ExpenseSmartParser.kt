@@ -162,8 +162,13 @@ object ExpenseSmartParser {
             GenerativeBackend.googleAI()
         )
 
+        // Costos: cada intento envía la imagen completa y se cobra aunque no sirva. Antes se repetía con
+        // hasta 6 combinaciones si la foto no tenía un monto legible; ahora, si el modelo respondió bien
+        // pero no encontró monto, se acepta esa respuesta, y hay un máximo de 2 intentos cobrables.
+        var billedAttempts = 0
         for (backend in backends) {
             for (modelName in models) {
+                if (billedAttempts >= 2) return@withContext null
                 try {
                     val model = Firebase.ai(backend = backend).generativeModel(
                         modelName = modelName,
@@ -175,12 +180,18 @@ object ExpenseSmartParser {
                     }
                     val response = withTimeoutOrNull(18_000L) { model.generateContent(input) }
                     val rawText = response?.text?.trim().orEmpty()
-                    if (rawText.isBlank()) continue
+                    if (rawText.isBlank()) {
+                        billedAttempts++
+                        continue
+                    }
 
                     val parsed = parseJsonDraft(rawText, source = "Escáner IA")
                     if (parsed != null && (parsed.amount ?: 0.0) > 0.0) {
                         return@withContext parsed
                     }
+                    // Respuesta válida sin monto: la foto no tiene un total legible; otro modelo no lo arreglará.
+                    if (parsed != null) return@withContext null
+                    billedAttempts++
                 } catch (e: Exception) {
                     Log.w(TAG, "Escáner IA falló con $modelName: ${e.message}")
                     val msg = e.message.orEmpty()
