@@ -224,6 +224,10 @@ object ProductAiPhotoStudioClient {
     /**
      * Garantiza que cualquier imagen generada por IA salga EXACTAMENTE en la relación de aspecto
      * seleccionada (`1:1` o `16:9`) y resolución óptima antes de aplicarse al producto.
+     *
+     * Si el servidor devuelve otra proporción (p. ej. cuadrada cuando se pidió 16:9), la imagen se
+     * encaja completa sobre fondo blanco en lugar de recortarla: un recorte al centro cortaba la
+     * parte de arriba y de abajo del producto. Las variantes ya se piden con fondo blanco.
      */
     private fun decodeAndNormalizeToAspectRatio(
         base64: String,
@@ -233,35 +237,38 @@ object ProductAiPhotoStudioClient {
         return try {
             val bytes = Base64.decode(base64, Base64.DEFAULT)
             val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
-            val targetRatio = format.aspectX.toFloat() / format.aspectY.toFloat()
+            val outW = format.outputWidth
+            val outH = format.outputHeight
+            val targetRatio = outW.toFloat() / outH.toFloat()
             val srcRatio = src.width.toFloat() / src.height.toFloat()
 
-            val cropped = if (kotlin.math.abs(srcRatio - targetRatio) > 0.03f) {
-                if (srcRatio > targetRatio) {
-                    val newW = (src.height * targetRatio).toInt().coerceIn(1, src.width)
-                    val x = ((src.width - newW) / 2).coerceAtLeast(0)
-                    Bitmap.createBitmap(src, x, 0, newW, src.height)
-                } else {
-                    val newH = (src.width / targetRatio).toInt().coerceIn(1, src.height)
-                    val y = ((src.height - newH) / 2).coerceAtLeast(0)
-                    Bitmap.createBitmap(src, 0, y, src.width, newH)
+            val finalBitmap = if (kotlin.math.abs(srcRatio - targetRatio) > 0.03f) {
+                val scale = minOf(outW.toFloat() / src.width, outH.toFloat() / src.height)
+                val drawW = (src.width * scale).toInt().coerceIn(1, outW)
+                val drawH = (src.height * scale).toInt().coerceIn(1, outH)
+                val left = (outW - drawW) / 2
+                val top = (outH - drawH) / 2
+                Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888).also { canvasBitmap ->
+                    val canvas = android.graphics.Canvas(canvasBitmap)
+                    canvas.drawColor(android.graphics.Color.WHITE)
+                    canvas.drawBitmap(
+                        src,
+                        null,
+                        android.graphics.Rect(left, top, left + drawW, top + drawH),
+                        android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+                    )
                 }
+            } else if (src.width != outW || src.height != outH) {
+                // Salida exacta del formato del producto: 1080x1080 (1:1) o 1600x900 (16:9).
+                Bitmap.createScaledBitmap(src, outW, outH, true)
             } else {
                 src
-            }
-
-            // Salida exacta del formato del producto: 1080x1080 (1:1) o 1600x900 (16:9).
-            val finalBitmap = if (cropped.width != format.outputWidth || cropped.height != format.outputHeight) {
-                Bitmap.createScaledBitmap(cropped, format.outputWidth, format.outputHeight, true)
-            } else {
-                cropped
             }
 
             FileOutputStream(targetFile).use { fos ->
                 finalBitmap.compress(Bitmap.CompressFormat.JPEG, 90, fos)
             }
-            if (finalBitmap !== cropped) finalBitmap.recycle()
-            if (cropped !== src) cropped.recycle()
+            if (finalBitmap !== src) finalBitmap.recycle()
             src.recycle()
             targetFile
         } catch (e: Exception) {
