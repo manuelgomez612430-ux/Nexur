@@ -492,6 +492,10 @@ class StoreProfileActivity : BaseActivity() {
         startActivityWithFade(intent)
     }
 
+    private companion object {
+        const val STORE_CATALOG_QUERY_LIMIT = 1000L
+    }
+
     private var lastStoreProductsId: String? = null
     private var lastStoreProductsType: String? = null
     private fun loadStoreProducts(sId: String, sType: String) {
@@ -509,9 +513,17 @@ class StoreProfileActivity : BaseActivity() {
         
         productsRegistration?.remove()
         productsRegistration = db.collection("users").document(sId).collection(coll)
-            .limit(100) // Aumentamos el límite para asegurar que se carguen todos
+            // Los borrados (isDeleted) también ocupan el límite: con 100 se perdían productos
+            // vigentes en tiendas con inventario grande o con muchos borrados.
+            .limit(STORE_CATALOG_QUERY_LIMIT)
             .addSnapshotListener { snapshot, e ->
+                if (e != null) {
+                    android.util.Log.e("StoreProfile", "No se pudo cargar el catálogo de $sId/$coll", e)
+                }
                 if (snapshot == null) return@addSnapshotListener
+                if (snapshot.size() >= STORE_CATALOG_QUERY_LIMIT) {
+                    android.util.Log.w("StoreProfile", "El catálogo de $sId llegó al límite de $STORE_CATALOG_QUERY_LIMIT documentos")
+                }
                 
                 var availableRooms = 0
                 // Productos solo de inventario o incompletos: el público no los ve.
