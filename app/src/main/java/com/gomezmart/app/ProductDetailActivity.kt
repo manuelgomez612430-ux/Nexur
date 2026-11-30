@@ -458,11 +458,24 @@ class ProductDetailActivity : BaseActivity() {
     private fun applyHeaderHeightForFormat(format: com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat) {
         val dm = resources.displayMetrics
         val target = com.gomezmart.app.util.ProductCardVisualHelper.heightForWidth(dm.widthPixels, format)
-        val capped = target.coerceAtMost((dm.heightPixels * 0.72f).toInt())
+        // La cabecera (fitsSystemWindows) baja la foto el alto de la barra de estado: sin sumarlo,
+        // esa franja de abajo quedaba tapada y la foto se veía recortada.
+        val statusBarInset = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)
+            ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+        val maxMedia = (dm.heightPixels * 0.72f).toInt()
+        val mediaHeight = target.coerceAtMost(maxMedia)
         val lp = binding.appBarProductDetail.layoutParams
-        if (lp.height != capped) {
-            lp.height = capped
+        if (lp.height != mediaHeight + statusBarInset) {
+            lp.height = mediaHeight + statusBarInset
             binding.appBarProductDetail.layoutParams = lp
+        }
+        // CollapsingToolbarLayout vuelve a sumar el inset a sus hijos: con match_parent el marco
+        // medía foto + 2×inset y la foto (centrada) quedaba con franja vacía arriba y recortada abajo.
+        // Fijar el marco al alto exacto de la foto.
+        val mediaLp = binding.frameProductDetailMedia.layoutParams
+        if (mediaLp.height != mediaHeight) {
+            mediaLp.height = mediaHeight
+            binding.frameProductDetailMedia.layoutParams = mediaLp
         }
     }
 
@@ -476,6 +489,8 @@ class ProductDetailActivity : BaseActivity() {
         if (galleryFormat != format) {
             galleryFormat = format
             applyHeaderHeightForFormat(format)
+            // Al abrir la pantalla los insets aún no existen: recalcular cuando la vista ya está adjunta.
+            binding.root.post { galleryFormat?.let { if (!isFinishing && !isDestroyed) applyHeaderHeightForFormat(it) } }
         }
         if (clean.isEmpty() || clean == galleryUrls) return
         galleryUrls = clean
