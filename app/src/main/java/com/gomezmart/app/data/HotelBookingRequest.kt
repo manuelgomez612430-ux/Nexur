@@ -15,5 +15,8 @@ data class HotelBookingRequest(
     val bookingDate: Long = 0L,
     val status: String = "PENDING", // PENDING, ACCEPTED, REJECTED
     val buyerId: String = "",
-    val timestamp: Any? = null
+    val timestamp: Any? = null,
+    /** Reserva por tipo de habitación (desde el Mercado): el dueño asigna la habitación al aceptar. */
+    val roomTypeId: String = "",
+    val roomTypeName: String = ""
 )

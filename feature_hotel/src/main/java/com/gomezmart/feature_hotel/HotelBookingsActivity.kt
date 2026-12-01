@@ -194,8 +194,88 @@ class HotelBookingsActivity : BaseActivity() {
             }
     }
 
+    /** Habitaciones libres (y su texto para el chat), primero las del tipo pedido. */
+    private suspend fun freeRoomsFor(typeId: String): List<com.gomezmart.app.data.HotelRoomEntity> =
+        database.hotelDao().getAllRoomsOnce()
+            .filter { !it.isDeleted && (it.status == "FREE" || it.status == "DIRTY") }
+            .sortedWith(compareBy({ it.roomTypeId != typeId }, { it.floor }, { it.number.toIntOrNull() ?: Int.MAX_VALUE }))
+
+    private fun describeRoom(room: com.gomezmart.app.data.HotelRoomEntity): String {
+        val points = com.gomezmart.app.util.HotelRoomAmenities.decode(room.amenities)
+        val price = com.gomezmart.app.util.CurrencyManager.format(room.baseRate, this)
+        val extra = if (points.isNotEmpty()) " · ${points.joinToString(", ")}" else ""
+        return "• Habitación ${room.number} (${room.type}) · $price / noche$extra"
+    }
+
+    /** Reserva pedida por tipo: el dueño elige qué habitación libre asignar. */
+    private fun pickRoomForRequest(request: HotelBookingRequest, onPicked: (com.gomezmart.app.data.HotelRoomEntity) -> Unit) {
+        lifecycleScope.launch {
+            val rooms = freeRoomsFor(request.roomTypeId)
+            if (isFinishing || isDestroyed) return@launch
+            if (rooms.isEmpty()) {
+                Toast.makeText(this@HotelBookingsActivity, "No tienes habitaciones libres para asignar", Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            val labels = rooms.map { r ->
+                val mark = if (r.roomTypeId == request.roomTypeId) "★ " else ""
+                "$mark${r.number} · ${r.type} · ${com.gomezmart.app.util.CurrencyManager.format(r.baseRate, this@HotelBookingsActivity)}"
+            }.toTypedArray()
+            androidx.appcompat.app.AlertDialog.Builder(this@HotelBookingsActivity)
+                .setTitle("Asignar habitación (${request.roomTypeName.ifBlank { "cualquier tipo" }})")
+                .setItems(labels) { _, which -> onPicked(rooms[which]) }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+    }
+
+    /**
+     * Tras aceptar: coordinar con el huésped por chat. Puede escribirle con el resumen de la reserva
+     * o enviarle la lista de habitaciones libres para que elija.
+     */
+    private fun offerChatWithGuest(request: HotelBookingRequest, assignedRoomName: String) {
+        val buyerId = request.buyerId
+        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        if (buyerId.isBlank() || buyerId == "anonymous" || buyerId == myUid || isFinishing || isDestroyed) return
+        val openChat = { message: String ->
+            val chatId = if (myUid < buyerId) "${myUid}_$buyerId" else "${buyerId}_$myUid"
+            startActivity(Intent(this, com.gomezmart.app.ChatActivity::class.java).apply {
+                putExtra("ORDER_ID", chatId)
+                putExtra("OTHER_USER_ID", buyerId)
+                putExtra("OTHER_USER_NAME", request.guestName.ifBlank { "Huésped" })
+                putExtra("IS_DIRECT", true)
+                putExtra("PREFILL_MESSAGE", message)
+            })
+        }
+        val date = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(request.bookingDate))
+        val summary = "¡Hola ${request.guestName}! Tu reserva está confirmada ✅\n" +
+            "$assignedRoomName · llegada $date · ${request.stayNights} noche(s).\n" +
+            "Cualquier consulta, escríbeme por aquí."
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Reserva aceptada ✅")
+            .setMessage("Coordina con ${request.guestName.ifBlank { "el huésped" }} por chat.")
+            .setPositiveButton("💬 Escribir al huésped") { _, _ -> openChat(summary) }
+            .setNeutralButton("🛏️ Enviar habitaciones libres") { _, _ ->
+                lifecycleScope.launch {
+                    val rooms = freeRoomsFor(request.roomTypeId)
+                    val text = if (rooms.isEmpty()) summary else
+                        "¡Hola ${request.guestName}! Estas son mis habitaciones libres:\n" +
+                            rooms.take(15).joinToString("\n") { describeRoom(it) } +
+                            "\n¿Cuál prefieres?"
+                    openChat(text)
+                }
+            }
+            .setNegativeButton("Ahora no", null)
+            .show()
+    }
+
     private fun acceptBookingRequest(request: HotelBookingRequest) {
         if (isGuestUser()) return
+        if (request.roomId.isBlank()) {
+            pickRoomForRequest(request) { room ->
+                acceptBookingRequest(request.copy(roomId = room.id, roomName = "Habitación ${room.number}"))
+            }
+            return
+        }
         lifecycleScope.launch {
             try {
                 val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return@launch
@@ -227,10 +307,11 @@ class HotelBookingsActivity : BaseActivity() {
                 database.hotelDao().getRoomById(request.roomId)?.let { syncManager.syncHotelRoomToCloud(it) }
 
                 db.collection("users").document(userId).collection("booking_requests").document(request.id)
-                    .update("status", "ACCEPTED")
+                    .update(mapOf("status" to "ACCEPTED", "roomId" to request.roomId, "roomName" to request.roomName))
 
                 if (!isFinishing && !isDestroyed) {
                     Toast.makeText(this@HotelBookingsActivity, "Reserva Aceptada ✅", Toast.LENGTH_SHORT).show()
+                    offerChatWithGuest(request, request.roomName.ifBlank { "Tu habitación" })
                 }
             } catch (e: Exception) {
                 if (!isFinishing && !isDestroyed) {

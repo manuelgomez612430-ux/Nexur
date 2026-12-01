@@ -46,9 +46,21 @@ class HotelBookingRequestActivity : BaseActivity() {
         val roomPrice = intent.getDoubleExtra("ROOM_PRICE", 0.0)
         val storeId = intent.getStringExtra("STORE_ID") ?: ""
 
+        roomTypeId = intent.getStringExtra("ROOM_TYPE_ID").orEmpty()
+        roomTypeName = intent.getStringExtra("ROOM_TYPE_NAME").orEmpty()
+        storeName = intent.getStringExtra("STORE_NAME")?.takeIf { it.isNotBlank() } ?: "Hospedaje"
+
         setupUI(roomName, roomPrice)
+        if (roomId.isBlank() && roomTypeName.isNotBlank()) {
+            // Reserva por tipo: el hospedaje elige la habitación libre al aceptar
+            binding.tvBookingRoomName.text = "Habitación $roomTypeName · el hospedaje te asigna una libre"
+        }
         setupListeners(roomId, roomName, storeId)
     }
+
+    private var roomTypeId: String = ""
+    private var roomTypeName: String = ""
+    private var storeName: String = "Hospedaje"
 
     private fun setupUI(name: String, price: Double) {
         binding.toolbarBookingRequest.setNavigationOnClickListener { finish() }
@@ -78,7 +90,7 @@ class HotelBookingRequestActivity : BaseActivity() {
         }
 
         binding.btnChatHotelOwner.setOnClickListener {
-            openChatWithStoreOwner(storeId, "Hospedaje")
+            openChatWithStoreOwner(storeId, storeName)
         }
     }
 
@@ -124,7 +136,9 @@ class HotelBookingRequestActivity : BaseActivity() {
         val request = HotelBookingRequest(
             id = requestId,
             roomId = rId,
-            roomName = rName,
+            roomName = if (rId.isBlank() && roomTypeName.isNotBlank()) "Tipo $roomTypeName (por asignar)" else rName,
+            roomTypeId = roomTypeId,
+            roomTypeName = roomTypeName,
             guestName = name,
             guestDoc = doc,
             guestPhone = phone,
