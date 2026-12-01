@@ -492,11 +492,12 @@ object ChatRelayManager {
                 ?: continue
             val canonicalOther = canonicalizeOtherUid(rawOther)
             val canonicalChatId = if (canonicalOther.isNotBlank()) buildDirectChatId(myUid, canonicalOther) else rawChatId
-            applyChatStatusDocument(dao, myUid, canonicalChatId, canonicalOther, snap)
+            applyChatStatusDocument(context.applicationContext, dao, myUid, canonicalChatId, canonicalOther, snap)
         }
     }
 
     private suspend fun applyChatStatusDocument(
+        appCtx: Context,
         dao: com.gomezmart.app.data.ChatDao,
         myUid: String,
         chatId: String,
@@ -536,6 +537,8 @@ object ChatRelayManager {
                     lastReadByMeAt = myReadAt,
                     unreadCount = exactUnread
                 )
+                // Leído en otro dispositivo con esta cuenta: quitar también la notificación de aquí
+                if (exactUnread == 0) NotificationHelper.cancelChatNotification(appCtx, canonicalOther)
             }
             if (chat.lastMessageSenderId == myUid) {
                 val newTick = resolveMonotonicStatus(
@@ -1277,6 +1280,8 @@ object ChatRelayManager {
                 val ackTs = computeClockSkewSafeAckTimestamp(latestReceivedTs, now)
 
                 dao.markReadByMe(myUid, canonicalChatId, ackTs, now)
+                // Leer el chat (desde la lista o al abrirlo) siempre quita su notificación
+                if (resolvedOther.isNotBlank()) NotificationHelper.cancelChatNotification(appCtx, resolvedOther)
 
                 val participants = if (resolvedOther.isNotBlank()) listOf(myUid, resolvedOther) else listOf(myUid)
                 val statusData = buildNestedStatusPayload(
@@ -1316,7 +1321,7 @@ object ChatRelayManager {
                 val reqBy = snap.getString("requestedBy") ?: ""
                 scope.launch {
                     val dao = ChatDatabase.getInstance(appCtx).chatDao()
-                    applyChatStatusDocument(dao, myUid, canonicalChatId, canonicalOther, snap)
+                    applyChatStatusDocument(appCtx, dao, myUid, canonicalChatId, canonicalOther, snap)
                 }
                 onStatusChanged?.invoke(reqStatus, reqBy)
             }
@@ -1368,6 +1373,7 @@ object ChatRelayManager {
         ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
         // Que lo vaciado no vuelva al reinstalar o restaurar (solo para este usuario)
         ChatDeletionTombstones.record(context, myUid, otherUid, now)
+        NotificationHelper.cancelChatNotification(context, otherUid)
         purgeFromCloudBackupInBackground(context, chatId)
     }
 
@@ -1385,7 +1391,50 @@ object ChatRelayManager {
         dao.markChatDeleted(myUid, chatId, now)
         ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
         ChatDeletionTombstones.record(context, myUid, otherUid, now)
+        NotificationHelper.cancelChatNotification(context, otherUid)
         purgeFromCloudBackupInBackground(context, chatId)
+    }
+
+    /**
+     * Decide si un aviso push de chat debe mostrarse. No se muestra si:
+     * - ese chat está abierto en pantalla (el mensaje ya se ve y queda leído),
+     * - el chat está silenciado,
+     * - el mensaje ya figura como leído (p. ej. se leyó en otro dispositivo),
+     * - el remitente está bloqueado.
+     * Se llama después de descargar el buzón, así Room ya tiene el estado real del mensaje.
+     */
+    suspend fun shouldShowChatNotification(context: Context, senderId: String?, messageId: String?): Boolean {
+        val myUid = getCurrentUid() ?: return false
+        val other = canonicalizeOtherUid(senderId.orEmpty())
+        if (other.isBlank()) return true
+        if (blockedUidsCache.contains(other) || blockedUidsCache.contains(senderId.orEmpty())) return false
+        val chatId = buildDirectChatId(myUid, other)
+        val openChatId = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            .getString("current_chat_id", "").orEmpty()
+        val dao = ChatDatabase.getInstance(context.applicationContext).chatDao()
+        val chat = dao.getChat(myUid, chatId)
+        val msg = messageId?.takeIf { it.isNotBlank() }?.let { dao.getMessageById(myUid, it) }
+        return shouldNotifyChat(
+            isChatOpen = openChatId == chatId,
+            isMuted = chat?.isMuted == true,
+            messageStatus = msg?.deliveryStatus,
+            messageTimestamp = msg?.timestamp ?: 0L,
+            lastReadByMeAt = chat?.lastReadByMeAt ?: 0L
+        )
+    }
+
+    /** Regla pura (testeable) de [shouldShowChatNotification]. */
+    fun shouldNotifyChat(
+        isChatOpen: Boolean,
+        isMuted: Boolean,
+        messageStatus: String?,
+        messageTimestamp: Long,
+        lastReadByMeAt: Long
+    ): Boolean {
+        if (isChatOpen || isMuted) return false
+        if (messageStatus == "READ") return false
+        if (messageTimestamp > 0L && lastReadByMeAt >= messageTimestamp) return false
+        return true
     }
 
     /** Quita el chat de la copia en la nube sin hacer esperar a la pantalla (puede tardar o estar sin red). */

@@ -63,6 +63,21 @@ object NotificationHelper {
         }
     }
 
+    /**
+     * Quita la notificación de un chat y su historial en memoria. Es el único punto para hacerlo:
+     * se llama al leer el chat (en este teléfono o en otro), al borrarlo o al vaciarlo.
+     * Acepta el uid tal como llegó o el canónico (cuentas negocio/dueño unificadas) y limpia ambos.
+     */
+    fun cancelChatNotification(context: Context, otherUid: String) {
+        if (otherUid.isBlank()) return
+        val keys = setOf(otherUid, ChatRelayManager.canonicalizeOtherUid(otherUid)).filter { it.isNotBlank() }
+        val manager = getManager(context)
+        keys.forEach { key ->
+            clearChatHistory(key)
+            try { manager.cancel(key.hashCode()) } catch (_: Exception) {}
+        }
+    }
+
     fun hasNotificationPermission(context: Context): Boolean {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ContextCompat.checkSelfPermission(
@@ -255,7 +270,10 @@ object NotificationHelper {
         if (!isNotificationEnabled(context, "notify_chats")) return
 
         val cleanName = cleanSenderName(title)
-        val senderKey = senderId?.takeIf { it.isNotBlank() } ?: cleanName
+        // Clave canónica: la misma que usa el chat al abrirse o leerse para quitar esta notificación
+        val senderKey = senderId?.takeIf { it.isNotBlank() }
+            ?.let { ChatRelayManager.canonicalizeOtherUid(it).ifBlank { it } }
+            ?: cleanName
         val now = System.currentTimeMillis()
         val trimmedMsg = message.trim()
 

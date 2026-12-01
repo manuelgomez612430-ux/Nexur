@@ -100,7 +100,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         setPackage(packageName)
                     }
                     sendBroadcast(localIntent)
-                    NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId, senderPhoto)
+                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"])
                 }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
                 "sale" -> NotificationHelper.showSaleNotification(applicationContext, message, title)
@@ -123,7 +123,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         setPackage(packageName)
                     }
                     sendBroadcast(localIntent)
-                    NotificationHelper.showMessageNotification(applicationContext, title, message, chatId, senderId, senderPhoto)
+                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"])
                 }
             }
             return
@@ -138,6 +138,30 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             }
             sendBroadcast(localIntent)
             NotificationHelper.showSystemAnnouncementNotification(applicationContext, title, body)
+        }
+    }
+
+    /**
+     * Notificación de chat solo cuando sirve: no si el chat está abierto, silenciado, el remitente bloqueado
+     * o el mensaje ya se leyó (en este u otro dispositivo). Ver ChatRelayManager.shouldShowChatNotification.
+     */
+    private fun showChatNotificationIfNeeded(
+        title: String?,
+        message: String?,
+        chatId: String?,
+        senderId: String?,
+        senderPhoto: String?,
+        messageId: String?
+    ) {
+        val show = try {
+            kotlinx.coroutines.runBlocking {
+                com.gomezmart.app.util.ChatRelayManager.shouldShowChatNotification(applicationContext, senderId, messageId)
+            }
+        } catch (_: Exception) {
+            true
+        }
+        if (show) {
+            NotificationHelper.showMessageNotification(applicationContext, title ?: "", message ?: "", chatId, senderId, senderPhoto)
         }
     }
 
