@@ -311,6 +311,7 @@ class StoreProfileActivity : BaseActivity() {
         isSelfVisitorView = isOwner && !intent.getBooleanExtra("IS_OWNER", false)
         isClientPreviewMode = isSelfVisitorView
         applyWindowInsetsMargins(storeProfileBinding.cardOwnSelfVisitBar, applyTop = false, applyBottom = true)
+        applyWindowInsetsMargins(storeProfileBinding.cardOwnSelfVisitPill, applyTop = false, applyBottom = true)
         if (isOwner) {
             showLoadingOverlay()
         } else {
@@ -1664,11 +1665,65 @@ class StoreProfileActivity : BaseActivity() {
      * Cuando el dueño ve su negocio como cliente, la barra de compra se reemplaza por un aviso fijo
      * con "Ver catálogo" (solo para mirar) y "Editar mi negocio" (abre el editor).
      */
+    private val ownSelfVisitPrefs by lazy { getSharedPreferences("store_profile_ui", MODE_PRIVATE) }
+    private var isOwnSelfVisitCollapsed: Boolean
+        get() = ownSelfVisitPrefs.getBoolean("own_self_visit_bar_collapsed", false)
+        set(value) = ownSelfVisitPrefs.edit().putBoolean("own_self_visit_bar_collapsed", value).apply()
+
+    private fun setMainContentBottomPadding(dp: Int) {
+        val content = storeProfileBinding.layoutMainProfileContent
+        val px = (dp * resources.displayMetrics.density).toInt()
+        if (content.paddingBottom != px) {
+            content.setPadding(content.paddingLeft, content.paddingTop, content.paddingRight, px)
+        }
+    }
+
+    /** Muestra la barra completa o la píldora mínima según el estado recordado (con animación suave). */
+    private fun renderOwnSelfVisitCollapse(animate: Boolean) {
+        val bar = storeProfileBinding.cardOwnSelfVisitBar
+        val pill = storeProfileBinding.cardOwnSelfVisitPill
+        val (toShow, toHide) = if (isOwnSelfVisitCollapsed) pill to bar else bar to pill
+        // Espacio al final del contenido: mínimo con la píldora, amplio con la barra completa
+        setMainContentBottomPadding(if (isOwnSelfVisitCollapsed) 64 else 170)
+        toHide.animate().cancel()
+        toShow.animate().cancel()
+        if (!animate) {
+            toHide.visibility = View.GONE
+            toShow.alpha = 1f
+            toShow.translationY = 0f
+            toShow.visibility = View.VISIBLE
+            return
+        }
+        val drop = 24f * resources.displayMetrics.density
+        toHide.animate().alpha(0f).translationY(drop).setStartDelay(0).setDuration(160).withEndAction {
+            toHide.visibility = View.GONE
+            toHide.alpha = 1f
+            toHide.translationY = 0f
+        }.start()
+        toShow.alpha = 0f
+        toShow.translationY = drop
+        toShow.visibility = View.VISIBLE
+        toShow.animate().alpha(1f).translationY(0f).setStartDelay(80).setDuration(200).start()
+    }
+
     private fun applyOwnSelfVisitBar() {
         val show = isOwner && isClientPreviewMode
-        storeProfileBinding.cardOwnSelfVisitBar.visibility = if (show) View.VISIBLE else View.GONE
         storeProfileBinding.layoutBottomActionBar.visibility = if (show) View.GONE else View.VISIBLE
-        if (!show) return
+        if (!show) {
+            storeProfileBinding.cardOwnSelfVisitBar.visibility = View.GONE
+            storeProfileBinding.cardOwnSelfVisitPill.visibility = View.GONE
+            setMainContentBottomPadding(120)
+            return
+        }
+        renderOwnSelfVisitCollapse(animate = false)
+        storeProfileBinding.btnOwnSelfVisitCollapse.setOnClickListener {
+            isOwnSelfVisitCollapsed = true
+            renderOwnSelfVisitCollapse(animate = true)
+        }
+        storeProfileBinding.cardOwnSelfVisitPill.setOnClickListener {
+            isOwnSelfVisitCollapsed = false
+            renderOwnSelfVisitCollapse(animate = true)
+        }
 
         val (whatLabel, browseLabel) = when (businessType) {
             "HOTEL" -> "tu hospedaje" to "🛎️ Ver habitaciones"
