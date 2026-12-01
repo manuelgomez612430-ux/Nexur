@@ -421,6 +421,34 @@ class SyncManager(private val context: Context) {
         }
     }
 
+    /**
+     * Sube las fotos 2 y 3 de la habitación que aún no tienen URL y devuelve la lista de URLs
+     * alineada con `extraPhotoPaths` (las que no se pudieron subir quedan vacías para reintentar).
+     */
+    private suspend fun resolveAndUploadRoomExtraPhotoUrls(userId: String, room: HotelRoomEntity): String {
+        val paths = com.gomezmart.app.util.ProductMarketplacePolicy.decodeSlotList(room.extraPhotoPaths)
+        val urls = com.gomezmart.app.util.ProductMarketplacePolicy.decodeSlotList(room.extraPhotoUrls).toMutableList()
+        if (paths.isEmpty()) return room.extraPhotoUrls
+        while (urls.size < paths.size) urls.add("")
+        paths.forEachIndexed { i, rawPath ->
+            if (com.gomezmart.app.util.ProductMarketplacePolicy.isHttpUrl(urls[i])) return@forEachIndexed
+            val localPath = rawPath.takeIf { it.isNotBlank() } ?: return@forEachIndexed
+            uploadedRoomPhotosByPath[localPath]?.let { urls[i] = it; return@forEachIndexed }
+            val uploaded = roomPhotoUploadMutex.withLock {
+                uploadedRoomPhotosByPath[localPath]?.let { return@withLock it }
+                if (!BillingManager.hasCloudSpaceAvailable(context)) return@withLock null
+                val file = File(localPath)
+                if (!file.exists()) return@withLock null
+                val storagePath = "users/$userId/hotel_rooms/${room.id}_${i + 2}_${System.currentTimeMillis()}.jpg"
+                SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, storagePath, file)
+                    ?.takeIf { it.isNotBlank() }
+                    ?.also { uploadedRoomPhotosByPath[localPath] = it }
+            }
+            if (uploaded != null) urls[i] = uploaded
+        }
+        return com.gomezmart.app.util.ProductMarketplacePolicy.encodeSlotList(urls.take(paths.size))
+    }
+
     fun syncHotelRoomToCloud(room: HotelRoomEntity) {
         val userId = getEffectiveUserId() ?: return
         val firestore = db ?: return
@@ -429,6 +457,7 @@ class SyncManager(private val context: Context) {
                 val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, room)
                 val syncedRoom = room.copy(
                     photoUrl = resolvedPhotoUrl ?: room.photoUrl,
+                    extraPhotoUrls = resolveAndUploadRoomExtraPhotoUrls(userId, room),
                     isSynced = true
                 )
                 writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_rooms").document(syncedRoom.id), syncedRoom)
@@ -453,6 +482,7 @@ class SyncManager(private val context: Context) {
                     val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, room)
                     val syncedRoom = room.copy(
                         photoUrl = resolvedPhotoUrl ?: room.photoUrl,
+                        extraPhotoUrls = resolveAndUploadRoomExtraPhotoUrls(userId, room),
                         isSynced = true
                     )
                     writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_rooms").document(syncedRoom.id), syncedRoom)

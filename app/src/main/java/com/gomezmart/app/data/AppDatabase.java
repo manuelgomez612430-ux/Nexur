@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 73, exportSchema = true)
+@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelRoomTypeEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 74, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract CalculationDao calculationDao();
     public abstract ProductDao productDao();
@@ -403,8 +403,25 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * 73 → 74: tipos de habitación (planes) del hospedaje y datos para publicar en el Mercado:
+     * tipo y precio propio por habitación, características y fotos 2 y 3.
+     */
+    public static final Migration MIGRATION_73_74 = new Migration(73, 74) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `hotel_room_types` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `baseRate` REAL NOT NULL, `updatedAt` INTEGER NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            database.execSQL("CREATE INDEX IF NOT EXISTS `index_hotel_room_types_isDeleted` ON `hotel_room_types` (`isDeleted`)");
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `roomTypeId` TEXT"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `hasCustomRate` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `amenities` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `extraPhotoPaths` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `extraPhotoUrls` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+        }
+    };
+
     public static final String DB_NAME = "asistente_comercial_db";
-    public static final int DB_VERSION = 73;
+    public static final int DB_VERSION = 74;
     /** Primera versión con migraciones explícitas; desde las anteriores no hay camino posible. */
     private static final int FIRST_MIGRATABLE_VERSION = 48;
     private static final int MAX_BACKUPS = 2;
@@ -416,7 +433,8 @@ public abstract class AppDatabase extends RoomDatabase {
             MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56, MIGRATION_56_57, MIGRATION_57_58,
             MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63,
             MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
-            MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73
+            MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73,
+            MIGRATION_73_74
     };
 
     private static final java.util.concurrent.atomic.AtomicReference<Context> context_holder =

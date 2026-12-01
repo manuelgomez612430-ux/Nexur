@@ -30,6 +30,26 @@ interface HotelDao {
     @Query("SELECT * FROM hotel_rooms WHERE number = :number AND isDeleted = 0 LIMIT 1")
     suspend fun getRoomByNumber(number: String): HotelRoomEntity?
 
+    @Query("SELECT * FROM hotel_rooms WHERE roomTypeId = :typeId AND isDeleted = 0")
+    suspend fun getRoomsByTypeId(typeId: String): List<HotelRoomEntity>
+
+    // --- TIPOS DE HABITACIÓN (PLANES) ---
+    @Query("SELECT * FROM hotel_room_types WHERE isDeleted = 0 ORDER BY baseRate ASC, name ASC")
+    fun getAllRoomTypes(): Flow<List<HotelRoomTypeEntity>>
+
+    @Query("SELECT * FROM hotel_room_types WHERE isDeleted = 0 ORDER BY baseRate ASC, name ASC")
+    suspend fun getAllRoomTypesOnce(): List<HotelRoomTypeEntity>
+
+    /** Incluye los borrados (para fusionar con la nube sin resucitarlos). */
+    @Query("SELECT * FROM hotel_room_types")
+    suspend fun getAllRoomTypesIncludingDeleted(): List<HotelRoomTypeEntity>
+
+    @Query("SELECT * FROM hotel_room_types WHERE id = :id")
+    suspend fun getRoomTypeById(id: String): HotelRoomTypeEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertRoomType(type: HotelRoomTypeEntity)
+
     // --- BOOKINGS ---
     @Query("SELECT * FROM hotel_bookings WHERE isDeleted = 0")
     fun getAllBookings(): Flow<List<HotelBookingEntity>>

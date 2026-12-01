@@ -54,6 +54,34 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun appDatabase_73to74_agregaTiposDeHabitacionSinPerderHabitaciones() {
+        val name = "migration-test-app-74"
+        appDbHelper.createDatabase(name, 73).use { db ->
+            db.execSQL(
+                "INSERT INTO hotel_rooms (id, number, floor, type, status, baseRate, description, specificDescription, " +
+                    "photoUrl, photoPath, lastCleaned, isSynced, isDeleted) " +
+                    "VALUES ('r1', '101', 1, 'Simple', 'FREE', 50.0, 'TV, Wi-Fi', NULL, 'https://x/1.jpg', NULL, 0, 1, 0)"
+            )
+        }
+
+        appDbHelper.runMigrationsAndValidate(name, 74, true, *AppDatabase.ALL_MIGRATIONS).use { db ->
+            db.query("SELECT number, baseRate, roomTypeId, hasCustomRate, amenities, extraPhotoPaths FROM hotel_rooms WHERE id = 'r1'").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals("101", c.getString(0))
+                assertEquals(50.0, c.getDouble(1), 0.001)
+                assertEquals(true, c.isNull(2))
+                assertEquals(0, c.getInt(3))
+                assertEquals("", c.getString(4))
+                assertEquals("", c.getString(5))
+            }
+            db.query("SELECT COUNT(*) FROM hotel_room_types").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals(0, c.getInt(0))
+            }
+        }
+    }
+
+    @Test
     fun chatDatabase_esquemaActualValido() {
         chatDbHelper.createDatabase("migration-test-chat", 2).close()
         chatDbHelper.runMigrationsAndValidate("migration-test-chat", 2, true, ChatDatabase.MIGRATION_1_2).close()
