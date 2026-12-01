@@ -240,8 +240,22 @@ class NexiAvatarView @JvmOverloads constructor(
         }
     }
 
+    /** true si alguien detuvo el bucle a propósito: entonces no se reactiva solo al volver a mostrarse. */
+    private var stoppedByCaller = false
+
+    /** Respeta "Quitar animaciones" del sistema (escala de animación en 0). */
+    private fun systemAnimationsEnabled(): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+            android.animation.ValueAnimator.areAnimatorsEnabled()
+        } else true
+
     fun startAnimationLoop() {
+        stoppedByCaller = false
         if (isLoopActive) return
+        if (!systemAnimationsEnabled()) {
+            invalidate()
+            return
+        }
         isLoopActive = true
         lastFrameMs = SystemClock.uptimeMillis()
         if (isAttachedToWindow && visibility == VISIBLE) {
@@ -251,6 +265,7 @@ class NexiAvatarView @JvmOverloads constructor(
     }
 
     fun stopAnimationLoop() {
+        stoppedByCaller = true
         isLoopActive = false
         removeCallbacks(frameRunnable)
     }
@@ -383,6 +398,7 @@ class NexiAvatarView @JvmOverloads constructor(
                 blinkAmount = 0f
                 targetLookX = 0.3f
                 targetLookY = -0.35f
+                triggerShake() // sacudida breve al fallar
             }
             Mood.SHUSH_MUTE -> {
                 isBlinking = false
@@ -442,6 +458,11 @@ class NexiAvatarView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        // Nexi siempre está vivo: al mostrarse empieza a animarse solo, aunque la pantalla no lo pida
+        // (salvo que se haya detenido a propósito o el sistema tenga las animaciones desactivadas).
+        if (!isLoopActive && !stoppedByCaller && systemAnimationsEnabled()) {
+            isLoopActive = true
+        }
         if (isLoopActive && visibility == VISIBLE) {
             lastFrameMs = SystemClock.uptimeMillis()
             removeCallbacks(frameRunnable)

@@ -160,9 +160,13 @@ object NexiChatSyncBottomSheet {
 
         dialog.setOnDismissListener {
             progressAnimator?.cancel()
+            nexiView.stopAnimationLoop()
         }
 
         nexiView.setMood(NexiAvatarView.Mood.SPEAKING)
+        // Nexi se anima según la etapa: habla al empezar, piensa mientras busca, brilla al ordenar,
+        // salta al terminar y se sacude si falla.
+        nexiView.startAnimationLoop()
         dialog.show()
 
         if (autoStart) {
