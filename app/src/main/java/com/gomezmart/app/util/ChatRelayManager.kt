@@ -97,6 +97,7 @@ object ChatRelayManager {
         }
         stale?.remove()
         if (uid == null) return
+        scope.launch { ServerClock.refreshIfStale(context.applicationContext) }
         val reg = startInboxRelayListener(context.applicationContext) ?: return
         synchronized(listenerLock) {
             if (appForegroundInboxReg == null) {
@@ -874,9 +875,14 @@ object ChatRelayManager {
         // Unificar siempre por chatId canónico (negocio + dueño = 1 sola conversación)
         val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
         val messageId = UUID.randomUUID().toString()
-        val now = System.currentTimeMillis()
         com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
         val chatDao = ChatDatabase.getInstance(context).chatDao()
+        // Hora corregida con la del servidor y siempre posterior al último mensaje del chat:
+        // así un teléfono con la hora mal no desordena la conversación.
+        val now = nextOutgoingTimestamp(
+            serverNow = ServerClock.now(context),
+            lastMessageTime = chatDao.getChat(me.uid, resolvedChatId)?.lastMessageTime ?: 0L
+        )
 
         return try {
             val existingChat = chatDao.getChat(me.uid, resolvedChatId)
@@ -988,18 +994,17 @@ object ChatRelayManager {
                 return Result.success(messageId)
             }
 
-            deliverMessageToRelay(
+            // Cola de salida del chat: se entregan los pendientes en orden, uno detrás de otro
+            flushChatOutbox(
                 context = context,
                 me = me,
                 chatId = resolvedChatId,
-                otherUid = canonicalOtherUid,
-                msg = localMsg,
-                requestStatus = resolvedReqStatus,
-                requestedBy = resolvedReqBy,
-                customPushTitle = customPushTitle,
-                customPushBody = customPushBody,
-                pushType = pushType
+                pushOverride = PushOverride(messageId, customPushTitle, customPushBody, pushType)
             )
+            when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {
+                "FAILED" -> Result.failure(IllegalStateException("No se pudo enviar el mensaje"))
+                else -> Result.success(messageId)
+            }
         } catch (e: Exception) {
             Log.e(TAG, "Error enviando mensaje relay: ${e.message}")
             if (isTransientNetworkError(e)) {
@@ -1024,6 +1029,68 @@ object ChatRelayManager {
                     }
                 } catch (_: Exception) {}
                 Result.failure(e)
+            }
+        }
+    }
+
+    /** Título/cuerpo/tipo de push especiales para un mensaje concreto (pedidos, solicitudes). */
+    private data class PushOverride(
+        val messageId: String,
+        val title: String?,
+        val body: String?,
+        val type: String
+    )
+
+    private val chatSendMutexes = java.util.concurrent.ConcurrentHashMap<String, Mutex>()
+
+    /** Hora del mensaje saliente: la del servidor, pero nunca anterior o igual al último mensaje del chat. */
+    fun nextOutgoingTimestamp(serverNow: Long, lastMessageTime: Long): Long =
+        maxOf(serverNow, lastMessageTime + 1)
+
+    /**
+     * Cola de salida de un chat: entrega sus mensajes pendientes en orden de hora, uno detrás de otro
+     * (un candado por chat). Si uno queda pendiente por falta de red, se detiene ahí para no adelantar
+     * a los siguientes y deja el resto al OutboxWorker. Enviar varias veces seguidas es seguro: cada
+     * llamada espera a la anterior y solo encuentra lo que aún falta.
+     */
+    private suspend fun flushChatOutbox(
+        context: Context,
+        me: MyProfileSummary,
+        chatId: String,
+        pushOverride: PushOverride? = null
+    ) {
+        val mutex = chatSendMutexes.getOrPut(chatId) { Mutex() }
+        mutex.withLock {
+            val chatDao = ChatDatabase.getInstance(context).chatDao()
+            val chat = chatDao.getChat(me.uid, chatId) ?: return
+            if (chat.otherUid.isBlank()) return
+            val pending = chatDao.getPendingOutgoingMessages(me.uid)
+                .filter { it.chatId == chatId }
+                .sortedWith(compareBy({ it.timestamp }, { it.id }))
+            for (msg in pending) {
+                if (chat.otherAccountStatus == "DELETED" || chat.otherAccountStatus == "MERGED") {
+                    chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
+                    continue
+                }
+                if (!isNetworkConnected(context)) {
+                    ChatOutboxWorker.enqueueNow(context)
+                    return
+                }
+                val override = pushOverride?.takeIf { it.messageId == msg.id }
+                deliverMessageToRelay(
+                    context = context,
+                    me = me,
+                    chatId = chatId,
+                    otherUid = chat.otherUid,
+                    msg = msg,
+                    requestStatus = chat.requestStatus,
+                    requestedBy = chat.requestedBy,
+                    customPushTitle = override?.title,
+                    customPushBody = override?.body,
+                    pushType = override?.type ?: "chat"
+                )
+                val after = chatDao.getMessageById(me.uid, msg.id)?.deliveryStatus
+                if (after == "PENDING" || after == "UPLOADING") return // sin red: los siguientes esperan
             }
         }
     }
@@ -1192,29 +1259,15 @@ object ChatRelayManager {
         }
         if (pending.isEmpty()) return 0
 
-        var remaining = 0
-        for (msg in pending) {
-            val chat = chatDao.getChat(me.uid, msg.chatId) ?: continue
-            if (chat.otherUid.isBlank()) continue
-            if (chat.otherAccountStatus == "DELETED" || chat.otherAccountStatus == "MERGED") {
-                chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
-                continue
-            }
-            val res = deliverMessageToRelay(
-                context = appCtx,
-                me = me,
-                chatId = msg.chatId,
-                otherUid = chat.otherUid,
-                msg = msg,
-                requestStatus = chat.requestStatus,
-                requestedBy = chat.requestedBy
-            )
-            val refreshed = chatDao.getMessageById(me.uid, msg.id)
-            if (res.isFailure || refreshed?.deliveryStatus in setOf("PENDING", "UPLOADING")) {
-                remaining++
-            }
+        // Por chat y en orden, con el mismo candado que el envío normal
+        pending.map { it.chatId }.distinct().forEach { chatId ->
+            flushChatOutbox(appCtx, me, chatId)
         }
-        return remaining
+        return try {
+            chatDao.getPendingOutgoingMessages(me.uid).size
+        } catch (_: Exception) {
+            0
+        }
     }
 
     /**
@@ -1249,15 +1302,11 @@ object ChatRelayManager {
             return Result.success(messageId)
         }
 
-        return deliverMessageToRelay(
-            context = context,
-            me = me,
-            chatId = chatId,
-            otherUid = otherUid,
-            msg = msg.copy(deliveryStatus = nextStatus),
-            requestStatus = chat.requestStatus,
-            requestedBy = chat.requestedBy
-        )
+        flushChatOutbox(context, me, chatId)
+        return when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {
+            "FAILED" -> Result.failure(IllegalStateException("No se pudo reenviar el mensaje"))
+            else -> Result.success(messageId)
+        }
     }
 
     /**
