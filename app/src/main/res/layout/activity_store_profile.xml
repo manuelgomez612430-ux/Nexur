@@ -1432,19 +1432,12 @@
                     android:textStyle="bold" />
 
                 <!-- Minimiza la barra a una píldora pequeña y transparente -->
-                <TextView
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnOwnSelfVisitCollapse"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    style="@style/App.InfoPanelHideButton"
+                    android:layout_width="wrap_content"
                     android:layout_marginStart="8dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:clickable="true"
-                    android:contentDescription="Ocultar aviso"
-                    android:focusable="true"
-                    android:gravity="center"
-                    android:text="▾"
-                    android:textColor="@color/slate_300"
-                    android:textSize="20sp" />
+                    android:contentDescription="Ocultar aviso" />
             </LinearLayout>
 
             <TextView
@@ -1518,7 +1511,7 @@
             android:layout_height="36dp"
             android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:text="👁️ Vista de cliente  ▴"
+            android:text="👁️ Vista de cliente · Mostrar ▴"
             android:textColor="@color/white"
             android:textSize="12sp"
             android:textStyle="bold" />
