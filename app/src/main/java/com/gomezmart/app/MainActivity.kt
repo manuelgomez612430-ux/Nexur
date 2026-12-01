@@ -92,6 +92,8 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        // Nunca abrir un sistema que no está instalado en este teléfono (ver ActiveSystemPolicy)
+        if (!checkCurrentModuleInstalled()) return
         androidx.core.view.WindowInsetsControllerCompat(window, window.decorView).apply {
             isAppearanceLightStatusBars = false
             isAppearanceLightNavigationBars = true
@@ -1065,41 +1067,13 @@ class MainActivity : BaseActivity() {
         }, 1200L)
     }
 
+    /**
+     * Sistema activo, siempre uno instalado en este teléfono (ver [com.gomezmart.app.util.ActiveSystemPolicy]).
+     * Devuelve "" si no hay ninguno instalado: nunca cae a "PRODUCTS" por defecto. En ese caso
+     * [checkCurrentModuleInstalled] saca al usuario al Mercado.
+     */
     fun getEffectiveBusinessType(): String {
-        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val bType = prefs.getString("business_type", null)
-        if (!bType.isNullOrEmpty()) {
-            val module = moduleForBusinessType(bType)
-            if (dynamicModuleManager.isModuleInstalled(module)) {
-                return bType
-            }
-        }
-
-        val hasLoans = prefs.getString("LOANS_name", "")?.isNotEmpty() == true &&
-            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)
-        val hasHotel = prefs.getString("HOTEL_name", "")?.isNotEmpty() == true &&
-            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)
-        val hasProducts = prefs.getString("PRODUCTS_name", "")?.isNotEmpty() == true &&
-            dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS)
-
-        val activeType = when {
-            hasProducts -> "PRODUCTS"
-            hasLoans -> "LOANS"
-            hasHotel -> "HOTEL"
-            else -> dynamicModuleManager.firstInstalledBusinessType() ?: "PRODUCTS"
-        }
-        if (dynamicModuleManager.isModuleInstalled(moduleForBusinessType(activeType))) {
-            prefs.edit().putString("business_type", activeType).apply()
-        }
-        return activeType
-    }
-
-    private fun moduleForBusinessType(type: String): com.gomezmart.app.utils.DynamicFeatureModule {
-        return when (type.uppercase()) {
-            "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
-            "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
-            else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
-        }
+        return dynamicModuleManager.resolveActiveBusinessType().orEmpty()
     }
 
     private fun autoCorrectBusinessTypeIfNeeded() {
@@ -1303,12 +1277,14 @@ class MainActivity : BaseActivity() {
     private var isUninstalledDialogShowing = false
     private var isWelcomeDialogShowing = false
 
+    /**
+     * Regla estricta: nunca se abre un sistema que no está instalado en este teléfono.
+     * Si el guardado ya no está instalado se cambia a otro instalado; si no queda ninguno, se va al Mercado
+     * (desde ahí se puede descargar un sistema) y se devuelve false.
+     */
     private fun checkCurrentModuleInstalled(): Boolean {
-        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val activeType = prefs.getString("business_type", null)
-        val activeModule = activeType?.let { moduleForBusinessType(it) }
-
-        if (activeModule != null && dynamicModuleManager.isModuleInstalled(activeModule)) {
+        val active = dynamicModuleManager.resolveActiveBusinessType()
+        if (active != null) {
             if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
                 binding.mainFragmentContainer.visibility = View.VISIBLE
             }
@@ -1317,38 +1293,30 @@ class MainActivity : BaseActivity() {
             }
             return true
         }
+        exitToMarketNoSystemInstalled()
+        return false
+    }
 
-        // ── Fallback resiliente ──────────────────────────────────────
-        // Los fragmentos-dashboard (HomeFragment, HotelHomeFragment, LoansHomeFragment)
-        // viven en :app y NO requieren el split APK para mostrarse.
-        // Solo las sub-actividades (InventarioActivity, HotelToolsActivity, etc.)
-        // necesitan el dynamic feature. Por eso NO expulsamos al usuario:
-        // mostramos el dashboard normalmente y al intentar abrir una sub-actividad
-        // que requiera el split, DynamicModuleManager la descargará bajo demanda.
+    private var isExitingToMarket = false
 
-        // Intentar cambiar a otro módulo que sí esté instalado
-        val fallback = dynamicModuleManager.firstInstalledBusinessType()
-        if (fallback != null) {
-            prefs.edit().putString("business_type", fallback).commit()
-            if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
-                binding.mainFragmentContainer.visibility = View.VISIBLE
-            }
-            if (binding.cardBottomNavContainer.visibility != View.VISIBLE) {
-                binding.cardBottomNavContainer.visibility = View.VISIBLE
-            }
-            return true
-        }
-
-        // Ningún módulo instalado — aún así mostramos el dashboard del tipo activo
-        // (el fragment vive en :app). Solo registramos la situación.
-        android.util.Log.w("MainActivity", "Ningún dynamic feature instalado; mostrando dashboard embebido en :app")
-        if (binding.mainFragmentContainer.visibility != View.VISIBLE) {
-            binding.mainFragmentContainer.visibility = View.VISIBLE
-        }
-        if (binding.cardBottomNavContainer.visibility != View.VISIBLE) {
-            binding.cardBottomNavContainer.visibility = View.VISIBLE
-        }
-        return true
+    private fun exitToMarketNoSystemInstalled() {
+        if (isExitingToMarket || isFinishing || isDestroyed) return
+        isExitingToMarket = true
+        android.util.Log.w("MainActivity", "Ningún sistema instalado en este teléfono; se abre el Mercado")
+        binding.mainFragmentContainer.visibility = View.GONE
+        binding.cardBottomNavContainer.visibility = View.GONE
+        getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+            .putString("last_active_interface", "MARKET")
+            .commit()
+        Toast.makeText(
+            this,
+            "No tienes ningún sistema instalado en este teléfono. Puedes descargarlo desde Gestión en el Mercado.",
+            Toast.LENGTH_LONG
+        ).show()
+        startActivity(Intent(this, BuyerHomeActivity::class.java).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        })
+        finish()
     }
 
     fun navigateToInicio() {

@@ -216,14 +216,18 @@ class SplashActivity : BaseActivity() {
             // 2. Si el usuario estaba en Gestión de Negocio o tiene un rubro activo configurado (LOANS, PRODUCTS, HOTEL)
             if (!bizType.isNullOrEmpty() || lastInterface == "BUSINESS" || role == "SELLER" || role == "COLLABORATOR") {
                 val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(this)
-                val hasAnyModule = try { dynamicManager.hasAnyModuleInstalled() } catch (_: Throwable) { false }
-                if (!hasAnyModule) {
-                    // En builds de depuración (Run desde Android Studio) o dispositivos sin Google Play Services,
-                    // los módulos dinámicos pueden no reportarse como instalados.
-                    // Enviamos al usuario a MainActivity de todos modos: los dashboards
-                    // (HomeFragment, HotelHomeFragment, LoansHomeFragment) viven en :app
-                    // y no requieren el split APK para mostrarse.
-                    android.util.Log.w("SplashActivity", "Ningún dynamic feature reportado; enviando a MainActivity con dashboard embebido")
+                // Regla estricta: nunca abrir un sistema que no está instalado. Se valida el guardado (si ya no
+                // está instalado se cambia a otro instalado) y, si no queda ninguno, se va al Mercado.
+                val activeSystem = try { dynamicManager.resolveActiveBusinessType() } catch (_: Throwable) { null }
+                if (activeSystem == null) {
+                    android.util.Log.w("SplashActivity", "Ningún sistema instalado en este teléfono; se abre el Mercado")
+                    appPrefs.edit().putString("last_active_interface", "MARKET").commit()
+                    val marketIntent = Intent(this, BuyerHomeActivity::class.java)
+                    if (startUpdate) marketIntent.putExtra("START_UPDATE", true)
+                    if (openCourtesy) marketIntent.putExtra("OPEN_COURTESY_CELEBRATION", true)
+                    startActivity(marketIntent)
+                    finish()
+                    return
                 }
                 val nextIntent = Intent(this, MainActivity::class.java)
                 if (startUpdate) nextIntent.putExtra("START_UPDATE", true)

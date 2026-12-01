@@ -91,6 +91,32 @@ class DynamicModuleManager(private val context: Context) {
         }
     }
 
+    /** Sistemas (PRODUCTS, HOTEL, LOANS) instalados en este teléfono. */
+    fun installedBusinessTypes(): List<String> {
+        return DynamicFeatureModule.entries.filter { isModuleInstalled(it) }.map { businessTypeOf(it) }
+    }
+
+    /**
+     * Valida el sistema guardado en `BusinessPrefs.business_type` contra lo instalado (ver
+     * [com.gomezmart.app.util.ActiveSystemPolicy]). Si ya no está instalado lo cambia por otro instalado; si no
+     * hay ninguno, borra el guardado para que nunca se abra un sistema no instalado. Devuelve el sistema válido
+     * o null (ir al Mercado o al selector).
+     */
+    fun resolveActiveBusinessType(): String? {
+        val bizPrefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val saved = bizPrefs.getString("business_type", null)
+        val configured = com.gomezmart.app.util.ActiveSystemPolicy.ALL_SYSTEMS.filter {
+            !bizPrefs.getString("${it}_name", null).isNullOrBlank()
+        }
+        val resolved = com.gomezmart.app.util.ActiveSystemPolicy.resolve(saved, installedBusinessTypes(), configured)
+        if (resolved != saved) {
+            val edit = bizPrefs.edit()
+            if (resolved == null) edit.remove("business_type") else edit.putString("business_type", resolved)
+            edit.commit()
+        }
+        return resolved
+    }
+
     /**
      * Marca un módulo como desinstalado de forma síncrona e inmediata, cancela cualquier
      * sesión de descarga pendiente en Play Core y solicita la eliminación definitiva del split APK.
@@ -169,6 +195,16 @@ class DynamicModuleManager(private val context: Context) {
 
         // Si ya está físicamente en el dispositivo (split APK aún presente antes de purga de Play o build local)
         if (isSplitInstalledOnDevice(module)) {
+            // Si antes se pidió a Google Play quitar este módulo (deferredUninstall), esa orden sigue pendiente
+            // aunque el archivo aún esté en el teléfono, y Play lo borra en la próxima actualización de la app.
+            // Volver a pedir la instalación registra que el usuario lo quiere y deja el módulo en su lugar.
+            if (context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                    .getBoolean("uninstalled_${module.moduleName}", false)
+            ) {
+                try {
+                    splitInstallManager.startInstall(SplitInstallRequest.newBuilder().addModule(module.moduleName).build())
+                } catch (_: Exception) {}
+            }
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
             handler.postDelayed({ onProgress(35) }, 150)
             handler.postDelayed({ onProgress(75) }, 350)
@@ -254,6 +290,12 @@ class DynamicModuleManager(private val context: Context) {
 
     companion object {
         const val PREFS_NAME = "DynamicModulesPrefs"
+
+        fun businessTypeOf(module: DynamicFeatureModule): String = when (module) {
+            DynamicFeatureModule.HOTEL -> "HOTEL"
+            DynamicFeatureModule.LOANS -> "LOANS"
+            DynamicFeatureModule.PRODUCTS -> "PRODUCTS"
+        }
     }
 
     fun launchModuleEntry(module: DynamicFeatureModule) {

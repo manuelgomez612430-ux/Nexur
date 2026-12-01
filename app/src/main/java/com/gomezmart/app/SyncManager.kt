@@ -747,10 +747,13 @@ class SyncManager(private val context: Context) {
                             }
                         }
                     }
+                    // El sistema activo solo puede ser uno instalado en este teléfono: los documentos de
+                    // configuración en la nube no instalan nada ni deciden qué sistema abrir.
                     if (currentType.isNullOrEmpty()) {
-                        val loansDoc = settings.documents.find { it.id == "LOANS" }
-                        val firstValidType = loansDoc?.id ?: settings.documents.firstOrNull { it.id != "business" }?.id ?: "LOANS"
-                        bizPrefs.putString("business_type", firstValidType)
+                        val installed = com.gomezmart.app.utils.DynamicModuleManager(context).installedBusinessTypes()
+                        val cloudTypes = settings.documents.map { it.id }
+                        val restored = com.gomezmart.app.util.ActiveSystemPolicy.resolve(null, installed, configured = cloudTypes)
+                        if (restored != null) bizPrefs.putString("business_type", restored)
                     } else {
                         bizPrefs.putString("business_type", currentType)
                     }
