@@ -119,7 +119,9 @@ service cloud.firestore {
         'primaryBusinessName', 'primaryBusinessOnline', 'primaryBusinessOwnerUid',
         'publishedStoresCount', 'isBusiness',
         'allowDirectorySearch', 'shareContactWithFriends', 'messagePrivacy',
-        'accountStatus', 'isVerified', 'isBanned', 'lastActiveAt', 'updatedAt'
+        'accountStatus', 'isVerified', 'isBanned', 'lastActiveAt', 'updatedAt',
+        // Solo los escribe syncUserDirectoryOnWrite (servidor); el cliente no puede cambiarlos.
+        'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'
       ])
       && data.keys().hasAll(['uid', 'displayName', 'nameNormalized', 'searchPrefixes', 'updatedAt'])
       && data.uid == userId
@@ -541,12 +543,12 @@ service cloud.firestore {
 
       allow create: if isNonAnonymousUser()
         && isOwner(userId)
-        && !request.resource.data.keys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username'])
+        && !request.resource.data.keys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
         && isValidUserDirectoryPayload(userId);
 
       allow update: if isNonAnonymousUser()
         && isOwner(userId)
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'uid'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'uid', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
         && isValidUserDirectoryPayload(userId);
 
       allow delete: if false;

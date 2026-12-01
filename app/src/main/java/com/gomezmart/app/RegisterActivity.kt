@@ -641,10 +641,14 @@ class RegisterActivity : BaseActivity() {
                     is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.TransientError -> {
                         // Fallback offline/transitorio: validar teléfono en Firestore si ingresó uno
                         if (phoneToStore.isNotEmpty()) {
-                            val duplicatePhoneQuery = db.collection("users")
-                                .whereEqualTo("phone", phoneToStore)
-                                .get().await()
-                            val duplicate = duplicatePhoneQuery.documents.find { it.id != user.uid }
+                            // Las reglas prohíben listar `users`: si la consulta es rechazada no se bloquea el registro
+                            // (la unicidad real del teléfono la garantiza claimUserIdentity en el servidor).
+                            val duplicatePhoneQuery = runCatching {
+                                db.collection("users")
+                                    .whereEqualTo("phone", phoneToStore)
+                                    .get().await()
+                            }.getOrNull()
+                            val duplicate = duplicatePhoneQuery?.documents?.find { it.id != user.uid }
                             if (duplicate != null) {
                                 loadingDialog.dismiss()
                                 Toast.makeText(this@RegisterActivity, "Este número de celular ya está registrado en otra cuenta 🚫", Toast.LENGTH_LONG).show()

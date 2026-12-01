@@ -315,10 +315,14 @@ class ProfileSetupActivity : BaseActivity() {
                     is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.TransientError -> {
                         // Fallback offline/transitorio: validar duplicado de teléfono E.164 en Firestore
                         if (normalizedPhone.isNotEmpty()) {
-                            val duplicatePhoneQuery = db.collection("users")
+                            // Las reglas prohíben listar `users`: si la consulta es rechazada no se bloquea el guardado
+                            // (la unicidad real del teléfono la garantiza claimUserIdentity en el servidor).
+                            val duplicatePhoneQuery = runCatching {
+                                db.collection("users")
                                 .whereEqualTo("phoneE164", normalizedPhone)
                                 .get().await()
-                            val duplicate = duplicatePhoneQuery.documents.find {
+                            }.getOrNull()
+                            val duplicate = duplicatePhoneQuery?.documents?.find {
                                 it.id != userId && it.getString("accountStatus") !in setOf("DELETED", "MERGED")
                             }
                             if (duplicate != null) {

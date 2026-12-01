@@ -295,6 +295,32 @@ describe('Directorio de usuarios: sincronización por cambios', () => {
     await assertSucceeds(getDocs(query(collection(ctx.buyer(), 'user_directory'), where('updatedAt', '>', 5))));
     await assertFails(getDocs(query(collection(ctx.unauth(), 'user_directory'), where('updatedAt', '>', 5))));
   });
+
+  // Registro: syncUserDirectoryOnWrite crea la ficha (con campos de plan) antes de que la app guarde la suya.
+  const serverEntry = {
+    uid: 'buyer1', displayName: 'Nuevo', nameNormalized: 'nuevo', searchPrefixes: ['n'], username: 'nuevo',
+    accountStatus: 'ACTIVE', isVerified: false, isBanned: false, updatedAt: 10,
+    publicPlanTier: 'FREE', publicPlanExpiresAt: 0, verificationStatus: 'NONE',
+  };
+  const clientEntry = {
+    uid: 'buyer1', displayName: 'Nuevo Usuario', nameNormalized: 'nuevo usuario', searchPrefixes: ['n', 'nu'],
+    businessTitle: 'Comprador', isBusiness: false, allowDirectorySearch: true,
+    shareContactWithFriends: false, messagePrivacy: 'EVERYONE_WITH_REQUEST', updatedAt: 20,
+  };
+  it('el usuario nuevo guarda su ficha aunque el servidor ya la haya creado con campos de plan', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'user_directory/buyer1'), serverEntry);
+    });
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), clientEntry, { merge: true }));
+  });
+  it('el usuario no puede escribir sus campos de plan ni de verificación', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'user_directory/buyer1'), serverEntry);
+    });
+    await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { publicPlanTier: 'VIP_30', updatedAt: 30 }, { merge: true }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { verificationStatus: 'VERIFIED', updatedAt: 30 }, { merge: true }));
+    await assertFails(setDoc(doc(ctx.evil(), 'user_directory/evil'), { ...clientEntry, uid: 'evil', publicPlanTier: 'VIP_30' }));
+  });
 });
 
 describe('Sincronización por cambios del negocio (sync_deletions)', () => {

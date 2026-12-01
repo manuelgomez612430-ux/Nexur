@@ -1188,10 +1188,14 @@ class AccountSettingsActivity : BaseActivity() {
                             appPrefs.getString("user_phone", "")
                         )
                         if (phoneToSave.isNotBlank() && phoneToSave != oldPhone) {
-                            val duplicatePhoneQuery = db.collection("users")
+                            // Las reglas prohíben listar `users`: si la consulta es rechazada no se bloquea el guardado
+                            // (la unicidad real del teléfono la garantiza claimUserIdentity en el servidor).
+                            val duplicatePhoneQuery = runCatching {
+                                db.collection("users")
                                 .whereEqualTo("phoneE164", phoneToSave)
                                 .get().await()
-                            val duplicate = duplicatePhoneQuery.documents.find {
+                            }.getOrNull()
+                            val duplicate = duplicatePhoneQuery?.documents?.find {
                                 it.id != userId && it.getString("accountStatus") !in setOf("DELETED", "MERGED")
                             }
                             if (duplicate != null) {
