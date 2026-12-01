@@ -1835,12 +1835,11 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.ivProfileLogoVerifiedSeal.visibility =
             if (isStoreVerified && !isEditingStore) View.VISIBLE else View.GONE
 
-        // Píldora del Plan del Negocio (PRO azul / 👑 Plan Empresarial dorado) independiente de la verificación
-        com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
-            storeProfileBinding.tvStorePlanBadge,
-            storePlanTier,
-            compact = false
-        )
+        // En la página del negocio no se muestra la píldora de plan: el plan ya se nota por el aro del logo.
+        // La fila de identidad solo ocupa espacio si hay sello de verificación.
+        storeProfileBinding.tvStorePlanBadge.visibility = View.GONE
+        storeProfileBinding.layoutStoreIdentityBadges.visibility =
+            if (isStoreVerified) View.VISIBLE else View.GONE
 
         // Aro exterior ancho en el logo del negocio (sin ocupar espacio dentro del círculo de la foto)
         if (storePlanTier.isPaidOrCourtesy) {
