@@ -15,6 +15,7 @@ import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
 import com.android.billingclient.api.BillingFlowParams
 import com.android.billingclient.api.BillingResult
+import com.android.billingclient.api.ConsumeParams
 import com.android.billingclient.api.PendingPurchasesParams
 import com.android.billingclient.api.ProductDetails
 import com.android.billingclient.api.Purchase
@@ -29,7 +30,12 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.gomezmart.app.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.util.Locale
+import java.util.concurrent.CopyOnWriteArraySet
 
 /**
  * Gestor oficial de Google Play Billing para los planes de suscripción:
@@ -53,6 +59,57 @@ class BillingManager(
         const val LIMIT_MB_FREE = 15
         const val LIMIT_MB_PRO_15 = 250
         const val LIMIT_MB_VIP_30 = 1500
+
+        // Packs de créditos IA (productos INAPP consumibles). 1 crédito = 1 foto del Estudio IA.
+        const val PRODUCT_ID_AI_CREDITS_30 = "ai_credits_30"
+        const val PRODUCT_ID_AI_CREDITS_90 = "ai_credits_90"
+        const val PRODUCT_ID_AI_CREDITS_210 = "ai_credits_210"
+        val AI_CREDIT_PACKS: Map<String, Int> = linkedMapOf(
+            PRODUCT_ID_AI_CREDITS_30 to 30,
+            PRODUCT_ID_AI_CREDITS_90 to 90,
+            PRODUCT_ID_AI_CREDITS_210 to 210
+        )
+        /** Precio de referencia si Play aún no respondió (el real siempre viene de ProductDetails). */
+        val AI_CREDIT_PACK_FALLBACK_PRICES: Map<String, String> = mapOf(
+            PRODUCT_ID_AI_CREDITS_30 to "S/ 10.00",
+            PRODUCT_ID_AI_CREDITS_90 to "S/ 25.00",
+            PRODUCT_ID_AI_CREDITS_210 to "S/ 55.00"
+        )
+
+        private val aiCreditListeners = CopyOnWriteArraySet<(AiCreditPurchaseEvent) -> Unit>()
+        private val creditsScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        // Perezoso: las pruebas en JVM usan el companion sin Looper de Android.
+        private val mainLooperHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
+
+        fun addAiCreditListener(listener: (AiCreditPurchaseEvent) -> Unit) { aiCreditListeners.add(listener) }
+        fun removeAiCreditListener(listener: (AiCreditPurchaseEvent) -> Unit) { aiCreditListeners.remove(listener) }
+
+        private fun emitAiCreditEvent(event: AiCreditPurchaseEvent) {
+            mainLooperHandler.post { aiCreditListeners.forEach { runCatching { it(event) } } }
+        }
+
+        private const val PREF_AI_PLAN_SYNC_DAY = "ai_plan_credits_sync_day"
+
+        /**
+         * Pide al servidor el regalo de créditos del plan (Play o cortesía). `force` al activar o
+         * renovar un plan; si no, como mucho una vez al día por cuenta.
+         */
+        fun syncAiPlanCredits(context: Context, subscriptionToken: String?, force: Boolean = false) {
+            val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+            val prefs = context.applicationContext.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", Locale.US).format(java.util.Date())
+            val key = "$uid|$today"
+            if (!force && prefs.getString(PREF_AI_PLAN_SYNC_DAY, null) == key) return
+            prefs.edit().putString(PREF_AI_PLAN_SYNC_DAY, key).apply()
+            creditsScope.launch {
+                val reply = AiCreditsApi.syncPlanCredits(subscriptionToken)
+                if (!reply.ok) {
+                    Log.w(TAG, "syncAiPlanCredits: ${reply.code} ${reply.message}")
+                    // Error de red: permitir reintento hoy mismo.
+                    if (reply.code == "NETWORK") prefs.edit().remove(PREF_AI_PLAN_SYNC_DAY).apply()
+                }
+            }
+        }
 
         fun getActiveCourtesyTier(context: Context): String? {
             val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
@@ -275,6 +332,7 @@ class BillingManager(
             val tvCloudUsageSub = sheetView.findViewById<TextView>(R.id.tvCloudUsageSub)
 
             val tvSelectedPlanHeader = sheetView.findViewById<TextView>(R.id.tvSelectedPlanHeader)
+            val tvPlanAiCreditsGift = sheetView.findViewById<TextView>(R.id.tvPlanAiCreditsGift)
             val tvBenefit1Icon = sheetView.findViewById<TextView>(R.id.tvBenefit1Icon)
             val tvBenefit1Text = sheetView.findViewById<TextView>(R.id.tvBenefit1Text)
             val tvBenefit2Icon = sheetView.findViewById<TextView>(R.id.tvBenefit2Icon)
@@ -368,6 +426,7 @@ class BillingManager(
 
                     tvSelectedPlanHeader?.text = "Beneficios del Plan Pro ($formattedPrice15/mes):"
                     tvSelectedPlanHeader?.setTextColor(proBlueDark)
+                    tvPlanAiCreditsGift?.text = "✨ Regalo: 18 créditos IA de bienvenida + 6 cada mes para fotos profesionales con el Estudio IA"
 
                     tvBenefit1Icon?.text = "🛡️"
                     tvBenefit1Text?.text = "Aro azul Pro, etiqueta oficial y derecho a solicitar Verificación Oficial (✓)."
@@ -397,6 +456,7 @@ class BillingManager(
 
                     tvSelectedPlanHeader?.text = "Beneficios del Plan Premium ($formattedPrice30/mes):"
                     tvSelectedPlanHeader?.setTextColor(goldDark)
+                    tvPlanAiCreditsGift?.text = "✨ Regalo: 45 créditos IA de bienvenida + 15 cada mes para fotos profesionales con el Estudio IA"
 
                     tvBenefit1Icon?.text = "👑"
                     tvBenefit1Text?.text = "Aro dorado Premium, etiqueta 👑 Premium, Top Mercado y derecho a solicitar Verificación Oficial (✓)."
@@ -504,6 +564,7 @@ class BillingManager(
                         onReady?.invoke(proDetails)
                     }
                     checkActivePurchases()
+                    recoverPendingAiCreditPurchases()
                 } else {
                     Log.w(TAG, "Fallo al conectar con Google Play: ${billingResult.debugMessage}")
                     onReady?.invoke(null)
@@ -573,8 +634,13 @@ class BillingManager(
                 .build()
         )
 
+        lastFlowWasAiCredits = false
         val billingFlowParams = BillingFlowParams.newBuilder()
             .setProductDetailsParamsList(productDetailsParamsList)
+            .apply {
+                // El servidor comprueba que la suscripción sea de esta cuenta antes de dar créditos.
+                FirebaseAuth.getInstance().currentUser?.uid?.let { setObfuscatedAccountId(AiCreditsApi.obfuscatedAccountId(it)) }
+            }
             .build()
 
         val response = billingClient.launchBillingFlow(activity, billingFlowParams)
@@ -595,7 +661,25 @@ class BillingManager(
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: List<Purchase>?) {
         if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
             for (purchase in purchases) {
-                handlePurchase(purchase)
+                if (isAiCreditPurchase(purchase)) {
+                    when (purchase.purchaseState) {
+                        Purchase.PurchaseState.PURCHASED -> redeemAndConsume(purchase, silent = false)
+                        Purchase.PurchaseState.PENDING -> emitAiCreditEvent(AiCreditPurchaseEvent.Pending)
+                        else -> Unit
+                    }
+                } else {
+                    handlePurchase(purchase, isNewPurchase = true)
+                }
+            }
+        } else if (lastFlowWasAiCredits) {
+            lastFlowWasAiCredits = false
+            if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
+                emitAiCreditEvent(AiCreditPurchaseEvent.Canceled)
+            } else if (billingResult.responseCode == BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED) {
+                // Pack pagado pero sin consumir: se canjea ahora.
+                recoverPendingAiCreditPurchases()
+            } else {
+                emitAiCreditEvent(AiCreditPurchaseEvent.Failed("Google Play no pudo completar la compra. Inténtalo de nuevo."))
             }
         } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
             Log.d(TAG, "Compra cancelada por el usuario.")
@@ -606,8 +690,10 @@ class BillingManager(
         }
     }
 
-    private fun handlePurchase(purchase: Purchase) {
+    private fun handlePurchase(purchase: Purchase, isNewPurchase: Boolean = false) {
         if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
+            // Regalo de créditos IA del plan: forzado al activar/renovar, si no una vez al día.
+            syncAiPlanCredits(appContext, purchase.purchaseToken, force = isNewPurchase)
             val tier = when {
                 purchase.products.contains(PRODUCT_ID_VIP_ENTERPRISE) -> TIER_VIP_30
                 purchase.products.contains(PRODUCT_ID_VERIFIED_STORE) -> TIER_PRO_15
@@ -652,6 +738,8 @@ class BillingManager(
                 if (activePurchase != null) {
                     handlePurchase(activePurchase)
                 } else {
+                    // Sin suscripción de Play: el servidor revisa si hay cortesía del Super Admin.
+                    syncAiPlanCredits(appContext, null)
                     notifySubscriptionStatusChanged(false, null)
                 }
             }
@@ -724,9 +812,107 @@ class BillingManager(
         notifySubscriptionStatusChanged(effectiveVerified, effectiveTier)
     }
 
+    // ---------------------------------------------------------------------------------------
+    // Créditos IA (packs INAPP consumibles)
+    // ---------------------------------------------------------------------------------------
+
+    private var lastFlowWasAiCredits = false
+    private val redeemingTokens = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    /** Consulta los 3 packs en Play (precio local formateado). Lista vacía si Play no responde. */
+    fun queryAiCreditPacks(onResult: (Map<String, ProductDetails>) -> Unit) {
+        val run = {
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(AI_CREDIT_PACKS.keys.map { id ->
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(id)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                })
+                .build()
+            billingClient.queryProductDetailsAsync(params) { result, details ->
+                val map = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    details.productDetailsList.associateBy { it.productId }
+                } else emptyMap()
+                mainHandler.post { onResult(map) }
+            }
+        }
+        if (billingClient.isReady) run() else startConnection { run() }
+    }
+
+    /** Abre la compra de un pack con el id de cuenta ofuscado (= sha256(uid)) que el servidor exige. */
+    fun launchAiCreditPurchase(activity: Activity, details: ProductDetails): Boolean {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return false
+        lastFlowWasAiCredits = true
+        val params = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(
+                listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build())
+            )
+            .setObfuscatedAccountId(AiCreditsApi.obfuscatedAccountId(uid))
+            .build()
+        return billingClient.launchBillingFlow(activity, params).responseCode == BillingClient.BillingResponseCode.OK
+    }
+
+    private fun isAiCreditPurchase(purchase: Purchase): Boolean =
+        purchase.products.any { AI_CREDIT_PACKS.containsKey(it) }
+
+    /**
+     * Canjea en el servidor y SOLO si responde ok (o ya estaba acreditada) consume la compra.
+     * Si falla, la compra queda sin consumir y se reintenta al abrir la app.
+     */
+    private fun redeemAndConsume(purchase: Purchase, silent: Boolean) {
+        val token = purchase.purchaseToken
+        val productId = purchase.products.firstOrNull { AI_CREDIT_PACKS.containsKey(it) } ?: return
+        if (!redeemingTokens.add(token)) return
+        creditsScope.launch {
+            try {
+                val reply = AiCreditsApi.redeemPurchase(token, productId)
+                if (reply.ok) {
+                    val credits = reply.result?.optInt("credits", AI_CREDIT_PACKS[productId] ?: 0) ?: 0
+                    val already = reply.result?.optBoolean("alreadyRedeemed", false) ?: false
+                    consume(token)
+                    if (!silent || !already) emitAiCreditEvent(AiCreditPurchaseEvent.Credited(credits, already))
+                } else if (!silent) {
+                    emitAiCreditEvent(AiCreditPurchaseEvent.Failed(reply.message, reply.code))
+                }
+            } finally {
+                redeemingTokens.remove(token)
+            }
+        }
+    }
+
+    private fun consume(token: String) {
+        val params = ConsumeParams.newBuilder().setPurchaseToken(token).build()
+        billingClient.consumeAsync(params) { result, _ ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) {
+                Log.w(TAG, "No se pudo consumir la compra de créditos (se reintentará): ${result.debugMessage}")
+            }
+        }
+    }
+
+    /** Recupera packs pagados que no se alcanzaron a canjear o consumir (app cerrada, sin red…). */
+    fun recoverPendingAiCreditPurchases() {
+        if (FirebaseAuth.getInstance().currentUser == null) return
+        val params = QueryPurchasesParams.newBuilder().setProductType(BillingClient.ProductType.INAPP).build()
+        billingClient.queryPurchasesAsync(params) { result, purchases ->
+            if (result.responseCode != BillingClient.BillingResponseCode.OK) return@queryPurchasesAsync
+            purchases
+                .filter { isAiCreditPurchase(it) && it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                .forEach { redeemAndConsume(it, silent = true) }
+        }
+    }
+
     fun destroy() {
         if (billingClient.isReady) {
             billingClient.endConnection()
         }
     }
+}
+
+/** Eventos del canje de créditos IA para la tienda de créditos y el Estudio IA. */
+sealed class AiCreditPurchaseEvent {
+    data class Credited(val credits: Int, val alreadyRedeemed: Boolean) : AiCreditPurchaseEvent()
+    object Pending : AiCreditPurchaseEvent()
+    object Canceled : AiCreditPurchaseEvent()
+    data class Failed(val message: String, val code: String = "") : AiCreditPurchaseEvent()
 }

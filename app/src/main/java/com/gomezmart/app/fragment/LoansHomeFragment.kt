@@ -70,6 +70,7 @@ class LoansHomeFragment : Fragment() {
         setupToolbar()
         setupListeners()
         setupPlanProButton()
+        com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, binding.btnAiCreditsChip) { billingManager }
         loadDashboardData()
         loadBudgetData()
         renderMarketHero()

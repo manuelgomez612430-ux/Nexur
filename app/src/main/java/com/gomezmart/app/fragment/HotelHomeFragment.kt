@@ -62,6 +62,7 @@ class HotelHomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupHeader()
         setupPlanProButton()
+        com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, binding.btnAiCreditsChip) { billingManager }
         setupBentoActions()
         setupNexiCompanion()
         updateDashboard()

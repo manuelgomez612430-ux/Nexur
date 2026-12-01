@@ -148,6 +148,17 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:text="Reintentar" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAiStudioBuyCredits"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="✨ Conseguir créditos"
+            android:textAllCaps="false"
+            android:visibility="gone"
+            app:backgroundTint="@color/amber_600"
+            app:cornerRadius="14dp" />
     </LinearLayout>
 
     <!-- Resultados (3 variantes seleccionables) -->

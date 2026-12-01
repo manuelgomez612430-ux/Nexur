@@ -282,6 +282,20 @@
                     android:textSize="12.5sp"
                     android:textStyle="bold" />
 
+                <!-- Regalo de créditos IA del plan seleccionado (texto según plan en BillingManager) -->
+                <TextView
+                    android:id="@+id/tvPlanAiCreditsGift"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_pill_amber_light"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="8dp"
+                    android:text="✨ Regalo: 18 créditos IA de bienvenida + 6 cada mes para el Estudio de fotos"
+                    android:textColor="@color/amber_700"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <!-- Beneficio 1 -->
                 <LinearLayout
                     android:layout_width="match_parent"

@@ -372,3 +372,38 @@ describe('Sincronización por cambios del negocio (sync_deletions)', () => {
     }
   });
 });
+
+describe('Créditos IA (ai_wallets, ai_ledger, ai_purchase_tokens)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, 'ai_wallets/owner1'), { uid: 'owner1', planCredits: 6, purchasedCredits: 30 });
+      await setDoc(doc(db, 'ai_ledger/pack_x'), { uid: 'owner1', type: 'PACK_PURCHASE', amount: 30, createdAt: 1 });
+      await setDoc(doc(db, 'ai_purchase_tokens/abc'), { uid: 'owner1', credits: 30 });
+    });
+  });
+  it('el dueño lee su billetera y su historial', async () => {
+    await assertSucceeds(getDoc(doc(ctx.owner(), 'ai_wallets/owner1')));
+    await assertSucceeds(getDoc(doc(ctx.owner(), 'ai_ledger/pack_x')));
+    await assertSucceeds(getDocs(query(collection(ctx.owner(), 'ai_ledger'), where('uid', '==', 'owner1'))));
+  });
+  it('nadie más lee la billetera ni el historial ajeno', async () => {
+    for (const c of [ctx.buyer, ctx.evil, ctx.unauth]) {
+      await assertFails(getDoc(doc(c(), 'ai_wallets/owner1')));
+      await assertFails(getDoc(doc(c(), 'ai_ledger/pack_x')));
+    }
+    await assertFails(getDocs(collection(ctx.evil(), 'ai_ledger')));
+  });
+  it('ningún cliente escribe créditos ni ve los tokens de compra', async () => {
+    await assertFails(setDoc(doc(ctx.owner(), 'ai_wallets/owner1'), { uid: 'owner1', planCredits: 999, purchasedCredits: 999 }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'ai_wallets/owner1'), { purchasedCredits: 999 }));
+    await assertFails(setDoc(doc(ctx.owner(), 'ai_ledger/fake'), { uid: 'owner1', type: 'PACK_PURCHASE', amount: 999 }));
+    await assertFails(getDoc(doc(ctx.owner(), 'ai_purchase_tokens/abc')));
+    await assertFails(setDoc(doc(ctx.owner(), 'ai_purchase_tokens/zzz'), { uid: 'owner1' }));
+  });
+  it('el plan verificado por el servidor no se puede autoasignar', async () => {
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { verified_plan_tier: 'VIP_30' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { verified_plan_expires_at: 9999999999999 }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { name: 'Dueño 2' }));
+  });
+});

@@ -391,6 +391,30 @@
                     android:textStyle="bold" />
 
                 <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAiCreditsChip"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginEnd="6dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:minHeight="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="0dp"
+                    android:maxLines="1"
+                    android:text="✨ Créditos IA"
+                    android:textColor="@color/amber_700"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    android:contentDescription="Créditos IA del Estudio de fotos"
+                    app:backgroundTint="@color/amber_50"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="#FDE68A"
+                    app:strokeWidth="1dp" />
+
+                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnProductsPlanPro"
                     style="@style/Widget.Material3.Button.TonalButton"
                     android:layout_width="wrap_content"

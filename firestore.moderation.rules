@@ -54,7 +54,8 @@ service cloud.firestore {
         'is_banned', 'ban_reason', 'banned_at',
         'verification_revoked', 'courtesy_plan_tier', 'courtesy_expires_at',
         'courtesy_message', 'courtesy_reason', 'courtesy_granted_at', 'courtesy_granted_by',
-        'verificationStatus', 'verification_status', 'isVerifiedOfficial', 'is_verified_official', 'isVerified'
+        'verificationStatus', 'verification_status', 'isVerifiedOfficial', 'is_verified_official', 'isVerified',
+        'verified_plan_tier', 'verified_plan_expires_at'
       ];
     }
 
@@ -683,6 +684,22 @@ service cloud.firestore {
         && resource.data.reporterUid == request.auth.uid
         && !(resource.data.status in ['OPEN', 'IN_REVIEW'])
         && isValidModerationPayload(reportId);
+    }
+
+    // 4) Créditos IA: solo el servidor (Cloud Functions) escribe. El dueño lee su billetera y su historial.
+    match /ai_wallets/{uid} {
+      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /ai_ledger/{txId} {
+      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow write: if false;
+    }
+    match /ai_purchase_tokens/{tokenHash} {
+      allow read, write: if false;
+    }
+    match /ai_sub_tokens/{tokenHash} {
+      allow read, write: if false;
     }
 
     // 3) Bitácora de auditoría del Panel Admin (solo accesible por isSuperAdmin arriba)

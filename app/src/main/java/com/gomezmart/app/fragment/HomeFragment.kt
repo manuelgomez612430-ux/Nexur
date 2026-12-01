@@ -91,6 +91,7 @@ class HomeFragment : Fragment() {
         updateUIForBusinessType()
         setupListeners()
         setupPlanProButton()
+        com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, homeBinding.btnAiCreditsChip) { billingManager }
         setupActivityListeners()
         loadDashboardData()
         renderMarketHero()
