@@ -123,6 +123,8 @@ class MainActivity : BaseActivity() {
             explorationBannerDismissedForType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(getEffectiveBusinessType())
             binding.layoutExplorationBanner.visibility = View.GONE
         }
+        // El botón flotante de Nexi se puede arrastrar: el aviso de exploración le deja espacio donde esté
+        binding.root.viewTreeObserver.addOnGlobalLayoutListener { keepExplorationBannerClearOfNexi() }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -1202,7 +1204,40 @@ class MainActivity : BaseActivity() {
                     else -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que agregues tu primer producto o venta."
                 }
                 binding.layoutExplorationBanner.visibility = View.VISIBLE
+                binding.layoutExplorationBanner.post { keepExplorationBannerClearOfNexi() }
             }
+        }
+    }
+
+    /**
+     * Si el botón flotante de Nexi queda encima del aviso "Modo exploración", agranda el margen interno del aviso
+     * del lado donde está Nexi para que el texto y la ✕ no queden tapados. Sin Nexi encima, vuelve al margen normal.
+     */
+    private fun keepExplorationBannerClearOfNexi() {
+        if (!::binding.isInitialized || isFinishing || isDestroyed) return
+        val banner = binding.layoutExplorationBanner
+        if (banner.visibility != View.VISIBLE || banner.width == 0) return
+        val density = resources.displayMetrics.density
+        val basePadding = (14 * density).toInt()
+        val gap = (8 * density).toInt()
+        var start = basePadding
+        var end = basePadding
+        val nexi = com.gomezmart.app.util.NexiFloatingCompanionHelper.getCompanion(this)
+        if (nexi != null && nexi.visibility == View.VISIBLE && nexi.width > 0) {
+            val b = IntArray(2).also { banner.getLocationInWindow(it) }
+            val n = IntArray(2).also { nexi.getLocationInWindow(it) }
+            val overlapsVertically = n[1] + nexi.height > b[1] && n[1] < b[1] + banner.height
+            if (overlapsVertically) {
+                val nexiCenter = n[0] + nexi.width / 2
+                if (nexiCenter > b[0] + banner.width / 2) {
+                    end = maxOf(basePadding, b[0] + banner.width - n[0] + gap)
+                } else {
+                    start = maxOf(basePadding, n[0] + nexi.width - b[0] + gap)
+                }
+            }
+        }
+        if (banner.paddingStart != start || banner.paddingEnd != end) {
+            banner.setPaddingRelative(start, banner.paddingTop, end, banner.paddingBottom)
         }
     }
 
