@@ -541,28 +541,51 @@ class StoreProfileActivity : BaseActivity() {
                     android.util.Log.w("StoreProfile", "El catálogo de $sId llegó al límite de $STORE_CATALOG_QUERY_LIMIT documentos")
                 }
                 
-                var availableRooms = 0
                 // Productos solo de inventario o incompletos: el público no los ve.
                 var hiddenInternalCount = 0
+                val hotelRooms = mutableListOf<HotelRoomCard>()
 
                 // Filtramos localmente para ser compatibles con cualquier versión de datos
                 val productList = snapshot.documents.mapNotNull { doc ->
                     if (doc.getBoolean("isDeleted") == true) return@mapNotNull null
-                    
+
                     val avgRat = doc.getDouble("average_rating") ?: 0.0
                     val revCnt = (doc.getLong("review_count") ?: 0L).toInt()
                     if (sType == "HOTEL") {
                         val number = doc.getString("number") ?: return@mapNotNull null
-                        val status = doc.getString("status") ?: "FREE"
-                        val isAvailable = status != "OCCUPIED" && status != "MAINTENANCE"
-                        if (isAvailable) availableRooms++
-                        
-                        MarketplaceProduct(
-                            doc.id, "Habitación $number", doc.getString("type") ?: "Hospedaje", 
-                            doc.getDouble("baseRate") ?: 0.0, doc.getString("description") ?: "", 
-                            doc.getString("photoUrl"), sId, "", "", "", "HOTEL",
-                            averageRating = avgRat, reviewCount = revCnt
+                        val room = runCatching { doc.toObject(com.gomezmart.app.data.HotelRoomEntity::class.java) }
+                            .getOrNull() ?: return@mapNotNull null
+                        val urls = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.photoSlots(room)
+                            .map { it.url }
+                            .filter { com.gomezmart.app.util.ProductMarketplacePolicy.isHttpUrl(it) }
+                        val points = com.gomezmart.app.util.HotelRoomAmenities.decode(room.amenities)
+                        val description = listOfNotNull(
+                            points.takeIf { it.isNotEmpty() }?.joinToString(" · "),
+                            room.specificDescription?.takeIf { it.isNotBlank() },
+                            room.description?.takeIf { it.isNotBlank() && points.isEmpty() }
+                        ).joinToString("\n")
+                        hotelRooms.add(
+                            HotelRoomCard(
+                                room = room,
+                                product = MarketplaceProduct(
+                                    id = doc.id,
+                                    name = "Habitación $number",
+                                    category = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeTypeName(room.type),
+                                    price = room.baseRate,
+                                    description = description,
+                                    photoUrl = urls.firstOrNull() ?: room.photoUrl,
+                                    photoUrls = urls,
+                                    storeId = sId,
+                                    storeName = storeDisplayName,
+                                    storeAddress = storeAddress,
+                                    storeLogoUrl = storeLogoUrl,
+                                    storeType = "HOTEL",
+                                    averageRating = avgRat,
+                                    reviewCount = revCnt
+                                )
+                            )
                         )
+                        null
                     } else {
                         val stockVal = (doc.getLong("stock") ?: -1L).toInt()
                         val eligible = runCatching {
@@ -600,9 +623,11 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 
                 if (sType == "HOTEL") {
-                    updateHotelAvailabilityStatus(availableRooms > 0)
+                    hotelRoomCards = hotelRooms
+                    renderHotelRooms()
+                    return@addSnapshotListener
                 }
-                
+
                 allStoreProducts.clear()
                 allStoreProducts.addAll(productList)
                 storeHiddenInternalCount = hiddenInternalCount
@@ -611,16 +636,78 @@ class StoreProfileActivity : BaseActivity() {
                     productSectionController?.updateProductsOnly(productList)
                 }
                 refreshInternalOnlyBanner()
-                
-                if (productList.isNotEmpty() && (!isOwner || isClientPreviewMode)) {
-                    storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
-                    storeProfileBinding.tvCatalogBadgeCount.text = productList.size.toString()
-                } else {
-                    storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
-                }
-                storeProfileBinding.tvNoStoreProducts.visibility = if (productList.isEmpty()) View.VISIBLE else View.GONE
-                storeProfileBinding.rvStoreProductsProfile.visibility = if (productList.isEmpty()) View.GONE else View.VISIBLE
+                renderCatalogCount(productList)
             }
+    }
+
+    private fun renderCatalogCount(list: List<MarketplaceProduct>) {
+        if (list.isNotEmpty() && (!isOwner || isClientPreviewMode)) {
+            storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
+            storeProfileBinding.tvCatalogBadgeCount.text = list.size.toString()
+        } else {
+            storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+        }
+        storeProfileBinding.tvNoStoreProducts.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
+        storeProfileBinding.rvStoreProductsProfile.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** Habitación leída de la nube junto con su tarjeta para la página. */
+    private data class HotelRoomCard(
+        val room: com.gomezmart.app.data.HotelRoomEntity,
+        val product: MarketplaceProduct
+    ) {
+        /** Libre para un cliente: no ocupada, ni en mantenimiento, ni reservada. */
+        val isFree: Boolean get() = room.status != "OCCUPIED" && room.status != "MAINTENANCE" && room.status != "RESERVED"
+        val isPublic: Boolean get() = isFree && com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isReady(room)
+    }
+
+    private var hotelRoomCards: List<HotelRoomCard> = emptyList()
+
+    /** Habitaciones que ve un cliente: solo las libres que cumplen los requisitos del Mercado. */
+    private val publicHotelRooms: List<MarketplaceProduct>
+        get() = hotelRoomCards.filter { it.isPublic }.map { it.product }
+
+    /**
+     * Pinta las habitaciones del hospedaje: el dueño en el editor ve todas; un cliente (o el dueño
+     * en vista de cliente) solo las libres y completas. El estado general solo dice "Disponible" o "Lleno".
+     */
+    private fun renderHotelRooms() {
+        if (businessType != "HOTEL") return
+        val visible = if (isEditingStore) hotelRoomCards.map { it.product } else publicHotelRooms
+        updateHotelAvailabilityStatus(publicHotelRooms.isNotEmpty())
+        allStoreProducts.clear()
+        allStoreProducts.addAll(visible)
+        storeHiddenInternalCount = 0
+        productsAdapter.updateData(visible)
+        refreshInternalOnlyBanner()
+        // Sin número exacto de habitaciones libres: solo "Disponible" / "Lleno"
+        storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
+        storeProfileBinding.tvNoStoreProducts.visibility = if (visible.isEmpty()) View.VISIBLE else View.GONE
+        storeProfileBinding.rvStoreProductsProfile.visibility = if (visible.isEmpty()) View.GONE else View.VISIBLE
+        applyHotelCatalogButtonLabel()
+    }
+
+    /** Botón de abajo para clientes: "Ver habitaciones disponibles" o "Lleno". */
+    private fun applyHotelCatalogButtonLabel() {
+        if (businessType != "HOTEL") return
+        val hasFree = publicHotelRooms.isNotEmpty()
+        if (!isOwner) {
+            storeProfileBinding.tvCatalogButtonIcon.text = if (hasFree) "🛎️" else "🚫"
+            storeProfileBinding.tvCatalogButtonText.text = if (hasFree) "VER HABITACIONES DISPONIBLES" else "LLENO"
+            storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(
+                ContextCompat.getColor(this, if (hasFree) R.color.purple_600 else R.color.slate_500)
+            )
+        }
+        if (isOwner && isClientPreviewMode) {
+            storeProfileBinding.btnOwnSelfVisitBrowse.text = if (hasFree) "🛎️ Ver habitaciones disponibles" else "🚫 Lleno"
+        }
+    }
+
+    /** true si el hospedaje está lleno para el público (y se avisó); el catálogo no se abre. */
+    private fun blockIfHotelFull(): Boolean {
+        if (businessType != "HOTEL" || isEditingStore || publicHotelRooms.isNotEmpty()) return false
+        Toast.makeText(this, "Lleno por ahora. Escríbele al hospedaje para consultar otras fechas 💬", Toast.LENGTH_LONG).show()
+        return true
     }
 
     private var storeHiddenInternalCount = 0
@@ -642,7 +729,7 @@ class StoreProfileActivity : BaseActivity() {
         val colorMain = if (isAvailable) Color.parseColor("#16A34A") else Color.parseColor("#DC2626")
         val colorBg = if (isAvailable) Color.parseColor("#F0FDF4") else Color.parseColor("#FEF2F2")
         val colorStroke = if (isAvailable) Color.parseColor("#86EFAC") else Color.parseColor("#FECACA")
-        val textStatus = if (isAvailable) "Habitaciones disponibles" else "Lleno"
+        val textStatus = if (isAvailable) "Disponible" else "Lleno"
 
         card.setCardBackgroundColor(colorBg)
         card.strokeColor = colorStroke
@@ -824,6 +911,7 @@ class StoreProfileActivity : BaseActivity() {
 
     private fun showCatalogBottomSheetDialog(initialCategory: String? = null) {
         if (isFinishing || isDestroyed) return
+        if (blockIfHotelFull()) return
 
         val dialog = BottomSheetDialog(this)
         val view = LayoutInflater.from(this).inflate(R.layout.dialog_store_catalog, null)
@@ -1608,6 +1696,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun toggleClientPreviewMode() {
         isClientPreviewMode = !isClientPreviewMode
         applyEditorOrPreviewVisibility()
+        renderHotelRooms()
         refreshInternalOnlyBanner()
         refreshStoreTextAndPlaceholdersUI()
         renderPublicPaymentMethods()
@@ -1739,6 +1828,7 @@ class StoreProfileActivity : BaseActivity() {
             else -> "Es tu propio negocio: seguir, comprar, pedir delivery y calificar están desactivados."
         }
         storeProfileBinding.btnOwnSelfVisitBrowse.text = browseLabel
+        applyHotelCatalogButtonLabel()
         storeProfileBinding.btnOwnSelfVisitBrowse.setOnClickListener {
             if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
         }
@@ -4624,10 +4714,7 @@ class StoreProfileActivity : BaseActivity() {
                 
                 if (bType == "HOTEL") {
                     storeProfileBinding.cardHotelAvailability.visibility = View.VISIBLE
-                    if (!isOwner) {
-                        storeProfileBinding.tvCatalogButtonIcon.text = "🛎️"
-                        storeProfileBinding.tvCatalogButtonText.text = "VER HABITACIONES"
-                    }
+                    applyHotelCatalogButtonLabel()
                 } else if (bType == "LOANS") {
                     @Suppress("UNCHECKED_CAST")
                     val rawLoanConfig = doc.get("loan_config") as? Map<String, Any>
