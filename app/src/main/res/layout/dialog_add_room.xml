@@ -550,6 +550,159 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- FOTOS 2 Y 3 (MÍNIMO 2 EN TOTAL PARA EL MERCADO) -->
+            <LinearLayout
+                android:id="@+id/layoutExtraPhotos"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvExtraPhotosHint"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Más fotos\nMínimo 2 en total para el Mercado"
+                    android:textColor="@color/slate_500"
+                    android:textSize="11sp" />
+
+                <FrameLayout
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginStart="8dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardExtraPhoto1"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardBackgroundColor="@color/slate_50"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/ivExtraPhoto1"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Foto 2"
+                            android:padding="18dp"
+                            android:scaleType="centerInside"
+                            android:src="@android:drawable/ic_input_add"
+                            app:tint="@color/purple_600" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <ImageButton
+                        android:id="@+id/btnClearExtraPhoto1"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_circle_surface"
+                        android:contentDescription="Quitar foto 2"
+                        android:src="@android:drawable/ic_menu_close_clear_cancel"
+                        android:visibility="gone"
+                        app:tint="@color/slate_500" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:layout_marginStart="8dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardExtraPhoto2"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:clickable="true"
+                        android:focusable="true"
+                        app:cardBackgroundColor="@color/slate_50"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/ivExtraPhoto2"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Foto 3"
+                            android:padding="18dp"
+                            android:scaleType="centerInside"
+                            android:src="@android:drawable/ic_input_add"
+                            app:tint="@color/purple_600" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <ImageButton
+                        android:id="@+id/btnClearExtraPhoto2"
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:layout_gravity="top|end"
+                        android:background="@drawable/bg_circle_surface"
+                        android:contentDescription="Quitar foto 3"
+                        android:src="@android:drawable/ic_menu_close_clear_cancel"
+                        android:visibility="gone"
+                        app:tint="@color/slate_500" />
+                </FrameLayout>
+            </LinearLayout>
+
+            <!-- CONSEJO AL DUPLICAR: FOTOS DISTINTAS (ocultable, con píldora para volver a verlo) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardDuplicatePhotoTip"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="10dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/slate_900"
+                app:cardCornerRadius="14dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="6dp"
+                    android:paddingVertical="8dp">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="💡 Copiamos tipo, precio y características. Sube fotos propias de esta habitación: aunque se parezca a otra, fotos distintas (mismo ángulo, otros detalles) ayudan a que tus clientes noten la diferencia."
+                        android:textColor="@color/white"
+                        android:textSize="11.5sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHideDuplicatePhotoTip"
+                        style="@style/App.InfoPanelHideButton"
+                        android:layout_width="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Ocultar consejo" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvShowDuplicatePhotoTip"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginBottom="8dp"
+                android:background="@drawable/bg_pill_purple_light"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="💡 Consejo de fotos · Mostrar ▴"
+                android:textColor="@color/purple_700"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- SECCIÓN OPCIONAL COLAPSABLE (COMODIDADES Y DESCRIPCIÓN) -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardOptionalHeader"
@@ -573,6 +726,7 @@
                     android:paddingVertical="11dp">
 
                     <TextView
+                        android:id="@+id/tvOptionalHeaderTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -735,6 +889,20 @@
                 </com.google.android.material.textfield.TextInputLayout>
             </LinearLayout>
 
+            <!-- QUÉ LE FALTA PARA APARECER EN EL MERCADO -->
+            <TextView
+                android:id="@+id/tvMarketReadiness"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_pill_amber_light"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textColor="@color/amber_700"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
             <!-- ACCIONES -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -742,6 +910,23 @@
                 android:layout_marginTop="4dp"
                 android:gravity="end|center_vertical"
                 android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDuplicateRoom"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="⧉ Duplicar"
+                    android:textAllCaps="false"
+                    android:textColor="@color/purple_700"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnCancelRoom"

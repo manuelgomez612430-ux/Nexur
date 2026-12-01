@@ -378,9 +378,14 @@ class HotelInteractiveMapActivity : BaseActivity() {
             dialogBinding.chipAmenityBalcony
         )
         val initialGlobal = room.description ?: ""
+        val savedAmenities = com.gomezmart.app.util.HotelRoomAmenities.decode(room.amenities)
         amenityChips.forEach { chip ->
             val label = chip.text.toString()
-            chip.isChecked = initialGlobal.contains(label, ignoreCase = true)
+            chip.isChecked = if (savedAmenities.isNotEmpty()) {
+                savedAmenities.any { it.equals(label, ignoreCase = true) }
+            } else {
+                initialGlobal.contains(label, ignoreCase = true)
+            }
             chip.setOnCheckedChangeListener { _, isChecked ->
                 val currentItems = dialogBinding.etGlobalDescription.text.toString()
                     .split(",")
@@ -430,11 +435,19 @@ class HotelInteractiveMapActivity : BaseActivity() {
                     return@launch
                 }
 
+                // Mantiene la habitación ligada a su tipo (plan); el precio distinto queda como precio propio
+                val roomType = com.gomezmart.app.data.HotelRoomTypeRepository.findOrCreateByName(applicationContext, type, price)
+                val checkedAmenities = amenityChips.filter { it.isChecked }.map { it.text.toString() }
+                val keptAmenities = com.gomezmart.app.util.HotelRoomAmenities.decode(room.amenities)
+                    .filter { saved -> amenityChips.none { it.text.toString().equals(saved, ignoreCase = true) } }
                 val updated = room.copy(
                     number = num,
                     floor = selectedFloor,
                     baseRate = price,
-                    type = type,
+                    type = roomType.name,
+                    roomTypeId = roomType.id,
+                    hasCustomRate = roomType.baseRate > 0.0 && price > 0.0 && price != roomType.baseRate,
+                    amenities = com.gomezmart.app.util.HotelRoomAmenities.encode(keptAmenities + checkedAmenities),
                     description = globalDesc,
                     specificDescription = specificDesc,
                     photoPath = if (photoCleared) null else tempPhotoPath,

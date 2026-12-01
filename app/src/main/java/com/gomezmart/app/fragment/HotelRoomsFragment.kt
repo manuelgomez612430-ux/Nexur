@@ -41,6 +41,11 @@ import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.SyncManager
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.HotelRoomEntity
+import com.gomezmart.app.data.HotelRoomTypeEntity
+import com.gomezmart.app.data.HotelRoomTypeRepository
+import com.gomezmart.app.util.HotelRoomAmenities
+import com.gomezmart.app.util.HotelRoomMarketplaceReadiness
+import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.gomezmart.app.adapter.HotelRoomAdapter
 import com.gomezmart.app.adapter.RoomListItem
 import com.gomezmart.app.adapter.RoomListType
@@ -65,7 +70,8 @@ class HotelRoomsFragment : Fragment() {
     private val database by lazy { AppDatabase.getDatabase(requireActivity().applicationContext) }
     private lateinit var adapter: HotelRoomAdapter
     private var allRooms: List<HotelRoomEntity> = emptyList()
-    
+    private var roomTypes: List<HotelRoomTypeEntity> = emptyList()
+
     private var allLayouts: List<HotelRoomLayoutEntity> = emptyList()
     private var currentFloor = 1
     
@@ -106,16 +112,17 @@ class HotelRoomsFragment : Fragment() {
         val isCollab = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             .getBoolean("is_collaborator_mode", false)
         val isListView = b.toggleViewMode.checkedButtonId != R.id.btnGraphView
-        val missingCount = allRooms.count { !hasRoomPhoto(it) }
+        val missingCount = allRooms.count { !HotelRoomMarketplaceReadiness.isReady(it) }
 
         if (!isCollab && isListView && allRooms.isNotEmpty() && missingCount > 0) {
             b.cardPhotoReadinessBanner.visibility = View.VISIBLE
             b.tvPhotoBannerTitle.text = if (missingCount == 1) {
-                "📸 1 habitación sin foto"
+                "📸 1 habitación aún no sale en el Mercado"
             } else {
-                "📸 $missingCount habitaciones sin foto"
+                "📸 $missingCount habitaciones aún no salen en el Mercado"
             }
-            b.tvPhotoBannerSubtitle.text = "Agrégales foto para publicar y destacar en el Mercado"
+            b.tvPhotoBannerSubtitle.text =
+                "Cada una necesita ${HotelRoomMarketplaceReadiness.MIN_PHOTOS} fotos y sus características. Ábrela para ver qué le falta."
         } else {
             b.cardPhotoReadinessBanner.visibility = View.GONE
         }
@@ -124,7 +131,11 @@ class HotelRoomsFragment : Fragment() {
     private fun launchBatchPhotoFill() {
         context ?: return
         val missingRooms = allRooms.filter { !hasRoomPhoto(it) }
-        if (missingRooms.isEmpty()) return
+        if (missingRooms.isEmpty()) {
+            // Todas tienen foto principal: abrir la primera que aún no cumple (fotos extra o características)
+            allRooms.firstOrNull { !HotelRoomMarketplaceReadiness.isReady(it) }?.let { showRoomDialog(it) }
+            return
+        }
 
         pendingPhotoPickerCallback = picker@{ savedPath ->
             val safeCtx = context ?: return@picker
@@ -255,7 +266,20 @@ class HotelRoomsFragment : Fragment() {
         }
     }
 
+    /** Trae/crea los tipos de habitación (planes) y los mantiene al día en [roomTypes]. */
+    private fun initRoomTypes() {
+        val appCtx = context?.applicationContext ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val (_, changedRooms) = HotelRoomTypeRepository.ensureTypes(appCtx)
+            if (changedRooms.isNotEmpty()) SyncManager(appCtx).syncHotelRoomsBatchToCloud(changedRooms)
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            database.hotelDao().getAllRoomTypes().collectLatest { roomTypes = it }
+        }
+    }
+
     private fun setupListeners() {
+        initRoomTypes()
         binding.fabAddRoom.setOnClickListener { showRoomDialog() }
         binding.btnCreateFirstRoom.setOnClickListener { showRoomDialog() }
         binding.btnQuickSetupHotel.setOnClickListener { showQuickFloorsSetupDialog() }
@@ -617,22 +641,41 @@ class HotelRoomsFragment : Fragment() {
             ?.baseRate
     }
 
-    private fun showRoomDialog(roomToEdit: HotelRoomEntity? = null) {
+    /**
+     * Crear, editar o duplicar habitaciones.
+     * - [roomToEdit]: edita esa habitación.
+     * - [duplicateFrom]: crea una nueva copiando tipo, precio y características (sin fotos).
+     */
+    private fun showRoomDialog(roomToEdit: HotelRoomEntity? = null, duplicateFrom: HotelRoomEntity? = null) {
         val ctx = context ?: return
         val bizPrefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
+        val source = roomToEdit ?: duplicateFrom
+        val density = resources.displayMetrics.density
 
         val dialogBinding = DialogAddRoomBinding.inflate(layoutInflater)
         dialogBinding.layoutRoomPrice.prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)
         tempRoomPhotoPath = roomToEdit?.photoPath
         var photoCleared = false
 
+        // Fotos 2 y 3 (alineadas ruta ↔ URL)
+        val extraPaths = MutableList(2) { "" }
+        val extraUrls = MutableList(2) { "" }
+        if (roomToEdit != null) {
+            ProductMarketplacePolicy.decodeSlotList(roomToEdit.extraPhotoPaths).take(2).forEachIndexed { i, p -> extraPaths[i] = p }
+            ProductMarketplacePolicy.decodeSlotList(roomToEdit.extraPhotoUrls).take(2).forEachIndexed { i, u -> extraUrls[i] = u }
+        }
+
         val sessionAddedNumbers = mutableSetOf<String>()
-        var selectedFloor = (roomToEdit?.floor ?: currentFloor).coerceAtLeast(1)
+        var selectedFloor = (source?.floor ?: currentFloor).coerceAtLeast(1)
         var userEditedNumber = roomToEdit != null
-        var userEditedPrice = roomToEdit != null
+        var userEditedPrice = roomToEdit != null || duplicateFrom?.hasCustomRate == true
         var isProgrammaticNumberChange = false
         var isProgrammaticPriceChange = false
+
+        // Tipo (plan) elegido: id de un tipo guardado, o "new:Nombre" para una sugerencia aún no creada
+        var selectedTypeKey: String? = source?.roomTypeId?.takeIf { id -> roomTypes.any { it.id == id } }
+            ?: source?.let { s -> roomTypes.firstOrNull { it.name.equals(HotelRoomMarketplaceReadiness.normalizeTypeName(s.type), true) }?.id }
 
         val setRoomNumberProgrammatic = { text: String ->
             isProgrammaticNumberChange = true
@@ -648,12 +691,106 @@ class HotelRoomsFragment : Fragment() {
             isProgrammaticPriceChange = false
         }
 
-        val getSelectedType = {
-            when (dialogBinding.chipGroupRoomType.checkedChipId) {
-                R.id.chipTypeDouble -> "Doble"
-                R.id.chipTypeMatrimonial -> "Matrimonial"
-                R.id.chipTypeSuite -> "Suite"
-                else -> "Simple"
+        val selectedType: () -> HotelRoomTypeEntity? = { roomTypes.firstOrNull { it.id == selectedTypeKey } }
+        val selectedTypeName: () -> String = {
+            selectedType()?.name ?: selectedTypeKey?.removePrefix("new:") ?: "Simple"
+        }
+        val currencySymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(ctx)
+
+        val updatePriceHelper = {
+            val t = selectedType()
+            val price = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0
+            dialogBinding.layoutRoomPrice.helperText = when {
+                t == null || t.baseRate <= 0.0 -> if (price > 0.0) "Será el precio base del tipo ${selectedTypeName()}" else null
+                price == t.baseRate -> "Precio del tipo ${t.name}"
+                else -> "Precio propio de esta habitación (el tipo ${t.name} cuesta $currencySymbol ${formatRateText(t.baseRate)})"
+            }
+        }
+
+        val applyTypePrice = {
+            val t = selectedType()
+            if (!userEditedPrice && t != null && t.baseRate > 0.0) {
+                setPriceProgrammatic(formatRateText(t.baseRate), null)
+            }
+            updatePriceHelper()
+        }
+
+        val styleChoiceChip: (Chip) -> Unit = { chip ->
+            chip.isCheckable = true
+            chip.isCheckedIconVisible = false
+            chip.chipBackgroundColor = ContextCompat.getColorStateList(ctx, R.color.chip_room_bg)
+            chip.chipStrokeColor = ContextCompat.getColorStateList(ctx, R.color.chip_room_stroke)
+            chip.chipStrokeWidth = density
+            chip.setTextColor(ContextCompat.getColorStateList(ctx, R.color.chip_room_text))
+        }
+
+        lateinit var renderTypeChips: () -> Unit
+        lateinit var updateReadiness: () -> Unit
+
+        renderTypeChips = {
+            val group = dialogBinding.chipGroupRoomType
+            group.setOnCheckedStateChangeListener(null)
+            group.removeAllViews()
+            val options: List<Pair<String, String>> = if (roomTypes.isNotEmpty()) {
+                roomTypes.map { t ->
+                    val label = if (t.baseRate > 0.0) "${t.name} · $currencySymbol ${formatRateText(t.baseRate)}" else t.name
+                    t.id to label
+                }
+            } else {
+                listOf("Simple", "Doble", "Matrimonial", "Suite").map { "new:$it" to it }
+            }
+            if (selectedTypeKey == null || options.none { it.first == selectedTypeKey }) {
+                selectedTypeKey = options.firstOrNull()?.first
+            }
+            options.forEach { (key, label) ->
+                val chip = Chip(ctx).apply {
+                    id = View.generateViewId()
+                    tag = key
+                    text = label
+                    styleChoiceChip(this)
+                    if (!isCollab && !key.startsWith("new:")) {
+                        setOnLongClickListener {
+                            roomTypes.firstOrNull { it.id == key }?.let { t ->
+                                showRoomTypeEditor(t) { renderTypeChips(); applyTypePrice(); updateReadiness() }
+                            }
+                            true
+                        }
+                    }
+                }
+                group.addView(chip)
+                if (key == selectedTypeKey) chip.isChecked = true
+            }
+            if (!isCollab) {
+                group.addView(Chip(ctx).apply {
+                    text = "＋ Nuevo tipo"
+                    isCheckable = false
+                    setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
+                    setOnClickListener {
+                        showRoomTypeEditor(null) { created ->
+                            selectedTypeKey = created.id
+                            userEditedPrice = false
+                            renderTypeChips(); applyTypePrice(); updateReadiness()
+                        }
+                    }
+                })
+                if (roomTypes.isNotEmpty()) {
+                    group.addView(Chip(ctx).apply {
+                        text = "⚙ Tipos"
+                        isCheckable = false
+                        setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
+                        setOnClickListener {
+                            showRoomTypesManager { renderTypeChips(); applyTypePrice(); updateReadiness() }
+                        }
+                    })
+                }
+            }
+            group.setOnCheckedStateChangeListener { g, checkedIds ->
+                val chosen = checkedIds.firstOrNull()?.let { g.findViewById<Chip>(it)?.tag as? String }
+                if (chosen != null && chosen != selectedTypeKey) {
+                    selectedTypeKey = chosen
+                    if (roomToEdit == null && duplicateFrom == null) userEditedPrice = false
+                    applyTypePrice()
+                }
             }
         }
 
@@ -667,8 +804,8 @@ class HotelRoomsFragment : Fragment() {
                 dialogBinding.ivRoomPhoto.setPadding(0, 0, 0, 0)
                 dialogBinding.ivRoomPhoto.imageTintList = null
                 Glide.with(this).load(photoSource).centerCrop().into(dialogBinding.ivRoomPhoto)
-                dialogBinding.tvPhotoTitle.text = "Foto lista ✓"
-                dialogBinding.tvPhotoHint.text = "Visible para tus clientes en el Mercado"
+                dialogBinding.tvPhotoTitle.text = "Foto principal lista ✓"
+                dialogBinding.tvPhotoHint.text = "Es la portada de la habitación"
                 dialogBinding.tvPhotoActionBtn.text = "Cambiar"
                 dialogBinding.btnClearRoomPhoto.visibility = View.VISIBLE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
@@ -676,15 +813,99 @@ class HotelRoomsFragment : Fragment() {
                 Glide.with(this).clear(dialogBinding.ivRoomPhoto)
                 dialogBinding.ivRoomPhoto.setImageResource(android.R.drawable.ic_menu_camera)
                 dialogBinding.ivRoomPhoto.scaleType = ImageView.ScaleType.CENTER_INSIDE
-                val pad = (13 * resources.displayMetrics.density).toInt()
+                val pad = (13 * density).toInt()
                 dialogBinding.ivRoomPhoto.setPadding(pad, pad, pad, pad)
                 dialogBinding.ivRoomPhoto.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_600))
                 val isRangeMode = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange && roomToEdit == null
-                dialogBinding.tvPhotoTitle.text = if (isRangeMode) "Foto para este lote" else "Foto de la habitación"
-                dialogBinding.tvPhotoHint.text = "Recomendada para mostrarla en el Mercado"
+                dialogBinding.tvPhotoTitle.text = if (isRangeMode) "Foto principal para este lote" else "Foto principal"
+                dialogBinding.tvPhotoHint.text = "Necesaria para mostrarla en el Mercado"
                 dialogBinding.tvPhotoActionBtn.text = "Subir"
                 dialogBinding.btnClearRoomPhoto.visibility = View.GONE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
+            }
+        }
+
+        val extraSlots = listOf(
+            Triple(dialogBinding.cardExtraPhoto1, dialogBinding.ivExtraPhoto1, dialogBinding.btnClearExtraPhoto1),
+            Triple(dialogBinding.cardExtraPhoto2, dialogBinding.ivExtraPhoto2, dialogBinding.btnClearExtraPhoto2)
+        )
+        val updateExtraPhotosUi = {
+            extraSlots.forEachIndexed { i, (card, iv, clear) ->
+                val local = extraPaths[i].takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
+                val remote = extraUrls[i].takeIf { ProductMarketplacePolicy.isHttpUrl(it) }
+                val src: Any? = local ?: remote
+                if (src != null) {
+                    iv.setPadding(0, 0, 0, 0)
+                    iv.imageTintList = null
+                    iv.scaleType = ImageView.ScaleType.CENTER_CROP
+                    Glide.with(this).load(src).centerCrop().into(iv)
+                    clear.visibility = View.VISIBLE
+                    card.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
+                } else {
+                    Glide.with(this).clear(iv)
+                    iv.setImageResource(android.R.drawable.ic_input_add)
+                    val pad = (18 * density).toInt()
+                    iv.setPadding(pad, pad, pad, pad)
+                    iv.scaleType = ImageView.ScaleType.CENTER_INSIDE
+                    iv.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_600))
+                    clear.visibility = View.GONE
+                    card.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
+                }
+            }
+        }
+
+        // Características: plantilla fija del XML + las que faltan de la plantilla compartida
+        val staticAmenityChips = listOf(
+            dialogBinding.chipAmenityWifi,
+            dialogBinding.chipAmenityTv,
+            dialogBinding.chipAmenityBath,
+            dialogBinding.chipAmenityHotWater,
+            dialogBinding.chipAmenityAc,
+            dialogBinding.chipAmenityBalcony
+        )
+        val staticLabels = staticAmenityChips.map { it.text.toString() }
+        val extraAmenityChips = HotelRoomAmenities.TEMPLATE
+            .filter { label -> staticLabels.none { it.equals(label, ignoreCase = true) } }
+            .map { label ->
+                Chip(ctx).apply {
+                    text = label
+                    styleChoiceChip(this)
+                }.also { dialogBinding.chipGroupAmenities.addView(it) }
+            }
+        val amenityChips = staticAmenityChips + extraAmenityChips
+        val checkedAmenities: () -> List<String> = {
+            amenityChips.filter { it.isChecked }.map { it.text.toString() }
+        }
+
+        // Estado de la habitación tal como quedaría al guardar (para "qué le falta")
+        val draftRoom: () -> HotelRoomEntity = {
+            val mainPath = tempRoomPhotoPath?.takeIf { it.isNotBlank() }
+            val mainUrl = if (!photoCleared) roomToEdit?.photoUrl?.takeIf { it.isNotBlank() } else null
+            val slots = extraPaths.indices.filter { extraPaths[it].isNotBlank() || extraUrls[it].isNotBlank() }
+            HotelRoomEntity(
+                baseRate = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0,
+                description = dialogBinding.etGlobalDescription.text.toString().trim(),
+                specificDescription = dialogBinding.etSpecificDescription.text.toString().trim(),
+                photoPath = mainPath,
+                photoUrl = mainUrl,
+                amenities = HotelRoomAmenities.encode(checkedAmenities()),
+                extraPhotoPaths = ProductMarketplacePolicy.encodeSlotList(slots.map { extraPaths[it] }),
+                extraPhotoUrls = ProductMarketplacePolicy.encodeSlotList(slots.map { extraUrls[it] })
+            )
+        }
+
+        updateReadiness = {
+            if (!isCollab) {
+                val draft = draftRoom()
+                val ready = HotelRoomMarketplaceReadiness.isReady(draft)
+                dialogBinding.tvMarketReadiness.visibility = View.VISIBLE
+                dialogBinding.tvMarketReadiness.text = HotelRoomMarketplaceReadiness.summary(draft)
+                dialogBinding.tvMarketReadiness.setBackgroundResource(
+                    if (ready) R.drawable.bg_pill_emerald_light else R.drawable.bg_pill_amber_light
+                )
+                dialogBinding.tvMarketReadiness.setTextColor(
+                    ContextCompat.getColor(ctx, if (ready) R.color.emerald_700 else R.color.amber_700)
+                )
             }
         }
 
@@ -692,33 +913,66 @@ class HotelRoomsFragment : Fragment() {
             .setView(dialogBinding.root)
             .create()
 
-        // Configurar estado inicial (Crear vs Editar vs Colaborador)
-        if (roomToEdit != null) {
-            dialogBinding.tvTitleDialog.text = "Editar Habitación"
-            dialogBinding.tvSubtitleDialog.text = "Actualiza los detalles y foto de esta habitación"
-            dialogBinding.cardToggleAddMode.visibility = View.GONE
-            dialogBinding.btnSaveAndNext.visibility = View.GONE
-            dialogBinding.btnSaveRoom.text = "Actualizar"
-            setRoomNumberProgrammatic(roomToEdit.number)
-            setPriceProgrammatic(formatRateText(roomToEdit.baseRate), null)
-            dialogBinding.etGlobalDescription.setText(roomToEdit.description ?: "")
-            dialogBinding.etSpecificDescription.setText(roomToEdit.specificDescription ?: "")
-
-            val chipId = when {
-                roomToEdit.type.equals("Doble", ignoreCase = true) || roomToEdit.type.equals("DOUBLE", ignoreCase = true) -> R.id.chipTypeDouble
-                roomToEdit.type.equals("Matrimonial", ignoreCase = true) -> R.id.chipTypeMatrimonial
-                roomToEdit.type.equals("Suite", ignoreCase = true) -> R.id.chipTypeSuite
-                else -> R.id.chipTypeSimple
+        // Configurar estado inicial (Crear vs Editar vs Duplicar vs Colaborador)
+        when {
+            roomToEdit != null -> {
+                dialogBinding.tvTitleDialog.text = "Editar Habitación"
+                dialogBinding.tvSubtitleDialog.text = "Actualiza los detalles y fotos de esta habitación"
+                dialogBinding.cardToggleAddMode.visibility = View.GONE
+                dialogBinding.btnSaveAndNext.visibility = View.GONE
+                dialogBinding.btnSaveRoom.text = "Actualizar"
+                setRoomNumberProgrammatic(roomToEdit.number)
+                setPriceProgrammatic(formatRateText(roomToEdit.baseRate), null)
+                dialogBinding.etGlobalDescription.setText(roomToEdit.description ?: "")
+                dialogBinding.etSpecificDescription.setText(roomToEdit.specificDescription ?: "")
+                if (!isCollab) dialogBinding.btnDuplicateRoom.visibility = View.VISIBLE
             }
-            dialogBinding.chipGroupRoomType.check(chipId)
-        } else {
-            dialogBinding.btnSaveRoom.text = "Guardar"
-            setRoomNumberProgrammatic(suggestNextRoomNumber(selectedFloor))
-            suggestRateForType(getSelectedType())?.let { suggested ->
-                setPriceProgrammatic(formatRateText(suggested), "Tarifa sugerida según tus habitaciones ${getSelectedType()}")
+            duplicateFrom != null -> {
+                dialogBinding.tvTitleDialog.text = "Duplicar habitación ${duplicateFrom.number}"
+                dialogBinding.tvSubtitleDialog.text = "Mismo tipo, precio y características. Solo agrega su número y sus fotos."
+                dialogBinding.cardToggleAddMode.visibility = View.GONE
+                dialogBinding.btnSaveRoom.text = "Guardar"
+                setRoomNumberProgrammatic(suggestNextRoomNumber(selectedFloor))
+                setPriceProgrammatic(formatRateText(duplicateFrom.baseRate), null)
+                dialogBinding.etGlobalDescription.setText(duplicateFrom.description ?: "")
+                dialogBinding.etSpecificDescription.setText("")
+
+                // Consejo de fotos distintas: se muestra completo la primera vez; luego queda la píldora para volver a verlo
+                val tipPrefs = ctx.getSharedPreferences("hotel_room_tips", Context.MODE_PRIVATE)
+                val seen = tipPrefs.getBoolean("duplicate_photo_tip_seen", false)
+                dialogBinding.cardDuplicatePhotoTip.visibility = if (seen) View.GONE else View.VISIBLE
+                dialogBinding.tvShowDuplicatePhotoTip.visibility = if (seen) View.VISIBLE else View.GONE
+                tipPrefs.edit().putBoolean("duplicate_photo_tip_seen", true).apply()
+                dialogBinding.btnHideDuplicatePhotoTip.setOnClickListener {
+                    dialogBinding.cardDuplicatePhotoTip.visibility = View.GONE
+                    dialogBinding.tvShowDuplicatePhotoTip.visibility = View.VISIBLE
+                }
+                dialogBinding.tvShowDuplicatePhotoTip.setOnClickListener {
+                    dialogBinding.cardDuplicatePhotoTip.visibility = View.VISIBLE
+                    dialogBinding.tvShowDuplicatePhotoTip.visibility = View.GONE
+                }
+            }
+            else -> {
+                dialogBinding.btnSaveRoom.text = "Guardar"
+                setRoomNumberProgrammatic(suggestNextRoomNumber(selectedFloor))
             }
         }
+        renderTypeChips()
+        if (roomToEdit == null) applyTypePrice() else updatePriceHelper()
         updateDialogPhotoUi()
+        updateExtraPhotosUi()
+
+        // Características marcadas: las guardadas, o (habitaciones antiguas) las que aparecen en la descripción
+        val savedAmenities = HotelRoomAmenities.decode(source?.amenities)
+        val legacyText = source?.description.orEmpty()
+        amenityChips.forEach { chip ->
+            val label = chip.text.toString()
+            chip.isChecked = if (savedAmenities.isNotEmpty()) {
+                savedAmenities.any { it.equals(label, ignoreCase = true) }
+            } else {
+                legacyText.contains(label, ignoreCase = true)
+            }
+        }
 
         if (isCollab) {
             dialogBinding.etRoomNumber.isEnabled = false
@@ -729,6 +983,8 @@ class HotelRoomsFragment : Fragment() {
             dialogBinding.cardToggleAddMode.visibility = View.GONE
             dialogBinding.btnSaveAndNext.visibility = View.GONE
             dialogBinding.cardRoomPhoto.visibility = View.GONE
+        } else {
+            dialogBinding.layoutExtraPhotos.visibility = View.VISIBLE
         }
 
         // Stepper de Piso
@@ -834,19 +1090,6 @@ class HotelRoomsFragment : Fragment() {
             showQuickFloorsSetupDialog()
         }
 
-        // ChipGroup Tipo de Habitación -> auto-sugerir precio si no fue editado manualmente
-        dialogBinding.chipGroupRoomType.setOnCheckedStateChangeListener { _, _ ->
-            if (!userEditedPrice && roomToEdit == null) {
-                val chosenType = getSelectedType()
-                val suggested = suggestRateForType(chosenType)
-                if (suggested != null) {
-                    setPriceProgrammatic(formatRateText(suggested), "Tarifa sugerida según tus habitaciones $chosenType")
-                } else {
-                    setPriceProgrammatic("", null)
-                }
-            }
-        }
-
         // Chips de precios rápidos
         if (!isCollab) {
             val existingRates = allRooms.map { it.baseRate }.filter { it > 0.0 }.distinct().sorted()
@@ -857,30 +1100,29 @@ class HotelRoomsFragment : Fragment() {
             val textColor = ContextCompat.getColor(ctx, R.color.slate_700)
             quickRates.forEach { rate ->
                 val chip = Chip(ctx).apply {
-                    val currSymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(ctx)
-                    text = "$currSymbol ${formatRateText(rate)}"
+                    text = "$currencySymbol ${formatRateText(rate)}"
                     isCheckable = false
                     chipBackgroundColor = bgColor
                     chipStrokeColor = strokeColor
-                    chipStrokeWidth = resources.displayMetrics.density
+                    chipStrokeWidth = density
                     setTextColor(textColor)
                     textSize = 12f
                     setOnClickListener {
                         userEditedPrice = true
                         setPriceProgrammatic(formatRateText(rate), null)
+                        updatePriceHelper()
+                        updateReadiness()
                     }
                 }
                 dialogBinding.chipGroupQuickPrices.addView(chip)
             }
         }
 
-        // Sección Opcional Colapsable (Comodidades y Detalles)
-        val hasOptionalData = roomToEdit != null && (
-            !roomToEdit.description.isNullOrBlank() ||
-            !roomToEdit.specificDescription.isNullOrBlank()
-        )
-        dialogBinding.layoutOptionalContent.visibility = if (hasOptionalData) View.VISIBLE else View.GONE
-        dialogBinding.tvOptionalToggleAction.text = if (hasOptionalData) "Ocultar" else "Agregar +"
+        // Características (necesarias para el Mercado): abiertas por defecto para el dueño
+        dialogBinding.tvOptionalHeaderTitle.text = "✨ Características (necesarias para el Mercado)"
+        val startExpanded = !isCollab
+        dialogBinding.layoutOptionalContent.visibility = if (startExpanded) View.VISIBLE else View.GONE
+        dialogBinding.tvOptionalToggleAction.text = if (startExpanded) "Ocultar" else "Agregar +"
         dialogBinding.cardOptionalHeader.setOnClickListener {
             val showing = dialogBinding.layoutOptionalContent.visibility == View.VISIBLE
             dialogBinding.layoutOptionalContent.visibility = if (showing) View.GONE else View.VISIBLE
@@ -892,6 +1134,7 @@ class HotelRoomsFragment : Fragment() {
                 tempRoomPhotoPath = savedPath
                 photoCleared = false
                 updateDialogPhotoUi()
+                updateReadiness()
             }
             pickImageLauncher.launch("image/*")
         }
@@ -899,21 +1142,29 @@ class HotelRoomsFragment : Fragment() {
             tempRoomPhotoPath = null
             photoCleared = true
             updateDialogPhotoUi()
+            updateReadiness()
+        }
+        extraSlots.forEachIndexed { i, (card, _, clear) ->
+            card.setOnClickListener {
+                pendingPhotoPickerCallback = { savedPath ->
+                    extraPaths[i] = savedPath
+                    extraUrls[i] = ""
+                    updateExtraPhotosUi()
+                    updateReadiness()
+                }
+                pickImageLauncher.launch("image/*")
+            }
+            clear.setOnClickListener {
+                extraPaths[i] = ""
+                extraUrls[i] = ""
+                updateExtraPhotosUi()
+                updateReadiness()
+            }
         }
 
-        // Comodidades rápidas sincronizadas con Descripción Global
-        val amenityChips = listOf(
-            dialogBinding.chipAmenityWifi,
-            dialogBinding.chipAmenityTv,
-            dialogBinding.chipAmenityBath,
-            dialogBinding.chipAmenityHotWater,
-            dialogBinding.chipAmenityAc,
-            dialogBinding.chipAmenityBalcony
-        )
-        val initialGlobal = roomToEdit?.description ?: ""
+        // Características sincronizadas con la descripción general (texto que ya leen otras pantallas)
         amenityChips.forEach { chip ->
             val label = chip.text.toString()
-            chip.isChecked = initialGlobal.contains(label, ignoreCase = true)
             chip.setOnCheckedChangeListener { _, isChecked ->
                 val currentItems = dialogBinding.etGlobalDescription.text.toString()
                     .split(",")
@@ -928,12 +1179,15 @@ class HotelRoomsFragment : Fragment() {
                     currentItems.removeAll { it.equals(label, ignoreCase = true) }
                 }
                 dialogBinding.etGlobalDescription.setText(currentItems.joinToString(", "), false)
+                updateReadiness()
             }
         }
 
         val globalDescs = allRooms.mapNotNull { it.description }.filter { it.isNotEmpty() }.distinct()
         val adapterDescs = ArrayAdapter(ctx, android.R.layout.simple_dropdown_item_1line, globalDescs)
         dialogBinding.etGlobalDescription.setAdapter(adapterDescs)
+        dialogBinding.etGlobalDescription.addTextChangedListener { updateReadiness() }
+        dialogBinding.etSpecificDescription.addTextChangedListener { updateReadiness() }
 
         // Validación en tiempo real para N° Habitación
         val validateRoom = { input: String, layout: TextInputLayout ->
@@ -977,25 +1231,54 @@ class HotelRoomsFragment : Fragment() {
         dialogBinding.etRoomPrice.addTextChangedListener {
             if (!isProgrammaticPriceChange) {
                 userEditedPrice = true
-                dialogBinding.layoutRoomPrice.helperText = null
+                updatePriceHelper()
             }
+            updateReadiness()
         }
         dialogBinding.etRoomStart.addTextChangedListener { updateRangePreview() }
         dialogBinding.etRoomEnd.addTextChangedListener { updateRangePreview() }
 
         // Validación inicial del número sugerido
         validateRoom(dialogBinding.etRoomNumber.text.toString(), dialogBinding.layoutRoomNumber)
+        updateReadiness()
 
         dialogBinding.btnCancelRoom.setOnClickListener { dialog.dismiss() }
+        dialogBinding.btnDuplicateRoom.setOnClickListener {
+            val original = roomToEdit ?: return@setOnClickListener
+            dialog.dismiss()
+            showRoomDialog(duplicateFrom = original)
+        }
+
+        /** Resuelve el tipo elegido (creándolo si era una sugerencia) y si el precio es propio. */
+        suspend fun resolveTypeFor(price: Double): Pair<HotelRoomTypeEntity, Boolean> {
+            val appCtx = ctx.applicationContext
+            var type = selectedType()
+                ?: HotelRoomTypeRepository.findOrCreateByName(appCtx, selectedTypeName(), price)
+            if (type.baseRate <= 0.0 && price > 0.0 && !isCollab) {
+                val updated = type.copy(baseRate = price)
+                val changed = HotelRoomTypeRepository.saveType(appCtx, updated)
+                if (changed.isNotEmpty()) SyncManager(appCtx).syncHotelRoomsBatchToCloud(changed)
+                type = updated
+            }
+            val custom = type.baseRate > 0.0 && price > 0.0 && price != type.baseRate
+            return type to custom
+        }
+
+        val buildExtraFields = {
+            val slots = extraPaths.indices.filter { extraPaths[it].isNotBlank() || extraUrls[it].isNotBlank() }
+            ProductMarketplacePolicy.encodeSlotList(slots.map { extraPaths[it] }) to
+                ProductMarketplacePolicy.encodeSlotList(slots.map { extraUrls[it] })
+        }
 
         val saveSingleRoom = { keepOpenForNext: Boolean ->
             val safeCtx = context
             if (safeCtx != null) {
                 val numberStr = dialogBinding.etRoomNumber.text.toString().trim()
-                val type = getSelectedType()
                 val price = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0
                 val globalDesc = dialogBinding.etGlobalDescription.text.toString().trim()
                 val specificDesc = dialogBinding.etSpecificDescription.text.toString().trim()
+                val amenities = HotelRoomAmenities.encode(checkedAmenities())
+                val (extraPathsRaw, extraUrlsRaw) = buildExtraFields()
 
                 if (numberStr.isEmpty()) {
                     dialogBinding.layoutRoomNumber.error = "Ingresa el número de habitación"
@@ -1010,17 +1293,23 @@ class HotelRoomsFragment : Fragment() {
                             return@launch
                         }
 
+                        val (type, customRate) = resolveTypeFor(price)
                         val sm = SyncManager(safeCtx.applicationContext)
                         if (roomToEdit != null) {
                             val updatedRoom = roomToEdit.copy(
                                 number = numberStr,
                                 floor = selectedFloor,
-                                type = type,
+                                type = type.name,
+                                roomTypeId = type.id,
+                                hasCustomRate = customRate,
                                 baseRate = price,
                                 description = globalDesc,
                                 specificDescription = specificDesc,
+                                amenities = amenities,
                                 photoPath = if (photoCleared) null else tempRoomPhotoPath,
                                 photoUrl = if (photoCleared || tempRoomPhotoPath != roomToEdit.photoPath) null else roomToEdit.photoUrl,
+                                extraPhotoPaths = extraPathsRaw,
+                                extraPhotoUrls = extraUrlsRaw,
                                 isSynced = false
                             )
                             database.hotelDao().updateRoom(updatedRoom)
@@ -1031,11 +1320,16 @@ class HotelRoomsFragment : Fragment() {
                             val room = HotelRoomEntity(
                                 number = numberStr,
                                 floor = selectedFloor,
-                                type = type,
+                                type = type.name,
+                                roomTypeId = type.id,
+                                hasCustomRate = customRate,
                                 baseRate = price,
                                 description = globalDesc,
                                 specificDescription = specificDesc,
-                                photoPath = tempRoomPhotoPath
+                                amenities = amenities,
+                                photoPath = tempRoomPhotoPath,
+                                extraPhotoPaths = extraPathsRaw,
+                                extraPhotoUrls = extraUrlsRaw
                             )
                             database.hotelDao().insertRoom(room)
                             sm.syncHotelRoomToCloud(room)
@@ -1046,7 +1340,14 @@ class HotelRoomsFragment : Fragment() {
                                 userEditedNumber = false
                                 setRoomNumberProgrammatic(nextNum)
                                 dialogBinding.etSpecificDescription.setText("")
+                                if (duplicateFrom != null) {
+                                    // Al duplicar, cada habitación lleva sus propias fotos
+                                    tempRoomPhotoPath = null
+                                    extraPaths.indices.forEach { extraPaths[it] = ""; extraUrls[it] = "" }
+                                    updateExtraPhotosUi()
+                                }
                                 updateDialogPhotoUi()
+                                updateReadiness()
                                 if (tempRoomPhotoPath != null) {
                                     dialogBinding.tvPhotoHint.text = "Misma foto lista · Toca para cambiar o × quitar"
                                 }
@@ -1067,17 +1368,18 @@ class HotelRoomsFragment : Fragment() {
 
         dialogBinding.btnSaveRoom.setOnClickListener {
             val safeCtx = context ?: return@setOnClickListener
-            val isRange = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange && roomToEdit == null
+            val isRange = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange && roomToEdit == null && duplicateFrom == null
 
             if (!isRange) {
                 saveSingleRoom(false)
             } else {
                 val startNum = dialogBinding.etRoomStart.text.toString().toIntOrNull()
                 val endNum = dialogBinding.etRoomEnd.text.toString().toIntOrNull()
-                val type = getSelectedType()
                 val price = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0
                 val globalDesc = dialogBinding.etGlobalDescription.text.toString().trim()
                 val specificDesc = dialogBinding.etSpecificDescription.text.toString().trim()
+                val amenities = HotelRoomAmenities.encode(checkedAmenities())
+                val (extraPathsRaw, extraUrlsRaw) = buildExtraFields()
 
                 if (startNum == null || endNum == null || startNum > endNum) {
                     Toast.makeText(safeCtx, "Ingresa un rango válido (Inicio ≤ Final)", Toast.LENGTH_SHORT).show()
@@ -1104,17 +1406,23 @@ class HotelRoomsFragment : Fragment() {
                         return@launch
                     }
 
+                    val (type, customRate) = resolveTypeFor(price)
                     val createdBatch = withContext(Dispatchers.IO) {
                         val list = mutableListOf<HotelRoomEntity>()
                         numbersToCreate.forEach { numStr ->
                             val room = HotelRoomEntity(
                                 number = numStr,
                                 floor = selectedFloor,
-                                type = type,
+                                type = type.name,
+                                roomTypeId = type.id,
+                                hasCustomRate = customRate,
                                 baseRate = price,
                                 description = globalDesc,
                                 specificDescription = specificDesc,
-                                photoPath = tempRoomPhotoPath
+                                amenities = amenities,
+                                photoPath = tempRoomPhotoPath,
+                                extraPhotoPaths = extraPathsRaw,
+                                extraPhotoUrls = extraUrlsRaw
                             )
                             database.hotelDao().insertRoom(room)
                             list.add(room)
@@ -1135,6 +1443,144 @@ class HotelRoomsFragment : Fragment() {
             (resources.displayMetrics.widthPixels * 0.92).toInt(),
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
+    }
+
+    /** Crear o editar un tipo de habitación (nombre + precio base). Al editar permite borrarlo si no tiene habitaciones. */
+    private fun showRoomTypeEditor(existing: HotelRoomTypeEntity?, onSaved: (HotelRoomTypeEntity) -> Unit) {
+        val ctx = context ?: return
+        val pad = (20 * resources.displayMetrics.density).toInt()
+        val container = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val nameLayout = TextInputLayout(ctx).apply { hint = "Nombre del tipo (ej. Matrimonial)" }
+        val etName = com.google.android.material.textfield.TextInputEditText(nameLayout.context).apply {
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            setText(existing?.name.orEmpty())
+        }
+        nameLayout.addView(etName)
+        val priceLayout = TextInputLayout(ctx).apply {
+            hint = "Precio base por noche"
+            prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)
+            helperText = "Las habitaciones de este tipo usan este precio, salvo las que tengan precio propio"
+        }
+        val etPrice = com.google.android.material.textfield.TextInputEditText(priceLayout.context).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(existing?.baseRate?.takeIf { it > 0.0 }?.let { formatRateText(it) }.orEmpty())
+        }
+        priceLayout.addView(etPrice)
+        container.addView(nameLayout)
+        container.addView(priceLayout)
+
+        val builder = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
+            .setTitle(if (existing == null) "Nuevo tipo de habitación" else "Editar tipo de habitación")
+            .setView(container)
+            .setNegativeButton("Cancelar", null)
+            .setPositiveButton("Guardar", null)
+        if (existing != null) builder.setNeutralButton("Borrar", null)
+        val dialog = builder.create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val name = HotelRoomMarketplaceReadiness.normalizeTypeName(etName.text?.toString())
+                val price = etPrice.text?.toString()?.toDoubleOrNull() ?: 0.0
+                if (etName.text.isNullOrBlank()) {
+                    nameLayout.error = "Escribe un nombre"
+                    return@setOnClickListener
+                }
+                if (roomTypes.any { it.id != existing?.id && it.name.equals(name, ignoreCase = true) }) {
+                    nameLayout.error = "Ya tienes un tipo con ese nombre"
+                    return@setOnClickListener
+                }
+                if (price <= 0.0) {
+                    priceLayout.error = "Ingresa el precio por noche"
+                    return@setOnClickListener
+                }
+                val appCtx = ctx.applicationContext
+                val toSave = (existing ?: HotelRoomTypeEntity()).copy(name = name, baseRate = price)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val changed = HotelRoomTypeRepository.saveType(appCtx, toSave)
+                    if (changed.isNotEmpty()) SyncManager(appCtx).syncHotelRoomsBatchToCloud(changed)
+                    roomTypes = withContext(Dispatchers.IO) { database.hotelDao().getAllRoomTypesOnce() }
+                    dialog.dismiss()
+                    if (changed.isNotEmpty()) {
+                        context?.let { c -> Toast.makeText(c, "Tipo actualizado en ${changed.size} habitaciones", Toast.LENGTH_SHORT).show() }
+                    }
+                    onSaved(roomTypes.firstOrNull { it.id == toSave.id } ?: toSave)
+                }
+            }
+            if (existing != null) {
+                dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                    val appCtx = ctx.applicationContext
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        val deleted = HotelRoomTypeRepository.deleteType(appCtx, existing)
+                        if (!deleted) {
+                            context?.let { c ->
+                                Toast.makeText(c, "Este tipo tiene habitaciones: cámbialas de tipo antes de borrarlo", Toast.LENGTH_LONG).show()
+                            }
+                            return@launch
+                        }
+                        roomTypes = withContext(Dispatchers.IO) { database.hotelDao().getAllRoomTypesOnce() }
+                        dialog.dismiss()
+                        onSaved(existing)
+                    }
+                }
+            }
+        }
+        dialog.show()
+    }
+
+    /** Lista de tipos con cuántas habitaciones tiene cada uno y cuántas ya cumplen para el Mercado. */
+    private fun showRoomTypesManager(onChanged: () -> Unit) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val pad = (20 * density).toInt()
+        val currency = com.gomezmart.app.util.CurrencyManager.getSymbol(ctx)
+        val list = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad / 2, pad, 0)
+        }
+        val dialog = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
+            .setTitle("Tipos de habitación")
+            .setView(android.widget.ScrollView(ctx).apply { addView(list) })
+            .setPositiveButton("Listo", null)
+            .setNeutralButton("＋ Nuevo tipo", null)
+            .create()
+
+        lateinit var render: () -> Unit
+        render = {
+            list.removeAllViews()
+            list.addView(android.widget.TextView(ctx).apply {
+                text = "Cada tipo sale en el Mercado cuando al menos una de sus habitaciones tiene " +
+                    "${HotelRoomMarketplaceReadiness.MIN_PHOTOS} fotos y sus características. Toca un tipo para editarlo."
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
+                setPadding(0, 0, 0, (10 * density).toInt())
+            })
+            HotelRoomMarketplaceReadiness.summarizeTypes(roomTypes, allRooms).forEach { s ->
+                list.addView(android.widget.TextView(ctx).apply {
+                    val status = if (s.isPublishable) "✓ Sale en el Mercado" else "✗ Aún no sale en el Mercado"
+                    text = "${s.type.name} · $currency ${formatRateText(s.type.baseRate)} / noche\n" +
+                        "${s.roomCount} habitaciones · ${s.readyCount} listas · $status"
+                    textSize = 13.5f
+                    setTextColor(ContextCompat.getColor(ctx, R.color.slate_800))
+                    setBackgroundResource(if (s.isPublishable) R.drawable.bg_pill_emerald_light else R.drawable.bg_pill_amber_light)
+                    val p = (12 * density).toInt()
+                    setPadding(p, p, p, p)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = (8 * density).toInt() }
+                    setOnClickListener { showRoomTypeEditor(s.type) { render(); onChanged() } }
+                })
+            }
+        }
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                showRoomTypeEditor(null) { render(); onChanged() }
+            }
+        }
+        render()
+        dialog.show()
     }
 
     private data class FloorSetupSpec(
@@ -1417,6 +1863,7 @@ class HotelRoomsFragment : Fragment() {
             wizardBinding.btnCreateAllFloors.isEnabled = false
 
             viewLifecycleOwner.lifecycleScope.launch {
+                val appCtx = safeCtx.applicationContext
                 val createdRooms = withContext(Dispatchers.IO) {
                     val toInsert = mutableListOf<HotelRoomEntity>()
                     val seenNumbers = mutableSetOf<String>()
@@ -1424,6 +1871,9 @@ class HotelRoomsFragment : Fragment() {
                     specs.forEach { spec ->
                         val count = spec.count.coerceIn(0, 60)
                         val price = spec.price.toDoubleOrNull() ?: 0.0
+                        // Cada piso usa un tipo (plan) por nombre; se crea con este precio si aún no existe
+                        val roomType = HotelRoomTypeRepository.findOrCreateByName(appCtx, spec.type, price)
+                        val customRate = roomType.baseRate > 0.0 && price > 0.0 && price != roomType.baseRate
                         for (i in 0 until count) {
                             val numStr = (spec.startNumber + i).toString()
                             if (!seenNumbers.contains(numStr) && database.hotelDao().getRoomByNumber(numStr) == null) {
@@ -1431,7 +1881,9 @@ class HotelRoomsFragment : Fragment() {
                                 val room = HotelRoomEntity(
                                     number = numStr,
                                     floor = spec.floor,
-                                    type = spec.type,
+                                    type = roomType.name,
+                                    roomTypeId = roomType.id,
+                                    hasCustomRate = customRate,
                                     baseRate = price,
                                     photoPath = spec.photoPath
                                 )
