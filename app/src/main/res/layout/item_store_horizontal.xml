@@ -143,21 +143,31 @@
                     android:textStyle="bold"
                     android:visibility="gone" />
 
+                <!-- Ocupa el espacio restante y se recorta: nunca empuja ni aplasta otras píldoras -->
                 <TextView
                     android:id="@+id/tvStoreDateSmall"
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:text="Productos"
                     android:textSize="11sp"
                     android:textColor="@color/slate_500"
                     android:maxLines="1"
                     android:ellipsize="end" />
+            </LinearLayout>
+
+            <!-- Calificación + ubicación en su propia fila para que todas las tarjetas tengan la misma estructura -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
 
                 <TextView
                     android:id="@+id/tvStoreRatingSmall"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="6dp"
                     android:background="@drawable/bg_pill_purple_light"
                     android:paddingHorizontal="6dp"
                     android:paddingVertical="1.5dp"
@@ -165,20 +175,22 @@
                     android:textColor="@color/purple_700"
                     android:textSize="10sp"
                     android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
                     android:visibility="visible" />
-            </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvStoreGeoSmall"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text=""
-                android:textColor="@color/slate_500"
-                android:textSize="11sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:visibility="gone" />
+                <TextView
+                    android:id="@+id/tvStoreGeoSmall"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="6dp"
+                    android:text=""
+                    android:textColor="@color/slate_500"
+                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:visibility="gone" />
+            </LinearLayout>
 
         </LinearLayout>
 

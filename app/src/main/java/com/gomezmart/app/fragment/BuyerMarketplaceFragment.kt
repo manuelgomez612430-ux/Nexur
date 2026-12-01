@@ -2493,24 +2493,12 @@ class BuyerMarketplaceFragment : Fragment() {
                     identity.planTier,
                     compact = true
                 )
-                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
-                    cardStoreItem,
-                    identity.planTier,
-                    ContextCompat.getColor(root.context, R.color.slate_200)
+                com.gomezmart.app.util.UserPlanVisualHelper.applyUniformStoreCardFrame(
+                    cardView = cardStoreItem,
+                    logoCard = cardStoreLogo,
+                    outerRingView = viewStoreLogoOuterRing,
+                    cardStrokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                 )
-                if (identity.planTier.isPaidOrCourtesy) {
-                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
-                        avatarCard = cardStoreLogo,
-                        planTier = identity.planTier,
-                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                        outerGoldRingView = viewStoreLogoOuterRing
-                    )
-                } else {
-                    val density = root.resources.displayMetrics.density
-                    viewStoreLogoOuterRing.visibility = View.GONE
-                    cardStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardStoreLogo.strokeWidth = (1f * density).toInt()
-                }
                 tvStoreCategory.text = when (s.businessType.uppercase(Locale.ROOT)) {
                     "HOTEL" -> "Hospedaje y Turismo"
                     "LOANS" -> "Servicios de Préstamos"
@@ -2590,24 +2578,12 @@ class BuyerMarketplaceFragment : Fragment() {
                     identity.planTier,
                     compact = true
                 )
-                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
-                    cardStoreHorizontal,
-                    identity.planTier,
-                    ContextCompat.getColor(root.context, R.color.marketplace_card_stroke)
+                com.gomezmart.app.util.UserPlanVisualHelper.applyUniformStoreCardFrame(
+                    cardView = cardStoreHorizontal,
+                    logoCard = cardStoreLogoSmall,
+                    outerRingView = viewStoreLogoSmallOuterRing,
+                    cardStrokeColor = ContextCompat.getColor(root.context, R.color.marketplace_card_stroke)
                 )
-                if (identity.planTier.isPaidOrCourtesy) {
-                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
-                        avatarCard = cardStoreLogoSmall,
-                        planTier = identity.planTier,
-                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                        outerGoldRingView = viewStoreLogoSmallOuterRing
-                    )
-                } else {
-                    val density = root.resources.displayMetrics.density
-                    viewStoreLogoSmallOuterRing.visibility = View.GONE
-                    cardStoreLogoSmall.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                    cardStoreLogoSmall.strokeWidth = (1f * density).toInt()
-                }
 
                 tvStoreDateSmall.text = when (s.businessType.uppercase(Locale.ROOT)) {
                     "HOTEL" -> "Hotelería"

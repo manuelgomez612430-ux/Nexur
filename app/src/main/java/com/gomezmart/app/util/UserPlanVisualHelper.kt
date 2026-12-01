@@ -540,6 +540,30 @@ object UserPlanVisualHelper {
     }
 
     /**
+     * Marco uniforme para las tarjetas de negocios en listas (Mercado, Recomendaciones, Buscador):
+     * todas llevan el mismo borde neutro y el mismo aro fino en el logo, sin importar el plan.
+     * El plan se distingue solo con la píldora de [applyStorePlanBadge].
+     */
+    fun applyUniformStoreCardFrame(
+        cardView: MaterialCardView?,
+        logoCard: MaterialCardView?,
+        outerRingView: View?,
+        cardStrokeColor: Int
+    ) {
+        outerRingView?.visibility = View.GONE
+        val ctx = (cardView ?: logoCard)?.context ?: return
+        val density = ctx.resources.displayMetrics.density
+        cardView?.let {
+            it.strokeColor = cardStrokeColor
+            it.strokeWidth = (1f * density).toInt()
+        }
+        logoCard?.let {
+            it.strokeColor = androidx.core.content.ContextCompat.getColor(ctx, R.color.slate_200)
+            it.strokeWidth = (1f * density).toInt()
+        }
+    }
+
+    /**
      * Aplica la píldora oficial de plan (`PRO` azul / `👑 Premium` dorado) u oculta para `NORMAL`.
      */
     fun applyPlanBadge(
