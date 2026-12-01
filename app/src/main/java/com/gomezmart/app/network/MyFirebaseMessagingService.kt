@@ -2,8 +2,6 @@ package com.gomezmart.app.network
 
 import android.util.Log
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.SetOptions
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gomezmart.app.util.NotificationHelper
@@ -74,6 +72,16 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 return
             }
 
+            // Aviso de chat dirigido a otra cuenta que usó este teléfono antes: no mostrarlo.
+            val recipientUid = remoteMessage.data["recipientUid"].orEmpty()
+            if (type in setOf("chat", "message") && recipientUid.isNotBlank()) {
+                val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+                if (currentUid != recipientUid) {
+                    Log.d("FCM", "Aviso de chat para otra cuenta descartado")
+                    return
+                }
+            }
+
             when (type) {
                 "chat", "message" -> {
                     // Descarga inmediata en ventana FCM para confirmar DELIVERED (✓✓) al emisor en milisegundos
@@ -138,17 +146,9 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         Log.d("FCM", "Nuevo FCM Token generado: $token")
         try {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
-            if (!uid.isNullOrBlank()) {
-                FirebaseFirestore.getInstance()
-                    .collection("users")
-                    .document(uid)
-                    .set(
-                        mapOf(
-                            "fcmToken" to token,
-                            "fcmTokenUpdatedAt" to System.currentTimeMillis()
-                        ),
-                        SetOptions.merge()
-                    )
+            val user = FirebaseAuth.getInstance().currentUser
+            if (!uid.isNullOrBlank() && user?.isAnonymous != true) {
+                FcmHelper.registerDeviceToken(applicationContext, uid, token)
             }
         } catch (_: Exception) {}
     }

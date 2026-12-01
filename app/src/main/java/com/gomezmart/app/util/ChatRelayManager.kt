@@ -27,6 +27,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import java.io.File
 import java.util.Collections
@@ -70,6 +72,98 @@ object ChatRelayManager {
     private var activeInboxReg: ListenerRegistration? = null
     private var activeInboxRefCount: Int = 0
     private val listenerLock = Any()
+
+    // Un solo lote del buzón a la vez (listener, push y Worker comparten esta puerta).
+    private val inboxProcessMutex = Mutex()
+    // Fotos recibidas que se están descargando ahora mismo (evita bajar la misma dos veces).
+    private val mediaDownloadsInFlight: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
+    // Referencia del buzón que se mantiene mientras la app está en primer plano (cualquier pantalla).
+    private var appForegroundInboxReg: ListenerRegistration? = null
+    private var appForegroundInboxUid: String? = null
+
+    /**
+     * La app pasó a primer plano: el buzón se escucha en cualquier pantalla, no solo en las de chat,
+     * así los mensajes entran (y el emisor ve ✓✓) mientras el usuario usa otra parte de la app.
+     */
+    fun onAppForegrounded(context: Context) {
+        val uid = getCurrentUid()
+        val stale = synchronized(listenerLock) {
+            if (appForegroundInboxReg != null && appForegroundInboxUid == uid) return
+            // Cambió la cuenta o se cerró sesión: soltar la referencia de la cuenta anterior.
+            appForegroundInboxReg.also {
+                appForegroundInboxReg = null
+                appForegroundInboxUid = null
+            }
+        }
+        stale?.remove()
+        if (uid == null) return
+        val reg = startInboxRelayListener(context.applicationContext) ?: return
+        synchronized(listenerLock) {
+            if (appForegroundInboxReg == null) {
+                appForegroundInboxReg = reg
+                appForegroundInboxUid = uid
+                return
+            }
+        }
+        reg.remove() // otra llamada ganó la carrera
+    }
+
+    /** La app pasó a segundo plano: se suelta la referencia (los avisos push siguen trayendo mensajes). */
+    fun onAppBackgrounded() {
+        val reg = synchronized(listenerLock) {
+            appForegroundInboxReg.also {
+                appForegroundInboxReg = null
+                appForegroundInboxUid = null
+            }
+        }
+        reg?.remove()
+    }
+
+    /**
+     * Descarga al teléfono las fotos recibidas que todavía se muestran desde la copia temporal en la nube,
+     * y borra esa copia cuando ya está guardada. Corre fuera del candado del buzón.
+     */
+    fun downloadPendingIncomingMedia(context: Context, myUid: String) {
+        val appCtx = context.applicationContext
+        scope.launch {
+            val dao = ChatDatabase.getInstance(appCtx).chatDao()
+            val pending = try {
+                dao.getIncomingImagesPendingDownload(myUid)
+            } catch (_: Exception) {
+                emptyList()
+            }
+            val touchedChats = mutableSetOf<String>()
+            for (msg in pending) {
+                val url = msg.remoteMediaTempUrl ?: continue
+                if (!mediaDownloadsInFlight.add(msg.id)) continue
+                try {
+                    val saved = ChatMediaStorageHelper.downloadRemoteImageToLocal(
+                        context = appCtx,
+                        ownerUid = myUid,
+                        chatId = msg.chatId,
+                        messageId = msg.id,
+                        remoteUrl = url
+                    ) ?: continue
+                    dao.markIncomingMediaDownloaded(myUid, msg.id, saved.absolutePath)
+                    touchedChats.add(msg.chatId)
+                    val tempPath = msg.remoteMediaStoragePath.orEmpty()
+                    if (tempPath.startsWith("temp_chat_media/")) {
+                        runCatching { SupabaseManager.deleteImage(BUCKET_USERS, tempPath) }
+                    }
+                } catch (e: Exception) {
+                    Log.w(TAG, "No se pudo descargar la foto ${msg.id}: ${e.message}")
+                } finally {
+                    mediaDownloadsInFlight.remove(msg.id)
+                }
+            }
+            touchedChats.forEach { cid ->
+                appCtx.sendBroadcast(Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
+                    putExtra("chatId", cid)
+                    setPackage(appCtx.packageName)
+                })
+            }
+        }
+    }
 
     /**
      * Normaliza cualquier identificador de contacto/tienda al UID canónico de su dueño,
@@ -291,6 +385,8 @@ object ChatRelayManager {
             migrateLegacyDirectChatsIfNeeded(appCtx)
             if (isNetworkConnected(appCtx)) {
                 flushPendingOutbox(appCtx)
+                // Fotos recibidas que quedaron sin bajar (la app se cerró a mitad de la descarga).
+                downloadPendingIncomingMedia(appCtx, myUid)
             }
         }
 
@@ -329,7 +425,11 @@ object ChatRelayManager {
                     .whereArrayContains("participants", myUid)
                     .addSnapshotListener { snap, _ ->
                         if (snap == null || snap.isEmpty) return@addSnapshotListener
-                        val docs = snap.documents
+                        // Solo los chats que cambiaron (la primera vez llegan todos como ADDED).
+                        val docs = snap.documentChanges
+                            .filter { it.type != com.google.firebase.firestore.DocumentChange.Type.REMOVED }
+                            .map { it.document }
+                        if (docs.isEmpty()) return@addSnapshotListener
                         scope.launch {
                             applyChatStatusBatch(appCtx, myUid, docs)
                         }
@@ -472,12 +572,30 @@ object ChatRelayManager {
         }
     }
 
+    /**
+     * Puerta única de entrada del buzón. El listener, el aviso push y el Worker de respaldo pasan por aquí
+     * y un lote espera a que termine el anterior: así nunca se pisan los contadores de no leídos ni la vista
+     * previa del chat cuando llegan varios avisos a la vez.
+     */
     private suspend fun processPendingDocuments(
         context: Context,
         myUid: String,
         docs: List<DocumentSnapshot>
     ): Int {
         if (docs.isEmpty()) return 0
+        val processed = inboxProcessMutex.withLock {
+            processPendingDocumentsLocked(context, myUid, docs)
+        }
+        // Las fotos se descargan después, fuera del candado: no frenan los mensajes de texto.
+        downloadPendingIncomingMedia(context, myUid)
+        return processed
+    }
+
+    private suspend fun processPendingDocumentsLocked(
+        context: Context,
+        myUid: String,
+        docs: List<DocumentSnapshot>
+    ): Int {
         com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val firestore = FirebaseFirestore.getInstance()
@@ -536,22 +654,17 @@ object ChatRelayManager {
                     continue
                 }
 
-                // Descargar imagen temporal a filesDir/chat_media si aplica
-                var localMediaPath: String? = null
-                if (messageType == "IMAGE" && tempMediaUrl.isNotBlank()) {
-                    val savedFile = ChatMediaStorageHelper.downloadRemoteImageToLocal(
-                        context = context,
-                        ownerUid = myUid,
-                        chatId = chatId,
-                        messageId = msgId,
-                        remoteUrl = tempMediaUrl
-                    )
-                    if (savedFile != null) {
-                        localMediaPath = savedFile.absolutePath
-                    }
+                // Ya guardado en un lote anterior (el buzón aún no reflejaba el borrado): solo confirmar.
+                // Volver a guardarlo pisaría su estado (p. ej. READ -> DELIVERED) o la foto ya descargada.
+                if (chatDao.getMessageById(myUid, msgId) != null) {
+                    acknowledgeAndDeleteRelay(myUid, msgId, "")
+                    continue
                 }
 
-                val alreadyExists = chatDao.getMessageById(myUid, msgId) != null
+                // La foto NO se descarga aquí: el mensaje se guarda ya con la dirección temporal (la burbuja
+                // la muestra) y `downloadPendingIncomingMedia` la baja al teléfono después del lote.
+                val localMediaPath: String? = null
+                val alreadyExists = false
                 val existingReadByMe = existingChat?.lastReadByMeAt ?: 0L
                 val isCurrentlyOpen = currentChatId == chatId
                 val alreadyReadByTimestamp = existingReadByMe > 0L && timestamp <= existingReadByMe
@@ -564,8 +677,9 @@ object ChatRelayManager {
                     messageText = messageText,
                     messageType = messageType,
                     localMediaPath = localMediaPath,
-                    remoteMediaTempUrl = if (localMediaPath != null) null else tempMediaUrl.takeIf { it.isNotBlank() },
-                    remoteMediaStoragePath = null,
+                    remoteMediaTempUrl = tempMediaUrl.takeIf { it.isNotBlank() },
+                    // Ruta de la copia temporal: se borra de la nube cuando la foto queda en el teléfono.
+                    remoteMediaStoragePath = tempMediaPath.takeIf { it.isNotBlank() },
                     productId = doc.getString("productId") ?: "",
                     productPhoto = doc.getString("productPhoto") ?: "",
                     productPrice = (doc.get("productPrice") as? Number)?.toDouble() ?: 0.0,
@@ -662,13 +776,9 @@ object ChatRelayManager {
                 )
                 chatDao.upsertChat(updatedChat)
 
-                // ACK: borrar del buzón de Firebase y borrar media temporal de Supabase (si ya quedó en local o era texto)
-                val shouldDeleteRemoteMedia = localMediaPath != null || tempMediaPath.isNotBlank()
-                acknowledgeAndDeleteRelay(
-                    myUid = myUid,
-                    messageId = msgId,
-                    tempMediaPath = if (shouldDeleteRemoteMedia && localMediaPath != null) tempMediaPath else ""
-                )
+                // ACK: borrar del buzón de Firebase. La copia temporal de la foto se conserva hasta que
+                // `downloadPendingIncomingMedia` la guarde en el teléfono.
+                acknowledgeAndDeleteRelay(myUid = myUid, messageId = msgId, tempMediaPath = "")
 
                 // Informar confirmación de entrega / lectura en `chat_status` con MAPAS ANIDADOS reales
                 // y compensación anti Clock-Skew (`maxOf(now, timestamp)`).

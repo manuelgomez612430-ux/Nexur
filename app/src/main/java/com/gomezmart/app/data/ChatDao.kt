@@ -270,6 +270,21 @@ interface ChatDao {
     )
     suspend fun updateLocalMediaPath(ownerUid: String, messageId: String, localPath: String)
 
+    /** Foto recibida ya guardada en el teléfono: deja de depender de la copia temporal en la nube. */
+    @Query(
+        "UPDATE local_chat_messages SET localMediaPath = :localPath, remoteMediaTempUrl = NULL, remoteMediaStoragePath = NULL " +
+        "WHERE ownerUid = :ownerUid AND id = :messageId"
+    )
+    suspend fun markIncomingMediaDownloaded(ownerUid: String, messageId: String, localPath: String)
+
+    /** Fotos recibidas cuya descarga quedó pendiente (por ejemplo, si la app se cerró a mitad). */
+    @Query(
+        "SELECT * FROM local_chat_messages WHERE ownerUid = :ownerUid AND messageType = 'IMAGE' " +
+        "AND senderId != :ownerUid AND localMediaPath IS NULL AND remoteMediaTempUrl IS NOT NULL " +
+        "AND isDeletedLocally = 0 ORDER BY timestamp ASC LIMIT :limit"
+    )
+    suspend fun getIncomingImagesPendingDownload(ownerUid: String, limit: Int = 30): List<LocalChatMessageEntity>
+
     @Query(
         "UPDATE local_chat_messages SET deliveryStatus = 'DELIVERED' " +
         "WHERE ownerUid = :ownerUid AND chatId = :chatId AND senderId = :ownerUid " +

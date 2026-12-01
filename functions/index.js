@@ -6,6 +6,7 @@ const roleGovernance = require("./roleGovernance");
 const marketplaceIndex = require("./marketplaceIndex");
 const marketplaceProducts = require("./marketplaceProducts");
 const userDirectory = require("./userDirectory");
+const chatPush = require("./chatPush");
 const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -1203,9 +1204,9 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
 );
 
 /**
- * 6) PUSH INSTANTÁNEO FCM HTTP v1 PARA BUZÓN DE CHAT (`chat_inbox/{recipientUid}/pending/{messageId}`)
- * Despierta el dispositivo del receptor en < 300ms (incluso app cerrada o bloqueada) para
- * descargar el mensaje a Room y emitir el ACK `DELIVERED` (✓✓) al emisor.
+ * 6) PUSH DE CHAT (`chat_inbox/{recipientUid}/pending/{messageId}`)
+ * Solo datos y a todos los dispositivos de la cuenta: la app se despierta aunque esté cerrada,
+ * descarga el mensaje, confirma la entrega (✓✓) y muestra la notificación. Ver chatPush.js.
  */
 exports.onChatInboxMessageCreated = onDocumentCreated(
   "chat_inbox/{recipientUid}/pending/{messageId}",
@@ -1213,67 +1214,11 @@ exports.onChatInboxMessageCreated = onDocumentCreated(
     const data = event.data?.data();
     const recipientUid = event.params.recipientUid;
     const messageId = event.params.messageId;
-
     if (!data || !recipientUid) return;
 
     try {
-      const userSnap = await admin.firestore().collection("users").doc(recipientUid).get();
-      const userData = userSnap.data() || {};
-      const fcmToken = userData.fcmToken || "";
-
-      const senderName = String(data.senderName || "Alguien").trim();
-      const senderId = String(data.senderId || "").trim();
-      const senderPhoto = String(data.senderPhoto || "").trim();
-      const chatId = String(data.chatId || "").trim();
-      const messageType = String(data.messageType || "TEXT").toUpperCase();
-      const requestStatus = String(data.requestStatus || "ACCEPTED").toUpperCase();
-      const rawText = String(data.message || "").trim();
-
-      let previewBody = rawText;
-      if (messageType === "IMAGE") previewBody = "📷 Foto";
-      else if (messageType === "PRODUCT_CARD") previewBody = rawText ? `🛍️ ${rawText}` : "🛍️ Producto";
-      else if (messageType === "ORDER_ALERT") previewBody = rawText ? `📦 ${rawText}` : "📦 Pedido";
-      if (!previewBody) previewBody = "Tienes un nuevo mensaje";
-
-      const title =
-        requestStatus === "PENDING"
-          ? `📩 Solicitud de mensaje de ${senderName}`
-          : `Nuevo mensaje de ${senderName} 💬`;
-
-      const payloadBase = {
-        notification: {
-          title,
-          body: previewBody,
-        },
-        data: {
-          type: "chat",
-          title,
-          message: previewBody,
-          chatId,
-          senderId,
-          senderName,
-          senderPhoto,
-          messageId: String(messageId || ""),
-        },
-        android: {
-          priority: "high",
-          ttl: 24 * 60 * 60 * 1000,
-          notification: {
-            channelId: "gomezmart_chats",
-            sound: "default",
-            defaultSound: true,
-            defaultVibrateTimings: true,
-            icon: "ic_notification_gomezmart",
-          },
-        },
-      };
-
-      const messagePayload = fcmToken
-        ? { ...payloadBase, token: fcmToken }
-        : { ...payloadBase, topic: `user_${recipientUid}` };
-
-      const resp = await admin.messaging().send(messagePayload);
-      console.log(`Push chat FCM v1 enviado a ${recipientUid} (msg=${messageId}):`, resp);
+      const res = await chatPush.sendChatPush(admin, { recipientUid, messageId, data });
+      console.log(`Push chat a ${recipientUid} (msg=${messageId}):`, JSON.stringify(res));
     } catch (error) {
       console.error(`Error en onChatInboxMessageCreated(${recipientUid}/${messageId}):`, error);
     }

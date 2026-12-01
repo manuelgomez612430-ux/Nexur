@@ -130,6 +130,11 @@ class GomezmartApplication : Application() {
                     crashlytics.setCustomKey("last_screen", screenName)
                     crashlytics.log("Screen resumed: $screenName")
                 } catch (_: Exception) {}
+                // Buzón de chat activo en cualquier pantalla mientras la app está abierta (no hace nada si
+                // ya está activo para esta cuenta o si no hay sesión).
+                try {
+                    com.gomezmart.app.util.ChatRelayManager.onAppForegrounded(activity.applicationContext)
+                } catch (_: Exception) {}
             }
             override fun onActivityPaused(activity: Activity) {}
             override fun onActivityStopped(activity: Activity) {
@@ -137,6 +142,7 @@ class GomezmartApplication : Application() {
                 if (startedActivitiesCount == 0 && !activity.isChangingConfigurations) {
                     com.gomezmart.app.sync.BusinessRealtimeSyncEngine.onAppBackgrounded()
                     com.gomezmart.app.util.AppUpdateCoordinator.onAppBackgrounded()
+                    com.gomezmart.app.util.ChatRelayManager.onAppBackgrounded()
                 }
             }
             override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) {}

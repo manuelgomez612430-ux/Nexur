@@ -125,6 +125,11 @@ object SessionManager {
     suspend fun signOutCompletely(context: Context) = withContext(Dispatchers.IO) {
         AuthBootstrapRepository.clearCache()
 
+        // Antes de salir: este teléfono deja de recibir avisos de la cuenta (necesita la sesión activa).
+        try {
+            com.gomezmart.app.network.FcmHelper.unregisterDevice(context)
+        } catch (_: Exception) {}
+
         try {
             FirebaseAuth.getInstance().signOut()
         } catch (_: Exception) {}

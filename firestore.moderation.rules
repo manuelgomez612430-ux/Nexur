@@ -239,6 +239,20 @@ service cloud.firestore {
         allow read, write: if isOwner(userId);
       }
 
+      // Dispositivos de la cuenta para avisos push (un documento por instalación de la app).
+      // Solo el dueño los registra o borra; la Cloud Function del chat los lee con Admin SDK.
+      match /devices/{deviceId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isNonAnonymousUser() && isOwner(userId)
+          && deviceId.size() <= 64
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'appVersion', 'updatedAt'])
+          && request.resource.data.token is string
+          && request.resource.data.token.size() > 0
+          && request.resource.data.token.size() <= 4096
+          && request.resource.data.platform in ['android', 'desktop', 'web']
+          && (!('appVersion' in request.resource.data) || isValidShortString(request.resource.data.appVersion, 40));
+      }
+
       // Configuración de tiendas (HOTEL, PRODUCTS, LOANS, business, etc.)
       // Protege is_banned, ban_reason, banned_at y verification_revoked.
       // Permite que BillingManager sincronice suscripciones de Google Play mientras

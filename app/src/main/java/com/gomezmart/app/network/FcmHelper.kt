@@ -10,6 +10,9 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 
 object FcmHelper {
 
@@ -71,7 +74,7 @@ object FcmHelper {
                     if (task.isSuccessful && task.result != null) {
                         val token = task.result
                         Log.d(TAG, "Token FCM obtenido: $token")
-                        saveTokenToFirestore(userId, token)
+                        registerDeviceToken(context, userId, token)
                     }
                 }
             } catch (e: Exception) {
@@ -80,14 +83,66 @@ object FcmHelper {
         }
     }
 
-    private fun saveTokenToFirestore(userId: String, token: String) {
+    private const val PREFS = "AppPrefs"
+    private const val KEY_DEVICE_ID = "push_device_id"
+
+    /** Identificador estable de esta instalación: un documento en `users/{uid}/devices` por teléfono. */
+    fun getDeviceId(context: Context): String {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.getString(KEY_DEVICE_ID, null)?.takeIf { it.isNotBlank() }?.let { return it }
+        val created = UUID.randomUUID().toString()
+        prefs.edit().putString(KEY_DEVICE_ID, created).apply()
+        return created
+    }
+
+    /**
+     * Registra el token de este teléfono para la cuenta. Cada dispositivo tiene su propio documento, así
+     * los avisos de chat llegan a todos los teléfonos de la cuenta (dueño y recepción), no solo al último.
+     * También se mantiene `fcmToken` en `users/{uid}` para las funciones que aún lo usan.
+     */
+    fun registerDeviceToken(context: Context, userId: String, token: String) {
+        if (userId.isBlank() || token.isBlank()) return
+        val db = FirebaseFirestore.getInstance()
+        val appVersion = runCatching {
+            context.packageManager.getPackageInfo(context.packageName, 0).versionName
+        }.getOrNull().orEmpty().take(40)
+        val deviceData = mutableMapOf<String, Any>(
+            "token" to token,
+            "platform" to "android",
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        if (appVersion.isNotBlank()) deviceData["appVersion"] = appVersion
+        db.collection("users").document(userId).collection("devices").document(getDeviceId(context))
+            .set(deviceData)
+            .addOnFailureListener { Log.w(TAG, "No se pudo registrar el dispositivo: ${it.message}") }
+
         val tokenData = mapOf(
             "fcmToken" to token,
             "lastTokenUpdate" to FieldValue.serverTimestamp()
         )
-        val db = FirebaseFirestore.getInstance()
         db.collection("users").document(userId).set(tokenData, SetOptions.merge())
         db.collection("users").document(userId).collection("profile").document("info").set(tokenData, SetOptions.merge())
+    }
+
+    /**
+     * Al cerrar sesión: este teléfono deja de recibir avisos de la cuenta. Debe llamarse ANTES de
+     * `FirebaseAuth.signOut()` (las reglas exigen ser el dueño para borrar el dispositivo).
+     */
+    suspend fun unregisterDevice(context: Context) {
+        val user = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
+        if (user == null || user.isAnonymous) return
+        val uid = user.uid
+        withTimeoutOrNull(3_000L) {
+            runCatching {
+                FirebaseFirestore.getInstance().collection("users").document(uid)
+                    .collection("devices").document(getDeviceId(context))
+                    .delete().await()
+            }
+        }
+        runCatching { FirebaseMessaging.getInstance().unsubscribeFromTopic("user_$uid") }
+        runCatching { FirebaseMessaging.getInstance().unsubscribeFromTopic("sales_$uid") }
+        lastInitUserId = null
+        lastInitTimestampMs = 0L
     }
 
     /**

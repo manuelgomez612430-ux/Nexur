@@ -323,6 +323,32 @@ describe('Directorio de usuarios: sincronización por cambios', () => {
   });
 });
 
+describe('Dispositivos para avisos push (users/{uid}/devices)', () => {
+  const device = { token: 'tok-123', platform: 'android', appVersion: '5.1', updatedAt: 1 };
+  it('el dueño registra, actualiza y borra su dispositivo', async () => {
+    const ref = doc(ctx.buyer(), 'users/buyer1/devices/dev1');
+    await assertSucceeds(setDoc(ref, device));
+    await assertSucceeds(setDoc(ref, { ...device, token: 'tok-456' }));
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(deleteDoc(ref));
+  });
+  it('nadie más lee ni escribe los tokens de otra cuenta', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'users/buyer1/devices/dev1'), device);
+    });
+    await assertFails(getDoc(doc(ctx.evil(), 'users/buyer1/devices/dev1')));
+    await assertFails(setDoc(doc(ctx.evil(), 'users/buyer1/devices/dev2'), device));
+    await assertFails(deleteDoc(doc(ctx.evil(), 'users/buyer1/devices/dev1')));
+    await assertFails(getDoc(doc(ctx.unauth(), 'users/buyer1/devices/dev1')));
+  });
+  it('rechaza invitados, campos extra y tokens vacíos', async () => {
+    await assertFails(setDoc(doc(ctx.anon(), 'users/anon1/devices/dev1'), device));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/devices/dev1'), { ...device, admin: true }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/devices/dev1'), { ...device, token: '' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/devices/dev1'), { ...device, platform: 'ios9' }));
+  });
+});
+
 describe('Sincronización por cambios del negocio (sync_deletions)', () => {
   beforeEach(async () => {
     await env.withSecurityRulesDisabled(async (c) => {
