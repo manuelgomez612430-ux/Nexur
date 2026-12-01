@@ -100,7 +100,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         setPackage(packageName)
                     }
                     sendBroadcast(localIntent)
-                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"])
+                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
                 }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
                 "sale" -> NotificationHelper.showSaleNotification(applicationContext, message, title)
@@ -123,7 +123,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         setPackage(packageName)
                     }
                     sendBroadcast(localIntent)
-                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"])
+                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
                 }
             }
             return
@@ -151,8 +151,10 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         chatId: String?,
         senderId: String?,
         senderPhoto: String?,
-        messageId: String?
+        messageId: String?,
+        mutedByServer: Boolean = false
     ) {
+        if (mutedByServer) return
         val show = try {
             kotlinx.coroutines.runBlocking {
                 com.gomezmart.app.util.ChatRelayManager.shouldShowChatNotification(applicationContext, senderId, messageId)

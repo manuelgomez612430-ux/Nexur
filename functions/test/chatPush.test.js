@@ -57,15 +57,18 @@ test("solo se borran los tokens que FCM marca como inválidos", () => {
   assert.deepEqual(invalid, ["b", "d"]);
 });
 
-function fakeAdmin({ legacy = "", devices = [], responses = [] }) {
+function fakeAdmin({ legacy = "", devices = [], responses = [], chatPrefs = null }) {
   const calls = { multicast: [], send: [], deletedDevices: [], legacyRemoved: false };
   const devicesColl = {
     get: async () => ({ docs: devices.map((d) => ({ id: d.id, data: () => ({ token: d.token }) })) }),
     doc: (id) => ({ delete: async () => calls.deletedDevices.push(id) }),
   };
+  const privateColl = {
+    doc: () => ({ get: async () => ({ exists: chatPrefs !== null, data: () => chatPrefs }) }),
+  };
   const userRef = {
     get: async () => ({ exists: true, get: (f) => (f === "fcmToken" ? legacy : undefined) }),
-    collection: () => devicesColl,
+    collection: (name) => (name === "private" ? privateColl : devicesColl),
     update: async () => { calls.legacyRemoved = true; },
   };
   const firestore = () => ({ collection: () => ({ doc: () => userRef }) });
@@ -101,6 +104,27 @@ test("envía a todos los dispositivos y limpia los tokens muertos", async () => 
   assert.deepEqual(calls.deletedDevices, ["d2"]);
   assert.equal(calls.legacyRemoved, true);
   assert.equal(res.removed, 2);
+});
+
+test("chat silenciado: se envía igual, con prioridad normal y marca muted", async () => {
+  const { admin, calls } = fakeAdmin({
+    devices: [{ id: "d1", token: "t1" }],
+    chatPrefs: { muted: { ana: true, beto: false } },
+  });
+  const res = await sendChatPush(admin, { recipientUid: "u2", messageId: "m1", data: { senderId: "ana" } });
+  assert.equal(res.muted, true);
+  assert.equal(calls.multicast[0].data.muted, "1");
+  assert.equal(calls.multicast[0].android.priority, "normal");
+});
+
+test("chat no silenciado mantiene prioridad alta", async () => {
+  const { admin, calls } = fakeAdmin({
+    devices: [{ id: "d1", token: "t1" }],
+    chatPrefs: { muted: { beto: false } },
+  });
+  await sendChatPush(admin, { recipientUid: "u2", messageId: "m1", data: { senderId: "beto" } });
+  assert.equal(calls.multicast[0].data.muted, "0");
+  assert.equal(calls.multicast[0].android.priority, "high");
 });
 
 test("sin tokens usa el tópico personal", async () => {

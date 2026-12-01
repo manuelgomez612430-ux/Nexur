@@ -40,8 +40,22 @@ function collectRecipientTokens(deviceDocs, legacyToken) {
   return tokens.slice(0, MAX_TOKENS);
 }
 
-/** Mensaje FCM solo de datos; todos los valores de `data` deben ser texto. */
-function buildChatPushMessage({ recipientUid, messageId, data }) {
+/**
+ * ¿El destinatario silenció este chat? Se guarda en `users/{uid}/private/chat_prefs.muted` como
+ * mapa `{ uidDelContacto: true }` (lo escribe la app al silenciar).
+ */
+function isChatMuted(chatPrefs, senderId) {
+  const muted = (chatPrefs && chatPrefs.muted) || {};
+  const sender = String(senderId || "").trim();
+  return Boolean(sender) && muted[sender] === true;
+}
+
+/**
+ * Mensaje FCM solo de datos; todos los valores de `data` deben ser texto.
+ * Chat silenciado: igual se envía (para descargar y confirmar la entrega ✓✓) pero con prioridad
+ * normal y `muted: "1"`, así no despierta el teléfono al instante ni muestra notificación.
+ */
+function buildChatPushMessage({ recipientUid, messageId, data, muted = false }) {
   const senderName = String(data.senderName || "Alguien").trim() || "Alguien";
   const requestStatus = String(data.requestStatus || "ACCEPTED").toUpperCase();
   const messageType = String(data.messageType || "TEXT").toUpperCase();
@@ -62,9 +76,10 @@ function buildChatPushMessage({ recipientUid, messageId, data }) {
       messageId: String(messageId || ""),
       messageType,
       recipientUid: String(recipientUid || ""),
+      muted: muted ? "1" : "0",
     },
     android: {
-      priority: "high",
+      priority: muted ? "normal" : "high",
       ttl: 24 * 60 * 60 * 1000,
     },
   };
@@ -87,14 +102,16 @@ function findInvalidTokens(tokens, responses) {
 async function sendChatPush(admin, { recipientUid, messageId, data }) {
   const db = admin.firestore();
   const userRef = db.collection("users").doc(recipientUid);
-  const [userSnap, devicesSnap] = await Promise.all([
+  const [userSnap, devicesSnap, prefsSnap] = await Promise.all([
     userRef.get(),
     userRef.collection("devices").get().catch(() => null),
+    userRef.collection("private").doc("chat_prefs").get().catch(() => null),
   ]);
   const legacyToken = (userSnap.exists && userSnap.get("fcmToken")) || "";
   const deviceDocs = devicesSnap ? devicesSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
   const tokens = collectRecipientTokens(deviceDocs, legacyToken);
-  const message = buildChatPushMessage({ recipientUid, messageId, data });
+  const muted = isChatMuted(prefsSnap && prefsSnap.exists ? prefsSnap.data() : null, data.senderId);
+  const message = buildChatPushMessage({ recipientUid, messageId, data, muted });
 
   if (tokens.length === 0) {
     await admin.messaging().send({ ...message, topic: `user_${recipientUid}` });
@@ -115,6 +132,7 @@ async function sendChatPush(admin, { recipientUid, messageId, data }) {
   }
   return {
     mode: "tokens",
+    muted,
     sent: batch.successCount,
     failed: batch.failureCount,
     removed: invalid.length,
@@ -122,6 +140,7 @@ async function sendChatPush(admin, { recipientUid, messageId, data }) {
 }
 
 module.exports = {
+  isChatMuted,
   buildChatPreview,
   collectRecipientTokens,
   buildChatPushMessage,

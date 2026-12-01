@@ -1793,6 +1793,9 @@ class BuyerChatsFragment : Fragment() {
             sheet.dismiss()
             lifecycleScope.launch(Dispatchers.IO) {
                 dao.setMuted(myUid, chat.id, !row.isMuted)
+                // El servidor también lo sabe: sigue entregando, pero sin despertar el teléfono ni avisar
+                ChatRelayManager.syncChatMutedToCloud(myUid, otherUid, !row.isMuted)
+                if (!row.isMuted) com.gomezmart.app.util.NotificationHelper.cancelChatNotification(requireContext().applicationContext, otherUid)
             }
         }
 

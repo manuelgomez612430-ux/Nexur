@@ -1423,6 +1423,26 @@ object ChatRelayManager {
         )
     }
 
+    /**
+     * Guarda en la nube personal (`users/{uid}/private/chat_prefs.muted`) si un chat está silenciado,
+     * para que la función del push lo envíe sin prioridad ni notificación.
+     */
+    suspend fun syncChatMutedToCloud(myUid: String, otherUid: String, muted: Boolean) {
+        val other = canonicalizeOtherUid(otherUid)
+        if (myUid.isBlank() || other.isBlank()) return
+        try {
+            kotlinx.coroutines.withTimeoutOrNull(5_000L) {
+                FirebaseFirestore.getInstance()
+                    .collection("users").document(myUid)
+                    .collection("private").document("chat_prefs")
+                    .set(mapOf("muted" to mapOf(other to muted)), SetOptions.merge())
+                    .await()
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo guardar el silencio del chat en la nube: ${e.message}")
+        }
+    }
+
     /** Regla pura (testeable) de [shouldShowChatNotification]. */
     fun shouldNotifyChat(
         isChatOpen: Boolean,
