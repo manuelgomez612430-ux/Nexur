@@ -30,7 +30,12 @@ class HotelBookingRequestActivity : BaseActivity() {
             finish()
             return
         }
-        binding = ActivityHotelBookingRequestBinding.inflate(layoutInflater)
+        if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(intent.getStringExtra("STORE_ID"))) {
+            com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "reservar en tu propio hospedaje")
+            finish()
+            return
+        }
+        binding =ActivityHotelBookingRequestBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         applyWindowInsets(binding.appBarBookingRequest, applyTop = true, applyBottom = false)

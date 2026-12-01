@@ -1392,6 +1392,88 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
+    <!-- BARRA INFERIOR: EL DUEÑO VE SU PROPIO NEGOCIO COMO CLIENTE (sin compras ni reservas) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardOwnSelfVisitBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:layout_marginBottom="12dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/slate_900"
+        app:cardCornerRadius="22dp"
+        app:cardElevation="10dp"
+        app:strokeWidth="0dp"
+        tools:visibility="visible">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <TextView
+                android:id="@+id/tvOwnSelfVisitTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="👁️ Estás viendo tu negocio como lo ven tus clientes"
+                android:textColor="@color/white"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvOwnSelfVisitSubtitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Es tu propio negocio: seguir, comprar, reservar y calificar están desactivados."
+                android:textColor="@color/slate_300"
+                android:textSize="11.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOwnSelfVisitBrowse"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:text="🛍️ Ver catálogo"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    app:cornerRadius="22dp"
+                    app:strokeColor="@color/slate_500" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnOwnSelfVisitEdit"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_weight="1"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:maxLines="1"
+                    android:text="✏️ Editar mi negocio"
+                    android:textColor="@color/white"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/purple_600"
+                    app:cornerRadius="22dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
     <!-- PANTALLA DE CARGA COMPLETA (INICIO DEL EDITOR VIRTUAL) -->
     <FrameLayout
         android:id="@+id/layoutFullPageLoadingOverlay"

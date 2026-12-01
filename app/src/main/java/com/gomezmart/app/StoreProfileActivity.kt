@@ -148,6 +148,8 @@ class StoreProfileActivity : BaseActivity() {
     private var storeId: String = ""
     private var isOwner: Boolean = false
     private var isClientPreviewMode: Boolean = false
+    /** El dueño abrió su propio negocio desde una lista pública (Mercado, chats, buscador…): entra como cliente. */
+    private var isSelfVisitorView: Boolean = false
     private val isEditingStore: Boolean get() = isOwner && !isClientPreviewMode
     private var activeSettingsDocId: String = "business"
     private var loanSectionController: com.gomezmart.app.view.LoanStoreSectionController? = null
@@ -305,6 +307,10 @@ class StoreProfileActivity : BaseActivity() {
         val storeName = intent.getStringExtra("STORE_NAME") ?: deepStoreName ?: ""
         storeDisplayName = storeName
         isOwner = intent.getBooleanExtra("IS_OWNER", false) || storeId == auth.currentUser?.uid
+        // Solo el panel del dueño (IS_OWNER) abre el editor; desde listas públicas se ve como cliente.
+        isSelfVisitorView = isOwner && !intent.getBooleanExtra("IS_OWNER", false)
+        isClientPreviewMode = isSelfVisitorView
+        applyWindowInsetsMargins(storeProfileBinding.cardOwnSelfVisitBar, applyTop = false, applyBottom = true)
         if (isOwner) {
             showLoadingOverlay()
         } else {
@@ -362,7 +368,7 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.btnFollowStore.visibility = View.VISIBLE
         storeProfileBinding.btnFollowStore.setOnClickListener {
             if (isOwner) {
-                Toast.makeText(this, "Así verán tus clientes el botón para seguir tu negocio", Toast.LENGTH_SHORT).show()
+                com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "seguirte a ti mismo")
             } else {
                 toggleFollowStore()
             }
@@ -410,11 +416,15 @@ class StoreProfileActivity : BaseActivity() {
         }
         
         storeProfileBinding.tvProfileStoreAddress.setOnClickListener {
-            if (isOwner) showInlineAddressOptions() else openGoogleMaps()
+            if (isEditingStore) showInlineAddressOptions() else openGoogleMaps()
         }
         storeProfileBinding.btnHowToGetThere.setOnClickListener { openGoogleMaps() }
 
         storeProfileBinding.btnContactWhatsApp.setOnClickListener {
+            if (isOwner) {
+                com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "escribirte a ti mismo")
+                return@setOnClickListener
+            }
             if (storePhone.isNotEmpty()) {
                 val formatted = CurrencyManager.formatWhatsAppNumber(storePhone, this)
                 val url = "https://api.whatsapp.com/send?phone=$formatted"
@@ -451,11 +461,16 @@ class StoreProfileActivity : BaseActivity() {
             val storeName = intent.getStringExtra("STORE_NAME") ?: deepStoreName ?: ""
             storeDisplayName = storeName
             isOwner = intent.getBooleanExtra("IS_OWNER", false) || storeId == auth.currentUser?.uid
+            isSelfVisitorView = isOwner && !intent.getBooleanExtra("IS_OWNER", false)
+            isClientPreviewMode = isSelfVisitorView
             val forcedRubro = intent.getStringExtra("FORCE_RUBRO") ?: deepStoreType
             if (!forcedRubro.isNullOrEmpty()) {
                 businessType = forcedRubro
                 activeSettingsDocId = forcedRubro
             }
+            applyEditorOrPreviewVisibility()
+            updateOwnerPublishButtonUI()
+            applyOwnSelfVisitBar()
             if (isOwner) {
                 showLoadingOverlay()
             } else {
@@ -787,7 +802,7 @@ class StoreProfileActivity : BaseActivity() {
         }
         val myUid = user.uid
         if (sId.isEmpty() || sId == myUid) {
-            Toast.makeText(this, "Esta es tu propia página", Toast.LENGTH_SHORT).show()
+            com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "chatear contigo mismo")
             return
         }
 
@@ -979,7 +994,7 @@ class StoreProfileActivity : BaseActivity() {
             cardCartBar.setOnClickListener {
                 dialog.dismiss()
                 if (isOwner) {
-                    Toast.makeText(this, "👁️ Vista previa: tus clientes pasan directo al Checkout", Toast.LENGTH_SHORT).show()
+                    com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "comprarte a ti mismo")
                 } else {
                     startActivity(Intent(this, CartCheckoutActivity::class.java).apply {
                         putExtra("STORE_ID", storeId)
@@ -1635,6 +1650,44 @@ class StoreProfileActivity : BaseActivity() {
         loanSectionController?.setEditMode(isOwner, isEditingStore)
         productSectionController?.setEditMode(isOwner, isEditingStore)
         updateVerifiedBadgeUI()
+
+        // Vista de cliente sobre el propio negocio: botones visibles pero atenuados (al tocarlos avisan)
+        val lockedAlpha = if (isClientPreviewMode) 0.45f else 1f
+        storeProfileBinding.btnFollowStore.alpha = lockedAlpha
+        storeProfileBinding.btnChatStoreOwner.alpha = lockedAlpha
+        storeProfileBinding.btnSubmitReview.alpha = lockedAlpha
+        storeProfileBinding.btnContactWhatsApp.alpha = lockedAlpha
+        applyOwnSelfVisitBar()
+    }
+
+    /**
+     * Cuando el dueño ve su negocio como cliente, la barra de compra se reemplaza por un aviso fijo
+     * con "Ver catálogo" (solo para mirar) y "Editar mi negocio" (abre el editor).
+     */
+    private fun applyOwnSelfVisitBar() {
+        val show = isOwner && isClientPreviewMode
+        storeProfileBinding.cardOwnSelfVisitBar.visibility = if (show) View.VISIBLE else View.GONE
+        storeProfileBinding.layoutBottomActionBar.visibility = if (show) View.GONE else View.VISIBLE
+        if (!show) return
+
+        val (whatLabel, browseLabel) = when (businessType) {
+            "HOTEL" -> "tu hospedaje" to "🛎️ Ver habitaciones"
+            "LOANS" -> "tu servicio" to "💬 Simular préstamo"
+            else -> "tu tienda" to "🛍️ Ver catálogo"
+        }
+        storeProfileBinding.tvOwnSelfVisitTitle.text = "👁️ Estás viendo $whatLabel como lo ven tus clientes"
+        storeProfileBinding.tvOwnSelfVisitSubtitle.text = when (businessType) {
+            "HOTEL" -> "Es tu propio negocio: seguir, reservar, chatear y calificar están desactivados."
+            "LOANS" -> "Es tu propio negocio: seguir, solicitar préstamos, chatear y calificar están desactivados."
+            else -> "Es tu propio negocio: seguir, comprar, pedir delivery y calificar están desactivados."
+        }
+        storeProfileBinding.btnOwnSelfVisitBrowse.text = browseLabel
+        storeProfileBinding.btnOwnSelfVisitBrowse.setOnClickListener {
+            if (businessType == "LOANS") openLoanPreRequestSheet() else showCatalogBottomSheetDialog()
+        }
+        storeProfileBinding.btnOwnSelfVisitEdit.setOnClickListener {
+            if (isClientPreviewMode) toggleClientPreviewMode()
+        }
     }
 
     private fun startOwnerIdentityListener(ownerUid: String) {
@@ -5165,11 +5218,7 @@ class StoreProfileActivity : BaseActivity() {
 
     private fun quickAddProductToCart(product: MarketplaceProduct) {
         if (isOwner) {
-            Toast.makeText(
-                this,
-                "👁️ Vista previa: tus clientes agregan \"${product.name}\" directo al carrito 🛒",
-                Toast.LENGTH_SHORT
-            ).show()
+            com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "agregar tus productos al carrito")
             return
         }
         val enriched = product.copy(
@@ -5200,8 +5249,13 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.layoutFullPageLoadingOverlay.alpha = 1f
         storeProfileBinding.pbFullPageLoading.visibility = View.VISIBLE
         storeProfileBinding.btnRetryLoadingEditor.visibility = View.GONE
-        storeProfileBinding.tvLoadingTitle.text = "Cargando Editor de Negocio Virtual"
-        storeProfileBinding.tvLoadingSubtitle.text = "Sincronizando secciones y datos con la nube ☁️"
+        if (isSelfVisitorView) {
+            storeProfileBinding.tvLoadingTitle.text = "Abriendo tu negocio"
+            storeProfileBinding.tvLoadingSubtitle.text = "Así lo ven tus clientes 👁️"
+        } else {
+            storeProfileBinding.tvLoadingTitle.text = "Cargando Editor de Negocio Virtual"
+            storeProfileBinding.tvLoadingSubtitle.text = "Sincronizando secciones y datos con la nube ☁️"
+        }
 
         val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1.0f, 1.08f, 1.0f)
         val scaleY = PropertyValuesHolder.ofFloat(View.SCALE_Y, 1.0f, 1.08f, 1.0f)
@@ -5413,7 +5467,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun submitReview() {
         if (requireLoginForGuest("calificar esta tienda")) return
         if (isOwner) {
-            Toast.makeText(this, "No puedes calificar tu propia tienda", Toast.LENGTH_SHORT).show()
+            com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "calificar tu propio negocio")
             return
         }
         val user = auth.currentUser ?: return

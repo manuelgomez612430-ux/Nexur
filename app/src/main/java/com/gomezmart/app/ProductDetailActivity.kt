@@ -789,7 +789,11 @@ class ProductDetailActivity : BaseActivity() {
         
         binding.btnDetailAddToCartOnly.setOnClickListener {
             if (requireLoginForGuest("agregar al carrito")) return@setOnClickListener
-            
+            if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
+                com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "agregar tus productos al carrito")
+                return@setOnClickListener
+            }
+
             showQuantitySelectorDialog(currentProductName, currentProductPrice, "AGREGAR AL CARRITO") { qty ->
                 if (CartManager.currentStoreId != currentStoreId && CartManager.getItems().isNotEmpty()) {
                     AlertDialog.Builder(this)
@@ -841,6 +845,13 @@ class ProductDetailActivity : BaseActivity() {
 
         binding.btnDetailDirectOrder.setOnClickListener {
             if (requireLoginForGuest("realizar un pedido o reserva")) return@setOnClickListener
+            if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
+                com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(
+                    this,
+                    if (currentStoreType == "HOTEL") "reservar en tu propio hospedaje" else "hacerte pedidos a ti mismo"
+                )
+                return@setOnClickListener
+            }
 
             if (currentStoreType == "HOTEL") {
                 val intent = Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelBookingRequestActivity").apply {
@@ -869,6 +880,18 @@ class ProductDetailActivity : BaseActivity() {
 
         if (CartManager.getItems().any { it.productId == currentProductId }) {
             updateAddToCartUI()
+        }
+
+        // Dueño viendo su propio producto/habitación: se ve igual que un cliente, pero sin auto-compras
+        if (isOwnProduct) {
+            val guard = com.gomezmart.app.util.OwnBusinessGuard
+            guard.lock(binding.btnDetailAddToCartOnly, "agregar tus productos al carrito")
+            guard.lock(
+                binding.btnDetailDirectOrder,
+                if (currentStoreType == "HOTEL") "reservar en tu propio hospedaje" else "hacerte pedidos a ti mismo"
+            )
+            guard.lock(binding.btnDetailChatStore, "chatear contigo mismo")
+            guard.lock(binding.btnSubmitProductReview, "calificar tu propio producto")
         }
     }
 
@@ -1265,6 +1288,10 @@ class ProductDetailActivity : BaseActivity() {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
             Toast.makeText(this, "Inicia sesión para calificar este producto 🔐", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (user.uid == sId) {
+            com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "calificar tu propio producto")
             return
         }
 
