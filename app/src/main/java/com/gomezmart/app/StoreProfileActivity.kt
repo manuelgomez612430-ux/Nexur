@@ -1919,19 +1919,17 @@ class StoreProfileActivity : BaseActivity() {
 
     private fun updateVerifiedBadgeUI() {
         val density = resources.displayMetrics.density
-        com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(
-            storeProfileBinding.ivVerifiedBadgeStore,
-            isStoreVerified
-        )
-        storeProfileBinding.pillStoreVerified.visibility = if (isStoreVerified) View.VISIBLE else View.GONE
+        // En la página del negocio la verificación se muestra una sola vez: el sello sobre el logo.
+        // Sin check junto al nombre ni píldora "Verificado" en la cabecera. En el editor el sello se
+        // oculta porque en esa esquina del logo va el botón de cambiar foto.
+        storeProfileBinding.ivVerifiedBadgeStore.visibility = View.GONE
+        storeProfileBinding.pillStoreVerified.visibility = View.GONE
         storeProfileBinding.ivProfileLogoVerifiedSeal.visibility =
             if (isStoreVerified && !isEditingStore) View.VISIBLE else View.GONE
 
-        // En la página del negocio no se muestra la píldora de plan: el plan ya se nota por el aro del logo.
-        // La fila de identidad solo ocupa espacio si hay sello de verificación.
+        // Tampoco píldora de plan (el plan ya se nota por el aro del logo): la fila de insignias no ocupa espacio.
         storeProfileBinding.tvStorePlanBadge.visibility = View.GONE
-        storeProfileBinding.layoutStoreIdentityBadges.visibility =
-            if (isStoreVerified) View.VISIBLE else View.GONE
+        storeProfileBinding.layoutStoreIdentityBadges.visibility = View.GONE
 
         // Aro exterior ancho en el logo del negocio (sin ocupar espacio dentro del círculo de la foto)
         if (storePlanTier.isPaidOrCourtesy) {

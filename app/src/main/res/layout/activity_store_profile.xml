@@ -431,10 +431,13 @@
                                 android:orientation="horizontal"
                                 android:gravity="center">
 
+                                <!-- Ocupa el ancho de la tarjeta y se parte en varias líneas: nunca se sale por los costados -->
                                 <TextView
                                     android:id="@+id/tvProfileStoreName"
-                                    android:layout_width="wrap_content"
+                                    android:layout_width="0dp"
+                                    android:layout_weight="1"
                                     android:layout_height="wrap_content"
+                                    android:paddingHorizontal="8dp"
                                     android:gravity="center"
                                     android:text="Nombre del negocio"
                                     android:textAlignment="center"
