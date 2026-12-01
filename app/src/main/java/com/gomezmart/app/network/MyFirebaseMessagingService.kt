@@ -94,12 +94,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     } catch (_: Exception) {}
                     // Respaldo con WorkManager por si la red falló durante la ventana FCM
                     ChatRelayPullWorker.enqueueNow(applicationContext)
-                    val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
-                        putExtra("chatId", chatId)
-                        putExtra("senderId", senderId)
-                        setPackage(packageName)
-                    }
-                    sendBroadcast(localIntent)
+                    // La lista y el chat se actualizan solos desde la base local (sin aviso interno aparte)
                     showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
                 }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
@@ -117,12 +112,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                         } catch (_: Exception) {}
                         ChatRelayPullWorker.enqueueNow(applicationContext)
                     }
-                    val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
-                        putExtra("chatId", chatId)
-                        putExtra("senderId", senderId)
-                        setPackage(packageName)
-                    }
-                    sendBroadcast(localIntent)
+                    // La lista y el chat se actualizan solos desde la base local (sin aviso interno aparte)
                     showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
                 }
             }

@@ -1340,10 +1340,7 @@ object ChatRelayManager {
                 )
                 FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
                     .set(statusData, SetOptions.merge())
-
-                // Compatibilidad limpia con documento legacy si existiera
-                FirebaseFirestore.getInstance().collection("direct_chats").document(canonicalChatId)
-                    .update("unreadCount.$myUid", 0)
+                // El historial antiguo `direct_chats` ya no se escribe: solo se lee como respaldo al recuperar.
             } catch (_: Exception) {}
         }
     }
