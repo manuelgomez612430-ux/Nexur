@@ -501,39 +501,12 @@ class DownloadedModulesActivity : BaseActivity() {
             .setCancelable(false)
             .show()
 
-        dynamicModuleManager.uninstallModule(module)
-
-        val bType = when (module) {
-            DynamicFeatureModule.HOTEL -> "HOTEL"
-            DynamicFeatureModule.LOANS -> "LOANS"
-            else -> "PRODUCTS"
+        // Desinstalar un módulo local solo libera almacenamiento en este dispositivo y quita su estado de
+        // interfaz: JAMÁS degrada el rol canónico ni borra los negocios guardados en la nube.
+        val result = dynamicModuleManager.uninstallSystemCompletely(module)
+        if (result.goToMarket) {
+            shouldExitToMarketOnClose = true
         }
-
-        // Desinstalar un módulo local solo libera almacenamiento en este dispositivo:
-        // JAMÁS degrada el rol canónico ni borra los negocios guardados en la nube.
-        val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val activeType = bizPrefs.getString("business_type", null)
-        val noModulesLeft = !dynamicModuleManager.hasAnyModuleInstalled()
-        val bizEdit = bizPrefs.edit()
-        if (activeType == bType || noModulesLeft) {
-            val fallbackType = if (noModulesLeft) null else dynamicModuleManager.firstInstalledBusinessType()
-            if (fallbackType != null) {
-                bizEdit.putString("business_type", fallbackType)
-            } else {
-                bizEdit.remove("business_type")
-                getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
-                    .putString("last_active_interface", "MARKET")
-                    .commit()
-                shouldExitToMarketOnClose = true
-            }
-        }
-        bizEdit.commit()
-
-        getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
-            .putBoolean("has_shown_guest_system_welcome_$bType", false)
-            .putBoolean("just_installed_module_$bType", false)
-            .putBoolean("just_installed_module", false)
-            .commit()
 
         Handler(Looper.getMainLooper()).postDelayed({
             if (!isFinishing && !isDestroyed) {

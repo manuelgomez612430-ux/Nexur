@@ -736,11 +736,7 @@ class WelcomeRoleActivity : BaseActivity() {
                     "Tus datos y tu negocio en la nube se conservan intactos y podrás volver a descargarlo cuando quieras."
             )
             .setPositiveButton("Desinstalar módulo") { _, _ ->
-                DynamicModuleManager(this).uninstallModule(moduleFor(item.businessType))
-                val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-                if (bizPrefs.getString("business_type", null).equals(item.businessType, ignoreCase = true)) {
-                    bizPrefs.edit().remove("business_type").apply()
-                }
+                DynamicModuleManager(this).uninstallSystemCompletely(moduleFor(item.businessType))
                 Toast.makeText(
                     this,
                     "Módulo de $friendlyName desinstalado. Tus datos en la nube siguen seguros.",
@@ -886,7 +882,7 @@ class WelcomeRoleActivity : BaseActivity() {
                     businessType = item.businessType
                 )
                 if (alsoUninstall) {
-                    DynamicModuleManager(this@WelcomeRoleActivity).uninstallModule(moduleFor(item.businessType))
+                    DynamicModuleManager(this@WelcomeRoleActivity).uninstallSystemCompletely(moduleFor(item.businessType))
                 }
                 if (!isFinishing && !isDestroyed) {
                     loading.dismiss()

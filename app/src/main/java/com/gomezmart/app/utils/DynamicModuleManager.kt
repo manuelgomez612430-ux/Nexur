@@ -154,6 +154,65 @@ class DynamicModuleManager(private val context: Context) {
     }
 
     /**
+     * Desinstala un sistema de este teléfono sin dejar rastro (ver [com.gomezmart.app.util.SystemUninstallPlan]):
+     * quita el módulo (Play Core), su estado de interfaz local, lo saca del orden reciente, cambia el sistema
+     * activo a otro instalado o deja la interfaz en el Mercado si no queda ninguno, y en el perfil de la nube
+     * deja de figurar como sistema activo. NO borra datos del negocio ni `activeModules`.
+     * Devuelve el resultado para que la pantalla decida a dónde ir.
+     */
+    fun uninstallSystemCompletely(module: DynamicFeatureModule): com.gomezmart.app.util.SystemUninstallPlan.Result {
+        val type = businessTypeOf(module)
+        uninstallModule(module)
+
+        val bizPrefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val appPrefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val configured = com.gomezmart.app.util.ActiveSystemPolicy.ALL_SYSTEMS.filter {
+            !bizPrefs.getString("${it}_name", null).isNullOrBlank()
+        }
+        val result = com.gomezmart.app.util.SystemUninstallPlan.plan(
+            uninstalled = type,
+            savedActive = bizPrefs.getString("business_type", null),
+            remainingInstalled = installedBusinessTypes(),
+            configured = configured,
+            recentOrder = bizPrefs.getString("recent_systems_order", null).orEmpty().split(",")
+        )
+
+        bizPrefs.edit().apply {
+            if (result.newActive == null) remove("business_type") else putString("business_type", result.newActive)
+            if (result.recentOrder.isEmpty()) remove("recent_systems_order")
+            else putString("recent_systems_order", result.recentOrder.joinToString(","))
+            result.businessPrefKeysToRemove.forEach { remove(it) }
+        }.commit()
+        appPrefs.edit().apply {
+            result.appPrefFlagsToReset.forEach { putBoolean(it, false) }
+            if (result.goToMarket) putString("last_active_interface", "MARKET")
+        }.commit()
+
+        syncCloudActiveSystemAfterUninstall(type)
+        return result
+    }
+
+    /** Si el perfil de la nube muestra el sistema desinstalado como activo, lo cambia al que quedó (o lo borra). */
+    private fun syncCloudActiveSystemAfterUninstall(type: String) {
+        try {
+            val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser ?: return
+            if (user.isAnonymous) return
+            val ref = com.google.firebase.firestore.FirebaseFirestore.getInstance().collection("users").document(user.uid)
+            ref.get().addOnSuccessListener { snap ->
+                val cloudPlan = com.gomezmart.app.util.SystemUninstallPlan.plan(
+                    uninstalled = type,
+                    savedActive = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("business_type", null),
+                    remainingInstalled = installedBusinessTypes(),
+                    cloudActive = snap.getString("active_business_type")
+                )
+                val newCloud = cloudPlan.cloudActiveBusinessType ?: return@addOnSuccessListener
+                val value: Any = if (newCloud.isEmpty()) com.google.firebase.firestore.FieldValue.delete() else newCloud
+                ref.update("active_business_type", value)
+            }
+        } catch (_: Exception) {}
+    }
+
+    /**
      * Re-envía la solicitud de deferredUninstall a Google Play en cada inicio de la app
      * para cualquier módulo que el usuario desinstaló y cuyo split APK aún siga pendiente de purga.
      */
