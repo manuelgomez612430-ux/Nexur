@@ -198,13 +198,12 @@
                         android:textSize="13sp"
                         android:visibility="gone" />
 
-                    <!-- BADGES (ROL + PLAN) -->
-                    <LinearLayout
-                        android:layout_width="wrap_content"
+                    <!-- BADGES (ROL + PLAN): si no caben en una fila, la píldora del plan baja a la siguiente,
+                         centrada; ninguna se aplasta ni se parte letra por letra -->
+                    <androidx.constraintlayout.widget.ConstraintLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
+                        android:layout_marginTop="8dp">
 
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cardAccountBadgeContainer"
@@ -213,12 +212,16 @@
                             app:cardCornerRadius="12dp"
                             app:cardElevation="0dp"
                             app:cardBackgroundColor="#F3E8FF"
+                            app:layout_constrainedWidth="true"
                             app:strokeWidth="0dp">
 
                             <TextView
                                 android:id="@+id/tvAccountBadge"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:maxLines="2"
+                                android:ellipsize="end"
                                 android:paddingHorizontal="12dp"
                                 android:paddingVertical="4dp"
                                 android:text="⚡ SESIÓN LOCAL ANÓNIMA"
@@ -231,16 +234,30 @@
                             android:id="@+id/tvAccountPlanBadge"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="6dp"
                             android:background="@drawable/bg_pill_pro_blue"
                             android:paddingHorizontal="10dp"
                             android:paddingVertical="4dp"
+                            android:singleLine="true"
+                            android:maxLines="1"
                             android:text="PRO"
                             android:textColor="#1D4ED8"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:visibility="gone" />
-                    </LinearLayout>
+
+                        <androidx.constraintlayout.helper.widget.Flow
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            app:constraint_referenced_ids="cardAccountBadgeContainer,tvAccountPlanBadge"
+                            app:flow_horizontalGap="6dp"
+                            app:flow_verticalGap="6dp"
+                            app:flow_horizontalStyle="packed"
+                            app:flow_verticalAlign="center"
+                            app:flow_wrapMode="chain"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toTopOf="parent" />
+                    </androidx.constraintlayout.widget.ConstraintLayout>
 
                     <TextView
                         android:id="@+id/tvAccountPrivateBizHint"
