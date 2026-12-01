@@ -47,7 +47,14 @@ const LEDGER_TYPES = Object.freeze({
   PACK_VOIDED: "PACK_VOIDED",
   STUDIO_SPEND: "STUDIO_SPEND",
   STUDIO_REFUND: "STUDIO_REFUND",
+  ADMIN_ADJUST: "ADMIN_ADJUST",
 });
+
+/** Precio de lista en soles de cada pack (para el ingreso bruto estimado del panel). */
+const PACK_PRICES_PEN = Object.freeze({ ai_credits_30: 10, ai_credits_90: 25, ai_credits_210: 55 });
+/** Costo estimado de Vertex AI por foto 1K (gemini-3.1-flash-lite-image). */
+const VERTEX_COST_PER_PHOTO_USD = 0.0336;
+const ADMIN_ADJUST_MAX = 500;
 
 /** Error con código estable para el cliente (se traduce a HttpsError en index.js). */
 class AiCreditsError extends Error {
@@ -130,7 +137,17 @@ function planCycleGrant(wallet, { tier, cycleKey, allowWelcome }) {
     (tier === "VIP_30" ? !welcomeVipClaimed : !welcomeProClaimed && !welcomeVipClaimed);
 
   const sameCycle = prevCycle === cycleKey;
-  if (sameCycle && prevTier === tier) return null;
+  if (sameCycle && prevTier === tier) {
+    // Mismo ciclo y plan: solo una bienvenida aún no reclamada (p. ej. cortesía con
+    // courtesy_ai_welcome activada después del regalo mensual) puede sumar algo.
+    if (!welcomeEligible) return null;
+    return {
+      type: LEDGER_TYPES.WELCOME_GRANT,
+      amount: gifts.welcome,
+      newPlanCredits: Math.max(current, gifts.welcome),
+      welcomeFlag: tier === "VIP_30" ? "welcomeVipClaimed" : "welcomeProClaimed",
+    };
+  }
 
   let type;
   let amount;
@@ -485,7 +502,8 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const res = await grantPlanCycle(uid, {
         tier: courtesyTier,
         cycleKey: `courtesy_${monthKey(ts)}`,
-        allowWelcome: false,
+        // Solo si el Super Admin lo habilitó en la cortesía (una vez, mismos flags welcome*Claimed).
+        allowWelcome: data.courtesy_ai_welcome === true,
         source: "COURTESY",
       });
       return { ...res, tier: courtesyTier, source: "COURTESY", expiresAt: courtesyExpires };
@@ -549,7 +567,157 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     return { seen, applied };
   }
 
+  /** Panel admin: billetera completa + últimos movimientos del usuario. */
+  async function adminGetCredits(uid, { limit = 50 } = {}) {
+    const target = String(uid || "").trim();
+    if (!target) throw new AiCreditsError("INVALID_ARGUMENT", "Falta el uid del usuario.");
+    const [wSnap, ledgerSnap] = await Promise.all([
+      walletRef(target).get(),
+      db.collection("ai_ledger").where("uid", "==", target).orderBy("createdAt", "desc").limit(limit).get(),
+    ]);
+    const raw = wSnap.exists ? wSnap.data() || {} : {};
+    return {
+      uid: target,
+      exists: wSnap.exists,
+      wallet: {
+        ...walletView(raw),
+        planTier: raw.planTier || null,
+        planCycleKey: raw.planCycleKey || null,
+        planSource: raw.planSource || null,
+        welcomeProClaimed: raw.welcomeProClaimed === true,
+        welcomeVipClaimed: raw.welcomeVipClaimed === true,
+        updatedAt: toInt(raw.updatedAt) || null,
+      },
+      ledger: ledgerSnap.docs.map((d) => ({ id: d.id, ...(d.data() || {}) })),
+    };
+  }
+
+  /**
+   * Panel admin: ajuste manual en una bolsa (plan o comprados). |amount| <= 500 y motivo de
+   * 5+ caracteres. El plan no puede quedar en negativo; los comprados sí (recuperar fraude).
+   */
+  async function adminAdjustCredits(adminUid, { uid, amount, bucket, reason, requestId }) {
+    const target = String(uid || "").trim();
+    const delta = Number(amount);
+    const why = String(reason || "").trim();
+    if (!target) throw new AiCreditsError("INVALID_ARGUMENT", "Falta el uid del usuario.");
+    if (!Number.isInteger(delta) || delta === 0 || Math.abs(delta) > ADMIN_ADJUST_MAX) {
+      throw new AiCreditsError("INVALID_ARGUMENT", `El ajuste debe ser un entero distinto de 0 y de máximo ${ADMIN_ADJUST_MAX}.`);
+    }
+    if (bucket !== "purchased" && bucket !== "plan") {
+      throw new AiCreditsError("INVALID_ARGUMENT", 'La bolsa debe ser "purchased" o "plan".');
+    }
+    if (why.length < 5) throw new AiCreditsError("INVALID_ARGUMENT", "Escribe un motivo de al menos 5 caracteres.");
+    const ts = now();
+    const txId = `admin_${requestId || crypto.randomUUID()}`;
+    return db.runTransaction(async (tx) => {
+      const wSnap = await tx.get(walletRef(target));
+      const before = walletView(wSnap.exists ? wSnap.data() : {});
+      const next = { planCredits: before.planCredits, purchasedCredits: before.purchasedCredits };
+      if (bucket === "plan") {
+        if (before.planCredits + delta < 0) {
+          throw new AiCreditsError("INVALID_ARGUMENT", `El usuario solo tiene ${before.planCredits} créditos del plan.`);
+        }
+        next.planCredits += delta;
+      } else {
+        next.purchasedCredits += delta;
+      }
+      const after = walletView(next);
+      tx.set(walletRef(target), { uid: target, ...next, updatedAt: ts }, { merge: true });
+      tx.set(
+        ledgerRef(txId),
+        ledgerEntry(target, LEDGER_TYPES.ADMIN_ADJUST, delta,
+          bucket === "plan" ? delta : 0, bucket === "purchased" ? delta : 0, after,
+          { adminUid, reason: why, bucket })
+      );
+      return { ok: true, txId, uid: target, bucket, amount: delta, wallet: after };
+    });
+  }
+
+  /** Panel admin: totales de los últimos 1, 7 o 30 días a partir de ai_ledger. */
+  async function adminStats({ fromDays = 7 } = {}) {
+    const days = [1, 7, 30].includes(Number(fromDays)) ? Number(fromDays) : 7;
+    const since = now() - days * 24 * 60 * 60 * 1000;
+    const [ledgerSnap, negativeSnap] = await Promise.all([
+      db.collection("ai_ledger").where("createdAt", ">=", since).get(),
+      db.collection("ai_wallets").where("purchasedCredits", "<", 0).get(),
+    ]);
+    const packs = {};
+    for (const id of Object.keys(PACKS)) packs[id] = { sold: 0, credits: 0, grossPen: 0 };
+    const out = {
+      fromDays: days,
+      since,
+      packs,
+      packsSold: 0,
+      creditsSold: 0,
+      grossRevenuePen: 0,
+      creditsGifted: { welcome: 0, monthly: 0, total: 0 },
+      creditsSpent: 0,
+      creditsRefunded: 0,
+      photosGenerated: 0,
+      generations: 0,
+      voided: { count: 0, credits: 0, grossPen: 0 },
+      adminAdjustments: { count: 0, net: 0 },
+      vertexCostUsd: 0,
+      usersWithNegativeBalance: 0,
+      negativeBalanceUids: [],
+    };
+    for (const doc of ledgerSnap.docs) {
+      const e = doc.data() || {};
+      const amount = toInt(e.amount);
+      switch (e.type) {
+        case LEDGER_TYPES.PACK_PURCHASE: {
+          const p = packs[e.productId] || (packs[e.productId || "otro"] = { sold: 0, credits: 0, grossPen: 0 });
+          p.sold += 1;
+          p.credits += amount;
+          p.grossPen += PACK_PRICES_PEN[e.productId] || 0;
+          out.packsSold += 1;
+          out.creditsSold += amount;
+          out.grossRevenuePen += PACK_PRICES_PEN[e.productId] || 0;
+          break;
+        }
+        case LEDGER_TYPES.PACK_VOIDED:
+          out.voided.count += 1;
+          out.voided.credits += amount;
+          out.voided.grossPen += PACK_PRICES_PEN[e.productId] || 0;
+          break;
+        case LEDGER_TYPES.WELCOME_GRANT:
+          out.creditsGifted.welcome += amount;
+          break;
+        case LEDGER_TYPES.MONTHLY_PLAN_GRANT:
+          out.creditsGifted.monthly += amount;
+          break;
+        case LEDGER_TYPES.STUDIO_SPEND:
+          out.creditsSpent += amount;
+          out.generations += 1;
+          break;
+        case LEDGER_TYPES.STUDIO_REFUND:
+          out.creditsRefunded += amount;
+          break;
+        case LEDGER_TYPES.ADMIN_ADJUST:
+          out.adminAdjustments.count += 1;
+          out.adminAdjustments.net += amount;
+          break;
+        default:
+          break;
+      }
+    }
+    out.creditsGifted.total = out.creditsGifted.welcome + out.creditsGifted.monthly;
+    // 1 crédito = 1 foto lograda.
+    out.photosGenerated = Math.max(0, out.creditsSpent - out.creditsRefunded);
+    out.vertexCostUsd = Math.round(out.photosGenerated * VERTEX_COST_PER_PHOTO_USD * 10000) / 10000;
+    const negatives = negativeSnap.docs
+      .map((d) => ({ uid: d.id, ...walletView(d.data() || {}) }))
+      .filter((w) => w.total < 0);
+    out.usersWithNegativeBalance = negatives.length;
+    out.negativeBalanceUids = negatives.slice(0, 50);
+    return out;
+  }
+
   return {
+    adminGetCredits,
+    adminAdjustCredits,
+    adminStats,
     reserveCredits,
     refundCredits,
     grantPlanCycle,
@@ -558,6 +726,16 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     applyVoidedPurchase,
     reconcileVoidedPurchases,
   };
+}
+
+/**
+ * Verifica que quien llama sea SuperAdmin (documento admins/{uid}), igual que assertSuperAdmin
+ * de index.js, pero con el db inyectado para poder probarlo.
+ */
+async function assertAdmin(db, auth) {
+  if (!auth || !auth.uid) throw new AiCreditsError("UNAUTHENTICATED", "Debes iniciar sesión.");
+  const snap = await db.collection("admins").doc(auth.uid).get();
+  if (!snap.exists) throw new AiCreditsError("PERMISSION_DENIED", "Solo SuperAdmin puede ejecutar esta operación.");
 }
 
 /** Cliente real de la Google Play Developer API (androidpublisher v3). */
@@ -603,6 +781,9 @@ module.exports = {
   STUDIO_COST,
   STUDIO_DAILY_GENERATIONS,
   LEDGER_TYPES,
+  PACK_PRICES_PEN,
+  VERTEX_COST_PER_PHOTO_USD,
+  ADMIN_ADJUST_MAX,
   AiCreditsError,
   PlayApiError,
   sha256,
@@ -612,4 +793,5 @@ module.exports = {
   parseSubscription,
   createAiCredits,
   createPlayClient,
+  assertAdmin,
 };

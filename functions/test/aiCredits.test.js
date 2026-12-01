@@ -8,6 +8,7 @@ const {
   createAiCredits,
   sha256,
   PACKAGE_NAME,
+  assertAdmin,
 } = require("../aiCredits");
 
 /** Firestore mínimo en memoria: collection().doc().get/set y runTransaction serial. */
@@ -26,9 +27,32 @@ function fakeDb() {
     get: async () => snap(path),
     set: async (data, opts) => write(path, data, opts),
   });
+  const ops = {
+    "==": (a, b) => a === b,
+    ">=": (a, b) => a >= b,
+    "<": (a, b) => a < b,
+  };
+  function query(c, filters = [], order = null, max = Infinity) {
+    return {
+      where: (field, op, value) => query(c, [...filters, [field, op, value]], order, max),
+      orderBy: (field, dir = "asc") => query(c, filters, [field, dir], max),
+      limit: (n) => query(c, filters, order, n),
+      get: async () => {
+        let docs = [...store.entries()]
+          .filter(([p]) => p.startsWith(`${c}/`) && p.split("/").length === 2)
+          .map(([p, data]) => ({ id: p.split("/")[1], data: () => ({ ...data }) }))
+          .filter((d) => filters.every(([fld, op, v]) => ops[op](d.data()[fld], v)));
+        if (order) {
+          const [fld, dir] = order;
+          docs.sort((a, b) => (a.data()[fld] > b.data()[fld] ? 1 : -1) * (dir === "desc" ? -1 : 1));
+        }
+        return { docs: docs.slice(0, max) };
+      },
+    };
+  }
   const db = {
     store,
-    collection: (c) => ({ doc: (id) => ref(`${c}/${id}`) }),
+    collection: (c) => ({ doc: (id) => ref(`${c}/${id}`), ...query(c) }),
     async runTransaction(fn) {
       const pending = [];
       const tx = {
@@ -235,4 +259,100 @@ test("compra anulada por Google descuenta el pack (puede quedar negativo) una so
   assert.equal(again.applied, 0);
   assert.equal(db.read(`ai_ledger/void_${sha256("token-eeeeeeeeee")}`).type, "PACK_VOIDED");
   assert.equal(PACKAGE_NAME, "com.naxor.app");
+});
+
+test("solo SuperAdmin (admins/{uid}) puede usar las funciones del panel", async () => {
+  const { db } = setup();
+  await assert.rejects(assertAdmin(db, null), (e) => e.code === "UNAUTHENTICATED");
+  await assert.rejects(assertAdmin(db, { uid: "intruso" }), (e) => e.code === "PERMISSION_DENIED");
+  db.store.set("admins/jefe", { role: "SUPER" });
+  await assertAdmin(db, { uid: "jefe" });
+});
+
+test("ajuste manual: límites, motivo obligatorio y bitácora ADMIN_ADJUST", async () => {
+  const { db, credits } = setup();
+  db.store.set(`ai_wallets/${UID}`, { planCredits: 4, purchasedCredits: 10 });
+  const bad = [
+    { amount: 501, bucket: "purchased", reason: "regalo" },
+    { amount: 0, bucket: "purchased", reason: "regalo" },
+    { amount: 2.5, bucket: "purchased", reason: "regalo" },
+    { amount: 5, bucket: "otro", reason: "regalo" },
+    { amount: 5, bucket: "purchased", reason: "ok" },
+    { amount: -5, bucket: "plan", reason: "quitar de más" },
+  ];
+  for (const b of bad) {
+    await assert.rejects(credits.adminAdjustCredits("jefe", { uid: UID, ...b }), (e) => e.code === "INVALID_ARGUMENT");
+  }
+  const r = await credits.adminAdjustCredits("jefe", {
+    uid: UID, amount: 500, bucket: "purchased", reason: "Compensación por falla", requestId: "a1",
+  });
+  assert.deepEqual(r.wallet, { planCredits: 4, purchasedCredits: 510, total: 514 });
+  const entry = db.read("ai_ledger/admin_a1");
+  assert.equal(entry.type, "ADMIN_ADJUST");
+  assert.equal(entry.adminUid, "jefe");
+  assert.equal(entry.reason, "Compensación por falla");
+  assert.equal(entry.purchasedDelta, 500);
+  // Los comprados sí pueden quedar negativos (recuperar fraude).
+  const neg = await credits.adminAdjustCredits("jefe", { uid: UID, amount: -500, bucket: "purchased", reason: "Fraude detectado" });
+  assert.equal(neg.wallet.purchasedCredits, 10);
+});
+
+test("adminGetCredits devuelve billetera y los movimientos más recientes primero", async () => {
+  const { db, credits } = setup();
+  db.store.set(`ai_wallets/${UID}`, { planCredits: 6, purchasedCredits: 30, planTier: "PRO_15", welcomeProClaimed: true });
+  db.store.set("ai_ledger/a", { uid: UID, type: "PACK_PURCHASE", amount: 30, createdAt: 1 });
+  db.store.set("ai_ledger/b", { uid: UID, type: "STUDIO_SPEND", amount: 3, createdAt: 2 });
+  db.store.set("ai_ledger/c", { uid: "otro", type: "STUDIO_SPEND", amount: 3, createdAt: 3 });
+  const r = await credits.adminGetCredits(UID);
+  assert.equal(r.wallet.total, 36);
+  assert.equal(r.wallet.planTier, "PRO_15");
+  assert.equal(r.wallet.welcomeProClaimed, true);
+  assert.deepEqual(r.ledger.map((e) => e.id), ["b", "a"]);
+});
+
+test("estadísticas: packs, regalos, fotos, anulaciones, costo e ingreso", async () => {
+  const { db, credits } = setup();
+  const t = T0 - 1000;
+  const put = (id, e) => db.store.set(`ai_ledger/${id}`, { uid: UID, createdAt: t, ...e });
+  put("p1", { type: "PACK_PURCHASE", amount: 90, productId: "ai_credits_90" });
+  put("p2", { type: "PACK_PURCHASE", amount: 30, productId: "ai_credits_30" });
+  put("p3", { type: "PACK_PURCHASE", amount: 30, productId: "ai_credits_30" });
+  put("v1", { type: "PACK_VOIDED", amount: 30, productId: "ai_credits_30" });
+  put("w1", { type: "WELCOME_GRANT", amount: 45 });
+  put("m1", { type: "MONTHLY_PLAN_GRANT", amount: 6 });
+  put("s1", { type: "STUDIO_SPEND", amount: 3 });
+  put("s2", { type: "STUDIO_SPEND", amount: 3 });
+  put("r1", { type: "STUDIO_REFUND", amount: 1 });
+  put("viejo", { type: "PACK_PURCHASE", amount: 210, productId: "ai_credits_210", createdAt: T0 - 40 * 86_400_000 });
+  db.store.set("ai_wallets/moroso", { planCredits: 0, purchasedCredits: -3 });
+  db.store.set("ai_wallets/ok", { planCredits: 5, purchasedCredits: -2 });
+  const st = await credits.adminStats({ fromDays: 30 });
+  assert.equal(st.packsSold, 3);
+  assert.equal(st.creditsSold, 150);
+  assert.equal(st.packs.ai_credits_30.sold, 2);
+  assert.equal(st.grossRevenuePen, 45);
+  assert.deepEqual(st.voided, { count: 1, credits: 30, grossPen: 10 });
+  assert.deepEqual(st.creditsGifted, { welcome: 45, monthly: 6, total: 51 });
+  assert.equal(st.creditsSpent, 6);
+  assert.equal(st.creditsRefunded, 1);
+  assert.equal(st.photosGenerated, 5);
+  assert.equal(st.generations, 2);
+  assert.equal(st.vertexCostUsd, 0.168);
+  assert.equal(st.usersWithNegativeBalance, 1);
+  assert.equal(st.negativeBalanceUids[0].uid, "moroso");
+  // Valor no permitido cae a 7 días.
+  assert.equal((await credits.adminStats({ fromDays: 99 })).fromDays, 7);
+});
+
+test("cortesía con courtesy_ai_welcome da la bienvenida una sola vez", async () => {
+  const { credits } = setup();
+  const base = { courtesy_plan_tier: "VIP_30", courtesy_expires_at: T0 + 86_400_000 };
+  // Primero el mensual (sin bienvenida), luego el admin activa la bienvenida en el mismo mes.
+  const m = await credits.syncPlanCredits(UID, { userData: base });
+  assert.equal(m.type, "MONTHLY_PLAN_GRANT");
+  const w = await credits.syncPlanCredits(UID, { userData: { ...base, courtesy_ai_welcome: true } });
+  assert.equal(w.type, "WELCOME_GRANT");
+  assert.equal(w.wallet.planCredits, 45);
+  const again = await credits.syncPlanCredits(UID, { userData: { ...base, courtesy_ai_welcome: true } });
+  assert.equal(again.granted, false);
 });
