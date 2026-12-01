@@ -26,7 +26,13 @@ data class MarketplaceProduct(
     val cardAspectRatio: String = ProductMarketplacePolicy.CardFormat.SQUARE_1_1.code,
     val publishToMarketplace: Boolean = true,
     val marketplaceEligible: Boolean = true,
-    val aiEnhanced: Boolean = false
+    val aiEnhanced: Boolean = false,
+    /** Hospedajes: el ítem es un tipo de habitación (plan), no una habitación concreta. */
+    val roomTypeId: String = "",
+    /** El precio es "desde" (alguna habitación del tipo cuesta más). */
+    val priceFrom: Boolean = false,
+    /** Hospedajes: hay alguna habitación libre de este tipo ("Disponible") o no ("Lleno"). */
+    val isAvailable: Boolean = true
 ) {
     fun resolvedPhotoUrls(): List<String> {
         return ProductMarketplacePolicy.collectAllPhotoUrls(

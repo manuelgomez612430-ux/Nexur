@@ -80,6 +80,8 @@ class BuyerMarketplaceFragment : Fragment() {
         /** Tiempo durante el que reabrir el Mercado usa solo la caché local (sin lecturas cobradas). */
         private const val STORES_FRESH_MS = 10L * 60 * 1000
         private val sharedStoreLogoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+        /** id de las tarjetas de hospedaje que se intercalan antes de sus tipos de habitación. */
+        private const val HOTEL_STORE_CARD_PREFIX = "hotel_store:"
     }
 
     private var allMarketplaceProducts = mutableListOf<MarketplaceProduct>()
@@ -963,6 +965,17 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     private fun openProductDetail(p: MarketplaceProduct) {
+        // Hospedajes: la tarjeta del hospedaje y las de tipo de habitación abren la página del negocio,
+        // donde se ven las habitaciones libres ("Ver habitaciones disponibles").
+        if (p.storeType == "HOTEL" && (p.roomTypeId.isNotBlank() || p.id.startsWith(HOTEL_STORE_CARD_PREFIX))) {
+            val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
+                putExtra("STORE_ID", p.storeId)
+                putExtra("STORE_NAME", p.storeName)
+                putExtra("FORCE_RUBRO", "HOTEL")
+            }
+            (activity as? BaseActivity)?.startActivityWithFade(intent)
+            return
+        }
         saveToRecentlyViewed(p)
         val intent = Intent(requireContext(), ProductDetailActivity::class.java).apply {
             putExtra("PROD_ID", p.id)
@@ -1447,7 +1460,7 @@ class BuyerMarketplaceFragment : Fragment() {
     private fun isMatchingStoreForCollection(store: StoreModel, collName: String): Boolean {
         val sType = store.businessType.uppercase(Locale.ROOT)
         return when (collName) {
-            "hotel_rooms" -> sType == "HOTEL"
+            "hotel_rooms", "hotel_room_types" -> sType == "HOTEL"
             "inventory", "products" -> sType != "HOTEL" && sType != "LOANS"
             else -> true
         }
@@ -1508,17 +1521,104 @@ class BuyerMarketplaceFragment : Fragment() {
             if (store.country.isNotEmpty() && buyerCountry.isNotEmpty() && !isSameCountry(store.country, buyerCountry)) {
                 return@mapNotNull null
             }
-            val isHotel = coll == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
+            // Hospedajes: solo tipos de habitación (planes). Las habitaciones sueltas ya no van al Mercado.
+            if (coll == "hotel_rooms") return@mapNotNull null
+            if (coll == "hotel_room_types") return@mapNotNull buildHotelRoomTypeFromIndex(pDoc, store, ownerUid, productId)
+            val isHotel = store.businessType.equals("HOTEL", ignoreCase = true)
             buildMarketplaceProductFromDoc(pDoc, store, ownerUid, isHotel, productId)
         }
     }
+
+    /**
+     * Antepone a los tipos de cada hospedaje una tarjeta del propio hospedaje (portada, logo, categoría,
+     * estrellas y "Disponible"/"Lleno") y deja sus tipos justo detrás, en el orden en que aparecían.
+     */
+    private fun withHotelStoreCards(products: List<MarketplaceProduct>, stores: List<StoreModel>): List<MarketplaceProduct> {
+        val typesByStore = products.filter { it.storeType == "HOTEL" && it.roomTypeId.isNotBlank() }.groupBy { it.storeId }
+        if (typesByStore.isEmpty()) return products
+        val out = mutableListOf<MarketplaceProduct>()
+        val emitted = mutableSetOf<String>()
+        products.forEach { p ->
+            val types = typesByStore[p.storeId]
+            if (types == null) {
+                out.add(p)
+                return@forEach
+            }
+            if (!emitted.add(p.storeId)) return@forEach
+            val store = stores.firstOrNull { it.id == p.storeId && it.businessType.equals("HOTEL", ignoreCase = true) }
+            if (store != null) out.add(hotelStoreCard(store, types))
+            out.addAll(types)
+        }
+        return out
+    }
+
+    private fun hotelStoreCard(store: StoreModel, types: List<MarketplaceProduct>): MarketplaceProduct {
+        val available = types.any { it.isAvailable }
+        val cover = store.coverUrl?.takeIf { it.isNotBlank() } ?: types.firstOrNull()?.photoUrl
+        return MarketplaceProduct(
+            id = "$HOTEL_STORE_CARD_PREFIX${store.id}",
+            name = store.name.ifBlank { "Hospedaje" },
+            category = store.category.ifBlank { "Hospedaje y Turismo" },
+            price = types.minOfOrNull { it.price } ?: 0.0,
+            description = if (available) "Disponible" else "Lleno",
+            photoUrl = cover,
+            photoUrls = listOfNotNull(cover),
+            storeId = store.id,
+            storeName = store.name,
+            storeAddress = store.address,
+            storeLogoUrl = store.logoUrl,
+            storeType = "HOTEL",
+            averageRating = store.averageRating,
+            reviewCount = store.reviewCount,
+            isStoreVerified = store.isVerified,
+            storePlanTier = store.ownerPlanTier,
+            storePlanExpiresAt = store.ownerPlanExpiresAt,
+            priceFrom = true,
+            isAvailable = available
+        )
+    }
+
+    /** Tarjeta de un tipo de habitación publicado por el servidor (`sourceCollection = hotel_room_types`). */
+    private fun buildHotelRoomTypeFromIndex(
+        pDoc: DocumentSnapshot,
+        store: StoreModel,
+        ownerUid: String,
+        typeId: String
+    ): MarketplaceProduct? = runCatching {
+        val name = pDoc.getString("nombre")?.takeIf { it.isNotBlank() } ?: return@runCatching null
+        val photoUrls = com.gomezmart.app.util.ProductMarketplacePolicy.extractPhotoUrlsFromDocument(pDoc)
+        if (photoUrls.size < com.gomezmart.app.util.HotelRoomMarketplaceReadiness.MIN_PHOTOS) return@runCatching null
+        MarketplaceProduct(
+            id = typeId,
+            name = name,
+            category = name,
+            price = pDoc.getDouble("precio") ?: pDoc.getDouble("baseRate") ?: 0.0,
+            description = pDoc.getString("descripcion").orEmpty(),
+            photoUrl = photoUrls.firstOrNull(),
+            storeId = ownerUid,
+            storeName = store.name.ifBlank { "Hospedaje" },
+            storeAddress = store.address.ifBlank { "Sin dirección" },
+            storeLogoUrl = store.logoUrl,
+            storeType = "HOTEL",
+            averageRating = store.averageRating,
+            reviewCount = store.reviewCount,
+            isStoreVerified = store.isVerified,
+            storePlanTier = store.ownerPlanTier,
+            storePlanExpiresAt = store.ownerPlanExpiresAt,
+            photoUrls = photoUrls,
+            roomTypeId = typeId,
+            priceFrom = pDoc.getBoolean("hasCustomRates") == true,
+            isAvailable = pDoc.getBoolean("available") != false
+        )
+    }.getOrNull()
 
     private suspend fun fetchLegacyProducts(
         publishedStores: List<StoreModel>,
         cacheOnly: Boolean
     ): List<MarketplaceProduct> = coroutineScope {
         val source = if (cacheOnly) Source.CACHE else Source.DEFAULT
-        val collections = listOf("inventory", "hotel_rooms", "products")
+        // Sin "hotel_rooms": las habitaciones sueltas ya no van al Mercado (solo tipos, desde el índice).
+        val collections = listOf("inventory", "products")
         val jobs = collections.map { coll ->
             async(Dispatchers.IO) {
                 try {
@@ -1623,8 +1723,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         for (store in publishedStores.take(40)) {
             val colls = when (store.businessType.uppercase(Locale.ROOT)) {
-                "HOTEL" -> listOf("hotel_rooms")
-                "LOANS" -> emptyList()
+                "HOTEL", "LOANS" -> emptyList()
                 else -> listOf("inventory", "products")
             }
             for (collName in colls) {
@@ -1961,7 +2060,7 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         allMarketplaceProductsGlobal.clear()
-        allMarketplaceProductsGlobal.addAll(uniqueProducts)
+        allMarketplaceProductsGlobal.addAll(withHotelStoreCards(uniqueProducts, allPublishedStoresGlobal))
 
         if (isPullToRefresh) {
             marketplaceAdapter.resetAnimation()
@@ -2337,8 +2436,20 @@ class BuyerMarketplaceFragment : Fragment() {
             with(holder.b) {
                 if (p.storeType == "HOTEL") {
                     tvProductName.visibility = View.VISIBLE
-                    tvProductName.text = p.name.ifBlank { "Habitación disponible" }
-                    tvProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} / noche"
+                    val price = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
+                    if (p.id.startsWith(HOTEL_STORE_CARD_PREFIX)) {
+                        // Tarjeta del hospedaje: categoría, estrellas (promedio de reseñas) y Disponible/Lleno
+                        val stars = if (p.reviewCount > 0) "⭐ ${String.format(Locale.US, "%.1f", p.averageRating)}" else "⭐ Nuevo"
+                        tvProductName.text = "🏨 ${p.category}"
+                        tvProductPrice.text = "$stars · ${if (p.isAvailable) "Disponible" else "Lleno"}"
+                    } else if (p.roomTypeId.isNotBlank()) {
+                        // Tipo de habitación (plan): "Matrimonial · Disponible" y "desde S/ 80 / noche"
+                        tvProductName.text = "${p.name} · ${if (p.isAvailable) "Disponible" else "Lleno"}"
+                        tvProductPrice.text = "${if (p.priceFrom) "desde " else ""}$price / noche"
+                    } else {
+                        tvProductName.text = p.name.ifBlank { "Habitación disponible" }
+                        tvProductPrice.text = "$price / noche"
+                    }
                 } else {
                     tvProductName.visibility = View.VISIBLE
                     tvProductName.text = p.name
