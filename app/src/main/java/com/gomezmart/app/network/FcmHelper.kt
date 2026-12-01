@@ -139,6 +139,17 @@ object FcmHelper {
                     .delete().await()
             }
         }
+        // El token heredado `users/{uid}.fcmToken` también apuntaba a este teléfono: si se queda, los avisos
+        // de esta cuenta siguen llegando aquí (y se descartan) aunque ya entre otra cuenta.
+        withTimeoutOrNull(3_000L) {
+            runCatching {
+                val myToken = FirebaseMessaging.getInstance().token.await()
+                val userRef = FirebaseFirestore.getInstance().collection("users").document(uid)
+                if (!myToken.isNullOrBlank() && userRef.get().await().getString("fcmToken") == myToken) {
+                    userRef.update("fcmToken", FieldValue.delete()).await()
+                }
+            }
+        }
         runCatching { FirebaseMessaging.getInstance().unsubscribeFromTopic("user_$uid") }
         runCatching { FirebaseMessaging.getInstance().unsubscribeFromTopic("sales_$uid") }
         lastInitUserId = null

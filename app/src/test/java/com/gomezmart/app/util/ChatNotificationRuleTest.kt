@@ -1,13 +1,14 @@
 package com.gomezmart.app.util
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ChatNotificationRuleTest {
 
-    private fun notify(open: Boolean = false, muted: Boolean = false, status: String? = "DELIVERED", ts: Long = 100L, readAt: Long = 0L) =
-        ChatRelayManager.shouldNotifyChat(open, muted, status, ts, readAt)
+    private fun notify(open: Boolean = false, muted: Boolean = false, status: String? = "DELIVERED") =
+        ChatRelayManager.shouldNotifyChat(open, muted, status)
 
     @Test
     fun mensajeNuevoNoLeido_seNotifica() = assertTrue(notify())
@@ -19,11 +20,33 @@ class ChatNotificationRuleTest {
     fun chatSilenciado_noSeNotifica() = assertFalse(notify(muted = true))
 
     @Test
-    fun yaLeidoEnOtroDispositivo_noSeNotifica() {
-        assertFalse(notify(status = "READ"))
-        assertFalse(notify(ts = 100L, readAt = 150L))
+    fun yaLeido_noSeNotifica() = assertFalse(notify(status = "READ"))
+
+    @Test
+    fun mensajeAunNoDescargado_seNotifica() = assertTrue(notify(status = null))
+
+    @Test
+    fun relojAdelantado_noDescartaLosMensajesNuevos() {
+        // Este teléfono leyó el chat "a las 150" según su reloj adelantado; el mensaje nuevo llega con la hora
+        // del emisor (100). Antes quedaba como leído y sin aviso; ahora llega como entregado y avisa.
+        val state = ChatRelayManager.incomingMessageReadState(isChatOpen = false, existingReadByMe = 150L, messageTimestamp = 100L)
+        assertEquals("DELIVERED", state.status)
+        assertTrue(state.countsAsUnread)
+        assertEquals(150L, state.nextReadByMeAt)
+        assertTrue(notify(status = state.status))
     }
 
     @Test
-    fun mensajeAunNoDescargado_seNotifica() = assertTrue(notify(status = null, ts = 0L))
+    fun conElChatAbierto_llegaLeido() {
+        val state = ChatRelayManager.incomingMessageReadState(isChatOpen = true, existingReadByMe = 50L, messageTimestamp = 100L)
+        assertEquals("READ", state.status)
+        assertFalse(state.countsAsUnread)
+        assertEquals(100L, state.nextReadByMeAt)
+    }
+
+    @Test
+    fun alLeer_elPunteroEsLaHoraDelUltimoMensaje_noLaDelTelefono() {
+        assertEquals(100L, ChatRelayManager.readPointerAfterReading(100L))
+        assertEquals(0L, ChatRelayManager.readPointerAfterReading(0L))
+    }
 }

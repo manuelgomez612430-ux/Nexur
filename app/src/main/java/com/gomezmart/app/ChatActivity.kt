@@ -1568,9 +1568,10 @@ class ChatActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
+        // commit: que la marca de "chat abierto" se borre ya, aunque el sistema cierre la app enseguida
         getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
             .remove("current_chat_id")
-            .apply()
+            .commit()
         
         resetUnreadCount() // Asegurar que al salir se marquen como leídos
     }
@@ -1606,26 +1607,28 @@ class ChatActivity : BaseActivity() {
         private var messages = listOf<ChatMessage>()
         private var displayItems = mutableListOf<Any>() 
 
+        /** Mensajes temporales que agregó la pantalla (fotos de chats de pedidos mientras se suben). */
+        private val screenTemps = mutableListOf<ChatMessage>()
+
         fun submitList(newList: List<ChatMessage>) {
-            // Filtrar mensajes de servidor que ya tenemos como locales (por ID)
-            val filteredServer = newList.filter { srv -> 
-                displayItems.none { it is ChatMessage && it.id == srv.id && it.isUploading }
-            }
-            
-            // Mantener los locales que están subiendo
-            val uploadingOnes = displayItems.filter { it is ChatMessage && it.isUploading }
-            
-            messages = filteredServer
-            refreshDisplayItems(uploadingOnes)
+            // La lista nueva manda: cada mensaje con su estado actual y en su orden (ver ChatListMerge).
+            val merged = com.gomezmart.app.util.ChatListMerge.merge(newList, screenTemps.toList()) { it.id }
+            val stillTemp = merged.drop(newList.size)
+            screenTemps.retainAll { t -> stillTemp.any { it.id == t.id } }
+            messages = newList
+            refreshDisplayItems(stillTemp)
             notifyDataSetChanged()
         }
 
         fun addTempMessage(msg: ChatMessage) {
+            screenTemps.removeAll { it.id == msg.id }
+            screenTemps.add(msg)
             displayItems.add(msg)
             notifyItemInserted(displayItems.size - 1)
         }
 
         fun removeTempMessage(id: String) {
+            screenTemps.removeAll { it.id == id }
             val idx = displayItems.indexOfFirst { it is ChatMessage && it.id == id }
             if (idx != -1) {
                 displayItems.removeAt(idx)
@@ -1638,6 +1641,7 @@ class ChatActivity : BaseActivity() {
             if (idx != -1) {
                 val msg = displayItems[idx] as ChatMessage
                 displayItems[idx] = msg.copy(isUploading = false, imageUrl = url, localPath = null)
+                screenTemps.replaceAll { if (it.id == id) it.copy(isUploading = false, imageUrl = url, localPath = null) else it }
                 notifyItemChanged(idx)
             }
         }

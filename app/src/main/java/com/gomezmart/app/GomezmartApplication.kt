@@ -69,7 +69,12 @@ class GomezmartApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        
+        // Al arrancar el proceso no hay ningún chat abierto. Si la app se cerró con un chat en pantalla, la
+        // marca podía quedar guardada y ese chat dejaba de avisar (y sus mensajes llegaban como leídos).
+        try {
+            getSharedPreferences("AppPrefs", MODE_PRIVATE).edit().remove("current_chat_id").commit()
+        } catch (_: Exception) {}
+
         try {
             FirebaseApp.initializeApp(this)
             val appCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()

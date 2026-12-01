@@ -671,7 +671,7 @@ object ChatRelayManager {
                 val alreadyExists = false
                 val existingReadByMe = existingChat?.lastReadByMeAt ?: 0L
                 val isCurrentlyOpen = currentChatId == chatId
-                val alreadyReadByTimestamp = existingReadByMe > 0L && timestamp <= existingReadByMe
+                val incoming = incomingMessageReadState(isCurrentlyOpen, existingReadByMe, timestamp)
 
                 val entity = LocalChatMessageEntity(
                     ownerUid = myUid,
@@ -695,7 +695,7 @@ object ChatRelayManager {
                     deliveryLat = (doc.get("deliveryLat") as? Number)?.toDouble() ?: 0.0,
                     deliveryLng = (doc.get("deliveryLng") as? Number)?.toDouble() ?: 0.0,
                     deliveryAddress = doc.getString("deliveryAddress") ?: "",
-                    deliveryStatus = if (isCurrentlyOpen || alreadyReadByTimestamp) "READ" else "DELIVERED",
+                    deliveryStatus = incoming.status,
                     timestamp = timestamp,
                     isDeletedLocally = false
                 )
@@ -727,12 +727,8 @@ object ChatRelayManager {
                 }
 
                 val now = System.currentTimeMillis()
-                val nextReadByMeAt = if (isCurrentlyOpen) {
-                    maxOf(existingReadByMe, timestamp, now)
-                } else {
-                    existingReadByMe
-                }
-                val nextUnread = if (alreadyExists || isCurrentlyOpen || alreadyReadByTimestamp) {
+                val nextReadByMeAt = incoming.nextReadByMeAt
+                val nextUnread = if (alreadyExists || !incoming.countsAsUnread) {
                     existingChat?.unreadCount ?: 0
                 } else {
                     (existingChat?.unreadCount ?: 0) + 1
@@ -786,7 +782,9 @@ object ChatRelayManager {
 
                 // Informar confirmación de entrega / lectura en `chat_status` con MAPAS ANIDADOS reales
                 // y compensación anti Clock-Skew (`maxOf(now, timestamp)`).
-                val ackTs = computeClockSkewSafeAckTimestamp(timestamp)
+                // Entregado/leído hasta la hora de ESTE mensaje (la del emisor), no la hora de este teléfono:
+                // con el reloj adelantado se marcaban como entregados/leídos mensajes que aún no llegaban.
+                val ackTs = timestamp
                 val statusUpdate = buildNestedStatusPayload(
                     participants = listOf(myUid, senderId),
                     deliveredByUid = myUid to ackTs,
@@ -1326,20 +1324,25 @@ object ChatRelayManager {
                 )
                 val canonicalChatId = if (resolvedOther.isNotBlank()) buildDirectChatId(myUid, resolvedOther) else chatId
                 val latestReceivedTs = dao.getLatestReceivedTimestamp(myUid, canonicalChatId)
-                val ackTs = computeClockSkewSafeAckTimestamp(latestReceivedTs, now)
+                // Leído hasta el último mensaje recibido (hora del emisor), nunca "ahora" según este teléfono:
+                // con su reloj adelantado, los mensajes que llegaban después quedaban como ya leídos
+                // (sin notificación y con ✓✓ de leído para el emisor sin haberlos visto).
+                val ackTs = readPointerAfterReading(latestReceivedTs)
 
                 dao.markReadByMe(myUid, canonicalChatId, ackTs, now)
                 // Leer el chat (desde la lista o al abrirlo) siempre quita su notificación
                 if (resolvedOther.isNotBlank()) NotificationHelper.cancelChatNotification(appCtx, resolvedOther)
 
                 val participants = if (resolvedOther.isNotBlank()) listOf(myUid, resolvedOther) else listOf(myUid)
-                val statusData = buildNestedStatusPayload(
-                    participants = participants,
-                    deliveredByUid = myUid to ackTs,
-                    readByUid = myUid to ackTs
-                )
-                FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
-                    .set(statusData, SetOptions.merge())
+                if (ackTs > 0L) {
+                    val statusData = buildNestedStatusPayload(
+                        participants = participants,
+                        deliveredByUid = myUid to ackTs,
+                        readByUid = myUid to ackTs
+                    )
+                    FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
+                        .set(statusData, SetOptions.merge())
+                }
                 // El historial antiguo `direct_chats` ya no se escribe: solo se lee como respaldo al recuperar.
             } catch (_: Exception) {}
         }
@@ -1463,9 +1466,7 @@ object ChatRelayManager {
         return shouldNotifyChat(
             isChatOpen = openChatId == chatId,
             isMuted = chat?.isMuted == true,
-            messageStatus = msg?.deliveryStatus,
-            messageTimestamp = msg?.timestamp ?: 0L,
-            lastReadByMeAt = chat?.lastReadByMeAt ?: 0L
+            messageStatus = msg?.deliveryStatus
         )
     }
 
@@ -1489,19 +1490,35 @@ object ChatRelayManager {
         }
     }
 
-    /** Regla pura (testeable) de [shouldShowChatNotification]. */
+    /**
+     * Regla pura (testeable) de [shouldShowChatNotification]: no se avisa si el chat está abierto, silenciado
+     * o el mensaje ya figura leído. Ya NO se compara la hora del mensaje (reloj del emisor) con la última
+     * lectura (reloj de este teléfono): con un reloj adelantado se descartaban los avisos.
+     */
     fun shouldNotifyChat(
         isChatOpen: Boolean,
         isMuted: Boolean,
-        messageStatus: String?,
-        messageTimestamp: Long,
-        lastReadByMeAt: Long
+        messageStatus: String?
     ): Boolean {
         if (isChatOpen || isMuted) return false
-        if (messageStatus == "READ") return false
-        if (messageTimestamp > 0L && lastReadByMeAt >= messageTimestamp) return false
-        return true
+        return messageStatus != "READ"
     }
+
+    data class IncomingReadState(val status: String, val nextReadByMeAt: Long, val countsAsUnread: Boolean)
+
+    /**
+     * Estado con el que se guarda un mensaje que llega por el buzón. Solo cuenta como leído si su chat está
+     * abierto ahora: todo lo que llega por el buzón es nuevo para la cuenta (el buzón se vacía al recibir).
+     */
+    fun incomingMessageReadState(isChatOpen: Boolean, existingReadByMe: Long, messageTimestamp: Long): IncomingReadState =
+        if (isChatOpen) {
+            IncomingReadState("READ", maxOf(existingReadByMe, messageTimestamp), countsAsUnread = false)
+        } else {
+            IncomingReadState("DELIVERED", existingReadByMe, countsAsUnread = true)
+        }
+
+    /** Puntero de lectura al leer un chat: la hora (del emisor) del último mensaje recibido. */
+    fun readPointerAfterReading(latestReceivedTimestamp: Long): Long = maxOf(0L, latestReceivedTimestamp)
 
     /** Quita el chat de la copia en la nube sin hacer esperar a la pantalla (puede tardar o estar sin red). */
     private fun purgeFromCloudBackupInBackground(context: Context, chatId: String) {

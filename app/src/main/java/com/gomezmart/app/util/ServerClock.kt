@@ -57,11 +57,14 @@ object ServerClock {
                 .collection("users").document(user.uid)
                 .collection("private").document("clock")
             val before = System.currentTimeMillis()
+            var after = before
             val serverMs = withTimeoutOrNull(8_000L) {
                 ref.set(mapOf("t" to FieldValue.serverTimestamp())).await()
+                // La hora del servidor se fija al guardar: el punto medio es el de esa escritura, sin contar
+                // la lectura posterior (antes se sumaba su viaje y la hora quedaba corrida).
+                after = System.currentTimeMillis()
                 ref.get(Source.SERVER).await().getTimestamp("t")?.toDate()?.time
             } ?: return
-            val after = System.currentTimeMillis()
             val offset = computeOffset(before, after, serverMs) ?: return
             cachedOffset = offset
             prefs.edit().putLong(KEY_OFFSET, offset).putLong(KEY_MEASURED_AT, after).apply()
