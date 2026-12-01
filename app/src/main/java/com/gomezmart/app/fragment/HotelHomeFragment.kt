@@ -502,7 +502,8 @@ class HotelHomeFragment : Fragment() {
                     _binding?.let { b ->
                         val total = rooms.size
                         val occupied = rooms.count { it.status == "OCCUPIED" }
-                        val free = rooms.count { it.status != "OCCUPIED" && it.status != "MAINTENANCE" }
+                        // Misma regla que Nexi, la página del negocio y el Mercado
+                        val free = rooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
                         val reserved = bookings.count { it.status == "CONFIRMED" }
 
                         val startOfToday = Calendar.getInstance().apply {
@@ -531,7 +532,7 @@ class HotelHomeFragment : Fragment() {
         val dbInstance = database ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             val rooms = dbInstance.hotelDao().getAllRooms().first()
-            val freeRooms = rooms.filter { it.status == "FREE" }
+            val freeRooms = rooms.filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
             if (freeRooms.isEmpty()) {
                 Toast.makeText(safeCtx, "No hay habitaciones libres en este momento", Toast.LENGTH_SHORT).show()
                 return@launch

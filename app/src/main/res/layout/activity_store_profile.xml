@@ -729,6 +729,77 @@
                     android:textStyle="bold"
                     android:letterSpacing="0.1" />
 
+                <!-- Solo dueño en vista de cliente: habitaciones libres que los clientes no ven (ocultable) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardHiddenFreeRoomsHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="10dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/slate_900"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="14dp"
+                        android:paddingVertical="10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvHiddenFreeRoomsHint"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Tienes habitaciones libres que tus clientes no ven"
+                                android:textColor="@color/white"
+                                android:textSize="12.5sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnHideHiddenFreeRoomsHint"
+                                style="@style/App.InfoPanelHideButton"
+                                android:layout_width="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:contentDescription="Ocultar aviso" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCompleteHiddenFreeRooms"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:text="📸 Completar habitaciones"
+                            android:textAllCaps="false"
+                            android:textSize="12.5sp"
+                            app:backgroundTint="@color/purple_600"
+                            app:cornerRadius="20dp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/tvShowHiddenFreeRoomsHint"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:background="@drawable/bg_pill_purple_light"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="⚠️ Habitaciones que tus clientes no ven · Mostrar ▴"
+                    android:textColor="@color/purple_700"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
                 <androidx.recyclerview.widget.RecyclerView
                     android:id="@+id/rvStoreProductsProfile"
                     android:layout_width="match_parent"

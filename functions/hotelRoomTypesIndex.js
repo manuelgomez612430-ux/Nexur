@@ -19,7 +19,6 @@ const mp = require("./marketplaceProducts");
 const TYPES_COLLECTION = "hotel_room_types";
 const MIN_PHOTOS = 2;
 const MAX_PHOTOS = 3;
-const BUSY_STATUSES = new Set(["OCCUPIED", "MAINTENANCE", "RESERVED"]);
 
 function isTruthy(raw) {
   return raw === true || (typeof raw === "string" && raw.trim().toLowerCase() === "true");
@@ -92,8 +91,9 @@ function isRoomReady(room) {
   return roomRate(room) > 0 && roomPhotoUrls(room).length >= MIN_PHOTOS && hasDescription(room);
 }
 
+/** Misma regla que la app (`HotelRoomMarketplaceReadiness.isRoomFree`): libre = estado FREE. */
 function isRoomFree(room) {
-  return !BUSY_STATUSES.has(String(room.status || "FREE").toUpperCase());
+  return String((room && room.status) || "").toUpperCase() === "FREE";
 }
 
 /**
@@ -128,6 +128,8 @@ function typeIdOfRoom(room) {
 function buildHotelRoomTypeProjections(ownerUid, typesMap, rooms) {
   const activeRooms = (rooms || []).filter((r) => r && r.isDeleted !== true);
   const types = collectTypes(typesMap, activeRooms);
+  // "Disponible"/"Lleno" del hospedaje: cualquier habitación libre, tenga o no fotos (igual que el panel)
+  const hotelAvailable = activeRooms.some(isRoomFree);
   const result = new Map();
   for (const [typeId, type] of types) {
     const ready = activeRooms.filter((r) => typeIdOfRoom(r) === typeId && isRoomReady(r));
@@ -169,6 +171,7 @@ function buildHotelRoomTypeProjections(ownerUid, typesMap, rooms) {
       priceFrom: true,
       hasCustomRates: ready.some((r) => roomRate(r) !== priceFrom),
       available: ready.some(isRoomFree),
+      hotelAvailable,
     });
     result.set(typeId, projection);
   }

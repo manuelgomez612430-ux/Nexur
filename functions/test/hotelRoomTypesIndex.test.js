@@ -65,6 +65,22 @@ test("lleno: el tipo sigue publicado pero sin disponibilidad", () => {
   assert.equal(out.get("t-mat").available, false);
 });
 
+test("el hospedaje está disponible si hay cualquier habitación libre, aunque le falten fotos", () => {
+  const out = ht.buildHotelRoomTypeProjections("u1", TYPES, [
+    readyRoom({ id: "r1", status: "OCCUPIED" }),
+    readyRoom({ id: "r2", status: "FREE", extraPhotoUrls: "", amenities: "" }),
+  ]);
+  const mat = out.get("t-mat");
+  assert.equal(mat.available, false, "el tipo publicado no tiene habitaciones completas libres");
+  assert.equal(mat.hotelAvailable, true, "pero el hospedaje sí tiene habitaciones libres");
+});
+
+test("libre = estado FREE, igual que el panel y Nexi", () => {
+  assert.equal(ht.isRoomFree({ status: "FREE" }), true);
+  assert.equal(ht.isRoomFree({ status: "DIRTY" }), false);
+  assert.equal(ht.isRoomFree({ status: "RESERVED" }), false);
+});
+
 test("habitaciones antiguas sin tipo se agrupan por nombre", () => {
   const rooms = [
     readyRoom({ id: "a", roomTypeId: undefined, type: "SIMPLE", baseRate: 50 }),

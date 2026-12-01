@@ -1553,7 +1553,8 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     private fun hotelStoreCard(store: StoreModel, types: List<MarketplaceProduct>): MarketplaceProduct {
-        val available = types.any { it.isAvailable }
+        // Misma regla que el panel, Nexi y la página: cualquier habitación libre
+        val available = types.any { it.hotelAvailable }
         val cover = store.coverUrl?.takeIf { it.isNotBlank() } ?: types.firstOrNull()?.photoUrl
         return MarketplaceProduct(
             id = "$HOTEL_STORE_CARD_PREFIX${store.id}",
@@ -1608,7 +1609,8 @@ class BuyerMarketplaceFragment : Fragment() {
             photoUrls = photoUrls,
             roomTypeId = typeId,
             priceFrom = pDoc.getBoolean("hasCustomRates") == true,
-            isAvailable = pDoc.getBoolean("available") != false
+            isAvailable = pDoc.getBoolean("available") != false,
+            hotelAvailable = pDoc.getBoolean("hotelAvailable") ?: (pDoc.getBoolean("available") != false)
         )
     }.getOrNull()
 

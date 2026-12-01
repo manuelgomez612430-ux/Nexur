@@ -52,7 +52,7 @@ object NexiHotelBrain {
         }
 
         val total = rooms.size
-        val free = rooms.count { it.status == "FREE" }
+        val free = rooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
         val occupied = rooms.count { it.status == "OCCUPIED" }
         val dirty = rooms.count { it.status == "DIRTY" }
         val maintenance = rooms.count { it.status == "MAINTENANCE" }
@@ -79,7 +79,7 @@ object NexiHotelBrain {
     suspend fun getAvailableRooms(context: Context): NexiResponse = withContext(Dispatchers.IO) {
         val db = AppDatabase.getDatabase(context)
         val rooms = db.hotelDao().getAllRoomsOnce()
-        val freeRooms = rooms.filter { it.status == "FREE" }
+        val freeRooms = rooms.filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
 
         if (freeRooms.isEmpty()) {
             return@withContext NexiResponse(
@@ -657,7 +657,7 @@ object NexiHotelBrain {
                 soundType = SoundType.ALERT
             )
         } else {
-            val freeRooms = db.hotelDao().getAllRoomsOnce().filter { it.status == "FREE" }
+            val freeRooms = db.hotelDao().getAllRoomsOnce().filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
             if (freeRooms.isEmpty()) {
                 return@withContext NexiResponse(
                     message = "No hay habitaciones libres disponibles en este momento para realizar un hospedaje.",
@@ -824,7 +824,7 @@ object NexiHotelBrain {
         }
 
         // Si no indicó habitación, mostramos las libres
-        val freeRooms = db.hotelDao().getAllRoomsOnce().filter { it.status == "FREE" }
+        val freeRooms = db.hotelDao().getAllRoomsOnce().filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
         if (freeRooms.isEmpty()) {
             activeCheckInSession.reset()
             return@withContext NexiResponse(
@@ -1124,7 +1124,7 @@ object NexiHotelBrain {
         }
 
         // 6. Estado General Positivo
-        val freeCount = rooms.count { it.status == "FREE" }
+        val freeCount = rooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
         val alert = ProactiveAlert(
             hasAlertBadge = false,
             bubbleMessage = if (freeCount > 0) "$freeCount habs libres listas 🏨✨" else "¡Hotel al 100%! 🏨✨",
@@ -1238,7 +1238,7 @@ object NexiHotelBrain {
             .replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u")
 
         val total = rooms.size
-        val free = rooms.count { it.status == "FREE" }
+        val free = rooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
         val occupied = rooms.count { it.status == "OCCUPIED" }
         val dirty = rooms.count { it.status == "DIRTY" }
         val maintenance = rooms.count { it.status == "MAINTENANCE" }
@@ -1247,7 +1247,7 @@ object NexiHotelBrain {
             val byFloor = rooms.groupBy { it.floor }
             val sb = StringBuilder("🏢 **Distribución por Pisos:**\n\n")
             for ((floor, fRooms) in byFloor.toSortedMap()) {
-                val fFree = fRooms.count { it.status == "FREE" }
+                val fFree = fRooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
                 val fOcc = fRooms.count { it.status == "OCCUPIED" }
                 sb.append("• **Piso $floor:** ${fRooms.size} habs ($fFree libres, $fOcc ocupadas)\n")
             }
@@ -1258,7 +1258,7 @@ object NexiHotelBrain {
             val byType = rooms.groupBy { it.type }
             val sb = StringBuilder("🏷️ **Tipos de Habitación:**\n\n")
             for ((type, tRooms) in byType) {
-                val tFree = tRooms.count { it.status == "FREE" }
+                val tFree = tRooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
                 sb.append("• **$type:** ${tRooms.size} habitaciones ($tFree disponibles)\n")
             }
             return NexiResponse(message = sb.toString(), soundType = SoundType.POP)

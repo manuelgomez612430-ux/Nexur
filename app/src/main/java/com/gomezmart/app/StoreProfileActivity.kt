@@ -656,25 +656,33 @@ class StoreProfileActivity : BaseActivity() {
         val room: com.gomezmart.app.data.HotelRoomEntity,
         val product: MarketplaceProduct
     ) {
-        /** Libre para un cliente: no ocupada, ni en mantenimiento, ni reservada. */
-        val isFree: Boolean get() = room.status != "OCCUPIED" && room.status != "MAINTENANCE" && room.status != "RESERVED"
+        /** Libre: misma regla que el panel del hotel y Nexi (estado FREE). */
+        val isFree: Boolean get() = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(room.status)
         val isPublic: Boolean get() = isFree && com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isReady(room)
     }
 
     private var hotelRoomCards: List<HotelRoomCard> = emptyList()
 
-    /** Habitaciones que ve un cliente: solo las libres que cumplen los requisitos del Mercado. */
+    /** Habitaciones que se listan con detalle a un cliente: libres y con fotos y características. */
     private val publicHotelRooms: List<MarketplaceProduct>
         get() = hotelRoomCards.filter { it.isPublic }.map { it.product }
 
+    private val hotelPublicAvailability: com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability
+        get() = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.publicAvailability(
+            freeRooms = hotelRoomCards.count { it.isFree },
+            freeReadyRooms = hotelRoomCards.count { it.isPublic }
+        )
+
     /**
      * Pinta las habitaciones del hospedaje: el dueño en el editor ve todas; un cliente (o el dueño
-     * en vista de cliente) solo las libres y completas. El estado general solo dice "Disponible" o "Lleno".
+     * en vista de cliente) solo las libres y completas. "Disponible"/"Lleno" depende solo de si hay
+     * habitaciones libres (igual que el panel y Nexi), no de las fotos.
      */
     private fun renderHotelRooms() {
         if (businessType != "HOTEL") return
         val visible = if (isEditingStore) hotelRoomCards.map { it.product } else publicHotelRooms
-        updateHotelAvailabilityStatus(publicHotelRooms.isNotEmpty())
+        updateHotelAvailabilityStatus(hotelRoomCards.any { it.isFree })
+        refreshHiddenFreeRoomsHint()
         allStoreProducts.clear()
         allStoreProducts.addAll(visible)
         storeHiddenInternalCount = 0
@@ -687,27 +695,88 @@ class StoreProfileActivity : BaseActivity() {
         applyHotelCatalogButtonLabel()
     }
 
-    /** Botón de abajo para clientes: "Ver habitaciones disponibles" o "Lleno". */
+    /**
+     * Botón de abajo para clientes: "Ver habitaciones disponibles" (hay libres con fotos), "Consultar
+     * disponibilidad" (hay libres pero sin detalle publicado: abre el chat) o "Lleno".
+     */
     private fun applyHotelCatalogButtonLabel() {
         if (businessType != "HOTEL") return
-        val hasFree = publicHotelRooms.isNotEmpty()
+        val availability = hotelPublicAvailability
+        val (icon, label, color) = when (availability) {
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.SHOW_ROOMS ->
+                Triple("🛎️", "VER HABITACIONES DISPONIBLES", R.color.purple_600)
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.ASK_BY_CHAT ->
+                Triple("💬", "CONSULTAR DISPONIBILIDAD", R.color.purple_600)
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.FULL ->
+                Triple("🚫", "LLENO", R.color.slate_500)
+        }
         if (!isOwner) {
-            storeProfileBinding.tvCatalogButtonIcon.text = if (hasFree) "🛎️" else "🚫"
-            storeProfileBinding.tvCatalogButtonText.text = if (hasFree) "VER HABITACIONES DISPONIBLES" else "LLENO"
-            storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(
-                ContextCompat.getColor(this, if (hasFree) R.color.purple_600 else R.color.slate_500)
-            )
+            storeProfileBinding.tvCatalogButtonIcon.text = icon
+            storeProfileBinding.tvCatalogButtonText.text = label
+            storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, color))
         }
         if (isOwner && isClientPreviewMode) {
-            storeProfileBinding.btnOwnSelfVisitBrowse.text = if (hasFree) "🛎️ Ver habitaciones disponibles" else "🚫 Lleno"
+            storeProfileBinding.btnOwnSelfVisitBrowse.text = when (availability) {
+                com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.SHOW_ROOMS -> "🛎️ Ver habitaciones disponibles"
+                com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.ASK_BY_CHAT -> "💬 Consultar disponibilidad"
+                com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.FULL -> "🚫 Lleno"
+            }
         }
     }
 
-    /** true si el hospedaje está lleno para el público (y se avisó); el catálogo no se abre. */
+    /**
+     * true si no hay habitaciones para listar (y ya se resolvió): con libres sin detalle se abre el chat
+     * para consultar; si está lleno, se avisa. En esos casos el catálogo no se abre.
+     */
     private fun blockIfHotelFull(): Boolean {
-        if (businessType != "HOTEL" || isEditingStore || publicHotelRooms.isNotEmpty()) return false
-        Toast.makeText(this, "Lleno por ahora. Escríbele al hospedaje para consultar otras fechas 💬", Toast.LENGTH_LONG).show()
-        return true
+        if (businessType != "HOTEL" || isEditingStore) return false
+        return when (hotelPublicAvailability) {
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.SHOW_ROOMS -> false
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.ASK_BY_CHAT -> {
+                openChatWithStoreOwner(storeId, storeDisplayName.ifBlank { "Hospedaje" }, "¡Hola! Quisiera consultar la disponibilidad de habitaciones.")
+                true
+            }
+            com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.FULL -> {
+                Toast.makeText(this, "Lleno por ahora. Escríbele al hospedaje para consultar otras fechas 💬", Toast.LENGTH_LONG).show()
+                true
+            }
+        }
+    }
+
+    /**
+     * Solo para el dueño en vista de cliente: aviso (ocultable, con píldora para volver a verlo) de que
+     * tiene habitaciones libres que los clientes no ven porque les faltan fotos o características.
+     */
+    private fun refreshHiddenFreeRoomsHint() {
+        val card = storeProfileBinding.cardHiddenFreeRoomsHint
+        val pill = storeProfileBinding.tvShowHiddenFreeRoomsHint
+        val hidden = hotelRoomCards.count { it.isFree && !it.isPublic }
+        if (businessType != "HOTEL" || !isOwner || !isClientPreviewMode || hidden == 0) {
+            card.visibility = View.GONE
+            pill.visibility = View.GONE
+            return
+        }
+        storeProfileBinding.tvHiddenFreeRoomsHint.text = if (hidden == 1) {
+            "Tienes 1 habitación libre que tus clientes no ven porque le faltan fotos (mínimo ${com.gomezmart.app.util.HotelRoomMarketplaceReadiness.MIN_PHOTOS}) o características."
+        } else {
+            "Tienes $hidden habitaciones libres que tus clientes no ven porque les faltan fotos (mínimo ${com.gomezmart.app.util.HotelRoomMarketplaceReadiness.MIN_PHOTOS}) o características."
+        }
+        val prefs = getSharedPreferences("store_profile_ui", MODE_PRIVATE)
+        val collapsed = prefs.getBoolean("hidden_free_rooms_hint_collapsed", false)
+        card.visibility = if (collapsed) View.GONE else View.VISIBLE
+        pill.visibility = if (collapsed) View.VISIBLE else View.GONE
+        storeProfileBinding.btnHideHiddenFreeRoomsHint.setOnClickListener {
+            prefs.edit().putBoolean("hidden_free_rooms_hint_collapsed", true).apply()
+            refreshHiddenFreeRoomsHint()
+        }
+        pill.setOnClickListener {
+            prefs.edit().putBoolean("hidden_free_rooms_hint_collapsed", false).apply()
+            refreshHiddenFreeRoomsHint()
+        }
+        storeProfileBinding.btnCompleteHiddenFreeRooms.setOnClickListener {
+            // Las habitaciones se completan en el panel del hotel (Habitaciones)
+            Toast.makeText(this, "Abre Habitaciones en tu panel del hotel y agrega 2 fotos y características a cada una", Toast.LENGTH_LONG).show()
+        }
     }
 
     private var storeHiddenInternalCount = 0

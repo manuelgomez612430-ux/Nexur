@@ -38,6 +38,22 @@ object HotelRoomAmenities {
  */
 object HotelRoomMarketplaceReadiness {
 
+    /**
+     * Regla única de "habitación libre" para toda la app (panel, Nexi, página del negocio) y el servidor:
+     * libre = estado FREE. De aquí sale "Disponible"/"Lleno". Las fotos y características NO cuentan aquí:
+     * solo deciden qué se muestra en el Mercado y qué habitaciones se listan con detalle al cliente.
+     */
+    fun isRoomFree(status: String?): Boolean = status.equals("FREE", ignoreCase = true)
+
+    /** Lo que ve el cliente según las habitaciones: listar, consultar por chat, o lleno. */
+    enum class PublicAvailability { SHOW_ROOMS, ASK_BY_CHAT, FULL }
+
+    fun publicAvailability(freeRooms: Int, freeReadyRooms: Int): PublicAvailability = when {
+        freeReadyRooms > 0 -> PublicAvailability.SHOW_ROOMS
+        freeRooms > 0 -> PublicAvailability.ASK_BY_CHAT
+        else -> PublicAvailability.FULL
+    }
+
     const val MIN_PHOTOS = 2
     const val MAX_PHOTOS = 3
 
