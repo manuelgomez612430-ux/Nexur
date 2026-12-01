@@ -123,7 +123,8 @@ function isEligibleForMarketplace(data, isHotel) {
   if (!data) return false;
   if (data.isDeleted === true) return false;
   if (isHiddenOrBanned(data)) return false;
-  if (isHotel) return true;
+  // Las habitaciones ya no se publican sueltas: se publica un ítem por tipo (ver hotelRoomTypesIndex.js).
+  if (isHotel) return false;
 
   const publishField = typeof data.publishToMarketplace === "boolean" ? data.publishToMarketplace : null;
   if (publishField === false) return false;
@@ -349,6 +350,29 @@ async function backfillMarketplaceProducts(db, { dryRun = false } = {}) {
     }
   }
 
+  // Hospedajes: un ítem por tipo de habitación (las habitaciones sueltas quedan como lápida abajo).
+  const hotelTypes = require("./hotelRoomTypesIndex");
+  const roomsByOwner = new Map();
+  for (const doc of roomsSnap.docs) {
+    const parts = doc.ref.path.split("/");
+    if (parts.length !== 4 || parts[0] !== "users") continue;
+    if (!roomsByOwner.has(parts[1])) roomsByOwner.set(parts[1], []);
+    roomsByOwner.get(parts[1]).push({ id: doc.id, ...(doc.data() || {}) });
+  }
+  let hotelTypesIndexed = 0;
+  for (const [ownerUid, rooms] of roomsByOwner) {
+    const settingsSnap = await db.collection("users").doc(ownerUid).collection("settings").doc("HOTEL").get();
+    const typesMap = (settingsSnap.exists && settingsSnap.get(hotelTypes.TYPES_COLLECTION)) || {};
+    const projections = hotelTypes.buildHotelRoomTypeProjections(ownerUid, typesMap, rooms);
+    for (const [typeId, projection] of projections) {
+      if (!projection) continue;
+      const id = indexDocId(ownerUid, hotelTypes.TYPES_COLLECTION, typeId);
+      validIds.add(id);
+      hotelTypesIndexed += 1;
+      ops.push((b) => b.set(db.collection(INDEX_COLLECTION).doc(id), { ...projection, active: true, updatedAt: now }, { merge: true }));
+    }
+  }
+
   let tombstoned = 0;
   for (const doc of existingSnap.docs) {
     if (validIds.has(doc.id) || doc.get("active") === false) continue;
@@ -376,6 +400,7 @@ async function backfillMarketplaceProducts(db, { dryRun = false } = {}) {
     dryRun,
     scanned,
     indexed: validIds.size,
+    hotelTypesIndexed,
     tombstoned,
     storesRated,
     reviewsScanned: reviewsSnap.size,

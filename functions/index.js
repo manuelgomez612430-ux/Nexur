@@ -5,6 +5,7 @@ const identityGovernance = require("./identityGovernance");
 const roleGovernance = require("./roleGovernance");
 const marketplaceIndex = require("./marketplaceIndex");
 const marketplaceProducts = require("./marketplaceProducts");
+const hotelRoomTypesIndex = require("./hotelRoomTypesIndex");
 const userDirectory = require("./userDirectory");
 const chatPush = require("./chatPush");
 const businessSync = require("./businessSync");
@@ -2184,6 +2185,16 @@ exports.onBusinessSettingsWritten = onDocumentWritten(
 
     try {
       const db = admin.firestore();
+      if (
+        docId === "HOTEL" &&
+        hotelRoomTypesIndex.roomTypesChanged(event.data?.before?.data() || null, event.data?.after?.data() || null)
+      ) {
+        try {
+          await hotelRoomTypesIndex.syncHotelRoomTypes(db, uid);
+        } catch (err) {
+          console.error(`hotelRoomTypes sync ${uid}/settings/HOTEL:`, err?.message || err);
+        }
+      }
       await Promise.all([
         roleGovernance.recomputeAndPersistUserRole(db, uid),
         marketplaceIndex.syncMarketplaceStoreFromSettings(
@@ -2423,7 +2434,25 @@ function onMarketplaceProductWritten(collection) {
 }
 
 exports.onMarketplaceInventoryWritten = onMarketplaceProductWritten("inventory");
-exports.onMarketplaceHotelRoomWritten = onMarketplaceProductWritten("hotel_rooms");
+
+/**
+ * Hospedajes: cada cambio relevante de una habitación recalcula los tipos publicados del dueño
+ * (un ítem por tipo, ver functions/hotelRoomTypesIndex.js) y retira las entradas por habitación suelta.
+ */
+exports.onMarketplaceHotelRoomWritten = onDocumentWritten(
+  { document: "users/{uid}/hotel_rooms/{productId}", region: "us-central1" },
+  async (event) => {
+    const { uid, productId } = event.params;
+    const before = event.data?.before?.data() || null;
+    const after = event.data?.after?.data() || null;
+    try {
+      if (!hotelRoomTypesIndex.roomChangeAffectsTypes(before, after)) return;
+      await hotelRoomTypesIndex.syncHotelRoomTypes(admin.firestore(), uid);
+    } catch (err) {
+      console.error(`hotelRoomTypes sync ${uid}/hotel_rooms/${productId}:`, err?.message || err);
+    }
+  }
+);
 exports.onMarketplaceLegacyProductWritten = onMarketplaceProductWritten("products");
 
 exports.onStoreReviewWritten = onDocumentWritten(

@@ -33,8 +33,8 @@ test("elegibilidad igual que ProductMarketplacePolicy", () => {
   assert.equal(mp.isEligibleForMarketplace(goodProduct({ photoUrl: null, extraPhotoUrls: `["${PHOTO}"]` }), false), true);
   assert.equal(mp.isEligibleForMarketplace(goodProduct({ photoUrl: null, photoUrls: [PHOTO] }), false), true);
   assert.equal(mp.isEligibleForMarketplace(goodProduct({ photoUrl: null, extraPhotoUrls: "[roto" }), false), false);
-  // Habitaciones: basta con no estar borradas ni ocultas.
-  assert.equal(mp.isEligibleForMarketplace({ number: "101" }, true), true);
+  // Habitaciones: ya no se publican sueltas (se publica un ítem por tipo, ver hotelRoomTypesIndex.test.js).
+  assert.equal(mp.isEligibleForMarketplace({ number: "101" }, true), false);
   assert.equal(mp.isEligibleForMarketplace({ number: "101", isDeleted: true }, true), false);
 });
 
