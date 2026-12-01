@@ -1218,12 +1218,15 @@ class StoreProfileActivity : BaseActivity() {
             titleLower.contains("interbank") -> R.drawable.logo_interbank
             titleLower.contains("bbva") -> R.drawable.logo_bbva
             titleLower.contains("naci") -> R.drawable.logo_banco_de_la_nacion
+            // BCP: su logo se borró por ser una página HTML y no una imagen. Basta con volver a poner
+            // un logo_bcp.png válido en res/drawable para que se muestre; mientras tanto sale el texto.
+            titleLower.contains("bcp") || titleLower.contains("crédito") || titleLower.contains("credito") ->
+                resources.getIdentifier("logo_bcp", "drawable", packageName)
             else -> 0
         }
 
         return if (drawableRes != 0) {
-            val isCompactLogo = drawableRes == R.drawable.logo_yape || drawableRes == R.drawable.logo_plin
-            val logoHeightPx = if (isCompactLogo) (50 * density).toInt() else (36 * density).toInt()
+            // Todos los logos con la misma altura y sin recortes (antes Yape/Plin iban a 50dp y el resto a 36dp)
             ImageView(this).apply {
                 adjustViewBounds = true
                 setImageResource(drawableRes)
@@ -1234,9 +1237,10 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 layoutParams = LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
-                    logoHeightPx
+                    (40 * density).toInt()
                 ).apply {
-                    marginEnd = (18 * density).toInt()
+                    gravity = Gravity.CENTER_VERTICAL
+                    marginEnd = (16 * density).toInt()
                 }
             }
         } else {
