@@ -319,12 +319,24 @@ class SearchBusinessActivity : BaseActivity() {
                     identity.planTier,
                     compact = true
                 )
-                com.gomezmart.app.util.UserPlanVisualHelper.applyUniformStoreCardFrame(
-                    cardView = cardStoreItem,
-                    logoCard = cardStoreLogo,
-                    outerRingView = viewStoreLogoOuterRing,
-                    cardStrokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
+                com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
+                    cardStoreItem,
+                    identity.planTier,
+                    androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
                 )
+                if (identity.planTier.isPaidOrCourtesy) {
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = cardStoreLogo,
+                        planTier = identity.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = viewStoreLogoOuterRing
+                    )
+                } else {
+                    val density = root.resources.displayMetrics.density
+                    viewStoreLogoOuterRing.visibility = View.GONE
+                    cardStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
+                    cardStoreLogo.strokeWidth = (1f * density).toInt()
+                }
                 tvStoreCategory.text = "Negocio en GoMezMart"
                 tvStoreAddress.text = "📍 ${s.address}"
                 if (!s.logoUrl.isNullOrEmpty()) {
