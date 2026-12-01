@@ -36,4 +36,24 @@ class DisplayScaleGuardTest {
         assertNull(DisplayScaleGuard.scaledFor(0, 300, 600, 300))
         assertNull(DisplayScaleGuard.scaledFor(420, 0, 600, 0))
     }
+
+    @Test
+    fun letraDelSistema_seLimitaEntre085y115() {
+        assertEquals(1.15f, DisplayScaleGuard.clampFontScale(1.3f), 0.0001f)
+        assertEquals(1.15f, DisplayScaleGuard.clampFontScale(2.0f), 0.0001f)
+        assertEquals(0.85f, DisplayScaleGuard.clampFontScale(0.8f), 0.0001f)
+        assertEquals(1.1f, DisplayScaleGuard.clampFontScale(1.1f), 0.0001f)
+        assertEquals(1.0f, DisplayScaleGuard.clampFontScale(0f), 0.0001f)
+    }
+
+    @Test
+    fun tamanoDePantallaAgrandado_vuelveALaDensidadDeFabrica() {
+        // Pixel 7 (420 dpi de fábrica, 411 dp) con "Tamaño de pantalla" al máximo (504 dpi → 343 dp)
+        val s = DisplayScaleGuard.stableFor(densityDpi = 504, stableDpi = 420, screenWidthDp = 343, screenHeightDp = 762, smallestScreenWidthDp = 343)!!
+        assertEquals(420, s.densityDpi)
+        assertEquals(412, s.screenWidthDp)
+        assertEquals(914, s.screenHeightDp)
+        assertNull(DisplayScaleGuard.stableFor(420, 420, 411, 914, 411))
+        assertNull(DisplayScaleGuard.stableFor(504, 0, 343, 762, 343))
+    }
 }

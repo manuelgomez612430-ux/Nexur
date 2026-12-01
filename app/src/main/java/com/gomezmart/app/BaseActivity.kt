@@ -105,10 +105,12 @@ open class BaseActivity : AppCompatActivity() {
             val esLocale = SpanishInputHelper.getSpanishLocale()
             Locale.setDefault(esLocale)
             val config = Configuration(newBase.resources.configuration)
-            config.fontScale = 1.0f
-            // Teléfonos angostos o con "Tamaño de pantalla" agrandado: dibujar con el ancho mínimo de diseño
-            // para que los textos no se partan ni los botones queden aplastados (ver DisplayScaleGuard).
-            com.gomezmart.app.util.DisplayScaleGuard.apply(config)
+            // Letra del sistema limitada (0.85–1.15), sin el "Tamaño de pantalla" agrandado y con el ancho
+            // mínimo de diseño en teléfonos angostos, para que nada se descuadre (ver DisplayScaleGuard).
+            com.gomezmart.app.util.DisplayScaleGuard.normalize(
+                config,
+                com.gomezmart.app.util.DisplayScaleGuard.deviceStableDensity()
+            )
             config.setLocale(esLocale)
             config.setLocales(LocaleList(esLocale, Locale.forLanguageTag("es")))
             newBase.createConfigurationContext(config)
@@ -124,8 +126,10 @@ open class BaseActivity : AppCompatActivity() {
     // Asegurar que si la configuración cambia dinámicamente, se mantenga el bloqueo
     override fun applyOverrideConfiguration(overrideConfiguration: Configuration?) {
         if (overrideConfiguration != null) {
-            overrideConfiguration.fontScale = 1.0f
-            com.gomezmart.app.util.DisplayScaleGuard.apply(overrideConfiguration)
+            com.gomezmart.app.util.DisplayScaleGuard.normalize(
+                overrideConfiguration,
+                com.gomezmart.app.util.DisplayScaleGuard.deviceStableDensity()
+            )
             val esLocale = SpanishInputHelper.getSpanishLocale()
             overrideConfiguration.setLocale(esLocale)
             overrideConfiguration.setLocales(LocaleList(esLocale, Locale.forLanguageTag("es")))
