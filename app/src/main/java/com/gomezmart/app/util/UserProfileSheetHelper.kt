@@ -200,7 +200,7 @@ object UserProfileSheetHelper {
                         idDeleteChat -> {
                             AlertDialog.Builder(activity)
                                 .setTitle("¿Eliminar este chat?")
-                                .setMessage("Se eliminarán los mensajes y fotos guardados en tu dispositivo para esta conversación.")
+                                .setMessage("Se borrará de este teléfono y de tu copia de seguridad en la nube, con sus fotos. No se podrá recuperar. La otra persona conserva su propia copia.")
                                 .setPositiveButton("Eliminar") { _, _ ->
                                     dialog.dismiss()
                                     callbacks.onDeleteChat?.invoke()

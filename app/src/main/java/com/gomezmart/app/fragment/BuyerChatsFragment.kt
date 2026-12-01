@@ -182,21 +182,71 @@ class BuyerChatsFragment : Fragment() {
             binding.cardCloudSyncHint.visibility = View.GONE
             return
         }
-        // Mostrar aviso amigable con Nexi si el usuario no tiene chats locales visibles todavía
-        // (o si aún no ha ejecutado una sincronización completa desde la nube).
+        // Solo si en esta instalación no se cerró ni se sincronizó ya, y existe una copia de seguridad
+        // en la nube con más chats de los que hay en el teléfono (p. ej. tras instalar o reinstalar).
+        val ctx = requireContext()
         val myUid = auth.currentUser?.uid.orEmpty()
-        val hasSyncedBefore = ChatCloudRecoveryManager.hasCompletedInitialCloudSync(requireContext(), myUid)
-        val showHint = localDirectRows.isEmpty() || !hasSyncedBefore
+        if (myUid.isBlank() || isCloudSyncHintClosed(ctx, myUid)) {
+            binding.cardCloudSyncHint.visibility = View.GONE
+            return
+        }
+        val backupChats = cloudBackupChatsCount
+        if (backupChats == null) {
+            binding.cardCloudSyncHint.visibility = View.GONE
+            checkCloudBackupForMissingChats(myUid)
+            return
+        }
+        val showHint = backupChats > localDirectRows.size
         binding.cardCloudSyncHint.visibility = if (showHint) View.VISIBLE else View.GONE
         if (showHint) {
-            if (localDirectRows.isEmpty()) {
-                binding.tvCloudSyncHintTitle.text = "¿No ves tus mensajes anteriores?"
-                binding.tvCloudSyncHintSubtitle.text = "Sincroniza con la nube para recuperar tus chats en orden."
+            val missing = backupChats - localDirectRows.size
+            binding.tvCloudSyncHintTitle.text = if (localDirectRows.isEmpty()) {
+                "¿No ves tus mensajes anteriores?"
             } else {
-                binding.tvCloudSyncHintTitle.text = "¿Faltan mensajes o chats antiguos?"
-                binding.tvCloudSyncHintSubtitle.text = "Toca sincronizar y Nexi verificará tu historial en la nube."
+                "Tienes chats en tu copia de seguridad"
+            }
+            binding.tvCloudSyncHintSubtitle.text = if (missing == 1) {
+                "Encontramos 1 chat en tu copia de la nube que no está en este teléfono. Toca para recuperarlo."
+            } else {
+                "Encontramos $missing chats en tu copia de la nube que no están en este teléfono. Toca para recuperarlos."
             }
         }
+    }
+
+    /** Chats que tiene la copia de seguridad del usuario en la nube (null = aún no se consultó). */
+    private var cloudBackupChatsCount: Int? = null
+    private var cloudBackupCheckRunning = false
+
+    private fun checkCloudBackupForMissingChats(myUid: String) {
+        if (cloudBackupCheckRunning) return
+        cloudBackupCheckRunning = true
+        val appCtx = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val count = withContext(Dispatchers.IO) {
+                com.gomezmart.app.util.ChatBackupManager.syncRemoteBackupMetadata(appCtx)
+                val prefs = appCtx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                if (prefs.getLong("chat_backup_bytes", 0L) > 0L) prefs.getInt("chat_backup_chats_count", 0) else 0
+            }
+            cloudBackupCheckRunning = false
+            if (auth.currentUser?.uid != myUid) return@launch
+            cloudBackupChatsCount = count
+            refreshCloudSyncHintBanner()
+        }
+    }
+
+    /**
+     * La marca de "cerrado" vive en `noBackupFilesDir`, que Android no copia a la nube: al reinstalar
+     * la app el aviso puede volver a aparecer si se detecta una copia con chats que faltan.
+     */
+    private fun cloudSyncHintFlag(ctx: Context, uid: String) = java.io.File(ctx.noBackupFilesDir, "cloud_sync_hint_closed_$uid")
+
+    private fun isCloudSyncHintClosed(ctx: Context, uid: String): Boolean = cloudSyncHintFlag(ctx, uid).exists()
+
+    private fun closeCloudSyncHint() {
+        val ctx = context ?: return
+        val uid = auth.currentUser?.uid.orEmpty()
+        if (uid.isNotBlank()) runCatching { cloudSyncHintFlag(ctx, uid).createNewFile() }
+        _binding?.cardCloudSyncHint?.visibility = View.GONE
     }
 
     private fun setupRecyclerViews() {
@@ -246,8 +296,14 @@ class BuyerChatsFragment : Fragment() {
                 }
             }
         }
-        binding.cardCloudSyncHint.setOnClickListener(launchNexiCloudSync)
-        binding.btnQuickCloudSync.setOnClickListener(launchNexiCloudSync)
+        // Desde el aviso: recuperar y no volver a mostrarlo en esta instalación
+        val restoreFromHint = View.OnClickListener { v ->
+            closeCloudSyncHint()
+            launchNexiCloudSync.onClick(v)
+        }
+        binding.cardCloudSyncHint.setOnClickListener(restoreFromHint)
+        binding.btnQuickCloudSync.setOnClickListener(restoreFromHint)
+        binding.btnCloseCloudSyncHint.setOnClickListener { closeCloudSyncHint() }
         binding.btnEmptySyncCloud.setOnClickListener(launchNexiCloudSync)
 
         val openBackupSheet = View.OnClickListener {
@@ -1755,7 +1811,7 @@ class BuyerChatsFragment : Fragment() {
             sheet.dismiss()
             AlertDialog.Builder(requireContext())
                 .setTitle("¿Vaciar mensajes?")
-                .setMessage("Se borrarán los mensajes y fotos locales de este chat en tu dispositivo.")
+                .setMessage("Se borrarán los mensajes y fotos de este chat en este teléfono y en tu copia de seguridad en la nube. No se podrán recuperar. El chat queda en tu lista.")
                 .setPositiveButton("Vaciar") { _, _ ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         ChatRelayManager.clearChatHistoryLocally(requireContext(), chat.id)
@@ -1772,12 +1828,12 @@ class BuyerChatsFragment : Fragment() {
             sheet.dismiss()
             AlertDialog.Builder(requireContext())
                 .setTitle("¿Eliminar chat?")
-                .setMessage("Se eliminará esta conversación y sus fotos de tu dispositivo.")
+                .setMessage("Se borrará de este teléfono y de tu copia de seguridad en la nube, con sus fotos. No se podrá recuperar. La otra persona conserva su propia copia.")
                 .setPositiveButton("Eliminar") { _, _ ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         ChatRelayManager.deleteChatLocally(requireContext(), chat.id)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(requireContext(), "Chat eliminado de tu dispositivo", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), "Chat eliminado", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }

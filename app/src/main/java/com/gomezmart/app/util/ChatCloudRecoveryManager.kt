@@ -848,6 +848,18 @@ object ChatCloudRecoveryManager {
                 }
                 ChatRelayManager.flushPendingOutbox(appCtx)
 
+                // Chats borrados o vaciados por el usuario: no vuelven desde la copia ni desde Firestore
+                // (aunque sea una recuperación completa). Si después llegaron mensajes nuevos, esos sí quedan.
+                val tombstones = ChatDeletionTombstones.load(appCtx, myUid)
+                if (tombstones.isNotEmpty()) {
+                    val emptied = ChatDeletionTombstones.filterDeleted(messagesByOther, tombstones) { it.timestamp } +
+                        tombstones.keys.filter { messagesByOther[it].isNullOrEmpty() }
+                    emptied.forEach { other ->
+                        messagesByOther.remove(other)
+                        metaCandidatesByOther.remove(other)
+                    }
+                }
+
                 // ETAPA 6 (90 -> 100%): Resolver perfiles canónicos (unificar negocio+dueño y cuentas fusionadas),
                 // ordenar cronológicamente, calcular no leídos exactos y guardar atómicamente en ChatDatabase
                 onProgress?.invoke(

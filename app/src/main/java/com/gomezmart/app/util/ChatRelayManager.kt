@@ -1362,21 +1362,44 @@ object ChatRelayManager {
         val myUid = getCurrentUid() ?: return
         val now = System.currentTimeMillis()
         val dao = ChatDatabase.getInstance(context).chatDao()
+        val otherUid = dao.getChat(myUid, chatId)?.otherUid ?: extractOtherUidFromChatId(chatId, myUid)
         dao.deleteMessagesForChat(myUid, chatId)
         dao.markChatCleared(myUid, chatId, now)
         ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
-        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+        // Que lo vaciado no vuelva al reinstalar o restaurar (solo para este usuario)
+        ChatDeletionTombstones.record(context, myUid, otherUid, now)
+        purgeFromCloudBackupInBackground(context, chatId)
     }
 
+    /**
+     * Borra el chat de forma definitiva para este usuario: de este teléfono, de su copia de seguridad
+     * personal en la nube y, con la marca en `users/{uid}/private/chat_deletions`, de cualquier
+     * sincronización o restauración futura. La otra persona conserva su propia copia.
+     */
     suspend fun deleteChatLocally(context: Context, chatId: String) {
         val myUid = getCurrentUid() ?: return
         val now = System.currentTimeMillis()
         val dao = ChatDatabase.getInstance(context).chatDao()
+        val otherUid = dao.getChat(myUid, chatId)?.otherUid ?: extractOtherUidFromChatId(chatId, myUid)
         dao.deleteMessagesForChat(myUid, chatId)
         dao.markChatDeleted(myUid, chatId, now)
         ChatMediaStorageHelper.deleteMediaForChat(context, myUid, chatId)
-        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+        ChatDeletionTombstones.record(context, myUid, otherUid, now)
+        purgeFromCloudBackupInBackground(context, chatId)
     }
+
+    /** Quita el chat de la copia en la nube sin hacer esperar a la pantalla (puede tardar o estar sin red). */
+    private fun purgeFromCloudBackupInBackground(context: Context, chatId: String) {
+        val appCtx = context.applicationContext
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO).launch {
+            val ok = ChatBackupManager.purgeChatFromCloudBackup(appCtx, chatId)
+            // Si falló (sin red), el respaldo automático lo reintenta; la marca de borrado ya evita que vuelva.
+            if (!ok) ChatBackupWorker.enqueueDebouncedTextBackup(appCtx)
+        }
+    }
+
+    private fun extractOtherUidFromChatId(chatId: String, myUid: String): String =
+        chatId.split("_").firstOrNull { it.isNotBlank() && it != myUid }.orEmpty()
 
     /**
      * Garantiza migración segura desde `AppDatabase` -> `ChatDatabase` y ejecuta recuperación

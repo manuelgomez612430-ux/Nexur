@@ -390,6 +390,19 @@
                     android:textStyle="bold"
                     app:backgroundTint="@color/purple_600"
                     app:cornerRadius="12dp" />
+
+                <!-- Cerrar: el aviso no vuelve a aparecer en esta instalación -->
+                <ImageButton
+                    android:id="@+id/btnCloseCloudSyncHint"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginStart="4dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Cerrar aviso"
+                    android:padding="8dp"
+                    android:scaleType="centerInside"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/slate_600" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

@@ -2303,7 +2303,7 @@ class ChatActivity : BaseActivity() {
     private fun executeChatDeletionProcess() {
         val progressDialog = AlertDialog.Builder(this)
             .setTitle("Eliminando chat... ⏳")
-            .setMessage("Borrando mensajes y archivos locales. Por favor espera.")
+            .setMessage("Borrando mensajes y fotos de este teléfono y de tu copia en la nube. Por favor espera.")
             .setCancelable(false)
             .create()
 
@@ -2318,7 +2318,7 @@ class ChatActivity : BaseActivity() {
                     lastClearedAt = System.currentTimeMillis()
                     refreshMessagesWithCurrentFilter()
                     progressDialog.dismiss()
-                    Toast.makeText(this@ChatActivity, "Chat eliminado del dispositivo 🗑️", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ChatActivity, "Chat eliminado 🗑️", Toast.LENGTH_SHORT).show()
                     finish()
                     return@launch
                 }

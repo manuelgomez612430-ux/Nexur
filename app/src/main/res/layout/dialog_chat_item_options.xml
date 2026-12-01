@@ -102,7 +102,7 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:gravity="start|center_vertical"
-            android:text="🗑️  Eliminar chat de mi dispositivo"
+            android:text="🗑️  Eliminar chat"
             android:textColor="@color/red_600"
             android:textSize="14sp"
             app:backgroundTint="@color/red_50"

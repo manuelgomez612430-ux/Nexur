@@ -435,6 +435,10 @@ object ChatBackupManager {
                 }
             }
 
+            // Chats que el usuario borró o vació: lo anterior a ese momento no se restaura (ni sus fotos)
+            val tombstones = ChatDeletionTombstones.load(context, uid)
+            val untilByChatId = mutableMapOf<String, Long>()
+
             val restoredChats = mutableListOf<LocalChatEntity>()
             val rawToCanonicalChatId = mutableMapOf<String, String>()
             for (i in 0 until chatsJson.length()) {
@@ -449,6 +453,12 @@ object ChatBackupManager {
                 }
                 if (rawChatId.isNotBlank()) {
                     rawToCanonicalChatId[rawChatId] = canonicalChatId
+                }
+                val deletedUntil = tombstones[canonicalOtherUid] ?: 0L
+                if (deletedUntil > 0L) {
+                    untilByChatId[canonicalChatId] = deletedUntil
+                    if (rawChatId.isNotBlank()) untilByChatId[rawChatId] = deletedUntil
+                    if (c.optLong("lastMessageTime", 0L) <= deletedUntil) continue
                 }
                 restoredChats.add(
                     LocalChatEntity(
@@ -493,6 +503,8 @@ object ChatBackupManager {
                 val rawChatId = m.optString("chatId")
                 val canonicalChatId = rawToCanonicalChatId[rawChatId] ?: rawChatId
                 val msgType = m.optString("messageType", "TEXT")
+                val deletedUntil = untilByChatId[canonicalChatId] ?: untilByChatId[rawChatId] ?: 0L
+                if (deletedUntil > 0L && m.optLong("timestamp", 0L) <= deletedUntil) continue
 
                 var localPath: String? = null
                 val remoteMediaPath = mediaPathMap[msgId]
@@ -587,6 +599,35 @@ object ChatBackupManager {
         } catch (e: Exception) {
             Log.e(TAG, "Error restaurando respaldo: ${e.message}")
             RestoreOutcome.Error(e.message ?: "No se pudo restaurar la copia de seguridad")
+        }
+    }
+
+    /**
+     * Quita un chat borrado de la copia de seguridad personal en la nube: borra sus fotos respaldadas y,
+     * si existe una copia, la vuelve a subir ya sin ese chat. Devuelve true si la copia quedó actualizada
+     * (o si no había copia que actualizar).
+     */
+    suspend fun purgeChatFromCloudBackup(context: Context, chatId: String): Boolean = withContext(Dispatchers.IO) {
+        val uid = uidOrNull() ?: return@withContext false
+        try {
+            val safeChat = chatId.replace(Regex("[^a-zA-Z0-9._-]"), "_") // mismo formato que mediaItemPath
+            val index = getBackedUpMediaIndex(context, uid)
+            val chatMedia = index.filterValues { (remotePath, _) -> remotePath.substringAfterLast('/').startsWith("${safeChat}_") }
+            if (chatMedia.isNotEmpty()) {
+                SupabaseManager.deleteFiles(BUCKET_USERS, chatMedia.values.map { it.first })
+                saveBackedUpMediaIndex(context, uid, index - chatMedia.keys)
+            }
+            syncRemoteBackupMetadata(context)
+            val hasCloudCopy = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                .getLong("chat_backup_bytes", 0L) > 0L
+            if (!hasCloudCopy) return@withContext true
+            when (performBackup(context, forceTextOnly = !isIncludeMedia(context, uid))) {
+                is BackupOutcome.Success, is BackupOutcome.NothingToBackup -> true
+                else -> false
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo quitar el chat de la copia en la nube: ${e.message}")
+            false
         }
     }
 
