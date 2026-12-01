@@ -404,6 +404,9 @@ describe('Créditos IA (ai_wallets, ai_ledger, ai_purchase_tokens)', () => {
   it('el plan verificado por el servidor no se puede autoasignar', async () => {
     await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { verified_plan_tier: 'VIP_30' }));
     await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { verified_plan_expires_at: 9999999999999 }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { courtesy_ai_welcome: true }));
+    // El panel web (SuperAdmin) sí lo escribe al dar cortesías, igual que courtesy_plan_tier.
+    await assertSucceeds(updateDoc(doc(ctx.admin(), 'users/owner1'), { courtesy_plan_tier: 'VIP_30', courtesy_ai_welcome: true }));
     await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { name: 'Dueño 2' }));
   });
 });

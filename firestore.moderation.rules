@@ -55,7 +55,7 @@ service cloud.firestore {
         'verification_revoked', 'courtesy_plan_tier', 'courtesy_expires_at',
         'courtesy_message', 'courtesy_reason', 'courtesy_granted_at', 'courtesy_granted_by',
         'verificationStatus', 'verification_status', 'isVerifiedOfficial', 'is_verified_official', 'isVerified',
-        'verified_plan_tier', 'verified_plan_expires_at'
+        'verified_plan_tier', 'verified_plan_expires_at', 'courtesy_ai_welcome'
       ];
     }
 
