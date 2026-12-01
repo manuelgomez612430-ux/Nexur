@@ -1218,10 +1218,8 @@ class StoreProfileActivity : BaseActivity() {
             titleLower.contains("interbank") -> R.drawable.logo_interbank
             titleLower.contains("bbva") -> R.drawable.logo_bbva
             titleLower.contains("naci") -> R.drawable.logo_banco_de_la_nacion
-            // BCP: su logo se borró por ser una página HTML y no una imagen. Basta con volver a poner
-            // un logo_bcp.png válido en res/drawable para que se muestre; mientras tanto sale el texto.
             titleLower.contains("bcp") || titleLower.contains("crédito") || titleLower.contains("credito") ->
-                resources.getIdentifier("logo_bcp", "drawable", packageName)
+                R.drawable.logo_bcp
             else -> 0
         }
 
