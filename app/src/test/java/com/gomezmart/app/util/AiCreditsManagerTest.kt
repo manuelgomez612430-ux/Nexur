@@ -62,6 +62,36 @@ class AiCreditsManagerTest {
     }
 
     @Test
+    fun `aviso del estudio gasta primero el plan y calcula lo que queda`() {
+        val p = AiCreditsManager.previewStudioSpend(AiCreditsManager.Wallet(planCredits = 2, purchasedCredits = 30))
+        assertEquals(3, p.photos)
+        assertEquals(3, p.cost)
+        assertEquals(32, p.total)
+        assertTrue(p.enough)
+        assertEquals(29, p.remainingTotal)
+        assertEquals(0, p.remainingPlan)
+        assertEquals(29, p.remainingPurchased)
+    }
+
+    @Test
+    fun `aviso del estudio con saldo justo queda en cero`() {
+        val p = AiCreditsManager.previewStudioSpend(AiCreditsManager.Wallet(planCredits = 3, purchasedCredits = 0))
+        assertTrue(p.enough)
+        assertEquals(0, p.remainingTotal)
+        assertEquals(0, p.remainingPlan)
+    }
+
+    @Test
+    fun `aviso del estudio sin saldo suficiente no descuenta nada`() {
+        val p = AiCreditsManager.previewStudioSpend(AiCreditsManager.Wallet(planCredits = 1, purchasedCredits = 1))
+        assertFalse(p.enough)
+        assertEquals(2, p.total)
+        assertEquals(2, p.remainingTotal)
+        assertEquals(1, p.remainingPlan)
+        assertEquals(1, p.remainingPurchased)
+    }
+
+    @Test
     fun `movimiento sin tipo se ignora`() {
         assertNull(AiCreditsManager.parseLedgerEntry("x", mapOf("amount" to 3)))
         assertNull(AiCreditsManager.parseLedgerEntry("x", null))

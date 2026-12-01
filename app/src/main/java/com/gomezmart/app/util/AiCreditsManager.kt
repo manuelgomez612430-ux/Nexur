@@ -27,6 +27,41 @@ object AiCreditsManager {
         val productsEquivalent: Int get() = (total.coerceAtLeast(0)) / STUDIO_COST
     }
 
+    /** Resumen previo a generar en el Estudio IA: cuántas fotos, costo y saldo que quedará. */
+    data class StudioSpendPreview(
+        val photos: Int,
+        val cost: Int,
+        val total: Int,
+        val planCredits: Int,
+        val purchasedCredits: Int,
+        val enough: Boolean,
+        /** Saldo después de cobrar el costo completo (si todas las fotos salen bien). */
+        val remainingTotal: Int,
+        val remainingPlan: Int,
+        val remainingPurchased: Int
+    )
+
+    /**
+     * Calcula el aviso de confirmación. Igual que el servidor: primero se gastan los créditos del
+     * plan y luego los comprados. Si no alcanza, el saldo restante es el mismo de ahora.
+     */
+    fun previewStudioSpend(wallet: Wallet, cost: Int = STUDIO_COST, photos: Int = STUDIO_COST): StudioSpendPreview {
+        val enough = wallet.total >= cost && cost >= 0
+        val fromPlan = if (enough) minOf(wallet.planCredits, cost) else 0
+        val fromPurchased = if (enough) cost - fromPlan else 0
+        return StudioSpendPreview(
+            photos = photos,
+            cost = cost,
+            total = wallet.total,
+            planCredits = wallet.planCredits,
+            purchasedCredits = wallet.purchasedCredits,
+            enough = enough,
+            remainingTotal = wallet.total - fromPlan - fromPurchased,
+            remainingPlan = wallet.planCredits - fromPlan,
+            remainingPurchased = wallet.purchasedCredits - fromPurchased
+        )
+    }
+
     data class LedgerEntry(
         val id: String,
         val type: String,
@@ -123,11 +158,14 @@ object AiCreditsManager {
         return true
     }
 
-    /** Escucha sin ciclo de vida (p. ej. dentro de un BottomSheetDialog); quitar con remove(). */
-    fun listenWallet(context: Context, onChange: (Wallet) -> Unit): ListenerRegistration? {
+    /**
+     * Escucha sin ciclo de vida (p. ej. dentro de un BottomSheetDialog); quitar con remove().
+     * Con `includeCached = false` solo avisa con datos llegados de Firestore (saldo real).
+     */
+    fun listenWallet(context: Context, includeCached: Boolean = true, onChange: (Wallet) -> Unit): ListenerRegistration? {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return null
         val appContext = context.applicationContext
-        cachedWallet(appContext)?.let(onChange)
+        if (includeCached) cachedWallet(appContext)?.let(onChange)
         return FirebaseFirestore.getInstance()
             .collection("ai_wallets").document(uid)
             .addSnapshotListener { snap, error ->
