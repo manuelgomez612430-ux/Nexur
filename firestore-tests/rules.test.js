@@ -278,18 +278,61 @@ describe('Seguridad dic 2026: planes, PII, amigos y buzón', () => {
       await assertFails(setDoc(doc(c(), 'users/owner1/private/contact'), { phone: 'x' }));
     }
   });
-  it('friends: solo el servidor crea fichas; dueño y amigo pueden borrarlas', async () => {
+  it('friends: sin solicitud aceptada nadie crea fichas; dueño y amigo pueden borrarlas', async () => {
     await env.withSecurityRulesDisabled(async (c) => {
       await setDoc(doc(c.firestore(), 'users/owner1/friends/buyer1'), { uid: 'buyer1' });
     });
     await assertFails(setDoc(doc(ctx.owner(), 'users/owner1/friends/evil'), { uid: 'evil' }));
     await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/friends/evil'), { uid: 'evil' }));
+    // f1 sigue PENDING: sin solicitud aceptada no se edita la ficha.
     await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1/friends/buyer1'), { name: 'x' }));
     await assertSucceeds(getDoc(doc(ctx.owner(), 'users/owner1/friends/buyer1')));
     await assertSucceeds(getDoc(doc(ctx.buyer(), 'users/owner1/friends/buyer1')));
     await assertFails(getDoc(doc(ctx.evil(), 'users/owner1/friends/buyer1')));
     await assertFails(deleteDoc(doc(ctx.evil(), 'users/owner1/friends/buyer1')));
     await assertSucceeds(deleteDoc(doc(ctx.buyer(), 'users/owner1/friends/buyer1')));
+  });
+  it('friends: compatibilidad con la app anterior (lote que acepta y crea las fichas)', async () => {
+    const { writeBatch } = require('firebase/firestore');
+    const card = (uid) => ({ uid, name: 'X', photoUrl: '', businessTitle: 'Comprador', since: 1 });
+    // f1 = buyer1 -> owner1, PENDING. El destinatario acepta y crea ambas fichas en un lote.
+    const db = ctx.owner();
+    const b = writeBatch(db);
+    b.set(doc(db, 'users/owner1/friends/buyer1'), card('buyer1'), { merge: true });
+    b.set(doc(db, 'users/buyer1/friends/owner1'), card('owner1'), { merge: true });
+    b.set(doc(db, 'friend_requests/f1'), { status: 'ACCEPTED', updatedAt: 2 }, { merge: true });
+    // f1 no sigue el formato {from}_{to}: sin ese id no hay amistad que validar.
+    await assertFails(b.commit());
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'friend_requests/buyer1_owner1'), { fromUid: 'buyer1', toUid: 'owner1', status: 'PENDING' });
+    });
+    const db2 = ctx.owner();
+    const b2 = writeBatch(db2);
+    b2.set(doc(db2, 'users/owner1/friends/buyer1'), card('buyer1'), { merge: true });
+    b2.set(doc(db2, 'users/buyer1/friends/owner1'), card('owner1'), { merge: true });
+    b2.set(doc(db2, 'friend_requests/buyer1_owner1'), { status: 'ACCEPTED', updatedAt: 2 }, { merge: true });
+    await assertSucceeds(b2.commit());
+    // Ya aceptada: el remitente también puede reescribir su ficha (merge de la app anterior).
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/buyer1/friends/owner1'), card('owner1'), { merge: true }));
+    // Campos extra o uid falso: no.
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/friends/owner1'), { ...card('owner1'), is_verified: true }, { merge: true }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/friends/owner1'), card('evil'), { merge: true }));
+    // Un tercero no puede escribir fichas de esa amistad.
+    await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/friends/buyer1'), card('buyer1')));
+  });
+  it('friends: sin solicitud aceptada nadie crea fichas (ni el remitente adelantándose)', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'friend_requests/evil_owner1'), { fromUid: 'evil', toUid: 'owner1', status: 'PENDING' });
+    });
+    await assertFails(setDoc(doc(ctx.evil(), 'users/evil/friends/owner1'), { uid: 'owner1', name: 'x' }));
+    await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/friends/evil'), { uid: 'evil', name: 'x' }));
+    // El remitente no puede marcar ACCEPTED para colarse.
+    const { writeBatch } = require('firebase/firestore');
+    const db = ctx.evil();
+    const b = writeBatch(db);
+    b.set(doc(db, 'users/owner1/friends/evil'), { uid: 'evil', name: 'x' });
+    b.set(doc(db, 'friend_requests/evil_owner1'), { status: 'ACCEPTED' }, { merge: true });
+    await assertFails(b.commit());
   });
   it('friend_requests: solo nacen PENDING', async () => {
     await assertSucceeds(setDoc(doc(ctx.buyer(), 'friend_requests/f3'), { fromUid: 'buyer1', toUid: 'evil', status: 'PENDING' }));

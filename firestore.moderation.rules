@@ -72,6 +72,16 @@ service cloud.firestore {
     // Tipos de aviso que un usuario puede dejar en el buzón de OTRO usuario (lista blanca):
     // CHAT (ChatActivity), ORDER (FcmHelper: pedidos), SYSTEM (avisos de pedido de la tienda:
     // DeliveriesActivity y escritorio) y sin tipo (reservas de hotel, averías del colaborador).
+    // friend_requests/{fromUid}_{toUid} aceptada (estado tras la escritura en curso, para que el
+    // lote de la app anterior que acepta y crea las fichas a la vez pase).
+    function isAcceptedFriendRequest(fromUid, toUid) {
+      let path = /databases/$(database)/documents/friend_requests/$(fromUid + '_' + toUid);
+      return existsAfter(path)
+        && getAfter(path).data.get('status', '') == 'ACCEPTED'
+        && getAfter(path).data.get('fromUid', '') == fromUid
+        && getAfter(path).data.get('toUid', '') == toUid;
+    }
+
     function isAllowedPeerMessage() {
       let data = request.resource.data;
       return data.keys().hasOnly([
@@ -384,12 +394,23 @@ service cloud.firestore {
         allow read: if true;
         allow write: if canAccessBusiness(userId);
       }
-      // Amigos: las fichas las crea SOLO el servidor (onFriendRequestWritten, al aceptar una
-      // solicitud). El dueño puede leerlas y borrarlas (quitar amigo); el amigo puede borrar la
-      // ficha que lo nombra a él (quitar amigo desde su lado). El servidor borra la ficha espejo.
+      // Amigos: las fichas las crea el servidor (onFriendRequestWritten, al aceptar una
+      // solicitud). Compatibilidad con la app anterior, que las escribe ella misma en el mismo
+      // lote en que acepta: un cliente solo puede escribirlas si una de las dos partes es él y
+      // existe (tras el lote) friend_requests/{a}_{b} ACCEPTED entre ambos. El dueño puede leerlas
+      // y borrarlas (quitar amigo); el amigo puede borrar la ficha que lo nombra a él. El servidor
+      // borra la ficha espejo.
       match /friends/{friendId} {
         allow read: if isOwner(userId) || (isSignedIn() && friendId == request.auth.uid);
-        allow create, update: if false;
+        allow create, update: if isNonAnonymousUser()
+          && (request.auth.uid == userId || request.auth.uid == friendId)
+          && userId != friendId
+          && (isAcceptedFriendRequest(friendId, userId) || isAcceptedFriendRequest(userId, friendId))
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'photoUrl', 'businessTitle', 'since'])
+          && request.resource.data.get('uid', friendId) == friendId
+          && isValidShortString(request.resource.data.get('name', ''), 120)
+          && isValidShortString(request.resource.data.get('photoUrl', ''), 1000)
+          && isValidShortString(request.resource.data.get('businessTitle', ''), 120);
         allow delete: if isOwner(userId) || (isNonAnonymousUser() && friendId == request.auth.uid);
       }
 
