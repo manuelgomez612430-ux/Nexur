@@ -314,9 +314,16 @@ object UserProfileSheetHelper {
                 outerGoldRingView = binding.viewPreviewGoldRing
             )
 
-            if (IdentityGovernanceClient.isSafePublicHandle(currentUsername, currentDisplayName)) {
+            // El @usuario (puede salir del correo) solo lo ven sus amigos o él mismo.
+            val visibleHandle = IdentityGovernanceClient.visibleHandleFor(
+                rawHandle = currentUsername,
+                displayName = currentDisplayName,
+                isFriend = currentRelation == FriendRelationStatus.FRIENDS,
+                isSelf = myUid.isNotBlank() && myUid == input.uid
+            )
+            if (visibleHandle != null) {
                 binding.tvPreviewUserHandle.visibility = View.VISIBLE
-                binding.tvPreviewUserHandle.text = "@${currentUsername.removePrefix("@")}"
+                binding.tvPreviewUserHandle.text = "@$visibleHandle"
             } else {
                 binding.tvPreviewUserHandle.visibility = View.GONE
             }

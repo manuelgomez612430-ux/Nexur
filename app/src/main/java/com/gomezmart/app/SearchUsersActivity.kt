@@ -734,9 +734,12 @@ class SearchUsersActivity : BaseActivity() {
                 val normName = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.name)
                 val normRole = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.businessTitle)
                 val normBiz = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.primaryBusinessName)
-                val safeHandle = user.username?.takeIf {
-                    IdentityGovernanceClient.isSafePublicHandle(it, user.name)
-                }?.lowercase().orEmpty()
+                // Buscar por @usuario solo entre amigos (puede salir del correo).
+                val safeHandle = IdentityGovernanceClient.visibleHandleFor(
+                    rawHandle = user.username,
+                    displayName = user.name,
+                    isFriend = friendUids.contains(user.uid)
+                )?.lowercase().orEmpty()
                 val matchesHandle = safeHandle.isNotEmpty() && handleQuery.isNotEmpty() && safeHandle.contains(handleQuery)
                 matchesHandle ||
                     normName.contains(normalizedQuery) ||

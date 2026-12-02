@@ -66,6 +66,22 @@ object IdentityGovernanceClient {
      * Oculta automáticamente handles vacíos, con `@`, autogenerados (`nexur.`, `u.`, `user.`),
      * con trazas de correo electrónico o bloques largos de dígitos típicos de correos personales.
      */
+    /**
+     * Privacidad: el @usuario puede venir del correo, así que solo se muestra (o se usa para buscar)
+     * entre amigos, o a uno mismo. Un no amigo puede escribir como solicitud de mensaje, pero no lo ve.
+     * Devuelve el handle sin "@" o null si no corresponde mostrarlo.
+     */
+    fun visibleHandleFor(
+        rawHandle: String?,
+        displayName: String?,
+        isFriend: Boolean,
+        isSelf: Boolean = false
+    ): String? {
+        if (!isFriend && !isSelf) return null
+        if (!isSafePublicHandle(rawHandle, displayName)) return null
+        return rawHandle?.trim()?.removePrefix("@")?.takeIf { it.isNotBlank() }
+    }
+
     fun isSafePublicHandle(rawHandle: String?, displayName: String? = null): Boolean {
         val clean = rawHandle?.trim()?.lowercase(Locale.ROOT)?.removePrefix("@").orEmpty()
         if (!isValidUsername(clean)) return false
