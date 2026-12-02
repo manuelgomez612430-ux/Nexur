@@ -1558,7 +1558,20 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
  * - Opción A: si un usuario aprobado deja vencer su plan Pro/Premium, `isVerified`
  *   se pausa automáticamente (`false`) y se reactiva al renovar.
  */
-function resolvePublicPlanAndVerification(data = {}, now = Date.now()) {
+/**
+ * Transición: mientras no se ejecute la migración real (adminMigrateSubscriptions con
+ * dryRun:false), una cuenta sin plan verificado ni cortesía conserva el plan de
+ * subscription_status ACTIVE + subscription_tier, como hasta ahora. Así nadie que paga pierde
+ * su plan público antes de vincularlo. No abre nada nuevo (es el comportamiento anterior).
+ * Pasar a false después de la migración real.
+ */
+const LEGACY_SUBSCRIPTION_FALLBACK = true;
+
+function resolvePublicPlanAndVerification(
+  data = {},
+  now = Date.now(),
+  { legacySubscriptionFallback = LEGACY_SUBSCRIPTION_FALLBACK } = {}
+) {
   const revoked =
     data.verification_revoked === true ||
     String(data.verification_revoked || "").toLowerCase() === "true";
@@ -1585,6 +1598,14 @@ function resolvePublicPlanAndVerification(data = {}, now = Date.now()) {
       if (rank[verifiedTier] > current || (rank[verifiedTier] === current && verifiedExp > publicPlanExpiresAt)) {
         publicPlanTier = verifiedTier;
         publicPlanExpiresAt = verifiedExp;
+      }
+    }
+    if (legacySubscriptionFallback && publicPlanTier === "FREE") {
+      const subStatus = String(data.subscription_status || "").trim().toUpperCase();
+      const subTier = String(data.subscription_tier || "").trim().toUpperCase();
+      if (subStatus === "ACTIVE" && rank[subTier]) {
+        publicPlanTier = subTier;
+        publicPlanExpiresAt = 0;
       }
     }
   }
@@ -1702,6 +1723,7 @@ module.exports = {
   buildDirectorySearchPrefixes,
   resolveUniqueHandleInSet,
   resolvePublicPlanAndVerification,
+  LEGACY_SUBSCRIPTION_FALLBACK,
   resolveStorePlanAndVerification,
   BUSINESS_DATA_SUBCOLLECTIONS,
   inspectUserSubcollections,
