@@ -136,6 +136,7 @@ class StockFragment : Fragment() {
         super.onHiddenChanged(hidden)
         if (!hidden) {
             loadProducts()
+            refreshMarketplaceVisibility()
         }
     }
 
@@ -143,6 +144,20 @@ class StockFragment : Fragment() {
         super.onResume()
         if (!isHidden) {
             loadProducts()
+            refreshMarketplaceVisibility()
+        }
+    }
+
+    /** Lee qué productos ven de verdad los compradores para el indicador "En Mercado" del inventario. */
+    private fun refreshMarketplaceVisibility() {
+        val ctx = context ?: return
+        if ((activity as? BaseActivity)?.isGuestUser() == true) return
+        val type = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+            .getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+        if (!type.equals("PRODUCTS", ignoreCase = true)) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val state = com.gomezmart.app.util.MarketplaceVisibilityChecker.load(ctx, type)
+            if (_binding != null && state != null) adapter.setMarketplaceVisibility(state)
         }
     }
 

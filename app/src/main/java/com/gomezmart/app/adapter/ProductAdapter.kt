@@ -34,6 +34,15 @@ class ProductAdapter(
         notifyItemRangeChanged(0, itemCount)
     }
 
+    /** Lo que de verdad está en el Mercado (null = desconocido: sin red o sin cuenta). */
+    private var marketVisibility: com.gomezmart.app.util.MarketplaceVisibilityChecker.State? = null
+
+    fun setMarketplaceVisibility(state: com.gomezmart.app.util.MarketplaceVisibilityChecker.State?) {
+        if (marketVisibility == state) return
+        marketVisibility = state
+        notifyItemRangeChanged(0, itemCount)
+    }
+
     private val differCallback = object : DiffUtil.ItemCallback<ProductEntity>() {
         override fun areItemsTheSame(oldItem: ProductEntity, newItem: ProductEntity) = oldItem.id == newItem.id
         override fun areContentsTheSame(oldItem: ProductEntity, newItem: ProductEntity): Boolean {
@@ -130,9 +139,26 @@ class ProductAdapter(
                 ) { path -> java.io.File(path).exists() }
             }.getOrDefault(0)
             val pendingLabel = if (pendingPhotos == 1) "1 foto sin subir" else "$pendingPhotos fotos sin subir"
+            val visibility = marketVisibility
+            var badgeExplanation: Pair<String, String>? = null
             when (eligibility.publishState) {
                 com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE -> {
-                    if (pendingPhotos > 0) {
+                    if (visibility != null && !visibility.storeOnline) {
+                        tvProdItemMarketBadge.text = "⚠️ No visible: tienda apagada"
+                        tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                        tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
+                        badgeExplanation = "Tu tienda no está en línea" to
+                            "Este producto está listo, pero los compradores no lo ven porque tu tienda está apagada o sin nombre.\n\n" +
+                            "Cómo arreglarlo: ve a Ajustes del negocio, ponle nombre a tu tienda y activa \"Tienda en línea\"."
+                    } else if (visibility != null && item.id !in visibility.indexedProductIds) {
+                        tvProdItemMarketBadge.text = if (pendingPhotos > 0) "⏳ No visible · $pendingLabel" else "⏳ No visible todavía"
+                        tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                        tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
+                        badgeExplanation = "Todavía no aparece en el Mercado" to
+                            (if (pendingPhotos > 0) "Tiene $pendingLabel: los compradores no pueden ver fotos que solo están en tu teléfono.\n\n" else
+                                "El producto cumple todo, pero el Mercado aún no lo recibió. Casi siempre es porque no se sincronizó con la nube.\n\n") +
+                            "Cómo arreglarlo: con internet, ábrelo y toca Guardar. En unos segundos aparecerá en el Mercado."
+                    } else if (pendingPhotos > 0) {
                         tvProdItemMarketBadge.text = "🌐 En Mercado · ⚠️ $pendingLabel"
                         tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                         tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
@@ -156,7 +182,27 @@ class ProductAdapter(
                     }
                     tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
+                    val missing = com.gomezmart.app.util.MarketplaceVisibilityChecker.missingRequirements(eligibility)
+                    badgeExplanation = "No visible en el Mercado" to
+                        (if (missing.isNotEmpty()) "Para que los compradores lo vean le falta: ${missing.joinToString(", ")}.\n\n"
+                        else "Le faltan datos para publicarse.\n\n") +
+                        (if (!eligibility.hasValidPhoto && pendingPhotos > 0) "Tiene $pendingLabel: conéctate a internet para que se suban.\n\n" else "") +
+                        "Cómo arreglarlo: ábrelo, completa lo que falta y toca Guardar."
                 }
+            }
+            val explanation = badgeExplanation
+            if (explanation != null) {
+                tvProdItemMarketBadge.setOnClickListener {
+                    android.app.AlertDialog.Builder(context)
+                        .setTitle(explanation.first)
+                        .setMessage(explanation.second)
+                        .setPositiveButton("Abrir producto") { _, _ -> onEdit(item) }
+                        .setNegativeButton("Cerrar", null)
+                        .show()
+                }
+            } else {
+                tvProdItemMarketBadge.setOnClickListener(null)
+                tvProdItemMarketBadge.isClickable = false
             }
 
             if (imageSource != null) {
