@@ -35,6 +35,13 @@ const PLAN_GIFTS = Object.freeze({
   VIP_30: { welcome: 45, monthly: 15 },
 });
 
+/** Porcentaje extra de créditos al comprar un pack según plan activo del usuario. */
+const PACK_BONUS_PERCENT = Object.freeze({
+  FREE: 0,
+  PRO_15: 10,
+  VIP_30: 20,
+});
+
 const TIER_RANK = { FREE: 0, PRO_15: 1, VIP_30: 2 };
 
 const STUDIO_COST = 3;
@@ -105,6 +112,44 @@ function computeSpend(wallet, amount) {
     return { ok: false, fromPlan: 0, fromPurchased: 0 };
   }
   return { ok: true, fromPlan, fromPurchased };
+}
+
+/**
+ * Determina el plan vigente confiable a partir de `users/{uid}` (suscripción verificada por
+ * Play o cortesía activa del SuperAdmin, nunca confía en campos editables por el cliente).
+ */
+function resolveTrustedActiveTier(userData, nowMs) {
+  if (!userData || userData.verification_revoked === true) return "FREE";
+  let best = "FREE";
+  const verifiedTier = String(userData.verified_plan_tier || "").trim().toUpperCase();
+  const verifiedExp = toInt(userData.verified_plan_expires_at);
+  if (TIER_RANK[verifiedTier] > TIER_RANK[best] && verifiedExp > nowMs) {
+    best = verifiedTier;
+  }
+  const courtesyTier = String(userData.courtesy_plan_tier || "").trim().toUpperCase();
+  const courtesyExp = toInt(userData.courtesy_expires_at);
+  if (TIER_RANK[courtesyTier] > TIER_RANK[best] && courtesyExp > nowMs) {
+    best = courtesyTier;
+  }
+  return best;
+}
+
+/**
+ * Calcula los créditos de un pack incluyendo el bono del plan (+10% Pro, +20% Empresarial).
+ * Todos los packs son múltiplos de 30, así que el bono siempre resulta en productos completos.
+ */
+function computePackCredits(productId, quantity, tier) {
+  const unit = PACKS[productId] || 0;
+  const qty = Math.max(1, toInt(quantity) || 1);
+  const baseCredits = unit * qty;
+  const bonusPercent = PACK_BONUS_PERCENT[tier] || 0;
+  const bonusCredits = Math.floor((baseCredits * bonusPercent) / 100);
+  return {
+    baseCredits,
+    bonusPercent,
+    bonusCredits,
+    totalCredits: baseCredits + bonusCredits,
+  };
 }
 
 /** Clave de día UTC (YYYY-MM-DD) y de mes (YYYY-MM). */
@@ -208,6 +253,9 @@ function parseSubscription(sub, nowMs) {
     obfuscatedAccountId: String(sub?.externalAccountIdentifiers?.obfuscatedExternalAccountId || ""),
   };
 }
+
+const SUB_NOT_LINKED_MESSAGE =
+  "No pudimos confirmar que esta suscripción sea de tu cuenta. Escríbenos a soporte desde Ayuda y la vinculamos.";
 
 function mapPlayError(err) {
   const status = Number(err?.status || 0);
@@ -396,10 +444,10 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     }
 
     const quantity = Math.max(1, toInt(purchase?.quantity) || 1);
-    const total = credits * quantity;
     const ts = now();
+    const userRef = db.collection("users").doc(uid);
     const result = await db.runTransaction(async (tx) => {
-      const [tSnap, wSnap] = await Promise.all([tx.get(tokenRef), tx.get(walletRef(uid))]);
+      const [tSnap, wSnap, uSnap] = await Promise.all([tx.get(tokenRef), tx.get(walletRef(uid)), tx.get(userRef)]);
       const wallet = wSnap.exists ? wSnap.data() || {} : {};
       if (tSnap.exists) {
         const data = tSnap.data() || {};
@@ -410,6 +458,9 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         // Consumida en Play pero nunca acreditada por nosotros: no se acepta.
         throw new AiCreditsError("ALREADY_CONSUMED", "Esta compra ya fue usada.");
       }
+      const activeTier = resolveTrustedActiveTier(uSnap.exists ? uSnap.data() : {}, ts);
+      const calc = computePackCredits(productId, quantity, activeTier);
+      const total = calc.totalCredits;
       const before = walletView(wallet);
       const next = { planCredits: before.planCredits, purchasedCredits: before.purchasedCredits + total };
       const after = walletView(next);
@@ -419,6 +470,10 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         productId,
         orderId: String(purchase?.orderId || ""),
         credits: total,
+        baseCredits: calc.baseCredits,
+        bonusCredits: calc.bonusCredits,
+        bonusPercent: calc.bonusPercent,
+        planTier: activeTier,
         voided: false,
         createdAt: ts,
       });
@@ -427,9 +482,21 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         ledgerEntry(uid, LEDGER_TYPES.PACK_PURCHASE, total, 0, total, after, {
           productId,
           orderId: String(purchase?.orderId || ""),
+          baseCredits: calc.baseCredits,
+          bonusCredits: calc.bonusCredits,
+          bonusPercent: calc.bonusPercent,
+          planTier: activeTier,
         })
       );
-      return { ok: true, alreadyRedeemed: false, credits: total, wallet: after };
+      return {
+        ok: true,
+        alreadyRedeemed: false,
+        credits: total,
+        baseCredits: calc.baseCredits,
+        bonusCredits: calc.bonusCredits,
+        bonusPercent: calc.bonusPercent,
+        wallet: after,
+      };
     });
 
     if (!result.alreadyRedeemed && toInt(purchase?.acknowledgementState) !== 1 && playClient.acknowledgeProductPurchase) {
@@ -465,18 +532,27 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       if (play.obfuscatedAccountId && play.obfuscatedAccountId !== sha256(uid)) {
         throw new AiCreditsError("ACCOUNT_MISMATCH", "Esta suscripción pertenece a otra cuenta.");
       }
-      // Suscripciones antiguas sin id ofuscado: el token queda ligado a la primera cuenta que lo usa.
       const claimRef = db.collection("ai_sub_tokens").doc(sha256(token));
       await db.runTransaction(async (tx) => {
         const snap = await tx.get(claimRef);
-        if (snap.exists && (snap.data() || {}).uid !== uid) {
+        const owner = snap.exists ? (snap.data() || {}).uid : null;
+        if (snap.exists && owner !== uid) {
           throw new AiCreditsError("ACCOUNT_MISMATCH", "Esta suscripción pertenece a otra cuenta.");
         }
-        if (!snap.exists) tx.set(claimRef, { uid, createdAt: ts });
+        if (!play.obfuscatedAccountId && !snap.exists) {
+          // Suscripción antigua sin id ofuscado: ya no vale "el primero que la usa se la queda".
+          // Solo se acepta si la migración o un SuperAdmin la vinculó antes a esta cuenta.
+          throw new AiCreditsError("ACCOUNT_MISMATCH", SUB_NOT_LINKED_MESSAGE);
+        }
+        if (!snap.exists) tx.set(claimRef, { uid, createdAt: ts, source: "PLAY_OBFUSCATED_ID" });
       });
       if (play.tier) {
         await userRef.set(
-          { verified_plan_tier: play.tier, verified_plan_expires_at: play.expiresAt },
+          {
+            verified_plan_tier: play.tier,
+            // Si Play ya no la da por vigente (pausada, en espera, revocada), no cuenta como plan.
+            verified_plan_expires_at: play.active ? play.expiresAt : Math.min(play.expiresAt, ts),
+          },
           { merge: true }
         );
       }
@@ -777,6 +853,7 @@ module.exports = {
   PACKAGE_NAME,
   PACKS,
   PLAN_GIFTS,
+  PACK_BONUS_PERCENT,
   SUBSCRIPTION_TIERS,
   STUDIO_COST,
   STUDIO_DAILY_GENERATIONS,
@@ -786,9 +863,13 @@ module.exports = {
   ADMIN_ADJUST_MAX,
   AiCreditsError,
   PlayApiError,
+  SUB_NOT_LINKED_MESSAGE,
+  mapPlayError,
   sha256,
   walletView,
   computeSpend,
+  resolveTrustedActiveTier,
+  computePackCredits,
   planCycleGrant,
   parseSubscription,
   createAiCredits,

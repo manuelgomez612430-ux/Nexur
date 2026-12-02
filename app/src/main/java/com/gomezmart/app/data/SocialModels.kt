@@ -187,41 +187,16 @@ object SocialRepository {
     ): Result<Unit> = runCatching {
         val now = System.currentTimeMillis()
         val requestRef = db.collection(COLLECTION_REQUESTS).document("${otherUid}_${myUid}")
-        val myFriendRef = db.collection(COLLECTION_USERS).document(myUid)
-            .collection(SUBCOLLECTION_FRIENDS).document(otherUid)
-        val otherFriendRef = db.collection(COLLECTION_USERS).document(otherUid)
-            .collection(SUBCOLLECTION_FRIENDS).document(myUid)
-
-        val myFriendData = mapOf(
-            "uid" to otherUid,
-            "name" to otherName,
-            "photoUrl" to (otherPhoto ?: ""),
-            "businessTitle" to (otherTitle ?: "Comprador"),
-            "since" to now
-        )
-        val otherFriendData = mapOf(
-            "uid" to myUid,
-            "name" to myName,
-            "photoUrl" to (myPhoto ?: ""),
-            "businessTitle" to (myTitle ?: "Comprador"),
-            "since" to now
-        )
-        val acceptedData = mapOf(
-            "status" to "ACCEPTED",
-            "updatedAt" to now
-        )
-
-        try {
-            val batch = db.batch()
-            batch.set(myFriendRef, myFriendData, SetOptions.merge())
-            batch.set(otherFriendRef, otherFriendData, SetOptions.merge())
-            batch.set(requestRef, acceptedData, SetOptions.merge())
-            batch.commit().await()
-        } catch (_: Exception) {
-            // Fallback por si las reglas de Firestore restringen escribir en la subcolección del otro usuario
-            myFriendRef.set(myFriendData, SetOptions.merge()).await()
-            requestRef.set(acceptedData, SetOptions.merge()).await()
-        }
+        // Solo se marca la solicitud como aceptada. Las fichas users/{a}/friends/{b} y
+        // users/{b}/friends/{a} las crea el servidor (onFriendRequestWritten): las reglas ya no
+        // dejan que el cliente las escriba, así nadie puede declararse amigo de otro por su cuenta.
+        requestRef.set(
+            mapOf(
+                "status" to "ACCEPTED",
+                "updatedAt" to now
+            ),
+            SetOptions.merge()
+        ).await()
     }
 
     suspend fun rejectFriendRequest(

@@ -3,6 +3,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
   computeSpend,
+  resolveTrustedActiveTier,
+  computePackCredits,
   planCycleGrant,
   parseSubscription,
   createAiCredits,
@@ -193,17 +195,68 @@ test("sync de suscripción de Play: usa latestOrderId como ciclo y escribe verif
     subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
     latestOrderId: "GPA.5555..0",
     lineItems: [{ productId: "verified_store_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+    externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
   };
   const { db, credits } = setup({ play: { sub } });
   const r = await credits.syncPlanCredits(UID, { purchaseToken: "subtoken-1234567" });
   assert.equal(r.type, "WELCOME_GRANT");
   assert.equal(r.wallet.planCredits, 18);
   assert.equal(db.read(`users/${UID}`).verified_plan_tier, "PRO_15");
-  // Otro usuario no puede reusar el mismo token.
+  assert.equal(db.read(`users/${UID}`).verified_plan_expires_at, Date.parse("2026-12-31T00:00:00Z"));
+  assert.equal(db.read(`ai_sub_tokens/${sha256("subtoken-1234567")}`).uid, UID);
+  // Otro usuario no puede reusar el mismo token (id ofuscado de otra cuenta).
   await assert.rejects(
     credits.syncPlanCredits("intruso", { purchaseToken: "subtoken-1234567" }),
     (e) => e.code === "ACCOUNT_MISMATCH"
   );
+  assert.equal(db.read("users/intruso"), undefined);
+});
+
+test("suscripción sin id ofuscado y sin vincular: ACCOUNT_MISMATCH que pide soporte, sin plan ni créditos", async () => {
+  const sub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    latestOrderId: "GPA.6666..0",
+    lineItems: [{ productId: "business_vip_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+  };
+  const { db, credits } = setup({ play: { sub } });
+  await assert.rejects(
+    credits.syncPlanCredits(UID, { purchaseToken: "legacy-token-123" }),
+    (e) => e.code === "ACCOUNT_MISMATCH" && /soporte/i.test(e.message)
+  );
+  assert.equal(db.read(`ai_sub_tokens/${sha256("legacy-token-123")}`), undefined);
+  assert.equal(db.read(`users/${UID}`), undefined);
+  assert.equal(db.read(`ai_wallets/${UID}`), undefined);
+});
+
+test("suscripción sin id ofuscado ya vinculada (migración/admin) a quien llama: se acepta; a otro: no", async () => {
+  const sub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    latestOrderId: "GPA.7777..0",
+    lineItems: [{ productId: "business_vip_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+  };
+  const { db, credits } = setup({ play: { sub } });
+  await db.collection("ai_sub_tokens").doc(sha256("legacy-token-456")).set({ uid: UID, source: "MIGRATION" });
+  const r = await credits.syncPlanCredits(UID, { purchaseToken: "legacy-token-456" });
+  assert.equal(r.tier, "VIP_30");
+  assert.equal(r.type, "WELCOME_GRANT");
+  assert.equal(db.read(`users/${UID}`).verified_plan_tier, "VIP_30");
+  await assert.rejects(
+    credits.syncPlanCredits("intruso", { purchaseToken: "legacy-token-456" }),
+    (e) => e.code === "ACCOUNT_MISMATCH"
+  );
+});
+
+test("suscripción pausada/en espera: verified_plan_expires_at no queda en el futuro", async () => {
+  const sub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ON_HOLD",
+    latestOrderId: "GPA.8888..0",
+    lineItems: [{ productId: "verified_store_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+    externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
+  };
+  const { db, credits } = setup({ play: { sub } });
+  const r = await credits.syncPlanCredits(UID, { purchaseToken: "subtoken-onhold-1" });
+  assert.equal(r.granted, false);
+  assert.ok(db.read(`users/${UID}`).verified_plan_expires_at <= T0);
 });
 
 test("parseSubscription: vencida no da plan activo", () => {
@@ -355,4 +408,46 @@ test("cortesía con courtesy_ai_welcome da la bienvenida una sola vez", async ()
   assert.equal(w.wallet.planCredits, 45);
   const again = await credits.syncPlanCredits(UID, { userData: { ...base, courtesy_ai_welcome: true } });
   assert.equal(again.granted, false);
+});
+
+test("bono por plan en packs: +10% Pro, +20% Empresarial, 0% Free/vencido/revocado", () => {
+  assert.equal(resolveTrustedActiveTier(null, T0), "FREE");
+  assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 + 1000 }, T0), "PRO_15");
+  assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 - 1 }, T0), "FREE");
+  assert.equal(resolveTrustedActiveTier({ courtesy_plan_tier: "VIP_30", courtesy_expires_at: T0 + 1000, verification_revoked: true }, T0), "FREE");
+  assert.equal(
+    resolveTrustedActiveTier(
+      { verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 + 1000, courtesy_plan_tier: "VIP_30", courtesy_expires_at: T0 + 1000 },
+      T0
+    ),
+    "VIP_30"
+  );
+
+  assert.deepEqual(computePackCredits("ai_credits_30", 1, "FREE"), { baseCredits: 30, bonusPercent: 0, bonusCredits: 0, totalCredits: 30 });
+  assert.deepEqual(computePackCredits("ai_credits_90", 1, "PRO_15"), { baseCredits: 90, bonusPercent: 10, bonusCredits: 9, totalCredits: 99 });
+  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP_30"), { baseCredits: 210, bonusPercent: 20, bonusCredits: 42, totalCredits: 252 });
+});
+
+test("redeemPack acredita +10% Pro y +20% Empresarial y la anulación revierte el total con bono", async () => {
+  const { db, credits } = setup({
+    play: { product: goodPurchase(), voided: [{ purchaseToken: "token-vipbonus11" }] },
+  });
+  db.store.set(`users/${UID}`, { verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 + 86_400_000 });
+  const proRes = await credits.redeemPack(UID, { purchaseToken: "token-probonus11", productId: "ai_credits_90" });
+  assert.equal(proRes.credits, 99);
+  assert.equal(proRes.bonusCredits, 9);
+  assert.equal(proRes.bonusPercent, 10);
+  assert.equal(proRes.wallet.purchasedCredits, 99);
+
+  db.store.set(`users/${UID}`, { verified_plan_tier: "VIP_30", verified_plan_expires_at: T0 + 86_400_000 });
+  const vipRes = await credits.redeemPack(UID, { purchaseToken: "token-vipbonus11", productId: "ai_credits_30" });
+  assert.equal(vipRes.credits, 36);
+  assert.equal(vipRes.bonusCredits, 6);
+  assert.equal(vipRes.bonusPercent, 20);
+  assert.equal(vipRes.wallet.purchasedCredits, 135);
+
+  const voidRes = await credits.reconcileVoidedPurchases();
+  assert.equal(voidRes.applied, 1);
+  // Al anular el pack VIP de 30+6=36, se descuentan los 36 completos.
+  assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 99);
 });

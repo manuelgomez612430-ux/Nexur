@@ -238,7 +238,82 @@ describe('Reservas de hotel', () => {
 describe('Reseñas', () => {
   it('no puedes reseñar tu propia tienda', async () => {
     await assertFails(setDoc(doc(ctx.owner(), 'users/owner1/reviews/r1'), { userId: 'owner1', rating: 5 }));
-    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/r2'), { userId: 'buyer1', rating: 5 }));
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: 5 }));
+  });
+  it('la reseña lleva el uid del autor como id y rating entero 1-5', async () => {
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/otra'), { userId: 'buyer1', rating: 5 }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: 6 }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: 0 }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: 4.5 }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: '5' }));
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/owner1/inventory/p1/reviews/buyer1'), { userId: 'buyer1', rating: 3 }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/inventory/p1/reviews/xyz'), { userId: 'buyer1', rating: 3 }));
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'buyer1', rating: 4 }));
+    // Al editar: no puede pasarle la reseña a otro ni poner un rating inválido.
+    await assertFails(updateDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { rating: 99 }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { userId: 'evil' }));
+    await assertSucceeds(updateDoc(doc(ctx.buyer(), 'users/owner1/reviews/buyer1'), { rating: 2, comment: 'meh' }));
+  });
+});
+
+describe('Seguridad dic 2026: planes, PII, amigos y buzón', () => {
+  it('purchase_token no se puede escribir en users ni settings', async () => {
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { purchase_token: 'tok-123' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1/settings/PRODUCTS'), { purchase_token: 'tok-123' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { verified_plan_tier: 'PRO_15', subscription_tier: 'PRO_15' }));
+    // Los campos subscription_* (solo visuales) siguen permitidos para no romper la app anterior.
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { subscription_tier: 'PRO_15', subscription_status: 'ACTIVE' }));
+  });
+  it('profile: get público, list bloqueado (también por collectionGroup)', async () => {
+    await assertSucceeds(getDoc(doc(ctx.unauth(), 'users/owner1/profile/info')));
+    await assertFails(getDocs(collection(ctx.evil(), 'users/owner1/profile')));
+    await assertFails(getDocs(collectionGroup(ctx.evil(), 'profile')));
+    await assertFails(getDocs(collectionGroup(ctx.unauth(), 'profile')));
+  });
+  it('private/contact solo lo lee y escribe el dueño', async () => {
+    await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/private/contact'), { phone: '+51999', dni: '123' }));
+    await assertSucceeds(getDoc(doc(ctx.owner(), 'users/owner1/private/contact')));
+    for (const c of [ctx.evil, ctx.buyer, ctx.anon, ctx.unauth]) {
+      await assertFails(getDoc(doc(c(), 'users/owner1/private/contact')));
+      await assertFails(setDoc(doc(c(), 'users/owner1/private/contact'), { phone: 'x' }));
+    }
+  });
+  it('friends: solo el servidor crea fichas; dueño y amigo pueden borrarlas', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'users/owner1/friends/buyer1'), { uid: 'buyer1' });
+    });
+    await assertFails(setDoc(doc(ctx.owner(), 'users/owner1/friends/evil'), { uid: 'evil' }));
+    await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/friends/evil'), { uid: 'evil' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1/friends/buyer1'), { name: 'x' }));
+    await assertSucceeds(getDoc(doc(ctx.owner(), 'users/owner1/friends/buyer1')));
+    await assertSucceeds(getDoc(doc(ctx.buyer(), 'users/owner1/friends/buyer1')));
+    await assertFails(getDoc(doc(ctx.evil(), 'users/owner1/friends/buyer1')));
+    await assertFails(deleteDoc(doc(ctx.evil(), 'users/owner1/friends/buyer1')));
+    await assertSucceeds(deleteDoc(doc(ctx.buyer(), 'users/owner1/friends/buyer1')));
+  });
+  it('friend_requests: solo nacen PENDING', async () => {
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'friend_requests/f3'), { fromUid: 'buyer1', toUid: 'evil', status: 'PENDING' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'friend_requests/f4'), { fromUid: 'buyer1', toUid: 'evil', status: 'ACCEPTED' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'friend_requests/f5'), { fromUid: 'buyer1', toUid: 'evil' }));
+  });
+  it('buzón de otro usuario: tipos, claves y tamaños acotados', async () => {
+    const box = () => collection(ctx.buyer(), 'users/owner1/messages');
+    await assertSucceeds(addDoc(box(), { title: 'Nuevo mensaje', content: 'hola', type: 'CHAT', senderId: 'buyer1', chatId: 'c1', timestamp: 1 }));
+    await assertSucceeds(addDoc(box(), { title: 'Pedido', message: 'nuevo', type: 'order', orderId: 'o1' }));
+    await assertFails(addDoc(box(), { title: 'x', type: 'MODERATION' }));
+    await assertFails(addDoc(box(), { title: 'x', type: 'SUPPORT' }));
+    await assertFails(addDoc(box(), { title: 'x', link: 'https://phish.example' }));
+    await assertFails(addDoc(box(), { title: 'x'.repeat(201) }));
+    await assertFails(addDoc(box(), { title: 'x', content: 'y'.repeat(4001) }));
+    await assertFails(addDoc(box(), { title: 'x', senderId: 'owner1' }));
+    // En su propio buzón el dueño escribe lo que quiera.
+    await assertSucceeds(addDoc(collection(ctx.owner(), 'users/owner1/messages'), { title: 'nota', link: 'x', type: 'MODERATION' }));
+  });
+  it('colaboradores: comportamiento actual (sin exigir correo verificado)', async () => {
+    await assertSucceeds(getDoc(doc(ctx.collab(), 'users/owner1/sales/s1')));
+    await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { status: 'ACTIVE' }));
+    await assertSucceeds(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { name: 'Colab 2' }));
+    await assertFails(setDoc(doc(ctx.collab(), 'users/owner1/collaborators/otro@x.com'), { email: 'otro@x.com' }));
   });
 });
 

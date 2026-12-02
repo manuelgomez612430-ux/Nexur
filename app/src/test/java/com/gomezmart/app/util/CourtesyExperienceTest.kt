@@ -126,8 +126,8 @@ class CourtesyExperienceTest {
                 revoked = false,
                 courtesyTier = BillingManager.TIER_VIP_30,
                 courtesyExpiresAt = future,
-                remoteStatus = "INACTIVE",
-                remoteTier = BillingManager.TIER_FREE,
+                verifiedTier = BillingManager.TIER_FREE,
+                verifiedExpiresAt = 0L,
                 hasPlaySub = false,
                 localSubTier = BillingManager.TIER_FREE,
                 nowMs = now
@@ -140,8 +140,8 @@ class CourtesyExperienceTest {
                 revoked = true,
                 courtesyTier = BillingManager.TIER_VIP_30,
                 courtesyExpiresAt = future,
-                remoteStatus = "ACTIVE",
-                remoteTier = BillingManager.TIER_VIP_30,
+                verifiedTier = BillingManager.TIER_VIP_30,
+                verifiedExpiresAt = future,
                 hasPlaySub = true,
                 localSubTier = BillingManager.TIER_VIP_30,
                 nowMs = now
@@ -154,10 +154,43 @@ class CourtesyExperienceTest {
                 revoked = false,
                 courtesyTier = BillingManager.TIER_VIP_30,
                 courtesyExpiresAt = now - 1000L,
-                remoteStatus = "ACTIVE",
-                remoteTier = BillingManager.TIER_PRO_15,
+                verifiedTier = BillingManager.TIER_PRO_15,
+                verifiedExpiresAt = future,
                 hasPlaySub = false,
                 localSubTier = BillingManager.TIER_FREE,
+                nowMs = now
+            )
+        )
+    }
+
+    @Test
+    fun `resolveEffectiveTier ignores expired verified plan and falls back to local Play`() {
+        val now = 1_700_000_000_000L
+        // Plan verificado vencido y sin compra local: gratis (subscription_* ya no cuenta).
+        assertEquals(
+            BillingManager.TIER_FREE,
+            BillingManager.resolveEffectiveTier(
+                revoked = false,
+                courtesyTier = null,
+                courtesyExpiresAt = 0L,
+                verifiedTier = BillingManager.TIER_VIP_30,
+                verifiedExpiresAt = now - 1L,
+                hasPlaySub = false,
+                localSubTier = BillingManager.TIER_VIP_30,
+                nowMs = now
+            )
+        )
+        // Sin plan verificado aún, pero Play en este dispositivo confirma la compra.
+        assertEquals(
+            BillingManager.TIER_PRO_15,
+            BillingManager.resolveEffectiveTier(
+                revoked = false,
+                courtesyTier = null,
+                courtesyExpiresAt = 0L,
+                verifiedTier = null,
+                verifiedExpiresAt = 0L,
+                hasPlaySub = true,
+                localSubTier = BillingManager.TIER_PRO_15,
                 nowMs = now
             )
         )

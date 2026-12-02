@@ -375,20 +375,8 @@ class SearchUsersActivity : BaseActivity() {
                                     )
                                 }
                             }
-                        } else if (req.status == "ACCEPTED" && !friendUids.contains(req.toUid)) {
-                            val myFriendRef = db.collection("users").document(myUid)
-                                .collection("friends").document(req.toUid)
-                            myFriendRef.set(
-                                mapOf(
-                                    "uid" to req.toUid,
-                                    "name" to req.toName,
-                                    "photoUrl" to (req.toPhoto ?: ""),
-                                    "businessTitle" to (req.toTitle ?: "Comprador"),
-                                    "since" to System.currentTimeMillis()
-                                ),
-                                com.google.firebase.firestore.SetOptions.merge()
-                            )
                         }
+                        // ACCEPTED: la ficha de amistad la crea el servidor (onFriendRequestWritten).
                     }
                     refreshListView()
                 }

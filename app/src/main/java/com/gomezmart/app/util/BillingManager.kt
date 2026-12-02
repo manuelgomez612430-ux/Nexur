@@ -215,16 +215,23 @@ class BillingManager(
                     editor.remove("courtesy_granted_at")
                     editor.remove("courtesy_granted_by")
 
-                    val remoteStatus = snapshot.getString("subscription_status")?.trim()?.uppercase().orEmpty()
-                    val remoteTier = snapshot.getString("subscription_tier")?.trim()?.uppercase().orEmpty()
+                    // Plan remoto: solo el que verificó el servidor con Google Play
+                    // (`verified_plan_*`, escrito por Cloud Functions). `subscription_status` y
+                    // `subscription_tier` los escribe el propio cliente: ya no deciden el plan.
+                    val verifiedTier = snapshot.getString("verified_plan_tier")?.trim()?.uppercase().orEmpty()
+                    val verifiedExpiresAt = when (val raw = snapshot.get("verified_plan_expires_at")) {
+                        is Number -> raw.toLong()
+                        is String -> raw.toLongOrNull() ?: 0L
+                        else -> 0L
+                    }
                     val hasPlaySub = prefs.getBoolean("has_play_subscription", false)
 
                     val resolvedTier = resolveEffectiveTier(
                         revoked = revoked,
                         courtesyTier = courtesyTier,
                         courtesyExpiresAt = courtesyExpiresAt,
-                        remoteStatus = remoteStatus,
-                        remoteTier = remoteTier,
+                        verifiedTier = verifiedTier,
+                        verifiedExpiresAt = verifiedExpiresAt,
                         hasPlaySub = hasPlaySub,
                         localSubTier = prefs.getString("subscription_tier", TIER_FREE) ?: TIER_FREE
                     )
@@ -249,8 +256,8 @@ class BillingManager(
             revoked: Boolean,
             courtesyTier: String?,
             courtesyExpiresAt: Long,
-            remoteStatus: String?,
-            remoteTier: String?,
+            verifiedTier: String?,
+            verifiedExpiresAt: Long,
             hasPlaySub: Boolean,
             localSubTier: String?,
             nowMs: Long = System.currentTimeMillis()
@@ -260,11 +267,11 @@ class BillingManager(
             if ((cleanCourtesy == TIER_PRO_15 || cleanCourtesy == TIER_VIP_30) && courtesyExpiresAt > nowMs) {
                 return cleanCourtesy
             }
-            val cleanRemoteStatus = remoteStatus?.trim()?.uppercase().orEmpty()
-            val cleanRemoteTier = remoteTier?.trim()?.uppercase().orEmpty()
-            if (cleanRemoteStatus == "ACTIVE" && (cleanRemoteTier == TIER_PRO_15 || cleanRemoteTier == TIER_VIP_30)) {
-                return cleanRemoteTier
+            val cleanVerified = verifiedTier?.trim()?.uppercase().orEmpty()
+            if ((cleanVerified == TIER_PRO_15 || cleanVerified == TIER_VIP_30) && verifiedExpiresAt > nowMs) {
+                return cleanVerified
             }
+            // Respaldo local: la compra de Play que ve este mismo dispositivo.
             if (hasPlaySub && (localSubTier == TIER_PRO_15 || localSubTier == TIER_VIP_30)) {
                 return localSubTier
             }
@@ -790,9 +797,8 @@ class BillingManager(
             "cloud_limit_mb" to cloudLimitMb,
             "subscription_updated_at" to System.currentTimeMillis()
         )
-        if (purchaseToken != null) {
-            data["purchase_token"] = purchaseToken
-        }
+        // El token de compra ya NO se guarda en Firestore (cualquiera podía leerlo y reusarlo).
+        // El servidor lo recibe solo por syncAiPlanCredits y lo verifica con Google Play.
 
         // 1. Guardar a nivel de usuario
         db.collection("users").document(uid)

@@ -41,3 +41,49 @@ test("el mensaje es solo de datos y con tipo friend_request", () => {
   assert.equal(m.notification, undefined);
   for (const v of Object.values(m.data)) assert.equal(typeof v, "string");
 });
+
+const { resolveFriendshipWrites, applyFriendshipWrites } = require("../friendRequestPush");
+
+test("al aceptar, el servidor crea las dos fichas de amistad", () => {
+  const w = resolveFriendshipWrites(
+    { ...base, status: "PENDING" },
+    { ...base, status: "ACCEPTED", fromPhoto: "a.jpg", toTitle: "Dueño de Tienda" },
+    123
+  );
+  assert.equal(w.length, 2);
+  assert.deepEqual(w[0], {
+    ownerUid: "ana",
+    friendUid: "beto",
+    data: { uid: "beto", name: "Beto", photoUrl: "", businessTitle: "Dueño de Tienda", since: 123 },
+  });
+  assert.deepEqual(w[1].ownerUid, "beto");
+  assert.deepEqual(w[1].data.uid, "ana");
+  assert.deepEqual(w[1].data.photoUrl, "a.jpg");
+});
+
+test("sin cambio a ACCEPTED (o ya aceptada, o datos inválidos) no se escribe nada", () => {
+  assert.deepEqual(resolveFriendshipWrites(null, { ...base, status: "PENDING" }), []);
+  assert.deepEqual(resolveFriendshipWrites({ ...base, status: "ACCEPTED" }, { ...base, status: "ACCEPTED" }), []);
+  assert.deepEqual(resolveFriendshipWrites({ ...base, status: "PENDING" }, { ...base, status: "REJECTED" }), []);
+  assert.deepEqual(resolveFriendshipWrites({ status: "PENDING" }, { fromUid: "x", toUid: "x", status: "ACCEPTED" }), []);
+  assert.deepEqual(resolveFriendshipWrites({ ...base, status: "PENDING" }, null), []);
+});
+
+test("applyFriendshipWrites escribe en users/{a}/friends/{b} con merge", async () => {
+  const writes = [];
+  const db = {
+    collection: (c) => ({
+      doc: (id) => ({
+        collection: (s) => ({ doc: (f) => ({ path: `${c}/${id}/${s}/${f}` }) }),
+      }),
+    }),
+    batch: () => ({
+      set: (ref, data, opts) => writes.push([ref.path, data, opts]),
+      commit: async () => {},
+    }),
+  };
+  const n = await applyFriendshipWrites(db, resolveFriendshipWrites({ ...base, status: "PENDING" }, { ...base, status: "ACCEPTED" }, 5));
+  assert.equal(n, 2);
+  assert.deepEqual(writes.map((w) => w[0]), ["users/ana/friends/beto", "users/beto/friends/ana"]);
+  assert.equal(writes[0][2].merge, true);
+});

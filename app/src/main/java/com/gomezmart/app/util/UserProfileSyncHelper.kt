@@ -10,9 +10,10 @@ import java.util.concurrent.ConcurrentHashMap
 /**
  * Helper centralizado y no destructivo para publicar o actualizar datos de perfil de forma
  * atómica (`WriteBatch`) en:
- * 1. `users/{uid}` (documento principal)
- * 2. `users/{uid}/profile/info` (compatibilidad legacy)
- * 3. `user_directory/{uid}` (directorio público indexado, solo si `allowDirectorySearch == true`)
+ * 1. `users/{uid}` (documento principal, de lectura pública: SIN datos personales)
+ * 2. `users/{uid}/profile/info` (compatibilidad legacy, de lectura pública: SIN datos personales)
+ * 3. `users/{uid}/private/contact` (correo, teléfono, DNI y dirección: solo el dueño y el servidor)
+ * 4. `user_directory/{uid}` (directorio público indexado, solo si `allowDirectorySearch == true`)
  *
  * Garantías de integridad de base de datos:
  * - Jamás sobrescribe campos sensibles/existentes (`name`, `email`, `phone`, `photoUrl`) con cadenas vacías.
@@ -34,8 +35,73 @@ object UserProfileSyncHelper {
         "courtesy_reason", "courtesy_granted_at", "courtesy_granted_by"
     )
 
+    /** Campos personales que solo viven en `users/{uid}/private/contact`. */
+    val PII_KEYS = setOf(
+        "email", "user_email",
+        "phone", "phoneE164", "user_phone",
+        "dni", "user_dni",
+        "address", "user_address"
+    )
+
     fun clearSyncCache() {
         lastPartialFingerprints.clear()
+    }
+
+    fun privateContactRef(db: FirebaseFirestore, uid: String) =
+        db.collection("users").document(uid).collection("private").document("contact")
+
+    /** Separa un payload en (datos personales → bóveda privada, resto → documentos públicos). */
+    fun splitPii(payload: Map<String, Any>): Pair<Map<String, Any>, Map<String, Any>> {
+        val pii = payload.filterKeys { it in PII_KEYS }
+        val public = payload.filterKeys { it !in PII_KEYS }
+        return pii to public
+    }
+
+    /**
+     * Primer valor no vacío de `keys` buscando en orden: bóveda privada, profile/info y raíz
+     * (las dos últimas solo como respaldo de cuentas aún no migradas).
+     */
+    fun contactValue(keys: List<String>, vararg sources: Map<String, Any?>?): String? {
+        for (src in sources) {
+            if (src == null) continue
+            for (k in keys) {
+                val v = (src[k] as? String)?.trim()
+                if (!v.isNullOrEmpty()) return v
+            }
+        }
+        return null
+    }
+
+    /** Lee `users/{uid}/private/contact` (mapa vacío si no existe o falla). */
+    suspend fun fetchPrivateContact(db: FirebaseFirestore, uid: String): Map<String, Any?> {
+        if (uid.isBlank()) return emptyMap()
+        return try {
+            privateContactRef(db, uid).get().await().data ?: emptyMap()
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    /** Escribe en el batch el payload repartido entre documentos públicos y bóveda privada. */
+    private fun writeSplit(
+        db: FirebaseFirestore,
+        batch: com.google.firebase.firestore.WriteBatch,
+        uid: String,
+        payload: Map<String, Any>,
+        now: Long
+    ) {
+        val (pii, public) = splitPii(payload)
+        if (public.keys.any { it != "updatedAt" }) {
+            batch.set(db.collection("users").document(uid), public, SetOptions.merge())
+            batch.set(
+                db.collection("users").document(uid).collection("profile").document("info"),
+                public,
+                SetOptions.merge()
+            )
+        }
+        if (pii.isNotEmpty()) {
+            batch.set(privateContactRef(db, uid), pii + mapOf("uid" to uid, "updatedAt" to now), SetOptions.merge())
+        }
     }
 
     fun normalizeForSearch(raw: String?): String {
@@ -197,7 +263,8 @@ object UserProfileSyncHelper {
     }
 
     /**
-     * Actualización parcial atómica y no destructiva sobre `users/{uid}` y `users/{uid}/profile/info`.
+     * Actualización parcial atómica y no destructiva sobre `users/{uid}`, `users/{uid}/profile/info`
+     * y `users/{uid}/private/contact` (los datos personales solo van a esta última).
      * La Cloud Function `syncUserDirectoryOnWrite` espeja de forma segura a `user_directory/{uid}`,
      * respetando `allowDirectorySearch`, `username`, `isVerified` y `accountStatus`.
      *
@@ -257,12 +324,7 @@ object UserProfileSyncHelper {
         }
 
         val batch = db.batch()
-        batch.set(db.collection("users").document(uid), payload, SetOptions.merge())
-        batch.set(
-            db.collection("users").document(uid).collection("profile").document("info"),
-            payload,
-            SetOptions.merge()
-        )
+        writeSplit(db, batch, uid, payload, (payload["updatedAt"] as? Long) ?: System.currentTimeMillis())
         if (awaitCompletion) {
             batch.commit().await()
         } else {
@@ -325,12 +387,7 @@ object UserProfileSyncHelper {
         }
 
         val batch = db.batch()
-        batch.set(db.collection("users").document(uid), fullProfileMap, SetOptions.merge())
-        batch.set(
-            db.collection("users").document(uid).collection("profile").document("info"),
-            fullProfileMap,
-            SetOptions.merge()
-        )
+        writeSplit(db, batch, uid, fullProfileMap, now)
 
         // Solo proyectar en `user_directory` desde cliente si el perfil es visible y tiene nombre real
         if (allowDirectorySearch && !SessionManager.isPlaceholderName(cleanName)) {

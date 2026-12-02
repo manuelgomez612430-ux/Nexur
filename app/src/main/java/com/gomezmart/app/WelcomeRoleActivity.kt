@@ -199,10 +199,13 @@ class WelcomeRoleActivity : BaseActivity() {
             try {
                 val name = profileDoc.getString("name") ?: profileDoc.getString("user_full_name") ?: user.displayName ?: ""
                 val rawProfilePhoto = profileDoc.getString("photoUrl") ?: profileDoc.getString("user_photo_url") ?: user.photoUrl?.toString() ?: ""
-                val email = profileDoc.getString("email") ?: profileDoc.getString("user_email") ?: user.email ?: ""
-                val phone = profileDoc.getString("phone") ?: profileDoc.getString("user_phone") ?: ""
-                val dni = profileDoc.getString("dni") ?: profileDoc.getString("user_dni") ?: ""
-                val address = profileDoc.getString("address") ?: profileDoc.getString("user_address") ?: ""
+                // Datos personales: primero users/{uid}/private/contact; profile/info y raíz como respaldo.
+                val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                val contactSources = arrayOf(sync.fetchPrivateContact(db, user.uid), profileDoc.data, rootDoc?.data)
+                val email = sync.contactValue(listOf("email", "user_email"), *contactSources) ?: user.email ?: ""
+                val phone = sync.contactValue(listOf("phone", "user_phone", "phoneE164"), *contactSources) ?: ""
+                val dni = sync.contactValue(listOf("dni", "user_dni"), *contactSources) ?: ""
+                val address = sync.contactValue(listOf("address", "user_address"), *contactSources) ?: ""
                 val allowDir = profileDoc.getBoolean("allowDirectorySearch") ?: true
                 val shareContact = profileDoc.getBoolean("shareContactWithFriends") ?: false
                 val msgPrivacy = profileDoc.getString("messagePrivacy")

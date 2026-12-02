@@ -675,18 +675,18 @@ class SyncManager(private val context: Context) {
                         ?: profileDoc.getString("profilePhoto")
                         ?: profileDoc.getString("photo")
                         ?: ""
-                    val email = rootDoc.getString("email")
-                        ?: rootDoc.getString("user_email")
-                        ?: infoDoc.getString("email")
-                        ?: infoDoc.getString("user_email")
+                    // Datos personales: primero la bóveda privada (users/{uid}/private/contact);
+                    // la raíz y profile/info solo como respaldo de cuentas aún no migradas.
+                    val contact = com.gomezmart.app.util.UserProfileSyncHelper.fetchPrivateContact(firestore, userId)
+                    val rootData = rootDoc.data
+                    val infoData = infoDoc.data
+                    val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                    val email = sync.contactValue(listOf("email", "user_email"), contact, rootData, infoData)
                         ?: auth?.currentUser?.email
                         ?: ""
-                    val phone = rootDoc.getString("phone") ?: rootDoc.getString("user_phone")
-                        ?: infoDoc.getString("phone") ?: infoDoc.getString("user_phone") ?: ""
-                    val dni = rootDoc.getString("dni") ?: rootDoc.getString("user_dni")
-                        ?: infoDoc.getString("dni") ?: infoDoc.getString("user_dni") ?: ""
-                    val address = rootDoc.getString("address") ?: rootDoc.getString("user_address")
-                        ?: infoDoc.getString("address") ?: infoDoc.getString("user_address") ?: ""
+                    val phone = sync.contactValue(listOf("phone", "user_phone", "phoneE164"), contact, rootData, infoData) ?: ""
+                    val dni = sync.contactValue(listOf("dni", "user_dni"), contact, rootData, infoData) ?: ""
+                    val address = sync.contactValue(listOf("address", "user_address"), contact, rootData, infoData) ?: ""
                     val allowDir = rootDoc.getBoolean("allowDirectorySearch") ?: infoDoc.getBoolean("allowDirectorySearch") ?: true
                     val shareContact = rootDoc.getBoolean("shareContactWithFriends") ?: infoDoc.getBoolean("shareContactWithFriends") ?: false
                     val msgPrivacy = rootDoc.getString("messagePrivacy") ?: infoDoc.getString("messagePrivacy")
@@ -711,8 +711,12 @@ class SyncManager(private val context: Context) {
                     val updates = mutableMapOf<String, Any>()
                     updates.putAll(com.gomezmart.app.util.CanonicalUserIdentityResolver.buildCanonicalNameFields(name))
                     if (photo.isNotEmpty()) updates["photoUrl"] = photo
-                    if (email.isNotEmpty()) updates["email"] = email
+                    // El correo ya no se escribe en la raíz (lectura pública): va a la bóveda privada.
                     if (updates.isNotEmpty()) firestore.collection("users").document(userId).set(updates, SetOptions.merge())
+                    if (email.isNotEmpty() && contact["email"] == null) {
+                        sync.privateContactRef(firestore, userId)
+                            .set(mapOf("email" to email, "user_email" to email, "uid" to userId), SetOptions.merge())
+                    }
                     
                     // [NUEVO] Recuperar Rol sugerido solo si no se ha establecido uno previamente
                     val title = profileDoc.getString("businessTitle") ?: ""

@@ -1056,10 +1056,12 @@ class LoginActivity : BaseActivity() {
                     ?: rootDoc?.getString("user_full_name")
                     ?: ""
 
-                val cloudEmail = profileDoc?.getString("email")
-                    ?: profileDoc?.getString("user_email")
-                    ?: rootDoc?.getString("email")
-                    ?: rootDoc?.getString("user_email")
+                // Datos personales: primero users/{uid}/private/contact; profile/info y raíz como respaldo.
+                val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                val contact = sync.fetchPrivateContact(db, user.uid)
+                val profileData = profileDoc?.data
+                val rootData = rootDoc?.data
+                val cloudEmail = sync.contactValue(listOf("email", "user_email"), contact, profileData, rootData)
                     ?: email
 
                 val hasExistingAccountInCloud = SessionManager.isProfileComplete(cloudName, cloudEmail)
@@ -1079,21 +1081,9 @@ class LoginActivity : BaseActivity() {
                 } else {
                     rawCloudPhoto ?: defaultPhoto
                 }
-                val phone = profileDoc?.getString("phone")
-                    ?: profileDoc?.getString("user_phone")
-                    ?: rootDoc?.getString("phone")
-                    ?: rootDoc?.getString("user_phone")
-                    ?: ""
-                val dni = profileDoc?.getString("dni")
-                    ?: profileDoc?.getString("user_dni")
-                    ?: rootDoc?.getString("dni")
-                    ?: rootDoc?.getString("user_dni")
-                    ?: ""
-                val address = profileDoc?.getString("address")
-                    ?: profileDoc?.getString("user_address")
-                    ?: rootDoc?.getString("address")
-                    ?: rootDoc?.getString("user_address")
-                    ?: ""
+                val phone = sync.contactValue(listOf("phone", "user_phone", "phoneE164"), contact, profileData, rootData) ?: ""
+                val dni = sync.contactValue(listOf("dni", "user_dni"), contact, profileData, rootData) ?: ""
+                val address = sync.contactValue(listOf("address", "user_address"), contact, profileData, rootData) ?: ""
                 val allowDirectorySearch = profileDoc?.getBoolean("allowDirectorySearch")
                     ?: rootDoc?.getBoolean("allowDirectorySearch")
                     ?: true

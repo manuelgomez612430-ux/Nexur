@@ -401,6 +401,21 @@ class BuyerHomeActivity : BaseActivity() {
                 }
             }
         registrations.add(reg)
+
+        // Datos personales: viven en users/{uid}/private/contact (solo el dueño los lee).
+        val contactReg = com.gomezmart.app.util.UserProfileSyncHelper
+            .privateContactRef(FirebaseFirestore.getInstance(), user.uid)
+            .addSnapshotListener { snapshot, _ ->
+                val data = snapshot?.data ?: return@addSnapshotListener
+                val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                val edit = getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
+                sync.contactValue(listOf("phone", "user_phone", "phoneE164"), data)?.let { edit.putString("user_phone", it) }
+                sync.contactValue(listOf("email", "user_email"), data)?.let { edit.putString("user_email", it) }
+                sync.contactValue(listOf("dni", "user_dni"), data)?.let { edit.putString("user_dni", it) }
+                sync.contactValue(listOf("address", "user_address"), data)?.let { edit.putString("user_address", it) }
+                edit.apply()
+            }
+        registrations.add(contactReg)
     }
 
     private fun updatePublicIdentity() {

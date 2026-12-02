@@ -90,4 +90,48 @@ async function sendFriendRequestPush(admin, push, requestId) {
   return { mode: "tokens", sent: batch.successCount, failed: batch.failureCount, removed: invalid.size };
 }
 
-module.exports = { resolveFriendRequestPush, buildFriendPushMessage, sendFriendRequestPush };
+/**
+ * Amistad confirmada: cuando la solicitud pasa a ACCEPTED, el servidor crea las dos fichas
+ * users/{a}/friends/{b} y users/{b}/friends/{a} (el cliente ya no puede escribirlas). Pura.
+ * @returns {Array<{ownerUid: string, friendUid: string, data: object}>} vacío si no corresponde.
+ */
+function resolveFriendshipWrites(before, after, now = Date.now()) {
+  if (!after) return [];
+  const prevStatus = before ? String(before.status || "").toUpperCase() : "";
+  const status = String(after.status || "").toUpperCase();
+  if (status !== "ACCEPTED" || prevStatus === "ACCEPTED") return [];
+  const fromUid = String(after.fromUid || "").trim();
+  const toUid = String(after.toUid || "").trim();
+  if (!fromUid || !toUid || fromUid === toUid) return [];
+  const card = (uid, name, photo, title, fallbackName) => ({
+    uid,
+    name: cleanName(name, fallbackName).slice(0, 120),
+    photoUrl: String(photo || "").trim().slice(0, 1000),
+    businessTitle: cleanName(title, "Comprador").slice(0, 120),
+    since: now,
+  });
+  return [
+    // En la lista de quien envió la solicitud aparece el destinatario, y al revés.
+    { ownerUid: fromUid, friendUid: toUid, data: card(toUid, after.toName, after.toPhoto, after.toTitle, "Amigo") },
+    { ownerUid: toUid, friendUid: fromUid, data: card(fromUid, after.fromName, after.fromPhoto, after.fromTitle, "Amigo") },
+  ];
+}
+
+/** Escribe las fichas de amistad (merge: no pisa campos que la app ya tuviera). */
+async function applyFriendshipWrites(db, writes) {
+  if (!writes.length) return 0;
+  const batch = db.batch();
+  for (const w of writes) {
+    batch.set(db.collection("users").doc(w.ownerUid).collection("friends").doc(w.friendUid), w.data, { merge: true });
+  }
+  await batch.commit();
+  return writes.length;
+}
+
+module.exports = {
+  resolveFriendRequestPush,
+  buildFriendPushMessage,
+  sendFriendRequestPush,
+  resolveFriendshipWrites,
+  applyFriendshipWrites,
+};

@@ -58,6 +58,7 @@ class AccountSettingsActivity : BaseActivity() {
     private val auth = FirebaseAuth.getInstance()
 
     private var profileRegistration: ListenerRegistration? = null
+    private var contactRegistration: ListenerRegistration? = null
     private var userRootRegistration: ListenerRegistration? = null
     private var latestIdentityState = com.gomezmart.app.util.UserPlanVisualHelper.IdentityPlanState()
     private var selectedPhotoUri: Uri? = null
@@ -682,6 +683,37 @@ class AccountSettingsActivity : BaseActivity() {
                 if (!cloudCurrCode.isNullOrBlank()) {
                     com.gomezmart.app.util.CurrencyManager.setCurrency(this@AccountSettingsActivity, com.gomezmart.app.util.CurrencyManager.findByCode(cloudCurrCode), syncToCloud = false)
                     updateCurrencyUI()
+                }
+            }
+
+        // Datos personales: viven en users/{uid}/private/contact (solo el dueño los lee). Lo de
+        // profile/info de arriba queda solo como respaldo de cuentas aún no migradas.
+        contactRegistration?.remove()
+        contactRegistration = com.gomezmart.app.util.UserProfileSyncHelper.privateContactRef(db, user.uid)
+            .addSnapshotListener { snapshot, _ ->
+                if (isFinishing || isDestroyed) return@addSnapshotListener
+                val data = snapshot?.data ?: return@addSnapshotListener
+                val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                val cPhone = sync.contactValue(listOf("phone", "user_phone", "phoneE164"), data)
+                val cEmail = sync.contactValue(listOf("email", "user_email"), data)
+                val cDni = (data["dni"] as? String) ?: (data["user_dni"] as? String)
+                val cAddress = (data["address"] as? String) ?: (data["user_address"] as? String)
+                if (!cPhone.isNullOrBlank() && binding.etPhone.text?.toString() != cPhone && !binding.etPhone.hasFocus()) {
+                    binding.etPhone.setText(cPhone)
+                }
+                if (cDni != null && binding.etDni.text?.toString() != cDni && !binding.etDni.hasFocus()) {
+                    binding.etDni.setText(cDni)
+                }
+                if (cAddress != null && binding.etAddress.text?.toString() != cAddress && !binding.etAddress.hasFocus()) {
+                    binding.etAddress.setText(cAddress)
+                }
+                if (!cEmail.isNullOrBlank()) binding.tvProfileEmailDisplay.text = cEmail
+                appPrefs.edit().apply {
+                    if (!cPhone.isNullOrBlank()) putString("user_phone", cPhone)
+                    if (!cDni.isNullOrBlank()) putString("user_dni", cDni)
+                    if (!cAddress.isNullOrBlank()) putString("user_address", cAddress)
+                    if (!cEmail.isNullOrBlank()) putString("user_email", cEmail)
+                    apply()
                 }
             }
 
@@ -1387,6 +1419,7 @@ class AccountSettingsActivity : BaseActivity() {
     override fun onDestroy() {
         super.onDestroy()
         profileRegistration?.remove()
+        contactRegistration?.remove()
         userRootRegistration?.remove()
     }
 

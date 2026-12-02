@@ -1,5 +1,6 @@
 const crypto = require("crypto");
 const roleGovernance = require("./roleGovernance");
+const privateContact = require("./privateContact");
 
 const PLACEHOLDER_NAMES = new Set([
   "usuario",
@@ -287,16 +288,18 @@ async function runReconcileUserDirectory(adminSdk, options = {}) {
   const auth = adminSdk.auth();
   const now = Date.now();
 
-  const [authUsersMap, usersSnap, directorySnap, usernamesSnap] = await Promise.all([
+  const [authUsersMap, usersSnap, directorySnap, usernamesSnap, contactsByUid] = await Promise.all([
     listAllAuthUsers(auth),
     db.collection("users").get(),
     db.collection("user_directory").get(),
     db.collection("usernames").get(),
+    privateContact.loadAllPrivateContacts(db),
   ]);
 
   const usersByUid = new Map();
   for (const doc of usersSnap.docs) {
-    usersByUid.set(doc.id, doc.data() || {});
+    // PII desde users/{uid}/private/contact; la raíz solo como respaldo (cuentas sin migrar).
+    usersByUid.set(doc.id, privateContact.overlayContact(doc.data() || {}, contactsByUid.get(doc.id)));
   }
 
   const dirByUid = new Map();
@@ -725,7 +728,6 @@ async function runReconcileUserDirectory(adminSdk, options = {}) {
         accountStatus: "ACTIVE",
         ...buildCanonicalNamePatch(rec.displayName),
         ...(handle ? { username: handle } : {}),
-        ...(rec.phoneE164 ? { phoneE164: rec.phoneE164 } : {}),
         ...canonicalRole,
         updatedAt: now,
       };
@@ -739,6 +741,15 @@ async function runReconcileUserDirectory(adminSdk, options = {}) {
         { merge: true }
       );
       opCount += 2;
+      if (rec.phoneE164) {
+        // El teléfono va a la bóveda privada, nunca al documento público.
+        batch.set(
+          privateContact.contactRef(db, rec.uid),
+          { phoneE164: rec.phoneE164, uid: rec.uid, updatedAt: now },
+          { merge: true }
+        );
+        opCount += 1;
+      }
 
       if (rec.allowDirectorySearch) {
         batch.set(
@@ -836,8 +847,6 @@ async function runReconcileUserDirectory(adminSdk, options = {}) {
           uid: missing.uid,
           ...buildCanonicalNamePatch(cleanName),
           username: handle,
-          email,
-          user_email: email,
           ...(photoUrl ? { photoUrl, user_photo_url: photoUrl } : {}),
           businessTitle: "Comprador",
           allowDirectorySearch: true,
@@ -848,6 +857,12 @@ async function runReconcileUserDirectory(adminSdk, options = {}) {
         };
 
         batch.set(db.collection("users").doc(missing.uid), userProfile, { merge: true });
+        batch.set(
+          privateContact.contactRef(db, missing.uid),
+          { email, user_email: email, uid: missing.uid, updatedAt: now },
+          { merge: true }
+        );
+        opCount += 1;
         batch.set(
           db.collection("users").doc(missing.uid).collection("profile").doc("info"),
           userProfile,
@@ -1014,7 +1029,7 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
   const auth = adminSdk.auth();
   const now = Date.now();
 
-  const [authUsersMap, usersSnap, directorySnap, usernamesSnap, adminsSnap, storesSnap] =
+  const [authUsersMap, usersSnap, directorySnap, usernamesSnap, adminsSnap, storesSnap, contactsByUid] =
     await Promise.all([
       listAllAuthUsers(auth),
       db.collection("users").get(),
@@ -1022,11 +1037,13 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
       db.collection("usernames").get(),
       db.collection("admins").get(),
       db.collection("marketplace_stores").get().catch(() => ({ docs: [] })),
+      privateContact.loadAllPrivateContacts(db),
     ]);
 
   const usersByUid = new Map();
   for (const doc of usersSnap.docs) {
-    usersByUid.set(doc.id, doc.data() || {});
+    // PII desde users/{uid}/private/contact; la raíz solo como respaldo (cuentas sin migrar).
+    usersByUid.set(doc.id, privateContact.overlayContact(doc.data() || {}, contactsByUid.get(doc.id)));
   }
 
   const dirByUid = new Map();
@@ -1093,15 +1110,13 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
 
     const courtesyTier = String(data.courtesy_plan_tier || "").trim().toUpperCase();
     const courtesyExpiresAt = parseTimestampMs(data.courtesy_expires_at);
-    const publicPlanTier = String(data.publicPlanTier || "").trim().toUpperCase();
-    const publicPlanExpiresAt = parseTimestampMs(data.publicPlanExpiresAt);
+    // Plan confiable (cortesía o verified_plan_*), nunca campos que escribe el cliente.
+    const trustedPlan = resolvePublicPlanAndVerification(data, now);
+    const publicPlanTier = trustedPlan.publicPlanTier;
     const hasActiveCourtesy =
       Boolean(courtesyTier && courtesyTier !== "FREE" && courtesyTier !== "NONE") &&
-      (courtesyExpiresAt === 0 || courtesyExpiresAt > now);
-    const hasActivePlan =
-      hasActiveCourtesy ||
-      (Boolean(publicPlanTier && publicPlanTier !== "FREE" && publicPlanTier !== "NONE") &&
-        (publicPlanExpiresAt === 0 || publicPlanExpiresAt > now));
+      courtesyExpiresAt > now;
+    const hasActivePlan = publicPlanTier === "PRO_15" || publicPlanTier === "VIP_30";
     const planLabel = hasActiveCourtesy
       ? `${courtesyTier} (Cortesía)`
       : hasActivePlan
@@ -1552,17 +1567,25 @@ function resolvePublicPlanAndVerification(data = {}, now = Date.now()) {
   let publicPlanExpiresAt = 0;
 
   if (!revoked) {
+    // Solo cuentan la cortesía del SuperAdmin y el plan que el servidor verificó con Google
+    // Play (verified_plan_*). `subscription_status` / `subscription_tier` los escribe el
+    // cliente y se ignoran: con ellos cualquiera se daba un plan gratis.
+    const rank = { PRO_15: 1, VIP_30: 2 };
     const courtesyTier = String(data.courtesy_plan_tier || "").trim().toUpperCase();
     const courtesyExp = parseTimestampMs(data.courtesy_expires_at);
-    const subStatus = String(data.subscription_status || "").trim().toUpperCase();
-    const subTier = String(data.subscription_tier || "").trim().toUpperCase();
+    const verifiedTier = String(data.verified_plan_tier || "").trim().toUpperCase();
+    const verifiedExp = parseTimestampMs(data.verified_plan_expires_at);
 
-    if ((courtesyTier === "PRO_15" || courtesyTier === "VIP_30") && courtesyExp > now) {
+    if (rank[courtesyTier] && courtesyExp > now) {
       publicPlanTier = courtesyTier;
       publicPlanExpiresAt = courtesyExp;
-    } else if (subStatus === "ACTIVE" && (subTier === "PRO_15" || subTier === "VIP_30")) {
-      publicPlanTier = subTier;
-      publicPlanExpiresAt = 0;
+    }
+    if (rank[verifiedTier] && verifiedExp > now) {
+      const current = rank[publicPlanTier] || 0;
+      if (rank[verifiedTier] > current || (rank[verifiedTier] === current && verifiedExp > publicPlanExpiresAt)) {
+        publicPlanTier = verifiedTier;
+        publicPlanExpiresAt = verifiedExp;
+      }
     }
   }
 

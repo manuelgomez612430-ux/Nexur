@@ -1,4 +1,4 @@
-const { onDocumentCreated, onDocumentUpdated, onDocumentWritten } = require("firebase-functions/v2/firestore");
+const { onDocumentCreated, onDocumentUpdated, onDocumentWritten, onDocumentDeleted } = require("firebase-functions/v2/firestore");
 const { onRequest, onCall, HttpsError } = require("firebase-functions/v2/https");
 const admin = require("firebase-admin");
 const identityGovernance = require("./identityGovernance");
@@ -10,6 +10,12 @@ const userDirectory = require("./userDirectory");
 const chatPush = require("./chatPush");
 const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
+const aiCredits = require("./aiCredits");
+const friendRequestPush = require("./friendRequestPush");
+const productStudio = require("./productStudio");
+const subscriptionMigration = require("./subscriptionMigration");
+const privateContact = require("./privateContact");
+const aiUsageQuota = require("./aiUsageQuota");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -363,6 +369,10 @@ exports.nexiAiProxy = onRequest(
         res.status(401).json({ ok: false, error: "Token de autenticación inválido o expirado" });
         return;
       }
+      if (aiUsageQuota.isAnonymousToken(decoded)) {
+        res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar a Nexi IA." });
+        return;
+      }
 
       const callerKey = `nexiProxy:${decoded.uid}`;
       if (isRateLimited(callerKey)) {
@@ -373,6 +383,28 @@ exports.nexiAiProxy = onRequest(
       const { prompt, preferredModel, maxOutputTokens, temperature } = req.body || {};
       if (!prompt || typeof prompt !== "string" || !prompt.trim()) {
         res.status(400).json({ ok: false, error: "Falta el prompt" });
+        return;
+      }
+
+      // Tope diario persistente por uid (no se pierde entre instancias como el de memoria).
+      let quota;
+      try {
+        quota = await aiUsageQuota.consumeDailyQuota(admin.firestore(), {
+          uid: decoded.uid,
+          feature: "nexiProxy",
+          limit: aiUsageQuota.NEXI_PROXY_DAILY_LIMIT,
+        });
+      } catch (quotaErr) {
+        console.error("nexiAiProxy: no se pudo registrar el cupo diario:", quotaErr?.message || quotaErr);
+        res.status(503).json({ ok: false, code: "NEXI_UNAVAILABLE", error: "Inténtalo en un momento." });
+        return;
+      }
+      if (!quota.allowed) {
+        res.status(429).json({
+          ok: false,
+          code: "DAILY_LIMIT",
+          error: `Llegaste al tope de ${aiUsageQuota.NEXI_PROXY_DAILY_LIMIT} consultas a Nexi por hoy. Vuelve mañana.`,
+        });
         return;
       }
 
@@ -409,102 +441,120 @@ exports.nexiAiProxy = onRequest(
   }
 );
 
-const PRODUCT_STUDIO_IMAGE_MODELS = [
-  "gemini-2.5-flash-image",
-  "gemini-2.5-flash-image-preview",
-];
+const PRODUCT_STUDIO_PRIMARY_MODEL = "gemini-3.1-flash-lite-image";
+const PRODUCT_STUDIO_FALLBACK_MODEL = "gemini-2.5-flash-image";
 
 /**
- * Plan Empresarial (VIP_30) verificable en servidor: el Estudio IA es solo para ese plan. NO se usa `planTier`/`planExpiresAt` porque el
- * cliente puede escribirlos en `users/{uid}`. Solo cuentan campos que las reglas
- * de Firestore bloquean al cliente (reservedAuthorityFields):
- *  - `courtesy_plan_tier` + `courtesy_expires_at` (otorgados desde el panel Super Admin).
- *  - `verified_plan_tier` + `verified_plan_expires_at` (reservado para cuando exista la
- *    verificación de compras de Google Play en servidor; hay que añadirlos a
- *    reservedAuthorityFields antes de usarlos).
+ * Solo permite fallback de modelo si el endpoint devolvió HTTP 404 (modelo no disponible).
+ * Evita reintentar ante 400/429/500/timeouts o filtros de seguridad para NO duplicar costos.
  */
-function hasTrustedEnterprisePlan(userData) {
-  const now = Date.now();
-  const isActiveEnterprise = (tierRaw, expiresRaw) => {
-    const tier = String(tierRaw || "").trim().toUpperCase();
-    const expiresAt = Number(expiresRaw || 0);
-    return tier === "VIP_30" && Number.isFinite(expiresAt) && expiresAt > now;
-  };
-  return (
-    isActiveEnterprise(userData.courtesy_plan_tier, userData.courtesy_expires_at) ||
-    isActiveEnterprise(userData.verified_plan_tier, userData.verified_plan_expires_at)
-  );
+function shouldFallbackStudioModel(err) {
+  const msg = String(err?.message || "");
+  return /^HTTP 404\b/.test(msg);
 }
 
-// Cada generación crea 3 imágenes en Vertex AI (~US$0.12): 6 al día ≈ US$0.70 máx. por usuario.
-const PRODUCT_STUDIO_DAILY_LIMIT = 6;
-
-/**
- * Cupo diario persistente por usuario (sobrevive a reinicios y a varias instancias,
- * a diferencia de `isRateLimited`, que vive en memoria). Documento solo de servidor:
- * `ai_usage/{uid}_productStudio_{YYYY-MM-DD}`; las reglas no dan acceso al cliente.
- */
-async function consumeProductStudioDailyQuota(uid) {
-  const day = new Date().toISOString().slice(0, 10);
-  const ref = admin.firestore().collection("ai_usage").doc(`${uid}_productStudio_${day}`);
-  try {
-    return await admin.firestore().runTransaction(async (tx) => {
-      const snap = await tx.get(ref);
-      const used = snap.exists ? Number(snap.get("count") || 0) : 0;
-      if (used >= PRODUCT_STUDIO_DAILY_LIMIT) {
-        return { allowed: false, used };
-      }
-      tx.set(
-        ref,
-        {
-          uid,
-          feature: "productStudio",
-          day,
-          count: used + 1,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        },
-        { merge: true }
-      );
-      return { allowed: true, used: used + 1 };
+// Estudio IA con créditos (functions/aiCredits.js): 3 créditos por generación, 1 por foto lograda.
+// Se reservan los 3 al inicio y se devuelven los de las fotos que fallan. Tope anti-ráfaga de
+// 20 generaciones al día (ai_usage) además del límite en memoria. Ya no es exclusivo de VIP_30.
+let aiCreditsService = null;
+function getAiCredits() {
+  if (!aiCreditsService) {
+    aiCreditsService = aiCredits.createAiCredits({
+      db: admin.firestore(),
+      playClient: aiCredits.createPlayClient(),
     });
-  } catch (err) {
-    // Si Firestore falla, no bloqueamos: queda el límite en memoria como respaldo.
-    console.warn("No se pudo registrar el cupo del Estudio IA:", err.message);
-    return { allowed: true, used: -1 };
   }
+  return aiCreditsService;
 }
 
-async function callVertexImageStudioVariant(accessToken, model, base64Image, mimeType, prompt, aspectRatio) {
+/** Traduce los errores de créditos a HttpsError con el código estable en details. */
+function toCreditsHttpsError(err) {
+  if (err instanceof aiCredits.AiCreditsError) {
+    const status = {
+      INVALID_PRODUCT: "invalid-argument",
+      INVALID_ARGUMENT: "invalid-argument",
+      UNAUTHENTICATED: "unauthenticated",
+      PERMISSION_DENIED: "permission-denied",
+      INVALID_PURCHASE: "invalid-argument",
+      PURCHASE_NOT_COMPLETED: "failed-precondition",
+      ALREADY_CONSUMED: "failed-precondition",
+      ACCOUNT_MISMATCH: "permission-denied",
+      PLAY_API_NOT_CONFIGURED: "failed-precondition",
+      PLAY_UNAVAILABLE: "unavailable",
+    }[err.code] || "internal";
+    return new HttpsError(status, err.message, { code: err.code });
+  }
+  if (err instanceof HttpsError) return err;
+  console.error("Error de créditos IA:", err);
+  return new HttpsError("internal", "No se pudo completar la operación de créditos.", { code: "INTERNAL" });
+}
+
+const PRODUCT_STUDIO_MAX_REFERENCE_IMAGES = 3;
+const PRODUCT_STUDIO_MAX_TOTAL_BASE64_CHARS = 4_500_000;
+
+function normalizeStudioReferenceImages(body) {
+  const rawList = Array.isArray(body?.images) ? body.images : [];
+  const normalized = [];
+  for (const item of rawList) {
+    if (normalized.length >= PRODUCT_STUDIO_MAX_REFERENCE_IMAGES) break;
+    const base64 = typeof item?.base64 === "string" ? item.base64.trim() : "";
+    if (base64.length < 200) continue;
+    const rawMime = typeof item?.mimeType === "string" ? item.mimeType.trim().toLowerCase() : "";
+    const mimeType = ["image/jpeg", "image/png", "image/webp"].includes(rawMime)
+      ? rawMime
+      : "image/jpeg";
+    normalized.push({ base64, mimeType });
+  }
+  if (normalized.length === 0) {
+    const legacyBase64 = typeof body?.imageBase64 === "string" ? body.imageBase64.trim() : "";
+    if (legacyBase64.length >= 200) {
+      const rawMime = typeof body?.mimeType === "string" ? body.mimeType.trim().toLowerCase() : "";
+      const mimeType = ["image/jpeg", "image/png", "image/webp"].includes(rawMime)
+        ? rawMime
+        : "image/jpeg";
+      normalized.push({ base64: legacyBase64, mimeType });
+    }
+  }
+  return normalized;
+}
+
+async function callVertexImageStudioVariant(accessToken, model, referenceImages, prompt, aspectRatio) {
   const endpoint = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(
     NEXI_VERTEX_PROJECT
   )}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+
+  const parts = referenceImages.map((img) => ({
+    inlineData: {
+      mimeType: img.mimeType || "image/jpeg",
+      data: img.base64,
+    },
+  }));
+  parts.push({ text: prompt });
+
+  const isGemini3Image = String(model || "").startsWith("gemini-3");
+  const imageConfig = {
+    aspectRatio: aspectRatio === "16:9" ? "16:9" : "1:1",
+    ...(isGemini3Image ? { imageSize: "1K" } : {}),
+  };
 
   const body = {
     contents: [
       {
         role: "user",
-        parts: [
-          {
-            inlineData: {
-              mimeType: mimeType || "image/jpeg",
-              data: base64Image,
-            },
-          },
-          { text: prompt },
-        ],
+        parts,
       },
     ],
     generationConfig: {
       responseModalities: ["IMAGE"],
-      temperature: 0.35,
-      imageConfig: {
-        aspectRatio: aspectRatio === "16:9" ? "16:9" : "1:1",
-      },
+      temperature: 0.25,
+      imageConfig,
+      // En Gemini 3.1 Flash-Lite Image, MINIMAL evita gastar tokens extra de razonamiento antes de dibujar.
+      ...(isGemini3Image ? { thinkingConfig: { thinkingLevel: "MINIMAL" } } : {}),
     },
   };
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 38000);
+  const timeout = setTimeout(() => controller.abort(), 50000);
   try {
     const response = await fetch(endpoint, {
       method: "POST",
@@ -520,8 +570,8 @@ async function callVertexImageStudioVariant(accessToken, model, base64Image, mim
       throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 240)}`);
     }
     const parsed = JSON.parse(rawText);
-    const parts = parsed?.candidates?.[0]?.content?.parts || [];
-    for (const part of parts) {
+    const responseParts = parsed?.candidates?.[0]?.content?.parts || [];
+    for (const part of responseParts) {
       const inline = part?.inlineData || part?.inline_data;
       if (inline && typeof inline.data === "string" && inline.data.length > 200) {
         return {
@@ -537,20 +587,17 @@ async function callVertexImageStudioVariant(accessToken, model, base64Image, mim
 }
 
 /**
- * Estudio Fotográfico IA para Productos GoMezMart.
- * Transforma la foto real del producto en hasta 3 variantes comerciales ultra-fieles
- * (Estudio limpio, Presentación comercial y Escena realista) respetando el formato 1:1 (cuadrado) o 16:9 (horizontal).
- *
- * Control de plan:
- * - Por defecto abierto gratis para pruebas (`product_ai_studio_pro_only = false`).
- * - Al activar `product_ai_studio_pro_only = true` en `app_config/system_settings`,
- *   se restringe automáticamente a planes PRO_15 y VIP_30 sin actualizar la APK.
+ * Estudio Fotográfico IA para Productos GoMezMart (Vertex AI).
+ * Acepta de 1 a 3 fotos reales de referencia (`images` o `imageBase64`) y genera 3 perspectivas:
+ * 1) Producto y Caja (fondo blanco limpio #FFFFFF)
+ * 2) En Escenario (solo el producto, vista principal en un escenario acorde a su categoría)
+ * 3) Otra Perspectiva (solo el producto, ángulo 3/4 distinto en un segundo escenario diferente)
  */
 exports.generateProductStudioPhotos = onRequest(
   {
     region: "us-central1",
     cors: true,
-    timeoutSeconds: 60,
+    timeoutSeconds: 90,
     memory: "512MiB",
     maxInstances: 10,
   },
@@ -583,126 +630,128 @@ exports.generateProductStudioPhotos = onRequest(
         return;
       }
 
-      // Solo plan Empresarial: cada generación tiene costo real en Vertex AI. Ya no depende del
-      // flag product_ai_studio_pro_only de app_config (podía quedar en false desde las pruebas).
-      {
-        const userSnap = await admin.firestore().collection("users").doc(decoded.uid).get();
-        const userData = userSnap.exists ? userSnap.data() || {} : {};
-        if (!hasTrustedEnterprisePlan(userData)) {
-          res.status(403).json({
-            ok: false,
-            code: "PRO_REQUIRED",
-            error: "El Estudio Fotográfico IA está disponible solo en el Plan Empresarial.",
-          });
-          return;
-        }
-      }
-
-      const quota = await consumeProductStudioDailyQuota(decoded.uid);
-      if (!quota.allowed) {
-        res.status(429).json({
-          ok: false,
-          code: "DAILY_LIMIT",
-          error: "Llegaste al límite diario del Estudio Fotográfico IA. Vuelve a intentarlo mañana.",
-        });
-        return;
-      }
-
       const {
-        imageBase64,
-        mimeType = "image/jpeg",
         productName = "",
         category = "",
         aspectRatio = "1:1",
       } = req.body || {};
+      // Cuántas fotos (1 a 3; las apps antiguas no lo envían → 3) y datos del producto del análisis.
+      const photoCount = productStudio.clampPhotoCount(req.body?.photoCount);
+      const productInfo = productStudio.normalizeProductInfo(req.body?.productInfo);
 
-      if (!imageBase64 || typeof imageBase64 !== "string" || imageBase64.length < 200) {
-        res.status(400).json({ ok: false, error: "Falta la imagen base del producto" });
+      // Validar entradas ANTES de consumir cuota para no gastar créditos por solicitudes inválidas.
+      const referenceImages = normalizeStudioReferenceImages(req.body);
+      if (referenceImages.length === 0) {
+        res.status(400).json({ ok: false, error: "Falta al menos una foto de referencia del producto" });
         return;
       }
-      if (imageBase64.length > 4_200_000) {
-        res.status(413).json({ ok: false, error: "Imagen demasiado grande; comprímela antes de enviar" });
+      const totalBase64Length = referenceImages.reduce((acc, img) => acc + img.base64.length, 0);
+      if (totalBase64Length > PRODUCT_STUDIO_MAX_TOTAL_BASE64_CHARS) {
+        res.status(413).json({ ok: false, error: "Las imágenes de referencia son demasiado grandes; comprímelas antes de enviar" });
         return;
       }
 
-      const safeName = String(productName || "producto comercial").trim().slice(0, 90);
-      const safeCat = String(category || "tienda general").trim().slice(0, 60);
-      const safeRatio = aspectRatio === "16:9" ? "16:9" : "1:1";
+      // Reserva de créditos: falla CERRADO (si Firestore falla, no se genera nada).
+      const requestId = require("crypto").randomUUID();
+      let reservation;
+      try {
+        reservation = await getAiCredits().reserveCredits(decoded.uid, photoCount, requestId);
+      } catch (creditErr) {
+        console.error("No se pudo reservar créditos del Estudio IA:", creditErr?.message || creditErr);
+        res.status(503).json({
+          ok: false,
+          code: "CREDITS_UNAVAILABLE",
+          error: "No pudimos verificar tus créditos. Inténtalo en un momento.",
+        });
+        return;
+      }
+      if (!reservation.ok) {
+        if (reservation.code === "DAILY_LIMIT") {
+          res.status(429).json({
+            ok: false,
+            code: "DAILY_LIMIT",
+            error: `Llegaste al tope de ${reservation.dailyLimit} generaciones por día. Vuelve mañana.`,
+            wallet: reservation.wallet,
+          });
+        } else {
+          res.status(402).json({
+            ok: false,
+            code: "INSUFFICIENT_CREDITS",
+            error: `Necesitas ${photoCount} crédito${photoCount === 1 ? "" : "s"} IA para generar ${photoCount === 1 ? "la foto" : `las ${photoCount} fotos`}.`,
+            cost: photoCount,
+            wallet: reservation.wallet,
+          });
+        }
+        return;
+      }
+      const refundFailed = async (failedCount) => {
+        try {
+          return await getAiCredits().refundCredits(decoded.uid, reservation.reservation, failedCount);
+        } catch (refundErr) {
+          console.error(`Reembolso pendiente de créditos (${requestId}):`, refundErr?.message || refundErr);
+          return null;
+        }
+      };
 
-      const sharedFidelityDirectives =
-        `PRODUCT RECOGNITION & AUTHENTICITY DIRECTIVE: Carefully inspect the uploaded reference photo. ` +
-        `Read and analyze all visible brand logos, brand names, product typography, graphic elements, and color palettes on the packaging or item. ` +
-        `Cross-reference with the given product context: "${safeName}" (category: "${safeCat}") to recognize the exact real-world commercial product. ` +
-        `Faithfully preserve the exact authentic design, bottle/flacon shape, cap geometry, liquid color, physical materials, and real brand identity of this specific commercial item. ` +
-        `STRICT NO-FAKE-TEXT RULE: Absolutely DO NOT invent or generate fake text, blurry gibberish lettering, simulated paragraphs, faux slogans, or watermarks. Only render the legitimate original logos and product markings that belong to the authentic brand. Background and surroundings must remain 100% clean and free of random typography or floating badges. ` +
-        `FRAMING: Keep comfortable, generous breathing margins so the product and packaging are completely visible and never cropped by the edges. Aspect ratio: ${safeRatio}.`;
-
-      const variantSpecs = [
-        {
-          id: "product_and_box",
-          label: "Producto y Caja",
-          subtitle: "Producto desempacado junto a su caja en fondo blanco",
-          prompt:
-            `High-end commercial e-commerce studio catalog photograph displaying BOTH the unboxed physical product AND its authentic retail packaging box side by side on a seamless pure white studio background (#FFFFFF). ` +
-            `COMPOSITION: Unbox the product from the packaging. Place the actual physical product (e.g. the authentic perfume bottle/flacon with its genuine glass shape, sprayer, liquid tone, and cap) standing proudly in the front-midground, and place its original packaging box standing neatly right next to or slightly behind it. ` +
-            `If the reference photo shows only the outer box, accurately recognize the product brand and model from the text/design on the box and render the genuine, authentic bottle/item that belongs inside that exact packaging. Both the item and its box must look pristine, crisp, and high-end. ` +
-            `LIGHTING: Soft commercial studio softbox lighting with gentle, realistic contact shadows on the floor. Perfectly clean white background (#FFFFFF). ${sharedFidelityDirectives}`,
-        },
-        {
-          id: "solo_product_front",
-          label: "Solo Producto",
-          subtitle: "Toma frontal pura del producto sin caja en fondo blanco",
-          prompt:
-            `Flawless commercial catalog studio photograph featuring ONLY the unboxed physical product itself, completely WITHOUT any packaging box, carton, or external accessories, on a seamless pure white studio background (#FFFFFF). ` +
-            `COMPOSITION & ANGLE: Pure direct eye-level frontal view (0-degree straight-on view, centered and symmetrical). ` +
-            `Showcase the authentic physical product extracted from its box (e.g. the authentic perfume bottle with its genuine glass silhouette, liquid hue, metallic accents, and cap). ` +
-            `Rich material realism: crisp glass transparency, realistic reflections, tactile textures, and subtle natural contact shadow beneath the product. Zero packaging box in this shot. ${sharedFidelityDirectives}`,
-        },
-        {
-          id: "lifestyle_angled_scene",
-          label: "Ángulo y Escenario",
-          subtitle: "Toma en ángulo 3/4 en ambiente realista de tu rubro",
-          prompt:
-            `Premium editorial lifestyle commercial photograph capturing the authentic product at an elegant dynamic 3/4 perspective angle (three-quarter view) placed in an authentic, high-end real-world setting tailored to "${safeCat}" and "${safeName}". ` +
-            `ANGLE: Dynamic 3/4 perspective angle showing depth, dimensional contours, and sculptural form of the product (not a flat front view). ` +
-            `ENVIRONMENT: Set the product naturally on a stylish, realistic surface suited for "${safeCat}" (such as a luxury light marble vanity, minimalist travertine tray, or warm clean oak countertop with gentle natural morning daylight). ` +
-            `Aesthetic shallow depth-of-field with creamy, subtle background blur (bokeh). The unboxed physical product is the unmistakable sharp focal hero. Clean, clutter-free luxury editorial aesthetic. ${sharedFidelityDirectives}`,
-        },
-      ];
+      // Prompts con el contexto del producto (marca, modelo, textos, solo caja…), ver productStudio.js.
+      const { variants: variantSpecs, ratio: safeRatio } = productStudio.buildStudioVariants({
+        productName,
+        category,
+        aspectRatio,
+        referenceCount: referenceImages.length,
+        productInfo,
+        photoCount,
+      });
 
       const tokenObj = await admin.credential.applicationDefault().getAccessToken();
       const accessToken = tokenObj && tokenObj.access_token;
       if (!accessToken) {
+        await refundFailed(photoCount);
         throw new Error("No se pudo obtener token OAuth ADC del servidor");
       }
 
       const settled = await Promise.allSettled(
         variantSpecs.map(async (spec) => {
-          let lastError = null;
-          for (const model of PRODUCT_STUDIO_IMAGE_MODELS) {
-            try {
-              const generated = await callVertexImageStudioVariant(
-                accessToken,
-                model,
-                imageBase64,
-                mimeType,
-                spec.prompt,
-                safeRatio
-              );
-              return {
-                id: spec.id,
-                label: spec.label,
-                subtitle: spec.subtitle,
-                model,
-                mimeType: generated.mimeType,
-                base64: generated.base64,
-              };
-            } catch (err) {
-              lastError = err;
-              console.warn(`Studio IA (${spec.id}) fallo con ${model}:`, err.message);
+          try {
+            const generated = await callVertexImageStudioVariant(
+              accessToken,
+              PRODUCT_STUDIO_PRIMARY_MODEL,
+              referenceImages,
+              spec.prompt,
+              safeRatio
+            );
+            return {
+              id: spec.id,
+              label: spec.label,
+              subtitle: spec.subtitle,
+              model: PRODUCT_STUDIO_PRIMARY_MODEL,
+              mimeType: generated.mimeType,
+              base64: generated.base64,
+            };
+          } catch (primaryErr) {
+            console.warn(
+              `Studio IA (${spec.id}) fallo con ${PRODUCT_STUDIO_PRIMARY_MODEL}:`,
+              primaryErr.message
+            );
+            if (!shouldFallbackStudioModel(primaryErr)) {
+              throw primaryErr;
             }
+            const generated = await callVertexImageStudioVariant(
+              accessToken,
+              PRODUCT_STUDIO_FALLBACK_MODEL,
+              referenceImages,
+              spec.prompt,
+              safeRatio
+            );
+            return {
+              id: spec.id,
+              label: spec.label,
+              subtitle: spec.subtitle,
+              model: PRODUCT_STUDIO_FALLBACK_MODEL,
+              mimeType: generated.mimeType,
+              base64: generated.base64,
+            };
           }
-          throw lastError || new Error("No se pudo generar esta variante");
         })
       );
 
@@ -711,22 +760,184 @@ exports.generateProductStudioPhotos = onRequest(
         .map((r) => r.value);
 
       if (variants.length === 0) {
+        const walletAfterRefund = await refundFailed(photoCount);
         const firstReason =
           settled.find((r) => r.status === "rejected")?.reason?.message ||
           "No se pudieron generar imágenes en este momento";
-        res.status(502).json({ ok: false, error: firstReason });
+        res.status(502).json({ ok: false, error: firstReason, creditsCharged: 0, wallet: walletAfterRefund || null });
         return;
       }
+
+      // 1 crédito por foto lograda: se devuelven los de las fotos que fallaron.
+      const creditsCharged = Math.min(photoCount, variants.length);
+      const failed = photoCount - creditsCharged;
+      const wallet = (failed > 0 ? await refundFailed(failed) : null) || reservation.wallet;
 
       res.status(200).json({
         ok: true,
         aspectRatio: safeRatio,
-        proOnlyEnforced: true,
+        referenceCount: referenceImages.length,
+        photoCount,
+        creditsCharged,
+        wallet,
         variants,
       });
     } catch (error) {
       console.error("Error inesperado en generateProductStudioPhotos:", error);
       res.status(500).json({ ok: false, error: "Error interno del Estudio Fotográfico IA" });
+    }
+  }
+);
+
+const PRODUCT_ANALYSIS_MODELS = ["gemini-3.5-flash-lite", "gemini-2.5-flash"];
+
+/** Vertex con fotos + respuesta JSON según esquema (análisis del producto). */
+async function callVertexJsonWithImages(accessToken, model, referenceImages, prompt, schema) {
+  const endpoint = `https://aiplatform.googleapis.com/v1/projects/${encodeURIComponent(
+    NEXI_VERTEX_PROJECT
+  )}/locations/global/publishers/google/models/${encodeURIComponent(model)}:generateContent`;
+  const parts = referenceImages.map((img) => ({
+    inlineData: { mimeType: img.mimeType || "image/jpeg", data: img.base64 },
+  }));
+  parts.push({ text: prompt });
+  const body = {
+    contents: [{ role: "user", parts }],
+    generationConfig: {
+      temperature: 0.2,
+      maxOutputTokens: 900,
+      responseMimeType: "application/json",
+      responseSchema: schema,
+    },
+  };
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify(body),
+      signal: controller.signal,
+    });
+    const rawText = await response.text();
+    if (!response.ok) throw new Error(`HTTP ${response.status}: ${rawText.slice(0, 240)}`);
+    const parsed = JSON.parse(rawText);
+    const out = parsed?.candidates?.[0]?.content?.parts || [];
+    return out.map((p) => (typeof p?.text === "string" ? p.text : "")).join("").trim();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+/** Tope diario persistente del análisis (gratis, pero con límite anti-abuso). */
+async function consumeProductAnalysisQuota(uid) {
+  const day = new Date().toISOString().slice(0, 10);
+  const ref = admin.firestore().collection("ai_usage").doc(`${uid}_productAnalysis_${day}`);
+  return admin.firestore().runTransaction(async (tx) => {
+    const snap = await tx.get(ref);
+    const used = snap.exists ? Number(snap.get("count") || 0) : 0;
+    if (used >= productStudio.ANALYSIS_DAILY_LIMIT) return { allowed: false, used };
+    tx.set(ref, { uid, feature: "productAnalysis", day, count: used + 1, updatedAt: Date.now() }, { merge: true });
+    return { allowed: true, used: used + 1 };
+  });
+}
+
+/**
+ * Estudio IA: con 1 a 3 fotos del producto devuelve nombre, marca, modelo, categoría,
+ * descripción comercial, precio estimado en soles y si solo se ve la caja. No cuesta créditos
+ * (es texto, muy barato); tope de 30 análisis por día y usuario.
+ * Body: { images: [{base64, mimeType}], productName?, category? }
+ */
+exports.analyzeProductPhoto = onRequest(
+  { region: "us-central1", cors: true, timeoutSeconds: 60, memory: "512MiB", maxInstances: 10 },
+  async (req, res) => {
+    if (req.method !== "POST") {
+      res.status(405).json({ ok: false, error: "Método no permitido" });
+      return;
+    }
+    try {
+      const authHeader = req.headers.authorization || "";
+      if (!authHeader.startsWith("Bearer ")) {
+        res.status(401).json({ ok: false, error: "Inicia sesión para usar el Estudio IA" });
+        return;
+      }
+      let decoded;
+      try {
+        decoded = await admin.auth().verifyIdToken(authHeader.substring(7).trim());
+      } catch (_) {
+        res.status(401).json({ ok: false, error: "Sesión inválida o expirada" });
+        return;
+      }
+      if (aiUsageQuota.isAnonymousToken(decoded)) {
+        res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
+        return;
+      }
+      if (isRateLimited(`prodAnalysis:${decoded.uid}`)) {
+        res.status(429).json({ ok: false, error: "Vas muy rápido. Espera un momento." });
+        return;
+      }
+      const referenceImages = normalizeStudioReferenceImages(req.body);
+      if (referenceImages.length === 0) {
+        res.status(400).json({ ok: false, error: "Falta al menos una foto del producto" });
+        return;
+      }
+      const totalBase64Length = referenceImages.reduce((acc, img) => acc + img.base64.length, 0);
+      if (totalBase64Length > PRODUCT_STUDIO_MAX_TOTAL_BASE64_CHARS) {
+        res.status(413).json({ ok: false, error: "Las fotos son demasiado grandes" });
+        return;
+      }
+      let quota;
+      try {
+        quota = await consumeProductAnalysisQuota(decoded.uid);
+      } catch (quotaErr) {
+        console.error("No se pudo registrar el cupo de análisis:", quotaErr?.message || quotaErr);
+        res.status(503).json({ ok: false, code: "ANALYSIS_UNAVAILABLE", error: "Inténtalo en un momento." });
+        return;
+      }
+      if (!quota.allowed) {
+        res.status(429).json({
+          ok: false,
+          code: "DAILY_LIMIT",
+          error: `Llegaste al tope de ${productStudio.ANALYSIS_DAILY_LIMIT} análisis por día. Vuelve mañana.`,
+        });
+        return;
+      }
+
+      const tokenObj = await admin.credential.applicationDefault().getAccessToken();
+      const accessToken = tokenObj && tokenObj.access_token;
+      if (!accessToken) throw new Error("No se pudo obtener token OAuth ADC del servidor");
+
+      const prompt = productStudio.buildAnalysisPrompt({
+        imageCount: referenceImages.length,
+        hintName: req.body?.productName,
+        hintCategory: req.body?.category,
+      });
+      let analysis = null;
+      let lastError = null;
+      for (const model of PRODUCT_ANALYSIS_MODELS) {
+        try {
+          const text = await callVertexJsonWithImages(
+            accessToken, model, referenceImages, prompt, productStudio.ANALYSIS_RESPONSE_SCHEMA
+          );
+          analysis = productStudio.parseAnalysis(text);
+          if (analysis) break;
+          lastError = new Error("Respuesta sin datos del producto");
+        } catch (err) {
+          lastError = err;
+          console.warn(`Análisis de producto falló con ${model}:`, err?.message || err);
+        }
+      }
+      if (!analysis) {
+        res.status(502).json({
+          ok: false,
+          error: "No pudimos reconocer el producto. Prueba con una foto más clara de la etiqueta o la caja.",
+          detail: String(lastError?.message || "").slice(0, 160),
+        });
+        return;
+      }
+      res.status(200).json({ ok: true, analysis });
+    } catch (error) {
+      console.error("Error inesperado en analyzeProductPhoto:", error);
+      res.status(500).json({ ok: false, error: "Error interno del análisis de producto" });
     }
   }
 );
@@ -1227,6 +1438,56 @@ exports.onChatInboxMessageCreated = onDocumentCreated(
 );
 
 /**
+ * Avisos de amistad: solicitud recibida (al destinatario) y solicitud aceptada (a quien la envió).
+ * Cada uno llega como notificación propia (tipo "friend_request"), separada de los chats.
+ */
+exports.onFriendRequestWritten = onDocumentWritten(
+  "friend_requests/{requestId}",
+  async (event) => {
+    const before = event.data?.before?.exists ? event.data.before.data() : null;
+    const after = event.data?.after?.exists ? event.data.after.data() : null;
+
+    // Amistad aceptada: el servidor crea users/{a}/friends/{b} y users/{b}/friends/{a}
+    // (las reglas ya no dejan que el cliente las escriba).
+    const friendshipWrites = friendRequestPush.resolveFriendshipWrites(before, after);
+    if (friendshipWrites.length > 0) {
+      try {
+        await friendRequestPush.applyFriendshipWrites(admin.firestore(), friendshipWrites);
+      } catch (error) {
+        console.error(`No se pudo crear la amistad de ${event.params.requestId}:`, error);
+      }
+    }
+
+    const push = friendRequestPush.resolveFriendRequestPush(before, after);
+    if (!push) return;
+    try {
+      const res = await friendRequestPush.sendFriendRequestPush(admin, push, event.params.requestId);
+      console.log(`Push amistad ${push.kind} a ${push.recipientUid}:`, JSON.stringify(res));
+    } catch (error) {
+      console.error(`Error en onFriendRequestWritten(${event.params.requestId}):`, error);
+    }
+  }
+);
+
+/**
+ * Quitar amigo: si una de las dos fichas se borra, el servidor borra la otra (el cliente solo
+ * puede borrar la suya o la que lo nombra a él). Borrar un documento que no existe no dispara
+ * nada, así que no hay bucle.
+ */
+exports.onFriendEntryDeleted = onDocumentDeleted("users/{uid}/friends/{friendId}", async (event) => {
+  const { uid, friendId } = event.params;
+  if (!uid || !friendId || uid === friendId) return;
+  await admin
+    .firestore()
+    .collection("users")
+    .doc(friendId)
+    .collection("friends")
+    .doc(uid)
+    .delete()
+    .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}):`, err?.message || err));
+});
+
+/**
  * 7) AUTO-CURACIÓN DEL DIRECTORIO GLOBAL (`users/{userId}` -> `user_directory/{userId}`)
  * Respeta el ciclo de vida (`accountStatus`): solo proyecta cuentas activas y completas,
  * y retira automáticamente del directorio cuentas eliminadas, fusionadas, incompletas o suspendidas.
@@ -1240,12 +1501,18 @@ exports.syncUserDirectoryOnWrite = onDocumentWritten(
     const before = event.data?.before?.data() || null;
     const after = event.data?.after?.data() || null;
     const dirRef = admin.firestore().collection("user_directory").doc(uid);
+    // Sin nombre, el respaldo es el correo, que ya vive en users/{uid}/private/contact. Solo se
+    // lee la bóveda en ese caso (raro) y solo para calcular el nombre: el directorio no lleva PII.
+    let afterForName = after;
+    if (after && !identityGovernance.resolveCanonicalUserName(after) && !after.email && !after.user_email) {
+      afterForName = await privateContact.withContact(admin.firestore(), uid, after);
+    }
 
     if (after) {
       // Auto-curación idempotente: si `users/{uid}` tiene deriva entre `name`, `user_full_name`,
       // `displayName` y `fullName`, alinear los 4 alias en `users/{uid}` y `users/{uid}/profile/info`
       // (guarda anti-bucle: solo escribe cuando realmente difieren).
-      const email = identityGovernance.normalizeEmail(after.email || after.user_email || "");
+      const email = identityGovernance.normalizeEmail(afterForName.email || afterForName.user_email || "");
       const displayName = identityGovernance.resolveCanonicalUserName(after) || (email ? email.split("@")[0] : "");
       if (!identityGovernance.isPlaceholderName(displayName) && identityGovernance.hasNameFieldDrift(after, displayName)) {
         const namePatch = identityGovernance.buildCanonicalNamePatch(displayName);
@@ -1261,7 +1528,7 @@ exports.syncUserDirectoryOnWrite = onDocumentWritten(
 
     const now = Date.now();
     const prevEntry = userDirectory.buildUserDirectoryProjection(uid, before, now);
-    const nextEntry = userDirectory.buildUserDirectoryProjection(uid, after, now);
+    const nextEntry = userDirectory.buildUserDirectoryProjection(uid, afterForName, now);
 
     // Costos: `users/{uid}` se escribe muy seguido (última conexión, token de notificaciones…).
     // Si nada de lo público cambió, no se toca el directorio: cada escritura ahí la leen todos los
@@ -1333,10 +1600,12 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
 
   const result = await db.runTransaction(async (tx) => {
     const userRef = db.collection("users").doc(uid);
-    const userSnap = await tx.get(userRef);
+    const contactRef = privateContact.contactRef(db, uid);
+    const [userSnap, contactSnap] = await Promise.all([tx.get(userRef), tx.get(contactRef)]);
     const currentData = userSnap.data() || {};
+    const currentContact = contactSnap.exists ? contactSnap.data() || {} : {};
     const previousHandle = String(currentData.username || "").trim().toLowerCase();
-    const previousPhoneE164 = String(currentData.phoneE164 || "").trim();
+    const previousPhoneE164 = String(currentContact.phoneE164 || currentData.phoneE164 || "").trim();
 
     // Resolver handle único si el usuario no envió uno explícito
     let finalHandle = requestedHandle || previousHandle;
@@ -1416,14 +1685,18 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
       uid,
       username: finalHandle,
       accountStatus: "ACTIVE",
+      ...identityGovernance.buildCanonicalNamePatch(displayName),
+      updatedAt: now,
+    };
+    // Correo y teléfono solo en la bóveda privada (users/{uid}/private/contact), nunca en los
+    // documentos públicos users/{uid} y profile/info.
+    const contactPayload = {
       ...(phoneE164
         ? { phone: phoneE164, user_phone: phoneE164, phoneE164 }
         : hasExplicitPhone
           ? { phone: "", user_phone: "", phoneE164: "" }
           : {}),
       ...(email ? { email, user_email: email } : {}),
-      ...identityGovernance.buildCanonicalNamePatch(displayName),
-      updatedAt: now,
     };
 
     tx.set(userRef, userPayload, { merge: true });
@@ -1432,6 +1705,9 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
       userPayload,
       { merge: true }
     );
+    if (Object.keys(contactPayload).length > 0) {
+      tx.set(contactRef, { ...contactPayload, uid, updatedAt: now }, { merge: true });
+    }
 
     return { uid, username: finalHandle, phoneE164, emailNormalized: email };
   });
@@ -1454,7 +1730,8 @@ exports.deleteMyAccount = onCall({ region: "us-central1", timeoutSeconds: 120 },
 
   const userRef = db.collection("users").doc(uid);
   const userSnap = await userRef.get();
-  const userData = userSnap.data() || {};
+  // PII desde la bóveda privada, con la raíz como respaldo (cuentas sin migrar).
+  const userData = await privateContact.withContact(db, uid, userSnap.data() || {});
 
   // 1. Liberar @username e identity_claims
   const handle = String(userData.username || "").trim().toLowerCase();
@@ -1595,11 +1872,13 @@ async function executeSafePurgeGhostAccount({
   }
 
   const userRef = db.collection("users").doc(cleanTargetUid);
-  const [userSnap, subcolInfo] = await Promise.all([
+  const [userSnap, subcolInfo, targetPrivate] = await Promise.all([
     userRef.get(),
     identityGovernance.inspectUserSubcollections(db, cleanTargetUid),
+    privateContact.readPrivate(db, cleanTargetUid),
   ]);
-  const userData = userSnap.data() || {};
+  // PII desde la bóveda privada, con la raíz como respaldo (cuentas sin migrar).
+  const userData = privateContact.overlayContact(userSnap.data() || {}, targetPrivate);
 
   // Guardia de seguridad: impedir borrado accidental de cuentas con datos de negocio sin confirmación explícita
   if (subcolInfo.hasBusinessData && !forceDelete) {
@@ -1740,7 +2019,7 @@ async function executeSafePurgeGhostAccount({
   if (cleanPrimaryUid) {
     const primarySnap = await db.collection("users").doc(cleanPrimaryUid).get().catch(() => null);
     if (primarySnap && primarySnap.exists) {
-      const pData = primarySnap.data() || {};
+      const pData = await privateContact.withContact(db, cleanPrimaryUid, primarySnap.data() || {});
       const pEmail = identityGovernance.normalizeEmail(pData.email || pData.user_email || "");
       const pPhone = identityGovernance.normalizePhoneE164(pData.phoneE164 || pData.phone || pData.user_phone || "");
       const claimWrites = [];
@@ -1831,8 +2110,11 @@ exports.mergeDuplicateAccount = onCall({ region: "us-central1", timeoutSeconds: 
     throw new HttpsError("not-found", "La cuenta destino (targetUid) no existe.");
   }
 
-  const sourceData = sourceSnap.data() || {};
-  const targetData = targetSnap.data() || {};
+  // PII desde la bóveda privada (users/{uid}/private/contact), con la raíz como respaldo.
+  const [sourceData, targetData] = await Promise.all([
+    privateContact.withContact(db, sourceUid, sourceSnap.data() || {}),
+    privateContact.withContact(db, targetUid, targetSnap.data() || {}),
+  ]);
   const backfilledFields = [];
 
   // Backfill no destructivo de campos útiles que falten en la cuenta destino
@@ -1872,11 +2154,23 @@ exports.mergeDuplicateAccount = onCall({ region: "us-central1", timeoutSeconds: 
   }
 
   if (Object.keys(targetPatch).length > 0) {
-    targetPatch.updatedAt = now;
-    await Promise.all([
-      db.collection("users").doc(targetUid).set(targetPatch, { merge: true }),
-      db.collection("users").doc(targetUid).collection("profile").doc("info").set(targetPatch, { merge: true }),
-    ]);
+    // La PII va a la bóveda privada; al documento público solo lo que no es PII (foto).
+    const piiPatch = {};
+    const publicPatch = {};
+    for (const [k, v] of Object.entries(targetPatch)) {
+      if (privateContact.PII_FIELDS.includes(k)) piiPatch[k] = v;
+      else publicPatch[k] = v;
+    }
+    const writes = [];
+    if (Object.keys(piiPatch).length > 0) {
+      writes.push(privateContact.contactRef(db, targetUid).set({ ...piiPatch, uid: targetUid, updatedAt: now }, { merge: true }));
+    }
+    if (Object.keys(publicPatch).length > 0) {
+      publicPatch.updatedAt = now;
+      writes.push(db.collection("users").doc(targetUid).set(publicPatch, { merge: true }));
+      writes.push(db.collection("users").doc(targetUid).collection("profile").doc("info").set(publicPatch, { merge: true }));
+    }
+    await Promise.all(writes);
   }
 
   // Liberar handle de origen solo si pertenece a sourceUid
@@ -2080,7 +2374,8 @@ exports.adminRepairUserAccount = onCall(
 
     const userRef = db.collection("users").doc(targetUid);
     const userSnap = await userRef.get();
-    const userData = userSnap.data() || {};
+    // PII desde la bóveda privada, con la raíz como respaldo (cuentas sin migrar).
+    const userData = await privateContact.withContact(db, targetUid, userSnap.data() || {});
 
     const email = identityGovernance.normalizeEmail(userData.email || userData.user_email || authUser.email || "");
     const rawName = identityGovernance.resolveCanonicalUserName(userData, authUser);
@@ -2118,15 +2413,21 @@ exports.adminRepairUserAccount = onCall(
       username: handle,
       accountStatus: "ACTIVE",
       allowDirectorySearch: userData.allowDirectorySearch !== false,
-      ...(email ? { email, user_email: email } : {}),
-      ...(phoneE164 ? { phone: phoneE164, user_phone: phoneE164, phoneE164 } : {}),
       ...(photoUrl ? { photoUrl, user_photo_url: photoUrl } : {}),
       updatedAt: now,
+    };
+    // Correo y teléfono a la bóveda privada, nunca al documento público.
+    const contactPatch = {
+      ...(email ? { email, user_email: email } : {}),
+      ...(phoneE164 ? { phone: phoneE164, user_phone: phoneE164, phoneE164 } : {}),
     };
 
     await Promise.all([
       userRef.set(patch, { merge: true }),
       userRef.collection("profile").doc("info").set(patch, { merge: true }),
+      Object.keys(contactPatch).length > 0
+        ? privateContact.contactRef(db, targetUid).set({ ...contactPatch, uid: targetUid, updatedAt: now }, { merge: true })
+        : Promise.resolve(),
       email
         ? db
             .collection("identity_claims")
@@ -2218,9 +2519,10 @@ exports.onBusinessSettingsWritten = onDocumentWritten(
         if (kUid && kUid !== uid) collabUids.add(kUid);
         const kEmail = identityGovernance.normalizeEmail(kData.email || "");
         if (kEmail) {
-          const usersByEmail = await db.collection("users").where("email", "==", kEmail).limit(3).get();
-          usersByEmail.docs.forEach((d) => {
-            if (d.id !== uid) collabUids.add(d.id);
+          // El correo ya no vive en users/{uid}: se resuelve con Firebase Auth (y la raíz de respaldo).
+          const uidsByEmail = await privateContact.findUidsByEmail(db, kEmail, { auth: admin.auth(), limit: 3 });
+          uidsByEmail.forEach((id) => {
+            if (id !== uid) collabUids.add(id);
           });
         }
       }
@@ -2257,8 +2559,8 @@ exports.onAccessKeyWritten = onDocumentWritten(
     const email = identityGovernance.normalizeEmail(targetData.email || "");
     if (email) {
       try {
-        const usersByEmail = await db.collection("users").where("email", "==", email).limit(5).get();
-        usersByEmail.docs.forEach((d) => candidateUids.add(d.id));
+        const uidsByEmail = await privateContact.findUidsByEmail(db, email, { auth: admin.auth(), limit: 5 });
+        uidsByEmail.forEach((id) => candidateUids.add(id));
       } catch (_err) {}
     }
 
@@ -2299,28 +2601,23 @@ exports.getAuthorizedUserContact = onCall(
       settingsSnap,
       callerFriendSnap,
       targetFriendSnap,
+      targetPrivate,
     ] = await Promise.all([
       db.collection("users").doc(targetUid).get(),
       db.collection("users").doc(targetUid).collection("profile").doc("info").get(),
       db.collection("users").doc(targetUid).collection("settings").get(),
       db.collection("users").doc(callerUid).collection("friends").doc(targetUid).get(),
       db.collection("users").doc(targetUid).collection("friends").doc(callerUid).get(),
+      privateContact.readPrivate(db, targetUid),
     ]);
 
     const mainData = targetUserSnap.exists ? targetUserSnap.data() || {} : {};
     const profileData = targetProfileSnap.exists ? targetProfileSnap.data() || {} : {};
+    // PII: primero users/{uid}/private/contact; profile/info y la raíz solo como respaldo.
+    const contact = privateContact.mergeContact(targetPrivate, profileData, mainData);
 
-    const personalEmail = String(
-      profileData.email || mainData.email || mainData.user_email || ""
-    ).trim();
-    const personalPhone = String(
-      profileData.phone ||
-        profileData.phoneE164 ||
-        mainData.phone ||
-        mainData.phoneE164 ||
-        mainData.user_phone ||
-        ""
-    ).trim();
+    const personalEmail = String(contact.email || contact.user_email || "").trim();
+    const personalPhone = String(contact.phone || contact.phoneE164 || contact.user_phone || "").trim();
     const shareContactWithFriends = Boolean(
       profileData.shareContactWithFriends !== undefined
         ? profileData.shareContactWithFriends
@@ -2528,6 +2825,242 @@ exports.purgeMarketplaceProductTombstones = onSchedule(
   async () => {
     const result = await marketplaceProducts.purgeTombstones(admin.firestore());
     if (result.deleted > 0) console.log(`marketplace_products: ${result.deleted} lápidas borradas`);
+  }
+);
+
+/**
+ * Créditos IA: canje de un pack comprado en Google Play (ai_credits_30/90/210).
+ * Verifica la compra con la API de Play (estado, paquete, cuenta ofuscada = sha256(uid)) y
+ * acredita una sola vez por purchaseToken. Si ya estaba acreditada responde alreadyRedeemed
+ * para que el cliente pueda consumirla.
+ */
+exports.redeemAiCreditPurchase = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para comprar créditos.");
+  if (isRateLimited(`aiRedeem:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  }
+  const { purchaseToken, productId } = request.data || {};
+  try {
+    return await getAiCredits().redeemPack(uid, {
+      purchaseToken: String(purchaseToken || ""),
+      productId: String(productId || ""),
+    });
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+});
+
+/**
+ * Créditos IA: regalo del plan. Con el token de la suscripción de Play verifica el plan y
+ * entrega la bienvenida (una vez) o el regalo del ciclo de facturación (latestOrderId); sin
+ * suscripción usa la cortesía del Super Admin (solo regalo mensual, por mes calendario).
+ * Escribe verified_plan_tier / verified_plan_expires_at en users/{uid} (solo servidor).
+ */
+exports.syncAiPlanCredits = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+  if (isRateLimited(`aiPlanSync:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  }
+  const { purchaseToken } = request.data || {};
+  try {
+    return await getAiCredits().syncPlanCredits(uid, { purchaseToken: String(purchaseToken || "") });
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+});
+
+/**
+ * PII fuera de los documentos públicos: si users/{uid} o users/{uid}/profile/info traen correo,
+ * teléfono, DNI o dirección (p. ej. desde una versión antigua de la app), se mueven a
+ * users/{uid}/private/contact y se borran del documento público. Sin bucles: si no hay PII en el
+ * documento no se lee ni se escribe nada; la transacción relee y solo escribe si hay algo que mover.
+ */
+async function movePiiFromWriteEvent(event, publicRef) {
+  const after = event.data?.after?.data();
+  if (!after) return;
+  const hasPii = privateContact.PII_FIELDS.some((k) => Object.prototype.hasOwnProperty.call(after, k));
+  if (!hasPii) return;
+  try {
+    await privateContact.movePiiToPrivate({
+      db: admin.firestore(),
+      uid: event.params.uid,
+      publicRef,
+      deleteField: () => admin.firestore.FieldValue.delete(),
+    });
+  } catch (err) {
+    console.error(`movePiiToPrivate(${publicRef.path}) error:`, err?.message || err);
+  }
+}
+
+exports.moveUserPiiToPrivate = onDocumentWritten("users/{uid}", async (event) => {
+  await movePiiFromWriteEvent(event, admin.firestore().collection("users").doc(event.params.uid));
+});
+
+exports.moveProfilePiiToPrivate = onDocumentWritten("users/{uid}/profile/info", async (event) => {
+  await movePiiFromWriteEvent(
+    event,
+    admin.firestore().collection("users").doc(event.params.uid).collection("profile").doc("info")
+  );
+});
+
+/**
+ * Panel admin (SuperAdmin): mueve la PII de todos los usuarios existentes a
+ * users/{uid}/private/contact (raíz y profile/info). Paginada: devuelve nextCursor hasta done.
+ * data: { dryRun = true, pageSize = 200 (máx 500), cursor }
+ */
+exports.adminMigratePiiToPrivate = onCall(
+  { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    await assertSuperAdmin(request);
+    const dryRun = request.data?.dryRun !== false;
+    const summary = await privateContact.runMigratePiiToPrivate({
+      db: admin.firestore(),
+      deleteField: () => admin.firestore.FieldValue.delete(),
+      dryRun,
+      pageSize: request.data?.pageSize,
+      cursor: request.data?.cursor ? String(request.data.cursor) : null,
+    });
+    if (!dryRun) {
+      await admin
+        .firestore()
+        .collection("admin_audit_logs")
+        .add({
+          action: "MIGRATE_PII_TO_PRIVATE",
+          actorAdminUid: request.auth.uid,
+          cursor: request.data?.cursor || null,
+          scanned: summary.scanned,
+          usersWithPii: summary.usersWithPii,
+          docsMoved: summary.docsMoved,
+          errors: summary.errors.length,
+          timestamp: Date.now(),
+        })
+        .catch(() => {});
+    }
+    return summary;
+  }
+);
+
+/**
+ * Panel admin (SuperAdmin): migra los `purchase_token` que la app antigua guardaba en
+ * users/{uid} y settings/{HOTEL,PRODUCTS,LOANS}. Verifica cada token con Google Play; si es
+ * válido, de una sola cuenta y no reclamado por otra, escribe verified_plan_* y crea
+ * ai_sub_tokens/{sha256(token)}. Con dryRun:false además borra purchase_token de todos los
+ * documentos. data: { dryRun = true }
+ */
+exports.adminMigrateSubscriptions = onCall(
+  { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    await assertSuperAdmin(request);
+    const dryRun = request.data?.dryRun !== false;
+    let summary;
+    try {
+      summary = await subscriptionMigration.runMigrateSubscriptions({
+        db: admin.firestore(),
+        playClient: aiCredits.createPlayClient(),
+        deleteField: () => admin.firestore.FieldValue.delete(),
+        dryRun,
+      });
+    } catch (err) {
+      if (err?.code === "PLAY_API_NOT_CONFIGURED") {
+        throw new HttpsError("failed-precondition", err.message);
+      }
+      throw new HttpsError("internal", err?.message || "No se pudo migrar.");
+    }
+    await admin
+      .firestore()
+      .collection("admin_audit_logs")
+      .add({
+        action: "MIGRATE_SUBSCRIPTIONS",
+        actorAdminUid: request.auth.uid,
+        dryRun,
+        linked: summary.linkedCount,
+        conflicts: summary.conflictsCount,
+        invalid: summary.invalidCount,
+        errors: summary.errorsCount,
+        deleted: summary.deleted,
+        timestamp: Date.now(),
+      })
+      .catch(() => {});
+    return summary;
+  }
+);
+
+/**
+ * Panel admin (SuperAdmin): billetera de créditos IA de un usuario + últimos 50 movimientos.
+ * data: { uid }
+ */
+exports.adminGetAiCredits = onCall({ region: "us-central1" }, async (request) => {
+  try {
+    await aiCredits.assertAdmin(admin.firestore(), request.auth);
+    return await getAiCredits().adminGetCredits(String(request.data?.uid || ""), { limit: 50 });
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+});
+
+/**
+ * Panel admin (SuperAdmin): ajuste manual de créditos IA.
+ * data: { uid, amount (entero ≠ 0, |amount| ≤ 500), bucket: "purchased" | "plan", reason (5+ caracteres) }
+ */
+exports.adminAdjustAiCredits = onCall({ region: "us-central1" }, async (request) => {
+  const data = request.data || {};
+  let result;
+  try {
+    await aiCredits.assertAdmin(admin.firestore(), request.auth);
+    result = await getAiCredits().adminAdjustCredits(request.auth.uid, {
+      uid: data.uid,
+      amount: data.amount,
+      bucket: data.bucket,
+      reason: data.reason,
+    });
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+  const auditRef = admin.firestore().collection("admin_audit_logs").doc();
+  await auditRef
+    .set({
+      action: "ADJUST_AI_CREDITS",
+      actorAdminUid: request.auth.uid,
+      targetUid: result.uid,
+      bucket: result.bucket,
+      amount: result.amount,
+      reason: String(data.reason || "").trim(),
+      ledgerTxId: result.txId,
+      timestamp: Date.now(),
+    })
+    .catch(() => {});
+  return { ...result, auditLogId: auditRef.id };
+});
+
+/**
+ * Panel admin (SuperAdmin): estadísticas de créditos IA de los últimos 1, 7 o 30 días.
+ * data: { fromDays: 1 | 7 | 30 }
+ */
+exports.adminAiCreditsStats = onCall({ region: "us-central1", timeoutSeconds: 120 }, async (request) => {
+  try {
+    await aiCredits.assertAdmin(admin.firestore(), request.auth);
+    return await getAiCredits().adminStats({ fromDays: request.data?.fromDays });
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+});
+
+/** Créditos IA: descuenta packs reembolsados o anulados por Google Play (diario). */
+exports.reconcileVoidedAiPurchases = onSchedule(
+  { schedule: "every day 05:00", timeZone: "America/Lima", region: "us-central1" },
+  async () => {
+    try {
+      const result = await getAiCredits().reconcileVoidedPurchases({ lookbackDays: 30 });
+      console.log(`Créditos IA anulados: ${result.applied} de ${result.seen} compras revisadas`);
+    } catch (err) {
+      if (err instanceof aiCredits.AiCreditsError && err.code === "PLAY_API_NOT_CONFIGURED") {
+        console.warn("reconcileVoidedAiPurchases: la API de Google Play aún no está configurada.");
+        return;
+      }
+      throw err;
+    }
   }
 );
 

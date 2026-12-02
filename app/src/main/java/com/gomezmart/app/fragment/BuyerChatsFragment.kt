@@ -927,29 +927,8 @@ class BuyerChatsFragment : Fragment() {
                 }
             registrations.add(friendReqReg)
 
-            val outgoingAcceptedReg = db.collection("friend_requests")
-                .whereEqualTo("fromUid", myUid)
-                .whereEqualTo("status", "ACCEPTED")
-                .addSnapshotListener { snap, _ ->
-                    if (_binding == null) return@addSnapshotListener
-                    snap?.documents?.forEach { doc ->
-                        val toUid = doc.getString("toUid") ?: return@forEach
-                        if (allFriends.none { it.uid == toUid }) {
-                            db.collection("users").document(myUid).collection("friends").document(toUid)
-                                .set(
-                                    mapOf(
-                                        "uid" to toUid,
-                                        "name" to (doc.getString("toName") ?: "Amigo"),
-                                        "photoUrl" to (doc.getString("toPhoto") ?: ""),
-                                        "businessTitle" to (doc.getString("toTitle") ?: "Comprador"),
-                                        "since" to System.currentTimeMillis()
-                                    ),
-                                    com.google.firebase.firestore.SetOptions.merge()
-                                )
-                        }
-                    }
-                }
-            registrations.add(outgoingAcceptedReg)
+            // Las fichas de amistad (users/{uid}/friends) las crea el servidor al aceptar una
+            // solicitud; el cliente ya no las escribe (las reglas lo impiden).
 
             // Escucha del buzón temporal de entrada para volcar mensajes a ChatDatabase al instante
             ChatRelayManager.startInboxRelayListener(requireContext())?.let {

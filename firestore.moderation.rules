@@ -55,8 +55,42 @@ service cloud.firestore {
         'verification_revoked', 'courtesy_plan_tier', 'courtesy_expires_at',
         'courtesy_message', 'courtesy_reason', 'courtesy_granted_at', 'courtesy_granted_by',
         'verificationStatus', 'verification_status', 'isVerifiedOfficial', 'is_verified_official', 'isVerified',
-        'verified_plan_tier', 'verified_plan_expires_at', 'courtesy_ai_welcome'
+        'verified_plan_tier', 'verified_plan_expires_at', 'courtesy_ai_welcome',
+        // El token de Google Play ya no se guarda en documentos legibles por terceros.
+        'purchase_token'
       ];
+    }
+
+    // Reseñas: `rating` (si viene) es un entero de 1 a 5.
+    function isValidReviewRating() {
+      return !('rating' in request.resource.data)
+        || (request.resource.data.rating is int
+            && request.resource.data.rating >= 1
+            && request.resource.data.rating <= 5);
+    }
+
+    // Tipos de aviso que un usuario puede dejar en el buzón de OTRO usuario (lista blanca):
+    // CHAT (ChatActivity), ORDER (FcmHelper: pedidos), SYSTEM (avisos de pedido de la tienda:
+    // DeliveriesActivity y escritorio) y sin tipo (reservas de hotel, averías del colaborador).
+    function isAllowedPeerMessage() {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'title', 'content', 'message', 'timestamp', 'createdAt', 'type',
+          'senderId', 'senderName', 'senderPhoto', 'chatId', 'orderId', 'roomId',
+          'storeId', 'storeName'
+        ])
+        && data.get('type', '').upper() in ['', 'CHAT', 'ORDER', 'SYSTEM']
+        && data.get('senderId', request.auth.uid) == request.auth.uid
+        && isValidShortString(data.get('title', ''), 200)
+        && isValidShortString(data.get('content', ''), 4000)
+        && isValidShortString(data.get('message', ''), 4000)
+        && isValidShortString(data.get('senderName', ''), 120)
+        && isValidShortString(data.get('senderPhoto', ''), 1000)
+        && isValidShortString(data.get('chatId', ''), 200)
+        && isValidShortString(data.get('orderId', ''), 200)
+        && isValidShortString(data.get('roomId', ''), 200)
+        && isValidShortString(data.get('storeId', ''), 128)
+        && isValidShortString(data.get('storeName', ''), 200);
     }
 
     // `is_verified` solo puede ponerse en false desde el cliente (nunca autootorgarse true)
@@ -172,8 +206,10 @@ service cloud.firestore {
       allow read: if true;
     }
 
+    // Lectura individual pública (perfil de un uid conocido); enumerar todos los perfiles, no.
     match /{path=**}/profile/{docId} {
-      allow read: if true;
+      allow get: if true;
+      allow list: if false;
     }
 
     match /{path=**}/inventory/{item} {
@@ -223,7 +259,8 @@ service cloud.firestore {
 
       // Perfil y favoritos (protege también campos de suspensión)
       match /profile/{docId} {
-        allow read: if true;
+        allow get: if true;
+        allow list: if false;
 
         allow create: if isOwner(userId)
           && !request.resource.data.keys().hasAny(['is_banned', 'ban_reason', 'banned_at']);
@@ -235,7 +272,8 @@ service cloud.firestore {
         allow delete: if isOwner(userId);
       }
 
-      // Bóveda privada de contacto/PII (solo propietario autenticado; nunca lectura pública)
+      // Bóveda privada de contacto/PII: correo, teléfono, DNI y dirección viven en private/contact
+      // (solo propietario autenticado y el servidor; nunca lectura pública)
       match /private/{docId} {
         allow read, write: if isOwner(userId);
       }
@@ -281,8 +319,10 @@ service cloud.firestore {
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin']);
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin']);
+          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
+            && reviewId == request.auth.uid && isValidReviewRating();
+          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
+            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
           allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
         }
       }
@@ -295,8 +335,10 @@ service cloud.firestore {
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin']);
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin']);
+          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
+            && reviewId == request.auth.uid && isValidReviewRating();
+          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
+            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
           allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
         }
       }
@@ -309,8 +351,10 @@ service cloud.firestore {
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin']);
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin']);
+          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
+            && reviewId == request.auth.uid && isValidReviewRating();
+          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
+            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
           allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
         }
       }
@@ -318,8 +362,10 @@ service cloud.firestore {
       // Reseñas de tienda
       match /reviews/{reviewId} {
         allow read: if true;
-        allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin']);
-        allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin']);
+        allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
+          && reviewId == request.auth.uid && isValidReviewRating();
+        allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
+          && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
         allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
       }
 
@@ -338,21 +384,21 @@ service cloud.firestore {
         allow read: if true;
         allow write: if canAccessBusiness(userId);
       }
+      // Amigos: las fichas las crea SOLO el servidor (onFriendRequestWritten, al aceptar una
+      // solicitud). El dueño puede leerlas y borrarlas (quitar amigo); el amigo puede borrar la
+      // ficha que lo nombra a él (quitar amigo desde su lado). El servidor borra la ficha espejo.
       match /friends/{friendId} {
         allow read: if isOwner(userId) || (isSignedIn() && friendId == request.auth.uid);
-        allow write: if isOwner(userId) || (isNonAnonymousUser() && friendId == request.auth.uid);
+        allow create, update: if false;
+        allow delete: if isOwner(userId) || (isNonAnonymousUser() && friendId == request.auth.uid);
       }
 
       // Buzón personal del usuario (notificaciones de chat, pedidos, soporte y moderación)
-      // Los avisos de otros usuarios no pueden suplantar al remitente ni usar tipos oficiales del sistema
+      // Los avisos de otros usuarios no pueden suplantar al remitente; solo tipos de la lista blanca,
+      // claves conocidas y textos acotados (isAllowedPeerMessage).
       match /messages/{msgId} {
         allow read: if isOwner(userId);
-        allow create: if isOwner(userId) || (
-          isNonAnonymousUser()
-          && request.resource.data.get('senderId', request.auth.uid) == request.auth.uid
-          && !(request.resource.data.get('type', '').upper() in
-               ['MODERATION', 'SUPPORT_REPLY', 'COURTESY_GIFT', 'SYSTEM_VERIFICATION', 'ANNOUNCEMENT', 'ADMIN', 'OFFICIAL'])
-        );
+        allow create: if isOwner(userId) || (isNonAnonymousUser() && isAllowedPeerMessage());
         allow update, delete: if isOwner(userId);
       }
 
@@ -540,7 +586,9 @@ service cloud.firestore {
         || request.auth.uid == resource.data.get('toUid', ''));
       allow create: if isNonAnonymousUser()
         && request.resource.data.get('fromUid', '') == request.auth.uid
-        && request.resource.data.get('toUid', '') != request.auth.uid;
+        && request.resource.data.get('toUid', '') != request.auth.uid
+        // Toda solicitud nace PENDING: solo el destinatario puede aceptarla después.
+        && request.resource.data.get('status', '') == 'PENDING';
       allow update: if isNonAnonymousUser()
         && (request.auth.uid == resource.data.get('fromUid', '') || request.auth.uid == resource.data.get('toUid', ''))
         && request.resource.data.get('fromUid', '') == resource.data.get('fromUid', '')

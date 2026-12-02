@@ -185,6 +185,10 @@ class RegisterActivity : BaseActivity() {
                 try {
                     val profileDoc = db.collection("users").document(uid).collection("profile").document("info").get().await()
                     val rootDoc = db.collection("users").document(uid).get().await()
+                    // Datos personales: primero users/{uid}/private/contact; profile/info y raíz como respaldo.
+                    val sync = com.gomezmart.app.util.UserProfileSyncHelper
+                    val contact = sync.fetchPrivateContact(db, uid)
+                    val contactSources = arrayOf(contact, profileDoc.data, rootDoc.data)
                     loading.dismiss()
 
                     val savedName = profileDoc.getString("name")
@@ -192,8 +196,7 @@ class RegisterActivity : BaseActivity() {
                         ?: rootDoc.getString("name")
                         ?: rootDoc.getString("user_full_name")
                         ?: ""
-                    val savedEmail = profileDoc.getString("email")
-                        ?: rootDoc.getString("email")
+                    val savedEmail = sync.contactValue(listOf("email", "user_email"), *contactSources)
                         ?: email
 
                     // Si la cuenta ya existe en la nube con nombre y correo completos -> ofrecer iniciar sesión
@@ -211,18 +214,9 @@ class RegisterActivity : BaseActivity() {
                                         ?: profileDoc.getString("user_photo_url")
                                         ?: rootDoc.getString("photoUrl")
                                         ?: photoUrl
-                                    val savedPhone = profileDoc.getString("phone")
-                                        ?: profileDoc.getString("user_phone")
-                                        ?: rootDoc.getString("phone")
-                                        ?: ""
-                                    val savedDni = profileDoc.getString("dni")
-                                        ?: profileDoc.getString("user_dni")
-                                        ?: rootDoc.getString("dni")
-                                        ?: ""
-                                    val savedAddress = profileDoc.getString("address")
-                                        ?: profileDoc.getString("user_address")
-                                        ?: rootDoc.getString("address")
-                                        ?: ""
+                                    val savedPhone = sync.contactValue(listOf("phone", "user_phone", "phoneE164"), *contactSources) ?: ""
+                                    val savedDni = sync.contactValue(listOf("dni", "user_dni"), *contactSources) ?: ""
+                                    val savedAddress = sync.contactValue(listOf("address", "user_address"), *contactSources) ?: ""
                                     val allowDir = profileDoc.getBoolean("allowDirectorySearch")
                                         ?: rootDoc.getBoolean("allowDirectorySearch")
                                         ?: true

@@ -284,7 +284,11 @@ async function recomputeAndPersistUserRole(db, uid, options = {}) {
   const status = String(userData.accountStatus || "ACTIVE").toUpperCase();
   if (status === "DELETED" || status === "MERGED") return null;
 
-  const email = String(userData.email || userData.user_email || "").trim().toLowerCase();
+  // El correo vive en users/{uid}/private/contact; la raíz solo como respaldo (cuentas sin migrar).
+  const contact = await require("./privateContact").readPrivate(db, uid);
+  const email = String(
+    contact.email || contact.user_email || userData.email || userData.user_email || ""
+  ).trim().toLowerCase();
   const preferredBusinessType =
     options.preferredBusinessType !== undefined
       ? options.preferredBusinessType

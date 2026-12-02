@@ -220,10 +220,18 @@ object UserPlanVisualHelper {
         val revoked = parseBool(doc.get("verification_revoked"))
         val courtesyTier = doc.getString("courtesy_plan_tier")
         val courtesyExp = parseLong(doc.get("courtesy_expires_at"))
-        val subStatus = doc.getString("subscription_status")
-        val subTier = doc.getString("subscription_tier")
-        val publicTier = doc.getString("publicPlanTier") ?: doc.getString("planTier")
-        val publicExp = parseLong(doc.get("publicPlanExpiresAt") ?: doc.get("planExpiresAt"))
+        // `subscription_status`/`subscription_tier` los escribe el propio cliente: no cuentan.
+        // El plan pagado sale de `verified_plan_*` (lo escribe el servidor tras verificar con Play)
+        // o de `publicPlanTier` (proyección del servidor en user_directory).
+        val subStatus: String? = null
+        val subTier: String? = null
+        val verifiedTier = doc.getString("verified_plan_tier")
+        val verifiedExp = parseLong(doc.get("verified_plan_expires_at"))
+        val hasVerifiedPlan = PlanTier.fromRaw(verifiedTier).isPaidOrCourtesy && verifiedExp > nowMs
+        val publicTier = if (hasVerifiedPlan) verifiedTier
+            else doc.getString("publicPlanTier") ?: doc.getString("planTier")
+        val publicExp = if (hasVerifiedPlan) verifiedExp
+            else parseLong(doc.get("publicPlanExpiresAt") ?: doc.get("planExpiresAt"))
 
         val plan = resolveEffectivePlanTier(
             revoked = revoked,
