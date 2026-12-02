@@ -253,3 +253,51 @@ test("suscripción vencida: se vincula pero el plan no queda vigente; con dos to
   assert.equal(db.read("users/a").verified_plan_tier, "PRO_15");
   assert.ok(db.read("users/a").verified_plan_expires_at > T0);
 });
+
+/** Doble con paginación de users y getAll, como lo usa collectTokenEntries en producción. */
+function pagedDb(docs) {
+  const store = new Map(Object.entries(docs));
+  const ref = (path) => ({
+    path,
+    id: path.split("/").pop(),
+    collection: (c) => ({ doc: (id) => ref(`${path}/${c}/${id}`) }),
+    get: async () => snap(path),
+    update: async () => {},
+    set: async () => {},
+  });
+  const snap = (path) => ({ exists: store.has(path), ref: ref(path), data: () => store.get(path) });
+  const users = (after = null, max = Infinity) => ({
+    orderBy: () => users(after, max),
+    limit: (n) => users(after, n),
+    startAfter: (d) => users(d.id, max),
+    get: async () => {
+      const ids = [...store.keys()].filter((p) => /^users\/[^/]+$/.test(p)).map((p) => p.slice(6)).sort();
+      const list = ids.filter((id) => after === null || id > after).slice(0, max);
+      const pageDocs = list.map((id) => ({ id, ref: ref(`users/${id}`), data: () => store.get(`users/${id}`) }));
+      return { docs: pageDocs, empty: pageDocs.length === 0 };
+    },
+  });
+  return {
+    collection: (c) => (c === "users" ? users() : { doc: (id) => ref(`${c}/${id}`) }),
+    getAll: async (...refs) => refs.map((r) => snap(r.path)),
+  };
+}
+
+test("collectTokenEntries: recorre todas las páginas, users y settings, y cuenta ACTIVE sin token", async () => {
+  const { collectTokenEntries } = require("../subscriptionMigration");
+  const db = pagedDb({
+    "users/a": { purchase_token: "tok-a" },
+    "users/b": { subscription_status: "ACTIVE", subscription_tier: "VIP_30" },
+    "users/c": { subscription_status: "ACTIVE" },
+    "users/c/settings/HOTEL": { purchase_token: "tok-c" },
+    "users/d": { name: "sin plan" },
+    "users/e": { subscription_status: "active" },
+  });
+  const stats = {};
+  const entries = await collectTokenEntries(db, { pageSize: 2, stats });
+  assert.deepEqual(entries.map((e) => e.path).sort(), ["users/a", "users/c/settings/HOTEL"]);
+  assert.equal(stats.usersScanned, 5);
+  assert.equal(stats.settingsDocsScanned, 1);
+  // c tiene token en settings: no cuenta como "ACTIVE sin token".
+  assert.deepEqual(stats.activeWithoutToken.sort(), ["b", "e"]);
+});

@@ -26,9 +26,16 @@ function shortHash(token) {
 
 /**
  * Lee de Firestore todos los documentos con `purchase_token` (raíz del usuario y sus settings).
+ * Si se pasa `stats`, cuenta lo recorrido (para distinguir "no hay tokens" de "no se leyó nada")
+ * y las cuentas que la app marcó ACTIVE sin token: esas solo conservan el plan público por la
+ * transición LEGACY_SUBSCRIPTION_FALLBACK.
  * @returns {Promise<Array<{uid: string, ref: object, path: string, token: string}>>}
  */
-async function collectTokenEntries(db, { pageSize = 300 } = {}) {
+async function collectTokenEntries(db, { pageSize = 300, stats = null } = {}) {
+  const st = stats || {};
+  st.usersScanned = st.usersScanned || 0;
+  st.settingsDocsScanned = st.settingsDocsScanned || 0;
+  st.activeWithoutToken = st.activeWithoutToken || [];
   const entries = [];
   let last = null;
   for (;;) {
@@ -37,9 +44,18 @@ async function collectTokenEntries(db, { pageSize = 300 } = {}) {
     const page = await q.get();
     if (page.empty) break;
     const settingsRefs = [];
+    const activeNoToken = new Set();
+    const withToken = new Set();
     for (const doc of page.docs) {
-      const token = String((doc.data() || {}).purchase_token || "").trim();
-      if (token) entries.push({ uid: doc.id, ref: doc.ref, path: doc.ref.path, token });
+      st.usersScanned += 1;
+      const data = doc.data() || {};
+      const token = String(data.purchase_token || "").trim();
+      if (token) {
+        entries.push({ uid: doc.id, ref: doc.ref, path: doc.ref.path, token });
+        withToken.add(doc.id);
+      } else if (String(data.subscription_status || "").trim().toUpperCase() === "ACTIVE") {
+        activeNoToken.add(doc.id);
+      }
       for (const rubro of SETTINGS_RUBROS) {
         settingsRefs.push({ uid: doc.id, ref: doc.ref.collection("settings").doc(rubro) });
       }
@@ -48,10 +64,15 @@ async function collectTokenEntries(db, { pageSize = 300 } = {}) {
       const snaps = await db.getAll(...settingsRefs.map((s) => s.ref));
       snaps.forEach((snap, i) => {
         if (!snap.exists) return;
+        st.settingsDocsScanned += 1;
         const token = String((snap.data() || {}).purchase_token || "").trim();
-        if (token) entries.push({ uid: settingsRefs[i].uid, ref: snap.ref, path: snap.ref.path, token });
+        if (token) {
+          entries.push({ uid: settingsRefs[i].uid, ref: snap.ref, path: snap.ref.path, token });
+          withToken.add(settingsRefs[i].uid);
+        }
       });
     }
+    for (const uid of activeNoToken) if (!withToken.has(uid)) st.activeWithoutToken.push(uid);
     last = page.docs[page.docs.length - 1];
     if (page.docs.length < pageSize) break;
   }
@@ -92,7 +113,8 @@ async function runMigrateSubscriptions({
     throw e;
   }
   const ts = now();
-  const list = entries || (await collectTokenEntries(db));
+  const scan = { usersScanned: null, settingsDocsScanned: null, activeWithoutToken: [] };
+  const list = entries || (await collectTokenEntries(db, { stats: scan }));
 
   // token → { uids:Set, entries:[] }
   const byToken = new Map();
@@ -107,6 +129,10 @@ async function runMigrateSubscriptions({
   const summary = {
     dryRun: dryRun !== false,
     reviewed: { documents: list.length, tokens: byToken.size, users: new Set(list.map((e) => e.uid)).size },
+    // Lo recorrido (null si las entradas vinieron ya leídas) y las cuentas ACTIVE sin token.
+    scanned: { users: scan.usersScanned, settingsDocs: scan.settingsDocsScanned },
+    activeWithoutToken: scan.activeWithoutToken.slice(0, 200),
+    activeWithoutTokenCount: scan.activeWithoutToken.length,
     linked: [],
     conflicts: [],
     invalid: [],
