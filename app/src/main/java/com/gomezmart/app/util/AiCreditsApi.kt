@@ -56,6 +56,9 @@ object AiCreditsApi {
             JSONObject().apply { if (!subscriptionToken.isNullOrBlank()) put("purchaseToken", subscriptionToken) }
         )
 
+    /** Pide al servidor el claim `role: authenticated` para usar Supabase Storage con identidad. */
+    suspend fun ensureStorageIdentity(): CallResult = call("ensureSupabaseRoleClaim", JSONObject())
+
     private suspend fun call(name: String, data: JSONObject): CallResult = withContext(Dispatchers.IO) {
         val user = FirebaseAuth.getInstance().currentUser
             ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = "Inicia sesión.")

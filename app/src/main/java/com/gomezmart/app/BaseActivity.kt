@@ -682,7 +682,8 @@ open class BaseActivity : AppCompatActivity() {
                         tempFile.outputStream().use { output -> input.copyTo(output) }
                     }
                     if (tempFile.exists() && tempFile.length() > 0L) {
-                        val storagePath = "reports/errors/${uid}_${System.currentTimeMillis()}.jpg"
+                        // reports/{uid}/errors/...: el uid como segundo segmento (políticas de Storage por dueño).
+                        val storagePath = "reports/$uid/errors/${System.currentTimeMillis()}.jpg"
                         screenshotUrl = com.gomezmart.app.network.SupabaseManager.uploadImage(
                             bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET,
                             path = storagePath,

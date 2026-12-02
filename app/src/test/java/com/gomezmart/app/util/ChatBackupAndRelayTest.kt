@@ -35,6 +35,31 @@ class ChatBackupAndRelayTest {
     }
 
     @Test
+    fun backupMediaIsEncryptedWithV2SecretAndOldPlainPhotosStillRestore() {
+        val uid = "user_abc_123"
+        val secret = ByteArray(32) { it.toByte() }
+        val photo = ByteArray(2048) { (it * 7).toByte() } // bytes de una foto cualquiera
+
+        val encrypted = ChatBackupManager.encryptMedia(uid, photo, secret)
+        assertEquals('G'.code.toByte(), encrypted[0])
+        assertEquals('M'.code.toByte(), encrypted[2])
+        assertEquals('2'.code.toByte(), encrypted[3])
+        assertTrue(!encrypted.copyOfRange(16, encrypted.size).contentEquals(photo))
+        assertTrue(ChatBackupManager.decryptMedia(uid, encrypted, secret).contentEquals(photo))
+
+        // Foto antigua subida sin cifrar: se restaura tal cual.
+        assertTrue(ChatBackupManager.decryptMedia(uid, photo, null).contentEquals(photo))
+
+        // Sin secreto o con otro uid/secreto no se abre.
+        var noSecret = false
+        try { ChatBackupManager.decryptMedia(uid, encrypted, null) } catch (_: IllegalStateException) { noSecret = true }
+        assertTrue(noSecret)
+        var wrongUid = false
+        try { ChatBackupManager.decryptMedia("otro_uid", encrypted, secret) } catch (_: AEADBadTagException) { wrongUid = true }
+        assertTrue(wrongUid)
+    }
+
+    @Test
     fun backupV2RequiresUserSecretAndCannotBeOpenedWithUidAlone() {
         val uid = "user_abc_123"
         val secret = ByteArray(32) { it.toByte() }

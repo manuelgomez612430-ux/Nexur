@@ -372,6 +372,7 @@ class AccountSettingsActivity : BaseActivity() {
 
         binding.tvProfileEmailDisplay.text = user.email
         updateGoogleLinkStatus()
+        updateEmailVerificationNotice(user)
 
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         val nameToDisplay = com.gomezmart.app.util.UserNameGenerator.getOrGenerateName(this, appPrefs.getString("user_full_name", user.displayName), user.uid)
@@ -1069,6 +1070,42 @@ class AccountSettingsActivity : BaseActivity() {
             }
         }
     }
+
+    /**
+     * Cuentas con correo y contraseña sin verificar: muestra el aviso y deja reenviar el enlace
+     * (con espera de 60 s entre envíos). Recarga el usuario para ver si ya lo verificó.
+     */
+    private fun updateEmailVerificationNotice(user: com.google.firebase.auth.FirebaseUser) {
+        val notice = binding.tvEmailVerificationNotice
+        val usesPassword = user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
+        if (user.isAnonymous || !usesPassword || user.isEmailVerified || user.email.isNullOrBlank()) {
+            notice.visibility = View.GONE
+            return
+        }
+        notice.visibility = View.VISIBLE
+        user.reload().addOnSuccessListener {
+            if (auth.currentUser?.isEmailVerified == true) notice.visibility = View.GONE
+        }
+        notice.setOnClickListener {
+            val now = System.currentTimeMillis()
+            if (now - lastVerificationEmailAt < 60_000L) {
+                Toast.makeText(this, "Ya te lo enviamos. Revisa tu correo (también spam).", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            lastVerificationEmailAt = now
+            val current = auth.currentUser ?: return@setOnClickListener
+            current.sendEmailVerification()
+                .addOnSuccessListener {
+                    Toast.makeText(this, "Enlace enviado a ${current.email}. Ábrelo y vuelve a esta pantalla.", Toast.LENGTH_LONG).show()
+                }
+                .addOnFailureListener { e ->
+                    lastVerificationEmailAt = 0L
+                    Toast.makeText(this, "No se pudo enviar: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+        }
+    }
+
+    private var lastVerificationEmailAt = 0L
 
     private fun showPhotoOptionsDialog() {
         if (requireLoginForGuest("cambiar tu foto de perfil")) return

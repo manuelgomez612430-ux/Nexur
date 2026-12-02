@@ -544,6 +544,16 @@ class RegisterActivity : BaseActivity() {
 
             auth.createUserWithEmailAndPassword(email, password).addOnCompleteListener { task ->
                 if (task.isSuccessful) {
+                    // Verificación del correo: necesaria para ser colaborador de un negocio
+                    // (reglas: isCollaboratorOf exige email_verified). Si falla, se reenvía desde Ajustes.
+                    auth.currentUser?.sendEmailVerification()
+                        ?.addOnSuccessListener {
+                            Toast.makeText(
+                                this@RegisterActivity,
+                                "Te enviamos un enlace a $email para verificar tu correo.",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        }
                     saveProfileAndProceed(loading)
                 } else {
                     SessionManager.setLoginInProgress(this@RegisterActivity, false)

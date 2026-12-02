@@ -13,6 +13,7 @@ import io.github.jan.supabase.SupabaseClient
 import io.github.jan.supabase.createSupabaseClient
 import io.github.jan.supabase.storage.Storage
 import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.io.File
 
@@ -33,11 +34,44 @@ object SupabaseManager {
     // mientras que en el servidor de Supabase cada foto comprimida solo ocupa ~45-65 KB reales.
     private const val MIN_COMMERCIAL_PHOTO_BYTES = 820_000L
 
+    /**
+     * Identidad en Storage: cada petición lleva el ID token de Firebase Auth del usuario
+     * (integración de terceros "Firebase Auth" de Supabase, proyecto naxor-9d571). Así las
+     * políticas del bucket pueden exigir que la ruta pertenezca a `auth.jwt()->>'sub'` (el uid).
+     * Sin sesión (invitado) se usa la clave anon, que solo puede leer.
+     * El token se cachea en Firebase y se renueva solo cuando vence (getIdToken(false)).
+     */
     val client: SupabaseClient = createSupabaseClient(
         supabaseUrl = SUPABASE_URL,
         supabaseKey = SUPABASE_KEY
     ) {
+        accessToken = { currentFirebaseIdToken() }
         install(Storage)
+    }
+
+    @Volatile private var roleClaimRequestedFor: String? = null
+
+    /**
+     * ID token de Firebase para Supabase. Supabase exige el claim `role: authenticated`; si la
+     * cuenta (no anónima) aún no lo tiene, se pide una vez al servidor (ensureSupabaseRoleClaim)
+     * y se renueva el token para que lo incluya.
+     */
+    private suspend fun currentFirebaseIdToken(): String? {
+        val user = FirebaseAuth.getInstance().currentUser ?: return null
+        return try {
+            val result = user.getIdToken(false).await()
+            val hasRole = result.claims["role"] == "authenticated"
+            if (hasRole || user.isAnonymous || roleClaimRequestedFor == user.uid) {
+                return result.token
+            }
+            roleClaimRequestedFor = user.uid
+            val reply = com.gomezmart.app.util.AiCreditsApi.ensureStorageIdentity()
+            if (!reply.ok && reply.code == "NETWORK") roleClaimRequestedFor = null // reintentar luego
+            if (reply.ok) user.getIdToken(true).await().token else result.token
+        } catch (e: Exception) {
+            Log.w("SupabaseManager", "Sin ID token de Firebase para Storage: ${e.message}")
+            null
+        }
     }
 
     /**

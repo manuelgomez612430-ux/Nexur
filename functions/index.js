@@ -16,6 +16,7 @@ const productStudio = require("./productStudio");
 const subscriptionMigration = require("./subscriptionMigration");
 const privateContact = require("./privateContact");
 const aiUsageQuota = require("./aiUsageQuota");
+const supabaseClaims = require("./supabaseClaims");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -2949,6 +2950,25 @@ exports.adminMigratePiiToPrivate = onCall(
  * ai_sub_tokens/{sha256(token)}. Con dryRun:false además borra purchase_token de todos los
  * documentos. data: { dryRun = true }
  */
+/**
+ * Identidad para Supabase Storage: añade el claim `role: authenticated` a la cuenta que llama
+ * (sin perder sus otros claims) para que Supabase acepte su ID token de Firebase como usuario
+ * autenticado. Los invitados anónimos no lo reciben. La app lo llama una vez y luego renueva su
+ * token (getIdToken(true)).
+ */
+exports.ensureSupabaseRoleClaim = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+  if (isRateLimited(`supabaseRole:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  }
+  const r = await supabaseClaims.ensureRoleClaim(admin.auth(), uid, request.auth.token);
+  if (r.reason === "ANONYMOUS") {
+    throw new HttpsError("permission-denied", "Crea una cuenta para subir fotos.", { code: "GUEST_NOT_ALLOWED" });
+  }
+  return { ok: true, changed: r.changed };
+});
+
 exports.adminMigrateSubscriptions = onCall(
   { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
   async (request) => {

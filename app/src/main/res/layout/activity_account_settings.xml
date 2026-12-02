@@ -160,6 +160,22 @@
                         android:textColor="@color/slate_500"
                         android:textSize="13sp" />
 
+                    <!-- Correo sin verificar: aviso con enlace para reenviar la verificación -->
+                    <TextView
+                        android:id="@+id/tvEmailVerificationNotice"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:background="?attr/selectableItemBackground"
+                        android:gravity="center"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="4dp"
+                        android:text="⚠️ Correo sin verificar · Reenviar enlace"
+                        android:textColor="#B45309"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
                     <!-- ROL + PLAN: si no caben juntos, el plan baja a la fila siguiente (centrado) -->
                     <androidx.constraintlayout.widget.ConstraintLayout
                         android:layout_width="match_parent"

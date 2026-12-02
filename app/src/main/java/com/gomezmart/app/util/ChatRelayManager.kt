@@ -1119,7 +1119,9 @@ object ChatRelayManager {
             if (msg.messageType == "IMAGE" && !msg.localMediaPath.isNullOrBlank()) {
                 val localMediaFile = File(msg.localMediaPath)
                 if (localMediaFile.exists()) {
-                    tempPath = "temp_chat_media/$otherUid/${chatId}_${msg.id}.webp"
+                    // temp_chat_media/{remitente}/{destinatario}/...: el remitente escribe en su carpeta y
+                    // el destinatario puede borrarla al descargarla (supabase/storage-policies.sql).
+                    tempPath = "temp_chat_media/${me.uid}/$otherUid/${chatId}_${msg.id}.webp"
                     tempUrl = SupabaseManager.uploadTempRelayMedia(BUCKET_USERS, tempPath, localMediaFile)
                     if (tempUrl == null) {
                         if (!isNetworkConnected(context)) {

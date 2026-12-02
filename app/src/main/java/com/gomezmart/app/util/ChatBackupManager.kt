@@ -180,7 +180,9 @@ object ChatBackupManager {
     private fun mediaItemPath(uid: String, chatId: String, msgId: String): String {
         val safeChat = chatId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
         val safeMsg = msgId.replace(Regex("[^a-zA-Z0-9._-]"), "_")
-        return "chat_backups/$uid/media/${safeChat}_$safeMsg.webp"
+        // ".enc": foto cifrada (AES-GCM, secreto v2). El cambio de nombre hace que las fotos que
+        // se subieron sin cifrar se vuelvan a subir cifradas y las viejas se borren como huérfanas.
+        return "chat_backups/$uid/media/${safeChat}_$safeMsg.webp.enc"
     }
 
     suspend fun syncRemoteBackupMetadata(context: Context) = withContext(Dispatchers.IO) {
@@ -351,7 +353,7 @@ object ChatBackupManager {
 
             toUpload.forEachIndexed { idx, (msg, path, file) ->
                 onProgress?.invoke("Subiendo fotos (${idx + 1}/${toUpload.size})...")
-                val bytes = file.readBytes()
+                val bytes = encryptMedia(uid, file.readBytes(), backupSecret)
                 val res = SupabaseManager.uploadBackupBytes(BUCKET_USERS, path, bytes)
                 if (res != null) {
                     nextMediaIndex[msg.id] = path to file.length()
@@ -418,7 +420,8 @@ object ChatBackupManager {
                 ?: return@withContext null
 
             onProgress?.invoke("Descifrando copia de seguridad...")
-            val jsonBytes = decryptAndDecompress(uid, encrypted, ChatBackupKeyStore.getExisting(uid))
+            val mediaSecret = ChatBackupKeyStore.getExisting(uid)
+            val jsonBytes = decryptAndDecompress(uid, encrypted, mediaSecret)
             val root = JSONObject(String(jsonBytes, Charsets.UTF_8))
 
             val chatsJson = root.optJSONArray("chats") ?: JSONArray()
@@ -515,7 +518,13 @@ object ChatBackupManager {
                         restoredMediaIndex[msgId] = remoteMediaPath to dest.length()
                     } else {
                         onProgress?.invoke("Restaurando fotos (${restoredMediaCount + 1}/${mediaPathMap.size})...")
-                        val bytes = SupabaseManager.downloadBackupBytes(BUCKET_USERS, remoteMediaPath)
+                        val downloaded = SupabaseManager.downloadBackupBytes(BUCKET_USERS, remoteMediaPath)
+                        // Fotos cifradas (v2) o antiguas sin cifrar.
+                        val bytes = downloaded?.let {
+                            runCatching { decryptMedia(uid, it, mediaSecret) }
+                                .onFailure { e -> Log.w(TAG, "No se pudo descifrar la foto $msgId: ${e.message}") }
+                                .getOrNull()
+                        }
                         if (bytes != null && bytes.isNotEmpty()) {
                             FileOutputStream(dest).use { it.write(bytes) }
                             localPath = dest.absolutePath
@@ -856,6 +865,39 @@ object ChatBackupManager {
             write(iv)
             write(encrypted)
         }.toByteArray()
+    }
+
+    /** Cabecera de las fotos del respaldo cifradas con el secreto v2 (sin gzip: la foto ya va comprimida). */
+    private val MEDIA_HEADER_V2 = byteArrayOf('G'.code.toByte(), 'M'.code.toByte(), 'M'.code.toByte(), '2'.code.toByte())
+
+    /** Cifra una foto del respaldo con AES-GCM y la misma clave v2 que el texto. */
+    internal fun encryptMedia(uid: String, plainBytes: ByteArray, secret: ByteArray): ByteArray {
+        val iv = ByteArray(IV_SIZE)
+        SecureRandom().nextBytes(iv)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, deriveAesKeyV2(uid, secret), GCMParameterSpec(128, iv))
+        val encrypted = cipher.doFinal(plainBytes)
+        return ByteArrayOutputStream().apply {
+            write(MEDIA_HEADER_V2)
+            write(iv)
+            write(encrypted)
+        }.toByteArray()
+    }
+
+    /**
+     * Descifra una foto del respaldo. Las fotos antiguas (sin la cabecera) se devuelven tal cual.
+     * Una foto cifrada sin [secret] lanza [IllegalStateException].
+     */
+    internal fun decryptMedia(uid: String, payload: ByteArray, secret: ByteArray?): ByteArray {
+        if (!payload.startsWith(MEDIA_HEADER_V2)) return payload
+        val key = deriveAesKeyV2(
+            uid,
+            secret ?: throw IllegalStateException("La foto está cifrada con el secreto del usuario y no se pudo obtener")
+        )
+        val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+        return cipher.doFinal(payload.copyOfRange(HEADER_SIZE + IV_SIZE, payload.size))
     }
 
     /**

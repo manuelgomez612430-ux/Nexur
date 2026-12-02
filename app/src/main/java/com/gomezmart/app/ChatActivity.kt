@@ -873,7 +873,9 @@ class ChatActivity : BaseActivity() {
             refreshMessagesWithCurrentFilter()
 
             try {
-                val path = "chat_images/$orderId/${UUID.randomUUID()}.jpg"
+                // Ruta con el uid de quien sube primero: las políticas de Storage solo dejan
+                // escribir en carpetas cuyo segundo segmento es el uid del token (ver supabase/storage-policies.sql).
+                val path = "chat_images/$myUid/$orderId/${UUID.randomUUID()}.jpg"
                 val url = withContext(Dispatchers.IO) {
                     SupabaseManager.uploadImage(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, path, compressedFile)
                 }
