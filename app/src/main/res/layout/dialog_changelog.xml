@@ -50,7 +50,7 @@
                 android:id="@+id/tvChangelogSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Auditoría, Seguridad y Optimización"
+                android:text="Novedades de esta versión"
                 android:textSize="12sp"
                 android:textColor="@color/purple_700"
                 android:textStyle="bold" />
@@ -65,7 +65,8 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="v2.5.0"
+                android:id="@+id/tvChangelogVersion"
+                android:text="v1.5.69"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:textColor="@color/purple_700"
@@ -106,7 +107,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🔒 MEJORAS DE SEGURIDAD"
+                    android:text="✨ CRÉDITOS IA (NUEVO)"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_800"
@@ -115,7 +116,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Cierre estricto de componentes internos no exportados (WelcomeRoleActivity, MainActivity, ProfileSetupActivity, LoanDetailsActivity, LoansClientsActivity).\n• Redirección e inyección bloqueada: sólo SplashActivity y enlaces profundos autorizados quedan expuestos.\n• Política estricta de tráfico de red: eliminación de Cleartext HTTP e implementación de Network Security Config con cifrado HTTPS/TLS forzado en todas las conexiones."
+                    android:text="• El Estudio Fotográfico IA ahora está abierto para todos los negocios: Productos, Hospedaje y Préstamos.\n• Paquetes de créditos que no caducan: 30, 90 y 210 créditos, pagados con Google Play.\n• Cada producto usa 3 créditos (1 por foto lograda); si una foto falla, el crédito vuelve a tu saldo.\n• Mira tu saldo en el chip ✨ de la pantalla de inicio y tu historial en la tienda de créditos."
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -133,7 +134,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🛡️ PRIVACIDAD Y PROTECCIÓN DE DATOS"
+                    android:text="🎁 REGALOS DE LOS PLANES"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/emerald_700"
@@ -142,7 +143,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Blindaje en copias de seguridad (Data Extraction Rules y Backup Rules): exclusión de credenciales, PINs, tokens de sesión y preferencias de colaboradores de copias en nube y transferencias por USB.\n• Restricción rigurosa del copiloto IA (Nexi): deshabilitado en listas de usuarios, Mercado y cuentas de compradores para proteger la privacidad.\n• Aislamiento y protección de documentos y registros de clientes/huéspedes."
+                    android:text="• Plan Pro: 18 créditos de bienvenida y 6 cada mes.\n• Plan Empresarial: 45 créditos de bienvenida y 15 cada mes.\n• Primero se usan los créditos del plan y después los que compraste."
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -160,7 +161,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="⚡ RENDIMIENTO, OPTIMIZACIÓN Y ESTABILIDAD"
+                    android:text="📸 ESTUDIO DE FOTOS MÁS CLARO"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/sky_700"
@@ -169,7 +170,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Gestión de enlaces profundos optimizada con onNewIntent en StoreProfileActivity y ProductDetailActivity, evitando duplicación de memoria o bloqueos.\n• Suscripciones de Room y Coroutines vinculadas al lifecycleScope, previniendo fugas de memoria y errores de hilo secundario.\n• Carga reactiva de datos en tiempo real sin congelamiento de UI ni riesgos de ANR."
+                    android:text="• Antes de generar, un aviso te muestra cuántas fotos se crearán, el costo, tu saldo y cuánto te quedará.\n• Elige el tamaño de las fotos: Cuadrada 1:1 u Horizontal 16:9 (resolución 1K).\n• Usa hasta 3 fotos de referencia de tu producto para un resultado más fiel.\n• Toca o mantén presionada una foto del producto para verla en grande con zoom."
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />
@@ -186,7 +187,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="📦 FUNCIONAMIENTO DE MÓDULOS Y SISTEMAS"
+                    android:text="🛡️ COMPRAS SEGURAS"
                     android:textSize="12sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700"
@@ -195,7 +196,7 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="• Hotel: Gestión de habitaciones, historial de huéspedes, check-in/salida y herramientas del hotel verificadas.\n• Préstamos: Clientes, cronogramas de cuotas y arqueo protegidos.\n• Productos: Inventario, código de barras y catálogo optimizados.\n• Mercado en Línea: Nueva identidad visual con logo oficial del carrito y separación con el editor virtual de tienda."
+                    android:text="• Cada compra se verifica con Google Play antes de sumar créditos, y nunca se cobra dos veces.\n• Si una compra queda pendiente o se corta el internet, los créditos se acreditan solos al volver a abrir la app."
                     android:textSize="12sp"
                     android:textColor="@color/slate_700"
                     android:lineSpacingExtra="2dp" />

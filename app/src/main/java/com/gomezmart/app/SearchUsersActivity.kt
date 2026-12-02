@@ -364,6 +364,17 @@ class SearchUsersActivity : BaseActivity() {
                         if (req.toUid.isBlank()) return@forEach
                         if (req.status == "PENDING") {
                             outgoingRequestsMap[req.toUid] = req
+                            if (req.toName.isNotBlank()) {
+                                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                    com.gomezmart.app.data.UserDirectoryRepository.upsertKnownContact(
+                                        context = this@SearchUsersActivity,
+                                        uid = req.toUid,
+                                        name = req.toName,
+                                        photoUrl = req.toPhoto,
+                                        businessTitle = req.toTitle ?: "Comprador"
+                                    )
+                                }
+                            }
                         } else if (req.status == "ACCEPTED" && !friendUids.contains(req.toUid)) {
                             val myFriendRef = db.collection("users").document(myUid)
                                 .collection("friends").document(req.toUid)
@@ -469,53 +480,34 @@ class SearchUsersActivity : BaseActivity() {
         return Triple(myName, myPhoto, myTitle)
     }
 
+    /** "Agregar amigo": envía la solicitud al instante, sin pedir mensaje. */
     private fun promptSendFriendRequest(user: UserSearchResult) {
         if (requireLoginForGuest("enviar solicitudes de amistad")) return
-        val input = android.widget.EditText(this).apply {
-            hint = "Mensaje opcional (ej. ¡Hola, conectemos!)"
-            maxLines = 2
-        }
-        val container = android.widget.FrameLayout(this).apply {
-            val pad = (16 * resources.displayMetrics.density).toInt()
-            setPadding(pad, pad / 2, pad, 0)
-            addView(input)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("Conectar con ${user.name} 🤝")
-            .setMessage("Al ser amigos podrán enviarse mensajes directos y compartir recomendaciones en GoMezMart.")
-            .setView(container)
-            .setPositiveButton("Enviar Solicitud") { _, _ ->
-                val myUid = auth.currentUser?.uid ?: return@setPositiveButton
-                val (myName, myPhoto, myTitle) = getMySenderProfile()
-                val note = input.text.toString().trim()
-                lifecycleScope.launch {
-                    val result = SocialRepository.sendFriendRequest(
-                        db = db,
-                        myUid = myUid,
-                        myName = myName,
-                        myPhoto = myPhoto,
-                        myTitle = myTitle,
-                        targetUid = user.uid,
-                        targetName = user.name,
-                        targetPhoto = user.photoUrl,
-                        targetTitle = user.businessTitle,
-                        note = note
-                    )
-                    result.onSuccess { status ->
-                        val msg = if (status == FriendRelationStatus.FRIENDS) {
-                            "¡Ahora tú y ${user.name} son amigos! 🤝✨"
-                        } else {
-                            "Solicitud de amistad enviada a ${user.name} 📩"
-                        }
-                        Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
-                    }.onFailure {
-                        Toast.makeText(this@SearchUsersActivity, "Error al enviar solicitud: ${it.message}", Toast.LENGTH_SHORT).show()
-                    }
+        val myUid = auth.currentUser?.uid ?: return
+        val (myName, myPhoto, myTitle) = getMySenderProfile()
+        lifecycleScope.launch {
+            val result = SocialRepository.sendFriendRequest(
+                db = db,
+                myUid = myUid,
+                myName = myName,
+                myPhoto = myPhoto,
+                myTitle = myTitle,
+                targetUid = user.uid,
+                targetName = user.name,
+                targetPhoto = user.photoUrl,
+                targetTitle = user.businessTitle
+            )
+            result.onSuccess { status ->
+                val msg = if (status == FriendRelationStatus.FRIENDS) {
+                    "¡Ahora tú y ${user.name} son amigos! 🤝✨"
+                } else {
+                    "✅ Solicitud enviada a ${user.name}. Te avisaremos cuando la acepte."
                 }
+                Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                Toast.makeText(this@SearchUsersActivity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        }
     }
 
     private fun cancelFriendRequest(user: UserSearchResult) {
@@ -695,13 +687,19 @@ class SearchUsersActivity : BaseActivity() {
             user.allowDirectorySearch ||
                 friendUids.contains(user.uid) ||
                 incomingRequestsMap.containsKey(user.uid) ||
+                outgoingRequestsMap.containsKey(user.uid) ||
                 activeChatUids.contains(user.uid)
         }
 
         val friendsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
         val requestsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
+        val sentCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_SENT }
         binding.chipFilterFriends.text = "🤝 Amigos ($friendsCount)"
-        binding.chipFilterRequests.text = "📩 Solicitudes ($requestsCount)"
+        binding.chipFilterRequests.text = if (sentCount > 0) {
+            "📩 Solicitudes ($requestsCount · $sentCount enviada${if (sentCount == 1) "" else "s"})"
+        } else {
+            "📩 Solicitudes ($requestsCount)"
+        }
 
         // Banner rápido de solicitudes pendientes (solo cuando hay solicitudes y no estamos ya en ese filtro)
         if (requestsCount > 0 && currentFilter != UserFilter.REQUESTS) {
@@ -718,7 +716,11 @@ class SearchUsersActivity : BaseActivity() {
         val byCategory = when (currentFilter) {
             UserFilter.ALL -> visibleUsers
             UserFilter.FRIENDS -> visibleUsers.filter { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
-            UserFilter.REQUESTS -> visibleUsers.filter { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
+            // Recibidas primero (por el orden de abajo) y luego las enviadas, que se pueden cancelar.
+            UserFilter.REQUESTS -> visibleUsers.filter {
+                val rel = getRelationStatus(it.uid)
+                rel == FriendRelationStatus.REQUEST_RECEIVED || rel == FriendRelationStatus.REQUEST_SENT
+            }
             UserFilter.BUSINESSES -> visibleUsers.filter { isBusinessUser(it) }
             UserFilter.BUYERS -> visibleUsers.filter { !isBusinessUser(it) }
         }
@@ -753,7 +755,7 @@ class SearchUsersActivity : BaseActivity() {
         val label = when (currentFilter) {
             UserFilter.ALL -> "Comunidad"
             UserFilter.FRIENDS -> "Mis amigos"
-            UserFilter.REQUESTS -> "Solicitudes recibidas"
+            UserFilter.REQUESTS -> "Solicitudes recibidas y enviadas"
             UserFilter.BUSINESSES -> "Negocios y tiendas"
             UserFilter.BUYERS -> "Compradores"
         }
@@ -773,7 +775,7 @@ class SearchUsersActivity : BaseActivity() {
                 user.accountRole == "BUSINESS_OWNER" ||
                 user.accountRole == "COLLABORATOR" ||
                 title.contains("Colaborador", ignoreCase = true)
-            val presentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
+            val basePresentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
                 myUid = myUid,
                 relation = relation,
                 hasPublishedStore = hasStore,
@@ -781,6 +783,15 @@ class SearchUsersActivity : BaseActivity() {
                 messagePrivacy = user.messagePrivacy,
                 existingChat = activeChatsByUid[user.uid]
             )
+            // En "Solicitudes", las enviadas siempre muestran "Cancelar" (aunque ya haya chat).
+            val presentation = if (currentFilter == UserFilter.REQUESTS && relation == FriendRelationStatus.REQUEST_SENT) {
+                basePresentation.copy(
+                    quickAction = UserRelationshipResolver.RowQuickAction.CANCEL_FRIEND_REQUEST,
+                    badgeText = "✕ Cancelar",
+                    badgeStyle = UserRelationshipResolver.BadgeStyle.AMBER,
+                    secondaryStatusHint = "⏳ Solicitud enviada · esperando respuesta"
+                )
+            } else basePresentation
             UserSearchRowUi(
                 user = user,
                 relation = relation,
@@ -804,7 +815,7 @@ class SearchUsersActivity : BaseActivity() {
             binding.tvEmptyUsersSubtitle.text = when {
                 query.isNotEmpty() -> "Prueba con otro nombre o nombre de negocio, o cambia al filtro Todos."
                 currentFilter == UserFilter.FRIENDS -> "Explora el directorio en 'Todos' y toca '+ Conectar' para agregar amigos."
-                currentFilter == UserFilter.REQUESTS -> "Cuando alguien quiera conectar contigo aparecerá aquí."
+                currentFilter == UserFilter.REQUESTS -> "Aquí verás las solicitudes de amistad que recibes y las que envías (puedes cancelarlas mientras no las acepten)."
                 else -> "Desliza hacia abajo para actualizar la lista."
             }
         }

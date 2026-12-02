@@ -789,6 +789,45 @@ object NotificationHelper {
         getManager(context).notify(SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG, notifId, builder.build())
     }
 
+    /**
+     * Aviso de amistad con su propia notificación (no se mezcla con los chats):
+     * - RECEIVED: alguien te envió una solicitud → abre Comunidad en "Solicitudes".
+     * - ACCEPTED: aceptaron tu solicitud → abre Comunidad en "Amigos".
+     */
+    fun showFriendRequestNotification(
+        context: Context,
+        title: String,
+        message: String,
+        kind: String?,
+        otherUid: String?
+    ) {
+        if (!isNotificationEnabled(context, "notify_chats")) return
+        val accepted = kind.equals("ACCEPTED", ignoreCase = true)
+        val notificationId = ("friend_" + (kind ?: "") + "_" + (otherUid ?: title)).hashCode()
+        val target = Intent(context, com.gomezmart.app.SearchUsersActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("INITIAL_FILTER", if (accepted) "FRIENDS" else "REQUESTS")
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            target,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_CHATS_ID)
+            .setSmallIcon(R.drawable.ic_notification_gomezmart)
+            .setColor(Color.parseColor("#7C3AED"))
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+        getManager(context).notify(notificationId, builder.build())
+    }
+
     fun showStoreUpdateNotification(
         context: Context,
         title: String,

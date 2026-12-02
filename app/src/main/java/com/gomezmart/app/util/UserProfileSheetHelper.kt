@@ -523,61 +523,46 @@ object UserProfileSheetHelper {
             return Triple(myName, myPhoto, myTitle)
         }
 
+        // "Agregar amigo" envía la solicitud al instante (sin pedir mensaje); el chat va aparte
+        // como solicitud de mensaje. El botón pasa a "⏳ Solicitud enviada" (tocar para cancelar).
         fun promptSendFriendRequestInline() {
             if (myUid.isBlank() || isSocialActionBusy) return
-            val editText = EditText(activity).apply {
-                hint = "Mensaje opcional (ej. ¡Hola, conectemos!)"
-                maxLines = 2
-            }
-            val container = FrameLayout(activity).apply {
-                val pad = (16 * activity.resources.displayMetrics.density).toInt()
-                setPadding(pad, pad / 2, pad, 0)
-                addView(editText)
-            }
-            AlertDialog.Builder(activity)
-                .setTitle("Agregar a ${input.displayName}")
-                .setMessage("Al ser amigos podrán chatear directo y compartir contacto según su privacidad.")
-                .setView(container)
-                .setPositiveButton("Enviar solicitud") { _, _ ->
-                    isSocialActionBusy = true
-                    renderActions()
-                    val (myName, myPhoto, myTitle) = getMySenderProfile()
-                    val note = editText.text.toString().trim()
-                    activity.lifecycleScope.launch {
-                        val res = SocialRepository.sendFriendRequest(
-                            db = db,
-                            myUid = myUid,
-                            myName = myName,
-                            myPhoto = myPhoto,
-                            myTitle = myTitle,
-                            targetUid = input.uid,
-                            targetName = input.displayName,
-                            targetPhoto = currentPhotoUrl.takeIf { it.isNotBlank() },
-                            targetTitle = currentBusinessTitle.ifBlank { "Comprador" },
-                            note = note
-                        )
-                        isSocialActionBusy = false
-                        res.onSuccess { newStatus ->
-                            currentRelation = newStatus
-                            callbacks.onRelationChanged?.invoke(input.uid, newStatus)
-                            val msg = if (newStatus == FriendRelationStatus.FRIENDS) {
-                                "¡Ahora son amigos! 🤝"
-                            } else {
-                                "Solicitud de amistad enviada"
-                            }
-                            Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
-                            if (dialog.isShowing) {
-                                renderActions()
-                                refreshAuthorizedContact()
-                            }
-                        }.onFailure {
-                            Toast.makeText(activity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
-                            if (dialog.isShowing) renderActions()
-                        }
+            isSocialActionBusy = true
+            renderActions()
+            val (myName, myPhoto, myTitle) = getMySenderProfile()
+            val note = ""
+            activity.lifecycleScope.launch {
+                val res = SocialRepository.sendFriendRequest(
+                    db = db,
+                    myUid = myUid,
+                    myName = myName,
+                    myPhoto = myPhoto,
+                    myTitle = myTitle,
+                    targetUid = input.uid,
+                    targetName = input.displayName,
+                    targetPhoto = currentPhotoUrl.takeIf { it.isNotBlank() },
+                    targetTitle = currentBusinessTitle.ifBlank { "Comprador" },
+                    note = note
+                )
+                isSocialActionBusy = false
+                res.onSuccess { newStatus ->
+                    currentRelation = newStatus
+                    callbacks.onRelationChanged?.invoke(input.uid, newStatus)
+                    val msg = if (newStatus == FriendRelationStatus.FRIENDS) {
+                        "¡Ahora son amigos! 🤝"
+                    } else {
+                        "✅ Solicitud enviada a ${input.displayName}. Te avisaremos cuando la acepte."
                     }
+                    Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
+                    if (dialog.isShowing) {
+                        renderActions()
+                        refreshAuthorizedContact()
+                    }
+                }.onFailure {
+                    Toast.makeText(activity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
+                    if (dialog.isShowing) renderActions()
                 }
-                .setNegativeButton("Cancelar", null)
-                .show()
+            }
         }
 
         fun confirmCancelFriendRequestInline() {
@@ -768,7 +753,7 @@ object UserProfileSheetHelper {
                             binding.btnPreviewFriendAction.setOnClickListener { promptSendFriendRequestInline() }
                         }
                         FriendRelationStatus.REQUEST_SENT -> {
-                            binding.btnPreviewFriendAction.text = if (isSocialActionBusy) "Cancelando..." else "⏳ Amistad enviada"
+                            binding.btnPreviewFriendAction.text = if (isSocialActionBusy) "Enviando..." else "⏳ Solicitud enviada"
                             binding.btnPreviewFriendAction.setTextColor(Color.parseColor("#B45309"))
                             binding.btnPreviewFriendAction.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
                             binding.btnPreviewFriendAction.strokeColor = ColorStateList.valueOf(Color.parseColor("#FCD34D"))

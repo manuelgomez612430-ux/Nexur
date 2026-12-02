@@ -72,6 +72,21 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 return
             }
 
+            // Solicitudes de amistad (recibida / aceptada): notificación propia que abre Comunidad.
+            if (type == "friend_request") {
+                val target = remoteMessage.data["recipientUid"].orEmpty()
+                val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+                if (target.isNotBlank() && currentUid != target) return
+                NotificationHelper.showFriendRequestNotification(
+                    context = applicationContext,
+                    title = title,
+                    message = message,
+                    kind = remoteMessage.data["kind"],
+                    otherUid = remoteMessage.data["otherUid"]
+                )
+                return
+            }
+
             // Aviso de chat dirigido a otra cuenta que usó este teléfono antes: no mostrarlo.
             val recipientUid = remoteMessage.data["recipientUid"].orEmpty()
             if (type in setOf("chat", "message") && recipientUid.isNotBlank()) {
