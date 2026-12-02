@@ -14,9 +14,9 @@ import kotlinx.coroutines.withContext
  * Lee el índice público `marketplace_products` (lo mantienen las Cloud Functions, ver
  * functions/marketplaceProducts.js) gastando lo mínimo:
  *
- * - La lista completa sale de la caché local de Firestore (0 lecturas cobradas).
- * - Al servidor solo se le piden los productos que cambiaron desde la última vez (`updatedAt > cursor`).
- * - Una carga completa cada 24 h, o si la caché perdió documentos, corrige cualquier desajuste.
+ * - Para pintar al instante se usa la caché local de Firestore (0 lecturas cobradas).
+ * - Al abrir o refrescar el Mercado se pide SIEMPRE la lista completa al servidor y reemplaza la caché.
+ *   No depende del reloj del teléfono ni de un cursor guardado.
  *
  * Devuelve `null` si el índice todavía no existe (funciones sin desplegar o sin llenar): en ese caso
  * el Mercado usa la carga antigua y el usuario no nota diferencia.
@@ -27,15 +27,10 @@ object MarketplaceProductIndex {
 
     private const val TAG = "MarketplaceProductIndex"
     private const val PREFS = "marketplace_index_cache"
-    private const val KEY_CURSOR = "products_cursor"
     private const val KEY_LAST_FULL = "products_last_full_at"
     private const val KEY_KNOWN_COUNT = "products_known_count"
 
     private const val MAX_PRODUCTS = 1000L
-    private const val DELTA_PAGE = 300L
-    private const val FULL_REFRESH_INTERVAL_MS = 24L * 60 * 60 * 1000
-    /** Margen por diferencias de reloj entre instancias de Cloud Functions. */
-    private const val CURSOR_OVERLAP_MS = 5L * 60 * 1000
 
     private fun activeQuery(db: FirebaseFirestore): Query =
         db.collection(COLLECTION).whereEqualTo("active", true).limit(MAX_PRODUCTS)
@@ -51,44 +46,12 @@ object MarketplaceProductIndex {
             if (cacheOnly) return@withContext readCache(db)
 
             try {
-                val now = System.currentTimeMillis()
-                val cursor = prefs.getLong(KEY_CURSOR, 0L)
-                val lastFull = prefs.getLong(KEY_LAST_FULL, 0L)
-                val knownCount = prefs.getInt(KEY_KNOWN_COUNT, 0)
-
-                var needFull = cursor <= 0L || lastFull <= 0L || now - lastFull !in 0..FULL_REFRESH_INTERVAL_MS
-                var cached: List<DocumentSnapshot>? = null
-                if (!needFull) {
-                    cached = readCache(db)
-                    // La caché de Firestore puede expulsar documentos: si faltan, carga completa.
-                    if ((cached?.size ?: 0) < knownCount * 9 / 10) needFull = true
-                }
-
-                if (!needFull) {
-                    val delta = db.collection(COLLECTION)
-                        .whereGreaterThan("updatedAt", cursor - CURSOR_OVERLAP_MS)
-                        .orderBy("updatedAt")
-                        .limit(DELTA_PAGE)
-                        .get(Source.SERVER)
-                        .await()
-                    if (delta.size() < DELTA_PAGE) {
-                        val maxTs = delta.documents.maxOfOrNull { it.getLong("updatedAt") ?: 0L } ?: 0L
-                        val merged = if (delta.isEmpty) cached else readCache(db)
-                        prefs.edit()
-                            .putLong(KEY_CURSOR, maxOf(cursor, maxTs))
-                            .putInt(KEY_KNOWN_COUNT, merged?.size ?: 0)
-                            .apply()
-                        if (!merged.isNullOrEmpty()) return@withContext merged
-                    }
-                    // Demasiados cambios o caché vacía: mejor una carga completa.
-                }
-
+                // Siempre la lista completa desde el servidor: son pocos documentos y así ningún
+                // teléfono se queda con un Mercado viejo (antes: caché + cambios desde un cursor).
                 val full = activeQuery(db).get(Source.SERVER).await()
                 if (full.isEmpty) return@withContext null // Índice aún sin llenar.
-                val maxTs = full.documents.maxOfOrNull { it.getLong("updatedAt") ?: 0L } ?: now
                 prefs.edit()
-                    .putLong(KEY_CURSOR, maxTs)
-                    .putLong(KEY_LAST_FULL, now)
+                    .putLong(KEY_LAST_FULL, System.currentTimeMillis())
                     .putInt(KEY_KNOWN_COUNT, full.size())
                     .apply()
                 full.documents

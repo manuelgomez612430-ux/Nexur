@@ -137,6 +137,8 @@ class StockFragment : Fragment() {
         if (!hidden) {
             loadProducts()
             refreshMarketplaceVisibility()
+        } else {
+            stopMarketplaceVisibility()
         }
     }
 
@@ -148,17 +150,32 @@ class StockFragment : Fragment() {
         }
     }
 
-    /** Lee qué productos ven de verdad los compradores para el indicador "En Mercado" del inventario. */
+    private var marketVisibilityReg: com.google.firebase.firestore.ListenerRegistration? = null
+
+    /**
+     * Escucha en tiempo real qué productos ven de verdad los compradores, para el indicador del
+     * inventario ("Publicando en el Mercado…" pasa a "En Mercado" en cuanto el servidor lo publica).
+     */
     private fun refreshMarketplaceVisibility() {
         val ctx = context ?: return
         if ((activity as? BaseActivity)?.isGuestUser() == true) return
         val type = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             .getString("business_type", "PRODUCTS") ?: "PRODUCTS"
         if (!type.equals("PRODUCTS", ignoreCase = true)) return
-        viewLifecycleOwner.lifecycleScope.launch {
-            val state = com.gomezmart.app.util.MarketplaceVisibilityChecker.load(ctx, type)
-            if (_binding != null && state != null) adapter.setMarketplaceVisibility(state)
+        if (marketVisibilityReg != null) return
+        marketVisibilityReg = com.gomezmart.app.util.MarketplaceVisibilityChecker.listen(ctx, type) { state ->
+            if (_binding != null) adapter.setMarketplaceVisibility(state)
         }
+    }
+
+    private fun stopMarketplaceVisibility() {
+        marketVisibilityReg?.remove()
+        marketVisibilityReg = null
+    }
+
+    override fun onPause() {
+        super.onPause()
+        stopMarketplaceVisibility()
     }
 
     private fun setupRecyclerView() {

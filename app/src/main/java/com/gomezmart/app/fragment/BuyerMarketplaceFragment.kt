@@ -77,8 +77,11 @@ class BuyerMarketplaceFragment : Fragment() {
         private const val MARKETPLACE_CACHE_PREFS = "marketplace_index_cache"
         private const val KEY_STORES_SERVER_AT = "stores_server_at"
         private const val KEY_STORES_TRUNCATED = "stores_truncated"
-        /** Tiempo durante el que reabrir el Mercado usa solo la caché local (sin lecturas cobradas). */
-        private const val STORES_FRESH_MS = 10L * 60 * 1000
+        /**
+         * Tiempo durante el que reabrir el Mercado usa solo la caché local. Corto a propósito: con 10 min
+         * (1.5.72) un teléfono seguía sin ver productos nuevos aunque se cerrara la app.
+         */
+        private const val STORES_FRESH_MS = 15L * 1000
         private val sharedStoreLogoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
         /** id de las tarjetas de hospedaje que se intercalan antes de sus tipos de habitación. */
         private const val HOTEL_STORE_CARD_PREFIX = "hotel_store:"

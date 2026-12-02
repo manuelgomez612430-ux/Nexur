@@ -61,6 +61,48 @@ object MarketplaceVisibilityChecker {
         }
     }
 
+    /**
+     * Igual que [load] pero en tiempo real: avisa cada vez que el servidor publica, actualiza o retira
+     * un producto de la tienda (o enciende/apaga la tienda). Devuelve null si no hay cuenta.
+     * Hay que llamar a `remove()` del resultado al salir de la pantalla.
+     */
+    fun listen(context: Context, businessType: String, onChange: (State) -> Unit): com.google.firebase.firestore.ListenerRegistration? {
+        val ownerUid = effectiveOwnerUid(context) ?: return null
+        val type = businessType.trim().uppercase().ifBlank { "PRODUCTS" }
+        val db = FirebaseFirestore.getInstance()
+        var ids: Set<String>? = null
+        var online: Boolean? = null
+        fun emit() {
+            val i = ids ?: return
+            val o = online ?: return
+            onChange(State(i, o))
+        }
+        val storeReg = db.collection("marketplace_stores").document("${ownerUid}_$type")
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap, err ->
+                if (err != null || snap == null) return@addSnapshotListener
+                // Sin confirmar del servidor todavía: no adivinar.
+                if (snap.metadata.isFromCache && !snap.exists()) return@addSnapshotListener
+                online = snap.exists()
+                emit()
+            }
+        val productsReg = db.collection(MarketplaceProductIndex.COLLECTION)
+            .whereEqualTo("ownerUid", ownerUid)
+            .whereEqualTo("active", true)
+            .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { snap, err ->
+                if (err != null || snap == null) {
+                    if (err != null) Log.w(TAG, "Escucha del Mercado falló: ${err.message}")
+                    return@addSnapshotListener
+                }
+                if (snap.metadata.isFromCache) return@addSnapshotListener
+                ids = snap.documents.mapNotNull { it.getString("productId") }.toSet()
+                emit()
+            }
+        return com.google.firebase.firestore.ListenerRegistration {
+            storeReg.remove()
+            productsReg.remove()
+        }
+    }
+
     /** Qué le falta a un producto para salir en el Mercado (mismas reglas que el servidor). */
     fun missingRequirements(result: ProductMarketplacePolicy.EligibilityResult): List<String> {
         val missing = mutableListOf<String>()

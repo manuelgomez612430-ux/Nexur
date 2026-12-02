@@ -151,13 +151,13 @@ class ProductAdapter(
                             "Este producto está listo, pero los compradores no lo ven porque tu tienda está apagada o sin nombre.\n\n" +
                             "Cómo arreglarlo: ve a Ajustes del negocio, ponle nombre a tu tienda y activa \"Tienda en línea\"."
                     } else if (visibility != null && item.id !in visibility.indexedProductIds) {
-                        tvProdItemMarketBadge.text = if (pendingPhotos > 0) "⏳ No visible · $pendingLabel" else "⏳ No visible todavía"
+                        tvProdItemMarketBadge.text = if (pendingPhotos > 0) "⏳ Publicando… · $pendingLabel" else "⏳ Publicando en el Mercado…"
                         tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                         tvProdItemMarketBadge.setTextColor(context.getColor(R.color.amber_700))
-                        badgeExplanation = "Todavía no aparece en el Mercado" to
-                            (if (pendingPhotos > 0) "Tiene $pendingLabel: los compradores no pueden ver fotos que solo están en tu teléfono.\n\n" else
-                                "El producto cumple todo, pero el Mercado aún no lo recibió. Casi siempre es porque no se sincronizó con la nube.\n\n") +
-                            "Cómo arreglarlo: con internet, ábrelo y toca Guardar. En unos segundos aparecerá en el Mercado."
+                        badgeExplanation = "Publicando en el Mercado" to
+                            (if (pendingPhotos > 0) "Tiene $pendingLabel: los compradores no pueden ver fotos que solo están en tu teléfono. Se suben solas cuando hay internet.\n\n" else
+                                "El producto cumple todo y se está publicando. Normalmente tarda unos segundos; este aviso cambia solo a \"En Mercado\" cuando ya lo ven los compradores.\n\n") +
+                            "Si sigue así varios minutos: conéctate a internet, ábrelo y toca Guardar."
                     } else if (pendingPhotos > 0) {
                         tvProdItemMarketBadge.text = "🌐 En Mercado · ⚠️ $pendingLabel"
                         tvProdItemMarketBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
