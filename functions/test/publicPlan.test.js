@@ -10,9 +10,9 @@ test("transición: con la bandera en true, subscription ACTIVE sigue dando el pl
   const legacy = { subscription_status: "ACTIVE", subscription_tier: "VIP_30" };
   const r = ig.resolvePublicPlanAndVerification(legacy, NOW, { legacySubscriptionFallback: true });
   assert.equal(r.publicPlanTier, "VIP_30");
-  // Por defecto (constante en true durante la transición) también.
-  assert.equal(ig.LEGACY_SUBSCRIPTION_FALLBACK, true);
-  assert.equal(ig.resolvePublicPlanAndVerification(legacy, NOW).publicPlanTier, "VIP_30");
+  // Por defecto la transición está apagada: subscription_* ya no da plan.
+  assert.equal(ig.LEGACY_SUBSCRIPTION_FALLBACK, false);
+  assert.equal(ig.resolvePublicPlanAndVerification(legacy, NOW).publicPlanTier, "FREE");
   // Estado distinto de ACTIVE o tier desconocido: FREE.
   assert.equal(
     ig.resolvePublicPlanAndVerification({ subscription_status: "EXPIRED", subscription_tier: "VIP_30" }, NOW, { legacySubscriptionFallback: true }).publicPlanTier,

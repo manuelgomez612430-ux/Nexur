@@ -1563,9 +1563,9 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
  * dryRun:false), una cuenta sin plan verificado ni cortesía conserva el plan de
  * subscription_status ACTIVE + subscription_tier, como hasta ahora. Así nadie que paga pierde
  * su plan público antes de vincularlo. No abre nada nuevo (es el comportamiento anterior).
- * Pasar a false después de la migración real.
+ * Apagada el 2 dic 2026: la simulación no encontró tokens y las 4 cuentas ACTIVE sin token eran de prueba.
  */
-const LEGACY_SUBSCRIPTION_FALLBACK = true;
+const LEGACY_SUBSCRIPTION_FALLBACK = false;
 
 function resolvePublicPlanAndVerification(
   data = {},
