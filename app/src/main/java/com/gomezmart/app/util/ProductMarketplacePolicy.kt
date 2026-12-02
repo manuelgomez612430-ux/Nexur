@@ -15,6 +15,7 @@ object ProductMarketplacePolicy {
 
     const val MAX_PRODUCT_IMAGES = 3
     const val MIN_NAME_LENGTH = 3
+    const val MIN_DESCRIPTION_LENGTH = 15
 
     enum class CardFormat(
         val code: String,
@@ -74,10 +75,13 @@ object ProductMarketplacePolicy {
         val hasValidPrice: Boolean,
         val hasValidCategory: Boolean,
         val hasValidPhoto: Boolean,
-        val publishRequested: Boolean
+        val publishRequested: Boolean,
+        /** Solo se exige en el formulario (productos nuevos o editados); los ya publicados no se ocultan. */
+        val hasValidDescription: Boolean = true,
+        val descriptionRequired: Boolean = false
     ) {
         val meetsMarketplaceRequirements: Boolean
-            get() = hasValidName && hasValidPrice && hasValidCategory && hasValidPhoto
+            get() = hasValidName && hasValidPrice && hasValidCategory && hasValidPhoto && hasValidDescription
 
         val isPublishedInMarketplace: Boolean
             get() = publishRequested && meetsMarketplaceRequirements
@@ -95,13 +99,15 @@ object ProductMarketplacePolicy {
                 if (!hasValidName) add("Nombre claro (mín. $MIN_NAME_LENGTH letras)")
                 if (!hasValidPrice) add("Precio mayor a 0")
                 if (!hasValidCategory) add("Elige una categoría")
+                if (!hasValidDescription) add("Descripción (mín. $MIN_DESCRIPTION_LENGTH letras)")
             }
 
         val completedCount: Int
-            get() = listOf(hasValidPhoto, hasValidName, hasValidPrice, hasValidCategory).count { it }
+            get() = listOf(hasValidPhoto, hasValidName, hasValidPrice, hasValidCategory).count { it } +
+                (if (descriptionRequired && hasValidDescription) 1 else 0)
 
         val totalRequiredCount: Int
-            get() = 4
+            get() = if (descriptionRequired) 5 else 4
     }
 
     fun evaluateForMarketplace(
@@ -109,7 +115,9 @@ object ProductMarketplacePolicy {
         categoria: String?,
         precioVenta: Double,
         hasValidPhoto: Boolean,
-        publishToMarketplace: Boolean
+        publishToMarketplace: Boolean,
+        descripcion: String? = null,
+        requireDescription: Boolean = false
     ): EligibilityResult {
         val cleanName = nombre?.trim().orEmpty()
         val cleanCat = categoria?.trim().orEmpty()
@@ -118,11 +126,21 @@ object ProductMarketplacePolicy {
             hasValidPrice = precioVenta > 0.0 && precioVenta.isFinite(),
             hasValidCategory = cleanCat.isNotEmpty(),
             hasValidPhoto = hasValidPhoto,
-            publishRequested = publishToMarketplace
+            publishRequested = publishToMarketplace,
+            hasValidDescription = !requireDescription || isValidDescription(descripcion),
+            descriptionRequired = requireDescription
         )
     }
 
-    fun evaluateEntity(product: ProductEntity): EligibilityResult {
+    /** Descripción útil para el Mercado: al menos [MIN_DESCRIPTION_LENGTH] letras. */
+    fun isValidDescription(raw: String?): Boolean =
+        raw?.trim().orEmpty().count { it.isLetterOrDigit() } >= MIN_DESCRIPTION_LENGTH
+
+    /**
+     * `requireDescription` solo desde el formulario de producto: así los productos ya publicados
+     * sin descripción no desaparecen del Mercado al sincronizar.
+     */
+    fun evaluateEntity(product: ProductEntity, requireDescription: Boolean = false): EligibilityResult {
         val hasPhoto = hasAnyValidPhoto(
             primaryUrl = product.photoUrl,
             extraUrlsRaw = product.extraPhotoUrls,
@@ -134,7 +152,9 @@ object ProductMarketplacePolicy {
             categoria = product.categoria,
             precioVenta = product.precioVenta,
             hasValidPhoto = hasPhoto,
-            publishToMarketplace = product.publishToMarketplace
+            publishToMarketplace = product.publishToMarketplace,
+            descripcion = product.descripcion,
+            requireDescription = requireDescription
         )
     }
 

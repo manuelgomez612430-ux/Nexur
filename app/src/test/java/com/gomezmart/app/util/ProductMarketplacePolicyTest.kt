@@ -256,4 +256,25 @@ class ProductMarketplacePolicyTest {
         val existing = setOf("/data/fotos/a.jpg", "/data/fotos/b.jpg", "/data/fotos/c.jpg")
         assertEquals(2, ProductMarketplacePolicy.countPendingLocalPhotos(slots) { it in existing })
     }
+
+    @Test
+    fun `descripcion obligatoria solo cuando el formulario la exige`() {
+        val sinDesc = ProductMarketplacePolicy.evaluateForMarketplace(
+            "Perfume Zentro", "Perfumes", 120.0, true, true, descripcion = "", requireDescription = true
+        )
+        org.junit.Assert.assertFalse(sinDesc.meetsMarketplaceRequirements)
+        org.junit.Assert.assertEquals(5, sinDesc.totalRequiredCount)
+        org.junit.Assert.assertEquals(4, sinDesc.completedCount)
+
+        val conDesc = ProductMarketplacePolicy.evaluateForMarketplace(
+            "Perfume Zentro", "Perfumes", 120.0, true, true,
+            descripcion = "Perfume masculino de 100 ml, aroma amaderado.", requireDescription = true
+        )
+        org.junit.Assert.assertTrue(conDesc.meetsMarketplaceRequirements)
+
+        // Productos ya publicados (sin exigir) no se ocultan por no tener descripción.
+        val legado = ProductMarketplacePolicy.evaluateForMarketplace("Perfume Zentro", "Perfumes", 120.0, true, true)
+        org.junit.Assert.assertTrue(legado.meetsMarketplaceRequirements)
+        org.junit.Assert.assertFalse(ProductMarketplacePolicy.isValidDescription("corto"))
+    }
 }
