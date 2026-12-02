@@ -43,3 +43,30 @@ test("ensureRoleClaim: invitados anónimos no reciben el rol", async () => {
   assert.equal(auth.calls.length, 0);
   assert.equal((await sc.ensureRoleClaim(auth, "", {})).reason, "UNAUTHENTICATED");
 });
+
+test("runBackfillRoleClaims: dryRun no escribe; real pone el rol a las cuentas con proveedor y pagina", async () => {
+  const users = {
+    a: { uid: "a", email: "a@x.com", providerData: [{}], customClaims: { stores: ["o"] } },
+    b: { uid: "b", providerData: [], customClaims: null }, // anónima
+    c: { uid: "c", phoneNumber: "+51", providerData: [], customClaims: { role: "authenticated" } },
+  };
+  const auth = fakeAuth(users);
+  const ids = Object.keys(users);
+  auth.listUsers = async (max, token) => {
+    const start = token ? Number(token) : 0;
+    const slice = ids.slice(start, start + max).map((id) => users[id]);
+    return { users: slice, pageToken: start + max < ids.length ? String(start + max) : undefined };
+  };
+  const dry = await sc.runBackfillRoleClaims({ auth, maxResults: 2 });
+  assert.equal(dry.updated, 1);
+  assert.equal(dry.anonymous, 1);
+  assert.equal(dry.nextPageToken, "2");
+  assert.equal(auth.calls.length, 0);
+
+  const p1 = await sc.runBackfillRoleClaims({ auth, dryRun: false, maxResults: 2 });
+  const p2 = await sc.runBackfillRoleClaims({ auth, dryRun: false, maxResults: 2, pageToken: p1.nextPageToken });
+  assert.equal(p2.done, true);
+  assert.equal(p2.alreadyOk, 1);
+  assert.deepEqual(users.a.customClaims, { stores: ["o"], role: "authenticated" });
+  assert.equal(users.b.customClaims, null);
+});

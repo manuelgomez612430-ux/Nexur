@@ -43,7 +43,44 @@ async function ensureRoleClaim(auth, uid, token) {
   return { changed: true };
 }
 
+/**
+ * Asigna `role: authenticated` a todas las cuentas no anónimas, por páginas de Firebase Auth
+ * (listUsers). Conserva los demás claims. dryRun no escribe.
+ * @returns {Promise<{dryRun, scanned, updated, alreadyOk, anonymous, errors, nextPageToken, done}>}
+ */
+async function runBackfillRoleClaims({ auth, dryRun = true, pageToken = undefined, maxResults = 1000 }) {
+  const page = await auth.listUsers(Math.max(1, Math.min(1000, Number(maxResults) || 1000)), pageToken || undefined);
+  const out = { dryRun: dryRun !== false, scanned: 0, updated: 0, alreadyOk: 0, anonymous: 0, errors: [], nextPageToken: null, done: false };
+  for (const user of page.users || []) {
+    out.scanned += 1;
+    const hasRealProvider = (user.providerData || []).length > 0 || !!user.email || !!user.phoneNumber;
+    if (!hasRealProvider) {
+      out.anonymous += 1;
+      continue;
+    }
+    const next = mergeRoleClaim(user.customClaims);
+    if (!next) {
+      out.alreadyOk += 1;
+      continue;
+    }
+    if (out.dryRun) {
+      out.updated += 1;
+      continue;
+    }
+    try {
+      await auth.setCustomUserClaims(user.uid, next);
+      out.updated += 1;
+    } catch (err) {
+      out.errors.push({ uid: user.uid, message: String(err?.message || err) });
+    }
+  }
+  out.nextPageToken = page.pageToken || null;
+  out.done = !page.pageToken;
+  return out;
+}
+
 module.exports = {
+  runBackfillRoleClaims,
   SUPABASE_ROLE,
   isAnonymousToken,
   mergeRoleClaim,

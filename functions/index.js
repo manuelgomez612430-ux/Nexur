@@ -2969,6 +2969,30 @@ exports.ensureSupabaseRoleClaim = onCall({ region: "us-central1" }, async (reque
   return { ok: true, changed: r.changed };
 });
 
+/**
+ * SuperAdmin: pone `role: authenticated` a todas las cuentas no anónimas (Supabase Storage con
+ * identidad). data: { dryRun = true, pageToken?, maxResults? }. Paginado: repetir con nextPageToken.
+ */
+exports.adminBackfillSupabaseRole = onCall(
+  { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    await assertSuperAdmin(request);
+    const d = request.data || {};
+    const summary = await supabaseClaims.runBackfillRoleClaims({
+      auth: admin.auth(),
+      dryRun: d.dryRun !== false,
+      pageToken: d.pageToken || undefined,
+      maxResults: d.maxResults,
+    });
+    await admin
+      .firestore()
+      .collection("admin_audit_logs")
+      .add({ action: "BACKFILL_SUPABASE_ROLE", actorAdminUid: request.auth.uid, dryRun: summary.dryRun, updated: summary.updated, timestamp: Date.now() })
+      .catch(() => {});
+    return summary;
+  }
+);
+
 exports.adminMigrateSubscriptions = onCall(
   { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
   async (request) => {
