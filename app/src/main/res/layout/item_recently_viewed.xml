@@ -19,18 +19,24 @@
         android:orientation="vertical"
         android:background="@color/white">
 
-        <FrameLayout
+        <!-- La foto respeta el formato del producto (1:1 o 16:9), sin recortes. -->
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
-            android:layout_height="88dp"
-            android:background="@color/slate_100">
+            android:layout_height="wrap_content"
+            android:background="@color/slate_50">
             <ImageView
                 android:id="@+id/ivRecentProductImage"
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:scaleType="centerCrop"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:scaleType="fitCenter"
                 android:src="@drawable/gomezmart_icon"
-                android:contentDescription="Imagen del producto o habitación" />
-        </FrameLayout>
+                android:contentDescription="Imagen del producto o habitación"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintEnd_toEndOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
             android:layout_width="match_parent"

@@ -2548,14 +2548,16 @@ class BuyerMarketplaceFragment : Fragment() {
                     tvRecentProductRating.visibility = View.GONE
                 }
                 
+                // Mismo formato que la tarjeta del producto (1:1 o 16:9) y foto completa, sin recorte.
                 // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
-                GlideHelper.loadImageWithProgressBar(
-                    context = ivRecentProductImage.context,
-                    url = com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(p.photoUrl) ?: p.photoUrl,
+                com.gomezmart.app.util.ProductCardVisualHelper.applyRatio(
+                    ivRecentProductImage,
+                    com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.fromCode(p.cardAspectRatio)
+                )
+                com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
                     imageView = ivRecentProductImage,
-                    progressBar = null,
-                    errorPlaceholder = R.drawable.gomezmart_icon,
-                    fallbackUrl = p.photoUrl
+                    model = p.photoUrl?.takeIf { it.isNotBlank() },
+                    preferThumbnail = true
                 )
                     
                 root.setOnClickListener { onClick(p) }

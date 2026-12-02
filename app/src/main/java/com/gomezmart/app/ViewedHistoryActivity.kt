@@ -154,8 +154,9 @@ class ViewedHistoryActivity : BaseActivity() {
                     Glide.with(ivHistoryProductImage.context)
                         .load(com.gomezmart.app.util.ProductImageThumbnails.thumbnailUrl(p.photoUrl) ?: p.photoUrl)
                         .apply(GlideHelper.getOptions(ivHistoryProductImage.context, showPlaceholder = false))
-                        .centerCrop()
-                        .error(Glide.with(ivHistoryProductImage.context).load(p.photoUrl).centerCrop())
+                        // Foto completa (1:1 o 16:9) sin recortar los costados.
+                        .fitCenter()
+                        .error(Glide.with(ivHistoryProductImage.context).load(p.photoUrl).fitCenter())
                         .into(ivHistoryProductImage)
                 } else {
                     ivHistoryProductImage.setImageResource(R.drawable.gomezmart_icon)

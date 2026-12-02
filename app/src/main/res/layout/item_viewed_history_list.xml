@@ -28,7 +28,8 @@
                 android:id="@+id/ivHistoryProductImage"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:scaleType="centerCrop"
+                android:background="@color/slate_50"
+                android:scaleType="fitCenter"
                 android:src="@drawable/gomezmart_icon" />
         </com.google.android.material.card.MaterialCardView>
 
