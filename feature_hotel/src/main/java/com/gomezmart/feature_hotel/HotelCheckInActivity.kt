@@ -736,8 +736,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             }
 
             // 2. Consulta en la Nube RENIEC / SUNAT
-            val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-            val apiToken = prefs.getString("api_token", "") ?: ""
+            val apiToken = com.gomezmart.app.util.ApiTokenStore.get(this@HotelCheckInActivity)
 
             if (apiToken.isEmpty()) {
                 binding.progressDocSearch.visibility = View.GONE
@@ -791,7 +790,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
     private fun showApiTokenDialog() {
         val input = EditText(this)
         input.hint = "Pega aquí tu Token de apisperu.com"
-        val currentToken = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("api_token", "") ?: ""
+        val currentToken = com.gomezmart.app.util.ApiTokenStore.get(this)
         input.setText(currentToken)
         input.setPadding(40, 30, 40, 30)
 
@@ -801,7 +800,10 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             .setView(input)
             .setPositiveButton("Guardar") { _, _ ->
                 val token = input.text.toString().trim()
-                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("api_token", token).apply()
+                if (!com.gomezmart.app.util.ApiTokenStore.save(this, token)) {
+                    Toast.makeText(this, "No se pudo guardar el token de forma segura. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
+                    return@setPositiveButton
+                }
                 Toast.makeText(this, "Token guardado", Toast.LENGTH_SHORT).show()
                 val doc = binding.etGuestDoc.text.toString().trim()
                 if (doc.isNotEmpty()) searchGuestDocument(doc, force = true)

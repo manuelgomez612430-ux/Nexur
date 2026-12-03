@@ -414,6 +414,16 @@ describe('Directorio de usuarios: sincronización por cambios', () => {
     await assertFails(getDocs(query(collection(ctx.unauth(), 'user_directory'), where('updatedAt', '>', 5))));
   });
 
+  it('un invitado anónimo abre una ficha por uid, pero no puede recorrer ni copiar el directorio', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'user_directory/owner1'), { uid: 'owner1', displayName: 'Dueño', updatedAt: 10 });
+    });
+    await assertSucceeds(getDoc(doc(ctx.anon(), 'user_directory/owner1')));
+    await assertFails(getDocs(collection(ctx.anon(), 'user_directory')));
+    await assertFails(getDocs(query(collection(ctx.anon(), 'user_directory'), where('searchPrefixes', 'array-contains', 'du'))));
+    await assertSucceeds(getDocs(collection(ctx.buyer(), 'user_directory')));
+  });
+
   // Registro: syncUserDirectoryOnWrite crea la ficha (con campos de plan) antes de que la app guarde la suya.
   const serverEntry = {
     uid: 'buyer1', displayName: 'Nuevo', nameNormalized: 'nuevo', searchPrefixes: ['n'], username: 'nuevo',
@@ -438,6 +448,13 @@ describe('Directorio de usuarios: sincronización por cambios', () => {
     await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { publicPlanTier: 'VIP_30', updatedAt: 30 }, { merge: true }));
     await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { verificationStatus: 'VERIFIED', updatedAt: 30 }, { merge: true }));
     await assertFails(setDoc(doc(ctx.evil(), 'user_directory/evil'), { ...clientEntry, uid: 'evil', publicPlanTier: 'VIP_30' }));
+  });
+  it('quien pidió no aparecer en el directorio no puede tener ficha visible', async () => {
+    await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { ...clientEntry, allowDirectorySearch: false }));
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'user_directory/buyer1'), serverEntry);
+    });
+    await assertFails(setDoc(doc(ctx.buyer(), 'user_directory/buyer1'), { allowDirectorySearch: false, updatedAt: 30 }, { merge: true }));
   });
 });
 

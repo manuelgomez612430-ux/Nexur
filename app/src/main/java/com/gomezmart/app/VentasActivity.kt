@@ -459,8 +459,7 @@ class VentasActivity : BaseActivity() {
         layoutName.hint = if (docType == "FACTURA") "Razón Social" else "Nombre (Opcional)"
         layoutAddress.visibility = if (docType == "FACTURA") View.VISIBLE else View.GONE
 
-        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val apiToken = prefs.getString("api_token", "") ?: ""
+        val apiToken = com.gomezmart.app.util.ApiTokenStore.get(this)
 
         val consultaAction = {
             val code = etDoc.text.toString().trim()

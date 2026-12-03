@@ -222,8 +222,7 @@ class SalesHistoryActivity : BaseActivity() {
         etDoc.hint = if (docType == "FACTURA") "RUC del Cliente" else "DNI del Cliente (Opcional)"
         etName.hint = if (docType == "FACTURA") "Razón Social" else "Nombre del Cliente (Opcional)"
 
-        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
-        val apiToken = prefs.getString("api_token", "") ?: ""
+        val apiToken = com.gomezmart.app.util.ApiTokenStore.get(this)
 
         val inputLayout = view.findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.layoutCustomerDoc)
 

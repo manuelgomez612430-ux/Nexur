@@ -621,18 +621,23 @@ service cloud.firestore {
     }
 
     // Directorio público de usuarios para búsqueda rápida sin PII (email/teléfono/DNI)
-    // Lectura para usuarios autenticados; escritura estricta solo del propietario y sin tocar campos de autoridad.
+    // Leer una ficha por uid: cualquier sesión. Recorrer/consultar el directorio: solo cuentas
+    // registradas (los invitados anónimos no pueden copiarlo). Escritura solo del propietario,
+    // sin campos de autoridad y nunca con allowDirectorySearch == false (quien se oculta no aparece).
     match /user_directory/{userId} {
-      allow read: if isSignedIn();
+      allow get: if isSignedIn();
+      allow list: if isNonAnonymousUser();
 
       allow create: if isNonAnonymousUser()
         && isOwner(userId)
         && !request.resource.data.keys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
+        && request.resource.data.get('allowDirectorySearch', true) == true
         && isValidUserDirectoryPayload(userId);
 
       allow update: if isNonAnonymousUser()
         && isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'uid', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
+        && request.resource.data.get('allowDirectorySearch', true) == true
         && isValidUserDirectoryPayload(userId);
 
       allow delete: if false;
