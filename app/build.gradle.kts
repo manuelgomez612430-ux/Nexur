@@ -172,6 +172,9 @@ dependencies {
     
     // GMS Code Scanner y Google Sign-In (Credential Manager + fallback legacy)
     implementation(libs.google.scanner)
+    // Lectura de la foto del DNI (registro de huéspedes) en el teléfono. Va en la base: ML Kit registra
+    // sus componentes al abrir la app y fallaría si solo existiera en el módulo dinámico del hotel.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     // Estudio de fotos: recorte del producto en el teléfono (gratis, sin servidor)
     implementation(libs.mlkit.subject.segmentation)
     implementation(libs.androidx.credentials)

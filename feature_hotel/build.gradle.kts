@@ -21,7 +21,7 @@ dependencies {
     implementation(project(":app"))
 
     implementation(libs.google.scanner)
-    // Lectura de la foto del DNI en el propio teléfono (sin enviar la imagen a servidores)
+    // Foto del DNI: también está en app (base), para que ML Kit arranque bien al abrir la app
     implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
