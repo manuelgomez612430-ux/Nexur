@@ -25,8 +25,8 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 86
-        versionName = "1.5.73"
+        versionCode = 87
+        versionName = "1.5.74"
 
         resourceConfigurations += listOf("es")
 

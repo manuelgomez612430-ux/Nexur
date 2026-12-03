@@ -152,7 +152,7 @@ class SearchBusinessActivity : BaseActivity() {
         binding.pbLoading.visibility = View.VISIBLE
         lifecycleScope.launch {
             try {
-                val storesSnap = db.collectionGroup("settings")
+                val storesSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db)
                     .limit(200)
                     .get().await()
 

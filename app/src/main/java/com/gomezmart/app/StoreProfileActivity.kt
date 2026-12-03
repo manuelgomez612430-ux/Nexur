@@ -1191,7 +1191,7 @@ class StoreProfileActivity : BaseActivity() {
         
         lifecycleScope.launch {
             try {
-                val storesSnap = db.collectionGroup("settings")
+                val storesSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db)
                     .whereEqualTo("business_type", type)
                     .limit(25)
                     .get().await()
@@ -4570,10 +4570,10 @@ class StoreProfileActivity : BaseActivity() {
                             userRoot?.getString("primaryBusinessType")
                         )
                         val allSettings = try {
-                            db.collection("users").document(sId).collection("settings")
+                            com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, sId, isOwner)
                                 .get(com.google.firebase.firestore.Source.SERVER).await()
                         } catch (_: Exception) {
-                            db.collection("users").document(sId).collection("settings").get().await()
+                            com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, sId, isOwner).get().await()
                         }
                         val docs = allSettings.documents.filter { it.data?.isNotEmpty() == true }
                         val publishedDocs = docs.filter { isDocPublishedOnline(it) }
@@ -4639,7 +4639,12 @@ class StoreProfileActivity : BaseActivity() {
             .addSnapshotListener(com.google.firebase.firestore.MetadataChanges.INCLUDE) { doc, e ->
                 if (e != null) {
                     if (!isOwner) {
-                        showStoreUnavailableAndFinish("No se pudo conectar con el servidor. Revisa tu conexión a internet.")
+                        val notPublished = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code ==
+                            com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED
+                        showStoreUnavailableAndFinish(
+                            if (notPublished) "Esta página todavía no está publicada."
+                            else "No se pudo conectar con el servidor. Revisa tu conexión a internet."
+                        )
                     } else {
                         showLoadingError("No se pudo conectar con el servidor. Revisa tu conexión a internet.")
                     }
@@ -4956,7 +4961,7 @@ class StoreProfileActivity : BaseActivity() {
                     isMergingSiblingSettings = true
                     lifecycleScope.launch(Dispatchers.IO) {
                         try {
-                            val allSettings = db.collection("users").document(sId).collection("settings").get().await()
+                            val allSettings = com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, sId, isOwner).get().await()
                             // Cada sistema tiene su propia página: nunca se rellenan datos con la página de OTRO
                             // sistema (antes el hotel tomaba el nombre y la dirección de la financiera). Solo la
                             // tienda de productos puede recuperar datos del documento heredado "business".

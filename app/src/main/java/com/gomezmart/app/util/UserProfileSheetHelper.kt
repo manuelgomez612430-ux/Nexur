@@ -1054,7 +1054,7 @@ object UserProfileSheetHelper {
 
         activity.lifecycleScope.launch {
             try {
-                val snap = db.collection("users").document(ownerUid).collection("settings").get().await()
+                val snap = com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, ownerUid).get().await()
                 val stores = snap.documents.mapNotNull { doc ->
                     val bType = AccountRoleResolver.normalizeBusinessType(doc.getString("business_type"), doc.id)
                     if (bType.isEmpty()) return@mapNotNull null

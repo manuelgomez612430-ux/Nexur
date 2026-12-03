@@ -372,8 +372,7 @@ object SocialRepository {
         val results = followedIds.take(25).map { sId ->
             async {
                 val settingsSnap = runCatching {
-                    db.collection(COLLECTION_USERS).document(sId)
-                        .collection("settings")
+                    com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, sId)
                         .get().await()
                 }.getOrNull()
 

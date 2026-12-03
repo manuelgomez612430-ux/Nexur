@@ -1351,7 +1351,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     }
                     if (!renderedAny) {
                         try {
-                            val cacheSnap = db.collectionGroup("settings").limit(200).get(Source.CACHE).await()
+                            val cacheSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db).limit(200).get(Source.CACHE).await()
                             if (_binding != null && cacheSnap != null && !cacheSnap.isEmpty) {
                                 processAndRenderStoresAndProducts(cacheSnap, isPullToRefresh = false, enrichRatings = false, cacheOnly = true)
                                 renderedAny = true
@@ -1396,7 +1396,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (!loadedFromIndex && _binding != null) {
                     var serverSnap: QuerySnapshot? = null
                     try {
-                        serverSnap = db.collectionGroup("settings").limit(200).get(Source.DEFAULT).await()
+                        serverSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db).limit(200).get(Source.DEFAULT).await()
                     } catch (e: Exception) {
                         android.util.Log.e("BuyerMarketplaceFragment", "Error querying collectionGroup settings: ${e.message}")
                     }
@@ -2284,7 +2284,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 if (foundLogo.isNullOrEmpty()) {
                     try {
-                        val settingsSnap = db.collection("users").document(storeId).collection("settings").get().await()
+                        val settingsSnap = com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, storeId).get().await()
                         if (!settingsSnap.isEmpty) {
                             foundLogo = extractStoreLogoUrl(settingsSnap.documents, "HOTEL")
                         }

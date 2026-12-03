@@ -2228,8 +2228,8 @@ class ChatActivity : BaseActivity() {
                     userRoot?.getString("primaryBusinessType")
                 )
 
-                val allSettings = db.collection("users").document(targetUserId)
-                    .collection("settings").get().await()
+                val allSettings = com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, targetUserId)
+                    .get().await()
 
                 val publishedStores = allSettings.documents.mapNotNull { doc ->
                     val bType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(

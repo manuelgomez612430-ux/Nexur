@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "settings",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "business_type", "order": "ASCENDING" },
+        { "fieldPath": "is_online", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "marketplace_stores",
       "queryScope": "COLLECTION",
       "fields": [
@@ -106,6 +114,26 @@
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "settings",
+      "fieldPath": "is_online",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "DESCENDING", "queryScope": "COLLECTION" },
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
+    {
+      "collectionGroup": "settings",
+      "fieldPath": "business_type",
+      "indexes": [
+        { "order": "ASCENDING", "queryScope": "COLLECTION" },
+        { "order": "DESCENDING", "queryScope": "COLLECTION" },
+        { "arrayConfig": "CONTAINS", "queryScope": "COLLECTION" },
+        { "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }
+      ]
+    },
     {
       "collectionGroup": "nexi_usage",
       "fieldPath": "date",

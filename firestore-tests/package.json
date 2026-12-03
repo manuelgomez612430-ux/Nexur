@@ -4,7 +4,8 @@
   "description": "Pruebas de las reglas de Firestore con el emulador. Ejecutar desde la raíz del proyecto: npm --prefix firestore-tests install && firebase emulators:exec --only firestore --project demo-nexur \"npm --prefix firestore-tests test\"",
   "scripts": {
     "test": "mocha --timeout 20000 rules.test.js",
-    "test:email-verified": "mocha --timeout 20000 rules.emailVerified.test.js"
+    "test:email-verified": "mocha --timeout 20000 rules.emailVerified.test.js",
+    "test:paginas-privadas": "mocha --timeout 20000 rules.paginasPrivadas.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^5.0.2",

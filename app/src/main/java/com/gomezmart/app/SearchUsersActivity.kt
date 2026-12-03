@@ -601,7 +601,7 @@ class SearchUsersActivity : BaseActivity() {
         // Si el usuario tiene 2 o más tiendas publicadas, mostrar selector limpio
         lifecycleScope.launch {
             try {
-                val snap = db.collection("users").document(ownerUid).collection("settings").get().await()
+                val snap = com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, ownerUid).get().await()
                 val stores = snap.documents.mapNotNull { doc ->
                     val bType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(
                         doc.getString("business_type"),
