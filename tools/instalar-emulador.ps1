@@ -46,5 +46,6 @@ Write-Host "Instalando $($base.Name) + Hotel + Préstamos + Productos..." -Foreg
 & $adb install-multiple -r $base.FullName @modules
 if ($LASTEXITCODE -ne 0) { throw 'La instalación falló. ¿Está abierto el emulador? (adb devices)' }
 
-& $adb shell am start -n com.naxor.app/com.gomezmart.app.SplashActivity 2>$null | Out-Null
+$ErrorActionPreference = 'Continue'
+try { & $adb shell am start -n com.naxor.app/com.gomezmart.app.SplashActivity 2>&1 | Out-Null } catch { }
 Write-Host 'Listo: app abierta con todos los sistemas y tu sesión intacta.' -ForegroundColor Green

@@ -4660,6 +4660,35 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 isResolvingSettingsFallback = false
 
+                // La página guardada en el servidor manda: si no tiene nombre/dirección, se descarta lo que
+                // quedó en caché local de ESTE sistema (p. ej. el nombre de la financiera copiado por error
+                // a la página del hotel). Así cada sistema muestra solo sus propios datos.
+                if (isOwner && doc.id in setOf("HOTEL", "LOANS") &&
+                    !doc.metadata.isFromCache && !doc.metadata.hasPendingWrites()
+                ) {
+                    val serverName = doc.getString("business_name") ?: doc.getString("${doc.id}_name") ?: doc.getString("name")
+                    val serverAddr = doc.getString("business_address")
+                    val sp = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+                    val edit = sp.edit()
+                    var changed = false
+                    if (serverName.isNullOrBlank() && !sp.getString("${doc.id}_name", null).isNullOrBlank()) {
+                        storeDisplayName = ""
+                        storeDisplayNameStyled = ""
+                        edit.remove("${doc.id}_name").remove("${doc.id}_name_styled")
+                        changed = true
+                    }
+                    if (serverAddr.isNullOrBlank() && !sp.getString("${doc.id}_address", null).isNullOrBlank()) {
+                        storeAddress = ""
+                        storeAddressStyled = ""
+                        edit.remove("${doc.id}_address").remove("${doc.id}_address_styled")
+                        changed = true
+                    }
+                    if (changed) {
+                        edit.apply()
+                        refreshStoreTextAndPlaceholdersUI()
+                    }
+                }
+
                 val currentData = doc.data.toString()
                 if (currentData == lastStoreData) return@addSnapshotListener
                 lastStoreData = currentData
@@ -4928,7 +4957,13 @@ class StoreProfileActivity : BaseActivity() {
                     lifecycleScope.launch(Dispatchers.IO) {
                         try {
                             val allSettings = db.collection("users").document(sId).collection("settings").get().await()
-                            val siblingDocs = allSettings.documents.filter { it.id != doc.id && (it.data?.isNotEmpty() == true) }
+                            // Cada sistema tiene su propia página: nunca se rellenan datos con la página de OTRO
+                            // sistema (antes el hotel tomaba el nombre y la dirección de la financiera). Solo la
+                            // tienda de productos puede recuperar datos del documento heredado "business".
+                            val siblingDocs = allSettings.documents.filter {
+                                it.id != doc.id && (it.data?.isNotEmpty() == true) &&
+                                    doc.id == "PRODUCTS" && (it.id == "business" || it.id == "business_info")
+                            }
 
                             val bestExtras = if (rawExtras.isEmpty()) {
                                 siblingDocs.mapNotNull { it.get("extraSections") as? List<Map<String, Any>> }

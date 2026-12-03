@@ -266,6 +266,11 @@ class MainActivity : BaseActivity() {
             val regBiz = db.collection("users").document(user.uid).collection("settings").document(docId)
                 .addSnapshotListener { snapshot, _ ->
                     if (snapshot != null && snapshot.exists()) {
+                        // Cada sistema (PRODUCTS / HOTEL / LOANS) tiene su propia página: solo se copian los datos
+                        // del documento del sistema activo. El documento heredado "business" no se mezcla con
+                        // otro sistema (antes ponía el nombre de la financiera en la página del hotel).
+                        val isLegacyProductsDoc = docId == "business" && businessType == "PRODUCTS"
+                        if (docId != businessType && !isLegacyProductsDoc) return@addSnapshotListener
                         val bizName = snapshot.getString("business_name") ?: snapshot.getString("${docId}_name")
                         val logoUrl = snapshot.getString("business_logo_url")
                         val ownerName = snapshot.getString("business_owner_name")
