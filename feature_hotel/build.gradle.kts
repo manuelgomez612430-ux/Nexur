@@ -21,6 +21,8 @@ dependencies {
     implementation(project(":app"))
 
     implementation(libs.google.scanner)
+    // Lectura de la foto del DNI en el propio teléfono (sin enviar la imagen a servidores)
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
@@ -38,4 +40,6 @@ dependencies {
     implementation(libs.firebase.firestore)
 
     implementation(libs.j2objc.annotations)
+
+    testImplementation(libs.junit)
 }

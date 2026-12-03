@@ -140,50 +140,45 @@
                         </com.google.android.material.button.MaterialButtonToggleGroup>
                     </LinearLayout>
 
-                    <!-- CAMPO 1: Documento con Botón de Escanear Cámara -->
-                    <LinearLayout
+                    <!-- Escanear DNI: foto (lee todos los datos en el teléfono) o código de barras -->
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnScanDni"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginBottom="10dp"
+                        android:text="Escanear DNI"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="@color/purple_600"
+                        app:icon="@drawable/ic_camera_scan_24"
+                        app:iconTint="@color/purple_600"
+                        app:iconGravity="textStart"
+                        app:cornerRadius="14dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp" />
+
+                    <!-- CAMPO 1: Documento -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutGuestDoc"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="6dp">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/layoutGuestDoc"
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
+                        android:layout_marginBottom="6dp"
+                        android:hint="DNI o RUC del Huésped"
+                        app:startIconDrawable="@drawable/ic_id_card_24"
+                        app:endIconMode="custom"
+                        app:endIconDrawable="@drawable/ic_search_24"
+                        app:endIconContentDescription="Buscar documento">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etGuestDoc"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:hint="DNI o RUC del Huésped"
-                            app:startIconDrawable="@drawable/ic_id_card_24"
-                            app:endIconMode="custom"
-                            app:endIconDrawable="@drawable/ic_search_24"
-                            app:endIconContentDescription="Buscar documento">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etGuestDoc"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="number"
-                                android:textSize="15sp"
-                                android:textStyle="bold"
-                                android:imeOptions="actionNext" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnScanDni"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="54dp"
-                            android:layout_height="54dp"
-                            android:layout_marginStart="8dp"
-                            app:icon="@drawable/ic_camera_scan_24"
-                            app:iconTint="@color/purple_600"
-                            app:iconGravity="textStart"
-                            app:iconPadding="0dp"
-                            app:cornerRadius="14dp"
-                            android:insetTop="0dp"
-                            android:insetBottom="0dp"
-                            android:padding="0dp" />
-                    </LinearLayout>
+                            android:inputType="number"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            android:imeOptions="actionNext" />
+                    </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Estado de Búsqueda de Documento -->
                     <LinearLayout
@@ -252,84 +247,144 @@
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
-                    <!-- CAMPO 2: Nombre Completo (Único obligatorio) -->
+                    <!-- CAMPO 2: Nombres y Apellidos -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/layoutGuestName"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:hint="Nombre Completo / Razón Social *"
+                        android:hint="Nombres / Razón social *"
                         app:startIconDrawable="@drawable/ic_person_24"
                         android:layout_marginBottom="10dp">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etGuestName"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:inputType="textCapCharacters|textPersonName"
+                            android:textSize="14sp"
+                            android:imeOptions="actionNext" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutGuestSurname"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Apellidos"
+                        app:startIconDrawable="@drawable/ic_person_24"
+                        android:layout_marginBottom="10dp">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etGuestSurname"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="textCapCharacters|textPersonName"
+                            android:textSize="14sp"
+                            android:imeOptions="actionNext" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Sexo y Edad -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="10dp">
+
+                        <com.google.android.material.button.MaterialButtonToggleGroup
+                            android:id="@+id/toggleGuestSex"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            app:singleSelection="true">
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSexMale"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="52dp"
+                                android:layout_weight="1"
+                                android:text="Hombre"
+                                android:textSize="12sp" />
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnSexFemale"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="52dp"
+                                android:layout_weight="1"
+                                android:text="Mujer"
+                                android:textSize="12sp" />
+                        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/layoutGuestAge"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="96dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:hint="Edad"
+                            app:suffixText="años">
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etGuestAge"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="number"
+                                android:maxLength="3"
+                                android:textSize="14sp"
+                                android:imeOptions="actionNext" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+
+                    <!-- Celular (obligatorio, +51 y teclado numérico) -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutGuestPhone"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="10dp"
+                        android:hint="Celular *"
+                        app:prefixText="+51 "
+                        app:startIconDrawable="@drawable/ic_phone_24">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etGuestPhone"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="number"
+                            android:maxLength="9"
+                            android:textSize="14sp"
+                            android:imeOptions="actionNext" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Procedencia (obligatoria, lista buscable) -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/layoutGuestOrigin"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:hint="Procedencia *"
+                        app:startIconDrawable="@drawable/ic_location_pin_24">
+                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                            android:id="@+id/etGuestOrigin"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
                             android:inputType="textCapWords"
+                            android:completionThreshold="1"
                             android:textSize="14sp"
                             android:imeOptions="actionDone" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Botón para Plegar/Desplegar Datos Opcionales -->
+                    <!-- Aviso: datos bloqueados por la firma -->
                     <TextView
-                        android:id="@+id/btnToggleOptionalData"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="+ Añadir Celular y Procedencia (Opcional)"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/purple_600"
-                        android:paddingVertical="4dp"
-                        android:clickable="true"
-                        android:focusable="true" />
-
-                    <!-- Contenedor Plegable: Celular y Procedencia -->
-                    <LinearLayout
-                        android:id="@+id/layoutOptionalFields"
+                        android:id="@+id/tvGuestLockedNote"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:visibility="gone"
-                        android:layout_marginTop="10dp">
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:hint="Celular (Opcional)"
-                            android:layout_marginEnd="6dp"
-                            app:startIconDrawable="@drawable/ic_phone_24">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etGuestPhone"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="phone"
-                                android:textSize="14sp"
-                                android:imeOptions="actionNext" />
-                        </com.google.android.material.textfield.TextInputLayout>
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="6dp"
-                            android:hint="Procedencia (Opcional)"
-                            app:startIconDrawable="@drawable/ic_location_pin_24">
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etGuestOrigin"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="textCapSentences"
-                                android:textSize="14sp"
-                                android:imeOptions="actionDone" />
-                        </com.google.android.material.textfield.TextInputLayout>
-                    </LinearLayout>
+                        android:layout_marginTop="8dp"
+                        android:text="🔒 Datos firmados por el huésped. Para cambiarlos, borra la firma."
+                        android:textSize="11.5sp"
+                        android:textColor="@color/slate_500"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- SECCIÓN 2: FIRMA DIGITAL DEL HUÉSPED (Opcional & Ultra-ligera) -->
+            <!-- SECCIÓN 2: FIRMA DEL HUÉSPED (se firma en pantalla completa) -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -354,45 +409,53 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="FIRMA DEL HUÉSPED (OPCIONAL)"
+                            android:text="FIRMA DEL HUÉSPED"
                             android:textSize="11sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_400"
                             android:letterSpacing="0.08" />
                         <TextView
-                            android:id="@+id/btnClearSignature"
+                            android:id="@+id/btnDeleteSignature"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🗑️ Limpiar"
+                            android:text="🗑️ Borrar firma"
                             android:textSize="11sp"
                             android:textStyle="bold"
-                            android:textColor="@color/slate_500"
+                            android:textColor="#DC2626"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="4dp"
+                            android:visibility="gone"
                             android:clickable="true"
                             android:focusable="true" />
                     </LinearLayout>
 
-                    <!-- Lienzo de Firma -->
+                    <!-- Espacio bloqueado: solo se firma desde el botón -->
                     <FrameLayout
                         android:layout_width="match_parent"
                         android:layout_height="120dp"
                         android:background="@drawable/bg_nav_indicator_pill"
                         android:backgroundTint="#F8FAFC">
 
-                        <com.gomezmart.app.ui.SignaturePadView
-                            android:id="@+id/signaturePad"
+                        <ImageView
+                            android:id="@+id/ivSignaturePreview"
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent" />
+                            android:layout_height="match_parent"
+                            android:padding="6dp"
+                            android:scaleType="fitCenter"
+                            android:contentDescription="Firma del huésped"
+                            android:visibility="gone" />
 
-                        <TextView
-                            android:id="@+id/tvSignatureHint"
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAddSignature"
+                            style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
+                            android:layout_height="52dp"
                             android:layout_gravity="center"
-                            android:text="✍️ Firme aquí con su dedo"
-                            android:textSize="12sp"
-                            android:textColor="@color/slate_400" />
+                            android:text="✍️ Agregar firma"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            android:textColor="@color/purple_600"
+                            app:cornerRadius="14dp" />
                     </FrameLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

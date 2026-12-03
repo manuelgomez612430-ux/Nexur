@@ -13,6 +13,9 @@ data class HotelBookingEntity(
     val guestPhone: String = "",
     val guestOrigin: String? = null, // De dónde viene
     val guestNationality: String = "NACIONAL", // NATIONAL o FOREIGNER
+    val guestSex: String? = null, // "M" o "F"
+    val guestAge: Int? = null,
+    val guestBirthDate: String? = null, // yyyy-MM-dd
     val checkInDate: Long = 0,
     val checkOutDate: Long = 0,
     val arrivalTime: String? = null,
