@@ -18,6 +18,8 @@ const privateContact = require("./privateContact");
 const aiUsageQuota = require("./aiUsageQuota");
 const supabaseClaims = require("./supabaseClaims");
 const collaboratorClaims = require("./collaboratorClaims");
+const httpGuards = require("./httpGuards");
+const orderPriceCheck = require("./orderPriceCheck");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -171,7 +173,7 @@ exports.nexiHotelAgent = onRequest(
       if (authHeader.startsWith("Bearer ")) {
         const idToken = authHeader.substring(7).trim();
         try {
-          const decoded = await admin.auth().verifyIdToken(idToken);
+          const decoded = await admin.auth().verifyIdToken(idToken, true);
           callerKey = `uid:${decoded.uid}`;
         } catch (authErr) {
           console.warn("Token inválido en nexiHotelAgent:", authErr.message);
@@ -356,21 +358,23 @@ exports.nexiAiProxy = onRequest(
     }
 
     try {
-      const authHeader = req.headers.authorization || "";
-      if (!authHeader.startsWith("Bearer ")) {
-        res.status(401).json({ ok: false, error: "Se requiere sesión autenticada de Firebase" });
+      // Sesión con checkRevoked: una cuenta deshabilitada o con sesiones revocadas deja de usar Nexi al instante.
+      const auth = await httpGuards.verifyBearerToken(admin.auth(), req);
+      if (!auth.ok) {
+        res.status(401).json({
+          ok: false,
+          code: auth.code,
+          error: auth.code === "NO_TOKEN" ? "Se requiere sesión autenticada de Firebase" : "Token de autenticación inválido o expirado",
+        });
         return;
       }
-
-      const idToken = authHeader.substring(7).trim();
-      let decoded;
-      try {
-        decoded = await admin.auth().verifyIdToken(idToken);
-      } catch (authErr) {
-        console.warn("Token inválido en nexiAiProxy:", authErr.message);
-        res.status(401).json({ ok: false, error: "Token de autenticación inválido o expirado" });
+      const decoded = auth.decoded;
+      const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      if (!appCheck.ok) {
+        res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar a Nexi IA." });
         return;
       }
+      if (appCheck.reason === "INVALID") console.warn(`nexiAiProxy: App Check inválido (no bloqueado) uid=${decoded.uid}`);
       if (aiUsageQuota.isAnonymousToken(decoded)) {
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar a Nexi IA." });
         return;
@@ -483,6 +487,7 @@ function toCreditsHttpsError(err) {
       ACCOUNT_MISMATCH: "permission-denied",
       PLAY_API_NOT_CONFIGURED: "failed-precondition",
       PLAY_UNAVAILABLE: "unavailable",
+      TEST_PURCHASE_NOT_ALLOWED: "failed-precondition",
     }[err.code] || "internal";
     return new HttpsError(status, err.message, { code: err.code });
   }
@@ -619,7 +624,7 @@ exports.generateProductStudioPhotos = onRequest(
       const idToken = authHeader.substring(7).trim();
       let decoded;
       try {
-        decoded = await admin.auth().verifyIdToken(idToken);
+        decoded = await admin.auth().verifyIdToken(idToken, true);
       } catch (authErr) {
         console.warn("Token inválido en generateProductStudioPhotos:", authErr.message);
         res.status(401).json({ ok: false, error: "Sesión inválida o expirada" });
@@ -830,16 +835,12 @@ async function callVertexJsonWithImages(accessToken, model, referenceImages, pro
   }
 }
 
-/** Tope diario persistente del análisis (gratis, pero con límite anti-abuso). */
+/** Tope diario persistente del análisis (gratis, pero con límite anti-abuso). Mismo documento de siempre. */
 async function consumeProductAnalysisQuota(uid) {
-  const day = new Date().toISOString().slice(0, 10);
-  const ref = admin.firestore().collection("ai_usage").doc(`${uid}_productAnalysis_${day}`);
-  return admin.firestore().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const used = snap.exists ? Number(snap.get("count") || 0) : 0;
-    if (used >= productStudio.ANALYSIS_DAILY_LIMIT) return { allowed: false, used };
-    tx.set(ref, { uid, feature: "productAnalysis", day, count: used + 1, updatedAt: Date.now() }, { merge: true });
-    return { allowed: true, used: used + 1 };
+  return aiUsageQuota.consumeDailyQuota(admin.firestore(), {
+    uid,
+    feature: "productAnalysis",
+    limit: productStudio.ANALYSIS_DAILY_LIMIT,
   });
 }
 
@@ -857,18 +858,22 @@ exports.analyzeProductPhoto = onRequest(
       return;
     }
     try {
-      const authHeader = req.headers.authorization || "";
-      if (!authHeader.startsWith("Bearer ")) {
-        res.status(401).json({ ok: false, error: "Inicia sesión para usar el Estudio IA" });
+      const auth = await httpGuards.verifyBearerToken(admin.auth(), req);
+      if (!auth.ok) {
+        res.status(401).json({
+          ok: false,
+          code: auth.code,
+          error: auth.code === "NO_TOKEN" ? "Inicia sesión para usar el Estudio IA" : "Sesión inválida o expirada",
+        });
         return;
       }
-      let decoded;
-      try {
-        decoded = await admin.auth().verifyIdToken(authHeader.substring(7).trim());
-      } catch (_) {
-        res.status(401).json({ ok: false, error: "Sesión inválida o expirada" });
+      const decoded = auth.decoded;
+      const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      if (!appCheck.ok) {
+        res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
         return;
       }
+      if (appCheck.reason === "INVALID") console.warn(`analyzeProductPhoto: App Check inválido (no bloqueado) uid=${decoded.uid}`);
       if (aiUsageQuota.isAnonymousToken(decoded)) {
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
         return;
@@ -2906,6 +2911,34 @@ exports.moveProfilePiiToPrivate = onDocumentWritten("users/{uid}/profile/info", 
     admin.firestore().collection("users").doc(event.params.uid).collection("profile").doc("info")
   );
 });
+
+/**
+ * Pedidos: recalcula el total con los precios reales del inventario de la tienda y deja
+ * `priceCheck` (OK / MISMATCH / UNVERIFIED) en el pedido para la tienda. No bloquea el pedido.
+ * Si alguien cambia o borra `priceCheck`, se restaura desde order_price_checks/{orderId}.
+ * Ver functions/orderPriceCheck.js.
+ */
+exports.onOrderWrittenCheckPrices = onDocumentWritten(
+  { document: "orders/{orderId}", region: "us-central1" },
+  async (event) => {
+    const orderId = event.params.orderId;
+    try {
+      const r = await orderPriceCheck.handleOrderWrite({
+        db: admin.firestore(),
+        orderId,
+        before: event.data?.before?.exists ? event.data.before.data() : null,
+        after: event.data?.after?.exists ? event.data.after.data() : null,
+      });
+      if (r.action === "CHECKED" && r.priceCheck.status !== orderPriceCheck.STATUS.OK) {
+        console.warn(`Pedido ${orderId}: precios ${r.priceCheck.status}`, JSON.stringify(r.priceCheck));
+      } else if (r.action === "RESTORED") {
+        console.warn(`Pedido ${orderId}: priceCheck alterado desde la app, restaurado.`);
+      }
+    } catch (err) {
+      console.error(`onOrderWrittenCheckPrices(${orderId}):`, err?.message || err);
+    }
+  }
+);
 
 /**
  * Panel admin (SuperAdmin): mueve la PII de todos los usuarios existentes a

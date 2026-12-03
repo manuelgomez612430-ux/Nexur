@@ -84,6 +84,16 @@ function sha256(value) {
   return crypto.createHash("sha256").update(String(value), "utf8").digest("hex");
 }
 
+/**
+ * ¿Compra de prueba? Play (purchases.products.get) solo pone `purchaseType` en compras que no son
+ * normales: 0 = prueba (license testing), 1 = código promocional, 2 = con recompensa.
+ */
+function isTestPurchase(purchase) {
+  const raw = purchase?.purchaseType;
+  if (raw === undefined || raw === null || raw === "") return false;
+  return Number(raw) === 0;
+}
+
 function toInt(value) {
   const n = Number(value);
   return Number.isFinite(n) ? Math.trunc(n) : 0;
@@ -442,6 +452,18 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     if (String(purchase?.obfuscatedExternalAccountId || "") !== sha256(uid)) {
       throw new AiCreditsError("ACCOUNT_MISMATCH", "Esta compra se hizo con otra cuenta de GoMezMart.");
     }
+    // Compras de prueba (cuentas de "pruebas de licencia" de Play: purchaseType 0) no cuestan dinero:
+    // solo un SuperAdmin (admins/{uid}) recibe créditos con ellas, para probar el flujo.
+    const testPurchase = isTestPurchase(purchase);
+    if (testPurchase) {
+      const adminSnap = await db.collection("admins").doc(uid).get();
+      if (!adminSnap.exists) {
+        throw new AiCreditsError(
+          "TEST_PURCHASE_NOT_ALLOWED",
+          "Esta es una compra de prueba de Google Play y no entrega créditos."
+        );
+      }
+    }
 
     const quantity = Math.max(1, toInt(purchase?.quantity) || 1);
     const ts = now();
@@ -474,6 +496,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         bonusCredits: calc.bonusCredits,
         bonusPercent: calc.bonusPercent,
         planTier: activeTier,
+        testPurchase,
         voided: false,
         createdAt: ts,
       });
@@ -866,6 +889,7 @@ module.exports = {
   SUB_NOT_LINKED_MESSAGE,
   mapPlayError,
   sha256,
+  isTestPurchase,
   walletView,
   computeSpend,
   resolveTrustedActiveTier,

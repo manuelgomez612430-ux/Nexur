@@ -451,3 +451,24 @@ test("redeemPack acredita +10% Pro y +20% Empresarial y la anulación revierte e
   // Al anular el pack VIP de 30+6=36, se descuentan los 36 completos.
   assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 99);
 });
+
+test("compra de prueba de Play (purchaseType 0): sin créditos salvo SuperAdmin", async () => {
+  const { isTestPurchase } = require("../aiCredits");
+  assert.equal(isTestPurchase({}), false);
+  assert.equal(isTestPurchase({ purchaseType: 0 }), true);
+  assert.equal(isTestPurchase({ purchaseType: 1 }), false); // código promocional sí cuenta
+
+  const normal = setup({ play: { product: goodPurchase(UID, { purchaseType: 0 }) } });
+  await assert.rejects(
+    normal.credits.redeemPack(UID, { purchaseToken: "token-testbuy11", productId: "ai_credits_30" }),
+    (e) => e.code === "TEST_PURCHASE_NOT_ALLOWED"
+  );
+  assert.equal(normal.db.read(`ai_wallets/${UID}`), undefined);
+  assert.equal(normal.calls.ack, 0);
+
+  const adm = setup({ play: { product: goodPurchase(UID, { purchaseType: 0 }) } });
+  await adm.db.collection("admins").doc(UID).set({ role: "SUPER_ADMIN" });
+  const r = await adm.credits.redeemPack(UID, { purchaseToken: "token-testbuy22", productId: "ai_credits_30" });
+  assert.equal(r.wallet.purchasedCredits, 30);
+  assert.equal(adm.db.read(`ai_purchase_tokens/${sha256("token-testbuy22")}`).testPurchase, true);
+});
