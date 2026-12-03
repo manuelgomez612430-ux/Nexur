@@ -240,10 +240,7 @@
             android:screenOrientation="unspecified"
             tools:replace="android:screenOrientation" />
 
-        <!-- Descarga al instalar la app (vía Google Play services) el modelo de ML Kit que lee la foto del DNI -->
-        <meta-data
-            android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="ocr" />
+        <!-- El lector de DNI (ML Kit) NO se descarga al instalar: lo pide el sistema hotelero (DniReaderModule) -->
 
         <!-- Servicio para Notificaciones Push (FCM) -->
         <service

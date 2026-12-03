@@ -60,6 +60,8 @@ class HotelHomeFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // El lector de DNI viene con el sistema hotelero: se descarga al usarlo, no al instalar la app.
+        com.gomezmart.app.util.DniReaderModule.ensureDownloaded(requireContext())
         setupHeader()
         setupPlanProButton()
         com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, binding.btnAiCreditsChip) { billingManager }

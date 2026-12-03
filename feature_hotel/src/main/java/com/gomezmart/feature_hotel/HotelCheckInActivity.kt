@@ -108,6 +108,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        com.gomezmart.app.util.DniReaderModule.ensureDownloaded(this)
         try {
             binding = ActivityHotelCheckinBinding.inflate(layoutInflater)
             setContentView(binding.root)
@@ -284,11 +285,11 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                     Log.e("HotelCheckIn", "OCR DNI: ${e.message}")
                     if (isFinishing || isDestroyed) return@addOnFailureListener
                     binding.progressDocSearch.visibility = View.GONE
-                    // El lector lo descarga Google Play services la primera vez (al instalar la app).
+                    // El lector lo descarga Google Play services al usar el sistema hotelero (DniReaderModule).
                     val modelPending = (e as? com.google.mlkit.common.MlKitException)?.errorCode ==
                         com.google.mlkit.common.MlKitException.UNAVAILABLE
                     binding.tvDocStatus.text = if (modelPending) {
-                        "El lector de DNI se está descargando. Conéctate a internet y vuelve a intentar en un minuto."
+                        "El lector de DNI del sistema hotelero se está descargando. Conéctate a internet y vuelve a intentar en un minuto."
                     } else {
                         "No se pudo leer la foto. Intenta de nuevo."
                     }
