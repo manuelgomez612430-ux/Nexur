@@ -25,8 +25,8 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 87
-        versionName = "1.5.74"
+        versionCode = 88
+        versionName = "1.5.75"
 
         resourceConfigurations += listOf("es")
 
@@ -174,7 +174,8 @@ dependencies {
     implementation(libs.google.scanner)
     // Lectura de la foto del DNI (registro de huéspedes) en el teléfono. Va en la base: ML Kit registra
     // sus componentes al abrir la app y fallaría si solo existiera en el módulo dinámico del hotel.
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    // Versión de Google Play services: el modelo no va dentro del APK (la empaquetada sumaba ~10 MB).
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

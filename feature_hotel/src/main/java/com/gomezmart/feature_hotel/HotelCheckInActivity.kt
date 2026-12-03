@@ -284,7 +284,14 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                     Log.e("HotelCheckIn", "OCR DNI: ${e.message}")
                     if (isFinishing || isDestroyed) return@addOnFailureListener
                     binding.progressDocSearch.visibility = View.GONE
-                    binding.tvDocStatus.text = "No se pudo leer la foto. Intenta de nuevo."
+                    // El lector lo descarga Google Play services la primera vez (al instalar la app).
+                    val modelPending = (e as? com.google.mlkit.common.MlKitException)?.errorCode ==
+                        com.google.mlkit.common.MlKitException.UNAVAILABLE
+                    binding.tvDocStatus.text = if (modelPending) {
+                        "El lector de DNI se está descargando. Conéctate a internet y vuelve a intentar en un minuto."
+                    } else {
+                        "No se pudo leer la foto. Intenta de nuevo."
+                    }
                 }
                 .addOnCompleteListener {
                     recognizer.close()

@@ -22,7 +22,7 @@ dependencies {
 
     implementation(libs.google.scanner)
     // Foto del DNI: también está en app (base), para que ML Kit arranque bien al abrir la app
-    implementation("com.google.mlkit:text-recognition:16.0.1")
+    implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.appcompat)
     implementation(libs.material)
