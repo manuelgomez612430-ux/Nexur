@@ -72,7 +72,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 return
             }
 
-            // Solicitudes de amistad (recibida / aceptada): notificación propia que abre Comunidad.
+            // Solicitudes de amistad (recibida / aceptada): notificación propia que abre Mensajes.
             if (type == "friend_request") {
                 val target = remoteMessage.data["recipientUid"].orEmpty()
                 val currentUid = FirebaseAuth.getInstance().currentUser?.uid
@@ -83,6 +83,23 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     message = message,
                     kind = remoteMessage.data["kind"],
                     otherUid = remoteMessage.data["otherUid"]
+                )
+                return
+            }
+
+            // Nuevo seguidor en la página del usuario/dueño: notificación que abre su lista de seguidores.
+            if (type == "new_follower") {
+                val target = remoteMessage.data["recipientUid"].orEmpty()
+                val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+                if (target.isNotBlank() && currentUid != target) return
+                NotificationHelper.showNewFollowerNotification(
+                    context = applicationContext,
+                    title = title,
+                    message = message,
+                    storeId = storeId ?: target,
+                    storeName = storeName,
+                    storeType = storeType,
+                    followerUid = remoteMessage.data["followerUid"]
                 )
                 return
             }

@@ -1,0 +1,221 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="18dp"
+    android:paddingVertical="14dp">
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardAnnouncementRoot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="14dp"
+        app:strokeColor="#E5DEFF"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- HERO HEADER CON GRADIENTE Y NEXI ANIMADA -->
+            <FrameLayout
+                android:id="@+id/layoutAnnouncementHero"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:paddingHorizontal="18dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="18dp">
+
+                <!-- Botón discreto cerrar (X) arriba a la derecha -->
+                <ImageButton
+                    android:id="@+id/btnAnnouncementClose"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_gravity="top|end"
+                    android:background="@drawable/bg_announcement_close_glass"
+                    android:contentDescription="Cerrar aviso"
+                    android:padding="7dp"
+                    android:scaleType="fitCenter"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    app:tint="@color/white" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical">
+
+                    <!-- Insignia del comunicado -->
+                    <TextView
+                        android:id="@+id/tvAnnouncementBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_announcement_badge_glass"
+                        android:fontFamily="sans-serif-medium"
+                        android:letterSpacing="0.06"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="4dp"
+                        android:text="✨ NOVEDAD"
+                        android:textColor="@color/white"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <!-- Escenario luminoso con Nexi viva -->
+                    <FrameLayout
+                        android:layout_width="112dp"
+                        android:layout_height="112dp"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_nexi_stage_glow">
+
+                        <com.gomezmart.app.util.NexiAvatarView
+                            android:id="@+id/nexiAnnouncementAvatar"
+                            android:layout_width="94dp"
+                            android:layout_height="94dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="Nexi presentando el comunicado" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:id="@+id/tvAnnouncementSpeakerTag"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Nexi · Comunicado oficial"
+                        android:textColor="#E6FFFFFF"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- CONTENIDO SCROLLABLE DEL COMUNICADO -->
+            <androidx.core.widget.NestedScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fadeScrollbars="false"
+                android:maxHeight="340dp"
+                android:overScrollMode="ifContentScrolls"
+                android:scrollbars="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="22dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="6dp">
+
+                    <!-- Título llamativo -->
+                    <TextView
+                        android:id="@+id/tvAnnouncementTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:lineSpacingExtra="2dp"
+                        android:text="Nuevo: Créditos IA"
+                        android:textColor="@color/slate_900"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <!-- Imagen promocional opcional enviada desde el Panel Web -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardAnnouncementImage"
+                        android:layout_width="match_parent"
+                        android:layout_height="148dp"
+                        android:layout_marginTop="14dp"
+                        android:visibility="gone"
+                        app:cardBackgroundColor="@color/slate_100"
+                        app:cardCornerRadius="16dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <ImageView
+                            android:id="@+id/ivAnnouncementImage"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Imagen del comunicado"
+                            android:scaleType="centerCrop" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Burbuja suave con el mensaje principal -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardAnnouncementBodyBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        app:cardBackgroundColor="#F5F3FF"
+                        app:cardCornerRadius="18dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="#DDD6FE"
+                        app:strokeWidth="1dp">
+
+                        <TextView
+                            android:id="@+id/tvAnnouncementMessage"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:lineSpacingExtra="4dp"
+                            android:paddingHorizontal="16dp"
+                            android:paddingVertical="14dp"
+                            android:text="Crea fotos profesionales de tus productos con el Estudio IA."
+                            android:textColor="@color/slate_700"
+                            android:textSize="14sp" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Puntos clave opcionales (hasta 4) -->
+                    <LinearLayout
+                        android:id="@+id/layoutAnnouncementHighlights"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical"
+                        android:visibility="gone" />
+                </LinearLayout>
+            </androidx.core.widget.NestedScrollView>
+
+            <!-- ACCIONES -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="22dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="20dp">
+
+                <!-- Botón de acción directa opcional (ej. "Ver Créditos IA", enlace, planes) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnnouncementAction"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Ver más"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/purple_600"
+                    app:cornerRadius="16dp" />
+
+                <!-- Botón principal / cierre ("¡Entendido!") -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnnouncementDismiss"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:text="¡Entendido!"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/purple_600"
+                    app:cornerRadius="16dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+</FrameLayout>

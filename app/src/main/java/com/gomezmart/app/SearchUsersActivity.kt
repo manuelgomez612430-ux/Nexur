@@ -4,6 +4,7 @@ import android.app.Dialog
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.drawable.Drawable
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
 import android.text.Editable
@@ -16,8 +17,10 @@ import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
@@ -27,7 +30,12 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.gomezmart.app.databinding.ActivitySearchUsersBinding
-import com.gomezmart.app.databinding.ItemUserSearchResultBinding
+import com.gomezmart.app.databinding.ItemCommunityFeaturedStoreBinding
+import com.gomezmart.app.databinding.ItemCommunityPersonCardBinding
+import com.gomezmart.app.databinding.ItemCommunitySectionHeaderBinding
+import com.gomezmart.app.databinding.ItemCommunityStoreFullBinding
+import com.gomezmart.app.databinding.ItemCommunityStoreUpdateBinding
+import com.gomezmart.app.databinding.ItemCommunityStoresCarouselBinding
 import com.gomezmart.app.databinding.DialogUserProfilePreviewBinding
 import androidx.appcompat.app.AlertDialog
 import com.bumptech.glide.load.DataSource
@@ -38,41 +46,56 @@ import com.gomezmart.app.data.FriendRelationStatus
 import com.gomezmart.app.data.FriendRequest
 import com.gomezmart.app.data.MessagePrivacy
 import com.gomezmart.app.data.SocialRepository
+import com.gomezmart.app.data.StoreUpdate
 import com.gomezmart.app.util.GlideHelper
 import com.gomezmart.app.util.IdentityGovernanceClient
 import com.gomezmart.app.util.UserProfileSheetHelper
 import com.gomezmart.app.util.UserRelationshipResolver
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class SearchUsersActivity : BaseActivity() {
 
     private lateinit var binding: ActivitySearchUsersBinding
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
-    private lateinit var adapter: UserSearchAdapter
+    private lateinit var communityAdapter: CommunityHubAdapter
 
     // Almacenamiento unificado de usuarios (UID -> Datos)
     private val allUsersMap = mutableMapOf<String, UserSearchResult>()
     private val blockedUids = mutableSetOf<String>()
     private val friendUids = mutableSetOf<String>()
+    private val followedStoreIds = mutableSetOf<String>()
     private val activeChatUids = mutableSetOf<String>()
     private val activeChatsByUid = mutableMapOf<String, UserRelationshipResolver.ExistingChatSummary>()
     private val incomingRequestsMap = mutableMapOf<String, FriendRequest>()
     private val outgoingRequestsMap = mutableMapOf<String, FriendRequest>()
-    private var currentFilter = UserFilter.ALL
+
+    private var storeUpdatesList: List<StoreUpdate> = emptyList()
+    private var updatesLoaded = false
+    private var updatesLoading = false
+    private var currentTab = CommunityTab.DISCOVER
 
     private var directorySyncRegistration: ListenerRegistration? = null
     private var blockedRegistration: ListenerRegistration? = null
     private var friendsRegistration: ListenerRegistration? = null
+    private var followedStoresRegistration: ListenerRegistration? = null
     private var incomingReqRegistration: ListenerRegistration? = null
     private var outgoingReqRegistration: ListenerRegistration? = null
     private var roomObserveJob: kotlinx.coroutines.Job? = null
     private var chatsObserveJob: kotlinx.coroutines.Job? = null
     private var serverSearchJob: kotlinx.coroutines.Job? = null
     private var listenersStarted = false
+    private val storeCoverInFlight = mutableSetOf<String>()
 
-    private enum class UserFilter { ALL, FRIENDS, REQUESTS, BUSINESSES, BUYERS }
+    private enum class CommunityTab { DISCOVER, STORES, UPDATES }
+
+    companion object {
+        private val storeCoverCache = mutableMapOf<String, String>()
+    }
 
     override fun shouldShowNexiHotelCompanion(): Boolean = false
 
@@ -81,29 +104,45 @@ class SearchUsersActivity : BaseActivity() {
         binding = ActivitySearchUsersBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Manejar insets para la cabecera y la lista inferior
         applyWindowInsets(binding.headerSearchUsers, applyTop = true, applyBottom = false)
         applyWindowInsetsHeight(binding.topHeaderBackgroundSearch, applyTop = true, applyBottom = false)
         applyWindowInsets(binding.rvUserSearchResults, applyTop = false, applyBottom = true)
 
         setupRecyclerView()
         setupListeners()
+        updateTabVisuals()
 
-        when (intent.getStringExtra("INITIAL_FILTER")) {
-            "FRIENDS" -> binding.chipFilterFriends.isChecked = true
-            "REQUESTS" -> binding.chipFilterRequests.isChecked = true
+        when (intent.getStringExtra("INITIAL_FILTER")?.uppercase()) {
+            "FRIENDS", "REQUESTS" -> {
+                val targetTab = if (intent.getStringExtra("INITIAL_FILTER").equals("FRIENDS", true)) "FRIENDS" else "REQUESTS"
+                startActivity(Intent(this, MailboxActivity::class.java).apply {
+                    putExtra("INITIAL_TAB", targetTab)
+                })
+                finish()
+                return
+            }
+            "STORES", "BUSINESSES" -> selectTab(CommunityTab.STORES)
+            "UPDATES", "NOVEDADES" -> selectTab(CommunityTab.UPDATES)
         }
     }
 
     private fun setupRecyclerView() {
-        adapter = UserSearchAdapter(
-            onClick = { user -> showUserProfilePreview(user) },
-            onQuickAction = { user -> handleQuickRowAction(user) },
-            onAcceptRequest = { user -> acceptFriendRequest(user) },
-            onRejectRequest = { user -> rejectFriendRequest(user) }
+        communityAdapter = CommunityHubAdapter(
+            onPersonClick = { user -> showUserProfilePreview(user) },
+            onPersonPrimaryAction = { user -> handlePersonSocialAction(user) },
+            onStoreClick = { user -> openPublishedStoreForUser(user) },
+            onStoreFollowToggle = { user -> toggleFollowStore(user) },
+            onSeeAllStores = { selectTab(CommunityTab.STORES) },
+            onUpdateClick = { update -> openStoreUpdateDestination(update) }
         )
-        binding.rvUserSearchResults.layoutManager = LinearLayoutManager(this)
-        binding.rvUserSearchResults.adapter = adapter
+        val gridLm = GridLayoutManager(this, 2)
+        gridLm.spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+            override fun getSpanSize(position: Int): Int {
+                return if (communityAdapter.isTwoColumnCard(position)) 1 else 2
+            }
+        }
+        binding.rvUserSearchResults.layoutManager = gridLm
+        binding.rvUserSearchResults.adapter = communityAdapter
     }
 
     private fun showUserProfilePreview(user: UserSearchResult) {
@@ -169,14 +208,25 @@ class SearchUsersActivity : BaseActivity() {
     private fun setupListeners() {
         binding.btnBackSearchUsers.setOnClickListener { finish() }
         binding.btnFriendQrCode.setOnClickListener { showFriendQrOptionsDialog() }
-        binding.cardPendingRequestsBanner.setOnClickListener {
-            binding.chipFilterRequests.isChecked = true
+
+        binding.tabCommunityDiscover.setOnClickListener { selectTab(CommunityTab.DISCOVER) }
+        binding.tabCommunityStores.setOnClickListener { selectTab(CommunityTab.STORES) }
+        binding.tabCommunityUpdates.setOnClickListener { selectTab(CommunityTab.UPDATES) }
+
+        binding.btnEmptyCommunityAction.setOnClickListener {
+            selectTab(CommunityTab.STORES)
         }
 
         binding.swipeRefreshUsers.setOnRefreshListener {
             lifecycleScope.launch {
                 try {
-                    com.gomezmart.app.data.UserDirectoryRepository.forceRefreshFromServer(this@SearchUsersActivity)
+                    if (currentTab == CommunityTab.UPDATES) {
+                        loadFollowedStoreUpdates(force = true)
+                    } else {
+                        storeCoverCache.clear()
+                        com.gomezmart.app.data.UserDirectoryRepository.forceRefreshFromServer(this@SearchUsersActivity)
+                        refreshListView()
+                    }
                 } finally {
                     binding.swipeRefreshUsers.isRefreshing = false
                 }
@@ -194,7 +244,7 @@ class SearchUsersActivity : BaseActivity() {
                 refreshListView()
                 val query = s?.toString()?.trim().orEmpty()
                 serverSearchJob?.cancel()
-                if (query.length >= 2) {
+                if (query.length >= 2 && currentTab != CommunityTab.UPDATES) {
                     serverSearchJob = lifecycleScope.launch {
                         kotlinx.coroutines.delay(250L)
                         com.gomezmart.app.data.UserDirectoryRepository.searchDirectOnServer(
@@ -206,16 +256,67 @@ class SearchUsersActivity : BaseActivity() {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
+    }
 
-        binding.chipGroupUserFilters.setOnCheckedStateChangeListener { _, checkedIds ->
-            currentFilter = when (checkedIds.firstOrNull()) {
-                R.id.chipFilterFriends -> UserFilter.FRIENDS
-                R.id.chipFilterRequests -> UserFilter.REQUESTS
-                R.id.chipFilterBusinesses -> UserFilter.BUSINESSES
-                R.id.chipFilterBuyers -> UserFilter.BUYERS
-                else -> UserFilter.ALL
-            }
+    private fun selectTab(tab: CommunityTab) {
+        if (currentTab == tab && (tab != CommunityTab.UPDATES || updatesLoaded)) return
+        currentTab = tab
+        updateTabVisuals()
+        binding.etSearchUserAdd.hint = when (tab) {
+            CommunityTab.DISCOVER -> "Buscar personas o negocios..."
+            CommunityTab.STORES -> "Buscar tiendas o servicios..."
+            CommunityTab.UPDATES -> "Buscar en novedades..."
+        }
+        if (tab == CommunityTab.UPDATES && !updatesLoaded) {
+            loadFollowedStoreUpdates(force = false)
+        }
+        refreshListView()
+    }
+
+    private fun updateTabVisuals() {
+        val activeColor = ContextCompat.getColor(this, R.color.purple_700)
+        val inactiveColor = ContextCompat.getColor(this, R.color.slate_500)
+
+        fun styleTab(label: TextView, indicator: View, active: Boolean) {
+            label.setTextColor(if (active) activeColor else inactiveColor)
+            label.setTypeface(null, if (active) Typeface.BOLD else Typeface.NORMAL)
+            indicator.visibility = if (active) View.VISIBLE else View.INVISIBLE
+        }
+
+        styleTab(binding.tvTabDiscover, binding.indicatorTabDiscover, currentTab == CommunityTab.DISCOVER)
+        styleTab(binding.tvTabStores, binding.indicatorTabStores, currentTab == CommunityTab.STORES)
+        styleTab(binding.tvTabUpdates, binding.indicatorTabUpdates, currentTab == CommunityTab.UPDATES)
+    }
+
+    private fun loadFollowedStoreUpdates(force: Boolean) {
+        val myUid = auth.currentUser?.uid.orEmpty()
+        if (myUid.isBlank() || isGuestUser()) {
+            updatesLoaded = true
+            storeUpdatesList = emptyList()
             refreshListView()
+            return
+        }
+        if (updatesLoading && !force) return
+        updatesLoading = true
+        if (currentTab == CommunityTab.UPDATES && storeUpdatesList.isEmpty()) {
+            binding.pbLoadingSearch.visibility = View.VISIBLE
+        }
+        lifecycleScope.launch {
+            try {
+                val (ids, updates) = SocialRepository.fetchFollowedStoresData(db, myUid)
+                if (ids.isNotEmpty()) {
+                    followedStoreIds.addAll(ids)
+                }
+                storeUpdatesList = updates
+                updatesLoaded = true
+            } catch (_: Exception) {
+                updatesLoaded = true
+            } finally {
+                updatesLoading = false
+                binding.pbLoadingSearch.visibility = View.GONE
+                binding.swipeRefreshUsers.isRefreshing = false
+                refreshListView()
+            }
         }
     }
 
@@ -292,9 +393,10 @@ class SearchUsersActivity : BaseActivity() {
         directorySyncRegistration?.remove()
         directorySyncRegistration = com.gomezmart.app.data.UserDirectoryRepository.startRealtimeSync(this)
 
-        // 3. Escuchar relaciones personales del usuario (bloqueados, amigos y solicitudes)
+        // 3. Escuchar relaciones personales del usuario (bloqueados, amigos, tiendas seguidas y solicitudes)
         blockedRegistration?.remove()
         friendsRegistration?.remove()
+        followedStoresRegistration?.remove()
         incomingReqRegistration?.remove()
         outgoingReqRegistration?.remove()
 
@@ -304,6 +406,17 @@ class SearchUsersActivity : BaseActivity() {
                 .addSnapshotListener { snapshot, _ ->
                     blockedUids.clear()
                     snapshot?.documents?.forEach { blockedUids.add(it.id) }
+                    refreshListView()
+                }
+
+            followedStoresRegistration = db.collection("users").document(myUid)
+                .collection("followed_stores")
+                .addSnapshotListener { snapshot, _ ->
+                    followedStoreIds.clear()
+                    snapshot?.documents?.forEach { doc ->
+                        val sId = doc.getString("storeId")?.takeIf { it.isNotBlank() } ?: doc.id
+                        if (sId.isNotBlank()) followedStoreIds.add(sId)
+                    }
                     refreshListView()
                 }
 
@@ -425,37 +538,72 @@ class SearchUsersActivity : BaseActivity() {
         }
     }
 
-    private fun handleQuickRowAction(user: UserSearchResult) {
+    private fun handlePersonSocialAction(user: UserSearchResult) {
         if (requireLoginForGuest("conectar con usuarios")) return
-        val myUid = auth.currentUser?.uid ?: ""
-        val title = user.businessTitle ?: ""
-        val hasStore = hasPublishedStore(user)
-        val isOwnerOrCollab = hasStore ||
-            user.accountRole == "BUSINESS_OWNER" ||
-            user.accountRole == "COLLABORATOR" ||
-            title.contains("Colaborador", ignoreCase = true)
-
-        val presentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
-            myUid = myUid,
-            relation = getRelationStatus(user.uid),
-            hasPublishedStore = hasStore,
-            isOwnerOrCollaborator = isOwnerOrCollab,
-            messagePrivacy = user.messagePrivacy,
-            existingChat = activeChatsByUid[user.uid]
-        )
-
-        when (presentation.quickAction) {
-            UserRelationshipResolver.RowQuickAction.OPEN_CHAT ->
-                openChatWithUser(user, isMessageRequest = presentation.openAsMessageRequest)
-            UserRelationshipResolver.RowQuickAction.OPEN_STORE ->
-                openPublishedStoreForUser(user)
-            UserRelationshipResolver.RowQuickAction.SEND_FRIEND_REQUEST ->
-                promptSendFriendRequest(user)
-            UserRelationshipResolver.RowQuickAction.CANCEL_FRIEND_REQUEST ->
-                cancelFriendRequest(user)
-            UserRelationshipResolver.RowQuickAction.ACCEPT_OR_REJECT_INCOMING_FRIEND ->
-                acceptFriendRequest(user)
+        when (getRelationStatus(user.uid)) {
+            FriendRelationStatus.NONE -> promptSendFriendRequest(user)
+            FriendRelationStatus.REQUEST_SENT -> cancelFriendRequest(user)
+            FriendRelationStatus.REQUEST_RECEIVED -> acceptFriendRequest(user)
+            FriendRelationStatus.FRIENDS -> openChatWithUser(user, isMessageRequest = false)
         }
+    }
+
+    private fun toggleFollowStore(user: UserSearchResult) {
+        if (requireLoginForGuest("seguir tiendas")) return
+        val myUid = auth.currentUser?.uid ?: return
+        val storeId = user.primaryBusinessOwnerUid.ifBlank { user.uid }
+        if (storeId.isBlank() || storeId == myUid) {
+            Toast.makeText(this, "Este es tu propio negocio", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val wasFollowing = followedStoreIds.contains(storeId)
+        if (wasFollowing) {
+            followedStoreIds.remove(storeId)
+        } else {
+            followedStoreIds.add(storeId)
+        }
+        updatesLoaded = false
+        refreshListView()
+
+        val (myName, myPhoto, _) = getMySenderProfile()
+        val storeName = user.primaryBusinessName.ifBlank { user.name }
+        val storeLogo = user.businessLogoUrl ?: user.photoUrl
+        val bizType = user.primaryBusinessType.ifBlank { "PRODUCTS" }
+
+        lifecycleScope.launch {
+            val res = if (wasFollowing) {
+                SocialRepository.unfollowStore(db, myUid, storeId)
+            } else {
+                SocialRepository.followStore(
+                    db = db,
+                    buyerUid = myUid,
+                    buyerName = myName,
+                    buyerPhoto = myPhoto,
+                    storeId = storeId,
+                    storeName = storeName,
+                    storeLogoUrl = storeLogo,
+                    businessType = bizType
+                )
+            }
+            res.onSuccess {
+                val msg = if (wasFollowing) "Dejaste de seguir a $storeName" else "Siguiendo a $storeName ✨"
+                Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                // Revertir estado optimista si falló
+                if (wasFollowing) followedStoreIds.add(storeId) else followedStoreIds.remove(storeId)
+                refreshListView()
+                Toast.makeText(this@SearchUsersActivity, "No se pudo actualizar el seguimiento", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun openStoreUpdateDestination(update: StoreUpdate) {
+        val intent = Intent(this, StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", update.storeId)
+            putExtra("STORE_NAME", update.storeName)
+            putExtra("FORCE_RUBRO", update.storeType)
+        }
+        startActivityWithFade(intent)
     }
 
     private fun getMySenderProfile(): Triple<String, String?, String?> {
@@ -468,11 +616,30 @@ class SearchUsersActivity : BaseActivity() {
         return Triple(myName, myPhoto, myTitle)
     }
 
-    /** "Agregar amigo": envía la solicitud al instante, sin pedir mensaje. */
+    /** "Agregar a amigos": envía la solicitud al instante y cambia el botón a gris "Cancelar solicitud". */
     private fun promptSendFriendRequest(user: UserSearchResult) {
         if (requireLoginForGuest("enviar solicitudes de amistad")) return
         val myUid = auth.currentUser?.uid ?: return
         val (myName, myPhoto, myTitle) = getMySenderProfile()
+
+        // Actualización optimista inmediata para que el botón pase al instante a "Cancelar solicitud" (gris)
+        val optimisticReq = FriendRequest(
+            id = "${myUid}_${user.uid}",
+            fromUid = myUid,
+            toUid = user.uid,
+            fromName = myName,
+            fromPhoto = myPhoto,
+            fromTitle = myTitle,
+            toName = user.name,
+            toPhoto = user.photoUrl,
+            toTitle = user.businessTitle,
+            status = "PENDING",
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        outgoingRequestsMap[user.uid] = optimisticReq
+        refreshListView()
+
         lifecycleScope.launch {
             val result = SocialRepository.sendFriendRequest(
                 db = db,
@@ -486,6 +653,16 @@ class SearchUsersActivity : BaseActivity() {
                 targetTitle = user.businessTitle
             )
             result.onSuccess { status ->
+                if (status == FriendRelationStatus.FRIENDS) {
+                    outgoingRequestsMap.remove(user.uid)
+                    incomingRequestsMap.remove(user.uid)
+                    friendUids.add(user.uid)
+                    com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(
+                        this@SearchUsersActivity,
+                        user.uid
+                    )
+                    refreshListView()
+                }
                 val msg = if (status == FriendRelationStatus.FRIENDS) {
                     "¡Ahora tú y ${user.name} son amigos! 🤝✨"
                 } else {
@@ -493,6 +670,8 @@ class SearchUsersActivity : BaseActivity() {
                 }
                 Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
             }.onFailure {
+                outgoingRequestsMap.remove(user.uid)
+                refreshListView()
                 Toast.makeText(this@SearchUsersActivity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
             }
         }
@@ -504,12 +683,18 @@ class SearchUsersActivity : BaseActivity() {
             .setTitle("Cancelar solicitud")
             .setMessage("¿Deseas cancelar la solicitud enviada a ${user.name}?")
             .setPositiveButton("Sí, cancelar") { _, _ ->
+                val previousReq = outgoingRequestsMap.remove(user.uid)
+                refreshListView()
                 lifecycleScope.launch {
                     SocialRepository.cancelFriendRequest(db, myUid, user.uid)
                         .onSuccess {
                             Toast.makeText(this@SearchUsersActivity, "Solicitud cancelada", Toast.LENGTH_SHORT).show()
                         }
                         .onFailure {
+                            if (previousReq != null) {
+                                outgoingRequestsMap[user.uid] = previousReq
+                                refreshListView()
+                            }
                             Toast.makeText(this@SearchUsersActivity, "No se pudo cancelar", Toast.LENGTH_SHORT).show()
                         }
                 }
@@ -533,6 +718,10 @@ class SearchUsersActivity : BaseActivity() {
                 otherPhoto = user.photoUrl,
                 otherTitle = user.businessTitle
             ).onSuccess {
+                com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(
+                    this@SearchUsersActivity,
+                    user.uid
+                )
                 Toast.makeText(this@SearchUsersActivity, "¡Ahora son amigos con ${user.name}! 🤝", Toast.LENGTH_SHORT).show()
             }.onFailure {
                 Toast.makeText(this@SearchUsersActivity, "Error al aceptar solicitud", Toast.LENGTH_SHORT).show()
@@ -663,13 +852,53 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     private fun refreshListView() {
-        binding.pbLoadingSearch.visibility = View.GONE
+        if (!updatesLoading) {
+            binding.pbLoadingSearch.visibility = View.GONE
+        }
         binding.swipeRefreshUsers.isRefreshing = false
 
         val query = binding.etSearchUserAdd.text.toString().trim()
         val normalizedQuery = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(query)
 
-        // Cada UID único en Room representa una cuenta real: respetamos bloqueos y privacidad sin borrar homónimos
+        // Pestaña 3: Novedades (Feed de tiendas seguidas)
+        if (currentTab == CommunityTab.UPDATES) {
+            val filteredUpdates = if (query.isEmpty()) {
+                storeUpdatesList
+            } else {
+                storeUpdatesList.filter { u ->
+                    u.storeName.contains(query, ignoreCase = true) ||
+                        u.title.contains(query, ignoreCase = true) ||
+                        u.message.contains(query, ignoreCase = true)
+                }
+            }
+
+            val items = filteredUpdates.map { CommunityItem.UpdatePost(it) }
+            communityAdapter.submitList(items)
+
+            val isEmpty = items.isEmpty() && !updatesLoading
+            binding.layoutEmptyUsers.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            binding.swipeRefreshUsers.visibility = if (isEmpty) View.GONE else View.VISIBLE
+            if (isEmpty) {
+                binding.tvEmptyUsersEmoji.text = if (query.isNotEmpty()) "🔍" else "✨"
+                binding.tvEmptyUsersTitle.text = when {
+                    query.isNotEmpty() -> "Sin novedades para \"$query\""
+                    followedStoreIds.isEmpty() -> "Aún no sigues ninguna tienda"
+                    else -> "Sin novedades recientes"
+                }
+                binding.tvEmptyUsersSubtitle.text = when {
+                    query.isNotEmpty() -> "Prueba buscando otra tienda o palabra clave."
+                    followedStoreIds.isEmpty() -> "Sigue negocios en la pestaña Tiendas para ver aquí sus nuevos productos, ofertas y anuncios."
+                    else -> "Cuando las tiendas que sigues publiquen productos u ofertas, aparecerán aquí."
+                }
+                binding.btnEmptyCommunityAction.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
+            } else {
+                binding.btnEmptyCommunityAction.visibility = View.GONE
+            }
+            return
+        }
+
+        binding.btnEmptyCommunityAction.visibility = View.GONE
+
         val visibleUsers = allUsersMap.values.filter { user ->
             if (blockedUids.contains(user.uid)) return@filter false
             user.allowDirectorySearch ||
@@ -679,50 +908,14 @@ class SearchUsersActivity : BaseActivity() {
                 activeChatUids.contains(user.uid)
         }
 
-        val friendsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
-        val requestsCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
-        val sentCount = visibleUsers.count { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_SENT }
-        binding.chipFilterFriends.text = "🤝 Amigos ($friendsCount)"
-        binding.chipFilterRequests.text = if (sentCount > 0) {
-            "📩 Solicitudes ($requestsCount · $sentCount enviada${if (sentCount == 1) "" else "s"})"
-        } else {
-            "📩 Solicitudes ($requestsCount)"
-        }
-
-        // Banner rápido de solicitudes pendientes (solo cuando hay solicitudes y no estamos ya en ese filtro)
-        if (requestsCount > 0 && currentFilter != UserFilter.REQUESTS) {
-            binding.cardPendingRequestsBanner.visibility = View.VISIBLE
-            binding.tvPendingRequestsBannerText.text = if (requestsCount == 1) {
-                "Tienes 1 solicitud de amistad pendiente"
-            } else {
-                "Tienes $requestsCount solicitudes de amistad pendientes"
-            }
-        } else {
-            binding.cardPendingRequestsBanner.visibility = View.GONE
-        }
-
-        val byCategory = when (currentFilter) {
-            UserFilter.ALL -> visibleUsers
-            UserFilter.FRIENDS -> visibleUsers.filter { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
-            // Recibidas primero (por el orden de abajo) y luego las enviadas, que se pueden cancelar.
-            UserFilter.REQUESTS -> visibleUsers.filter {
-                val rel = getRelationStatus(it.uid)
-                rel == FriendRelationStatus.REQUEST_RECEIVED || rel == FriendRelationStatus.REQUEST_SENT
-            }
-            UserFilter.BUSINESSES -> visibleUsers.filter { isBusinessUser(it) }
-            UserFilter.BUYERS -> visibleUsers.filter { !isBusinessUser(it) }
-        }
-
-        // Privacidad Zero-PII: búsqueda sin tildes solo por nombre público, negocio o alias público válido (NUNCA por correo)
         val handleQuery = query.removePrefix("@").lowercase()
-        val filtered = if (query.isEmpty()) {
-            byCategory
+        val matchingUsers = if (query.isEmpty()) {
+            visibleUsers
         } else {
-            byCategory.filter { user ->
+            visibleUsers.filter { user ->
                 val normName = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.name)
                 val normRole = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.businessTitle)
                 val normBiz = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(user.primaryBusinessName)
-                // Buscar por @usuario solo entre amigos (puede salir del correo).
                 val safeHandle = IdentityGovernanceClient.visibleHandleFor(
                     rawHandle = user.username,
                     displayName = user.name,
@@ -734,80 +927,102 @@ class SearchUsersActivity : BaseActivity() {
                     normRole.contains(normalizedQuery) ||
                     (normBiz.isNotEmpty() && normBiz.contains(normalizedQuery))
             }
-        }.sortedWith(
-            compareByDescending<UserSearchResult> { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
-                .thenByDescending { getRelationStatus(it.uid) == FriendRelationStatus.FRIENDS }
-                .thenByDescending { activeChatUids.contains(it.uid) }
-                .thenByDescending { it.isVerified || isBusinessUser(it) }
-                .thenByDescending { !it.photoUrl.isNullOrBlank() }
-                .thenBy { it.name.lowercase() }
-        )
-
-        val label = when (currentFilter) {
-            UserFilter.ALL -> "Comunidad"
-            UserFilter.FRIENDS -> "Mis amigos"
-            UserFilter.REQUESTS -> "Solicitudes recibidas y enviadas"
-            UserFilter.BUSINESSES -> "Negocios y tiendas"
-            UserFilter.BUYERS -> "Compradores"
         }
-        binding.tvTitleUserList.text = "$label (${filtered.size})"
 
-        val myUid = auth.currentUser?.uid ?: ""
-        val rows = filtered.map { user ->
-            val relation = getRelationStatus(user.uid)
-            val note = if (relation == FriendRelationStatus.REQUEST_RECEIVED) {
-                incomingRequestsMap[user.uid]?.note.orEmpty()
-            } else {
-                ""
+        val businesses = matchingUsers
+            .filter { isBusinessUser(it) }
+            .sortedWith(
+                compareByDescending<UserSearchResult> { followedStoreIds.contains(it.primaryBusinessOwnerUid.ifBlank { it.uid }) }
+                    .thenByDescending { it.isVerified }
+                    .thenByDescending { it.planTier != com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL }
+                    .thenByDescending { !(it.businessLogoUrl ?: it.photoUrl).isNullOrBlank() }
+                    .thenBy { it.primaryBusinessName.ifBlank { it.name }.lowercase() }
+            )
+
+        val people = matchingUsers
+            .filter { !isBusinessUser(it) }
+            .sortedWith(
+                compareByDescending<UserSearchResult> { getRelationStatus(it.uid) == FriendRelationStatus.REQUEST_RECEIVED }
+                    .thenByDescending { getRelationStatus(it.uid) == FriendRelationStatus.NONE }
+                    .thenByDescending { it.isVerified }
+                    .thenByDescending { !it.photoUrl.isNullOrBlank() }
+                    .thenBy { it.name.lowercase() }
+            )
+
+        val items = mutableListOf<CommunityItem>()
+        when (currentTab) {
+            CommunityTab.STORES -> {
+                businesses.forEach { biz ->
+                    val storeId = biz.primaryBusinessOwnerUid.ifBlank { biz.uid }
+                    val coverUrl = resolveOrFetchStoreCover(biz)
+                    items.add(CommunityItem.StoreFullCard(biz, followedStoreIds.contains(storeId), coverUrl))
+                }
             }
-            val hasStore = hasPublishedStore(user)
-            val title = user.businessTitle ?: ""
-            val isOwnerOrCollab = hasStore ||
-                user.accountRole == "BUSINESS_OWNER" ||
-                user.accountRole == "COLLABORATOR" ||
-                title.contains("Colaborador", ignoreCase = true)
-            val basePresentation = UserRelationshipResolver.resolveDirectoryRowPresentation(
-                myUid = myUid,
-                relation = relation,
-                hasPublishedStore = hasStore,
-                isOwnerOrCollaborator = isOwnerOrCollab,
-                messagePrivacy = user.messagePrivacy,
-                existingChat = activeChatsByUid[user.uid]
-            )
-            // En "Solicitudes", las enviadas siempre muestran "Cancelar" (aunque ya haya chat).
-            val presentation = if (currentFilter == UserFilter.REQUESTS && relation == FriendRelationStatus.REQUEST_SENT) {
-                basePresentation.copy(
-                    quickAction = UserRelationshipResolver.RowQuickAction.CANCEL_FRIEND_REQUEST,
-                    badgeText = "✕ Cancelar",
-                    badgeStyle = UserRelationshipResolver.BadgeStyle.AMBER,
-                    secondaryStatusHint = "⏳ Solicitud enviada · esperando respuesta"
-                )
-            } else basePresentation
-            UserSearchRowUi(
-                user = user,
-                relation = relation,
-                requestNote = note,
-                hasPublishedStore = hasStore,
-                presentation = presentation
-            )
+            CommunityTab.DISCOVER -> {
+                if (query.isEmpty()) {
+                    if (businesses.isNotEmpty()) {
+                        items.add(
+                            CommunityItem.SectionHeader(
+                                id = "sec_featured_stores",
+                                title = "Negocios destacados",
+                                actionText = if (businesses.size > 1) "Ver todos ›" else null
+                            )
+                        )
+                        val storeCards = businesses.take(12).map { biz ->
+                            val storeId = biz.primaryBusinessOwnerUid.ifBlank { biz.uid }
+                            val coverUrl = resolveOrFetchStoreCover(biz)
+                            FeaturedStoreUi(biz, followedStoreIds.contains(storeId), coverUrl)
+                        }
+                        items.add(CommunityItem.StoresCarousel(storeCards))
+                    }
+                    if (people.isNotEmpty()) {
+                        items.add(
+                            CommunityItem.SectionHeader(
+                                id = "sec_people",
+                                title = "Personas en GoMezMart",
+                                actionText = null
+                            )
+                        )
+                        people.forEach { person ->
+                            items.add(CommunityItem.PersonCard(person, getRelationStatus(person.uid)))
+                        }
+                    }
+                } else {
+                    if (businesses.isNotEmpty()) {
+                        items.add(CommunityItem.SectionHeader("sec_search_stores", "Tiendas", null))
+                        businesses.forEach { biz ->
+                            val storeId = biz.primaryBusinessOwnerUid.ifBlank { biz.uid }
+                            val coverUrl = resolveOrFetchStoreCover(biz)
+                            items.add(CommunityItem.StoreFullCard(biz, followedStoreIds.contains(storeId), coverUrl))
+                        }
+                    }
+                    if (people.isNotEmpty()) {
+                        items.add(CommunityItem.SectionHeader("sec_search_people", "Personas", null))
+                        people.forEach { person ->
+                            items.add(CommunityItem.PersonCard(person, getRelationStatus(person.uid)))
+                        }
+                    }
+                }
+            }
+            CommunityTab.UPDATES -> Unit
         }
-        adapter.submitList(rows)
 
-        val isEmpty = filtered.isEmpty()
+        communityAdapter.submitList(items)
+
+        val isEmpty = items.isEmpty()
         binding.layoutEmptyUsers.visibility = if (isEmpty) View.VISIBLE else View.GONE
         binding.swipeRefreshUsers.visibility = if (isEmpty) View.GONE else View.VISIBLE
         if (isEmpty) {
+            binding.tvEmptyUsersEmoji.text = if (currentTab == CommunityTab.STORES) "🏪" else "🔍"
             binding.tvEmptyUsersTitle.text = when {
                 query.isNotEmpty() -> "Sin resultados para \"$query\""
-                currentFilter == UserFilter.FRIENDS -> "Aún no tienes amigos agregados"
-                currentFilter == UserFilter.REQUESTS -> "No tienes solicitudes pendientes"
-                else -> "No hay usuarios en esta categoría"
+                currentTab == CommunityTab.STORES -> "Aún no hay tiendas publicadas"
+                else -> "No encontramos personas aún"
             }
             binding.tvEmptyUsersSubtitle.text = when {
-                query.isNotEmpty() -> "Prueba con otro nombre o nombre de negocio, o cambia al filtro Todos."
-                currentFilter == UserFilter.FRIENDS -> "Explora el directorio en 'Todos' y toca '+ Conectar' para agregar amigos."
-                currentFilter == UserFilter.REQUESTS -> "Aquí verás las solicitudes de amistad que recibes y las que envías (puedes cancelarlas mientras no las acepten)."
-                else -> "Desliza hacia abajo para actualizar la lista."
+                query.isNotEmpty() -> "Prueba con otro nombre o negocio."
+                currentTab == CommunityTab.STORES -> "Desliza hacia abajo para actualizar."
+                else -> "Desliza hacia abajo para actualizar Comunidad."
             }
         }
     }
@@ -820,6 +1035,7 @@ class SearchUsersActivity : BaseActivity() {
         directorySyncRegistration?.remove()
         blockedRegistration?.remove()
         friendsRegistration?.remove()
+        followedStoresRegistration?.remove()
         incomingReqRegistration?.remove()
         outgoingReqRegistration?.remove()
     }
@@ -1064,129 +1280,441 @@ class SearchUsersActivity : BaseActivity() {
         val lastActiveAt: Long = 0L
     )
 
-    data class UserSearchRowUi(
-        val user: UserSearchResult,
-        val relation: FriendRelationStatus,
-        val requestNote: String,
-        val hasPublishedStore: Boolean,
-        val presentation: UserRelationshipResolver.DirectoryRowPresentation
-    )
-
-    private class UserSearchDiffCallback : DiffUtil.ItemCallback<UserSearchRowUi>() {
-        override fun areItemsTheSame(oldItem: UserSearchRowUi, newItem: UserSearchRowUi): Boolean =
-            oldItem.user.uid == newItem.user.uid
-
-        override fun areContentsTheSame(oldItem: UserSearchRowUi, newItem: UserSearchRowUi): Boolean =
-            oldItem == newItem
+    private fun extractCoverFromSettingsDoc(doc: com.google.firebase.firestore.DocumentSnapshot?): String {
+        if (doc == null || !doc.exists()) return ""
+        val fields = listOf(
+            "business_cover_url",
+            "HOTEL_cover_url",
+            "PRODUCTS_cover_url",
+            "LOANS_cover_url",
+            "coverUrl",
+            "businessCoverUrl"
+        )
+        for (field in fields) {
+            val v = doc.getString(field)?.trim().orEmpty()
+            if (v.isNotEmpty()) return v
+        }
+        val headerType = doc.getString("header_bg_type")?.trim().orEmpty()
+        if (headerType.equals("IMAGE", ignoreCase = true)) {
+            val headerVal = doc.getString("header_bg_value")?.trim().orEmpty()
+            if (headerVal.isNotEmpty()) return headerVal
+        }
+        return ""
     }
 
-    inner class UserSearchAdapter(
-        private val onClick: (UserSearchResult) -> Unit,
-        private val onQuickAction: (UserSearchResult) -> Unit,
-        private val onAcceptRequest: (UserSearchResult) -> Unit,
-        private val onRejectRequest: (UserSearchResult) -> Unit
-    ) : ListAdapter<UserSearchRowUi, UserSearchAdapter.ViewHolder>(UserSearchDiffCallback()) {
+    private fun resolveOrFetchStoreCover(user: UserSearchResult): String {
+        val storeId = user.primaryBusinessOwnerUid.ifBlank { user.uid }
+        if (storeId.isBlank()) return ""
+        storeCoverCache[storeId]?.let { return it }
+        if (storeCoverInFlight.add(storeId)) {
+            val primaryType = user.primaryBusinessType.ifBlank { "PRODUCTS" }
+            lifecycleScope.launch {
+                val found = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    var cover = ""
+                    val primaryDoc = runCatching {
+                        db.collection("users").document(storeId)
+                            .collection("settings").document(primaryType)
+                            .get().await()
+                    }.getOrNull()
+                    cover = extractCoverFromSettingsDoc(primaryDoc)
 
-        inner class ViewHolder(val b: ItemUserSearchResultBinding) : RecyclerView.ViewHolder(b.root)
+                    if (cover.isBlank()) {
+                        val siblingDocs = runCatching {
+                            com.gomezmart.app.util.StoreSettingsAccess.visibleSettings(db, storeId)
+                                .get().await()
+                                .documents
+                        }.getOrDefault(emptyList())
+                        for (doc in siblingDocs) {
+                            cover = extractCoverFromSettingsDoc(doc)
+                            if (cover.isNotBlank()) break
+                        }
+                    }
+                    cover
+                }
+                storeCoverCache[storeId] = found
+                storeCoverInFlight.remove(storeId)
+                if (found.isNotBlank() && !isFinishing && !isDestroyed) {
+                    refreshListView()
+                }
+            }
+        }
+        return ""
+    }
+
+    data class FeaturedStoreUi(
+        val user: UserSearchResult,
+        val isFollowing: Boolean,
+        val coverUrl: String = ""
+    )
+
+    sealed class CommunityItem {
+        data class SectionHeader(val id: String, val title: String, val actionText: String?) : CommunityItem()
+        data class StoresCarousel(val stores: List<FeaturedStoreUi>) : CommunityItem()
+        data class StoreFullCard(val user: UserSearchResult, val isFollowing: Boolean, val coverUrl: String = "") : CommunityItem()
+        data class PersonCard(val user: UserSearchResult, val relation: FriendRelationStatus) : CommunityItem()
+        data class UpdatePost(val update: StoreUpdate) : CommunityItem()
+    }
+
+    private class CommunityItemDiffCallback : DiffUtil.ItemCallback<CommunityItem>() {
+        override fun areItemsTheSame(oldItem: CommunityItem, newItem: CommunityItem): Boolean {
+            return when {
+                oldItem is CommunityItem.SectionHeader && newItem is CommunityItem.SectionHeader -> oldItem.id == newItem.id
+                oldItem is CommunityItem.StoresCarousel && newItem is CommunityItem.StoresCarousel -> true
+                oldItem is CommunityItem.StoreFullCard && newItem is CommunityItem.StoreFullCard -> oldItem.user.uid == newItem.user.uid
+                oldItem is CommunityItem.PersonCard && newItem is CommunityItem.PersonCard -> oldItem.user.uid == newItem.user.uid
+                oldItem is CommunityItem.UpdatePost && newItem is CommunityItem.UpdatePost -> oldItem.update.id == newItem.update.id
+                else -> false
+            }
+        }
+
+        override fun areContentsTheSame(oldItem: CommunityItem, newItem: CommunityItem): Boolean = oldItem == newItem
+    }
+
+    private fun businessTypeLabel(type: String): String = when (type.uppercase()) {
+        "HOTEL" -> "🏨 Hospedaje"
+        "LOANS" -> "💰 Préstamos"
+        else -> "🛒 Tienda"
+    }
+
+    private fun formatRelativeTime(ts: Long): String {
+        if (ts <= 0L) return "Reciente"
+        val diffMs = System.currentTimeMillis() - ts
+        if (diffMs < 60_000L) return "Ahora"
+        val mins = diffMs / 60_000L
+        if (mins < 60L) return "Hace ${mins} min"
+        val hours = mins / 60L
+        if (hours < 24L) return "Hace ${hours} h"
+        val days = hours / 24L
+        if (days == 1L) return "Ayer"
+        if (days < 7L) return "Hace ${days} d"
+        return SimpleDateFormat("d MMM", Locale.forLanguageTag("es-PE")).format(Date(ts))
+    }
+
+    inner class FeaturedStoresCarouselAdapter(
+        private val onStoreClick: (UserSearchResult) -> Unit,
+        private val onStoreFollowToggle: (UserSearchResult) -> Unit
+    ) : RecyclerView.Adapter<FeaturedStoresCarouselAdapter.VH>() {
+
+        private var items = listOf<FeaturedStoreUi>()
+        fun submit(list: List<FeaturedStoreUi>) {
+            items = list
+            notifyDataSetChanged()
+        }
+
+        inner class VH(val b: ItemCommunityFeaturedStoreBinding) : RecyclerView.ViewHolder(b.root)
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            ViewHolder(ItemUserSearchResultBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+            VH(ItemCommunityFeaturedStoreBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val row = getItem(position)
-            val user = row.user
-            val title = user.businessTitle ?: ""
-            val isOwner = user.accountRole == "BUSINESS_OWNER" ||
-                (row.hasPublishedStore && !title.contains("Colaborador", ignoreCase = true))
-            val isCollab = user.accountRole == "COLLABORATOR" ||
-                title.contains("Colaborador", ignoreCase = true)
+        override fun getItemCount(): Int = items.size
 
-            // Fila 1: Nombre completo + Check verificado oficial; Fila 2: [Plan pill] · Rol limpio
-            holder.b.tvSearchUserName.text = user.name
-            com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(holder.b.ivSearchUserVerified, user.isVerified)
-            com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(holder.b.tvSearchUserPlanBadge, user.planTier, compact = true)
+        override fun onBindViewHolder(holder: VH, position: Int) {
+            val item = items[position]
+            val user = item.user
+            val storeName = user.primaryBusinessName.ifBlank { user.name }
+            val photoUrl = user.businessLogoUrl ?: user.photoUrl
+
+            holder.b.tvFeaturedStoreName.text = storeName
+            holder.b.tvFeaturedStoreCategory.text = businessTypeLabel(user.primaryBusinessType)
+            com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(holder.b.ivFeaturedStoreVerified, user.isVerified)
+            com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(holder.b.tvStoreCardPlanPill, user.planTier, compact = true)
             com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
-                avatarCard = holder.b.cardSearchUserAvatar,
+                avatarCard = holder.b.cardFeaturedStoreAvatar,
                 planTier = user.planTier,
                 size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                outerGoldRingView = holder.b.viewSearchUserGoldRing
+                outerGoldRingView = holder.b.viewFeaturedStoreGoldRing
             )
 
-            val roleText = when {
-                isOwner && title.isNotBlank() -> title
-                isCollab && title.isNotBlank() -> title
-                else -> "Comprador"
-            }
-            holder.b.tvSearchUserRole.text = roleText
-            holder.b.tvSearchUserRole.background = null
-            holder.b.tvSearchUserRole.setPadding(0, 0, 0, 0)
-
-            val planVisible = holder.b.tvSearchUserPlanBadge.visibility == View.VISIBLE
-            holder.b.tvSearchUserMetaDot.visibility = if (planVisible && roleText.isNotBlank()) View.VISIBLE else View.GONE
-
-            when {
-                isOwner -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#B45309"))
-                isCollab -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#6D28D9"))
-                else -> holder.b.tvSearchUserRole.setTextColor(Color.parseColor("#059669"))
-            }
-
-            if (row.presentation.secondaryStatusHint.isNotBlank()) {
-                holder.b.tvSearchUserSecondaryStatus.visibility = View.VISIBLE
-                holder.b.tvSearchUserSecondaryStatus.text = row.presentation.secondaryStatusHint
+            holder.b.tvFeaturedStoreInitial.text = storeName.firstOrNull()?.uppercaseChar()?.toString() ?: "T"
+            if (item.coverUrl.isNotBlank()) {
+                holder.b.ivFeaturedStoreCover.visibility = View.VISIBLE
+                holder.b.viewStoreCardCoverScrim.visibility = View.VISIBLE
+                com.gomezmart.app.dialog.HotelMarketplacePreviewSheet.loadImageSmart(
+                    context = holder.itemView.context,
+                    rawUrl = item.coverUrl,
+                    imageView = holder.b.ivFeaturedStoreCover,
+                    fallbackRes = R.drawable.bg_hotel_cover_fallback
+                )
             } else {
-                holder.b.tvSearchUserSecondaryStatus.visibility = View.GONE
+                Glide.with(holder.itemView.context).clear(holder.b.ivFeaturedStoreCover)
+                holder.b.ivFeaturedStoreCover.setImageDrawable(null)
+                holder.b.ivFeaturedStoreCover.visibility = View.GONE
+                holder.b.viewStoreCardCoverScrim.visibility = View.GONE
             }
 
-            if (row.presentation.quickAction == UserRelationshipResolver.RowQuickAction.ACCEPT_OR_REJECT_INCOMING_FRIEND) {
-                holder.b.layoutFriendRequestRowActions.visibility = View.VISIBLE
-                holder.b.tvSearchUserActionBadge.visibility = View.GONE
-                if (row.requestNote.isNotBlank()) {
-                    holder.b.tvSearchUserRequestNote.visibility = View.VISIBLE
-                    holder.b.tvSearchUserRequestNote.text = "💬 \"${row.requestNote}\""
-                } else {
-                    holder.b.tvSearchUserRequestNote.visibility = View.GONE
+            GlideHelper.loadUserAvatar(
+                context = holder.itemView.context,
+                rawUrl = photoUrl,
+                imageView = holder.b.ivFeaturedStorePhoto,
+                fallbackInitialView = holder.b.tvFeaturedStoreInitial
+            )
+
+            if (item.isFollowing) {
+                holder.b.btnFeaturedStoreFollow.text = "Siguiendo ✓"
+                holder.b.btnFeaturedStoreFollow.setBackgroundResource(R.drawable.bg_pill_slate_light)
+                holder.b.btnFeaturedStoreFollow.setTextColor(Color.parseColor("#475569"))
+            } else {
+                holder.b.btnFeaturedStoreFollow.text = "+ Seguir"
+                holder.b.btnFeaturedStoreFollow.setBackgroundResource(R.drawable.bg_pill_purple_solid)
+                holder.b.btnFeaturedStoreFollow.setTextColor(Color.WHITE)
+            }
+
+            holder.b.btnFeaturedStoreFollow.setOnClickListener { onStoreFollowToggle(user) }
+            holder.itemView.setOnClickListener { onStoreClick(user) }
+        }
+    }
+
+    inner class CommunityHubAdapter(
+        private val onPersonClick: (UserSearchResult) -> Unit,
+        private val onPersonPrimaryAction: (UserSearchResult) -> Unit,
+        private val onStoreClick: (UserSearchResult) -> Unit,
+        private val onStoreFollowToggle: (UserSearchResult) -> Unit,
+        private val onSeeAllStores: () -> Unit,
+        private val onUpdateClick: (StoreUpdate) -> Unit
+    ) : ListAdapter<CommunityItem, RecyclerView.ViewHolder>(CommunityItemDiffCallback()) {
+
+        fun isTwoColumnCard(position: Int): Boolean {
+            if (position !in 0 until itemCount) return false
+            return getItem(position) is CommunityItem.PersonCard
+        }
+
+        override fun getItemViewType(position: Int): Int = when (getItem(position)) {
+            is CommunityItem.SectionHeader -> 0
+            is CommunityItem.StoresCarousel -> 1
+            is CommunityItem.StoreFullCard -> 2
+            is CommunityItem.PersonCard -> 3
+            is CommunityItem.UpdatePost -> 4
+        }
+
+        inner class HeaderVH(val b: ItemCommunitySectionHeaderBinding) : RecyclerView.ViewHolder(b.root)
+        inner class CarouselVH(val b: ItemCommunityStoresCarouselBinding) : RecyclerView.ViewHolder(b.root) {
+            val carouselAdapter = FeaturedStoresCarouselAdapter(onStoreClick, onStoreFollowToggle)
+            init {
+                b.rvFeaturedStoresCarousel.layoutManager = LinearLayoutManager(
+                    b.root.context,
+                    LinearLayoutManager.HORIZONTAL,
+                    false
+                )
+                b.rvFeaturedStoresCarousel.adapter = carouselAdapter
+            }
+        }
+        inner class StoreFullVH(val b: ItemCommunityStoreFullBinding) : RecyclerView.ViewHolder(b.root)
+        inner class PersonVH(val b: ItemCommunityPersonCardBinding) : RecyclerView.ViewHolder(b.root)
+        inner class UpdateVH(val b: ItemCommunityStoreUpdateBinding) : RecyclerView.ViewHolder(b.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflater = LayoutInflater.from(parent.context)
+            return when (viewType) {
+                0 -> HeaderVH(ItemCommunitySectionHeaderBinding.inflate(inflater, parent, false))
+                1 -> CarouselVH(ItemCommunityStoresCarouselBinding.inflate(inflater, parent, false))
+                2 -> StoreFullVH(ItemCommunityStoreFullBinding.inflate(inflater, parent, false))
+                3 -> PersonVH(ItemCommunityPersonCardBinding.inflate(inflater, parent, false))
+                else -> UpdateVH(ItemCommunityStoreUpdateBinding.inflate(inflater, parent, false))
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val item = getItem(position)) {
+                is CommunityItem.SectionHeader -> {
+                    val h = holder as HeaderVH
+                    h.b.tvCommunitySectionTitle.text = item.title
+                    if (!item.actionText.isNullOrBlank()) {
+                        h.b.tvCommunitySectionAction.visibility = View.VISIBLE
+                        h.b.tvCommunitySectionAction.text = item.actionText
+                        h.b.tvCommunitySectionAction.setOnClickListener { onSeeAllStores() }
+                    } else {
+                        h.b.tvCommunitySectionAction.visibility = View.GONE
+                    }
                 }
-                holder.b.btnAcceptFriendRow.setOnClickListener { onAcceptRequest(user) }
-                holder.b.btnRejectFriendRow.setOnClickListener { onRejectRequest(user) }
-            } else {
-                holder.b.layoutFriendRequestRowActions.visibility = View.GONE
-                holder.b.tvSearchUserRequestNote.visibility = View.GONE
-                holder.b.tvSearchUserActionBadge.visibility = View.VISIBLE
-                holder.b.tvSearchUserActionBadge.text = row.presentation.badgeText
 
-                when (row.presentation.badgeStyle) {
-                    UserRelationshipResolver.BadgeStyle.EMERALD -> {
-                        holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#047857"))
-                        holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
-                    }
-                    UserRelationshipResolver.BadgeStyle.AMBER -> {
-                        holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#B45309"))
-                        holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    }
-                    UserRelationshipResolver.BadgeStyle.PURPLE -> {
-                        holder.b.tvSearchUserActionBadge.setTextColor(Color.parseColor("#6D28D9"))
-                        holder.b.tvSearchUserActionBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                    }
+                is CommunityItem.StoresCarousel -> {
+                    val h = holder as CarouselVH
+                    h.carouselAdapter.submit(item.stores)
                 }
-                holder.b.tvSearchUserActionBadge.setOnClickListener { onQuickAction(user) }
+
+                is CommunityItem.StoreFullCard -> {
+                    val h = holder as StoreFullVH
+                    val user = item.user
+                    val storeName = user.primaryBusinessName.ifBlank { user.name }
+                    val photoUrl = user.businessLogoUrl ?: user.photoUrl
+
+                    h.b.tvStoreFullName.text = storeName
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(h.b.ivStoreFullVerified, user.isVerified)
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(h.b.tvStoreFullPlanBadge, user.planTier, compact = true)
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = h.b.cardStoreFullAvatar,
+                        planTier = user.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = h.b.viewStoreFullGoldRing
+                    )
+
+                    h.b.tvStoreFullType.text = "${businessTypeLabel(user.primaryBusinessType)} · Por ${user.name}"
+                    h.b.tvStoreFullOwner.text = if (user.publishedStoresCount > 1) {
+                        "${user.publishedStoresCount} negocios publicados · Ver ›"
+                    } else {
+                        "Ver tienda publicada ›"
+                    }
+
+                    h.b.tvStoreFullInitial.text = storeName.firstOrNull()?.uppercaseChar()?.toString() ?: "T"
+                    if (item.coverUrl.isNotBlank()) {
+                        h.b.ivStoreFullCover.visibility = View.VISIBLE
+                        h.b.viewStoreFullCoverScrim.visibility = View.VISIBLE
+                        com.gomezmart.app.dialog.HotelMarketplacePreviewSheet.loadImageSmart(
+                            context = h.itemView.context,
+                            rawUrl = item.coverUrl,
+                            imageView = h.b.ivStoreFullCover,
+                            fallbackRes = R.drawable.bg_hotel_cover_fallback
+                        )
+                    } else {
+                        Glide.with(h.itemView.context).clear(h.b.ivStoreFullCover)
+                        h.b.ivStoreFullCover.setImageDrawable(null)
+                        h.b.ivStoreFullCover.visibility = View.GONE
+                        h.b.viewStoreFullCoverScrim.visibility = View.GONE
+                    }
+
+                    GlideHelper.loadUserAvatar(
+                        context = h.itemView.context,
+                        rawUrl = photoUrl,
+                        imageView = h.b.ivStoreFullPhoto,
+                        fallbackInitialView = h.b.tvStoreFullInitial
+                    )
+
+                    if (item.isFollowing) {
+                        h.b.btnStoreFullFollow.text = "Siguiendo ✓"
+                        h.b.btnStoreFullFollow.setBackgroundResource(R.drawable.bg_pill_slate_light)
+                        h.b.btnStoreFullFollow.setTextColor(Color.parseColor("#475569"))
+                    } else {
+                        h.b.btnStoreFullFollow.text = "+ Seguir"
+                        h.b.btnStoreFullFollow.setBackgroundResource(R.drawable.bg_pill_purple_solid)
+                        h.b.btnStoreFullFollow.setTextColor(Color.WHITE)
+                    }
+
+                    h.b.btnStoreFullFollow.setOnClickListener { onStoreFollowToggle(user) }
+                    h.itemView.setOnClickListener { onStoreClick(user) }
+                }
+
+                is CommunityItem.PersonCard -> {
+                    val h = holder as PersonVH
+                    val user = item.user
+                    h.b.tvPersonName.text = user.name
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(h.b.ivPersonVerified, user.isVerified)
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(h.b.tvPersonPlanBadge, user.planTier, compact = true)
+                    com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
+                        avatarCard = h.b.cardPersonAvatar,
+                        planTier = user.planTier,
+                        size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
+                        outerGoldRingView = h.b.viewPersonCardGoldRing
+                    )
+
+                    val roleLabel = user.businessTitle?.takeIf { it.isNotBlank() } ?: "Comprador"
+                    h.b.tvPersonRole.text = roleLabel
+                    h.b.tvPersonInitial.text = user.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+
+                    GlideHelper.loadUserAvatar(
+                        context = h.itemView.context,
+                        rawUrl = user.photoUrl,
+                        imageView = h.b.ivPersonPhoto,
+                        fallbackInitialView = h.b.tvPersonInitial
+                    )
+
+                    when (item.relation) {
+                        FriendRelationStatus.NONE -> {
+                            h.b.btnPersonPrimaryAction.text = "Agregar a amigos"
+                            h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_purple_solid)
+                            h.b.btnPersonPrimaryAction.setTextColor(Color.WHITE)
+                        }
+                        FriendRelationStatus.REQUEST_SENT -> {
+                            h.b.btnPersonPrimaryAction.text = "Cancelar solicitud"
+                            h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_slate_light)
+                            h.b.btnPersonPrimaryAction.setTextColor(Color.parseColor("#475569"))
+                        }
+                        FriendRelationStatus.REQUEST_RECEIVED -> {
+                            h.b.btnPersonPrimaryAction.text = "Aceptar"
+                            h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_emerald_solid)
+                            h.b.btnPersonPrimaryAction.setTextColor(Color.WHITE)
+                        }
+                        FriendRelationStatus.FRIENDS -> {
+                            h.b.btnPersonPrimaryAction.text = "Mensaje"
+                            h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_purple_light)
+                            h.b.btnPersonPrimaryAction.setTextColor(Color.parseColor("#6D28D9"))
+                        }
+                    }
+
+                    h.b.btnPersonPrimaryAction.setOnClickListener { onPersonPrimaryAction(user) }
+                    h.itemView.setOnClickListener { onPersonClick(user) }
+                }
+
+                is CommunityItem.UpdatePost -> {
+                    val h = holder as UpdateVH
+                    val u = item.update
+                    val storeName = u.storeName.ifBlank { "Tienda GoMezMart" }
+                    h.b.tvFeedStoreName.text = storeName
+                    h.b.tvFeedTime.text = formatRelativeTime(u.createdAt)
+                    h.b.tvFeedTitle.text = u.title
+                    h.b.tvFeedMessage.text = u.message
+                    h.b.tvFeedMessage.visibility = if (u.message.isBlank()) View.GONE else View.VISIBLE
+
+                    when (u.type.uppercase()) {
+                        "NEW_PRODUCT" -> {
+                            h.b.tvFeedTypeBadge.text = "🆕 Producto"
+                            h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
+                            h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#047857"))
+                            h.b.tvFeedCta.text = "Ver producto ›"
+                        }
+                        "PROMO" -> {
+                            h.b.tvFeedTypeBadge.text = "🏷️ Oferta"
+                            h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                            h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#B45309"))
+                            h.b.tvFeedCta.text = "Ver oferta ›"
+                        }
+                        else -> {
+                            h.b.tvFeedTypeBadge.text = "📢 Anuncio"
+                            h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
+                            h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#6D28D9"))
+                            h.b.tvFeedCta.text = "Ver tienda ›"
+                        }
+                    }
+
+                    h.b.tvFeedStoreInitial.text = storeName.firstOrNull()?.uppercaseChar()?.toString() ?: "T"
+                    if (!u.storeLogoUrl.isNullOrBlank()) {
+                        h.b.ivFeedStoreLogo.visibility = View.VISIBLE
+                        Glide.with(h.itemView.context)
+                            .load(u.storeLogoUrl)
+                            .apply(GlideHelper.getOptions(h.itemView.context))
+                            .circleCrop()
+                            .into(h.b.ivFeedStoreLogo)
+                    } else {
+                        Glide.with(h.itemView.context).clear(h.b.ivFeedStoreLogo)
+                        h.b.ivFeedStoreLogo.setImageDrawable(null)
+                        h.b.ivFeedStoreLogo.visibility = View.GONE
+                    }
+
+                    if (!u.imageUrl.isNullOrBlank()) {
+                        h.b.cardFeedImage.visibility = View.VISIBLE
+                        Glide.with(h.itemView.context)
+                            .load(u.imageUrl)
+                            .apply(GlideHelper.getOptions(h.itemView.context))
+                            .centerCrop()
+                            .into(h.b.ivFeedImage)
+                    } else {
+                        Glide.with(h.itemView.context).clear(h.b.ivFeedImage)
+                        h.b.ivFeedImage.setImageDrawable(null)
+                        h.b.cardFeedImage.visibility = View.GONE
+                    }
+
+                    if (u.productPrice > 0.0) {
+                        h.b.tvFeedPrice.visibility = View.VISIBLE
+                        h.b.viewFeedFooterSpacer.visibility = View.GONE
+                        h.b.tvFeedPrice.text = String.format(Locale.US, "S/ %.2f", u.productPrice)
+                    } else {
+                        h.b.tvFeedPrice.visibility = View.GONE
+                        h.b.viewFeedFooterSpacer.visibility = View.VISIBLE
+                    }
+
+                    h.itemView.setOnClickListener { onUpdateClick(u) }
+                    h.b.tvFeedCta.setOnClickListener { onUpdateClick(u) }
+                }
             }
-
-            holder.b.tvSearchUserInitial.text = if (user.name.isNotEmpty()) user.name[0].uppercaseChar().toString() else "?"
-
-            if (!user.photoUrl.isNullOrEmpty()) {
-                holder.b.ivSearchUserPhoto.visibility = View.VISIBLE
-                Glide.with(holder.itemView.context)
-                    .load(user.photoUrl)
-                    .apply(GlideHelper.getOptions(holder.itemView.context))
-                    .circleCrop()
-                    .into(holder.b.ivSearchUserPhoto)
-            } else {
-                Glide.with(holder.itemView.context).clear(holder.b.ivSearchUserPhoto)
-                holder.b.ivSearchUserPhoto.setImageDrawable(null)
-                holder.b.ivSearchUserPhoto.visibility = View.GONE
-            }
-
-            holder.itemView.setOnClickListener { onClick(user) }
         }
     }
 }

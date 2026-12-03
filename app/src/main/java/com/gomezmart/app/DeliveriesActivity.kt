@@ -107,7 +107,9 @@ class DeliveriesActivity : BaseActivity() {
 
     private fun applyFilter() {
         val filtered = if (currentFilter == "ACCEPTED") {
-            allOrders.filter { it.status == "ACCEPTED" || it.status == "EN_ROUTE" }
+            allOrders.filter {
+                it.status == "ACCEPTED" || it.status == "READY_FOR_PICKUP" || it.status == "EN_ROUTE"
+            }
         } else {
             allOrders.filter { it.status == currentFilter }
         }
@@ -118,6 +120,11 @@ class DeliveriesActivity : BaseActivity() {
 
     private fun handleOrderAction(order: OrderModel) {
         val myUid = auth.currentUser?.uid ?: return
+        val isPickup = com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+            order.deliveryAddress,
+            order.deliveryLat,
+            order.deliveryLng
+        )
         
         when (order.status) {
             "PENDING" -> {
@@ -126,19 +133,30 @@ class DeliveriesActivity : BaseActivity() {
                 }
             }
             "ACCEPTED" -> {
-                val updates = mapOf(
-                    "status" to "EN_ROUTE",
-                    "deliveryPersonId" to myUid
-                )
-                updateStatusWithFields(order.id, updates) {
-                    notifyBuyerOrderEnRoute(order)
-                    // El Service detectará el cambio en Firestore e iniciará el rastreo automáticamente
-                    if (order.deliveryLat != 0.0 || order.deliveryAddress.isNotEmpty()) {
-                        openNavigation(order.deliveryLat, order.deliveryLng, order.deliveryAddress)
+                if (isPickup) {
+                    updateStatus(order.id, com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP) {
+                        notifyBuyerOrderReadyForPickup(order)
+                    }
+                } else {
+                    val updates = mapOf(
+                        "status" to "EN_ROUTE",
+                        "deliveryPersonId" to myUid
+                    )
+                    updateStatusWithFields(order.id, updates) {
+                        notifyBuyerOrderEnRoute(order)
+                        // El Service detectará el cambio en Firestore e iniciará el rastreo automáticamente
+                        if (com.gomezmart.app.util.OrderChatFlowHelper.hasDeliverableLocation(
+                                order.deliveryAddress,
+                                order.deliveryLat,
+                                order.deliveryLng
+                            )
+                        ) {
+                            openNavigation(order.deliveryLat, order.deliveryLng, order.deliveryAddress)
+                        }
                     }
                 }
             }
-            "EN_ROUTE" -> {
+            "READY_FOR_PICKUP", "EN_ROUTE" -> {
                 updateStatus(order.id, "DELIVERED")
             }
         }
@@ -174,6 +192,21 @@ class DeliveriesActivity : BaseActivity() {
         val notification = mapOf(
             "title" to "¡Pedido Aceptado! ✅",
             "content" to "Tu pedido en ${order.storeName} ha sido aceptado y se está preparando.",
+            "timestamp" to FieldValue.serverTimestamp(),
+            "type" to "SYSTEM",
+            "senderId" to (auth.currentUser?.uid ?: "system")
+        )
+
+        db.collection("users").document(buyerId).collection("messages").add(notification)
+    }
+
+    private fun notifyBuyerOrderReadyForPickup(order: OrderModel) {
+        val buyerId = order.buyerId
+        if (buyerId.isEmpty()) return
+
+        val notification = mapOf(
+            "title" to "¡Listo para Recoger! 📦",
+            "content" to "Tu pedido en ${order.storeName} ya está listo. Puedes pasar a recogerlo en el local.",
             "timestamp" to FieldValue.serverTimestamp(),
             "type" to "SYSTEM",
             "senderId" to (auth.currentUser?.uid ?: "system")
@@ -302,30 +335,47 @@ class DeliveriesActivity : BaseActivity() {
                     val itemBinding = ItemOrderProductRowBinding.inflate(LayoutInflater.from(root.context), layoutOrderItemsList, false)
                     itemBinding.tvProductName.text = "${item.productName} (x${item.quantity})"
                     itemBinding.tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(item.price, root.context)
+                    com.gomezmart.app.util.OrderProductPhotoHelper.loadOrderItemPhoto(
+                        imageView = itemBinding.ivOrderProductPhoto,
+                        photoUrl = item.photoUrl,
+                        storeId = order.storeId,
+                        productId = item.productId
+                    )
                     layoutOrderItemsList.addView(itemBinding.root)
                 }
 
+                val isPickup = com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+                    order.deliveryAddress,
+                    order.deliveryLat,
+                    order.deliveryLng
+                )
+                val hasLocation = com.gomezmart.app.util.OrderChatFlowHelper.hasDeliverableLocation(
+                    order.deliveryAddress,
+                    order.deliveryLat,
+                    order.deliveryLng
+                )
+                val isActive = !com.gomezmart.app.util.OrderChatFlowHelper.isTerminalStatus(order.status)
+
                 tvOrderTotal.text = com.gomezmart.app.util.CurrencyManager.format(order.totalAmount + order.deliveryFee, root.context)
-                tvOrderStatusBadge.text = order.status
+                tvOrderStatusBadge.text = com.gomezmart.app.util.OrderChatFlowHelper.formatBadgeForList(order.status)
                 
                 btnOrderAction.text = when (order.status) {
                     "PENDING" -> "Aceptar Pedido"
-                    "ACCEPTED" -> "En Camino 🛵"
-                    "EN_ROUTE" -> "Marcar Entregado"
+                    "ACCEPTED" -> if (isPickup) "Listo para recoger 📦" else "En Camino 🛵"
+                    "READY_FOR_PICKUP", "EN_ROUTE" -> "Marcar Entregado"
                     else -> "Finalizado"
                 }
-                btnOrderAction.visibility = if (order.status == "DELIVERED" || order.status == "CANCELLED") View.GONE else View.VISIBLE
+                btnOrderAction.visibility = if (isActive) View.VISIBLE else View.GONE
 
                 btnOrderNavigate.text = "Ver Ubicación"
-                btnOrderNavigate.visibility = if ((order.status == "PENDING" || order.status == "ACCEPTED" || order.status == "EN_ROUTE") && 
-                    (order.deliveryLat != 0.0 || order.deliveryAddress.isNotEmpty())) {
+                btnOrderNavigate.visibility = if (isActive && hasLocation) {
                     View.VISIBLE
                 } else {
                     View.GONE
                 }
 
                 btnOrderCancel.text = if (order.status == "PENDING") "Rechazar" else "Anular"
-                btnOrderCancel.visibility = if (order.status == "PENDING" || order.status == "ACCEPTED" || order.status == "EN_ROUTE") {
+                btnOrderCancel.visibility = if (isActive) {
                     View.VISIBLE
                 } else {
                     View.GONE

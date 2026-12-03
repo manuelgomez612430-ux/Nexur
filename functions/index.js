@@ -12,6 +12,7 @@ const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
 const aiCredits = require("./aiCredits");
 const friendRequestPush = require("./friendRequestPush");
+const storeFollowerPush = require("./storeFollowerPush");
 const productStudio = require("./productStudio");
 const subscriptionMigration = require("./subscriptionMigration");
 const privateContact = require("./privateContact");
@@ -1493,6 +1494,32 @@ exports.onFriendEntryDeleted = onDocumentDeleted("users/{uid}/friends/{friendId}
     .delete()
     .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}):`, err?.message || err));
 });
+
+/**
+ * Aviso de nuevo seguidor en una página/tienda (`users/{storeId}/followers/{followerUid}`).
+ * Notifica al dueño de la página (tipo "new_follower") para que abra su lista de seguidores.
+ */
+exports.onStoreFollowerCreated = onDocumentCreated(
+  "users/{storeId}/followers/{followerUid}",
+  async (event) => {
+    const { storeId, followerUid } = event.params;
+    const followerData = event.data?.exists ? event.data.data() : null;
+    if (!storeId || !followerUid || !followerData || storeId === followerUid) return;
+    try {
+      const res = await storeFollowerPush.sendNewFollowerPush(
+        admin,
+        storeId,
+        followerUid,
+        followerData
+      );
+      if (res) {
+        console.log(`Push nuevo seguidor (${followerUid}) -> ${storeId}:`, JSON.stringify(res));
+      }
+    } catch (error) {
+      console.error(`Error en onStoreFollowerCreated(${storeId}/${followerUid}):`, error);
+    }
+  }
+);
 
 /**
  * 7) AUTO-CURACIÓN DEL DIRECTORIO GLOBAL (`users/{userId}` -> `user_directory/{userId}`)

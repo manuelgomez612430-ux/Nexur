@@ -19,6 +19,10 @@ import java.lang.ref.WeakReference
  *  - Actualización obligatoria: `min_version_code`, `update_title`, `update_message`, `update_url`
  *  - Comunicados/Banners segmentados:
  *      `global_banner_enabled`, `global_banner_id`, `global_banner_title`, `global_banner_message`,
+ *      `global_banner_theme` ("FEATURE"|"PROMO"|"IMPORTANT"|"URGENT"|"CELEBRATION"),
+ *      `global_banner_badge`, `global_banner_nexi_mood`, `global_banner_cta_text`,
+ *      `global_banner_action_label`, `global_banner_action_url`, `global_banner_image_url`,
+ *      `global_banner_highlights`,
  *      `global_banner_target_systems` (List<String>: ["ALL"] o ["PRODUCTS","LOANS","HOTEL","BUYER"]),
  *      `global_banner_target_tiers` (List<String>: ["ALL"] o ["FREE","PRO_15","VIP_30"])
  *  - Control remoto de Nexi IA:
@@ -108,12 +112,13 @@ object AppRemoteConfigGuard {
     }
 
     /**
-     * Estudio Fotográfico IA de productos: solo Plan Empresarial (VIP_30). Desde que las fotos se
-     * crean en el teléfono (ProductLocalPhotoStudio) no tiene costo por imagen: la restricción es
-     * comercial y se puede abrir a otros planes cambiando solo esta función.
+     * Estudio Fotográfico IA de productos (Vertex AI): abierto a todo gestor con cuenta. Se paga
+     * con créditos IA (3 por producto, 1 por foto lograda) que el servidor cobra y valida.
      */
-    fun canUseProductAiStudio(context: Context): Boolean =
-        BillingManager.getActiveTier(context) == BillingManager.TIER_VIP_30
+    fun canUseProductAiStudio(context: Context): Boolean {
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        return user != null && !user.isAnonymous
+    }
 
     private fun ensureListener() {
         if (listenerRegistration != null) return
@@ -336,7 +341,7 @@ object AppRemoteConfigGuard {
             activeBlockingKey = null
         }
 
-        // 3) Comunicado / Banner Global o Segmentado emergente (una sola vez por global_banner_id)
+        // 3) Comunicado / Banner Global o Segmentado emergente presentado por Nexi (una sola vez por global_banner_id)
         val bannerEnabled = readBool(doc, "global_banner_enabled")
         val bannerId = doc.getString("global_banner_id")?.trim().orEmpty()
         val bannerTitle = doc.getString("global_banner_title")?.trim().orEmpty()
@@ -346,17 +351,26 @@ object AppRemoteConfigGuard {
             val prefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
             val dismissedId = prefs.getString(PREF_DISMISSED_BANNER_ID, "") ?: ""
             if (dismissedId != bannerId && activeBannerDialog?.isShowing != true) {
-                activeBannerDialog = MaterialAlertDialogBuilder(activity)
-                    .setTitle(bannerTitle.ifBlank { "📢 Aviso de GoMezMart" })
-                    .setMessage(bannerMessage)
-                    .setPositiveButton("Entendido") { d, _ ->
-                        prefs.edit().putString(PREF_DISMISSED_BANNER_ID, bannerId).apply()
-                        d.dismiss()
-                    }
-                    .setOnCancelListener {
-                        prefs.edit().putString(PREF_DISMISSED_BANNER_ID, bannerId).apply()
-                    }
-                    .show()
+                val spec = GlobalAnnouncementHelper.buildSpec(
+                    id = bannerId,
+                    rawTitle = bannerTitle,
+                    rawMessage = bannerMessage,
+                    rawTheme = doc.getString("global_banner_theme"),
+                    rawBadge = doc.getString("global_banner_badge"),
+                    rawNexiMood = doc.getString("global_banner_nexi_mood"),
+                    rawCtaText = doc.getString("global_banner_cta_text"),
+                    rawActionLabel = doc.getString("global_banner_action_label"),
+                    rawActionUrl = doc.getString("global_banner_action_url"),
+                    rawImageUrl = doc.getString("global_banner_image_url"),
+                    rawHighlights = doc.get("global_banner_highlights")
+                )
+                activeBannerDialog = com.gomezmart.app.dialog.NexiGlobalAnnouncementDialog.show(
+                    activity = activity,
+                    spec = spec
+                ) {
+                    prefs.edit().putString(PREF_DISMISSED_BANNER_ID, bannerId).apply()
+                    activeBannerDialog = null
+                }
             }
         }
     }

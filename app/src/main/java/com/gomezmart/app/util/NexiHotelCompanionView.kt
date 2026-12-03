@@ -48,6 +48,10 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     private var isPausedForDialog = false
     private var isAnimatingSectionHide = false
     private var isBubbleShiftedLeft = false
+    private var isSleepingVisual = false
+    private var isWakingUpForChat = false
+    private var touchedWhileSleeping = false
+    private var pendingWakeOpenRunnable: Runnable? = null
     private var anchorAvatarX = -1f
     private var anchorAvatarY = -1f
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
@@ -55,6 +59,9 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     init {
         clipChildren = false
         clipToPadding = false
+        binding.ivNexiAvatar.onMoodChanged = { mood ->
+            handleAvatarMoodChanged(mood)
+        }
         setupInteractions()
     }
 
@@ -67,12 +74,16 @@ class NexiHotelCompanionView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
+        cancelPendingWakeOpen()
+        binding.cardNexiAvatar.animate().cancel()
         stopIdleAnimation()
         bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
     }
 
     private fun setupInteractions() {
         binding.cardNexiBubble.setOnClickListener {
+            if (isWakingUpForChat) return@setOnClickListener
+            restoreAwakeBubbleVisual()
             NexiSoundManager.playPop(context)
             characterAnimator.playJoyfulHop()
             onCompanionClicked?.invoke()
@@ -81,7 +92,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
         val avatarTouchListener = OnTouchListener { view, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    if (isAnimatingSectionHide || isPausedForDialog) return@OnTouchListener false
+                    if (isAnimatingSectionHide || isPausedForDialog || isWakingUpForChat) return@OnTouchListener false
                     // Evita que DrawerLayout o ScrollView roben el gesto táctil ("pared invisible")
                     parent?.requestDisallowInterceptTouchEvent(true)
                     this.animate().cancel()
@@ -98,6 +109,21 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                     dX = startX - event.rawX
                     dY = startY - event.rawY
                     isDragging = false
+
+                    touchedWhileSleeping = isSleepingVisual ||
+                        binding.ivNexiAvatar.currentMood == NexiAvatarView.Mood.SLEEPING
+                    if (touchedWhileSleeping) {
+                        // Al tocar mientras duerme: despierta al instante y comienza a recuperar opacidad con rebote suave
+                        isSleepingVisual = false
+                        binding.cardNexiAvatar.animate().cancel()
+                        binding.cardNexiAvatar.animate()
+                            .alpha(1f)
+                            .scaleX(1.06f)
+                            .scaleY(1.06f)
+                            .setDuration(WAKE_RESTORE_DURATION_MS)
+                            .setInterpolator(OvershootInterpolator(1.35f))
+                            .start()
+                    }
                     characterAnimator.playTapReaction()
                     true
                 }
@@ -107,7 +133,9 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                     val diffY = abs(event.rawY - touchDownY)
                     if (!isDragging && (diffX > touchSlop || diffY > touchSlop)) {
                         isDragging = true
+                        touchedWhileSleeping = false
                         this.animate().cancel()
+                        restoreAwakeBubbleVisual()
                         dismissTextBubbleImmediate()
                     }
                     if (isDragging) {
@@ -133,10 +161,17 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 MotionEvent.ACTION_UP -> {
                     parent?.requestDisallowInterceptTouchEvent(false)
                     if (!isDragging) {
+                        val wasSleepingTap = touchedWhileSleeping
+                        touchedWhileSleeping = false
                         NexiSoundManager.playPop(context)
-                        onCompanionClicked?.invoke()
+                        if (wasSleepingTap) {
+                            triggerChainedWakeAndOpenChat()
+                        } else {
+                            onCompanionClicked?.invoke()
+                        }
                     } else {
                         isDragging = false
+                        touchedWhileSleeping = false
                         characterAnimator.onDragEnd()
                         snapToNearestEdge()
                     }
@@ -145,6 +180,10 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 }
                 MotionEvent.ACTION_CANCEL -> {
                     parent?.requestDisallowInterceptTouchEvent(false)
+                    if (touchedWhileSleeping) {
+                        touchedWhileSleeping = false
+                        restoreAwakeBubbleVisual()
+                    }
                     if (isDragging) {
                         isDragging = false
                         characterAnimator.onDragEnd()
@@ -159,6 +198,84 @@ class NexiHotelCompanionView @JvmOverloads constructor(
         binding.cardNexiAvatar.setOnTouchListener(avatarTouchListener)
         binding.layoutNexiAvatarContainer.setOnTouchListener(avatarTouchListener)
         binding.viewNexiStatusDot.setOnTouchListener(avatarTouchListener)
+    }
+
+    private fun handleAvatarMoodChanged(mood: NexiAvatarView.Mood) {
+        if (mood == NexiAvatarView.Mood.SLEEPING) {
+            if (isPausedForDialog || isAnimatingSectionHide || isDragging || isWakingUpForChat) return
+            if (!isSleepingVisual) {
+                isSleepingVisual = true
+                binding.cardNexiAvatar.animate().cancel()
+                binding.cardNexiAvatar.animate()
+                    .alpha(SLEEP_BUBBLE_ALPHA)
+                    .scaleX(SLEEP_BUBBLE_SCALE)
+                    .scaleY(SLEEP_BUBBLE_SCALE)
+                    .setDuration(SLEEP_FADE_DURATION_MS)
+                    .setInterpolator(AccelerateDecelerateInterpolator())
+                    .start()
+            }
+        } else if (isSleepingVisual && !isWakingUpForChat) {
+            restoreAwakeBubbleVisual()
+        }
+    }
+
+    private fun restoreAwakeBubbleVisual() {
+        isSleepingVisual = false
+        binding.cardNexiAvatar.animate().cancel()
+        if (binding.cardNexiAvatar.alpha >= 0.99f &&
+            abs(binding.cardNexiAvatar.scaleX - 1f) < 0.01f &&
+            abs(binding.cardNexiAvatar.scaleY - 1f) < 0.01f
+        ) {
+            binding.cardNexiAvatar.alpha = 1f
+            binding.cardNexiAvatar.scaleX = 1f
+            binding.cardNexiAvatar.scaleY = 1f
+            return
+        }
+        binding.cardNexiAvatar.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(WAKE_RESTORE_DURATION_MS)
+            .setInterpolator(OvershootInterpolator(1.2f))
+            .start()
+    }
+
+    /**
+     * Secuencia encadenada y fluida al tocar a Nexi mientras duerme:
+     * 1) Nexi despierta con salto de sorpresa y la burbuja recupera 100% de opacidad y escala.
+     * 2) En cuanto completa el despertar (~250ms), abre el chat encadenando con el despegue suave.
+     */
+    private fun triggerChainedWakeAndOpenChat() {
+        cancelPendingWakeOpen()
+        isWakingUpForChat = true
+        isSleepingVisual = false
+
+        binding.cardNexiAvatar.animate().cancel()
+        binding.cardNexiAvatar.animate()
+            .alpha(1f)
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(200L)
+            .setInterpolator(OvershootInterpolator(1.35f))
+            .start()
+
+        val openRunnable = Runnable {
+            pendingWakeOpenRunnable = null
+            val canOpen = isWakingUpForChat && isAttachedToWindow && !isPausedForDialog && !isAnimatingSectionHide
+            isWakingUpForChat = false
+            if (canOpen) {
+                onCompanionClicked?.invoke()
+            }
+        }
+        pendingWakeOpenRunnable = openRunnable
+        mainHandler.postDelayed(openRunnable, WAKE_TO_CHAT_CHAIN_DELAY_MS)
+    }
+
+    private fun cancelPendingWakeOpen() {
+        pendingWakeOpenRunnable?.let { mainHandler.removeCallbacks(it) }
+        pendingWakeOpenRunnable = null
+        isWakingUpForChat = false
+        touchedWhileSleeping = false
     }
 
     private fun getAvatarBoxWidth(): Float {
@@ -329,6 +446,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     }
 
     fun stopIdleAnimation() {
+        cancelPendingWakeOpen()
         characterAnimator.stop()
         binding.cardNexiAvatar.translationY = 0f
     }
@@ -339,7 +457,13 @@ class NexiHotelCompanionView @JvmOverloads constructor(
      * para evitar consumo innecesario y desincronización.
      */
     fun animateLaunchIntoDialog() {
+        cancelPendingWakeOpen()
+        isSleepingVisual = false
         isPausedForDialog = true
+        binding.cardNexiAvatar.animate().cancel()
+        binding.cardNexiAvatar.alpha = 1f
+        binding.cardNexiAvatar.scaleX = 1f
+        binding.cardNexiAvatar.scaleY = 1f
         bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
         binding.cardNexiBubble.animate().cancel()
         binding.cardNexiBubble.visibility = View.GONE
@@ -368,9 +492,15 @@ class NexiHotelCompanionView @JvmOverloads constructor(
      */
     fun animateReturnFromDialog(celebrate: Boolean = false) {
         if (!isPausedForDialog) return
+        cancelPendingWakeOpen()
+        isSleepingVisual = false
         isPausedForDialog = false
         isAnimatingSectionHide = false
         visibility = View.VISIBLE
+        binding.cardNexiAvatar.animate().cancel()
+        binding.cardNexiAvatar.alpha = 1f
+        binding.cardNexiAvatar.scaleX = 1f
+        binding.cardNexiAvatar.scaleY = 1f
 
         val dropStartPx = -26f * resources.displayMetrics.density
         binding.layoutNexiAvatarContainer.animate().cancel()
@@ -411,6 +541,8 @@ class NexiHotelCompanionView @JvmOverloads constructor(
      */
     fun animateHideForPrivateSection() {
         if (visibility != View.VISIBLE || isAnimatingSectionHide) return
+        cancelPendingWakeOpen()
+        isSleepingVisual = false
         isAnimatingSectionHide = true
         isPausedForDialog = false
         bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -487,8 +619,14 @@ class NexiHotelCompanionView @JvmOverloads constructor(
      */
     fun animateAppearFromHidden() {
         val wasHiding = isAnimatingSectionHide
+        cancelPendingWakeOpen()
+        isSleepingVisual = false
         isAnimatingSectionHide = false
         isPausedForDialog = false
+        binding.cardNexiAvatar.animate().cancel()
+        binding.cardNexiAvatar.alpha = 1f
+        binding.cardNexiAvatar.scaleX = 1f
+        binding.cardNexiAvatar.scaleY = 1f
         if (visibility == View.VISIBLE && !wasHiding) {
             startIdleFloatingAnimation()
             return
@@ -661,5 +799,13 @@ class NexiHotelCompanionView @JvmOverloads constructor(
         } else {
             binding.viewNexiStatusDot.visibility = View.GONE
         }
+    }
+
+    private companion object {
+        const val SLEEP_BUBBLE_ALPHA = 0.44f
+        const val SLEEP_BUBBLE_SCALE = 0.94f
+        const val SLEEP_FADE_DURATION_MS = 480L
+        const val WAKE_RESTORE_DURATION_MS = 230L
+        const val WAKE_TO_CHAT_CHAIN_DELAY_MS = 250L
     }
 }

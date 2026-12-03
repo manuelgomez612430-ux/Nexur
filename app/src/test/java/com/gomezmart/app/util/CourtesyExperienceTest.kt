@@ -85,6 +85,17 @@ class CourtesyExperienceTest {
         assertTrue(info5d.isActive)
         assertFalse(info5d.isExpiringSoon)
         assertEquals(5, info5d.daysLeft)
+        assertEquals(5, info5d.totalGrantedDays)
+        assertEquals(0, info5d.elapsedDays)
+
+        // Regalo de 30 días: 2 días después deben seguir siendo 30 otorgados y 28 restantes
+        val granted30At = now - 2L * 86_400_000L
+        val expires30At = granted30At + 30L * 86_400_000L
+        val info28of30 = CourtesyExperienceManager.computeTimeRemaining(expires30At, granted30At, now)
+        assertTrue(info28of30.isActive)
+        assertEquals(30, info28of30.totalGrantedDays)
+        assertEquals(28, info28of30.daysLeft)
+        assertEquals(2, info28of30.elapsedDays)
 
         val expired = CourtesyExperienceManager.computeTimeRemaining(now - 1000L, now - 5000L, now)
         assertFalse(expired.isActive)

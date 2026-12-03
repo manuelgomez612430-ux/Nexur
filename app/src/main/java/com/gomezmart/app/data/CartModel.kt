@@ -43,7 +43,9 @@ object CartManager {
                 productId = product.id,
                 productName = product.nombre ?: "",
                 price = product.precioVenta,
-                category = product.categoria ?: ""
+                category = product.categoria ?: "",
+                photoUrl = product.photoUrl?.takeIf { it.isNotBlank() }
+                    ?: product.photoPath?.takeIf { it.isNotBlank() }
             )
         }
     }

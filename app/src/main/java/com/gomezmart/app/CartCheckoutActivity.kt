@@ -290,6 +290,7 @@ class CartCheckoutActivity : BaseActivity() {
                 // 1. Notificar en el chat local-first + relay (Tarjeta de Alerta) + Push
                 val myUid = user.uid
                 val chatId = com.gomezmart.app.util.ChatRelayManager.buildDirectChatId(myUid, storeId)
+                val leadItem = order.items.firstOrNull { !it.photoUrl.isNullOrBlank() } ?: order.items.firstOrNull()
                 lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                     com.gomezmart.app.util.ChatRelayManager.sendDirectMessage(
                         context = applicationContext,
@@ -298,6 +299,12 @@ class CartCheckoutActivity : BaseActivity() {
                         otherName = storeName.ifBlank { "Tienda" },
                         messageText = "¡He realizado un pedido de ${order.items.size} productos! 🛍️ Destino: ${order.deliveryAddress}",
                         messageType = "ORDER_ALERT",
+                        productId = leadItem?.productId.orEmpty(),
+                        productPhoto = leadItem?.photoUrl.orEmpty(),
+                        productPrice = order.totalAmount + order.deliveryFee,
+                        productCategory = leadItem?.category.orEmpty(),
+                        productStoreId = storeId,
+                        productStoreName = storeName,
                         linkedOrderId = orderId,
                         deliveryLat = deliveryLat,
                         deliveryLng = deliveryLng,

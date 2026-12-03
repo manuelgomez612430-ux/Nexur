@@ -145,6 +145,7 @@
         <activity android:name=".MovementsActivity" android:exported="false" android:label="Historial de Movimientos" />
         <activity android:name=".EmitirComprobanteActivity" android:exported="false" android:label="Emitir Comprobante" />
         <activity android:name=".AddProductActivity" android:exported="false" android:label="Producto" />
+        <activity android:name=".ProductPhotoCropActivity" android:exported="false" android:label="Recortar foto" />
         <activity android:name=".MailboxActivity" android:exported="false" android:label="Buzón de Mensajes" />
         <activity android:name=".MessageDetailActivity" android:exported="false" android:label="Detalle de Mensaje" />
         <activity android:name=".BusinessDebtsActivity" android:exported="false" android:label="Mis Cuentas por Pagar" />

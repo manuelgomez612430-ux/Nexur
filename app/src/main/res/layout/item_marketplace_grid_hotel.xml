@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tarjeta minimalista de hospedaje en la grilla de 2 columnas del Mercado:
+     portada de fondo, logo centrado con marco de plan + insignia oficial, nombre y disponibilidad. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardHotelGrid"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="0dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardBackgroundColor="@color/white"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="1.5dp"
+    app:strokeColor="@color/marketplace_card_stroke"
+    app:strokeWidth="1dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:orientation="vertical">
+
+        <!-- Cabecera visual 1:1 con portada de fondo + logo centrado con aro e insignia -->
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:id="@+id/layoutHotelCoverHost"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/slate_900">
+
+            <ImageView
+                android:id="@+id/ivHotelCover"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@color/slate_800"
+                android:contentDescription="Portada del hospedaje"
+                android:scaleType="centerCrop"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintDimensionRatio="1:1"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
+
+            <!-- Scrim suave para que el logo y su aro resalten sobre cualquier portada -->
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:background="@drawable/bg_hotel_card_cover_scrim"
+                app:layout_constraintBottom_toBottomOf="@id/ivHotelCover"
+                app:layout_constraintEnd_toEndOf="@id/ivHotelCover"
+                app:layout_constraintStart_toStartOf="@id/ivHotelCover"
+                app:layout_constraintTop_toTopOf="@id/ivHotelCover" />
+
+            <!-- Contenedor del logo centrado con aro exterior de plan + insignia oficial -->
+            <FrameLayout
+                android:id="@+id/layoutHotelLogoFrame"
+                android:layout_width="82dp"
+                android:layout_height="82dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                app:layout_constraintBottom_toBottomOf="@id/ivHotelCover"
+                app:layout_constraintEnd_toEndOf="@id/ivHotelCover"
+                app:layout_constraintStart_toStartOf="@id/ivHotelCover"
+                app:layout_constraintTop_toTopOf="@id/ivHotelCover">
+
+                <!-- Aro exterior para Plan Pro (azul) / Empresarial (dorado) -->
+                <View
+                    android:id="@+id/viewHotelPlanRing"
+                    android:layout_width="82dp"
+                    android:layout_height="82dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_avatar_ring_pro_blue"
+                    android:visibility="gone" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardHotelLogo"
+                    android:layout_width="74dp"
+                    android:layout_height="74dp"
+                    android:layout_gravity="center"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="37dp"
+                    app:cardElevation="3dp"
+                    app:strokeColor="@color/white"
+                    app:strokeWidth="2dp">
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent">
+
+                        <ImageView
+                            android:id="@+id/ivHotelLogo"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:contentDescription="Logo del hospedaje"
+                            android:scaleType="centerCrop" />
+
+                        <ProgressBar
+                            android:id="@+id/pbHotelLogoLoading"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:indeterminateTint="@color/purple_600"
+                            android:visibility="gone" />
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Insignia oficial de verificación -->
+                <ImageView
+                    android:id="@+id/ivHotelVerifiedBadge"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="bottom|end"
+                    android:layout_marginEnd="1dp"
+                    android:layout_marginBottom="1dp"
+                    android:contentDescription="Hospedaje verificado"
+                    android:elevation="5dp"
+                    android:src="@drawable/ic_verified_official"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <!-- Bloque inferior minimalista: nombre del hospedaje + estado de disponibilidad -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="11dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="11dp">
+
+            <TextView
+                android:id="@+id/tvHotelName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:lineSpacingMultiplier="1.15"
+                android:maxLines="2"
+                android:minLines="2"
+                android:text="Nombre del Hospedaje"
+                android:textColor="@color/slate_900"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:id="@+id/viewHotelStatusDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginEnd="5dp" />
+
+                <TextView
+                    android:id="@+id/tvHotelStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:text="Disponible"
+                    android:textColor="@color/emerald_700"
+                    android:textSize="11.5sp" />
+
+                <TextView
+                    android:id="@+id/tvHotelRating"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="★ 4.9"
+                    android:textColor="@color/amber_700"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

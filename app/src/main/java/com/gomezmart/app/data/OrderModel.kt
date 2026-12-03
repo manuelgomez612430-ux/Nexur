@@ -16,13 +16,15 @@ data class OrderModel(
     val items: List<CartItem> = emptyList(),
     val totalAmount: Double = 0.0,
     val deliveryFee: Double = 0.0,
-    val status: String = "PENDING", // PENDING, ACCEPTED, EN_ROUTE, DELIVERED, CANCELLED
+    val status: String = "PENDING", // PENDING, ACCEPTED, READY_FOR_PICKUP, EN_ROUTE, DELIVERED, CANCELLED
     val timestamp: Any? = null,
     val deliveryAddress: String = "",
     val deliveryReference: String = "",
     val deliveryLat: Double = 0.0,
     val deliveryLng: Double = 0.0,
     val deliveryPersonId: String = "", // UID del repartidor (Seller o Colaborador) que lleva el pedido
+    val cancellationReason: String = "",
+    val cancelledBy: String = "", // SELLER o BUYER
     val lastMessage: String = "",
     val lastMessageTime: Any? = null
 )

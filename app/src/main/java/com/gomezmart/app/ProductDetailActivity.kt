@@ -242,7 +242,6 @@ class ProductDetailActivity : BaseActivity() {
                         }
                         if (!storeAddrDoc.isNullOrBlank()) {
                             currentStoreAddr = storeAddrDoc
-                            binding.tvDetailStoreAddress.text = storeAddrDoc
                         }
                         if (!logoUrl.isNullOrEmpty()) {
                             currentStoreLogo = logoUrl
@@ -251,7 +250,6 @@ class ProductDetailActivity : BaseActivity() {
                             Glide.with(this@ProductDetailActivity)
                                 .load(logoUrl)
                                 .into(binding.ivDetailStoreLogo)
-                            similarAdapter.updateSeeMoreLogo(logoUrl)
                         }
                     }
                 }
@@ -558,7 +556,6 @@ class ProductDetailActivity : BaseActivity() {
         binding.tvDetailDescription.text = currentProductDesc
         binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)} la noche" else com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)
         binding.tvDetailStoreName.text = currentStoreName
-        binding.tvDetailStoreAddress.text = currentStoreAddr
         applyStoreVerifiedUI(currentStoreVerified)
 
         if (currentStoreType == "HOTEL") {
@@ -605,20 +602,21 @@ class ProductDetailActivity : BaseActivity() {
     private fun applyStoreVerifiedUI(verified: Boolean) {
         val density = resources.displayMetrics.density
         binding.ivDetailStoreVerified.visibility = if (verified) View.VISIBLE else View.GONE
-        binding.ivDetailStoreLogoVerified.visibility = if (verified) View.VISIBLE else View.GONE
-        binding.tvDetailStoreVerifiedPill.visibility = if (verified) View.VISIBLE else View.GONE
-        binding.tvDetailStoreVerifiedPill.text = if (currentStoreType == "HOTEL") "✓ Hospedaje verificado" else "✓ Tienda verificada"
+        binding.tvDetailStoreStatus.text = when {
+            verified && currentStoreType == "HOTEL" -> "Hospedaje verificado"
+            verified -> "Tienda verificada"
+            currentStoreType == "HOTEL" -> "Hospedaje en GoMezMart"
+            else -> "Tienda en GoMezMart"
+        }
+        binding.tvDetailStoreStatus.setTextColor(
+            if (verified) Color.parseColor("#1D4ED8")
+            else ContextCompat.getColor(this, R.color.slate_500)
+        )
 
-        com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
-            binding.tvDetailStorePlanBadge,
-            currentStorePlanTier,
-            compact = true
-        )
-        com.gomezmart.app.util.UserPlanVisualHelper.applyStoreCardStroke(
-            binding.cardDetailStoreInfo,
-            currentStorePlanTier,
-            androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
-        )
+        // Diseño discreto y uniforme: tarjeta blanca limpia; el aro sutil del logo mantiene prestigio sin saturar.
+        binding.cardDetailStoreInfo.setCardBackgroundColor(ContextCompat.getColor(this, R.color.white))
+        binding.cardDetailStoreInfo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
+        binding.cardDetailStoreInfo.strokeWidth = (1f * density).toInt()
 
         if (currentStorePlanTier.isPaidOrCourtesy) {
             com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
@@ -627,17 +625,10 @@ class ProductDetailActivity : BaseActivity() {
                 size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
                 outerGoldRingView = binding.viewDetailStoreLogoOuterRing
             )
-            val tintBg = if (currentStorePlanTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM) {
-                "#FFFBEB"
-            } else {
-                "#F8FAFF"
-            }
-            binding.cardDetailStoreInfo.setCardBackgroundColor(android.graphics.Color.parseColor(tintBg))
         } else {
             binding.viewDetailStoreLogoOuterRing.visibility = View.GONE
-            binding.cardDetailStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(this, R.color.slate_200)
+            binding.cardDetailStoreLogo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
             binding.cardDetailStoreLogo.strokeWidth = (1f * density).toInt()
-            binding.cardDetailStoreInfo.setCardBackgroundColor(androidx.core.content.ContextCompat.getColor(this, R.color.slate_50))
         }
     }
 
@@ -697,6 +688,12 @@ class ProductDetailActivity : BaseActivity() {
 
     private fun setupListeners() {
         binding.cardDetailStoreInfo.setOnClickListener {
+            openStoreProfile(currentStoreId, currentStoreName, currentStoreType)
+        }
+        binding.btnDetailViewStore.setOnClickListener {
+            openStoreProfile(currentStoreId, currentStoreName, currentStoreType)
+        }
+        binding.tvSimilarSeeCatalog.setOnClickListener {
             openStoreProfile(currentStoreId, currentStoreName, currentStoreType)
         }
         binding.btnDetailChatStore.setOnClickListener {
@@ -1064,12 +1061,14 @@ class ProductDetailActivity : BaseActivity() {
                 val myName = getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_full_name", "Comprador") ?: "Comprador"
                 val orderId = UUID.randomUUID().toString()
                 
+                val prodPhoto = (currentLoadedPhotoUrl ?: currentProductPhoto).orEmpty()
                 val item = CartItem(
                     productId = prodId,
                     productName = prodName,
                     price = price,
                     quantity = qty,
-                    category = cat
+                    category = cat,
+                    photoUrl = prodPhoto.takeIf { it.isNotBlank() }
                 )
 
                 val order = OrderModel(
@@ -1099,6 +1098,12 @@ class ProductDetailActivity : BaseActivity() {
                         otherName = sName,
                         messageText = "¡He realizado un pedido de $prodName! 🛵 Destino: $address",
                         messageType = "ORDER_ALERT",
+                        productId = prodId,
+                        productPhoto = prodPhoto,
+                        productPrice = price * qty,
+                        productCategory = cat,
+                        productStoreId = sId,
+                        productStoreName = sName,
                         linkedOrderId = orderId,
                         deliveryLat = lat,
                         deliveryLng = lng,
@@ -1138,23 +1143,7 @@ class ProductDetailActivity : BaseActivity() {
                     it.name.lowercase().contains(currentName.lowercase()) || currentName.lowercase().contains(it.name.lowercase()) 
                 }
 
-                val seeMoreItem = MarketplaceProduct(
-                    id = "SEE_MORE_STORE",
-                    name = "Ver catálogo",
-                    price = 0.0,
-                    storeId = sId,
-                    storeName = storeName,
-                    storeLogoUrl = storeLogo,
-                    storeType = sType
-                )
-
-                val displayList = if (sortedSimilar.size >= 4) {
-                    sortedSimilar.take(4) + seeMoreItem
-                } else if (sortedSimilar.isNotEmpty()) {
-                    sortedSimilar + seeMoreItem
-                } else {
-                    emptyList()
-                }
+                val displayList = sortedSimilar.take(8)
 
                 if (displayList.isNotEmpty()) {
                     binding.layoutSimilarHeader.visibility = View.VISIBLE
@@ -1446,7 +1435,7 @@ class ProductDetailActivity : BaseActivity() {
             putExtra("PROD_CAT", p.category)
             putExtra("PROD_PHOTO", p.photoUrl)
             putExtra("STORE_ID", p.storeId)
-            putExtra("STORE_NAME", p.name)
+            putExtra("STORE_NAME", p.storeName.ifBlank { currentStoreName })
             putExtra("STORE_ADDR", p.storeAddress)
             putExtra("STORE_LOGO", p.storeLogoUrl)
             putExtra("STORE_TYPE", p.storeType)
@@ -1457,16 +1446,9 @@ class ProductDetailActivity : BaseActivity() {
 
     inner class SmallProductAdapter(
         private val onProductClick: (MarketplaceProduct) -> Unit,
-        private val onSeeMoreStoreClick: (() -> Unit)? = null
+        @Suppress("UNUSED_PARAMETER") private val onSeeMoreStoreClick: (() -> Unit)? = null
     ) : RecyclerView.Adapter<SmallProductAdapter.ViewHolder>() {
         private var items = listOf<MarketplaceProduct>()
-
-        fun updateSeeMoreLogo(logoUrl: String) {
-            val updated = items.map {
-                if (it.id == "SEE_MORE_STORE") it.copy(storeLogoUrl = logoUrl) else it
-            }
-            updateData(updated)
-        }
 
         fun updateData(newList: List<MarketplaceProduct>) {
             if (items == newList) return
@@ -1483,64 +1465,37 @@ class ProductDetailActivity : BaseActivity() {
 
         inner class ViewHolder(val b: ItemRecentlyViewedBinding) : RecyclerView.ViewHolder(b.root)
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(ItemRecentlyViewedBinding.inflate(LayoutInflater.from(parent.context), parent, false))
-        
+
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val p = items[position]
             with(holder.b) {
-                if (p.id == "SEE_MORE_STORE") {
-                    tvRecentProductPrice.text = "➕ Ver más"
-                    tvRecentProductPrice.setTextColor(ContextCompat.getColor(root.context, R.color.purple_600))
-                    tvRecentProductName.text = "Ver catálogo"
-                    tvRecentProductRating.visibility = View.GONE
-                    
-                    val pad = (10 * root.resources.displayMetrics.density).toInt()
-                    ivRecentProductImage.setPadding(pad, pad, pad, pad)
-                    ivRecentProductImage.scaleType = ImageView.ScaleType.FIT_CENTER
-                    ivRecentProductImage.setBackgroundColor(Color.parseColor("#F1F5F9"))
-
-                    if (!p.storeLogoUrl.isNullOrEmpty()) {
-                        Glide.with(ivRecentProductImage.context)
-                            .load(p.storeLogoUrl)
-                            .apply(GlideHelper.getOptions(ivRecentProductImage.context, showPlaceholder = false))
-                            .circleCrop()
-                            .into(ivRecentProductImage)
-                    } else {
-                        Glide.with(ivRecentProductImage.context).clear(ivRecentProductImage)
-                        ivRecentProductImage.setImageResource(R.drawable.gomezmart_icon)
-                    }
-
-                    root.setOnClickListener {
-                        onSeeMoreStoreClick?.invoke() ?: onProductClick(p)
-                    }
+                tvRecentProductName.text = p.name
+                tvRecentProductPrice.text = if (p.storeType == "HOTEL") {
+                    "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} / noche"
                 } else {
-                    tvRecentProductName.text = p.name
-                    tvRecentProductPrice.text = if (p.storeType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} la noche" else com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
-                    tvRecentProductPrice.setTextColor(ContextCompat.getColor(root.context, R.color.slate_900))
-                    tvRecentProductRating.visibility = View.VISIBLE
-                    if (p.reviewCount > 0) {
-                        tvRecentProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
-                        tvRecentProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                        tvRecentProductRating.setTextColor(Color.parseColor("#B45309"))
-                    } else {
-                        tvRecentProductRating.text = "☆ 0.0 (0)"
-                        tvRecentProductRating.setBackgroundResource(R.drawable.bg_pill_slate_light)
-                        tvRecentProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.slate_500))
-                    }
-                    
-                    ivRecentProductImage.setPadding(0, 0, 0, 0)
-                    ivRecentProductImage.scaleType = ImageView.ScaleType.CENTER_CROP
-                    ivRecentProductImage.setBackgroundColor(Color.TRANSPARENT)
-                    
-                    if (!p.photoUrl.isNullOrEmpty()) {
-                        Glide.with(ivRecentProductImage.context)
-                            .load(p.photoUrl)
-                            .apply(GlideHelper.getOptions(ivRecentProductImage.context, showPlaceholder = false))
-                            .into(ivRecentProductImage)
-                    } else {
-                        ivRecentProductImage.setImageResource(R.drawable.gomezmart_icon)
-                    }
-                    root.setOnClickListener { onProductClick(p) }
+                    com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 }
+                tvRecentProductPrice.setTextColor(ContextCompat.getColor(root.context, R.color.slate_900))
+
+                if (p.reviewCount > 0) {
+                    tvRecentProductRating.visibility = View.VISIBLE
+                    tvRecentProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
+                    tvRecentProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                    tvRecentProductRating.setTextColor(Color.parseColor("#B45309"))
+                } else {
+                    tvRecentProductRating.visibility = View.GONE
+                }
+
+                ivRecentProductImage.setPadding(0, 0, 0, 0)
+                ivRecentProductImage.scaleType = ImageView.ScaleType.FIT_CENTER
+                ivRecentProductImage.setBackgroundColor(Color.TRANSPARENT)
+
+                com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
+                    imageView = ivRecentProductImage,
+                    model = p.photoUrl?.takeIf { it.isNotBlank() },
+                    preferThumbnail = true
+                )
+                root.setOnClickListener { onProductClick(p) }
             }
         }
         override fun getItemCount() = items.size

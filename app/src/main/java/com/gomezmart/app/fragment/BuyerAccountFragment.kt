@@ -237,9 +237,9 @@ class BuyerAccountFragment : Fragment() {
                     BillingManager.getCourtesyGrantedAt(ctx)
                 )
                 binding.tvAccountCourtesyTitle.text = if (isVip) {
-                    "👑 Plan Premium · Cortesía"
+                    "👑 Plan Empresarial · Cortesía"
                 } else {
-                    "🎁 Plan Pro · Cortesía"
+                    "🎁 Plan Profesional · Cortesía"
                 }
                 if (time.isExpiringSoon) {
                     val cloudStr = ChatMediaStorageHelper.formatSize(
@@ -249,25 +249,21 @@ class BuyerAccountFragment : Fragment() {
                     binding.tvAccountCourtesySub.text = "⏳ Vence en ${time.hoursLeft}h (${time.formattedExpiryDate}) · $cloudStr y $nexiCount consultas IA. Toca para ver."
                 } else {
                     val remLabel = if (time.daysLeft == 1) "1 día" else "${time.daysLeft} días"
-                    val customNote = BillingManager.getCourtesyMessage(ctx)
-                    binding.tvAccountCourtesySub.text = if (customNote.isNotEmpty()) {
-                        "Te quedan $remLabel · “${customNote.take(48)}${if (customNote.length > 48) "…" else ""}”"
-                    } else {
-                        "Te quedan $remLabel · Vence el ${time.formattedExpiryDate} · Toca para abrir"
-                    }
+                    val totalSuffix = if (time.totalGrantedDays > 0) " de ${time.totalGrantedDays}" else ""
+                    binding.tvAccountCourtesySub.text = "Te quedan $remLabel$totalSuffix · Vence el ${time.formattedExpiryDate} · Ver uso de beneficios"
                 }
                 binding.cardAccountCourtesyBanner.setOnClickListener {
                     val act = activity ?: return@setOnClickListener
-                    CourtesyExperienceManager.showCourtesyExperienceDialog(act, isFirstCelebration = false)
+                    CourtesyExperienceManager.showActivePlanDashboardSheet(act, isFirstCelebration = false)
                 }
             } else {
                 miniNexiAnimator?.playGreetingWave()
-                val limitStr = if (isVip) "1.5 GB Nube · Nexi IA Premium" else "250 MB Nube · Nexi IA Pro"
-                binding.tvAccountCourtesyTitle.text = if (isVip) "👑 Plan Premium Activo" else "⭐ Plan Pro Activo"
-                binding.tvAccountCourtesySub.text = "$limitStr · Toca para ver tu espacio y beneficios"
+                val limitStr = if (isVip) "1.5 GB Nube · 50 Nexi/día · +20% IA" else "250 MB Nube · 10 Nexi/día · +10% IA"
+                binding.tvAccountCourtesyTitle.text = if (isVip) "👑 Plan Empresarial Activo" else "🛡️ Plan Profesional Activo"
+                binding.tvAccountCourtesySub.text = "$limitStr · Toca para ver tu uso de beneficios"
                 binding.cardAccountCourtesyBanner.setOnClickListener {
                     val act = activity ?: return@setOnClickListener
-                    BillingManager.showSubscriptionBottomSheet(act, BillingManager(act), activeTier)
+                    CourtesyExperienceManager.showActivePlanDashboardSheet(act, isFirstCelebration = false)
                 }
             }
         } else {

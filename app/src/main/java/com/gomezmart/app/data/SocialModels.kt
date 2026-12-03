@@ -264,6 +264,8 @@ object SocialRepository {
             "uid" to buyerUid,
             "name" to buyerName.ifBlank { "Usuario GoMezMart" },
             "photoUrl" to (buyerPhoto ?: ""),
+            "storeName" to storeName.ifBlank { "" },
+            "businessType" to businessType.ifBlank { "PRODUCTS" },
             "followedAt" to now,
             "notifyUpdates" to true
         )

@@ -183,7 +183,7 @@
                             android:layout_width="19dp"
                             android:layout_height="19dp"
                             android:layout_marginStart="6dp"
-                            android:src="@drawable/ic_verified_badge"
+                            android:src="@drawable/ic_verified_official"
                             android:contentDescription="Verificado oficial"
                             android:visibility="gone" />
                     </LinearLayout>

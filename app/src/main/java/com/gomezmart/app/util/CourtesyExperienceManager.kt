@@ -5,40 +5,47 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.HapticFeedbackConstants
 import android.view.LayoutInflater
 import android.view.View
-import android.view.Window
+import android.widget.ImageButton
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.lifecycleScope
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.MainActivity
 import com.gomezmart.app.R
-import com.gomezmart.app.data.AppDatabase
-import kotlinx.coroutines.Dispatchers
+import com.gomezmart.app.dialog.AiCreditsStoreSheet
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
- * Orquestador de la experiencia emocional y visual de Cortesías Pro/VIP con Nexi:
- * - Celebra automáticamente 1 vez cada nuevo otorgamiento o extensión de cortesía.
- * - Anima a Nexi con coronita, confeti, frases personalizadas y reacción táctil.
- * - Evalúa el checklist interactivo ("Aprovecha tu cortesía") y avisa con calidez en las últimas 48 horas.
+ * Orquestador del panel "Mi Plan y Uso de Beneficios" (para Cortesías y Suscripciones Pagadas)
+ * y de la celebración emocional de primera vez con Nexi:
+ * - Separa claramente la duración fija otorgada (p. ej. 30 días, nunca baja) de los días restantes.
+ * - Muestra uso real en vivo: Almacenamiento en la Nube, Copiloto Nexi IA hoy y Créditos IA.
+ * - Unifica nombres oficiales: Plan Profesional y Plan Empresarial.
  */
 object CourtesyExperienceManager {
 
     const val ACTION_COURTESY_GRANTED = "com.gomezmart.app.COURTESY_GRANTED"
     private const val KEY_LAST_CELEBRATED = "last_celebrated_courtesy_key"
+    private const val DAY_MS = 24L * 60L * 60L * 1000L
     private const val HOURS_48_MS = 48L * 60L * 60L * 1000L
 
     private var activeDialogRef: WeakReference<Dialog>? = null
@@ -51,7 +58,11 @@ object CourtesyExperienceManager {
         val hoursLeft: Int,
         val isExpiringSoon: Boolean,
         val formattedExpiryDate: String,
-        val progressPercent: Int
+        val progressPercent: Int,
+        /** Duración original otorgada en días (fija, nunca baja mientras avanza el tiempo). */
+        val totalGrantedDays: Int = 0,
+        /** Días transcurridos desde el otorgamiento. */
+        val elapsedDays: Int = 0
     )
 
     data class ChecklistState(
@@ -132,22 +143,36 @@ object CourtesyExperienceManager {
                 hoursLeft = 0,
                 isExpiringSoon = false,
                 formattedExpiryDate = "",
-                progressPercent = 0
+                progressPercent = 0,
+                totalGrantedDays = 0,
+                elapsedDays = 0
             )
         }
         val remaining = expiresAt - nowMs
-        val days = ceil(remaining.toDouble() / (24.0 * 60.0 * 60.0 * 1000.0)).toInt().coerceAtLeast(1)
+        val days = ceil(remaining.toDouble() / DAY_MS.toDouble()).toInt().coerceAtLeast(1)
         val hours = ceil(remaining.toDouble() / (60.0 * 60.0 * 1000.0)).toInt().coerceAtLeast(1)
         val isExpiringSoon = remaining <= HOURS_48_MS
         val sdf = SimpleDateFormat("dd MMM yyyy", Locale("es", "PE"))
         val formatted = sdf.format(Date(expiresAt))
 
-        val totalSpan = if (grantedAt in 1L until expiresAt) {
-            (expiresAt - grantedAt).coerceAtLeast(24L * 60L * 60L * 1000L)
+        val hasGrantedAt = grantedAt in 1L until expiresAt
+        val totalGrantedDays = if (hasGrantedAt) {
+            ((expiresAt - grantedAt).toDouble() / DAY_MS.toDouble()).roundToInt().coerceAtLeast(days)
         } else {
-            maxOf(remaining, 7L * 24L * 60L * 60L * 1000L)
+            0
         }
-        val pct = ((remaining.toDouble() / totalSpan.toDouble()) * 100.0).toInt().coerceIn(8, 100)
+        val elapsedDays = if (totalGrantedDays > 0) {
+            (totalGrantedDays - days).coerceIn(0, totalGrantedDays)
+        } else {
+            0
+        }
+
+        val totalSpan = if (hasGrantedAt) {
+            (expiresAt - grantedAt).coerceAtLeast(DAY_MS)
+        } else {
+            maxOf(remaining, 7L * DAY_MS)
+        }
+        val pct = ((remaining.toDouble() / totalSpan.toDouble()) * 100.0).toInt().coerceIn(5, 100)
 
         return CourtesyTimeInfo(
             isActive = true,
@@ -156,7 +181,9 @@ object CourtesyExperienceManager {
             hoursLeft = hours,
             isExpiringSoon = isExpiringSoon,
             formattedExpiryDate = formatted,
-            progressPercent = pct
+            progressPercent = pct,
+            totalGrantedDays = totalGrantedDays,
+            elapsedDays = elapsedDays
         )
     }
 
@@ -186,9 +213,9 @@ object CourtesyExperienceManager {
             BillingManager.getCourtesyGrantedAt(context)
         )
         if (!time.isActive) return ""
-        val daysSuffix = if (time.remainingMs < 24L * 60L * 60L * 1000L) "${time.hoursLeft}h" else "${time.daysLeft}d"
+        val daysSuffix = if (time.remainingMs < DAY_MS) "${time.hoursLeft}h" else "${time.daysLeft}d"
         return if (tier == BillingManager.TIER_VIP_30) {
-            "👑 VIP Cortesía · $daysSuffix"
+            "👑 Cortesía · $daysSuffix"
         } else {
             "🎁 Pro Cortesía · $daysSuffix"
         }
@@ -215,7 +242,12 @@ object CourtesyExperienceManager {
         if ((activity as? BaseActivity)?.isGuestUser() == true) return
         if (!BillingManager.hasActiveCourtesyPlan(activity)) {
             if (forceOpen) {
-                BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
+                val activeTier = BillingManager.getActiveTier(activity)
+                if (activeTier != BillingManager.TIER_FREE) {
+                    showActivePlanDashboardSheet(activity, billingManager = null, isFirstCelebration = false)
+                } else {
+                    BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
+                }
             }
             return
         }
@@ -225,174 +257,449 @@ object CourtesyExperienceManager {
         val existing = activeDialogRef?.get()
         if (existing?.isShowing == true) return
 
-        showCourtesyExperienceDialog(
+        showActivePlanDashboardSheet(
             activity = activity,
+            billingManager = null,
             isFirstCelebration = shouldAutoCelebrate(activity)
         )
     }
 
+    /**
+     * Compatibilidad con todos los llamadores existentes: delega al nuevo BottomSheet unificado.
+     */
     fun showCourtesyExperienceDialog(
         activity: FragmentActivity,
         isFirstCelebration: Boolean = false
     ) {
+        showActivePlanDashboardSheet(
+            activity = activity,
+            billingManager = null,
+            isFirstCelebration = isFirstCelebration
+        )
+    }
+
+    /**
+     * BottomSheet moderno "Mi Plan y Uso de Beneficios" para Cortesías y Suscripciones Pagadas.
+     * Si el usuario está en Plan Gratuito, abre directamente el selector de planes.
+     */
+    fun showActivePlanDashboardSheet(
+        activity: FragmentActivity,
+        billingManager: BillingManager? = null,
+        isFirstCelebration: Boolean = false
+    ) {
         if (activity.isFinishing || activity.isDestroyed) return
-        val tier = BillingManager.getActiveCourtesyTier(activity) ?: return
-        val expiresAt = BillingManager.getCourtesyExpiresAt(activity)
-        val grantedAt = BillingManager.getCourtesyGrantedAt(activity)
-        val timeInfo = computeTimeRemaining(expiresAt, grantedAt)
-        if (!timeInfo.isActive) return
+
+        val hasCourtesy = BillingManager.hasActiveCourtesyPlan(activity)
+        val tier = if (hasCourtesy) {
+            BillingManager.getActiveCourtesyTier(activity) ?: BillingManager.getActiveTier(activity)
+        } else {
+            BillingManager.getActiveTier(activity)
+        }
+
+        if (tier == BillingManager.TIER_FREE) {
+            BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity))
+            return
+        }
+
+        val timeInfo = if (hasCourtesy) {
+            computeTimeRemaining(
+                expiresAt = BillingManager.getCourtesyExpiresAt(activity),
+                grantedAt = BillingManager.getCourtesyGrantedAt(activity)
+            )
+        } else {
+            null
+        }
+        if (hasCourtesy && (timeInfo == null || !timeInfo.isActive)) {
+            BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity))
+            return
+        }
 
         activeDialogRef?.get()?.let { if (it.isShowing) it.dismiss() }
 
-        val dialogView = LayoutInflater.from(activity).inflate(R.layout.dialog_courtesy_celebration, null)
-        val dialog = Dialog(activity).apply {
-            requestWindowFeature(Window.FEATURE_NO_TITLE)
-            setContentView(dialogView)
-            setCancelable(true)
-            window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            window?.setLayout(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+        val sheetView = LayoutInflater.from(activity).inflate(R.layout.bottom_sheet_active_plan, null)
+        val dialog = BottomSheetDialog(activity).apply {
+            setContentView(sheetView)
+            behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            behavior.skipCollapsed = true
         }
         activeDialogRef = WeakReference(dialog)
 
         val isVip = tier == BillingManager.TIER_VIP_30
-        val appPrefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-        val rawName = appPrefs.getString("user_full_name", "")?.trim().orEmpty()
-        val firstName = rawName.substringBefore(" ").takeIf { it.isNotBlank() && !SessionManager.isPlaceholderName(it) }
+        val planName = if (isVip) "Plan Empresarial" else "Plan Profesional"
+        val showCelebration = hasCourtesy && isFirstCelebration
 
-        val layoutHeader = dialogView.findViewById<View>(R.id.layoutCourtesyHeader)
-        val btnClose = dialogView.findViewById<TextView>(R.id.btnCloseCourtesy)
-        val cardPill = dialogView.findViewById<MaterialCardView>(R.id.cardCourtesyHeaderPill)
-        val tvPill = dialogView.findViewById<TextView>(R.id.tvCourtesyHeaderPill)
-        val layoutNexiStage = dialogView.findViewById<View>(R.id.layoutCourtesyNexiStage)
-        val nexiAvatar = dialogView.findViewById<NexiAvatarView>(R.id.nexiCourtesyAvatar)
-        val tvTitle = dialogView.findViewById<TextView>(R.id.tvCourtesyTitle)
-        val tvSubtitle = dialogView.findViewById<TextView>(R.id.tvCourtesySubtitle)
-        val confetti = dialogView.findViewById<ConfettiBurstView>(R.id.confettiCourtesyView)
-
-        val cardDedication = dialogView.findViewById<MaterialCardView>(R.id.cardCourtesyDedication)
-        val viewDedicationAccent = dialogView.findViewById<View>(R.id.viewDedicationAccent)
-        val tvDedication = dialogView.findViewById<TextView>(R.id.tvCourtesyDedication)
-
-        val tvBenefitCloudValue = dialogView.findViewById<TextView>(R.id.tvBenefitCloudValue)
-        val tvBenefitNexiValue = dialogView.findViewById<TextView>(R.id.tvBenefitNexiValue)
-        val tvBenefitBadgeEmoji = dialogView.findViewById<TextView>(R.id.tvBenefitBadgeEmoji)
-        val tvBenefitBadgeValue = dialogView.findViewById<TextView>(R.id.tvBenefitBadgeValue)
-        val tvBenefitBadgeLabel = dialogView.findViewById<TextView>(R.id.tvBenefitBadgeLabel)
-
-        val tvCountdown = dialogView.findViewById<TextView>(R.id.tvCourtesyCountdown)
-        val tvDaysChip = dialogView.findViewById<TextView>(R.id.tvCourtesyDaysChip)
-        val pbTimeRemaining = dialogView.findViewById<com.google.android.material.progressindicator.LinearProgressIndicator>(R.id.pbCourtesyTimeRemaining)
-
-        val cardExpiring = dialogView.findViewById<MaterialCardView>(R.id.cardCourtesyExpiringSoon)
-        val tvExpiringTitle = dialogView.findViewById<TextView>(R.id.tvCourtesyExpiringTitle)
-        val tvExpiringStats = dialogView.findViewById<TextView>(R.id.tvCourtesyExpiringStats)
-
-        val cardNextStep = dialogView.findViewById<MaterialCardView>(R.id.cardCourtesyNextStep)
-        val tvNextStepIcon = dialogView.findViewById<TextView>(R.id.tvNextStepIcon)
-        val tvNextStepTitle = dialogView.findViewById<TextView>(R.id.tvNextStepTitle)
-        val tvNextStepSub = dialogView.findViewById<TextView>(R.id.tvNextStepSub)
-        val tvNextStepArrow = dialogView.findViewById<TextView>(R.id.tvNextStepArrow)
-
-        val btnClaim = dialogView.findViewById<MaterialButton>(R.id.btnCourtesyClaimOrClose)
-        val tvSecondaryLink = dialogView.findViewById<TextView>(R.id.tvCourtesySecondaryLink)
-
-        // Paleta oficial: Azul nítido (Pro) o Dorado elegante (Premium)
         val accentColor = if (isVip) Color.parseColor("#D97706") else Color.parseColor("#2563EB")
         val accentDarkColor = if (isVip) Color.parseColor("#B45309") else Color.parseColor("#1D4ED8")
         val softTintBg = if (isVip) Color.parseColor("#FFFBEB") else Color.parseColor("#EFF6FF")
         val pillBg = if (isVip) Color.parseColor("#FEF3C7") else Color.parseColor("#DBEAFE")
+        val emeraldBg = Color.parseColor("#ECFDF5")
+        val emeraldDark = Color.parseColor("#047857")
 
-        layoutHeader.setBackgroundResource(if (isVip) R.drawable.bg_courtesy_header_vip else R.drawable.bg_courtesy_header_pro)
-        layoutNexiStage.setBackgroundResource(if (isVip) R.drawable.bg_nexi_stage_glow_vip else R.drawable.bg_nexi_stage_glow)
-        cardPill.setCardBackgroundColor(pillBg)
-        tvPill.setTextColor(accentDarkColor)
-        cardDedication.setCardBackgroundColor(softTintBg)
-        viewDedicationAccent.setBackgroundColor(accentColor)
-        btnClaim.backgroundTintList = ColorStateList.valueOf(accentColor)
-        tvSecondaryLink.setTextColor(accentDarkColor)
-        cardNextStep.setCardBackgroundColor(softTintBg)
-        tvNextStepArrow.setTextColor(accentDarkColor)
-
+        val appPrefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+        val rawName = appPrefs.getString("user_full_name", "")?.trim().orEmpty()
+        val firstName = rawName.substringBefore(" ").takeIf { it.isNotBlank() && !SessionManager.isPlaceholderName(it) }
         val grantedBy = BillingManager.getCourtesyGrantedBy(activity)
-        val planShort = if (isVip) "Plan Premium" else "Plan Pro"
-        val timeLabel = if (timeInfo.remainingMs < 24L * 60L * 60L * 1000L) {
-            "${timeInfo.hoursLeft} h"
+
+        // Referencias de vistas
+        val headerCelebration = sheetView.findViewById<View>(R.id.layoutPlanHeaderCelebration)
+        val headerDashboard = sheetView.findViewById<View>(R.id.layoutPlanHeaderDashboard)
+        val btnCloseCelebration = sheetView.findViewById<ImageButton>(R.id.btnClosePlanCelebration)
+        val btnCloseDashboard = sheetView.findViewById<ImageButton>(R.id.btnClosePlanDashboard)
+        val confetti = sheetView.findViewById<ConfettiBurstView>(R.id.confettiActivePlanView)
+
+        val cardCelebrationPill = sheetView.findViewById<MaterialCardView>(R.id.cardPlanCelebrationPill)
+        val tvCelebrationPill = sheetView.findViewById<TextView>(R.id.tvPlanCelebrationPill)
+        val stageCelebration = sheetView.findViewById<View>(R.id.layoutNexiCelebrationStage)
+        val nexiCelebrationAvatar = sheetView.findViewById<NexiAvatarView>(R.id.nexiCelebrationAvatar)
+        val tvCelebrationTitle = sheetView.findViewById<TextView>(R.id.tvPlanCelebrationTitle)
+        val tvCelebrationSub = sheetView.findViewById<TextView>(R.id.tvPlanCelebrationSubtitle)
+
+        val stageCompact = sheetView.findViewById<View>(R.id.layoutNexiCompactStage)
+        val nexiCompactAvatar = sheetView.findViewById<NexiAvatarView>(R.id.nexiCompactAvatar)
+        val tvDashboardBadge = sheetView.findViewById<TextView>(R.id.tvPlanDashboardBadge)
+        val tvDashboardTitle = sheetView.findViewById<TextView>(R.id.tvPlanDashboardTitle)
+        val tvDashboardSub = sheetView.findViewById<TextView>(R.id.tvPlanDashboardSub)
+
+        val tvValidityLabel = sheetView.findViewById<TextView>(R.id.tvPlanValidityLabel)
+        val tvValidityRatio = sheetView.findViewById<TextView>(R.id.tvPlanValidityRatio)
+        val tvValidityHero = sheetView.findViewById<TextView>(R.id.tvPlanValidityHero)
+        val pbValidity = sheetView.findViewById<LinearProgressIndicator>(R.id.pbPlanValidity)
+        val tvValidityFooter = sheetView.findViewById<TextView>(R.id.tvPlanValidityFooter)
+
+        val cardExpiringSoon = sheetView.findViewById<MaterialCardView>(R.id.cardPlanExpiringSoon)
+        val tvExpiringTitle = sheetView.findViewById<TextView>(R.id.tvPlanExpiringTitle)
+        val tvExpiringStats = sheetView.findViewById<TextView>(R.id.tvPlanExpiringStats)
+
+        val cardUsageCloud = sheetView.findViewById<MaterialCardView>(R.id.cardUsageCloud)
+        val tvUsageCloudValue = sheetView.findViewById<TextView>(R.id.tvUsageCloudValue)
+        val pbUsageCloud = sheetView.findViewById<LinearProgressIndicator>(R.id.pbUsageCloud)
+        val tvUsageCloudSub = sheetView.findViewById<TextView>(R.id.tvUsageCloudSub)
+
+        val cardUsageNexi = sheetView.findViewById<MaterialCardView>(R.id.cardUsageNexi)
+        val tvUsageNexiValue = sheetView.findViewById<TextView>(R.id.tvUsageNexiValue)
+        val pbUsageNexi = sheetView.findViewById<LinearProgressIndicator>(R.id.pbUsageNexi)
+        val tvUsageNexiSub = sheetView.findViewById<TextView>(R.id.tvUsageNexiSub)
+
+        val cardUsageCredits = sheetView.findViewById<MaterialCardView>(R.id.cardUsageAiCredits)
+        val tvUsageCreditsValue = sheetView.findViewById<TextView>(R.id.tvUsageCreditsValue)
+        val tvUsageCreditsSub = sheetView.findViewById<TextView>(R.id.tvUsageCreditsSub)
+
+        val chipGroupPerks = sheetView.findViewById<ChipGroup>(R.id.chipGroupActivePlanPerks)
+        val cardDedication = sheetView.findViewById<MaterialCardView>(R.id.cardPlanDedication)
+        val viewDedicationAccent = sheetView.findViewById<View>(R.id.viewPlanDedicationAccent)
+        val tvDedication = sheetView.findViewById<TextView>(R.id.tvPlanDedication)
+
+        val btnPrimary = sheetView.findViewById<MaterialButton>(R.id.btnActivePlanPrimary)
+        val tvSecondary = sheetView.findViewById<TextView>(R.id.tvActivePlanSecondary)
+
+        val activeNexiAvatar: NexiAvatarView
+
+        // 1. Cabecera según modo (Celebración 1ª vez vs Panel de Control)
+        val grantedDays = timeInfo?.totalGrantedDays ?: 0
+        val grantedDaysText = if (grantedDays > 0) {
+            "$grantedDays día${if (grantedDays == 1) "" else "s"}"
         } else {
-            "${timeInfo.daysLeft} días"
+            ""
         }
 
-        tvPill.text = if (isVip) "👑 Cortesía Premium · $timeLabel" else "🎁 Cortesía Pro · $timeLabel"
-        tvTitle.text = when {
-            isFirstCelebration && firstName != null -> "¡Felicidades, $firstName!"
-            isFirstCelebration -> "¡Tienes un regalo!"
-            isVip -> "Tu Plan Premium está activo"
-            else -> "Tu Plan Pro está activo"
-        }
+        if (showCelebration) {
+            headerCelebration.visibility = View.VISIBLE
+            headerDashboard.visibility = View.GONE
+            activeNexiAvatar = nexiCelebrationAvatar
 
-        val defaultSubtitle = "$grantedBy te regaló $timeLabel de $planShort"
-        tvSubtitle.text = defaultSubtitle
-
-        val dedication = resolveDedicationMessage(
-            tier = tier,
-            reason = BillingManager.getCourtesyReason(activity),
-            customMessage = BillingManager.getCourtesyMessage(activity)
-        )
-        tvDedication.text = "“$dedication” — $grantedBy"
-
-        // 3 mini-tarjetas de beneficios
-        val storageText = if (isVip) "1.5 GB" else "250 MB"
-        val nexiQuota = AppRemoteConfigGuard.getNexiDailyLimit(activity, tier)
-        tvBenefitCloudValue.text = storageText
-        tvBenefitNexiValue.text = "$nexiQuota / día"
-        tvBenefitBadgeEmoji.text = if (isVip) "👑" else "⭐"
-        tvBenefitBadgeValue.text = if (isVip) "Premium" else "PRO"
-        tvBenefitBadgeLabel.text = if (isVip) "Aro dorado" else "Aro azul"
-
-        // Vigencia compacta
-        tvCountdown.text = "Activo hasta el ${timeInfo.formattedExpiryDate}"
-        tvDaysChip.text = if (timeInfo.remainingMs < 24L * 60L * 60L * 1000L) {
-            "${timeInfo.hoursLeft}h restantes"
-        } else {
-            "${timeInfo.daysLeft}d restantes"
-        }
-        val progressTint = if (timeInfo.isExpiringSoon) {
-            ContextCompat.getColor(activity, R.color.amber_600)
-        } else {
-            accentColor
-        }
-        tvDaysChip.setTextColor(if (timeInfo.isExpiringSoon) ContextCompat.getColor(activity, R.color.amber_700) else accentDarkColor)
-        pbTimeRemaining.progress = timeInfo.progressPercent
-        pbTimeRemaining.setIndicatorColor(progressTint)
-        pbTimeRemaining.trackColor = if (timeInfo.isExpiringSoon) Color.parseColor("#FEF3C7") else pillBg
-
-        // Aviso amigable <= 48h
-        if (timeInfo.isExpiringSoon) {
-            cardExpiring.visibility = View.VISIBLE
-            val backupBytes = appPrefs.getLong("chat_backup_bytes", 0L)
-            val usedCloud = BillingManager.getUsedCloudBytes(activity).coerceAtLeast(backupBytes)
-            val cloudStr = ChatMediaStorageHelper.formatSize(usedCloud)
-            val nexiQueries = NexiQuotaManager.getTotalLifetimeQueries(activity)
-            tvExpiringTitle.text = "⏳ Tu regalo vence en ${timeInfo.hoursLeft} horas"
-            tvExpiringStats.text = "Tienes $cloudStr en la nube y $nexiQueries consultas con Nexi. Renueva cuando quieras para mantener tus beneficios."
-            tvSecondaryLink.visibility = View.VISIBLE
-            tvSecondaryLink.text = "💎 Renovar o ampliar mi plan"
-            tvSecondaryLink.setOnClickListener {
-                dialog.dismiss()
-                BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), tier)
+            stageCelebration.setBackgroundResource(if (isVip) R.drawable.bg_nexi_stage_glow_vip else R.drawable.bg_nexi_stage_glow)
+            cardCelebrationPill.setCardBackgroundColor(pillBg)
+            tvCelebrationPill.setTextColor(accentDarkColor)
+            tvCelebrationPill.text = buildString {
+                append(if (isVip) "👑 Cortesía Empresarial" else "🎁 Cortesía Profesional")
+                if (grantedDaysText.isNotEmpty()) append(" · $grantedDaysText")
+            }
+            tvCelebrationTitle.text = if (firstName != null) "¡Felicidades, $firstName!" else "¡Tienes un regalo!"
+            tvCelebrationSub.text = if (grantedDaysText.isNotEmpty()) {
+                "$grantedBy te regaló $grantedDaysText de $planName"
+            } else {
+                "$grantedBy te regaló $planName"
             }
         } else {
-            cardExpiring.visibility = View.GONE
-            tvSecondaryLink.visibility = View.GONE
+            headerCelebration.visibility = View.GONE
+            headerDashboard.visibility = View.VISIBLE
+            activeNexiAvatar = nexiCompactAvatar
+
+            stageCompact.setBackgroundResource(if (isVip) R.drawable.bg_nexi_stage_glow_vip else R.drawable.bg_nexi_stage_glow)
+            tvDashboardTitle.text = planName
+            tvDashboardBadge.backgroundTintList = ColorStateList.valueOf(if (hasCourtesy) pillBg else emeraldBg)
+            tvDashboardBadge.setTextColor(if (hasCourtesy) accentDarkColor else emeraldDark)
+            tvDashboardBadge.text = when {
+                hasCourtesy && isVip -> "👑 CORTESÍA ACTIVA"
+                hasCourtesy -> "🎁 CORTESÍA ACTIVA"
+                isVip -> "👑 SUSCRIPCIÓN ACTIVA"
+                else -> "🛡️ SUSCRIPCIÓN ACTIVA"
+            }
+            tvDashboardSub.text = when {
+                hasCourtesy && grantedDaysText.isNotEmpty() ->
+                    "Regalo de $grantedBy · $grantedDaysText otorgados"
+                hasCourtesy ->
+                    "Regalo especial de $grantedBy"
+                else ->
+                    "Suscripción mensual activa · Google Play"
+            }
         }
 
-        btnClaim.text = if (isFirstCelebration) "¡Gracias, Nexi! Disfrutar regalo" else "¡Seguir disfrutando!"
+        // 2. Vigencia / Estado del plan
+        if (hasCourtesy && timeInfo != null) {
+            tvValidityLabel.text = "VIGENCIA DE TU REGALO"
+            val remainingHero = if (timeInfo.remainingMs < DAY_MS) {
+                "${timeInfo.hoursLeft} hora${if (timeInfo.hoursLeft == 1) "" else "s"} restante${if (timeInfo.hoursLeft == 1) "" else "s"}"
+            } else {
+                "${timeInfo.daysLeft} día${if (timeInfo.daysLeft == 1) "" else "s"} restante${if (timeInfo.daysLeft == 1) "" else "s"}"
+            }
+            tvValidityHero.text = remainingHero
+            tvValidityHero.setTextColor(if (timeInfo.isExpiringSoon) ContextCompat.getColor(activity, R.color.amber_700) else accentDarkColor)
 
-        // Nexi celebrando activamente (corona dorada + chispas sostenidas, sin volver a IDLE)
-        nexiAvatar.setMood(NexiAvatarView.Mood.CROWN_CELEBRATION)
-        nexiAvatar.startAnimationLoop()
+            if (grantedDays > 0) {
+                tvValidityRatio.visibility = View.VISIBLE
+                tvValidityRatio.text = "${timeInfo.daysLeft} de $grantedDays días"
+                tvValidityRatio.backgroundTintList = ColorStateList.valueOf(pillBg)
+                tvValidityRatio.setTextColor(accentDarkColor)
+            } else {
+                tvValidityRatio.visibility = View.GONE
+            }
+
+            pbValidity.visibility = View.VISIBLE
+            pbValidity.progress = timeInfo.progressPercent
+            pbValidity.setIndicatorColor(if (timeInfo.isExpiringSoon) ContextCompat.getColor(activity, R.color.amber_600) else accentColor)
+            pbValidity.trackColor = pillBg
+            tvValidityFooter.text = "Activo hasta el ${timeInfo.formattedExpiryDate}"
+        } else {
+            tvValidityLabel.text = "ESTADO DE TU SUSCRIPCIÓN"
+            tvValidityRatio.visibility = View.VISIBLE
+            tvValidityRatio.text = "ACTIVO ✔"
+            tvValidityRatio.backgroundTintList = ColorStateList.valueOf(emeraldBg)
+            tvValidityRatio.setTextColor(emeraldDark)
+            tvValidityHero.text = "$planName vigente"
+            tvValidityHero.setTextColor(accentDarkColor)
+            pbValidity.visibility = View.GONE
+            tvValidityFooter.text = "Facturación mensual gestionada de forma segura en Google Play."
+        }
+
+        // 3. Uso en vivo: Almacenamiento en la Nube
+        val limitMb = BillingManager.getCloudLimitMb(tier)
+        val limitLabel = if (limitMb >= 1000) "1.5 GB" else "$limitMb MB"
+        val limitBytes = BillingManager.getCloudLimitBytes(tier).coerceAtLeast(1L)
+
+        fun renderCloudUsage(commercialBytes: Long) {
+            val backupBytes = appPrefs.getLong("chat_backup_bytes", 0L).coerceAtLeast(0L)
+            val totalUsed = (commercialBytes.coerceAtLeast(0L) + backupBytes)
+            val usedStr = ChatMediaStorageHelper.formatSize(totalUsed)
+            val pct = ((totalUsed.toDouble() / limitBytes.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+            val displayPct = if (totalUsed > 0L) pct.coerceAtLeast(2) else 0
+
+            tvUsageCloudValue.text = "$usedStr / $limitLabel"
+            pbUsageCloud.progress = displayPct
+            val barColor = if (pct >= 80) ContextCompat.getColor(activity, R.color.amber_600) else accentColor
+            pbUsageCloud.setIndicatorColor(barColor)
+            pbUsageCloud.trackColor = Color.parseColor("#E2E8F0")
+
+            val pctText = if (totalUsed > 0L && pct == 0) "<1%" else "$pct%"
+            tvUsageCloudSub.text = if (pct >= 80) {
+                "⚠️ $pctText usado · Considera ampliar tu nube o limpiar respaldos"
+            } else {
+                "$pctText usado · Fotos de catálogo y respaldo de chats · Toca para respaldar"
+            }
+        }
+
+        val cachedCloudBytes = BillingManager.getUsedCloudBytes(activity)
+        renderCloudUsage(cachedCloudBytes)
+
+        // Actualizar bytes reales desde Firestore sin bloquear
+        val uid = FirebaseAuth.getInstance().currentUser?.uid
+        if (!uid.isNullOrEmpty()) {
+            FirebaseFirestore.getInstance().collection("users").document(uid).get()
+                .addOnSuccessListener { snap ->
+                    if (!dialog.isShowing || snap == null || !snap.exists()) return@addOnSuccessListener
+                    val freshBytes = snap.getLong("cloud_storage_commercial_bytes") ?: cachedCloudBytes
+                    appPrefs.edit().putLong("cloud_storage_commercial_bytes", freshBytes).apply()
+                    renderCloudUsage(freshBytes)
+                }
+        }
+
+        cardUsageCloud.setOnClickListener {
+            dialog.dismiss()
+            ChatBackupBottomSheetHelper.show(activity)
+        }
+
+        // 4. Uso en vivo: Copiloto Nexi IA hoy
+        val nexiStatus = NexiQuotaManager.getQuotaStatus(activity)
+        val nexiLimit = nexiStatus.limit.coerceAtLeast(1)
+        val nexiUsed = nexiStatus.usedToday.coerceAtLeast(0)
+        val nexiPct = ((nexiUsed.toDouble() / nexiLimit.toDouble()) * 100.0).toInt().coerceIn(0, 100)
+        tvUsageNexiValue.text = "$nexiUsed / $nexiLimit usadas"
+        pbUsageNexi.progress = nexiPct
+        pbUsageNexi.setIndicatorColor(if (nexiStatus.remaining == 0) ContextCompat.getColor(activity, R.color.amber_600) else accentColor)
+        pbUsageNexi.trackColor = Color.parseColor("#E2E8F0")
+        tvUsageNexiSub.text = if (nexiStatus.remaining > 0) {
+            "${nexiStatus.remaining} consultas disponibles hoy · Toca para hablar con Nexi"
+        } else {
+            "Cuota de hoy completada · Se renueva automáticamente a medianoche"
+        }
+        cardUsageNexi.setOnClickListener {
+            dialog.dismiss()
+            if (activity is MainActivity) {
+                NexiHotelBottomSheetDialog().show(activity.supportFragmentManager, "NexiActivePlanShortcut")
+            } else {
+                val dm = com.gomezmart.app.utils.DynamicModuleManager(activity)
+                if (dm.hasAnyModuleInstalled()) {
+                    activity.startActivity(Intent(activity, MainActivity::class.java))
+                } else {
+                    activity.startActivity(Intent(activity, com.gomezmart.app.DownloadedModulesActivity::class.java))
+                }
+            }
+        }
+
+        // 5. Uso en vivo: Créditos IA (billetera en tiempo real)
+        val bonusPct = AiCreditsManager.packBonusPercentForTier(tier)
+        fun renderCreditsWallet(w: AiCreditsManager.Wallet) {
+            tvUsageCreditsValue.text = "${w.total} crédito${if (w.total == 1) "" else "s"}"
+            val products = w.productsEquivalent
+            tvUsageCreditsSub.text = "${w.planCredits} del plan · ${w.purchasedCredits} comprados · +$bonusPct% al recargar ($products prod.)"
+        }
+        renderCreditsWallet(AiCreditsManager.cachedWallet(activity) ?: AiCreditsManager.Wallet(0, 0))
+        val walletReg = AiCreditsManager.listenWallet(activity) { w ->
+            if (dialog.isShowing) renderCreditsWallet(w)
+        }
+        cardUsageCredits.setOnClickListener {
+            dialog.dismiss()
+            AiCreditsStoreSheet.show(activity, billingManager)
+        }
+
+        // 6. Chips limpios de beneficios incluidos
+        chipGroupPerks.removeAllViews()
+        val perks = if (isVip) {
+            listOf(
+                "👑 Aro dorado",
+                "🚀 Top Mercado",
+                "🔥 Etiquetas de urgencia",
+                "✓ Elegible Verificación",
+                "📊 Panel conversión",
+                "📄 Comprobantes con logo"
+            )
+        } else {
+            listOf(
+                "🛡️ Aro azul Profesional",
+                "✓ Elegible Verificación",
+                "🎨 Tienda personalizada",
+                "📄 Comprobantes con logo",
+                "📈 Métricas de visitas"
+            )
+        }
+        perks.forEach { label ->
+            val chip = Chip(activity).apply {
+                text = label
+                isClickable = false
+                isCheckable = false
+                textSize = 11.5f
+                setTextColor(ContextCompat.getColor(activity, R.color.slate_700))
+                chipBackgroundColor = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.slate_50))
+                chipStrokeColor = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.slate_200))
+                chipStrokeWidth = 1f * activity.resources.displayMetrics.density
+                chipMinHeight = 30f * activity.resources.displayMetrics.density
+                setEnsureMinTouchTargetSize(false)
+            }
+            chipGroupPerks.addView(chip)
+        }
+
+        // 7. Dedicatoria (solo cortesías)
+        if (hasCourtesy) {
+            cardDedication.visibility = View.VISIBLE
+            cardDedication.setCardBackgroundColor(softTintBg)
+            viewDedicationAccent.setBackgroundColor(accentColor)
+            val dedication = resolveDedicationMessage(
+                tier = tier,
+                reason = BillingManager.getCourtesyReason(activity),
+                customMessage = BillingManager.getCourtesyMessage(activity)
+            )
+            tvDedication.text = "“$dedication” — $grantedBy"
+        } else {
+            cardDedication.visibility = View.GONE
+        }
+
+        // 8. Aviso amigable si vence en <= 48 horas
+        if (hasCourtesy && timeInfo != null && timeInfo.isExpiringSoon) {
+            cardExpiringSoon.visibility = View.VISIBLE
+            val backupBytes = appPrefs.getLong("chat_backup_bytes", 0L)
+            val cloudStr = ChatMediaStorageHelper.formatSize(cachedCloudBytes.coerceAtLeast(backupBytes))
+            val nexiQueries = NexiQuotaManager.getTotalLifetimeQueries(activity)
+            tvExpiringTitle.text = "⏳ Tu regalo vence en ${timeInfo.hoursLeft} horas"
+            tvExpiringStats.text = "Llevas $cloudStr en la nube y $nexiQueries consultas con Nexi. Activa tu suscripción cuando quieras para no perder tus beneficios."
+        } else {
+            cardExpiringSoon.visibility = View.GONE
+        }
+
+        // 9. Botones de acción del pie
+        val dismissAndMark = {
+            if (hasCourtesy) {
+                markCurrentCourtesyCelebrated(activity)
+                try {
+                    activity.sendBroadcast(Intent(ACTION_COURTESY_GRANTED).setPackage(activity.packageName))
+                } catch (_: Exception) {}
+                if (showCelebration) {
+                    (activity as? MainActivity)?.getGlobalNexiCompanion()?.playCelebrationAnimation()
+                    NexiFloatingCompanionHelper.getCompanion(activity)?.playCelebrationAnimation()
+                }
+            }
+            dialog.dismiss()
+        }
+
+        btnPrimary.backgroundTintList = ColorStateList.valueOf(accentColor)
+        tvSecondary.setTextColor(accentDarkColor)
+
+        when {
+            showCelebration -> {
+                btnPrimary.text = "¡Gracias, Nexi! Empezar a usarlo"
+                btnPrimary.setOnClickListener { dismissAndMark() }
+                tvSecondary.visibility = View.GONE
+            }
+            hasCourtesy && timeInfo?.isExpiringSoon == true -> {
+                btnPrimary.text = "💎 Renovar o mantener mi plan"
+                btnPrimary.setOnClickListener {
+                    dismissAndMark()
+                    BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), tier)
+                }
+                tvSecondary.visibility = View.VISIBLE
+                tvSecondary.text = "Ahora no"
+                tvSecondary.setOnClickListener { dismissAndMark() }
+            }
+            !isVip -> {
+                btnPrimary.text = "👑 Subir a Plan Empresarial (1.5 GB + 50/día)"
+                btnPrimary.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#D97706"))
+                btnPrimary.setOnClickListener {
+                    dismissAndMark()
+                    BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), BillingManager.TIER_VIP_30)
+                }
+                tvSecondary.visibility = View.VISIBLE
+                tvSecondary.text = "Cerrar"
+                tvSecondary.setOnClickListener { dismissAndMark() }
+            }
+            else -> {
+                btnPrimary.text = "Listo"
+                btnPrimary.setOnClickListener { dismissAndMark() }
+                tvSecondary.visibility = View.VISIBLE
+                tvSecondary.text = if (hasCourtesy) "Ver planes para renovar" else "Comparar planes"
+                tvSecondary.setOnClickListener {
+                    dismissAndMark()
+                    BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), tier)
+                }
+            }
+        }
+
+        btnCloseCelebration.setOnClickListener { dismissAndMark() }
+        btnCloseDashboard.setOnClickListener { dismissAndMark() }
+
+        // 10. Animación viva e interactividad de Nexi
+        activeNexiAvatar.setMood(
+            if (isVip || hasCourtesy) NexiAvatarView.Mood.CROWN_CELEBRATION else NexiAvatarView.Mood.MONEY_HAPPY
+        )
+        activeNexiAvatar.startAnimationLoop()
 
         val celebrationJob = activity.lifecycleScope.launch {
             var toggle = false
@@ -400,28 +707,21 @@ object CourtesyExperienceManager {
                 kotlinx.coroutines.delay(4200L)
                 if (!dialog.isShowing) break
                 toggle = !toggle
-                nexiAvatar.setMood(
+                activeNexiAvatar.setMood(
                     if (toggle) NexiAvatarView.Mood.MONEY_HAPPY else NexiAvatarView.Mood.CROWN_CELEBRATION
                 )
             }
         }
 
-        val playfulPhrases = listOf(
-            "¡Jaja, qué cosquillas! ¡Disfruta tu $planShort! 🎉",
-            "¡Tienes $nexiQuota consultas al día conmigo! Pregúntame lo que quieras ✨",
-            "Tu nube de $storageText e insignia ya están listas para ti ☁️",
-            defaultSubtitle
-        )
-        var phraseIndex = 0
-        nexiAvatar.setOnClickListener {
-            nexiAvatar.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            nexiAvatar.setMood(NexiAvatarView.Mood.GIGGLE)
-            nexiAvatar.animate()
+        activeNexiAvatar.setOnClickListener {
+            activeNexiAvatar.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+            activeNexiAvatar.setMood(NexiAvatarView.Mood.GIGGLE)
+            activeNexiAvatar.animate()
                 .scaleX(1.10f)
                 .scaleY(1.10f)
                 .setDuration(140L)
                 .withEndAction {
-                    nexiAvatar.animate()
+                    activeNexiAvatar.animate()
                         .scaleX(1f)
                         .scaleY(1f)
                         .setDuration(240L)
@@ -430,150 +730,46 @@ object CourtesyExperienceManager {
                 }
                 .start()
             confetti.startBurst()
-            tvSubtitle.text = playfulPhrases[phraseIndex % playfulPhrases.size]
-            phraseIndex++
-            nexiAvatar.postDelayed({
+            activeNexiAvatar.postDelayed({
                 if (dialog.isShowing) {
-                    nexiAvatar.setMood(NexiAvatarView.Mood.CROWN_CELEBRATION)
+                    activeNexiAvatar.setMood(NexiAvatarView.Mood.CROWN_CELEBRATION)
                 }
-            }, 1250L)
+            }, 1200L)
         }
-
-        // En consulta posterior (NO en la 1ra celebración), mostrar como máximo 1 sugerencia inteligente
-        if (!isFirstCelebration && !timeInfo.isExpiringSoon) {
-            activity.lifecycleScope.launch {
-                val checklist = evaluateChecklistFromDevice(activity)
-                if (!dialog.isShowing) return@launch
-
-                when {
-                    !checklist.hasNexiQuery -> {
-                        cardNextStep.visibility = View.VISIBLE
-                        tvNextStepIcon.text = "🤖"
-                        tvNextStepTitle.text = "Haz tu primera consulta a Nexi IA"
-                        tvNextStepSub.text = "Siguiente paso · ${checklist.completedCount}/${checklist.total} completado"
-                        cardNextStep.setOnClickListener {
-                            dialog.dismiss()
-                            if (activity is MainActivity) {
-                                NexiHotelBottomSheetDialog().show(activity.supportFragmentManager, "NexiCourtesyPrompt")
-                            } else {
-                                val dm = com.gomezmart.app.utils.DynamicModuleManager(activity)
-                                if (dm.hasAnyModuleInstalled()) {
-                                    activity.startActivity(Intent(activity, MainActivity::class.java))
-                                } else {
-                                    BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), tier)
-                                }
-                            }
-                        }
-                    }
-                    !checklist.hasBackup -> {
-                        cardNextStep.visibility = View.VISIBLE
-                        tvNextStepIcon.text = "☁️"
-                        tvNextStepTitle.text = "Respalda tus chats en la nube"
-                        tvNextStepSub.text = "Siguiente paso · ${checklist.completedCount}/${checklist.total} completado"
-                        cardNextStep.setOnClickListener {
-                            dialog.dismiss()
-                            ChatBackupBottomSheetHelper.show(activity)
-                        }
-                    }
-                    !checklist.hasStoreOrCatalog -> {
-                        cardNextStep.visibility = View.VISIBLE
-                        tvNextStepIcon.text = "🏪"
-                        tvNextStepTitle.text = "Activa tu catálogo o sistema"
-                        tvNextStepSub.text = "Siguiente paso · ${checklist.completedCount}/${checklist.total} completado"
-                        cardNextStep.setOnClickListener {
-                            dialog.dismiss()
-                            if (activity is MainActivity) {
-                                val bType = activity.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-                                    .getString("business_type", "PRODUCTS")
-                                when (bType) {
-                                    "LOANS" -> activity.startActivity(Intent(activity, com.gomezmart.app.LoanStoreEditorActivity::class.java))
-                                    "PRODUCTS" -> activity.startActivity(Intent(activity, com.gomezmart.app.StoreEditorActivity::class.java))
-                                    else -> activity.startActivity(Intent(activity, com.gomezmart.app.AccountSettingsActivity::class.java))
-                                }
-                            } else {
-                                activity.startActivity(Intent(activity, com.gomezmart.app.DownloadedModulesActivity::class.java))
-                            }
-                        }
-                    }
-                    else -> {
-                        cardNextStep.visibility = View.GONE
-                    }
-                }
-            }
-        }
-
-        val claimAndDismiss = {
-            markCurrentCourtesyCelebrated(activity)
-            try {
-                activity.sendBroadcast(Intent(ACTION_COURTESY_GRANTED).setPackage(activity.packageName))
-            } catch (_: Exception) {}
-            (activity as? MainActivity)?.getGlobalNexiCompanion()?.playCelebrationAnimation()
-            NexiFloatingCompanionHelper.getCompanion(activity)?.playCelebrationAnimation()
-            dialog.dismiss()
-        }
-
-        btnClaim.setOnClickListener { claimAndDismiss() }
-        btnClose.setOnClickListener { claimAndDismiss() }
 
         dialog.setOnDismissListener {
             celebrationJob.cancel()
             confetti.stop()
-            nexiAvatar.stopAnimationLoop()
-            markCurrentCourtesyCelebrated(activity)
+            activeNexiAvatar.stopAnimationLoop()
+            walletReg?.remove()
+            if (hasCourtesy) markCurrentCourtesyCelebrated(activity)
             if (activeDialogRef?.get() === dialog) {
                 activeDialogRef = null
             }
         }
 
         dialog.show()
-        dialogView.post {
-            // Salto alegre de entrada para Nexi
-            nexiAvatar.scaleX = 0.72f
-            nexiAvatar.scaleY = 0.72f
-            nexiAvatar.animate()
-                .scaleX(1f)
-                .scaleY(1f)
-                .setDuration(420L)
-                .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
-                .start()
 
-            confetti.startBurst()
-            if (isFirstCelebration) {
+        if (showCelebration) {
+            sheetView.post {
+                activeNexiAvatar.scaleX = 0.72f
+                activeNexiAvatar.scaleY = 0.72f
+                activeNexiAvatar.animate()
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setDuration(420L)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.6f))
+                    .start()
+
+                confetti.startBurst()
                 val hapticFlag = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
                     HapticFeedbackConstants.CONFIRM
                 } else {
                     HapticFeedbackConstants.LONG_PRESS
                 }
-                dialogView.performHapticFeedback(hapticFlag)
+                sheetView.performHapticFeedback(hapticFlag)
                 NexiSoundManager.playSuccess(activity)
             }
         }
     }
-
-    private suspend fun evaluateChecklistFromDevice(context: Context): ChecklistState =
-        withContext(Dispatchers.IO) {
-            val appPrefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-            val bizPrefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-
-            val hasBackup = appPrefs.getLong("chat_backup_updated_at", 0L) > 0L
-            val hasNexi = NexiQuotaManager.hasUsedNexiAtLeastOnce(context)
-
-            val hasStorePref = bizPrefs.getBoolean("is_online_store", false) ||
-                !bizPrefs.getString("business_name", "")?.trim().isNullOrEmpty()
-
-            val hasLocalData = try {
-                val db = AppDatabase.getDatabase(context)
-                db.productDao().allProducts.isNotEmpty() ||
-                    db.hotelDao().getAllRoomsOnce().isNotEmpty() ||
-                    db.loanDao().getAllClientsOnce().isNotEmpty()
-            } catch (_: Exception) {
-                false
-            }
-
-            ChecklistState(
-                hasBackup = hasBackup,
-                hasNexiQuery = hasNexi,
-                hasStoreOrCatalog = hasStorePref || hasLocalData
-            )
-        }
 }

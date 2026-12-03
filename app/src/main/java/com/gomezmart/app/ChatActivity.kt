@@ -16,7 +16,9 @@ import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import android.widget.ImageView
+import android.widget.LinearLayout
 import com.google.android.material.button.MaterialButton
 import android.widget.EditText
 import android.widget.TextView
@@ -113,6 +115,9 @@ class ChatActivity : BaseActivity() {
 
     private var isDirectChat: Boolean = false
     private var otherUserId: String = ""
+    /** ¿Somos amigos? Solo entonces se muestra su @usuario (puede salir del correo). */
+    private var otherIsFriendForHandle: Boolean = false
+    private var otherFriendRegistration: com.google.firebase.firestore.ListenerRegistration? = null
     private var otherUserName: String = ""
     private var otherPlanTier: com.gomezmart.app.util.UserPlanVisualHelper.PlanTier =
         com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
@@ -122,6 +127,10 @@ class ChatActivity : BaseActivity() {
     private var chatRequestStatus: String = "ACCEPTED"
     private var chatRequestedBy: String = ""
     private var chatDocExists: Boolean = false
+    private val orderPreviewCache = mutableMapOf<String, OrderModel>()
+    private val orderPreviewInFlight = mutableSetOf<String>()
+    private val orderLiveListeners = mutableMapOf<String, com.google.firebase.firestore.ListenerRegistration>()
+    private val orderUpdatingIds = mutableSetOf<String>()
 
     private val galleryLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
@@ -219,8 +228,7 @@ class ChatActivity : BaseActivity() {
         val initialSubtitle = when {
             otherAccountStatus == "DELETED" -> "Cuenta eliminada"
             otherAccountStatus == "MERGED" -> "Cuenta unificada"
-            otherUsername.isNotBlank() && otherTitle.isNotBlank() -> "$otherTitle · @$otherUsername"
-            otherUsername.isNotBlank() -> "@$otherUsername"
+            // El @usuario solo se muestra si son amigos (se confirma al cargar el perfil, más abajo).
             otherTitle.isNotEmpty() -> otherTitle
             else -> "Usuario"
         }
@@ -492,6 +500,13 @@ class ChatActivity : BaseActivity() {
                 ?: (if (rootExists) rootSnap?.getString("username") else null)
                     ?.trim()?.lowercase()?.removePrefix("@").orEmpty()
 
+            // Privacidad: el @usuario solo lo ven los amigos.
+            val shownHandle = com.gomezmart.app.util.IdentityGovernanceClient.visibleHandleFor(
+                rawHandle = oUsername,
+                displayName = resolvedName,
+                isFriend = otherIsFriendForHandle
+            )
+
             val rootStatus = (if (rootExists) rootSnap?.getString("accountStatus") else null)?.uppercase()?.trim().orEmpty()
             val dirStatus = (if (dirExists) dirSnap?.getString("accountStatus") else null)?.uppercase()?.trim().orEmpty()
             val oStatus = when {
@@ -535,7 +550,7 @@ class ChatActivity : BaseActivity() {
             } else {
                 otherAccountStatusCurrent = "ACTIVE"
                 applyOtherHeaderPlanVisuals()
-                val subtitle = if (oUsername.isNotBlank()) "$oTitle · @$oUsername" else oTitle
+                val subtitle = if (shownHandle != null) "$oTitle · @$shownHandle" else oTitle
                 binding.tvChatHeaderRole.text = subtitle
                 updateRoleColor(oTitle)
             }
@@ -576,6 +591,18 @@ class ChatActivity : BaseActivity() {
                 }
             }
         }
+
+        // Privacidad: el @usuario del otro solo se muestra si son amigos.
+        otherFriendRegistration?.remove()
+        otherFriendRegistration = db.collection("users").document(myUid)
+            .collection("friends").document(otherUserId)
+            .addSnapshotListener { snapshot, _ ->
+                val isFriend = snapshot?.exists() == true
+                if (isFriend != otherIsFriendForHandle) {
+                    otherIsFriendForHandle = isFriend
+                    applyMergedOtherIdentity()
+                }
+            }
 
         otherProfileRegistration?.remove()
         otherProfileRegistration = db.collection("user_directory").document(otherUserId)
@@ -1525,24 +1552,234 @@ class ChatActivity : BaseActivity() {
         }
     }
 
-    private fun updateLinkedOrderStatus(orderId: String, status: String) {
-        if (orderId.isEmpty()) return
-        val loading = AlertDialog.Builder(this).setMessage("Actualizando pedido...").show()
-        
-        db.collection("orders").document(orderId).update("status", status)
-            .addOnSuccessListener {
-                loading.dismiss()
-                Toast.makeText(this, "Pedido ${if(status == "ACCEPTED") "aceptado" else "rechazado"} ✅", Toast.LENGTH_SHORT).show()
-                
-                // Opcional: Enviar mensaje automático de confirmación
-                val statusMsg = if(status == "ACCEPTED") "¡He aceptado tu pedido! 👨‍🍳 Se está preparando." else "Lo siento, he tenido que cancelar el pedido. 🚫"
-                binding.etChatMessage.setText(statusMsg)
-                sendMessage()
+    private fun ensureLiveOrderObserver(linkedOrderId: String) {
+        if (linkedOrderId.isBlank() || orderLiveListeners.containsKey(linkedOrderId)) return
+        val reg = db.collection("orders").document(linkedOrderId)
+            .addSnapshotListener { snap, e ->
+                if (e != null || snap == null || !snap.exists()) return@addSnapshotListener
+                if (isFinishing || isDestroyed) return@addSnapshotListener
+                val order = snap.toObject(OrderModel::class.java)?.copy(id = snap.id) ?: return@addSnapshotListener
+                if (orderPreviewCache[linkedOrderId] != order) {
+                    orderPreviewCache[linkedOrderId] = order
+                    if (::adapter.isInitialized) adapter.notifyDataSetChanged()
+                }
             }
-            .addOnFailureListener {
-                loading.dismiss()
-                Toast.makeText(this, "Error al actualizar", Toast.LENGTH_SHORT).show()
+        orderLiveListeners[linkedOrderId] = reg
+    }
+
+    private fun showOrderCancelOrRejectDialog(
+        linkedOrderId: String,
+        isBuyer: Boolean,
+        isPickup: Boolean
+    ) {
+        val title = if (isBuyer) "Cancelar pedido" else "Rechazar / Anular pedido"
+        val options = if (isBuyer) {
+            arrayOf("Cambié de opinión", "Pedí por error", "Tarda demasiado", "Cancelar sin motivo")
+        } else {
+            arrayOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", "Rechazar sin motivo")
+        }
+        AlertDialog.Builder(this)
+            .setTitle(title)
+            .setItems(options) { _, which ->
+                val reason = if (which == options.lastIndex) "" else options[which]
+                transitionLinkedOrderStatus(
+                    linkedOrderId = linkedOrderId,
+                    targetStatus = com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED,
+                    isBuyer = isBuyer,
+                    isPickup = isPickup,
+                    reason = reason
+                )
             }
+            .setNegativeButton("Volver", null)
+            .show()
+    }
+
+    private fun showOrderConfirmDeliveredDialog(linkedOrderId: String, isPickup: Boolean) {
+        val message = if (isPickup) {
+            "¿Confirmas que el cliente ya recogió su pedido en el local?"
+        } else {
+            "¿Confirmas que el pedido fue entregado al cliente?"
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Confirmar entrega ✅")
+            .setMessage(message)
+            .setPositiveButton("Sí, entregado") { _, _ ->
+                transitionLinkedOrderStatus(
+                    linkedOrderId = linkedOrderId,
+                    targetStatus = com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED,
+                    isBuyer = false,
+                    isPickup = isPickup
+                )
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun transitionLinkedOrderStatus(
+        linkedOrderId: String,
+        targetStatus: String,
+        isBuyer: Boolean,
+        isPickup: Boolean,
+        reason: String = ""
+    ) {
+        if (linkedOrderId.isBlank()) return
+        val myUid = auth.currentUser?.uid ?: return
+        if (!orderUpdatingIds.add(linkedOrderId)) return
+        if (::adapter.isInitialized) adapter.notifyDataSetChanged()
+
+        val orderRef = db.collection("orders").document(linkedOrderId)
+        val cleanReason = reason.trim()
+
+        db.runTransaction { tx ->
+            val snap = tx.get(orderRef)
+            if (!snap.exists()) {
+                throw IllegalStateException("ORDER_NOT_FOUND")
+            }
+            val currentOrder = snap.toObject(OrderModel::class.java)?.copy(id = snap.id)
+                ?: throw IllegalStateException("ORDER_NOT_FOUND")
+            val effectivePickup = if (
+                currentOrder.deliveryAddress.isBlank() &&
+                currentOrder.deliveryLat == 0.0 &&
+                currentOrder.deliveryLng == 0.0
+            ) {
+                isPickup
+            } else {
+                com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+                    deliveryAddress = currentOrder.deliveryAddress,
+                    deliveryLat = currentOrder.deliveryLat,
+                    deliveryLng = currentOrder.deliveryLng
+                )
+            }
+            val valid = com.gomezmart.app.util.OrderChatFlowHelper.isValidTransition(
+                currentStatusRaw = currentOrder.status,
+                nextStatusRaw = targetStatus,
+                isBuyer = isBuyer,
+                isPickup = effectivePickup
+            )
+            if (!valid) {
+                throw IllegalStateException("INVALID_TRANSITION")
+            }
+
+            val updates = mutableMapOf<String, Any>("status" to targetStatus)
+            if (!isBuyer && targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE) {
+                updates["deliveryPersonId"] = myUid
+            }
+            if (targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED) {
+                updates["cancelledBy"] = if (isBuyer) "BUYER" else "SELLER"
+                if (cleanReason.isNotEmpty()) {
+                    updates["cancellationReason"] = cleanReason
+                }
+            }
+
+            tx.update(orderRef, updates)
+            currentOrder.copy(
+                status = targetStatus,
+                deliveryPersonId = if (!isBuyer && targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE) {
+                    myUid
+                } else {
+                    currentOrder.deliveryPersonId
+                },
+                cancelledBy = if (targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED) {
+                    if (isBuyer) "BUYER" else "SELLER"
+                } else {
+                    currentOrder.cancelledBy
+                },
+                cancellationReason = if (targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED && cleanReason.isNotEmpty()) {
+                    cleanReason
+                } else {
+                    currentOrder.cancellationReason
+                }
+            )
+        }.addOnSuccessListener { updatedOrder ->
+            orderUpdatingIds.remove(linkedOrderId)
+            orderPreviewCache[linkedOrderId] = updatedOrder
+            if (!isFinishing && !isDestroyed && ::adapter.isInitialized) {
+                adapter.notifyDataSetChanged()
+            }
+
+            val toastMsg = when (targetStatus) {
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_ACCEPTED -> "Pedido aceptado ✅"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP -> "Cliente avisado: listo para recoger 📦"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE -> "Pedido marcado en camino 🛵"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED -> "Entrega confirmada ✅"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED ->
+                    if (isBuyer) "Pedido cancelado 🚫" else "Pedido rechazado 🚫"
+                else -> "Pedido actualizado ✅"
+            }
+            Toast.makeText(this, toastMsg, Toast.LENGTH_SHORT).show()
+
+            val updatedIsPickup = if (
+                updatedOrder.deliveryAddress.isBlank() &&
+                updatedOrder.deliveryLat == 0.0 &&
+                updatedOrder.deliveryLng == 0.0
+            ) {
+                isPickup
+            } else {
+                com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+                    deliveryAddress = updatedOrder.deliveryAddress,
+                    deliveryLat = updatedOrder.deliveryLat,
+                    deliveryLng = updatedOrder.deliveryLng
+                )
+            }
+            val autoMsg = com.gomezmart.app.util.OrderChatFlowHelper.buildAutoChatMessage(
+                nextStatusRaw = targetStatus,
+                isPickup = updatedIsPickup,
+                isBuyer = isBuyer,
+                reason = cleanReason
+            )
+            if (autoMsg.isNotBlank()) {
+                sendProgrammaticOrderStatusMessage(autoMsg)
+            }
+        }.addOnFailureListener { e ->
+            orderUpdatingIds.remove(linkedOrderId)
+            if (!isFinishing && !isDestroyed && ::adapter.isInitialized) {
+                adapter.notifyDataSetChanged()
+            }
+            val msg = if (e.message?.contains("INVALID_TRANSITION") == true) {
+                "Este pedido ya cambió de estado"
+            } else {
+                "No se pudo actualizar el pedido"
+            }
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun sendProgrammaticOrderStatusMessage(text: String) {
+        if (isSystemChat || text.isBlank() || orderId.isEmpty()) return
+        val user = auth.currentUser ?: return
+
+        if (isDirectChat) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                ChatRelayManager.sendDirectMessage(
+                    context = this@ChatActivity,
+                    chatId = orderId,
+                    otherUid = otherUserId,
+                    otherName = otherUserName,
+                    otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: "",
+                    otherTitle = binding.tvChatHeaderRole.text.toString(),
+                    otherBizLogo = intent.getStringExtra("OTHER_USER_BIZ_LOGO") ?: "",
+                    messageText = text,
+                    messageType = "TEXT",
+                    isMessageRequest = (isMessageRequestIntent || chatRequestStatus == "PENDING")
+                )
+            }
+            return
+        }
+
+        val messageId = UUID.randomUUID().toString()
+        val message = ChatMessage(
+            id = messageId,
+            senderId = user.uid,
+            message = text,
+            timestamp = FieldValue.serverTimestamp()
+        )
+        db.collection("orders").document(orderId).collection("messages").document(messageId)
+            .set(message)
+            .addOnFailureListener { e ->
+                Log.e("ChatActivity", "Error al enviar estado automático: ${e.message}")
+            }
+        db.collection("orders").document(orderId)
+            .update("lastMessage", text, "lastMessageTime", FieldValue.serverTimestamp())
     }
 
     override fun onStart() {
@@ -1595,11 +1832,14 @@ class ChatActivity : BaseActivity() {
         inboxRelayRegistration?.remove()
         otherProfileRegistration?.remove()
         otherRootProfileRegistration?.remove()
+        otherFriendRegistration?.remove()
         myProfileRegistration?.remove()
         localMessagesJob?.cancel()
         localChatMetaJob?.cancel()
         systemChatRegistrations.forEach { it.remove() }
         systemChatRegistrations.clear()
+        orderLiveListeners.values.forEach { it.remove() }
+        orderLiveListeners.clear()
     }
 
     data class DateHeader(val title: String)
@@ -1920,12 +2160,19 @@ class ChatActivity : BaseActivity() {
         }
 
         private fun bindOrderAlert(holder: OrderAlertViewHolder, msg: ChatMessage) {
+            val tvHeader = holder.itemView.findViewById<TextView>(R.id.tvOrderAlertHeader)
             val tvText = holder.itemView.findViewById<TextView>(R.id.tvOrderAlertText)
+            val layoutItems = holder.itemView.findViewById<LinearLayout>(R.id.layoutOrderAlertItems)
+            val tvStatusBanner = holder.itemView.findViewById<TextView>(R.id.tvOrderAlertStatusBanner)
             val btnAccept = holder.itemView.findViewById<MaterialButton>(R.id.btnOrderAlertAccept)
             val btnReject = holder.itemView.findViewById<MaterialButton>(R.id.btnOrderAlertReject)
             val btnLocation = holder.itemView.findViewById<MaterialButton>(R.id.btnOrderAlertLocation)
 
             val isMe = msg.senderId == currentUserId
+            val linkedId = msg.linkedOrderId.trim()
+            if (linkedId.isNotEmpty()) {
+                ensureLiveOrderObserver(linkedId)
+            }
 
             val ivStatus = holder.itemView.findViewById<ImageView>(R.id.ivMessageStatus)
             if (ivStatus != null) {
@@ -1940,7 +2187,7 @@ class ChatActivity : BaseActivity() {
                     ivStatus.visibility = View.GONE
                 }
             }
-            
+
             // Personalizar mensaje para que no parezca que el receptor lo escribió
             if (isMe) {
                 tvText?.text = msg.message
@@ -1948,36 +2195,407 @@ class ChatActivity : BaseActivity() {
                 val name = otherUserName.ifEmpty { "Un cliente" }
                 tvText?.text = msg.message.replace("¡He realizado", "¡$name ha realizado")
             }
-            
-            // Configurar botones según el rol
-            if (isMe) {
-                btnAccept?.visibility = View.GONE
-                btnReject?.visibility = View.GONE
-                btnLocation?.text = "Hacer Seguimiento 🛵"
-            } else {
-                btnAccept?.visibility = View.VISIBLE
-                btnReject?.visibility = View.VISIBLE
-                btnLocation?.text = "Ver Ubicación 📍"
+
+            // Mostrar foto(s) y resumen de productos del pedido dentro de la tarjeta
+            if (layoutItems != null) {
+                bindOrderAlertProductPreview(layoutItems, msg, isMe)
             }
 
-            btnAccept?.setOnClickListener {
-                if (requireLoginForGuest("responder a este pedido")) return@setOnClickListener
-                updateLinkedOrderStatus(msg.linkedOrderId, "ACCEPTED")
+            val cachedOrder = linkedId.takeIf { it.isNotEmpty() }?.let { orderPreviewCache[it] }
+            val effectiveAddress = cachedOrder?.deliveryAddress?.ifBlank { msg.deliveryAddress } ?: msg.deliveryAddress
+            val effectiveLat = cachedOrder?.deliveryLat?.takeIf { it != 0.0 } ?: msg.deliveryLat
+            val effectiveLng = cachedOrder?.deliveryLng?.takeIf { it != 0.0 } ?: msg.deliveryLng
+
+            val uiState = com.gomezmart.app.util.OrderChatFlowHelper.resolveCardUiState(
+                rawStatus = cachedOrder?.status,
+                isBuyer = isMe,
+                deliveryAddress = effectiveAddress,
+                deliveryLat = effectiveLat,
+                deliveryLng = effectiveLng,
+                cancelledBy = cachedOrder?.cancelledBy.orEmpty(),
+                cancellationReason = cachedOrder?.cancellationReason.orEmpty()
+            )
+            val isUpdating = linkedId.isNotEmpty() && linkedId in orderUpdatingIds
+            val ctx = holder.itemView.context
+
+            // Encabezado dinámico según estado real del pedido
+            tvHeader?.text = uiState.headerLabel
+            if (!isMe && tvHeader != null) {
+                val headerColor = when (uiState.headerTone) {
+                    com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.SUCCESS_GREEN ->
+                        ContextCompat.getColor(ctx, R.color.emerald_700)
+                    com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.INFO_AMBER ->
+                        ContextCompat.getColor(ctx, R.color.amber_700)
+                    com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.DANGER_RED ->
+                        ContextCompat.getColor(ctx, R.color.red_600)
+                    com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.NEUTRAL_PURPLE ->
+                        ContextCompat.getColor(ctx, R.color.purple_600)
+                }
+                tvHeader.setTextColor(headerColor)
             }
-            btnReject?.setOnClickListener {
-                if (requireLoginForGuest("responder a este pedido")) return@setOnClickListener
-                updateLinkedOrderStatus(msg.linkedOrderId, "CANCELLED")
-            }
-            btnLocation?.setOnClickListener {
-                if (isMe && msg.linkedOrderId.isNotEmpty()) {
-                    val intent = Intent(this@ChatActivity, OrderTrackingActivity::class.java).apply {
-                        putExtra("ORDER_ID", msg.linkedOrderId)
-                    }
-                    startActivity(intent)
+
+            // Banner de estado en vivo / bloqueo final
+            if (tvStatusBanner != null) {
+                val bannerText = uiState.statusBannerText
+                if (bannerText.isNullOrBlank()) {
+                    tvStatusBanner.visibility = View.GONE
                 } else {
-                    openNavigation(msg.deliveryLat, msg.deliveryLng, msg.deliveryAddress)
+                    tvStatusBanner.visibility = View.VISIBLE
+                    tvStatusBanner.text = bannerText
+                    val (bgRes, fgRes) = when (uiState.statusBannerTone) {
+                        com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.SUCCESS_GREEN ->
+                            R.color.emerald_50 to R.color.emerald_800
+                        com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.INFO_AMBER ->
+                            R.color.amber_50 to R.color.amber_700
+                        com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.DANGER_RED ->
+                            R.color.red_50 to R.color.red_700
+                        com.gomezmart.app.util.OrderChatFlowHelper.StatusTone.NEUTRAL_PURPLE ->
+                            R.color.purple_50 to R.color.purple_800
+                    }
+                    androidx.core.view.ViewCompat.setBackgroundTintList(
+                        tvStatusBanner,
+                        android.content.res.ColorStateList.valueOf(ContextCompat.getColor(ctx, bgRes))
+                    )
+                    tvStatusBanner.setTextColor(ContextCompat.getColor(ctx, fgRes))
                 }
             }
+
+            // Acción principal del vendedor (Aceptar -> Listo para recoger / En camino -> Confirmar entrega)
+            val primaryAction = uiState.primaryAction
+            if (btnAccept != null) {
+                if (primaryAction != null && linkedId.isNotEmpty()) {
+                    btnAccept.visibility = View.VISIBLE
+                    btnAccept.isEnabled = !isUpdating
+                    btnAccept.alpha = if (isUpdating) 0.65f else 1.0f
+                    btnAccept.text = if (isUpdating) "Actualizando..." else primaryAction.label
+                    val primaryTintRes = when (primaryAction.targetStatus) {
+                        com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP,
+                        com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED -> R.color.emerald_600
+                        else -> R.color.purple_600
+                    }
+                    btnAccept.backgroundTintList = android.content.res.ColorStateList.valueOf(
+                        ContextCompat.getColor(ctx, primaryTintRes)
+                    )
+                    btnAccept.setOnClickListener {
+                        if (requireLoginForGuest("responder a este pedido")) return@setOnClickListener
+                        if (primaryAction.requiresConfirmation &&
+                            primaryAction.targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED
+                        ) {
+                            showOrderConfirmDeliveredDialog(linkedId, uiState.isPickup)
+                        } else {
+                            transitionLinkedOrderStatus(
+                                linkedOrderId = linkedId,
+                                targetStatus = primaryAction.targetStatus,
+                                isBuyer = isMe,
+                                isPickup = uiState.isPickup
+                            )
+                        }
+                    }
+                } else {
+                    btnAccept.visibility = View.GONE
+                    btnAccept.setOnClickListener(null)
+                }
+            }
+
+            // Acción de rechazo/anulación del vendedor o cancelación del comprador (solo en PENDING)
+            val dangerAction = uiState.secondaryDangerAction
+            if (btnReject != null) {
+                if (dangerAction != null && linkedId.isNotEmpty()) {
+                    btnReject.visibility = View.VISIBLE
+                    btnReject.isEnabled = !isUpdating
+                    btnReject.alpha = if (isUpdating) 0.65f else 1.0f
+                    btnReject.text = if (isUpdating) "Actualizando..." else dangerAction.label
+                    btnReject.setOnClickListener {
+                        if (requireLoginForGuest("actualizar este pedido")) return@setOnClickListener
+                        showOrderCancelOrRejectDialog(
+                            linkedOrderId = linkedId,
+                            isBuyer = isMe,
+                            isPickup = uiState.isPickup
+                        )
+                    }
+                } else {
+                    btnReject.visibility = View.GONE
+                    btnReject.setOnClickListener(null)
+                }
+            }
+
+            // Ver Ubicación (vendedor) o Seguimiento (comprador) — solo para Delivery activo
+            if (btnLocation != null) {
+                if (uiState.showLocationButton && linkedId.isNotEmpty()) {
+                    btnLocation.visibility = View.VISIBLE
+                    btnLocation.isEnabled = !isUpdating
+                    btnLocation.text = uiState.locationButtonText
+                    btnLocation.setOnClickListener {
+                        if (isMe) {
+                            val intent = Intent(this@ChatActivity, OrderTrackingActivity::class.java).apply {
+                                putExtra("ORDER_ID", linkedId)
+                            }
+                            startActivity(intent)
+                        } else {
+                            openNavigation(effectiveLat, effectiveLng, effectiveAddress)
+                        }
+                    }
+                } else {
+                    btnLocation.visibility = View.GONE
+                    btnLocation.setOnClickListener(null)
+                }
+            }
+        }
+
+        private fun bindOrderAlertProductPreview(container: LinearLayout, msg: ChatMessage, isMe: Boolean) {
+            val linkedId = msg.linkedOrderId.trim()
+            val bindTag = linkedId.ifEmpty { msg.id }
+            container.tag = bindTag
+
+            val cachedOrder = linkedId.takeIf { it.isNotEmpty() }?.let { orderPreviewCache[it] }
+            if (cachedOrder != null && cachedOrder.items.isNotEmpty()) {
+                renderOrderPreviewItems(
+                    container = container,
+                    order = cachedOrder,
+                    fallbackPhoto = msg.productPhoto,
+                    isMe = isMe
+                )
+                return
+            }
+
+            // Vista previa inmediata si el mensaje ya trae la foto del producto principal
+            if (msg.productPhoto.isNotBlank()) {
+                renderSingleFallbackPreview(container, msg, isMe)
+            } else {
+                container.removeAllViews()
+                container.visibility = View.GONE
+            }
+
+            // Cargar el documento `orders/{linkedOrderId}` (también recupera fotos en pedidos antiguos)
+            if (linkedId.isNotEmpty() && orderPreviewInFlight.add(linkedId)) {
+                db.collection("orders").document(linkedId).get()
+                    .addOnSuccessListener { snap ->
+                        val order = snap.toObject(OrderModel::class.java)
+                        if (order != null && order.items.isNotEmpty()) {
+                            orderPreviewCache[linkedId] = order
+                            if (!isFinishing && !isDestroyed) {
+                                if (container.tag == bindTag && container.isAttachedToWindow) {
+                                    renderOrderPreviewItems(
+                                        container = container,
+                                        order = order,
+                                        fallbackPhoto = msg.productPhoto,
+                                        isMe = isMe
+                                    )
+                                } else {
+                                    notifyDataSetChanged()
+                                }
+                            }
+                        }
+                    }
+                    .addOnCompleteListener {
+                        orderPreviewInFlight.remove(linkedId)
+                    }
+            }
+        }
+
+        private fun renderOrderPreviewItems(
+            container: LinearLayout,
+            order: OrderModel,
+            fallbackPhoto: String,
+            isMe: Boolean
+        ) {
+            val ctx = container.context
+            val d = ctx.resources.displayMetrics.density
+            container.removeAllViews()
+            container.visibility = View.VISIBLE
+
+            val boxCard = com.google.android.material.card.MaterialCardView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                radius = 14 * d
+                cardElevation = 0f
+                setCardBackgroundColor(
+                    if (isMe) android.graphics.Color.parseColor("#24FFFFFF")
+                    else ContextCompat.getColor(ctx, R.color.slate_50)
+                )
+                strokeWidth = if (isMe) 0 else (1 * d).toInt()
+                if (!isMe) strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
+            }
+
+            val inner = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                val p = (10 * d).toInt()
+                setPadding(p, p, p, p)
+            }
+
+            val maxVisible = 3
+            val visibleItems = order.items.take(maxVisible)
+            visibleItems.forEachIndexed { idx, item ->
+                val row = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (idx > 0) topMargin = (8 * d).toInt()
+                    }
+                }
+
+                val thumbSize = (50 * d).toInt()
+                val thumbCard = com.google.android.material.card.MaterialCardView(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams(thumbSize, thumbSize).apply {
+                        marginEnd = (10 * d).toInt()
+                    }
+                    radius = 10 * d
+                    cardElevation = 0f
+                    setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.white))
+                    strokeWidth = (1 * d).toInt()
+                    strokeColor = if (isMe) android.graphics.Color.parseColor("#44FFFFFF")
+                    else ContextCompat.getColor(ctx, R.color.slate_200)
+                }
+                val ivThumb = ImageView(ctx).apply {
+                    layoutParams = FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                    scaleType = ImageView.ScaleType.CENTER_CROP
+                }
+                thumbCard.addView(ivThumb)
+                com.gomezmart.app.util.OrderProductPhotoHelper.loadOrderItemPhoto(
+                    imageView = ivThumb,
+                    photoUrl = item.photoUrl,
+                    storeId = order.storeId.ifBlank { if (isMe) otherUserId else currentUserId },
+                    productId = item.productId,
+                    fallbackPhotoUrl = if (idx == 0) fallbackPhoto else null
+                )
+
+                val infoCol = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                }
+                val tvTitle = TextView(ctx).apply {
+                    text = item.productName.ifBlank { "Producto" }
+                    textSize = 13f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setTextColor(
+                        if (isMe) ContextCompat.getColor(ctx, R.color.white)
+                        else ContextCompat.getColor(ctx, R.color.slate_900)
+                    )
+                }
+                val priceFormatted = com.gomezmart.app.util.CurrencyManager.format(item.price * item.quantity, ctx)
+                val tvMeta = TextView(ctx).apply {
+                    text = "Cant: x${item.quantity} · $priceFormatted"
+                    textSize = 11.5f
+                    setTextColor(
+                        if (isMe) android.graphics.Color.parseColor("#E2FFFFFF")
+                        else ContextCompat.getColor(ctx, R.color.slate_500)
+                    )
+                }
+                infoCol.addView(tvTitle)
+                infoCol.addView(tvMeta)
+
+                row.addView(thumbCard)
+                row.addView(infoCol)
+                inner.addView(row)
+            }
+
+            if (order.items.size > maxVisible) {
+                val extra = order.items.size - maxVisible
+                val tvMore = TextView(ctx).apply {
+                    text = "+ $extra producto(s) más en este pedido"
+                    textSize = 11f
+                    setPadding(0, (6 * d).toInt(), 0, 0)
+                    setTextColor(
+                        if (isMe) android.graphics.Color.parseColor("#E2FFFFFF")
+                        else ContextCompat.getColor(ctx, R.color.purple_600)
+                    )
+                }
+                inner.addView(tvMore)
+            }
+
+            val totalVal = order.totalAmount + order.deliveryFee
+            if (totalVal > 0.0) {
+                val tvTotal = TextView(ctx).apply {
+                    val formatted = com.gomezmart.app.util.CurrencyManager.format(totalVal, ctx)
+                    text = "Total: $formatted"
+                    textSize = 12f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setPadding(0, (8 * d).toInt(), 0, 0)
+                    setTextColor(
+                        if (isMe) ContextCompat.getColor(ctx, R.color.white)
+                        else ContextCompat.getColor(ctx, R.color.purple_700)
+                    )
+                }
+                inner.addView(tvTotal)
+            }
+
+            boxCard.addView(inner)
+            container.addView(boxCard)
+        }
+
+        private fun renderSingleFallbackPreview(container: LinearLayout, msg: ChatMessage, isMe: Boolean) {
+            val ctx = container.context
+            val d = ctx.resources.displayMetrics.density
+            container.removeAllViews()
+            container.visibility = View.VISIBLE
+
+            val boxCard = com.google.android.material.card.MaterialCardView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+                radius = 14 * d
+                cardElevation = 0f
+                setCardBackgroundColor(
+                    if (isMe) android.graphics.Color.parseColor("#24FFFFFF")
+                    else ContextCompat.getColor(ctx, R.color.slate_50)
+                )
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                val p = (10 * d).toInt()
+                setPadding(p, p, p, p)
+            }
+            val thumbSize = (50 * d).toInt()
+            val thumbCard = com.google.android.material.card.MaterialCardView(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(thumbSize, thumbSize).apply {
+                    marginEnd = (10 * d).toInt()
+                }
+                radius = 10 * d
+                cardElevation = 0f
+            }
+            val ivThumb = ImageView(ctx).apply {
+                layoutParams = FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+                scaleType = ImageView.ScaleType.CENTER_CROP
+            }
+            thumbCard.addView(ivThumb)
+            com.gomezmart.app.util.OrderProductPhotoHelper.loadOrderItemPhoto(
+                imageView = ivThumb,
+                photoUrl = msg.productPhoto,
+                storeId = msg.productStoreId,
+                productId = msg.productId
+            )
+            val tvInfo = TextView(ctx).apply {
+                text = if (msg.productPrice > 0.0) {
+                    "Producto del pedido · ${com.gomezmart.app.util.CurrencyManager.format(msg.productPrice, ctx)}"
+                } else {
+                    "Producto del pedido"
+                }
+                textSize = 12.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(
+                    if (isMe) ContextCompat.getColor(ctx, R.color.white)
+                    else ContextCompat.getColor(ctx, R.color.slate_800)
+                )
+            }
+            row.addView(thumbCard)
+            row.addView(tvInfo)
+            boxCard.addView(row)
+            container.addView(boxCard)
         }
 
         override fun getItemCount() = displayItems.size
@@ -2091,7 +2709,8 @@ class ChatActivity : BaseActivity() {
                     productName = msg.message,
                     price = msg.productPrice,
                     quantity = 1,
-                    category = msg.productCategory
+                    category = msg.productCategory,
+                    photoUrl = msg.productPhoto.takeIf { it.isNotBlank() }
                 )
 
                 val order = OrderModel(
@@ -2119,6 +2738,11 @@ class ChatActivity : BaseActivity() {
                         otherName = otherUserName,
                         messageText = "¡He realizado un pedido de ${msg.message}! 🛵 Destino: $address",
                         messageType = "ORDER_ALERT",
+                        productId = msg.productId,
+                        productPhoto = msg.productPhoto,
+                        productPrice = msg.productPrice,
+                        productCategory = msg.productCategory,
+                        productStoreId = storeId,
                         linkedOrderId = orderId,
                         deliveryLat = lat,
                         deliveryLng = lng,
@@ -2132,6 +2756,11 @@ class ChatActivity : BaseActivity() {
                         message = "¡He realizado un pedido de ${msg.message}! 🛵 Destino: $address",
                         timestamp = FieldValue.serverTimestamp(),
                         type = "ORDER_ALERT",
+                        productId = msg.productId,
+                        productPhoto = msg.productPhoto,
+                        productPrice = msg.productPrice,
+                        productCategory = msg.productCategory,
+                        productStoreId = storeId,
                         linkedOrderId = orderId,
                         deliveryLat = lat,
                         deliveryLng = lng,

@@ -3,13 +3,16 @@ package com.gomezmart.app.util
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import android.os.Environment
 import android.util.Base64
 import android.util.Log
+import androidx.exifinterface.media.ExifInterface
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -19,8 +22,9 @@ import java.net.URL
 
 /**
  * Cliente HTTP autenticado para la Cloud Function `generateProductStudioPhotos`.
- * Envía la foto real del producto (optimizada <= 1024px) y guarda localmente las 3
- * variantes comerciales fieles recortadas al formato canónico (`1:1` o `16:9`).
+ * Envía de 1 a 3 fotos reales de referencia del producto (optimizadas <= 1024px) y guarda
+ * localmente las 3 perspectivas comerciales generadas por IA (Producto y Caja, Solo Producto y
+ * Otra Perspectiva) recortadas al formato canónico (`1:1` o `16:9`).
  */
 object ProductAiPhotoStudioClient {
 
@@ -32,14 +36,29 @@ object ProductAiPhotoStudioClient {
         val id: String,
         val label: String,
         val subtitle: String,
-        val localFilePath: String
+        val localFilePath: String,
+        val sourceFilePath: String? = null
+    )
+
+    /** Saldo de créditos IA que devuelve el servidor tras cobrar o al rechazar por saldo. */
+    data class WalletInfo(
+        val planCredits: Int,
+        val purchasedCredits: Int,
+        val total: Int
     )
 
     sealed class StudioResult {
-        data class Success(val variants: List<GeneratedVariant>) : StudioResult()
+        data class Success(
+            val variants: List<GeneratedVariant>,
+            /** 1 crédito por foto lograda (máx. 3). */
+            val creditsCharged: Int = 0,
+            val wallet: WalletInfo? = null
+        ) : StudioResult()
+        /** 402 INSUFFICIENT_CREDITS: abrir la tienda de créditos sin perder las fotos elegidas. */
+        data class InsufficientCredits(val message: String, val wallet: WalletInfo? = null) : StudioResult()
         /** 403 PRO_REQUIRED: ofrecer Pro y dejar el recorte manual. */
         data class ProRequired(val message: String) : StudioResult()
-        /** 429 DAILY_LIMIT: cupo diario agotado (no tiene sentido reintentar hoy). */
+        /** 429 DAILY_LIMIT: tope anti-ráfaga de generaciones por día (no reintentar hoy). */
         data class DailyLimit(val message: String) : StudioResult()
         /** 401: sesión inválida o expirada. */
         data class SessionInvalid(val message: String) : StudioResult()
@@ -49,20 +68,150 @@ object ProductAiPhotoStudioClient {
 
     private data class HttpReply(val code: Int, val json: JSONObject?)
 
+    private const val ANALYSIS_URL =
+        "https://us-central1-naxor-9d571.cloudfunctions.net/analyzeProductPhoto"
+
+    /** Lo que la IA reconoce del producto a partir de sus fotos (para llenar el formulario). */
+    data class ProductAnalysis(
+        val productName: String,
+        val brand: String = "",
+        val model: String = "",
+        val category: String = "",
+        val description: String = "",
+        val priceMinPen: Double = 0.0,
+        val priceMaxPen: Double = 0.0,
+        val priceSuggestedPen: Double = 0.0,
+        /** PRODUCT_ONLY, BOX_ONLY o PRODUCT_AND_BOX. */
+        val packaging: String = "PRODUCT_ONLY",
+        val visualDetails: String = "",
+        val visibleTexts: List<String> = emptyList(),
+        val confidence: Double = 0.0
+    ) {
+        val isBoxOnly: Boolean get() = packaging == "BOX_ONLY"
+        val hasPrice: Boolean get() = priceSuggestedPen > 0.0
+    }
+
+    sealed class AnalysisResult {
+        data class Success(val analysis: ProductAnalysis) : AnalysisResult()
+        data class Failure(val message: String) : AnalysisResult()
+    }
+
+    internal fun parseAnalysis(json: JSONObject?): ProductAnalysis? {
+        if (json == null) return null
+        val name = json.optString("productName").trim()
+        if (name.length < 3) return null
+        val texts = json.optJSONArray("visibleTexts")
+        return ProductAnalysis(
+            productName = name,
+            brand = json.optString("brand").trim(),
+            model = json.optString("model").trim(),
+            category = json.optString("category").trim(),
+            description = json.optString("description").trim(),
+            priceMinPen = json.optDouble("priceMinPen", 0.0).takeIf { it.isFinite() } ?: 0.0,
+            priceMaxPen = json.optDouble("priceMaxPen", 0.0).takeIf { it.isFinite() } ?: 0.0,
+            priceSuggestedPen = json.optDouble("priceSuggestedPen", 0.0).takeIf { it.isFinite() } ?: 0.0,
+            packaging = json.optString("packaging", "PRODUCT_ONLY").ifBlank { "PRODUCT_ONLY" },
+            visualDetails = json.optString("visualDetails").trim(),
+            visibleTexts = (0 until (texts?.length() ?: 0)).mapNotNull { i -> texts?.optString(i)?.trim()?.takeIf { it.isNotEmpty() } },
+            confidence = json.optDouble("confidence", 0.0).takeIf { it.isFinite() } ?: 0.0
+        )
+    }
+
+    private fun ProductAnalysis.toProductInfoJson(): JSONObject = JSONObject().apply {
+        put("brand", brand)
+        put("model", model)
+        put("description", description)
+        put("visualDetails", visualDetails)
+        put("packaging", packaging)
+        put("visibleTexts", JSONArray().apply { visibleTexts.forEach { put(it) } })
+    }
+
+    /**
+     * Reconoce el producto (nombre, marca, modelo, categoría, descripción, precio estimado y si solo
+     * se ve la caja). No cuesta créditos; el servidor limita a 30 por día.
+     */
+    suspend fun analyzeProduct(
+        sourceFiles: List<File>,
+        productName: String = "",
+        category: String = ""
+    ): AnalysisResult = withContext(Dispatchers.IO) {
+        try {
+            val user = FirebaseAuth.getInstance().currentUser
+                ?: return@withContext AnalysisResult.Failure("Inicia sesión para usar el Estudio IA.")
+            val files = sourceFiles.filter { it.exists() && it.length() > 0L }.take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+            if (files.isEmpty()) return@withContext AnalysisResult.Failure("No se encontró la foto del producto.")
+            val encoded = files.mapNotNull { encodeOptimizedBase64(it, maxDim = 768) }
+            if (encoded.isEmpty()) return@withContext AnalysisResult.Failure("No se pudo procesar la foto.")
+            val payload = JSONObject().apply {
+                put("images", JSONArray().apply {
+                    encoded.forEach { b64 -> put(JSONObject().put("base64", b64).put("mimeType", "image/jpeg")) }
+                })
+                put("productName", productName.trim())
+                put("category", category.trim())
+            }
+            var token = runCatching { user.getIdToken(false).await()?.token }.getOrNull()
+                ?: return@withContext AnalysisResult.Failure("No se pudo verificar tu sesión.")
+            var reply = postJson(token, payload, ANALYSIS_URL, readTimeoutMs = 60_000)
+            if (reply.code == 401) {
+                token = runCatching { user.getIdToken(true).await()?.token }.getOrNull() ?: token
+                reply = postJson(token, payload, ANALYSIS_URL, readTimeoutMs = 60_000)
+            }
+            val analysis = if (reply.code in 200..299) parseAnalysis(reply.json?.optJSONObject("analysis")) else null
+            if (analysis != null) {
+                AnalysisResult.Success(analysis)
+            } else {
+                AnalysisResult.Failure(
+                    reply.json?.optString("error")?.takeIf { it.isNotBlank() }
+                        ?: "No pudimos reconocer el producto esta vez."
+                )
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "Análisis de producto falló: ${e.message}")
+            AnalysisResult.Failure("Sin conexión con el Estudio IA. Revisa tu internet.")
+        }
+    }
+
     /** Traduce el código HTTP y el cuerpo de error a un resultado con mensaje amable. */
     internal fun mapErrorReply(code: Int, json: JSONObject?): StudioResult {
-        val serverCode = json?.optString("code").orEmpty()
-        val serverMsg = json?.optString("error")?.takeIf { it.isNotBlank() }
+        val mapped = mapErrorCode(
+            code = code,
+            serverCode = json?.optString("code").orEmpty(),
+            serverMsg = json?.optString("error")?.takeIf { it.isNotBlank() }
+        )
+        return if (mapped is StudioResult.InsufficientCredits) {
+            mapped.copy(wallet = parseWallet(json?.optJSONObject("wallet")))
+        } else mapped
+    }
+
+    internal fun parseWallet(w: JSONObject?): WalletInfo? {
+        if (w == null || !w.has("total")) return null
+        return WalletInfo(
+            planCredits = w.optInt("planCredits", 0),
+            purchasedCredits = w.optInt("purchasedCredits", 0),
+            total = w.optInt("total", 0)
+        )
+    }
+
+    /** Versión pura sin org.json para pruebas unitarias en JVM. */
+    internal fun mapErrorCode(code: Int, serverCode: String, serverMsg: String?): StudioResult {
         return when {
             code == 401 -> StudioResult.SessionInvalid(
                 "Tu sesión expiró. Cierra sesión y vuelve a entrar para usar el Estudio IA."
             )
+            code == 402 || serverCode == "INSUFFICIENT_CREDITS" -> StudioResult.InsufficientCredits(
+                serverMsg ?: "Necesitas 3 créditos IA para generar las fotos. Consigue más y vuelve a intentarlo."
+            )
             code == 403 && serverCode == "PRO_REQUIRED" -> StudioResult.ProRequired(
                 serverMsg ?: "El Estudio Fotográfico IA está disponible solo en el Plan Empresarial."
             )
+            code == 503 && serverCode == "CREDITS_UNAVAILABLE" -> StudioResult.Error(
+                serverMsg ?: "No pudimos verificar tus créditos. Inténtalo en un momento."
+            )
             code == 403 -> StudioResult.Error("No tienes permiso para usar el Estudio IA en este momento.", retryable = false)
             code == 429 && serverCode == "DAILY_LIMIT" -> StudioResult.DailyLimit(
-                "Llegaste al límite diario del Estudio IA. Mañana tendrás nuevas generaciones; mientras tanto puedes recortar tus fotos manualmente."
+                serverMsg ?: "Llegaste al tope de generaciones del Estudio IA por hoy. Vuelve mañana; mientras tanto puedes recortar tus fotos manualmente."
             )
             code == 429 -> StudioResult.Error("Vas muy rápido 😅 Espera unos segundos e inténtalo de nuevo.")
             code == 400 || code == 413 -> StudioResult.Error(
@@ -76,11 +225,76 @@ object ProductAiPhotoStudioClient {
         }
     }
 
-    private fun postJson(idToken: String, payload: JSONObject): HttpReply {
-        val conn = (URL(ENDPOINT_URL).openConnection() as HttpURLConnection).apply {
+    /**
+     * Normaliza la lista de imágenes codificadas: descarta vacías y limita al máximo permitido (3).
+     */
+    internal fun normalizeEncodedReferenceImages(encodedImages: List<String>): List<String> =
+        encodedImages
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+
+    /**
+     * Construye los datos del request (testeable en JVM sin depender de org.json):
+     * envía de 1 a 3 fotos de referencia (`images`) y conserva `imageBase64` con la primera foto
+     * para retrocompatibilidad con versiones previas del servidor.
+     */
+    internal fun buildRequestPayloadMap(
+        encodedImages: List<String>,
+        productName: String,
+        category: String,
+        format: ProductMarketplacePolicy.CardFormat
+    ): Map<String, Any> {
+        val limited = normalizeEncodedReferenceImages(encodedImages)
+        require(limited.isNotEmpty()) { "Se requiere al menos 1 imagen codificada" }
+        return mapOf(
+            "imageBase64" to limited.first(),
+            "mimeType" to "image/jpeg",
+            "images" to limited.map { b64 -> mapOf("base64" to b64, "mimeType" to "image/jpeg") },
+            "productName" to productName.trim(),
+            "category" to category.trim().ifEmpty { "General" },
+            "aspectRatio" to format.code
+        )
+    }
+
+    private fun buildRequestPayload(
+        encodedImages: List<String>,
+        productName: String,
+        category: String,
+        format: ProductMarketplacePolicy.CardFormat
+    ): JSONObject {
+        val data = buildRequestPayloadMap(encodedImages, productName, category, format)
+        val limited = normalizeEncodedReferenceImages(encodedImages)
+        val imagesArray = JSONArray().apply {
+            limited.forEach { b64 ->
+                put(
+                    JSONObject().apply {
+                        put("base64", b64)
+                        put("mimeType", "image/jpeg")
+                    }
+                )
+            }
+        }
+        return JSONObject().apply {
+            put("imageBase64", data["imageBase64"])
+            put("mimeType", data["mimeType"])
+            put("images", imagesArray)
+            put("productName", data["productName"])
+            put("category", data["category"])
+            put("aspectRatio", data["aspectRatio"])
+        }
+    }
+
+    private fun postJson(
+        idToken: String,
+        payload: JSONObject,
+        url: String = ENDPOINT_URL,
+        readTimeoutMs: Int = 95_000
+    ): HttpReply {
+        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 20_000
-            readTimeout = 70_000
+            readTimeout = readTimeoutMs
             doOutput = true
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             setRequestProperty("Authorization", "Bearer $idToken")
@@ -102,6 +316,24 @@ object ProductAiPhotoStudioClient {
         productName: String,
         category: String,
         format: ProductMarketplacePolicy.CardFormat
+    ): StudioResult = generateThreeCommercialVariants(
+        context = context,
+        sourceFiles = listOf(sourceFile),
+        productName = productName,
+        category = category,
+        format = format
+    )
+
+    suspend fun generateThreeCommercialVariants(
+        context: Context,
+        sourceFiles: List<File>,
+        productName: String,
+        category: String,
+        format: ProductMarketplacePolicy.CardFormat,
+        /** 1 a 3 fotos (1 crédito por foto lograda). */
+        photoCount: Int = 3,
+        /** Datos del análisis: marca, modelo, textos y si solo se ve la caja (fotos más fieles). */
+        productInfo: ProductAnalysis? = null
     ): StudioResult = withContext(Dispatchers.IO) {
         try {
             val user = FirebaseAuth.getInstance().currentUser
@@ -109,8 +341,11 @@ object ProductAiPhotoStudioClient {
                     "Inicia sesión con tu cuenta para usar el Estudio Fotográfico IA."
                 )
 
-            if (!sourceFile.exists()) {
-                return@withContext StudioResult.Error("No se encontró la foto base del producto.")
+            val validFiles = sourceFiles
+                .filter { it.exists() && it.length() > 0L }
+                .take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+            if (validFiles.isEmpty()) {
+                return@withContext StudioResult.Error("No se encontró ninguna foto base del producto.")
             }
 
             val idToken = runCatching { user.getIdToken(false).await()?.token }.getOrNull()
@@ -118,15 +353,20 @@ object ProductAiPhotoStudioClient {
                 return@withContext StudioResult.SessionInvalid("No se pudo verificar tu sesión. Vuelve a iniciar sesión.")
             }
 
-            val encodedImage = encodeOptimizedBase64(sourceFile)
-                ?: return@withContext StudioResult.Error("No se pudo procesar la foto seleccionada.", retryable = false)
+            // 768px mantiene legibilidad de etiquetas/marcas y reduce peso + tokens de entrada.
+            val encodedImages = validFiles.mapNotNull { encodeOptimizedBase64(it, maxDim = 768) }
+            if (encodedImages.isEmpty()) {
+                return@withContext StudioResult.Error("No se pudieron procesar las fotos seleccionadas.", retryable = false)
+            }
 
-            val payload = JSONObject().apply {
-                put("imageBase64", encodedImage)
-                put("mimeType", "image/jpeg")
-                put("productName", productName.trim())
-                put("category", category.trim().ifEmpty { "General" })
-                put("aspectRatio", format.code)
+            val payload = buildRequestPayload(
+                encodedImages = encodedImages,
+                productName = productName,
+                category = category,
+                format = format
+            ).apply {
+                put("photoCount", photoCount.coerceIn(1, 3))
+                productInfo?.let { put("productInfo", it.toProductInfoJson()) }
             }
 
             var reply = postJson(idToken, payload)
@@ -151,6 +391,9 @@ object ProductAiPhotoStudioClient {
                 return@withContext StudioResult.Error("La IA no devolvió imágenes esta vez. Intenta de nuevo.")
             }
 
+            val walletInfo = parseWallet(json.optJSONObject("wallet"))
+            val creditsCharged = json.optInt("creditsCharged", 0)
+
             val outDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir
             val results = mutableListOf<GeneratedVariant>()
             val ts = System.currentTimeMillis()
@@ -169,12 +412,14 @@ object ProductAiPhotoStudioClient {
                     format = format
                 ) ?: continue
 
+                val originalRef = validFiles.getOrNull(i) ?: validFiles.first()
                 results.add(
                     GeneratedVariant(
                         id = id,
                         label = label,
                         subtitle = subtitle,
-                        localFilePath = savedFile.absolutePath
+                        localFilePath = savedFile.absolutePath,
+                        sourceFilePath = originalRef.absolutePath
                     )
                 )
             }
@@ -182,7 +427,7 @@ object ProductAiPhotoStudioClient {
             if (results.isEmpty()) {
                 StudioResult.Error("No se pudieron guardar las imágenes generadas.")
             } else {
-                StudioResult.Success(results)
+                StudioResult.Success(results, creditsCharged, walletInfo)
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
@@ -195,30 +440,60 @@ object ProductAiPhotoStudioClient {
         }
     }
 
-    private fun encodeOptimizedBase64(file: File): String? {
+    private fun encodeOptimizedBase64(file: File, maxDim: Int = 768): String? {
         return try {
-            val bitmap = BitmapFactory.decodeFile(file.absolutePath) ?: return null
-            val maxDim = 1024
-            val scaled = if (bitmap.width > maxDim || bitmap.height > maxDim) {
-                val ratio = bitmap.width.toFloat() / bitmap.height.toFloat()
+            val raw = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+            val oriented = applyExifOrientation(raw, file)
+            if (oriented !== raw) raw.recycle()
+            val scaled = if (oriented.width > maxDim || oriented.height > maxDim) {
+                val ratio = oriented.width.toFloat() / oriented.height.toFloat()
                 val (w, h) = if (ratio > 1f) {
                     maxDim to (maxDim / ratio).toInt().coerceAtLeast(1)
                 } else {
                     (maxDim * ratio).toInt().coerceAtLeast(1) to maxDim
                 }
-                Bitmap.createScaledBitmap(bitmap, w, h, true)
+                Bitmap.createScaledBitmap(oriented, w, h, true)
             } else {
-                bitmap
+                oriented
             }
             val baos = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 84, baos)
-            if (scaled !== bitmap) scaled.recycle()
-            bitmap.recycle()
+            scaled.compress(Bitmap.CompressFormat.JPEG, 80, baos)
+            if (scaled !== oriented) scaled.recycle()
+            oriented.recycle()
             Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
         } catch (e: Exception) {
             Log.e(TAG, "Error codificando imagen base: ${e.message}")
             null
         }
+    }
+
+    private fun applyExifOrientation(bitmap: Bitmap, file: File): Bitmap {
+        val orientation = runCatching {
+            ExifInterface(file.absolutePath).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+        val matrix = Matrix()
+        when (orientation) {
+            ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+            ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+            ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+            ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                matrix.postRotate(90f)
+                matrix.preScale(-1f, 1f)
+            }
+            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                matrix.postRotate(270f)
+                matrix.preScale(-1f, 1f)
+            }
+            else -> return bitmap
+        }
+        return runCatching {
+            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, true)
+        }.getOrDefault(bitmap)
     }
 
     /**

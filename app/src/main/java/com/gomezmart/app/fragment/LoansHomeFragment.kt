@@ -215,27 +215,12 @@ class LoansHomeFragment : Fragment() {
     }
 
     private fun showVerifiedStoreInfoDialog() {
-        val ctx = context ?: return
         val act = activity ?: return
-        val tier = BillingManager.getActiveTier(ctx)
-        val isVip = tier == BillingManager.TIER_VIP_30
-        val title = if (isVip) "¡Plan Empresarial VIP Activo! 👑" else "¡Plan Profesional Activo! 🛡️"
-        val msg = if (isVip) {
-            "Tu negocio cuenta con el Plan Empresarial VIP (1.5 GB en la Nube, Posicionamiento Top en el Mercado e IA ilimitada)."
-        } else {
-            "Tu negocio cuenta con el Plan Profesional (250 MB en la Nube e Insignia Oficial de Verificación). ¿Deseas ver los beneficios del Plan Empresarial VIP (S/ 30/mes)?"
-        }
-        val builder = AlertDialog.Builder(ctx)
-            .setTitle(title)
-            .setMessage(msg)
-            .setIcon(R.drawable.ic_verified_official)
-            .setPositiveButton("Excelente", null)
-        if (!isVip) {
-            builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
-                BillingManager.showSubscriptionBottomSheet(act, billingManager, BillingManager.TIER_VIP_30)
-            }
-        }
-        builder.show()
+        com.gomezmart.app.util.CourtesyExperienceManager.showActivePlanDashboardSheet(
+            activity = act,
+            billingManager = billingManager,
+            isFirstCelebration = false
+        )
     }
 
     private fun loadBudgetData() {

@@ -5,8 +5,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
-import com.bumptech.glide.Glide
-import com.gomezmart.app.R
 import com.gomezmart.app.data.StoreFollower
 import com.gomezmart.app.databinding.ItemStoreFollowerBinding
 import com.gomezmart.app.util.GlideHelper
@@ -42,19 +40,18 @@ class StoreFollowersAdapter : RecyclerView.Adapter<StoreFollowersAdapter.ViewHol
         val item = items[position]
         val myUid = FirebaseAuth.getInstance().currentUser?.uid
         with(holder.b) {
-            tvFollowerName.text = item.name.ifBlank { "Usuario GoMezMart" }
+            val displayName = item.name.ifBlank { "Usuario GoMezMart" }
+            tvFollowerName.text = displayName
+            tvFollowerInitial.text = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
             tvFollowerSelfBadge.visibility = if (myUid != null && item.uid == myUid) View.VISIBLE else View.GONE
             val sdf = SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("es-PE"))
             tvFollowerSince.text = if (item.followedAt > 0) "Sigue desde ${sdf.format(Date(item.followedAt))}" else "Sigue esta tienda"
-            if (!item.photoUrl.isNullOrEmpty()) {
-                Glide.with(ivFollowerPhoto)
-                    .load(item.photoUrl)
-                    .apply(GlideHelper.getOptions(ivFollowerPhoto.context, showPlaceholder = false))
-                    .circleCrop()
-                    .into(ivFollowerPhoto)
-            } else {
-                ivFollowerPhoto.setImageResource(R.drawable.gomezmart_icon)
-            }
+            GlideHelper.loadUserAvatar(
+                context = ivFollowerPhoto.context,
+                rawUrl = item.photoUrl,
+                imageView = ivFollowerPhoto,
+                fallbackInitialView = tvFollowerInitial
+            )
         }
     }
 

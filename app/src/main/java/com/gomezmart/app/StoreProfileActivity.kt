@@ -170,6 +170,8 @@ class StoreProfileActivity : BaseActivity() {
     private var followersSheetAdapter: StoreFollowersAdapter? = null
     private var followersSheetCountView: TextView? = null
     private var followersSheetEmptyView: TextView? = null
+    private var followersSheetRecyclerView: RecyclerView? = null
+    private var pendingOpenFollowersSheet: Boolean = false
     private var myReview: StoreReview? = null
 
     private var currentLat = 0.0
@@ -321,6 +323,9 @@ class StoreProfileActivity : BaseActivity() {
         if (!forcedRubro.isNullOrEmpty()) {
             businessType = forcedRubro
             activeSettingsDocId = forcedRubro
+        }
+        if (intent.getBooleanExtra("OPEN_FOLLOWERS", false)) {
+            pendingOpenFollowersSheet = true
         }
         setupLoanSectionController()
         setupProductSectionController()
@@ -476,6 +481,9 @@ class StoreProfileActivity : BaseActivity() {
                 showLoadingOverlay()
             } else {
                 storeProfileBinding.layoutFullPageLoadingOverlay.visibility = View.GONE
+            }
+            if (intent.getBooleanExtra("OPEN_FOLLOWERS", false)) {
+                pendingOpenFollowersSheet = true
             }
             startStoreListener(storeId, forcedRubro)
         }
@@ -5645,6 +5653,12 @@ class StoreProfileActivity : BaseActivity() {
                         followersSheetAdapter?.updateData(followers)
                         followersSheetCountView?.text = if (count == 1) "1 seguidor" else "$count seguidores"
                         followersSheetEmptyView?.visibility = if (followers.isEmpty()) View.VISIBLE else View.GONE
+                        followersSheetRecyclerView?.visibility = if (followers.isEmpty()) View.GONE else View.VISIBLE
+
+                        if (pendingOpenFollowersSheet) {
+                            pendingOpenFollowersSheet = false
+                            showFollowersBottomSheetDialog()
+                        }
 
                         if (isOwner && count != cachedFollowersCount) {
                             viewModel.syncStoreFollowersToSettings(storeId, activeSettingsDocId, count)
@@ -5790,11 +5804,18 @@ class StoreProfileActivity : BaseActivity() {
         if (requireLoginForGuest("seguir esta tienda y recibir sus novedades")) return
         if (isOwner || storeId.isBlank()) return
         val user = auth.currentUser ?: return
+        val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val resolvedName = appPrefs.getString("user_full_name", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: user.displayName.orEmpty()
+        val resolvedPhoto = appPrefs.getString("user_photo_url", null)
+            ?.takeIf { it.isNotBlank() }
+            ?: user.photoUrl?.toString()
 
         viewModel.toggleFollowStore(
             buyerUid = user.uid,
-            buyerDisplayName = user.displayName ?: "",
-            buyerPhotoUrl = user.photoUrl?.toString(),
+            buyerDisplayName = resolvedName,
+            buyerPhotoUrl = resolvedPhoto,
             storeId = storeId,
             storeName = storeDisplayName,
             storeLogoUrl = storeLogoUrl,
@@ -5823,7 +5844,7 @@ class StoreProfileActivity : BaseActivity() {
         val rvFollowers = view.findViewById<RecyclerView>(R.id.rvStoreFollowers)
         val tvEmpty = view.findViewById<TextView>(R.id.tvEmptyFollowers)
 
-        tvTitle.text = "Seguidores de $storeDisplayName 👥"
+        tvTitle.text = "Lista de seguidores"
         val total = currentFollowersList.size
         tvCount.text = if (total == 1) "1 seguidor" else "$total seguidores"
 
@@ -5835,6 +5856,7 @@ class StoreProfileActivity : BaseActivity() {
         followersSheetAdapter = adapter
         followersSheetCountView = tvCount
         followersSheetEmptyView = tvEmpty
+        followersSheetRecyclerView = rvFollowers
 
         tvEmpty.visibility = if (currentFollowersList.isEmpty()) View.VISIBLE else View.GONE
         rvFollowers.visibility = if (currentFollowersList.isEmpty()) View.GONE else View.VISIBLE
@@ -5856,6 +5878,7 @@ class StoreProfileActivity : BaseActivity() {
             followersSheetAdapter = null
             followersSheetCountView = null
             followersSheetEmptyView = null
+            followersSheetRecyclerView = null
         }
         dialog.show()
     }

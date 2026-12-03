@@ -19,22 +19,24 @@ import java.util.Locale
 
 /**
  * Gestor centralizado de cuotas diarias de Nexi según el plan de suscripción del negocio:
- * - Plan Gratuito (FREE): 0 peticiones diarias (requiere plan para usar a Nexi).
+ * - Plan Gratuito (FREE): 3 pruebas gratis totales para conocer a Nexi (después requiere plan).
  * - Plan Profesional (PRO_15): 10 peticiones diarias.
- * - Plan Empresarial VIP (VIP_30): 50 peticiones diarias.
+ * - Plan Empresarial (VIP_30): 50 peticiones diarias.
  *
- * El contador se reinicia automáticamente cada día a la medianoche local (yyyy-MM-dd).
+ * El contador diario se reinicia automáticamente cada día a la medianoche local (yyyy-MM-dd).
  * Se respalda localmente en SharedPreferences y se sincroniza en Firebase Firestore.
  */
 object NexiQuotaManager {
 
     const val LIMIT_FREE = 0
+    const val FREE_TRIAL_TOTAL_LIMIT = 3
     const val LIMIT_PRO_15 = 10
     const val LIMIT_VIP_30 = 50
 
     private const val PREFS_NAME = "NexiQuotaPrefs"
     private const val KEY_DATE = "quota_date"
     private const val KEY_USED_TODAY = "quota_used_today"
+    private const val KEY_FREE_TRIAL_USED = "quota_free_trial_used"
     private const val KEY_TOTAL_LIFETIME = "quota_total_lifetime"
 
     data class QuotaStatus(
@@ -43,11 +45,58 @@ object NexiQuotaManager {
         val usedToday: Int,
         val remaining: Int,
         val canMakeQuery: Boolean,
-        val isFreeUser: Boolean
+        val isFreeUser: Boolean,
+        val isFreeTrial: Boolean = false
     )
 
     private fun getTodayDateString(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date())
+    }
+
+    /**
+     * Cálculo puro del estado de cuota (fácil de probar en JVM sin Android).
+     */
+    fun resolveQuotaStatus(
+        tier: String,
+        remoteDailyLimit: Int,
+        usedToday: Int,
+        freeTrialUsed: Int
+    ): QuotaStatus {
+        val safeUsedToday = usedToday.coerceAtLeast(0)
+        if (remoteDailyLimit > 0) {
+            val remaining = (remoteDailyLimit - safeUsedToday).coerceAtLeast(0)
+            return QuotaStatus(
+                tier = tier,
+                limit = remoteDailyLimit,
+                usedToday = safeUsedToday,
+                remaining = remaining,
+                canMakeQuery = safeUsedToday < remoteDailyLimit,
+                isFreeUser = false,
+                isFreeTrial = false
+            )
+        }
+        if (tier == BillingManager.TIER_FREE) {
+            val safeTrialUsed = freeTrialUsed.coerceAtLeast(0)
+            val remaining = (FREE_TRIAL_TOTAL_LIMIT - safeTrialUsed).coerceAtLeast(0)
+            return QuotaStatus(
+                tier = tier,
+                limit = FREE_TRIAL_TOTAL_LIMIT,
+                usedToday = safeTrialUsed,
+                remaining = remaining,
+                canMakeQuery = remaining > 0,
+                isFreeUser = true,
+                isFreeTrial = true
+            )
+        }
+        return QuotaStatus(
+            tier = tier,
+            limit = 0,
+            usedToday = safeUsedToday,
+            remaining = 0,
+            canMakeQuery = false,
+            isFreeUser = false,
+            isFreeTrial = false
+        )
     }
 
     /**
@@ -60,7 +109,7 @@ object NexiQuotaManager {
     }
 
     /**
-     * Consulta el estado actual de la cuota diaria (usadas, restantes, límite y si puede consultar).
+     * Consulta el estado actual de la cuota (pruebas gratis para FREE o cuota diaria para planes de pago).
      */
     fun getQuotaStatus(context: Context): QuotaStatus {
         val tier = BillingManager.getActiveTier(context)
@@ -73,31 +122,26 @@ object NexiQuotaManager {
         val used = if (savedDate == todayStr) {
             prefs.getInt(KEY_USED_TODAY, 0)
         } else {
-            // Nuevo día: reiniciar contador
+            // Nuevo día: reiniciar contador diario
             prefs.edit()
                 .putString(KEY_DATE, todayStr)
                 .putInt(KEY_USED_TODAY, 0)
                 .apply()
             0
         }
+        val trialUsed = prefs.getInt(KEY_FREE_TRIAL_USED, 0)
 
-        val remaining = (limit - used).coerceAtLeast(0)
-        val canMakeQuery = limit > 0 && used < limit
-        val isFreeUser = (limit == 0)
-
-        return QuotaStatus(
+        return resolveQuotaStatus(
             tier = tier,
-            limit = limit,
+            remoteDailyLimit = limit,
             usedToday = used,
-            remaining = remaining,
-            canMakeQuery = canMakeQuery,
-            isFreeUser = isFreeUser
+            freeTrialUsed = trialUsed
         )
     }
 
     /**
-     * Registra el consumo de una petición si aún tiene cuota disponible.
-     * Retorna `true` si se pudo consumir y `false` si ya no tiene cuota o es usuario gratuito.
+     * Registra el consumo de una petición si aún tiene cuota o pruebas gratis disponibles.
+     * Retorna `true` si se pudo consumir y `false` si ya no tiene cuota.
      */
     @Synchronized
     fun consumeQuery(context: Context): Boolean {
@@ -109,11 +153,15 @@ object NexiQuotaManager {
         val newUsed = status.usedToday + 1
         val newLifetime = prefs.getInt(KEY_TOTAL_LIFETIME, 0) + 1
 
-        prefs.edit()
+        val editor = prefs.edit()
             .putString(KEY_DATE, todayStr)
-            .putInt(KEY_USED_TODAY, newUsed)
             .putInt(KEY_TOTAL_LIFETIME, newLifetime)
-            .apply()
+        if (status.isFreeTrial) {
+            editor.putInt(KEY_FREE_TRIAL_USED, newUsed)
+        } else {
+            editor.putInt(KEY_USED_TODAY, newUsed)
+        }
+        editor.apply()
 
         // Respaldo asíncrono no bloqueante en Firestore (enriquecido para el Panel Web SuperAdmin)
         val currentUser = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
@@ -144,6 +192,7 @@ object NexiQuotaManager {
                             "usedToday" to newUsed,
                             "limit" to status.limit,
                             "tier" to status.tier,
+                            "isFreeTrial" to status.isFreeTrial,
                             "lastBusinessType" to bType,
                             "bySystem" to mapOf(bType to FieldValue.increment(1)),
                             "userName" to userName,
@@ -169,7 +218,7 @@ object NexiQuotaManager {
 
     /**
      * Muestra el diálogo explicativo de venta / actualización cuando un usuario
-     * intenta usar a Nexi sin plan activo (Plan Gratuito) o cuando ya agotó sus peticiones del día.
+     * agotó sus pruebas gratis o sus peticiones diarias del plan.
      */
     fun showUpgradeOrLimitDialog(activity: Activity) {
         if (activity.isFinishing || activity.isDestroyed) return
@@ -195,17 +244,25 @@ object NexiQuotaManager {
             val bType = activity.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
                 .getString("business_type", "PRODUCTS")
             val roleDesc = when (bType) {
-                "HOTEL" -> "Nexi es tu copiloto inteligente para el hotel. Te ayuda a responder consultas, registrar gastos, hacer check-in por voz y gestionar habitaciones."
-                "LOANS" -> "Nexi es tu copiloto inteligente para tu sistema de préstamos. Te ayuda a revisar cobranzas del día, clientes atrasados, registrar gastos y analizar tu cartera por voz."
-                else -> "Nexi es tu copiloto inteligente para tu negocio. Te ayuda a consultar ventas, revisar stock bajo, controlar deudores y registrar gastos por voz."
+                "HOTEL" -> "Sigue usando a Nexi para responder consultas, registrar gastos, hacer check-in por voz y gestionar habitaciones."
+                "LOANS" -> "Sigue usando a Nexi para revisar cobranzas del día, clientes atrasados, registrar gastos y analizar tu cartera por voz."
+                else -> "Sigue usando a Nexi para redactar descripciones de venta, consultar stock bajo, controlar deudores y registrar gastos por voz."
             }
-            tvTitle.text = "Desbloquea a Nexi con un Plan"
+            tvTitle.text = if (status.isFreeTrial && !status.canMakeQuery) {
+                "Usaste tus $FREE_TRIAL_TOTAL_LIMIT pruebas gratis de Nexi"
+            } else {
+                "Desbloquea a Nexi con un Plan"
+            }
             tvDesc.text = "$roleDesc\n\n" +
-                    "• Plan Profesional (S/ 15): $proLimit peticiones diarias\n" +
-                    "• Plan Empresarial (S/ 30): $vipLimit peticiones diarias"
-            tvQuotaBadge.text = "🔒 Exclusivo de Planes de Pago"
+                    "• Plan Profesional (S/ 15): $proLimit consultas/día + 18 créditos IA\n" +
+                    "• Plan Empresarial (S/ 30): $vipLimit consultas/día + 45 créditos IA"
+            tvQuotaBadge.text = if (status.isFreeTrial) {
+                "🎁 $FREE_TRIAL_TOTAL_LIMIT/$FREE_TRIAL_TOTAL_LIMIT pruebas gratis usadas"
+            } else {
+                "🔒 Exclusivo de Planes de Pago"
+            }
             tvQuotaBadge.setTextColor(Color.parseColor("#B45309"))
-            btnUpgradePlan.text = "Ver Planes Profesionales ⭐"
+            btnUpgradePlan.text = "Ver Planes y Regalos ⭐"
         } else {
             val planName = if (status.tier == BillingManager.TIER_VIP_30) "Empresarial" else "Profesional"
             tvTitle.text = "Cuota Diaria de Nexi Completada"
@@ -218,12 +275,7 @@ object NexiQuotaManager {
 
         btnUpgradePlan.setOnClickListener {
             dialog.dismiss()
-            val targetTier = if (status.tier == BillingManager.TIER_PRO_15) {
-                BillingManager.TIER_VIP_30
-            } else {
-                BillingManager.TIER_PRO_15
-            }
-            BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), targetTier)
+            BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), BillingManager.TIER_VIP_30)
         }
 
         btnClose.setOnClickListener {

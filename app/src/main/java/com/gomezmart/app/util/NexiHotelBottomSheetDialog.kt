@@ -172,7 +172,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         val ctx = requireContext()
         val bType = resolveBusinessType(ctx)
         val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
-        if (quotaStatus.isFreeUser) {
+        if (quotaStatus.isFreeUser && !quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
             val featuresText = when (bType) {
@@ -182,7 +182,12 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
             val proLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_PRO_15)
             val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_VIP_30)
-            setFormattedResponse("¡Hola! Soy **Nexi**, tu copiloto de Inteligencia Artificial.\n\nPara activar mis funciones de $featuresText, activa el **Plan Profesional** ($proLimit peticiones/día) o **Empresarial VIP** ($vipLimit peticiones/día).")
+            setFormattedResponse("Ya usaste tus **${quotaStatus.limit} pruebas gratis** de Nexi.\n\nPara seguir usando mis funciones de $featuresText, activa el **Plan Profesional** ($proLimit consultas/día) o **Empresarial** ($vipLimit consultas/día).")
+            characterAnimator?.playGreetingWave()
+        } else if (quotaStatus.isFreeTrial && quotaStatus.canMakeQuery) {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            setFormattedResponse("¡Hola! Soy **Nexi**, tu copiloto IA. Tienes **${quotaStatus.remaining} de ${quotaStatus.limit} pruebas gratis** para probarme ahora mismo.\n\n${getDefaultPromptForSystem(bType, ctx)}")
             characterAnimator?.playGreetingWave()
         } else if (!quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
@@ -273,7 +278,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         }
 
         b.tvNexiPlanSubtitle.text = when {
-            status.isFreeUser -> "$planName · Nexi bloqueado 🔒"
+            status.isFreeTrial && status.remaining > 0 ->
+                "$planName · ${status.remaining}/${status.limit} pruebas gratis ✨"
+            status.isFreeUser -> "$planName · Pruebas agotadas 🔒"
             status.remaining > 0 -> "$planName · ${status.remaining}/${status.limit} consultas hoy"
             else -> "$planName · Cuota agotada hoy (0/${status.limit}) ⏱️"
         }
@@ -284,8 +291,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         if (!status.canMakeQuery) {
             b.cardNexiQuotaUpgrade.visibility = View.VISIBLE
             if (status.isFreeUser) {
-                b.tvNexiQuotaUpgradeLabel.text = "⭐ Activar Plan Profesional para usar a Nexi"
-                b.tvVoiceStateHint.text = "Requiere Plan Profesional o VIP"
+                b.tvNexiQuotaUpgradeLabel.text = "⭐ Pruebas agotadas · Activar Plan para seguir"
+                b.tvVoiceStateHint.text = "Requiere Plan Profesional o Empresarial"
             } else {
                 b.tvNexiQuotaUpgradeLabel.text = "👑 Cuota diaria agotada · Subir a Empresarial"
                 b.tvVoiceStateHint.text = "Cuota diaria agotada (0/${status.limit})"
@@ -293,12 +300,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             b.cardNexiQuotaUpgrade.setOnClickListener {
                 val act = activity ?: return@setOnClickListener
                 dismissAllowingStateLoss()
-                val targetTier = if (status.tier == BillingManager.TIER_PRO_15) {
-                    BillingManager.TIER_VIP_30
-                } else {
-                    BillingManager.TIER_PRO_15
-                }
-                BillingManager.showSubscriptionBottomSheet(act, BillingManager(act), targetTier)
+                BillingManager.showSubscriptionBottomSheet(act, BillingManager(act), BillingManager.TIER_VIP_30)
             }
         } else {
             b.cardNexiQuotaUpgrade.visibility = View.GONE
@@ -1213,7 +1215,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 else -> "tu negocio"
             }
             val msg = if (status.isFreeUser) {
-                "Nexi está disponible exclusivamente en el **Plan Profesional** (10 consultas/día) o **Empresarial VIP** (50 consultas/día).\n\n¡Activa tu plan para gestionar $targetName con IA!"
+                "Ya usaste tus **${status.limit} pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando $targetName con IA."
             } else {
                 "Has alcanzado tu límite de **${status.limit} consultas diarias** de hoy en tu plan. Tu cuota se reinicia automáticamente mañana a medianoche."
             }

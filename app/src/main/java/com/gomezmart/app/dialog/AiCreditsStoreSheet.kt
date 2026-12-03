@@ -84,6 +84,8 @@ object AiCreditsStoreSheet {
         val tvFromPlan = view.findViewById<TextView>(R.id.tvAiCreditsFromPlan)
         val tvPurchased = view.findViewById<TextView>(R.id.tvAiCreditsPurchased)
         val cardGifts = view.findViewById<View>(R.id.cardAiPlanGifts)
+        val tvPlanGiftsText = view.findViewById<TextView>(R.id.tvAiPlanGiftsText)
+        val btnSeePlans = view.findViewById<MaterialButton>(R.id.btnAiPlanGiftsSeePlans)
         val btnHideGifts = view.findViewById<View>(R.id.btnHideAiPlanGifts)
         val tvShowGifts = view.findViewById<View>(R.id.tvShowAiPlanGifts)
         val containerPacks = view.findViewById<LinearLayout>(R.id.containerAiCreditPacks)
@@ -93,21 +95,43 @@ object AiCreditsStoreSheet {
 
         view.findViewById<View>(R.id.btnCloseAiCredits).setOnClickListener { dialog.dismiss() }
 
-        // Marco por plan: azul Pro, dorado Empresarial.
-        when (BillingManager.getActiveTier(activity)) {
+        val activeTier = BillingManager.getActiveTier(activity)
+
+        // Marco por plan: azul Profesional (+10%), dorado Empresarial (+20%).
+        when (activeTier) {
             BillingManager.TIER_VIP_30 -> {
                 cardBalance.strokeColor = Color.parseColor("#D97706")
                 cardBalance.setCardBackgroundColor(Color.parseColor("#FFFBEB"))
-                tvPlanLabel.text = "👑 Plan Empresarial · Tu saldo"
+                tvPlanLabel.text = "👑 Plan Empresarial · +20% en recargas"
                 tvPlanLabel.setTextColor(Color.parseColor("#B45309"))
+                tvPlanGiftsText.text = "👑 Tu Plan Empresarial activo te regala 15 créditos cada mes y suma +20% extra automático en cada recarga."
+                btnSeePlans.visibility = View.GONE
             }
             BillingManager.TIER_PRO_15 -> {
                 cardBalance.strokeColor = Color.parseColor("#2563EB")
                 cardBalance.setCardBackgroundColor(Color.parseColor("#EFF6FF"))
-                tvPlanLabel.text = "🛡️ Plan Pro · Tu saldo"
+                tvPlanLabel.text = "🛡️ Plan Profesional · +10% en recargas"
                 tvPlanLabel.setTextColor(Color.parseColor("#1D4ED8"))
+                tvPlanGiftsText.text = "🛡️ Con tu Plan Profesional recibes +10% extra en cada recarga.\n👑 Sube a Empresarial: 45 créditos de bienvenida + 15/mes + 20% extra al recargar."
+                btnSeePlans.visibility = View.VISIBLE
+                btnSeePlans.text = "Subir a Empresarial 👑"
             }
-            else -> tvPlanLabel.text = "Tu saldo"
+            else -> {
+                tvPlanLabel.text = "Tu saldo"
+                tvPlanGiftsText.text = "🎁 Los planes regalan créditos y más valor al recargar:\n• Profesional: 18 bienvenida + 6/mes + 10% extra\n• Empresarial: 45 bienvenida + 15/mes + 20% extra"
+                btnSeePlans.visibility = View.VISIBLE
+                btnSeePlans.text = "Ver Planes y Regalos ⭐"
+            }
+        }
+
+        btnSeePlans.setOnClickListener {
+            dialog.dismiss()
+            val subBilling = if (ownsBilling) {
+                BillingManager(activity.applicationContext).also { it.startConnection() }
+            } else {
+                billing
+            }
+            BillingManager.showSubscriptionBottomSheet(activity, subBilling, BillingManager.TIER_VIP_30)
         }
 
         fun renderWallet(w: AiCreditsManager.Wallet) {
@@ -147,6 +171,7 @@ object AiCreditsStoreSheet {
         fun renderPacks() {
             containerPacks.removeAllViews()
             BillingManager.AI_CREDIT_PACKS.entries.forEachIndexed { index, (productId, credits) ->
+                val offer = AiCreditsManager.packCreditsForTier(credits, activeTier)
                 val price = packDetails[productId]?.oneTimePurchaseOfferDetails?.formattedPrice
                     ?: BillingManager.AI_CREDIT_PACK_FALLBACK_PRICES[productId].orEmpty()
                 val best = productId == BillingManager.PRODUCT_ID_AI_CREDITS_210
@@ -173,13 +198,22 @@ object AiCreditsStoreSheet {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 texts.addView(TextView(activity).apply {
-                    text = "✨ $credits créditos" + if (best) "  ·  MEJOR PRECIO" else ""
+                    val baseTitle = if (offer.bonusCredits > 0) {
+                        "✨ ${offer.totalCredits} créditos (+${offer.bonusCredits} gratis)"
+                    } else {
+                        "✨ $credits créditos"
+                    }
+                    text = baseTitle + if (best) "  ·  MEJOR PRECIO" else ""
                     textSize = 15f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_900))
                 })
                 texts.addView(TextView(activity).apply {
-                    text = "$credits créditos = ${credits / AiCreditsManager.STUDIO_COST} productos"
+                    text = if (offer.bonusCredits > 0) {
+                        "$credits base + ${offer.bonusPercent}% de tu plan = ${offer.productsEquivalent} productos"
+                    } else {
+                        "$credits créditos = ${offer.productsEquivalent} productos · Hasta +20% con Plan"
+                    }
                     textSize = 12f
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_500))
                 })

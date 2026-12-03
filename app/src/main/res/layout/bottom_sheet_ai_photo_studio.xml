@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/layoutAiStudioRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_top_rounded_white"
     android:orientation="vertical"
-    android:background="@color/white"
     android:paddingHorizontal="20dp"
-    android:paddingTop="14dp"
+    android:paddingTop="10dp"
     android:paddingBottom="24dp">
 
     <!-- Drag handle -->
@@ -15,34 +16,36 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="14dp"
-        android:background="@color/slate_200" />
+        android:background="@drawable/bg_bottom_sheet_handle" />
 
     <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingEnd="10dp">
 
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvAiStudioTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="✨ Estudio Fotográfico IA"
+                    android:text="Estudio Fotográfico IA"
+                    android:textColor="@color/slate_900"
                     android:textSize="18sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/slate_900" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvAiStudioTierBadge"
@@ -50,12 +53,13 @@
                     android:layout_height="wrap_content"
                     android:layout_marginStart="8dp"
                     android:background="@drawable/bg_pill_amber_light"
+                    android:maxLines="1"
                     android:paddingHorizontal="8dp"
-                    android:paddingVertical="2dp"
-                    android:text="PRUEBA GRATIS"
+                    android:paddingVertical="3dp"
+                    android:text="✨ CRÉDITOS IA"
+                    android:textColor="@color/amber_700"
                     android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/amber_700" />
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
@@ -63,19 +67,31 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Transforma tu foto real en 3 fotos comerciales fieles listas para el Mercado."
-                android:textSize="12.5sp"
-                android:textColor="@color/slate_500" />
+                android:text="Transforma tu foto real en fotos comerciales fieles listas para el Mercado."
+                android:textColor="@color/slate_500"
+                android:textSize="12.5sp" />
         </LinearLayout>
 
-        <ImageButton
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnCloseAiStudio"
             android:layout_width="36dp"
             android:layout_height="36dp"
-            android:background="?attr/selectableItemBackgroundBorderless"
-            android:src="@android:drawable/ic_menu_close_clear_cancel"
-            app:tint="@color/slate_500"
-            android:contentDescription="Cerrar" />
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackgroundBorderless"
+            app:cardBackgroundColor="@color/slate_100"
+            app:cardCornerRadius="18dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:contentDescription="Cerrar"
+                android:src="@drawable/ic_close_rounded_24"
+                app:tint="@color/slate_600" />
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
     <!-- Estado Cargando -->
@@ -83,8 +99,8 @@
         android:id="@+id/layoutAiStudioLoading"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:gravity="center"
+        android:orientation="vertical"
         android:paddingVertical="36dp"
         android:visibility="visible">
 
@@ -99,10 +115,11 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
+            android:gravity="center"
             android:text="Creando tus 3 fotos comerciales..."
+            android:textColor="@color/slate_900"
             android:textSize="15sp"
-            android:textStyle="bold"
-            android:textColor="@color/slate_900" />
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvAiStudioLoadingSubtitle"
@@ -111,17 +128,747 @@
             android:layout_marginTop="4dp"
             android:gravity="center"
             android:text="Manteniendo fielmente la forma, color y etiqueta de tu producto real (6-12 seg)."
-            android:textSize="12sp"
-            android:textColor="@color/slate_500" />
+            android:textColor="@color/slate_500"
+            android:textSize="12sp" />
     </LinearLayout>
+
+    <!-- Estado Configuración / Resultado de Investigación (integrado en la misma hoja) -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/layoutAiStudioConfig"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:fillViewport="true"
+        android:overScrollMode="ifContentScrolls"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- 1) Tarjeta de producto reconocido por Nexi -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardAiRecognizedProduct"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/purple_50"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/purple_200"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <!-- Encabezado de reconocimiento -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:layout_width="28dp"
+                            android:layout_height="28dp"
+                            app:cardBackgroundColor="@color/white"
+                            app:cardCornerRadius="14dp"
+                            app:cardElevation="0dp"
+                            app:strokeColor="@color/purple_200"
+                            app:strokeWidth="1dp">
+
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_nexi_avatar" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="Nexi reconoció tu producto"
+                            android:textColor="@color/purple_700"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_emerald_light"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="Gratis"
+                            android:textColor="@color/emerald_700"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Nombre detectado -->
+                    <TextView
+                        android:id="@+id/tvConfigProductName"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:maxLines="2"
+                        android:text="Perfume Dendur Yanbal 75 ml"
+                        android:textColor="@color/slate_900"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+
+                    <!-- Chips de Marca/Modelo y Categoría -->
+                    <LinearLayout
+                        android:id="@+id/layoutConfigMetaRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvConfigBrandModel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:background="@drawable/bg_pill_slate_light"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="4dp"
+                            android:textColor="@color/slate_700"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvConfigCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_slate_light"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="4dp"
+                            android:textColor="@color/slate_700"
+                            android:textSize="11.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Precio referencial -->
+                    <LinearLayout
+                        android:id="@+id/layoutConfigPriceRow"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:id="@+id/tvConfigPrice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_emerald_light"
+                            android:paddingHorizontal="9dp"
+                            android:paddingVertical="4dp"
+                            android:text="Ref: S/ 120.00"
+                            android:textColor="@color/emerald_700"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvConfigPriceRange"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:textColor="@color/slate_500"
+                            android:textSize="11.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Descripción sugerida (visible en modo Solo investigar) -->
+                    <LinearLayout
+                        android:id="@+id/layoutConfigDescription"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Descripción sugerida"
+                            android:textColor="@color/slate_500"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvConfigDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:lineSpacingExtra="2dp"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+
+                    <!-- Aviso si solo se ve la caja -->
+                    <TextView
+                        android:id="@+id/tvConfigBoxOnlyNote"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:background="@drawable/bg_pill_amber_light"
+                        android:lineSpacingExtra="1dp"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="7dp"
+                        android:text="📦 Solo se ve la caja: las fotos mostrarán la caja fielmente, sin inventar el envase."
+                        android:textColor="@color/amber_700"
+                        android:textSize="11.5sp"
+                        android:visibility="gone" />
+
+                    <!-- Toggle de auto-relleno -->
+                    <LinearLayout
+                        android:id="@+id/layoutConfigAutoFill"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginBottom="8dp"
+                            android:alpha="0.55"
+                            android:background="@color/purple_200" />
+
+                        <LinearLayout
+                            android:id="@+id/rowConfigAutoFill"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingVertical="2dp">
+
+                            <com.google.android.material.checkbox.MaterialCheckBox
+                                android:id="@+id/cbConfigApplyInfo"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="true"
+                                android:minWidth="0dp"
+                                android:minHeight="0dp"
+                                app:buttonTint="@color/purple_600" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Completar ficha del producto automáticamente"
+                                    android:textColor="@color/slate_800"
+                                    android:textSize="12.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Nombre, categoría, descripción y precio"
+                                    android:textColor="@color/slate_500"
+                                    android:textSize="11.5sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Nota compacta cuando no hay análisis (modo solo imagen o sin reconocimiento) -->
+            <TextView
+                android:id="@+id/tvConfigModeNote"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_pill_slate_light"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp"
+                android:textColor="@color/slate_600"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- 2) Opciones de generación de fotos -->
+            <LinearLayout
+                android:id="@+id/layoutConfigGenerationOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Cantidad de fotos -->
+                <LinearLayout
+                    android:id="@+id/layoutConfigCountSection"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="¿Cuántas fotos quieres?"
+                        android:textColor="@color/slate_900"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1 crédito por foto"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <!-- 1 foto -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardCount1"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvCount1Title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="1 foto"
+                                android:textColor="@color/slate_800"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCount1Sub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="1 crédito"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- 2 fotos -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardCount2"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvCount2Title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="2 fotos"
+                                android:textColor="@color/slate_800"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCount2Sub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="2 créditos"
+                                android:textColor="@color/slate_500"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- 3 fotos -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardCount3"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/purple_600"
+                        app:strokeWidth="2dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="6dp"
+                            android:paddingVertical="10dp">
+
+                            <TextView
+                                android:id="@+id/tvCount3Title"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="3 fotos"
+                                android:textColor="@color/purple_700"
+                                android:textSize="14sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvCount3Sub"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="3 créditos"
+                                android:textColor="@color/purple_600"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+                </LinearLayout>
+
+                <!-- Formato / Tamaño de las fotos -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tamaño de las fotos"
+                        android:textColor="@color/slate_900"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="1024 px · mismo costo"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <!-- Cuadrada 1:1 -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardFormatSquare"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/purple_600"
+                        app:strokeWidth="2dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="11dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/previewFormatSquare"
+                                android:layout_width="22dp"
+                                android:layout_height="22dp"
+                                app:cardBackgroundColor="@color/purple_100"
+                                app:cardCornerRadius="5dp"
+                                app:cardElevation="0dp"
+                                app:strokeColor="@color/purple_600"
+                                app:strokeWidth="2dp" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvFormatSquareTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:text="Cuadrada"
+                                    android:textColor="@color/purple_700"
+                                    android:textSize="13.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvFormatSquareSub"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:text="1:1 · Catálogo"
+                                    android:textColor="@color/purple_600"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- Horizontal 16:9 -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardFormatLandscape"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:cardBackgroundColor="@color/white"
+                        app:cardCornerRadius="14dp"
+                        app:cardElevation="0dp"
+                        app:strokeColor="@color/slate_200"
+                        app:strokeWidth="1dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="11dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/previewFormatLandscape"
+                                android:layout_width="28dp"
+                                android:layout_height="17dp"
+                                app:cardBackgroundColor="@color/slate_100"
+                                app:cardCornerRadius="4dp"
+                                app:cardElevation="0dp"
+                                app:strokeColor="@color/slate_400"
+                                app:strokeWidth="2dp" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:id="@+id/tvFormatLandscapeTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:text="Horizontal"
+                                    android:textColor="@color/slate_800"
+                                    android:textSize="13.5sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/tvFormatLandscapeSub"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:maxLines="1"
+                                    android:text="16:9 · Panorámica"
+                                    android:textColor="@color/slate_500"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- Resumen de créditos y saldo -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardConfigCredits"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    app:cardBackgroundColor="@color/amber_50"
+                    app:cardCornerRadius="14dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/orange_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="13dp"
+                        android:paddingVertical="11dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvConfigCostTitle"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="Costo: 3 créditos"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvConfigCreditStatus"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_pill_amber_light"
+                                android:paddingHorizontal="9dp"
+                                android:paddingVertical="3dp"
+                                android:text="Te faltan 3"
+                                android:textColor="@color/amber_700"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvConfigBalanceBreakdown"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Tu saldo: 0 créditos (plan 0 · comprados 0)"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12sp" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Solo pagas por foto lograda; si alguna falla, se te devuelve."
+                            android:textColor="@color/slate_500"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- 3) Botones de acción con jerarquía clara -->
+            <LinearLayout
+                android:id="@+id/layoutConfigActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnConfigPrimary"
+                    android:layout_width="match_parent"
+                    android:layout_height="52dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="✨ Generar 3 fotos"
+                    android:textAllCaps="false"
+                    android:textColor="@color/white"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/purple_600"
+                    app:cornerRadius="16dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnConfigSecondary"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginTop="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:text="Solo llenar datos (sin gastar créditos)"
+                    android:textAllCaps="false"
+                    android:textColor="@color/purple_700"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:cornerRadius="14dp"
+                    app:strokeColor="@color/purple_200"
+                    app:strokeWidth="1.2dp" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
     <!-- Estado Error -->
     <LinearLayout
         android:id="@+id/layoutAiStudioError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:gravity="center"
+        android:orientation="vertical"
         android:paddingVertical="24dp"
         android:visibility="gone">
 
@@ -138,8 +885,8 @@
             android:layout_marginTop="8dp"
             android:gravity="center"
             android:text="No se pudieron generar las fotos."
-            android:textSize="13sp"
-            android:textColor="@color/slate_700" />
+            android:textColor="@color/slate_700"
+            android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnAiStudioRetry"
@@ -166,25 +913,27 @@
         android:id="@+id/layoutAiStudioResults"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
         android:layout_marginTop="14dp"
+        android:orientation="vertical"
         android:visibility="gone">
 
         <TextView
+            android:id="@+id/tvAiStudioResultsHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
             android:text="Toca las fotos que deseas subir (puedes elegir 1, 2 o las 3):"
-            android:textSize="12.5sp"
-            android:textStyle="bold"
             android:textColor="@color/slate_700"
-            android:layout_marginBottom="10dp" />
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/containerAiVariantsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:baselineAligned="false" />
+            android:baselineAligned="false"
+            android:gravity="center_horizontal"
+            android:orientation="horizontal" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -214,16 +963,16 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="16dp">
+            android:layout_marginTop="16dp"
+            android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAiStudioRegenerate"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="50dp"
-                android:layout_weight="1"
                 android:layout_marginEnd="8dp"
+                android:layout_weight="1"
                 android:text="Regenerar"
                 app:cornerRadius="14dp" />
 
@@ -234,8 +983,8 @@
                 android:layout_weight="1.5"
                 android:text="Usar 3 fotos"
                 android:textStyle="bold"
-                app:cornerRadius="14dp"
-                app:backgroundTint="@color/purple_600" />
+                app:backgroundTint="@color/purple_600"
+                app:cornerRadius="14dp" />
         </LinearLayout>
     </LinearLayout>
 </LinearLayout>

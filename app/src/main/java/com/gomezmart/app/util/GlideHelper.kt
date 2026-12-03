@@ -170,4 +170,93 @@ object GlideHelper {
 
         request.into(imageView)
     }
+
+    /**
+     * Carga circular y robusta de avatares de usuario (HTTP/HTTPS, Data URI Base64, Base64 directo
+     * o archivo local existente). Si la URL está vacía, no es válida o falla al cargar, oculta el
+     * ImageView para revelar [fallbackInitialView] (inicial del usuario) en lugar de mostrar
+     * el logo de GoMezMart o un espacio en blanco.
+     */
+    fun loadUserAvatar(
+        context: Context,
+        rawUrl: String?,
+        imageView: ImageView,
+        fallbackInitialView: View? = null
+    ) {
+        val url = rawUrl?.trim().orEmpty()
+        val isSentinelEmpty = url.isEmpty() ||
+            url.equals("null", ignoreCase = true) ||
+            url.equals("none", ignoreCase = true) ||
+            url.equals("undefined", ignoreCase = true)
+
+        if (isSentinelEmpty) {
+            Glide.with(imageView).clear(imageView)
+            imageView.setImageDrawable(null)
+            imageView.visibility = View.GONE
+            fallbackInitialView?.visibility = View.VISIBLE
+            return
+        }
+
+        val rawBase64 = when {
+            url.startsWith("data:image/", ignoreCase = true) && url.contains(",") -> url.substringAfter(",")
+            url.length > 200 &&
+                !url.startsWith("http", ignoreCase = true) &&
+                !url.startsWith("/") &&
+                !url.startsWith("file://", ignoreCase = true) &&
+                !url.startsWith("content://", ignoreCase = true) -> url
+            else -> null
+        }
+
+        val model: Any? = when {
+            rawBase64 != null -> runCatching { Base64.decode(rawBase64, Base64.DEFAULT) }.getOrNull()
+            url.startsWith("/") || url.startsWith("file://", ignoreCase = true) -> {
+                val f = File(url.removePrefix("file://"))
+                if (f.exists()) f else null
+            }
+            else -> url
+        }
+
+        if (model == null) {
+            Glide.with(imageView).clear(imageView)
+            imageView.setImageDrawable(null)
+            imageView.visibility = View.GONE
+            fallbackInitialView?.visibility = View.VISIBLE
+            return
+        }
+
+        fallbackInitialView?.visibility = View.VISIBLE
+        imageView.visibility = View.VISIBLE
+
+        Glide.with(imageView)
+            .load(model)
+            .diskCacheStrategy(DiskCacheStrategy.ALL)
+            .skipMemoryCache(false)
+            .circleCrop()
+            .timeout(25000)
+            .listener(object : RequestListener<Drawable> {
+                override fun onLoadFailed(
+                    e: GlideException?,
+                    model: Any?,
+                    target: Target<Drawable>,
+                    isFirstResource: Boolean
+                ): Boolean {
+                    imageView.setImageDrawable(null)
+                    imageView.visibility = View.GONE
+                    fallbackInitialView?.visibility = View.VISIBLE
+                    return true
+                }
+
+                override fun onResourceReady(
+                    resource: Drawable,
+                    model: Any,
+                    target: Target<Drawable>?,
+                    dataSource: DataSource,
+                    isFirstResource: Boolean
+                ): Boolean {
+                    imageView.visibility = View.VISIBLE
+                    return false
+                }
+            })
+            .into(imageView)
+    }
 }

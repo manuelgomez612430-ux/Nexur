@@ -175,8 +175,6 @@ dependencies {
     // Lectura de la foto del DNI (registro de huéspedes) en el teléfono. Va en la base: ML Kit registra
     // sus componentes al abrir la app y fallaría si solo existiera en el módulo dinámico del hotel.
     implementation("com.google.mlkit:text-recognition:16.0.1")
-    // Estudio de fotos: recorte del producto en el teléfono (gratis, sin servidor)
-    implementation(libs.mlkit.subject.segmentation)
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

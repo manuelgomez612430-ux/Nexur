@@ -5,18 +5,17 @@
     android:layout_height="match_parent"
     android:background="@color/gomezmart_bg_marketplace">
 
-    <!-- CABECERA MORADA REFINADA UNIFICADA Y ADAPTATIVA -->
+    <!-- CABECERA MORADA LIMPIA ESTILO WHATSAPP -->
     <LinearLayout
         android:id="@+id/headerBuyerChats"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingBottom="14dp"
         android:background="@drawable/bg_marketplace_header_gradient"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingBottom="12dp"
         app:layout_constraintTop_toTopOf="parent">
 
-        <!-- Contenedor interno con ancho máximo para tablets/foldables -->
         <androidx.constraintlayout.widget.ConstraintLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
@@ -30,35 +29,25 @@
                 app:layout_constraintTop_toTopOf="parent"
                 app:layout_constraintWidth_max="620dp">
 
-                <!-- 1. FILA SUPERIOR -->
+                <!-- 1. FILA SUPERIOR LIMPIA: Título centrado + respaldo discreto a la derecha -->
                 <RelativeLayout
                     android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:paddingHorizontal="14dp">
+                    android:layout_height="48dp"
+                    android:paddingHorizontal="12dp">
 
-                    <com.google.android.material.card.MaterialCardView
+                    <ImageButton
                         android:id="@+id/btnBackBuyerChats"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
                         android:layout_alignParentStart="true"
                         android:layout_centerVertical="true"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Volver"
+                        android:padding="7dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_arrow_back"
                         android:visibility="gone"
-                        app:cardBackgroundColor="#24FFFFFF"
-                        app:cardCornerRadius="20dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#33FFFFFF"
-                        app:strokeWidth="0.75dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:src="@drawable/ic_arrow_back"
-                            app:tint="@color/white" />
-                    </com.google.android.material.card.MaterialCardView>
+                        app:tint="@color/white" />
 
                     <TextView
                         android:id="@+id/tvTitleChats"
@@ -69,110 +58,66 @@
                         android:letterSpacing="0.01"
                         android:text="Mensajes"
                         android:textColor="@color/white"
-                        android:textSize="18sp"
+                        android:textSize="19sp"
                         android:textStyle="bold" />
 
-                    <!-- BOTÓN COPIA DE SEGURIDAD Y ALMACENAMIENTO -->
-                    <com.google.android.material.card.MaterialCardView
+                    <!-- Respaldo en la nube discreto (sin círculo pesado) -->
+                    <ImageButton
                         android:id="@+id/btnChatBackupSettings"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
+                        android:layout_width="42dp"
+                        android:layout_height="42dp"
                         android:layout_alignParentEnd="true"
                         android:layout_centerVertical="true"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
-                        app:cardBackgroundColor="#24FFFFFF"
-                        app:cardCornerRadius="20dp"
-                        app:cardElevation="0dp"
-                        app:strokeColor="#33FFFFFF"
-                        app:strokeWidth="0.75dp">
-
-                        <ImageView
-                            android:layout_width="20dp"
-                            android:layout_height="20dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Copia de seguridad de chats"
-                            android:src="@drawable/ic_cloud_backup_24"
-                            app:tint="@color/white" />
-                    </com.google.android.material.card.MaterialCardView>
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="Copia de seguridad de chats"
+                        android:padding="9dp"
+                        android:scaleType="centerInside"
+                        android:src="@drawable/ic_cloud_backup_24"
+                        app:tint="@color/white" />
                 </RelativeLayout>
 
-                <!-- 2. BUSCADOR FLOTANTE BLANCO + BOTÓN NUEVO CHAT -->
-                <LinearLayout
-                    android:id="@+id/layoutSearchRow"
+                <!-- 2. BUSCADOR A ANCHO COMPLETO (sin el '+' al costado) -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardSearchUser"
                     android:layout_width="match_parent"
-                    android:layout_height="46dp"
+                    android:layout_height="44dp"
                     android:layout_marginHorizontal="16dp"
-                    android:layout_marginTop="6dp"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_marginTop="4dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="22dp"
+                    app:cardElevation="3dp"
+                    app:strokeWidth="0dp">
 
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardSearchUser"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_weight="1"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="23dp"
-                        app:cardElevation="4dp"
-                        app:strokeWidth="0dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingStart="15dp"
-                            android:paddingEnd="12dp">
-
-                            <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:contentDescription="Buscar chats"
-                                android:src="@drawable/ic_search_24"
-                                app:tint="@color/purple_700" />
-
-                            <EditText
-                                android:id="@+id/etSearchUserChat"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:background="@android:color/transparent"
-                                android:hint="Buscar chats o mensajes..."
-                                android:inputType="text"
-                                android:maxLines="1"
-                                android:paddingHorizontal="10dp"
-                                android:textColor="@color/slate_900"
-                                android:textColorHint="@color/slate_400"
-                                android:textSize="14sp" />
-                        </LinearLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <!-- BOTÓN AGREGAR NUEVO USUARIO -->
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/btnAddUserChat"
-                        android:layout_width="46dp"
-                        android:layout_height="46dp"
-                        android:layout_marginStart="10dp"
-                        android:clickable="true"
-                        android:focusable="true"
-                        android:foreground="?attr/selectableItemBackground"
-                        app:cardBackgroundColor="@color/white"
-                        app:cardCornerRadius="23dp"
-                        app:cardElevation="4dp"
-                        app:strokeWidth="0dp">
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="15dp"
+                        android:paddingEnd="12dp">
 
                         <ImageView
-                            android:layout_width="22dp"
-                            android:layout_height="22dp"
-                            android:layout_gravity="center"
-                            android:contentDescription="Nuevo chat"
-                            android:src="@drawable/ic_add_rounded_24"
+                            android:layout_width="19dp"
+                            android:layout_height="19dp"
+                            android:contentDescription="Buscar chats"
+                            android:src="@drawable/ic_search_24"
                             app:tint="@color/purple_700" />
-                    </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
+
+                        <EditText
+                            android:id="@+id/etSearchUserChat"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:background="@android:color/transparent"
+                            android:hint="Buscar chats o personas..."
+                            android:inputType="text"
+                            android:maxLines="1"
+                            android:paddingHorizontal="10dp"
+                            android:textColor="@color/slate_900"
+                            android:textColorHint="@color/slate_400"
+                            android:textSize="14sp" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </LinearLayout>
@@ -189,13 +134,14 @@
         app:layout_constraintTop_toBottomOf="@id/headerBuyerChats"
         app:layout_constraintWidth_max="620dp">
 
+        <!-- SOLO 3 FILTROS COMPACTOS ESTILO WHATSAPP -->
         <HorizontalScrollView
             android:id="@+id/hsvChatsSocialBar"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipToPadding="false"
             android:paddingHorizontal="16dp"
-            android:paddingTop="12dp"
+            android:paddingTop="10dp"
             android:paddingBottom="4dp"
             android:scrollbars="none"
             app:layout_constraintTop_toTopOf="parent">
@@ -251,22 +197,92 @@
                     app:chipStrokeColor="@color/marketplace_card_stroke"
                     app:chipStrokeWidth="1dp"
                     app:ensureMinTouchTargetSize="false" />
-
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipChatsMessageRequests"
-                    style="@style/Widget.Material3.Chip.Filter"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Solicitudes"
-                    android:textSize="13sp"
-                    app:checkedIconVisible="false"
-                    app:chipCornerRadius="17dp"
-                    app:chipMinHeight="34dp"
-                    app:chipStrokeColor="@color/marketplace_card_stroke"
-                    app:chipStrokeWidth="1dp"
-                    app:ensureMinTouchTargetSize="false" />
             </com.google.android.material.chip.ChipGroup>
         </HorizontalScrollView>
+
+        <!-- FILA DINÁMICA ESTILO "ARCHIVADOS" DE WHATSAPP (solo visible cuando hay solicitudes > 0) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/rowPendingRequestsStrip"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="4dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="?attr/selectableItemBackground"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:layout_constraintTop_toBottomOf="@id/hsvChatsSocialBar"
+            app:strokeColor="@color/purple_200"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_pill_purple_light"
+                    android:gravity="center"
+                    android:text="📩"
+                    android:textSize="15sp" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-medium"
+                        android:text="Solicitudes pendientes"
+                        android:textColor="@color/slate_900"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvPendingRequestsStripSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Toca para revisar"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvPendingRequestsCountBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="22dp"
+                    android:background="@drawable/bg_pill_purple_solid"
+                    android:gravity="center"
+                    android:minWidth="24dp"
+                    android:paddingHorizontal="7dp"
+                    android:text="1"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginStart="4dp"
+                    android:alpha="0.55"
+                    android:contentDescription="Abrir solicitudes"
+                    android:src="@drawable/ic_chevron_right"
+                    app:tint="@color/purple_700" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- BANNER SUTIL DE RESPALDO / CUOTA LLENA (SOLO SI APLICA) -->
         <com.google.android.material.card.MaterialCardView
@@ -282,9 +298,9 @@
             app:cardBackgroundColor="@color/amber_50"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
+            app:layout_constraintTop_toBottomOf="@id/rowPendingRequestsStrip"
             app:strokeColor="@color/orange_200"
-            app:strokeWidth="1dp"
-            app:layout_constraintTop_toBottomOf="@id/hsvChatsSocialBar">
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -329,9 +345,9 @@
             app:cardBackgroundColor="@color/purple_50"
             app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
+            app:layout_constraintTop_toBottomOf="@id/cardChatBackupBanner"
             app:strokeColor="@color/purple_100"
-            app:strokeWidth="1dp"
-            app:layout_constraintTop_toBottomOf="@id/cardChatBackupBanner">
+            app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -391,7 +407,6 @@
                     app:backgroundTint="@color/purple_600"
                     app:cornerRadius="12dp" />
 
-                <!-- Cerrar: el aviso no vuelve a aparecer en esta instalación -->
                 <ImageButton
                     android:id="@+id/btnCloseCloudSyncHint"
                     android:layout_width="40dp"
@@ -417,7 +432,7 @@
             app:layout_constraintBottom_toTopOf="@id/cardGuestInfoBanner"
             app:layout_constraintTop_toBottomOf="@id/cardCloudSyncHint" />
 
-        <!-- ESTADO VACÍO DE CHATS / AMIGOS / SOLICITUDES -->
+        <!-- ESTADO VACÍO DE CHATS / AMIGOS -->
         <LinearLayout
             android:id="@+id/layoutEmptyChats"
             android:layout_width="match_parent"
@@ -452,7 +467,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
-                android:text="Presiona el botón '+' para buscar otros usuarios en línea y empezar a chatear."
+                android:text="Toca el botón de nuevo chat para descubrir personas y tiendas en Comunidad."
                 android:textColor="@color/slate_500"
                 android:textSize="14sp" />
 
@@ -475,12 +490,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Explorar Comunidad (+)"
+                android:text="Explorar Comunidad"
                 android:textColor="@color/purple_700"
                 android:visibility="gone"
                 app:backgroundTint="@color/purple_50"
                 app:cornerRadius="14dp" />
-
         </LinearLayout>
 
         <!-- BANNER INFORMATIVO MODO INVITADO -->
@@ -520,7 +534,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="En modo invitado puedes leer los comunicados oficiales del sistema y explorar la lista de usuarios registrados pulsando el botón '+'."
+                    android:text="En modo invitado puedes leer los comunicados oficiales del sistema y explorar la Comunidad."
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
@@ -541,5 +555,21 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- FAB ESTILO WHATSAPP: Nuevo chat / Explorar Comunidad -->
+    <com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fabNewChatCommunity"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="18dp"
+        android:contentDescription="Explorar Comunidad y nuevo chat"
+        android:src="@drawable/ic_new_chat_fab_24"
+        app:backgroundTint="@color/purple_600"
+        app:elevation="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Large"
+        app:tint="@color/white" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

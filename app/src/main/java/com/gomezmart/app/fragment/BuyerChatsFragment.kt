@@ -58,6 +58,7 @@ class BuyerChatsFragment : Fragment() {
 
     private lateinit var activeChatsAdapter: ActiveChatsAdapter
     private lateinit var friendsListAdapter: FriendsListAdapter
+    private lateinit var unifiedRequestsAdapter: UnifiedRequestsAdapter
     private val registrations = mutableListOf<ListenerRegistration>()
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
@@ -107,13 +108,14 @@ class BuyerChatsFragment : Fragment() {
         val otherIsVerified: Boolean = false
     )
 
-    private enum class ChatsTab { ALL, UNREAD, FRIENDS, MESSAGE_REQUESTS }
+    private enum class ChatsTab { ALL, UNREAD, FRIENDS }
     private var currentChatsTab = ChatsTab.ALL
     private var allActiveRows = listOf<ChatRowItem>()
     private var allMessageRequestRows = listOf<ChatRowItem>()
     private var localDirectRows = listOf<ChatRowItem>()
     private var allFriends = listOf<com.gomezmart.app.data.FriendProfile>()
     private var incomingFriendRequests = listOf<com.gomezmart.app.data.FriendRequest>()
+    private var outgoingFriendRequests = listOf<com.gomezmart.app.data.FriendRequest>()
     private val blockedUids = mutableSetOf<String>()
 
     private var globalSystemEntries: List<Pair<Long, String>> = emptyList()
@@ -126,6 +128,7 @@ class BuyerChatsFragment : Fragment() {
         private var cachedMessageRequests: List<ChatRowItem>? = null
         private var cachedFriends: List<com.gomezmart.app.data.FriendProfile>? = null
         private var cachedFriendRequests: List<com.gomezmart.app.data.FriendRequest>? = null
+        private var cachedOutgoingFriendRequests: List<com.gomezmart.app.data.FriendRequest>? = null
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -143,6 +146,16 @@ class BuyerChatsFragment : Fragment() {
         if (activity is MailboxActivity || arguments?.getBoolean("SHOW_BACK_BUTTON") == true) {
             binding.btnBackBuyerChats.visibility = View.VISIBLE
             binding.btnBackBuyerChats.setOnClickListener { activity?.finish() }
+            val fabBaseMargin = (18 * resources.displayMetrics.density).toInt()
+            androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.fabNewChatCommunity) { v, insets ->
+                val navBottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()).bottom
+                val lp = v.layoutParams as? ViewGroup.MarginLayoutParams
+                if (lp != null) {
+                    lp.bottomMargin = fabBaseMargin + navBottom
+                    v.layoutParams = lp
+                }
+                insets
+            }
         } else {
             binding.btnBackBuyerChats.visibility = View.GONE
         }
@@ -164,6 +177,12 @@ class BuyerChatsFragment : Fragment() {
         setupListeners()
         refreshBackupBanner()
         loadActiveChats()
+
+        val initialTab = arguments?.getString("INITIAL_TAB")
+            ?: activity?.intent?.getStringExtra("INITIAL_TAB")
+        when (initialTab?.uppercase()) {
+            "REQUESTS", "FRIENDS" -> binding.chipChatsFriends.isChecked = true
+        }
     }
 
     private fun refreshBackupBanner() {
@@ -272,16 +291,22 @@ class BuyerChatsFragment : Fragment() {
                 if (!item.isPendingRequest) showFriendOptionsDialog(item)
             },
             onAcceptRequest = { item -> acceptFriendRequestFromChats(item) },
-            onRejectRequest = { item -> rejectFriendRequestFromChats(item) }
+            onRejectRequest = { item -> rejectFriendRequestFromChats(item) },
+            onCancelRequest = { item -> cancelOutgoingFriendRequestFromChats(item) }
         )
+        unifiedRequestsAdapter = UnifiedRequestsAdapter()
 
         binding.rvChats.layoutManager = LinearLayoutManager(requireContext())
         binding.rvChats.adapter = activeChatsAdapter
     }
 
     private fun setupListeners() {
-        binding.btnAddUserChat.setOnClickListener {
+        binding.fabNewChatCommunity.setOnClickListener {
             startActivity(Intent(requireContext(), SearchUsersActivity::class.java))
+        }
+
+        binding.rowPendingRequestsStrip.setOnClickListener {
+            binding.chipChatsFriends.isChecked = true
         }
 
         binding.btnEmptyOpenCommunity.setOnClickListener {
@@ -324,14 +349,12 @@ class BuyerChatsFragment : Fragment() {
             currentChatsTab = when (checkedIds.firstOrNull()) {
                 R.id.chipChatsUnread -> ChatsTab.UNREAD
                 R.id.chipChatsFriends -> ChatsTab.FRIENDS
-                R.id.chipChatsMessageRequests -> ChatsTab.MESSAGE_REQUESTS
                 else -> ChatsTab.ALL
             }
             binding.etSearchUserChat.hint = when (currentChatsTab) {
-                ChatsTab.FRIENDS -> "Buscar en tus amigos..."
-                ChatsTab.MESSAGE_REQUESTS -> "Buscar en solicitudes..."
+                ChatsTab.FRIENDS -> "Buscar amigos o solicitudes..."
                 ChatsTab.UNREAD -> "Buscar en no leídos..."
-                ChatsTab.ALL -> "Buscar chats o mensajes..."
+                ChatsTab.ALL -> "Buscar chats o personas..."
             }
             applyCurrentChatsFilter()
         }
@@ -561,43 +584,98 @@ class BuyerChatsFragment : Fragment() {
         if (_binding == null) return
         val myUid = auth.currentUser?.uid ?: "GUEST"
         val query = binding.etSearchUserChat.text.toString().trim()
+        updateSocialCounters()
 
         if (currentChatsTab == ChatsTab.FRIENDS) {
-            val distinctRequests = incomingFriendRequests
-                .filter { req ->
-                    !blockedUids.contains(req.fromUid) && allFriends.none { friend ->
-                        UserDeduplicationHelper.isSamePerson(
-                            uid1 = friend.uid, name1 = friend.name, email1 = null, phone1 = null,
-                            uid2 = req.fromUid, name2 = req.fromName, email2 = null, phone2 = null
+            binding.btnEmptySyncCloud.visibility = View.GONE
+            refreshCloudSyncHintBanner()
+
+            val incomingFriendItems = getDistinctIncomingFriendRequests()
+                .map { req ->
+                    val dir = directoryProfilesByUid[req.fromUid]
+                    val resolvedPlan = dir?.let {
+                        UserPlanVisualHelper.resolveFromLocalCache(
+                            rawPlanTier = it.planTier,
+                            planExpiresAt = it.planExpiresAt,
+                            rawVerificationStatus = it.verificationStatus,
+                            rawIsVerified = it.isVerified
                         )
                     }
-                }
-            val reqItems = distinctRequests.map { req ->
-                val dir = directoryProfilesByUid[req.fromUid]
-                val resolvedPlan = dir?.let {
-                    UserPlanVisualHelper.resolveFromLocalCache(
-                        rawPlanTier = it.planTier,
-                        planExpiresAt = it.planExpiresAt,
-                        rawVerificationStatus = it.verificationStatus,
-                        rawIsVerified = it.isVerified
+                    val resolvedTitle = dir?.businessTitle?.takeIf { it.isNotBlank() } ?: req.fromTitle ?: "Comprador"
+                    val resolvedName = CanonicalUserIdentityResolver.resolveBestPeerName(
+                        directoryName = dir?.displayName,
+                        fallbackName = req.fromName,
+                        title = resolvedTitle
+                    )
+                    FriendListItem(
+                        uid = req.fromUid,
+                        name = resolvedName,
+                        photoUrl = dir?.photoUrl?.takeIf { it.isNotBlank() } ?: req.fromPhoto,
+                        businessTitle = resolvedTitle,
+                        note = req.note,
+                        requestDirection = FriendRequestDirection.INCOMING,
+                        planTier = resolvedPlan?.planTier ?: UserPlanVisualHelper.PlanTier.NORMAL,
+                        isVerified = resolvedPlan?.isOfficiallyVerified == true
                     )
                 }
-                val resolvedName = CanonicalUserIdentityResolver.resolveBestPeerName(
-                    directoryName = dir?.displayName,
-                    fallbackName = req.fromName,
-                    title = dir?.businessTitle ?: req.fromTitle
-                )
-                FriendListItem(
-                    uid = req.fromUid,
-                    name = resolvedName,
-                    photoUrl = dir?.photoUrl?.takeIf { it.isNotBlank() } ?: req.fromPhoto,
-                    businessTitle = dir?.businessTitle?.takeIf { it.isNotBlank() } ?: req.fromTitle ?: "Comprador",
-                    note = req.note,
-                    isPendingRequest = true,
-                    planTier = resolvedPlan?.planTier ?: UserPlanVisualHelper.PlanTier.NORMAL,
-                    isVerified = resolvedPlan?.isOfficiallyVerified == true
-                )
-            }
+                .filter { item ->
+                    query.isEmpty() ||
+                        item.name.contains(query, ignoreCase = true) ||
+                        item.businessTitle.orEmpty().contains(query, ignoreCase = true) ||
+                        item.note.contains(query, ignoreCase = true)
+                }
+
+            val messageReqRows = allMessageRequestRows
+                .filter { row ->
+                    val otherUid = row.chat.participants.firstOrNull { it != myUid } ?: ""
+                    !blockedUids.contains(otherUid)
+                }
+                .filter { row ->
+                    if (query.isEmpty()) return@filter true
+                    val chat = row.chat
+                    val otherUid = chat.participants.firstOrNull { it != myUid } ?: ""
+                    val live = otherUserProfiles[otherUid]
+                    val name = live?.name?.takeIf { it.isNotBlank() } ?: chat.participantNames[otherUid] ?: ""
+                    val title = live?.title?.takeIf { it.isNotBlank() } ?: chat.participantTitles[otherUid] ?: ""
+                    name.contains(query, ignoreCase = true) ||
+                        title.contains(query, ignoreCase = true) ||
+                        chat.lastMessage.contains(query, ignoreCase = true)
+                }
+
+            val outgoingFriendItems = getDistinctOutgoingFriendRequests()
+                .map { req ->
+                    val dir = directoryProfilesByUid[req.toUid]
+                    val resolvedPlan = dir?.let {
+                        UserPlanVisualHelper.resolveFromLocalCache(
+                            rawPlanTier = it.planTier,
+                            planExpiresAt = it.planExpiresAt,
+                            rawVerificationStatus = it.verificationStatus,
+                            rawIsVerified = it.isVerified
+                        )
+                    }
+                    val resolvedTitle = dir?.businessTitle?.takeIf { it.isNotBlank() } ?: req.toTitle ?: "Comprador"
+                    val resolvedName = CanonicalUserIdentityResolver.resolveBestPeerName(
+                        directoryName = dir?.displayName,
+                        fallbackName = req.toName,
+                        title = resolvedTitle
+                    )
+                    FriendListItem(
+                        uid = req.toUid,
+                        name = resolvedName,
+                        photoUrl = dir?.photoUrl?.takeIf { it.isNotBlank() } ?: req.toPhoto,
+                        businessTitle = resolvedTitle,
+                        note = req.note,
+                        requestDirection = FriendRequestDirection.OUTGOING,
+                        planTier = resolvedPlan?.planTier ?: UserPlanVisualHelper.PlanTier.NORMAL,
+                        isVerified = resolvedPlan?.isOfficiallyVerified == true
+                    )
+                }
+                .filter { item ->
+                    query.isEmpty() ||
+                        item.name.contains(query, ignoreCase = true) ||
+                        item.businessTitle.orEmpty().contains(query, ignoreCase = true)
+                }
+
             val friendItems = allFriends
                 .filter { !blockedUids.contains(it.uid) }
                 .map { f ->
@@ -622,49 +700,68 @@ class BuyerChatsFragment : Fragment() {
                         photoUrl = dir?.photoUrl?.takeIf { it.isNotBlank() } ?: f.photoUrl,
                         businessTitle = resolvedTitle,
                         note = "",
-                        isPendingRequest = false,
+                        requestDirection = FriendRequestDirection.NONE,
                         planTier = resolvedPlan?.planTier ?: UserPlanVisualHelper.PlanTier.NORMAL,
                         isVerified = resolvedPlan?.isOfficiallyVerified == true
                     )
                 }
                 .sortedBy { it.name.lowercase() }
+                .filter {
+                    query.isEmpty() ||
+                        it.name.contains(query, ignoreCase = true) ||
+                        it.businessTitle.orEmpty().contains(query, ignoreCase = true)
+                }
 
-            val rawCombined = (reqItems + friendItems).filter {
-                query.isEmpty() || it.name.contains(query, ignoreCase = true)
-            }
-
-            val combined = mutableListOf<FriendListItem>()
-            for (item in rawCombined) {
-                val exIdx = combined.indexOfFirst { ex ->
+            val dedupFriends = mutableListOf<FriendListItem>()
+            for (item in friendItems) {
+                val exIdx = dedupFriends.indexOfFirst { ex ->
                     UserDeduplicationHelper.isSamePerson(
                         uid1 = ex.uid, name1 = ex.name, email1 = null, phone1 = null,
                         uid2 = item.uid, name2 = item.name, email2 = null, phone2 = null
                     )
                 }
                 if (exIdx < 0) {
-                    combined.add(item)
+                    dedupFriends.add(item)
                 } else {
-                    val ex = combined[exIdx]
+                    val ex = dedupFriends[exIdx]
                     if (!item.photoUrl.isNullOrBlank() && ex.photoUrl.isNullOrBlank()) {
-                        combined[exIdx] = item
+                        dedupFriends[exIdx] = item
                     }
                 }
             }
 
-            if (binding.rvChats.adapter !== friendsListAdapter) {
-                binding.rvChats.adapter = friendsListAdapter
+            val entries = mutableListOf<PendingRequestEntry>()
+            if (incomingFriendItems.isNotEmpty()) {
+                entries.add(PendingRequestEntry.SectionHeader("SOLICITUDES RECIBIDAS (${incomingFriendItems.size})"))
+                incomingFriendItems.forEach { entries.add(PendingRequestEntry.FriendReq(it)) }
             }
-            friendsListAdapter.submitList(combined)
+            if (messageReqRows.isNotEmpty()) {
+                entries.add(PendingRequestEntry.SectionHeader("SOLICITUDES DE MENSAJE (${messageReqRows.size})"))
+                messageReqRows.forEach { entries.add(PendingRequestEntry.MessageReq(it)) }
+            }
+            if (outgoingFriendItems.isNotEmpty()) {
+                entries.add(PendingRequestEntry.SectionHeader("SOLICITUDES ENVIADAS (${outgoingFriendItems.size})"))
+                outgoingFriendItems.forEach { entries.add(PendingRequestEntry.FriendReq(it)) }
+            }
+            if (dedupFriends.isNotEmpty()) {
+                entries.add(PendingRequestEntry.SectionHeader("TUS AMIGOS (${dedupFriends.size})"))
+                dedupFriends.forEach { entries.add(PendingRequestEntry.FriendReq(it)) }
+            }
 
-            val isEmpty = combined.isEmpty()
+            if (binding.rvChats.adapter !== unifiedRequestsAdapter) {
+                binding.rvChats.adapter = unifiedRequestsAdapter
+            }
+            unifiedRequestsAdapter.submitList(entries)
+
+            val isEmpty = entries.isEmpty()
             binding.layoutEmptyChats.visibility = if (isEmpty) View.VISIBLE else View.GONE
             if (isEmpty) {
                 binding.tvEmptyChatsEmoji.text = "🤝"
-                binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "No encontramos ese amigo" else "Aún no tienes amigos en tu lista"
+                binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else "Aún no tienes amigos"
                 binding.tvEmptyChatsSubtitle.text = if (query.isNotEmpty()) {
                     "Prueba buscando otro nombre."
                 } else {
-                    "Conecta con personas en Comunidad (+) o escaneando su Código QR para verlas aquí."
+                    "Conecta con personas en Comunidad o escaneando su Código QR para verlas aquí junto con tus solicitudes."
                 }
                 binding.btnEmptyOpenCommunity.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
             } else {
@@ -681,7 +778,6 @@ class BuyerChatsFragment : Fragment() {
                 val unread = (row.chat.unreadCount[myUid] as? Number)?.toInt() ?: 0
                 unread > 0
             }
-            ChatsTab.MESSAGE_REQUESTS -> allMessageRequestRows
             else -> allActiveRows
         }.filter { row ->
             val otherUid = row.chat.participants.firstOrNull { it != myUid } ?: ""
@@ -716,11 +812,6 @@ class BuyerChatsFragment : Fragment() {
         binding.layoutEmptyChats.visibility = if (isEmpty) View.VISIBLE else View.GONE
         if (isEmpty) {
             when (currentChatsTab) {
-                ChatsTab.MESSAGE_REQUESTS -> {
-                    binding.tvEmptyChatsEmoji.text = "📩"
-                    binding.tvEmptyChatsTitle.text = "Sin solicitudes de mensaje"
-                    binding.tvEmptyChatsSubtitle.text = "Cuando alguien que no es tu amigo te envíe un mensaje, aparecerá aquí para que aceptes o rechaces."
-                }
                 ChatsTab.UNREAD -> {
                     binding.tvEmptyChatsEmoji.text = "✅"
                     binding.tvEmptyChatsTitle.text = "¡Todo al día!"
@@ -802,6 +893,7 @@ class BuyerChatsFragment : Fragment() {
             cachedMessageRequests = null
             cachedFriends = null
             cachedFriendRequests = null
+            cachedOutgoingFriendRequests = null
             globalSystemEntries = emptyList()
             privateSystemEntries = emptyList()
             localDirectRows = emptyList()
@@ -815,11 +907,11 @@ class BuyerChatsFragment : Fragment() {
             if (cachedMessageRequests != null) allMessageRequestRows = cachedMessageRequests!!
             if (cachedFriends != null) allFriends = cachedFriends!!
             if (cachedFriendRequests != null) incomingFriendRequests = cachedFriendRequests!!
+            if (cachedOutgoingFriendRequests != null) outgoingFriendRequests = cachedOutgoingFriendRequests!!
             binding.rvChats.adapter = activeChatsAdapter
             activeChatsAdapter.submitList(allActiveRows)
             binding.layoutEmptyChats.visibility = View.GONE
-            updateFriendsChipText()
-            updateRequestsChipText()
+            updateSocialCounters()
             applyCurrentChatsFilter()
         } else {
             val initialList = listOf(systemRow)
@@ -908,8 +1000,10 @@ class BuyerChatsFragment : Fragment() {
                     } ?: emptyList()
                     allFriends = UserDeduplicationHelper.deduplicateFriends(rawFriends)
                     cachedFriends = allFriends
-                    updateFriendsChipText()
-                    if (currentChatsTab == ChatsTab.FRIENDS) applyCurrentChatsFilter()
+                    updateSocialCounters()
+                    if (currentChatsTab == ChatsTab.FRIENDS) {
+                        applyCurrentChatsFilter()
+                    }
                 }
             registrations.add(friendsReg)
 
@@ -922,10 +1016,24 @@ class BuyerChatsFragment : Fragment() {
                         doc.toObject(com.gomezmart.app.data.FriendRequest::class.java)?.copy(id = doc.id)
                     } ?: emptyList()
                     cachedFriendRequests = incomingFriendRequests
-                    updateFriendsChipText()
+                    updateSocialCounters()
                     if (currentChatsTab == ChatsTab.FRIENDS) applyCurrentChatsFilter()
                 }
             registrations.add(friendReqReg)
+
+            val outgoingFriendReqReg = db.collection("friend_requests")
+                .whereEqualTo("fromUid", myUid)
+                .whereEqualTo("status", "PENDING")
+                .addSnapshotListener { snap, _ ->
+                    if (_binding == null) return@addSnapshotListener
+                    outgoingFriendRequests = snap?.documents?.mapNotNull { doc ->
+                        doc.toObject(com.gomezmart.app.data.FriendRequest::class.java)?.copy(id = doc.id)
+                    } ?: emptyList()
+                    cachedOutgoingFriendRequests = outgoingFriendRequests
+                    updateSocialCounters()
+                    if (currentChatsTab == ChatsTab.FRIENDS) applyCurrentChatsFilter()
+                }
+            registrations.add(outgoingFriendReqReg)
 
             // Las fichas de amistad (users/{uid}/friends) las crea el servidor al aceptar una
             // solicitud; el cliente ya no las escribe (las reglas lo impiden).
@@ -1048,7 +1156,7 @@ class BuyerChatsFragment : Fragment() {
             )
         }
         cachedMessageRequests = allMessageRequestRows
-        updateRequestsChipText()
+        updateSocialCounters()
 
         applyCurrentChatsFilter()
     }
@@ -1174,29 +1282,61 @@ class BuyerChatsFragment : Fragment() {
         _binding = null
     }
 
-    private fun updateFriendsChipText() {
-        if (_binding == null) return
-        val friendsCount = allFriends.count { !blockedUids.contains(it.uid) }
-        val distinctReqs = incomingFriendRequests.filter { req ->
-            !blockedUids.contains(req.fromUid) && allFriends.none { friend ->
+    private fun getDistinctIncomingFriendRequests(): List<com.gomezmart.app.data.FriendRequest> {
+        return incomingFriendRequests.filter { req ->
+            req.fromUid.isNotBlank() && !blockedUids.contains(req.fromUid) && allFriends.none { friend ->
                 UserDeduplicationHelper.isSamePerson(
                     uid1 = friend.uid, name1 = friend.name, email1 = null, phone1 = null,
                     uid2 = req.fromUid, name2 = req.fromName, email2 = null, phone2 = null
                 )
             }
         }
-        val reqCount = distinctReqs.size
-        binding.chipChatsFriends.text = when {
-            reqCount > 0 -> "Amigos ($friendsCount) · $reqCount nueva"
-            friendsCount > 0 -> "Amigos ($friendsCount)"
-            else -> "Amigos"
+    }
+
+    private fun getDistinctOutgoingFriendRequests(): List<com.gomezmart.app.data.FriendRequest> {
+        return outgoingFriendRequests.filter { req ->
+            req.toUid.isNotBlank() && !blockedUids.contains(req.toUid) && allFriends.none { friend ->
+                UserDeduplicationHelper.isSamePerson(
+                    uid1 = friend.uid, name1 = friend.name, email1 = null, phone1 = null,
+                    uid2 = req.toUid, name2 = req.toName, email2 = null, phone2 = null
+                )
+            }
         }
     }
 
-    private fun updateRequestsChipText() {
+    private fun updateSocialCounters() {
         if (_binding == null) return
-        val count = allMessageRequestRows.size
-        binding.chipChatsMessageRequests.text = if (count > 0) "Solicitudes ($count)" else "Solicitudes"
+        val myUid = auth.currentUser?.uid ?: "GUEST"
+        val friendsCount = allFriends.count { !blockedUids.contains(it.uid) }
+        val incomingFriendsCount = getDistinctIncomingFriendRequests().size
+        val outgoingFriendsCount = getDistinctOutgoingFriendRequests().size
+        val messageReqsCount = allMessageRequestRows.count { row ->
+            val otherUid = row.chat.participants.firstOrNull { it != myUid } ?: ""
+            !blockedUids.contains(otherUid)
+        }
+        val pendingTotal = incomingFriendsCount + outgoingFriendsCount + messageReqsCount
+
+        binding.chipChatsFriends.text = when {
+            pendingTotal > 0 -> "Amigos • $pendingTotal"
+            friendsCount > 0 -> "Amigos ($friendsCount)"
+            else -> "Amigos"
+        }
+
+        val query = binding.etSearchUserChat.text?.toString()?.trim().orEmpty()
+        val showStrip = currentChatsTab == ChatsTab.ALL && query.isEmpty() && pendingTotal > 0
+        binding.rowPendingRequestsStrip.visibility = if (showStrip) View.VISIBLE else View.GONE
+        if (showStrip) {
+            binding.tvPendingRequestsCountBadge.text = if (pendingTotal > 99) "99+" else pendingTotal.toString()
+            val parts = mutableListOf<String>()
+            val receivedTotal = incomingFriendsCount + messageReqsCount
+            if (receivedTotal > 0) {
+                parts.add(if (receivedTotal == 1) "1 recibida" else "$receivedTotal recibidas")
+            }
+            if (outgoingFriendsCount > 0) {
+                parts.add(if (outgoingFriendsCount == 1) "1 enviada" else "$outgoingFriendsCount enviadas")
+            }
+            binding.tvPendingRequestsStripSubtitle.text = parts.joinToString(" · ").ifEmpty { "Toca para revisar" }
+        }
     }
 
     private fun getMyBasicProfile(): Triple<String, String?, String?> {
@@ -1224,6 +1364,7 @@ class BuyerChatsFragment : Fragment() {
                 otherPhoto = item.photoUrl,
                 otherTitle = item.businessTitle
             ).onSuccess {
+                com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(requireContext(), item.uid)
                 Toast.makeText(requireContext(), "¡Ahora son amigos con ${item.name}! 🤝", Toast.LENGTH_SHORT).show()
             }.onFailure {
                 Toast.makeText(requireContext(), "Error al aceptar solicitud", Toast.LENGTH_SHORT).show()
@@ -1236,12 +1377,33 @@ class BuyerChatsFragment : Fragment() {
         lifecycleScope.launch {
             com.gomezmart.app.data.SocialRepository.rejectFriendRequest(db, myUid, item.uid)
                 .onSuccess {
+                    com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(requireContext(), item.uid)
                     Toast.makeText(requireContext(), "Solicitud rechazada", Toast.LENGTH_SHORT).show()
                 }
                 .onFailure {
                     Toast.makeText(requireContext(), "Error al rechazar solicitud", Toast.LENGTH_SHORT).show()
                 }
         }
+    }
+
+    private fun cancelOutgoingFriendRequestFromChats(item: FriendListItem) {
+        val myUid = auth.currentUser?.uid ?: return
+        AlertDialog.Builder(requireContext())
+            .setTitle("Cancelar solicitud")
+            .setMessage("¿Deseas cancelar la solicitud de amistad enviada a ${item.name}?")
+            .setPositiveButton("Sí, cancelar") { _, _ ->
+                lifecycleScope.launch {
+                    com.gomezmart.app.data.SocialRepository.cancelFriendRequest(db, myUid, item.uid)
+                        .onSuccess {
+                            Toast.makeText(requireContext(), "Solicitud cancelada", Toast.LENGTH_SHORT).show()
+                        }
+                        .onFailure {
+                            Toast.makeText(requireContext(), "No se pudo cancelar la solicitud", Toast.LENGTH_SHORT).show()
+                        }
+                }
+            }
+            .setNegativeButton("Volver", null)
+            .show()
     }
 
     private fun showFriendOptionsDialog(item: FriendListItem) {
@@ -1267,22 +1429,82 @@ class BuyerChatsFragment : Fragment() {
             .show()
     }
 
+    enum class FriendRequestDirection { NONE, INCOMING, OUTGOING }
+
     data class FriendListItem(
         val uid: String,
         val name: String,
         val photoUrl: String?,
         val businessTitle: String?,
         val note: String = "",
-        val isPendingRequest: Boolean = false,
+        val requestDirection: FriendRequestDirection = FriendRequestDirection.NONE,
         val planTier: UserPlanVisualHelper.PlanTier = UserPlanVisualHelper.PlanTier.NORMAL,
         val isVerified: Boolean = false
-    )
+    ) {
+        val isPendingRequest: Boolean
+            get() = requestDirection != FriendRequestDirection.NONE
+    }
+
+    sealed class PendingRequestEntry {
+        data class SectionHeader(val title: String) : PendingRequestEntry()
+        data class FriendReq(val item: FriendListItem) : PendingRequestEntry()
+        data class MessageReq(val row: ChatRowItem) : PendingRequestEntry()
+    }
+
+    inner class UnifiedRequestsAdapter : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+        private var entries = listOf<PendingRequestEntry>()
+        fun submitList(list: List<PendingRequestEntry>) {
+            entries = list
+            notifyDataSetChanged()
+        }
+
+        private inner class HeaderViewHolder(val titleView: TextView) : RecyclerView.ViewHolder(titleView)
+
+        override fun getItemViewType(position: Int): Int = when (entries[position]) {
+            is PendingRequestEntry.SectionHeader -> 0
+            is PendingRequestEntry.FriendReq -> 1
+            is PendingRequestEntry.MessageReq -> 2
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            return when (viewType) {
+                0 -> {
+                    val d = parent.resources.displayMetrics.density
+                    val tv = TextView(parent.context).apply {
+                        layoutParams = RecyclerView.LayoutParams(
+                            RecyclerView.LayoutParams.MATCH_PARENT,
+                            RecyclerView.LayoutParams.WRAP_CONTENT
+                        )
+                        setPadding((18 * d).toInt(), (12 * d).toInt(), (18 * d).toInt(), (4 * d).toInt())
+                        textSize = 11f
+                        setTextColor(Color.parseColor("#64748B"))
+                        setTypeface(null, Typeface.BOLD)
+                        letterSpacing = 0.04f
+                    }
+                    HeaderViewHolder(tv)
+                }
+                1 -> friendsListAdapter.onCreateViewHolder(parent, 0)
+                else -> activeChatsAdapter.onCreateViewHolder(parent, 0)
+            }
+        }
+
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val entry = entries[position]) {
+                is PendingRequestEntry.SectionHeader -> (holder as HeaderViewHolder).titleView.text = entry.title
+                is PendingRequestEntry.FriendReq -> friendsListAdapter.bindItem(holder as FriendsListAdapter.ViewHolder, entry.item)
+                is PendingRequestEntry.MessageReq -> activeChatsAdapter.bindRow(holder as ActiveChatsAdapter.ViewHolder, entry.row)
+            }
+        }
+
+        override fun getItemCount(): Int = entries.size
+    }
 
     inner class FriendsListAdapter(
         private val onFriendClick: (FriendListItem) -> Unit,
         private val onFriendLongClick: (FriendListItem) -> Unit,
         private val onAcceptRequest: (FriendListItem) -> Unit,
-        private val onRejectRequest: (FriendListItem) -> Unit
+        private val onRejectRequest: (FriendListItem) -> Unit,
+        private val onCancelRequest: (FriendListItem) -> Unit
     ) : RecyclerView.Adapter<FriendsListAdapter.ViewHolder>() {
         private var items = listOf<FriendListItem>()
         fun submitList(list: List<FriendListItem>) { items = list; notifyDataSetChanged() }
@@ -1293,6 +1515,7 @@ class BuyerChatsFragment : Fragment() {
             val tvPlanBadge: TextView? = view.findViewById(R.id.tvSearchUserPlanBadge)
             val tvMetaDot: TextView? = view.findViewById(R.id.tvSearchUserMetaDot)
             val tvRole: TextView = view.findViewById(R.id.tvSearchUserRole)
+            val tvSecondaryStatus: TextView? = view.findViewById(R.id.tvSearchUserSecondaryStatus)
             val tvNote: TextView = view.findViewById(R.id.tvSearchUserRequestNote)
             val tvInitial: TextView = view.findViewById(R.id.tvSearchUserInitial)
             val ivPhoto: ImageView = view.findViewById(R.id.ivSearchUserPhoto)
@@ -1309,10 +1532,17 @@ class BuyerChatsFragment : Fragment() {
             ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_user_search_result, parent, false))
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
+            bindItem(holder, items[position])
+        }
+
+        fun bindItem(holder: ViewHolder, item: FriendListItem) {
             holder.tvName.text = item.name
             val title = item.businessTitle ?: "Comprador"
-            holder.tvRole.text = if (item.isPendingRequest) "📩 Solicitud de amistad" else title
+            holder.tvRole.text = if (item.requestDirection == FriendRequestDirection.INCOMING) {
+                "📩 Solicitud de amistad"
+            } else {
+                title
+            }
             holder.tvRole.background = null
             holder.tvRole.setPadding(0, 0, 0, 0)
 
@@ -1328,7 +1558,8 @@ class BuyerChatsFragment : Fragment() {
             holder.tvMetaDot?.visibility = if (planVisible && holder.tvRole.text.isNotBlank()) View.VISIBLE else View.GONE
 
             when {
-                item.isPendingRequest -> holder.tvRole.setTextColor(Color.parseColor("#B45309"))
+                item.requestDirection == FriendRequestDirection.INCOMING ->
+                    holder.tvRole.setTextColor(Color.parseColor("#B45309"))
                 title.contains("Dueño", ignoreCase = true) || title.contains("Gestionando", ignoreCase = true) ->
                     holder.tvRole.setTextColor(Color.parseColor("#B45309"))
                 title.contains("Colaborador", ignoreCase = true) ->
@@ -1337,35 +1568,46 @@ class BuyerChatsFragment : Fragment() {
             }
 
             holder.tvInitial.text = if (item.name.isNotEmpty()) item.name[0].uppercaseChar().toString() else "?"
-            if (!item.photoUrl.isNullOrEmpty()) {
-                holder.ivPhoto.visibility = View.VISIBLE
-                Glide.with(holder.itemView.context).load(item.photoUrl).circleCrop().into(holder.ivPhoto)
-            } else {
-                Glide.with(holder.itemView.context).clear(holder.ivPhoto)
-                holder.ivPhoto.setImageDrawable(null)
-                holder.ivPhoto.visibility = View.GONE
-            }
+            com.gomezmart.app.util.GlideHelper.loadUserAvatar(
+                context = holder.itemView.context,
+                rawUrl = item.photoUrl,
+                imageView = holder.ivPhoto,
+                fallbackInitialView = holder.tvInitial
+            )
 
             holder.ivArrow.visibility = View.GONE
-            if (item.isPendingRequest) {
-                holder.layoutReqActions.visibility = View.VISIBLE
-                holder.tvBadge.visibility = View.GONE
-                if (item.note.isNotBlank()) {
-                    holder.tvNote.visibility = View.VISIBLE
-                    holder.tvNote.text = "💬 \"${item.note}\""
-                } else {
-                    holder.tvNote.visibility = View.GONE
+            when (item.requestDirection) {
+                FriendRequestDirection.INCOMING -> {
+                    holder.tvSecondaryStatus?.visibility = View.GONE
+                    holder.layoutReqActions.visibility = View.VISIBLE
+                    holder.tvBadge.visibility = View.GONE
+                    if (item.note.isNotBlank()) {
+                        holder.tvNote.visibility = View.VISIBLE
+                        holder.tvNote.text = "💬 \"${item.note}\""
+                    } else {
+                        holder.tvNote.visibility = View.GONE
+                    }
+                    holder.btnAccept.setOnClickListener { onAcceptRequest(item) }
+                    holder.btnReject.setOnClickListener { onRejectRequest(item) }
                 }
-                holder.btnAccept.setOnClickListener { onAcceptRequest(item) }
-                holder.btnReject.setOnClickListener { onRejectRequest(item) }
-            } else {
-                holder.layoutReqActions.visibility = View.GONE
-                holder.tvNote.visibility = View.GONE
-                holder.tvBadge.visibility = View.VISIBLE
-                holder.tvBadge.text = "Mensaje 💬"
-                holder.tvBadge.setTextColor(Color.parseColor("#6D28D9"))
-                holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                holder.tvBadge.setOnClickListener { onFriendClick(item) }
+                FriendRequestDirection.OUTGOING -> {
+                    holder.layoutReqActions.visibility = View.GONE
+                    holder.tvNote.visibility = View.GONE
+                    holder.tvSecondaryStatus?.visibility = View.VISIBLE
+                    holder.tvSecondaryStatus?.text = "⏳ Solicitud enviada · esperando respuesta"
+                    holder.tvBadge.visibility = View.VISIBLE
+                    holder.tvBadge.text = "✕ Cancelar"
+                    holder.tvBadge.setTextColor(Color.parseColor("#B45309"))
+                    holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
+                    holder.tvBadge.setOnClickListener { onCancelRequest(item) }
+                }
+                FriendRequestDirection.NONE -> {
+                    holder.tvSecondaryStatus?.visibility = View.GONE
+                    holder.layoutReqActions.visibility = View.GONE
+                    holder.tvNote.visibility = View.GONE
+                    holder.tvBadge.visibility = View.GONE
+                    holder.ivArrow.visibility = View.VISIBLE
+                }
             }
 
             holder.itemView.setOnClickListener { onFriendClick(item) }
@@ -1438,7 +1680,10 @@ class BuyerChatsFragment : Fragment() {
             ViewHolder(LayoutInflater.from(parent.context).inflate(R.layout.item_active_chat, parent, false))
 
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val row = items[position]
+            bindRow(holder, items[position])
+        }
+
+        fun bindRow(holder: ViewHolder, row: ChatRowItem) {
             val chat = row.chat
             val myUid = auth.currentUser?.uid ?: "GUEST"
             val otherUid = chat.participants.firstOrNull { it != myUid } ?: chat.participants.lastOrNull() ?: ""
@@ -1681,13 +1926,12 @@ class BuyerChatsFragment : Fragment() {
                     )
 
                     val photo = liveProfile?.photoUrl?.takeIf { it.isNotBlank() } ?: chat.participantPhotos[otherUid]
-                    if (!photo.isNullOrEmpty()) {
-                        holder.ivPhoto.visibility = View.VISIBLE
-                        Glide.with(holder.itemView.context).load(photo).circleCrop().into(holder.ivPhoto)
-                    } else {
-                        holder.ivPhoto.setImageDrawable(null)
-                        holder.ivPhoto.visibility = View.GONE
-                    }
+                    com.gomezmart.app.util.GlideHelper.loadUserAvatar(
+                        context = holder.itemView.context,
+                        rawUrl = photo,
+                        imageView = holder.ivPhoto,
+                        fallbackInitialView = holder.tvInitial
+                    )
                 }
             }
 

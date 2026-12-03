@@ -139,27 +139,51 @@
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="8dp"
+                android:orientation="vertical"
+                android:paddingVertical="10dp"
                 android:paddingStart="14dp"
-                android:paddingEnd="6dp">
+                android:paddingEnd="8dp">
 
-                <TextView
-                    android:id="@+id/tvAiPlanGiftsText"
-                    android:layout_width="0dp"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="🎁 Los planes regalan créditos:\n• Pro: 18 de bienvenida + 6 cada mes\n• Empresarial: 45 de bienvenida + 15 cada mes"
-                    android:textColor="@color/white"
-                    android:textSize="12sp" />
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvAiPlanGiftsText"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="🎁 Los planes te regalan créditos y más valor al recargar:\n• Profesional: 18 bienvenida + 6/mes + 10% extra\n• Empresarial: 45 bienvenida + 15/mes + 20% extra"
+                        android:textColor="@color/white"
+                        android:textSize="12sp"
+                        android:lineSpacingExtra="2dp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHideAiPlanGifts"
+                        style="@style/App.InfoPanelHideButton"
+                        android:layout_width="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Ocultar aviso de regalos de los planes" />
+                </LinearLayout>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnHideAiPlanGifts"
-                    style="@style/App.InfoPanelHideButton"
+                    android:id="@+id/btnAiPlanGiftsSeePlans"
                     android:layout_width="wrap_content"
-                    android:layout_marginStart="6dp"
-                    android:contentDescription="Ocultar aviso de regalos de los planes" />
+                    android:layout_height="36dp"
+                    android:layout_marginTop="8dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minHeight="0dp"
+                    android:paddingHorizontal="14dp"
+                    android:text="Ver Planes y Regalos ⭐"
+                    android:textAllCaps="false"
+                    android:textColor="@color/purple_700"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/white"
+                    app:cornerRadius="12dp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

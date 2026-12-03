@@ -791,8 +791,8 @@ object NotificationHelper {
 
     /**
      * Aviso de amistad con su propia notificación (no se mezcla con los chats):
-     * - RECEIVED: alguien te envió una solicitud → abre Comunidad en "Solicitudes".
-     * - ACCEPTED: aceptaron tu solicitud → abre Comunidad en "Amigos".
+     * - RECEIVED: alguien te envió una solicitud → abre Mensajes en "Solicitudes".
+     * - ACCEPTED: aceptaron tu solicitud → abre Mensajes en "Amigos".
      */
     fun showFriendRequestNotification(
         context: Context,
@@ -802,11 +802,12 @@ object NotificationHelper {
         otherUid: String?
     ) {
         if (!isNotificationEnabled(context, "notify_chats")) return
+        if (!hasNotificationPermission(context)) return
         val accepted = kind.equals("ACCEPTED", ignoreCase = true)
         val notificationId = ("friend_" + (kind ?: "") + "_" + (otherUid ?: title)).hashCode()
-        val target = Intent(context, com.gomezmart.app.SearchUsersActivity::class.java).apply {
+        val target = Intent(context, com.gomezmart.app.MailboxActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            putExtra("INITIAL_FILTER", if (accepted) "FRIENDS" else "REQUESTS")
+            putExtra("INITIAL_TAB", if (accepted) "FRIENDS" else "REQUESTS")
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -825,7 +826,17 @@ object NotificationHelper {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
-        getManager(context).notify(notificationId, builder.build())
+        try {
+            getManager(context).notify(notificationId, builder.build())
+        } catch (_: SecurityException) {}
+    }
+
+    fun cancelFriendRequestNotification(context: Context, otherUid: String) {
+        if (otherUid.isBlank()) return
+        try {
+            val id = ("friend_RECEIVED_$otherUid").hashCode()
+            getManager(context).cancel(id)
+        } catch (_: Exception) {}
     }
 
     fun showStoreUpdateNotification(
@@ -869,5 +880,57 @@ object NotificationHelper {
             .setAutoCancel(true)
 
         getManager(context).notify(notificationId, builder.build())
+    }
+
+    /**
+     * Aviso al dueño de una tienda/página cuando alguien nuevo empieza a seguirla.
+     * Al tocar la notificación se abre su página con la lista de seguidores.
+     */
+    fun showNewFollowerNotification(
+        context: Context,
+        title: String,
+        message: String,
+        storeId: String?,
+        storeName: String?,
+        storeType: String?,
+        followerUid: String?
+    ) {
+        if (!isNotificationEnabled(context, "notify_system")) return
+        if (!hasNotificationPermission(context)) return
+        val resolvedStoreId = storeId?.trim().orEmpty()
+        if (resolvedStoreId.isBlank()) return
+
+        val notificationId = ("new_follower_" + resolvedStoreId + "_" + (followerUid ?: title)).hashCode()
+        val targetActivity = Intent(context, com.gomezmart.app.StoreProfileActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra("STORE_ID", resolvedStoreId)
+            putExtra("IS_OWNER", true)
+            putExtra("OPEN_FOLLOWERS", true)
+            if (!storeName.isNullOrBlank()) putExtra("STORE_NAME", storeName)
+            if (!storeType.isNullOrBlank()) putExtra("FORCE_RUBRO", storeType)
+        }
+
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            targetActivity,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_SYSTEM_ID)
+            .setSmallIcon(R.drawable.ic_notification_gomezmart)
+            .setColor(Color.parseColor("#7C3AED"))
+            .setContentTitle(title.ifBlank { "⭐ Nuevo seguidor en tu página" })
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_SOCIAL)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        try {
+            getManager(context).notify(notificationId, builder.build())
+        } catch (_: SecurityException) {}
     }
 }

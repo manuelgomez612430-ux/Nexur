@@ -452,10 +452,10 @@ class AccountSettingsActivity : BaseActivity() {
         binding.cardPlanAndVerificationContainer.strokeColor = borderColor
 
         binding.tvAccountPlanTitle.text = when {
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM && hasCourtesy -> "👑 Plan Premium · Cortesía"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> "👑 Plan Premium Activo"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO && hasCourtesy -> "🎁 Plan Pro · Cortesía"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> "⭐ Plan Pro Activo"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM && hasCourtesy -> "👑 Plan Empresarial · Cortesía"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> "👑 Plan Empresarial Activo"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO && hasCourtesy -> "🎁 Plan Profesional · Cortesía"
+            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> "🛡️ Plan Profesional Activo"
             else -> "Plan Gratuito"
         }
 
@@ -465,24 +465,25 @@ class AccountSettingsActivity : BaseActivity() {
                     com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this),
                     com.gomezmart.app.util.BillingManager.getCourtesyGrantedAt(this)
                 )
-                "Vence el ${time.formattedExpiryDate} · Beneficios activos en tu cuenta"
+                val remLabel = if (time.daysLeft == 1) "1 día restante" else "${time.daysLeft} días restantes"
+                "$remLabel · Activo hasta el ${time.formattedExpiryDate}"
             }
             planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM ->
-                "1.5 GB en la nube · Nexi IA ilimitada · Elegible para verificación"
+                "1.5 GB en la nube · 50 consultas Nexi/día · +20% en créditos IA"
             planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO ->
-                "250 MB en la nube · Nexi IA diaria · Elegible para verificación"
+                "250 MB en la nube · 10 consultas Nexi/día · +10% en créditos IA"
             else ->
-                "Cuenta estándar · Mejora a Pro o Premium para solicitar verificación"
+                "Cuenta estándar · Mejora a Profesional o Empresarial para impulsar tu negocio"
         }
 
         binding.btnManagePlan.setOnClickListener {
-            if (hasCourtesy && planTier.isPaidOrCourtesy) {
-                com.gomezmart.app.util.CourtesyExperienceManager.showCourtesyExperienceDialog(this, isFirstCelebration = false)
+            if (planTier.isPaidOrCourtesy) {
+                com.gomezmart.app.util.CourtesyExperienceManager.showActivePlanDashboardSheet(this, isFirstCelebration = false)
             } else {
                 com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(
                     this,
                     com.gomezmart.app.util.BillingManager(this),
-                    planTier.rawCode
+                    com.gomezmart.app.util.BillingManager.TIER_VIP_30
                 )
             }
         }

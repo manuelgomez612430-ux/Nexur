@@ -37,7 +37,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
             android:gravity="center"
-            android:text="Impulsa y Verifica tu Negocio"
+            android:text="Vende más y automatiza tu negocio"
             android:textColor="@color/slate_900"
             android:textSize="20sp"
             android:textStyle="bold" />
@@ -48,7 +48,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:gravity="center"
-            android:text="Usa los sistemas de gestión gratis y elige un plan para ampliar tu nube, destacar en el Mercado y vender más."
+            android:text="Los sistemas son gratis. Elige un plan para destacar en el Mercado, crear fotos y textos con IA y multiplicar tu nube."
             android:textColor="@color/slate_600"
             android:textSize="12.5sp"
             android:lineSpacingExtra="2dp" />
@@ -132,72 +132,9 @@
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSelectPlan15"
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_weight="1"
                 android:layout_marginEnd="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/purple_50"
-                app:strokeColor="@color/purple_600"
-                app:strokeWidth="2dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_purple_light"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="POPULAR"
-                        android:textColor="@color/purple_700"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="⭐ Profesional"
-                        android:textColor="@color/slate_900"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardPlan15Price"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="S/ 15 / mes"
-                        android:textColor="@color/purple_700"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="250 MB Nube + Insignia"
-                        android:textColor="@color/slate_600"
-                        android:textSize="10.5sp"
-                        android:gravity="center" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- OPCIÓN 2: PLAN EMPRESARIAL VIP (S/ 30) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSelectPlan30"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
                 android:clickable="true"
                 android:focusable="true"
                 app:cardCornerRadius="16dp"
@@ -216,10 +153,83 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@drawable/bg_pill_purple_light"
+                        android:paddingHorizontal="8dp"
+                        android:paddingVertical="2dp"
+                        android:text="ESENCIAL"
+                        android:textColor="@color/purple_700"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:text="🛡️ Profesional"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan15Price"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="S/ 15 / mes"
+                        android:textColor="@color/slate_800"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan15Daily"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Solo S/ 0.50 / día"
+                        android:textColor="@color/slate_500"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="18 créd. IA + 250 MB + 10% extra"
+                        android:textColor="@color/slate_600"
+                        android:textSize="10.5sp"
+                        android:gravity="center" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- OPCIÓN 2: PLAN EMPRESARIAL (S/ 30) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSelectPlan30"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_weight="1"
+                android:layout_marginStart="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="2dp"
+                app:cardBackgroundColor="@color/amber_50"
+                app:strokeColor="@color/amber_600"
+                app:strokeWidth="2.2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:padding="12dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
                         android:background="@drawable/bg_pill_amber_light"
                         android:paddingHorizontal="8dp"
                         android:paddingVertical="2dp"
-                        android:text="MÁS COMPLETO 🔥"
+                        android:text="RECOMENDADO 🔥"
                         android:textColor="@color/amber_700"
                         android:textSize="9.5sp"
                         android:textStyle="bold" />
@@ -239,15 +249,25 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="S/ 30 / mes"
-                        android:textColor="@color/slate_800"
+                        android:textColor="@color/amber_700"
                         android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan30Daily"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Solo S/ 1.00 / día"
+                        android:textColor="@color/amber_700"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="1.5 GB + Nexi VIP (50/día)"
+                        android:layout_marginTop="3dp"
+                        android:text="45 créd. IA + Top Mercado + 1.5 GB"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp"
                         android:gravity="center" />

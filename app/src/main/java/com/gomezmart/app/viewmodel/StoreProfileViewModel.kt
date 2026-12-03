@@ -6,14 +6,21 @@ import androidx.lifecycle.viewModelScope
 import com.gomezmart.app.data.SocialRepository
 import com.gomezmart.app.data.StoreFollower
 import com.gomezmart.app.data.StoreReview
+import com.gomezmart.app.util.CanonicalUserIdentityResolver
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.ConcurrentHashMap
 
 class StoreProfileViewModel : ViewModel() {
 
@@ -21,6 +28,10 @@ class StoreProfileViewModel : ViewModel() {
 
     private var reviewsRegistration: ListenerRegistration? = null
     private var followersRegistration: ListenerRegistration? = null
+    private var followersHydrationJob: Job? = null
+
+    private data class HydratedUserProfile(val name: String = "", val photoUrl: String = "")
+    private val followerProfileCache = ConcurrentHashMap<String, HydratedUserProfile>()
 
     private val _reviews = MutableStateFlow<List<StoreReview>>(emptyList())
     val reviews: StateFlow<List<StoreReview>> = _reviews.asStateFlow()
@@ -61,15 +72,98 @@ class StoreProfileViewModel : ViewModel() {
             .orderBy("followedAt", Query.Direction.DESCENDING)
             .addSnapshotListener { snapshot, _ ->
                 if (snapshot == null) return@addSnapshotListener
-                val followersList = snapshot.documents.mapNotNull { doc ->
+                val rawFollowers = snapshot.documents.mapNotNull { doc ->
                     doc.toObject(StoreFollower::class.java)?.let { f ->
                         if (f.uid.isBlank()) f.copy(uid = doc.id) else f
                     }
                 }.distinctBy { it.uid }
 
-                _followers.value = followersList
-                _isFollowing.value = currentUserId != null && followersList.any { it.uid == currentUserId }
+                val enrichedInitial = applyCachedFollowerProfiles(rawFollowers)
+                _followers.value = enrichedInitial
+                _isFollowing.value = currentUserId != null && enrichedInitial.any { it.uid == currentUserId }
+
+                hydrateFollowerProfiles(rawFollowers)
             }
+    }
+
+    private fun applyCachedFollowerProfiles(list: List<StoreFollower>): List<StoreFollower> {
+        return list.map { follower ->
+            val cached = followerProfileCache[follower.uid] ?: return@map follower
+            val bestName = cached.name.takeIf { it.isNotBlank() } ?: follower.name
+            val bestPhoto = cached.photoUrl.takeIf { it.isNotBlank() } ?: follower.photoUrl
+            if (bestName != follower.name || bestPhoto != follower.photoUrl) {
+                follower.copy(name = bestName, photoUrl = bestPhoto)
+            } else {
+                follower
+            }
+        }
+    }
+
+    private fun hydrateFollowerProfiles(rawFollowers: List<StoreFollower>) {
+        val missingUids = rawFollowers
+            .map { it.uid }
+            .filter { it.isNotBlank() && !followerProfileCache.containsKey(it) }
+            .distinct()
+        if (missingUids.isEmpty()) return
+
+        followersHydrationJob?.cancel()
+        followersHydrationJob = viewModelScope.launch(Dispatchers.IO) {
+            var anyUpdated = false
+            coroutineScope {
+                missingUids.map { uid ->
+                    async {
+                        val hydrated = fetchCanonicalUserProfile(uid)
+                        followerProfileCache[uid] = hydrated
+                        if (hydrated.photoUrl.isNotBlank() || hydrated.name.isNotBlank()) {
+                            anyUpdated = true
+                        }
+                    }
+                }.awaitAll()
+            }
+            if (anyUpdated) {
+                val updated = applyCachedFollowerProfiles(_followers.value)
+                if (updated != _followers.value) {
+                    _followers.value = updated
+                }
+            }
+        }
+    }
+
+    private suspend fun fetchCanonicalUserProfile(uid: String): HydratedUserProfile {
+        val dirDoc = runCatching {
+            db.collection("user_directory").document(uid).get().await()
+        }.getOrNull()
+
+        val dirName = dirDoc?.takeIf { it.exists() }
+            ?.let { CanonicalUserIdentityResolver.resolveFromDirectoryDocument(it) }
+            .orEmpty()
+        val dirPhoto = dirDoc?.takeIf { it.exists() }?.let { d ->
+            d.getString("photoUrl")?.takeIf { it.isNotBlank() }
+                ?: d.getString("profilePhoto")?.takeIf { it.isNotBlank() }
+                ?: d.getString("user_photo_url")?.takeIf { it.isNotBlank() }
+        }.orEmpty()
+
+        if (dirName.isNotBlank() && dirPhoto.isNotBlank()) {
+            return HydratedUserProfile(name = dirName, photoUrl = dirPhoto)
+        }
+
+        val rootDoc = runCatching {
+            db.collection("users").document(uid).get().await()
+        }.getOrNull()
+
+        val rootName = rootDoc?.takeIf { it.exists() }
+            ?.let { CanonicalUserIdentityResolver.resolveFromUserDocument(it) }
+            .orEmpty()
+        val rootPhoto = rootDoc?.takeIf { it.exists() }?.let { d ->
+            d.getString("photoUrl")?.takeIf { it.isNotBlank() }
+                ?: d.getString("user_photo_url")?.takeIf { it.isNotBlank() }
+                ?: d.getString("profilePhoto")?.takeIf { it.isNotBlank() }
+        }.orEmpty()
+
+        return HydratedUserProfile(
+            name = dirName.ifBlank { rootName },
+            photoUrl = dirPhoto.ifBlank { rootPhoto }
+        )
     }
 
     fun syncStoreRatingToSettings(storeId: String, settingsDocId: String, avgRating: Double, reviewCount: Int) {
@@ -139,16 +233,31 @@ class StoreProfileViewModel : ViewModel() {
 
         viewModelScope.launch {
             if (willFollow) {
-                var name = buyerDisplayName
-                var photo = buyerPhotoUrl
-                if (name.isBlank()) {
-                    val infoDoc = runCatching {
-                        db.collection("users").document(buyerUid)
-                            .collection("profile").document("info").get().await()
-                    }.getOrNull()
-                    name = infoDoc?.getString("name") ?: "Usuario GoMezMart"
-                    if (photo.isNullOrBlank()) {
-                        photo = infoDoc?.getString("photoUrl")
+                var name = buyerDisplayName.trim()
+                var photo = buyerPhotoUrl?.trim()
+                if (name.isBlank() || photo.isNullOrBlank()) {
+                    val canonical = runCatching { fetchCanonicalUserProfile(buyerUid) }.getOrNull()
+                    if (canonical != null) {
+                        if (name.isBlank() && canonical.name.isNotBlank()) {
+                            name = canonical.name
+                        }
+                        if (photo.isNullOrBlank() && canonical.photoUrl.isNotBlank()) {
+                            photo = canonical.photoUrl
+                        }
+                    }
+                    if (name.isBlank() || photo.isNullOrBlank()) {
+                        val infoDoc = runCatching {
+                            db.collection("users").document(buyerUid)
+                                .collection("profile").document("info").get().await()
+                        }.getOrNull()
+                        if (name.isBlank()) {
+                            name = infoDoc?.getString("name").orEmpty()
+                        }
+                        if (photo.isNullOrBlank()) {
+                            photo = infoDoc?.getString("photoUrl")
+                                ?: infoDoc?.getString("user_photo_url")
+                                ?: infoDoc?.getString("profilePhoto")
+                        }
                     }
                 }
                 val res = SocialRepository.followStore(
@@ -190,6 +299,7 @@ class StoreProfileViewModel : ViewModel() {
 
     override fun onCleared() {
         super.onCleared()
+        followersHydrationJob?.cancel()
         reviewsRegistration?.remove()
         reviewsRegistration = null
         followersRegistration?.remove()

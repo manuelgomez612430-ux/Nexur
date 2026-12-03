@@ -322,7 +322,7 @@ class BillingManager(
         fun showSubscriptionBottomSheet(
             activity: Activity,
             billingManager: BillingManager?,
-            defaultTier: String = TIER_PRO_15
+            defaultTier: String = TIER_VIP_30
         ) {
             val dialog = BottomSheetDialog(activity)
             val sheetView = activity.layoutInflater.inflate(R.layout.dialog_store_verification_subscription, null)
@@ -332,6 +332,8 @@ class BillingManager(
             val cardPlan30 = sheetView.findViewById<MaterialCardView>(R.id.cardSelectPlan30)
             val tvCardPlan15Price = sheetView.findViewById<TextView>(R.id.tvCardPlan15Price)
             val tvCardPlan30Price = sheetView.findViewById<TextView>(R.id.tvCardPlan30Price)
+            val tvCardPlan15Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan15Daily)
+            val tvCardPlan30Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan30Daily)
 
             val tvCloudUsageTitle = sheetView.findViewById<TextView>(R.id.tvCloudUsageTitle)
             val tvCloudUsageBadge = sheetView.findViewById<TextView>(R.id.tvCloudUsageBadge)
@@ -418,37 +420,45 @@ class BillingManager(
                 val goldBg = Color.parseColor("#FFFBEB")
                 val white = ContextCompat.getColor(activity, R.color.white)
                 val slate200 = ContextCompat.getColor(activity, R.color.slate_200)
+                val slate500 = ContextCompat.getColor(activity, R.color.slate_500)
                 val slate800 = ContextCompat.getColor(activity, R.color.slate_800)
+
+                val showSolesDaily15 = formattedPrice15.contains("S/")
+                val showSolesDaily30 = formattedPrice30.contains("S/")
+                tvCardPlan15Daily?.visibility = if (showSolesDaily15) View.VISIBLE else View.GONE
+                tvCardPlan30Daily?.visibility = if (showSolesDaily30) View.VISIBLE else View.GONE
 
                 if (!isVip) {
                     cardPlan15?.strokeColor = proBlue
-                    cardPlan15?.strokeWidth = (2 * activity.resources.displayMetrics.density).toInt()
+                    cardPlan15?.strokeWidth = (2.2f * activity.resources.displayMetrics.density).toInt()
                     cardPlan15?.setCardBackgroundColor(proBlueBg)
 
                     cardPlan30?.strokeColor = slate200
                     cardPlan30?.strokeWidth = (1.2f * activity.resources.displayMetrics.density).toInt()
                     cardPlan30?.setCardBackgroundColor(white)
                     tvCardPlan15Price?.setTextColor(proBlueDark)
+                    tvCardPlan15Daily?.setTextColor(proBlueDark)
                     tvCardPlan30Price?.setTextColor(slate800)
+                    tvCardPlan30Daily?.setTextColor(slate500)
 
-                    tvSelectedPlanHeader?.text = "Beneficios del Plan Pro ($formattedPrice15/mes):"
+                    tvSelectedPlanHeader?.text = "Beneficios del Plan Profesional ($formattedPrice15/mes):"
                     tvSelectedPlanHeader?.setTextColor(proBlueDark)
-                    tvPlanAiCreditsGift?.text = "✨ Regalo: 18 créditos IA de bienvenida + 6 cada mes para fotos profesionales con el Estudio IA"
+                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 18 créditos de bienvenida (valor S/ 6 · 6 productos) + 6/mes y +10% extra en recargas."
 
-                    tvBenefit1Icon?.text = "🛡️"
-                    tvBenefit1Text?.text = "Aro azul Pro, etiqueta oficial y derecho a solicitar Verificación Oficial (✓)."
-                    tvBenefit2Icon?.text = "☁️"
-                    tvBenefit2Text?.text = "250 MB de Almacenamiento en la Nube (~350 fotos de catálogo y respaldo)."
-                    tvBenefit3Icon?.text = "🎨"
-                    tvBenefit3Text?.text = "Personalización completa de tienda, publicación de ofertas y novedades."
+                    tvBenefit1Icon?.text = "📸"
+                    tvBenefit1Text?.text = "Estudio Fotográfico IA + Redacción con Nexi: fotos profesionales y descripciones de venta en 1 toque."
+                    tvBenefit2Icon?.text = "🛡️"
+                    tvBenefit2Text?.text = "Aro azul Profesional, etiqueta oficial y derecho a solicitar Verificación Oficial (✓)."
+                    tvBenefit3Icon?.text = "🤖"
+                    tvBenefit3Text?.text = "Copiloto Nexi IA (10 consultas/día) para gestionar ventas, stock, hotel o préstamos por voz."
                     tvBenefit4Icon?.text = "📄"
-                    tvBenefit4Text?.text = "Comprobantes digitales 100% con el logo de tu empresa y estadísticas de visitas."
-                    tvBenefit5Icon?.text = "🤖"
-                    tvBenefit5Text?.text = "Copiloto Nexi IA: 10 peticiones diarias para gestionar tu hotel y negocio."
+                    tvBenefit4Text?.text = "Comprobantes digitales con el logo de tu empresa, tienda personalizada, ofertas y métricas de visitas."
+                    tvBenefit5Icon?.text = "☁️"
+                    tvBenefit5Text?.text = "250 MB de Almacenamiento en la Nube (~350 fotos de catálogo) y respaldo seguro en línea."
 
-                    tvPrice?.text = "$formattedPrice15 / mes"
+                    tvPrice?.text = if (showSolesDaily15) "$formattedPrice15 / mes · Solo S/ 0.50/día" else "$formattedPrice15 / mes"
                     tvPrice?.setTextColor(proBlueDark)
-                    btnSubscribe?.text = "Activar Plan Pro ($formattedPrice15/mes)"
+                    btnSubscribe?.text = "Activar Plan Profesional ($formattedPrice15/mes)"
                     btnSubscribe?.backgroundTintList = ColorStateList.valueOf(proBlue)
                 } else {
                     cardPlan30?.strokeColor = goldStroke
@@ -459,26 +469,28 @@ class BillingManager(
                     cardPlan15?.strokeWidth = (1.2f * activity.resources.displayMetrics.density).toInt()
                     cardPlan15?.setCardBackgroundColor(white)
                     tvCardPlan30Price?.setTextColor(goldDark)
+                    tvCardPlan30Daily?.setTextColor(goldDark)
                     tvCardPlan15Price?.setTextColor(slate800)
+                    tvCardPlan15Daily?.setTextColor(slate500)
 
-                    tvSelectedPlanHeader?.text = "Beneficios del Plan Premium ($formattedPrice30/mes):"
+                    tvSelectedPlanHeader?.text = "Todo lo de Profesional + beneficios Empresarial ($formattedPrice30/mes):"
                     tvSelectedPlanHeader?.setTextColor(goldDark)
-                    tvPlanAiCreditsGift?.text = "✨ Regalo: 45 créditos IA de bienvenida + 15 cada mes para fotos profesionales con el Estudio IA"
+                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 45 créditos de bienvenida (valor S/ 15 · ¡recuperas la mitad del 1er mes!) + 15/mes y +20% extra al recargar."
 
-                    tvBenefit1Icon?.text = "👑"
-                    tvBenefit1Text?.text = "Aro dorado Premium, etiqueta 👑 Premium, Top Mercado y derecho a solicitar Verificación Oficial (✓)."
-                    tvBenefit2Icon?.text = "☁️"
-                    tvBenefit2Text?.text = "1.5 GB (1,500 MB) de Almacenamiento en la Nube para miles de fotos y respaldos."
-                    tvBenefit3Icon?.text = "🤖"
-                    tvBenefit3Text?.text = "Copiloto Nexi IA Premium: 50 peticiones diarias para tu Hotel y Negocio + Soporte prioritario."
-                    tvBenefit4Icon?.text = "🔥"
-                    tvBenefit4Text?.text = "Etiquetas de urgencia en el Mercado ('🔥 Oferta', '⚡ Últimas unidades') + Comprobantes propios."
-                    tvBenefit5Icon?.text = "📊"
-                    tvBenefit5Text?.text = "Panel completo de conversión (clics a WhatsApp, visitas) y respaldo total prioritario."
+                    tvBenefit1Icon?.text = "🚀"
+                    tvBenefit1Text?.text = "Top Mercado + etiquetas de urgencia ('🔥 Oferta', '⚡ Últimas unidades') y aro dorado 👑 Empresarial."
+                    tvBenefit2Icon?.text = "🤖"
+                    tvBenefit2Text?.text = "Nexi IA Empresarial (50 consultas/día — 5x más) para voz, reportes y redacción automática."
+                    tvBenefit3Icon?.text = "📊"
+                    tvBenefit3Text?.text = "Panel completo de conversión (clics a WhatsApp y visitas) + Comprobantes con tu marca."
+                    tvBenefit4Icon?.text = "☁️"
+                    tvBenefit4Text?.text = "1.5 GB de Nube (6x más espacio) para miles de fotos, galerías y respaldo prioritario."
+                    tvBenefit5Icon?.text = "🛡️"
+                    tvBenefit5Text?.text = "Derecho a Verificación Oficial (✓) y soporte prioritario para tu negocio."
 
-                    tvPrice?.text = "$formattedPrice30 / mes"
+                    tvPrice?.text = if (showSolesDaily30) "$formattedPrice30 / mes · Solo S/ 1.00/día" else "$formattedPrice30 / mes"
                     tvPrice?.setTextColor(goldDark)
-                    btnSubscribe?.text = "Activar Plan Premium ($formattedPrice30/mes)"
+                    btnSubscribe?.text = "Activar Plan Empresarial ($formattedPrice30/mes)"
                     btnSubscribe?.backgroundTintList = ColorStateList.valueOf(goldStroke)
                 }
             }

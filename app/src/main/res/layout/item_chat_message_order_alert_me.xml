@@ -8,7 +8,7 @@
     android:paddingVertical="6dp">
 
     <com.google.android.material.card.MaterialCardView
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="48dp"
         app:cardBackgroundColor="@color/purple_600"
@@ -17,43 +17,27 @@
         app:strokeWidth="0dp">
 
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp"
-            android:minWidth="200dp">
-
-            <TextView
-                android:id="@+id/tvOrderAlertText"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="He realizado un pedido..."
-                android:textColor="@color/white"
-                android:textSize="14sp"
-                android:lineSpacingExtra="4dp" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="10dp"
-                android:layout_marginBottom="10dp"
-                android:background="#33FFFFFF" />
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
+                    android:id="@+id/tvOrderAlertHeader"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:text="PEDIDO ENVIADO 📦"
                     android:textColor="@color/white"
                     android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:alpha="0.8" />
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvMessageTime"
@@ -74,29 +58,78 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Solo botón de ubicación para el comprador -->
+            <TextView
+                android:id="@+id/tvOrderAlertText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:text="He realizado un pedido..."
+                android:textColor="@color/white"
+                android:textSize="14sp" />
+
+            <!-- Vista previa de productos del pedido (foto, nombre, cantidad y precio) -->
+            <LinearLayout
+                android:id="@+id/layoutOrderAlertItems"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="10dp"
+                android:background="#33FFFFFF" />
+
+            <!-- Estado en vivo (pendiente / aceptado / listo / entregado / cancelado) -->
+            <TextView
+                android:id="@+id/tvOrderAlertStatusBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_pill_purple_light"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:textColor="@color/purple_800"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Botón de seguimiento (solo Delivery en curso) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOrderAlertLocation"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="12dp"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
                 android:text="Hacer Seguimiento 🛵"
-                android:textSize="12sp"
+                android:textColor="@color/purple_600"
+                android:textSize="12.5sp"
+                android:visibility="gone"
+                app:backgroundTint="@color/white"
                 app:cornerRadius="12dp"
                 app:icon="@android:drawable/ic_menu_compass"
-                app:iconTint="@color/purple_600"
-                app:backgroundTint="@color/white"
-                android:textColor="@color/purple_600" />
+                app:iconTint="@color/purple_600" />
+
+            <!-- Botón cancelar pedido del comprador (solo mientras está PENDING) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOrderAlertReject"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:text="Cancelar pedido"
+                android:textColor="@color/white"
+                android:textSize="12.5sp"
+                android:visibility="gone"
+                app:cornerRadius="12dp"
+                app:strokeColor="#80FFFFFF"
+                app:strokeWidth="1dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnOrderAlertAccept"
-                android:layout_width="0dp"
-                android:layout_height="0dp"
-                android:visibility="gone" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnOrderAlertReject"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
                 android:visibility="gone" />

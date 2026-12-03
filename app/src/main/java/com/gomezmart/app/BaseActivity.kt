@@ -284,6 +284,13 @@ open class BaseActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Íconos de la barra de estado según el fondo real de la pantalla (cabeceras moradas → íconos claros,
+        // fondos claros → íconos oscuros). Antes dependía de cada pantalla y muchas quedaban sin contraste.
+        try {
+            findViewById<View>(android.R.id.content)?.let {
+                com.gomezmart.app.util.StatusBarAppearance.syncWithContent(window, it)
+            }
+        } catch (_: Exception) {}
         if (shouldShowFloatingCart()) {
             FloatingCartHelper.show(this)
         } else {

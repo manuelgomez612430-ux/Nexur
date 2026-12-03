@@ -77,15 +77,22 @@ class OrderTrackingActivity : BaseActivity() {
         binding.cardTrackingCancelled.visibility = if (isCancelled) View.VISIBLE else View.GONE
         binding.cardTrackingStatus.visibility = if (isCancelled) View.GONE else View.VISIBLE
 
+        val isPickup = com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+            order.deliveryAddress,
+            order.deliveryLat,
+            order.deliveryLng
+        )
         val statusText = when (order.status) {
             "PENDING" -> "PEDIDO RECIBIDO ⏳"
             "ACCEPTED" -> "PREPARANDO TU PEDIDO 👨‍🍳"
+            "READY_FOR_PICKUP" -> "¡LISTO PARA RECOGER! 📦"
             "EN_ROUTE" -> "¡PEDIDO EN CAMINO! 🛵"
             "DELIVERED" -> "PEDIDO ENTREGADO ✅"
             "CANCELLED" -> "PEDIDO CANCELADO 🚫"
             else -> order.status
         }
         binding.tvTrackingStatus.text = statusText
+        binding.textEnRoute.text = if (isPickup) "Listo para recoger" else "En camino"
 
         // Update Timeline
         if (isCancelled) {
@@ -96,13 +103,13 @@ class OrderTrackingActivity : BaseActivity() {
             when (order.status) {
                 "PENDING" -> markStep(1)
                 "ACCEPTED" -> { markStep(1); markStep(2) }
-                "EN_ROUTE" -> { markStep(1); markStep(2); markStep(3) }
+                "READY_FOR_PICKUP", "EN_ROUTE" -> { markStep(1); markStep(2); markStep(3) }
                 "DELIVERED" -> { markStep(1); markStep(2); markStep(3); markStep(4) }
             }
         }
 
-        // Setup Map if En Route
-        if (order.status == "EN_ROUTE") {
+        // Setup Map if En Route (nunca para Retiro en Local)
+        if (order.status == "EN_ROUTE" && !isPickup) {
             binding.cardTrackingMap.visibility = View.VISIBLE
             setupMap(order)
             startDeliveryPersonTracking(order.deliveryPersonId)

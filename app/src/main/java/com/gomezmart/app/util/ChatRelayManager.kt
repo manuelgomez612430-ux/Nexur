@@ -1153,7 +1153,7 @@ object ChatRelayManager {
             )
             if (!tempUrl.isNullOrBlank()) pendingPayload["tempMediaUrl"] = tempUrl
             if (!tempPath.isNullOrBlank()) pendingPayload["tempMediaPath"] = tempPath
-            if (msg.productId.isNotBlank()) {
+            if (msg.productId.isNotBlank() || msg.productPhoto.isNotBlank()) {
                 pendingPayload["productId"] = msg.productId
                 pendingPayload["productPhoto"] = msg.productPhoto
                 pendingPayload["productPrice"] = msg.productPrice

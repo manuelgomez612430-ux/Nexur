@@ -104,4 +104,25 @@ class AiCreditsManagerTest {
             AiCreditsApi.obfuscatedAccountId("abc")
         )
     }
+
+    @Test
+    fun `bono por plan en packs calcula creditos exactos y productos completos`() {
+        val free30 = AiCreditsManager.packCreditsForTier(30, BillingManager.TIER_FREE)
+        assertEquals(0, free30.bonusPercent)
+        assertEquals(0, free30.bonusCredits)
+        assertEquals(30, free30.totalCredits)
+        assertEquals(10, free30.productsEquivalent)
+
+        val pro90 = AiCreditsManager.packCreditsForTier(90, BillingManager.TIER_PRO_15)
+        assertEquals(10, pro90.bonusPercent)
+        assertEquals(9, pro90.bonusCredits)
+        assertEquals(99, pro90.totalCredits)
+        assertEquals(33, pro90.productsEquivalent)
+
+        val vip210 = AiCreditsManager.packCreditsForTier(210, BillingManager.TIER_VIP_30)
+        assertEquals(20, vip210.bonusPercent)
+        assertEquals(42, vip210.bonusCredits)
+        assertEquals(252, vip210.totalCredits)
+        assertEquals(84, vip210.productsEquivalent)
+    }
 }

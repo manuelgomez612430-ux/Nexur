@@ -2,34 +2,40 @@ package com.gomezmart.app
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.media.ToneGenerator
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.ext.SdkExtensions
+import android.provider.MediaStore
 import android.view.LayoutInflater
 import android.view.View
 import android.widget.ArrayAdapter
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.content.IntentCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.addTextChangedListener
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
-import com.canhub.cropper.CropImageContract
-import com.canhub.cropper.CropImageContractOptions
-import com.canhub.cropper.CropImageOptions
-import com.canhub.cropper.CropImageView
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.mlkit.vision.barcode.common.Barcode
@@ -42,8 +48,12 @@ import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.databinding.ActivityAddProductBinding
 import com.gomezmart.app.dialog.ProductAiPhotoStudioSheet
+import com.gomezmart.app.dialog.StoreFullScreenGalleryDialog
+import com.gomezmart.app.util.AppRemoteConfigGuard
 import com.gomezmart.app.util.BillingManager
 import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.GeminiHelper
+import com.gomezmart.app.util.NexiQuotaManager
 import com.gomezmart.app.util.ProductCardVisualHelper
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
@@ -111,9 +121,18 @@ class AddProductActivity : BaseActivity() {
     private var savedInSessionCount = 0
     private var isSaving = false
 
+    private enum class CropSource { NONE, GALLERY, CAMERA, RECROP }
+
     private var pendingCameraFile: File? = null
     private var pendingCameraUri: Uri? = null
     private var cropTargetIndex: Int = -1
+    private val pendingCropQueue = ArrayDeque<Uri>()
+    private var cropBatchTotal = 0
+    private var cropBatchCurrent = 0
+    private var galleryPickMaxAllowed = 1
+    private var currentCropSource: CropSource = CropSource.NONE
+    private var pendingAiStudioMode: ProductAiPhotoStudioSheet.StudioMode =
+        ProductAiPhotoStudioSheet.StudioMode.STUDY_AND_CREATE_IMAGE
 
     // ---------------------------------------------------------------------
     // LAUNCHERS
@@ -128,28 +147,116 @@ class AddProductActivity : BaseActivity() {
     private val takePhotoLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val uri = pendingCameraUri
         if (success && uri != null && pendingCameraFile?.exists() == true) {
+            pendingCropQueue.clear()
+            cropBatchTotal = 1
+            cropBatchCurrent = 1
+            currentCropSource = CropSource.CAMERA
             startCrop(uri, cropTargetIndex)
         } else {
             pendingCameraFile?.delete()
         }
     }
 
-    private val pickImageLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) startCrop(uri, cropTargetIndex)
+    private val pickSingleImageLauncher =
+        registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+            if (uri != null) handleGallerySelection(listOf(uri))
+        }
+
+    /**
+     * Extiende PickMultipleVisualMedia para activar selección ordenada (`EXTRA_PICK_IMAGES_IN_ORDER`),
+     * mostrando los números de orden (1, 2, 3) en el selector del sistema y respetando ese orden al
+     * llenar los espacios del panel (1 = Portada, 2, 3).
+     */
+    private class OrderedPickMultipleVisualMedia(
+        maxItems: Int
+    ) : ActivityResultContracts.PickMultipleVisualMedia(maxItems) {
+        override fun createIntent(context: Context, input: PickVisualMediaRequest): Intent {
+            return super.createIntent(context, input).apply {
+                when (action) {
+                    MediaStore.ACTION_PICK_IMAGES -> putExtra(EXTRA_PICK_IMAGES_IN_ORDER, true)
+                    ActivityResultContracts.PickVisualMedia.ACTION_SYSTEM_FALLBACK_PICK_IMAGES ->
+                        putExtra(EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER, true)
+                }
+            }
+        }
+
+        private companion object {
+            const val EXTRA_PICK_IMAGES_IN_ORDER = "android.provider.extra.PICK_IMAGES_IN_ORDER"
+            const val EXTRA_SYSTEM_FALLBACK_PICK_IMAGES_IN_ORDER =
+                "androidx.activity.result.contract.extra.PICK_IMAGES_IN_ORDER"
+        }
     }
 
-    private val cropImageLauncher = registerForActivityResult(CropImageContract()) { result ->
-        if (!result.isSuccessful) {
-            if (result.error != null) {
-                Toast.makeText(this, "No se pudo recortar la foto", Toast.LENGTH_SHORT).show()
+    private val pickUpToTwoImagesLauncher =
+        registerForActivityResult(OrderedPickMultipleVisualMedia(2)) { uris ->
+            handleGallerySelection(uris)
+        }
+
+    private val pickUpToThreeImagesLauncher =
+        registerForActivityResult(
+            OrderedPickMultipleVisualMedia(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        ) { uris ->
+            handleGallerySelection(uris)
+        }
+
+    private val pickAiReferenceImagesLauncher =
+        registerForActivityResult(
+            OrderedPickMultipleVisualMedia(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        ) { uris ->
+            handleAiReferenceSelection(uris)
+        }
+
+    private val cropImageLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { activityResult ->
+        if (activityResult.resultCode != RESULT_OK) {
+            val userWentBack = activityResult.data?.getBooleanExtra(ProductPhotoCropActivity.EXTRA_USER_BACK, false) == true
+            val previousSource = currentCropSource
+            pendingCropQueue.clear()
+            cropBatchTotal = 0
+            cropBatchCurrent = 0
+            currentCropSource = CropSource.NONE
+            if (previousSource == CropSource.CAMERA) {
+                pendingCameraFile?.delete()
+                pendingCameraFile = null
+            }
+            if (userWentBack && previousSource == CropSource.GALLERY) {
+                val remaining = if (cropTargetIndex in photoSlots.indices) {
+                    1
+                } else {
+                    (ProductMarketplacePolicy.MAX_PRODUCT_IMAGES - photoSlots.size)
+                        .coerceIn(0, galleryPickMaxAllowed)
+                }
+                if (remaining > 0) {
+                    launchGalleryPicker(remaining)
+                }
             }
             return@registerForActivityResult
         }
-        val output = result.uriContent ?: return@registerForActivityResult
+        val data = activityResult.data
+        val output = data?.let {
+            IntentCompat.getParcelableExtra(it, ProductPhotoCropActivity.EXTRA_RESULT_URI, Uri::class.java)
+        } ?: run {
+            pendingCropQueue.clear()
+            cropBatchTotal = 0
+            cropBatchCurrent = 0
+            currentCropSource = CropSource.NONE
+            return@registerForActivityResult
+        }
+        val chosenFormat = CardFormat.fromCode(
+            data.getStringExtra(ProductPhotoCropActivity.EXTRA_RESULT_FORMAT_CODE) ?: cardFormat.code
+        )
+        if (chosenFormat != cardFormat) {
+            cardFormat = chosenFormat
+            getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(PREF_LAST_FORMAT, chosenFormat.code).apply()
+            applyFormatToggle()
+        }
         val target = cropTargetIndex
         lifecycleScope.launch {
             val path = withContext(Dispatchers.IO) { copyUriToProductFile(output, target) }
             if (path == null) {
+                pendingCropQueue.clear()
+                cropBatchTotal = 0
+                cropBatchCurrent = 0
                 Toast.makeText(this@AddProductActivity, "No se pudo guardar la foto", Toast.LENGTH_SHORT).show()
                 return@launch
             }
@@ -164,6 +271,7 @@ class AddProductActivity : BaseActivity() {
             pendingCameraFile = null
             renderPhotoSlots()
             updateRequirements()
+            processNextPendingCrop()
         }
     }
 
@@ -345,11 +453,88 @@ class AddProductActivity : BaseActivity() {
         binding.etProdVenta.addTextChangedListener { updateProfitPreview(); updateRequirements() }
         binding.etProdCosto.addTextChangedListener { updateProfitPreview() }
         binding.autoProdCategoria.addTextChangedListener { updateRequirements(); refreshCategoryChipSelection() }
+        binding.etProdDescripcion.addTextChangedListener { binding.layoutProdNotas.error = null; updateRequirements() }
 
         binding.btnAiStudio.setOnClickListener { openAiStudio() }
+        binding.btnGenerateDescriptionAi.setOnClickListener { generateDescriptionWithNexi() }
 
         binding.btnConfirmAdd.setOnClickListener { saveProduct(andNext = false) }
         binding.btnSaveAndNext.setOnClickListener { saveProduct(andNext = true) }
+    }
+
+    private fun generateDescriptionWithNexi() {
+        val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
+        if (name.isEmpty()) {
+            binding.layoutProdNombre.error = "Escribe el nombre del producto primero"
+            binding.etProdNombre.requestFocus()
+            return
+        }
+        val status = NexiQuotaManager.getQuotaStatus(this)
+        if (!status.canMakeQuery) {
+            NexiQuotaManager.showUpgradeOrLimitDialog(this)
+            return
+        }
+        val category = binding.autoProdCategoria.text?.toString()?.trim().orEmpty()
+        val price = binding.etProdVenta.text?.toString()?.trim().orEmpty()
+        val existingNotes = binding.etProdDescripcion.text?.toString()?.trim().orEmpty()
+
+        val btn = binding.btnGenerateDescriptionAi
+        btn.isEnabled = false
+        btn.text = "✨ Redactando..."
+
+        val prompt = buildString {
+            append("Redacta una descripción comercial breve, clara y persuasiva en español para vender este producto en un catálogo de tienda local.\n")
+            append("Producto: $name\n")
+            if (category.isNotEmpty()) append("Categoría: $category\n")
+            if (price.isNotEmpty()) append("Precio referencial: S/ $price\n")
+            if (existingNotes.isNotEmpty()) append("Notas del vendedor: $existingNotes\n")
+            append("Reglas: máximo 280 caracteres, 1 solo párrafo natural, destaca qué es y su principal beneficio o uso, sin comillas, sin asteriscos, sin hashtags ni emojis excesivos.")
+        }
+
+        lifecycleScope.launch {
+            val raw = try {
+                withContext(Dispatchers.IO) { GeminiHelper.askRaw(this@AddProductActivity, prompt) }
+            } catch (_: Exception) {
+                null
+            }
+            if (isFinishing || isDestroyed) return@launch
+            btn.isEnabled = true
+            btn.text = "✨ Redactar con Nexi"
+
+            val cleaned = raw
+                ?.replace("**", "")
+                ?.replace("*", "")
+                ?.trim()
+                ?.trim('"', '“', '”')
+                ?.take(500)
+                .orEmpty()
+
+            if (cleaned.length < 10) {
+                Toast.makeText(
+                    this@AddProductActivity,
+                    "No se pudo redactar ahora. Verifica tu conexión e inténtalo de nuevo.",
+                    Toast.LENGTH_SHORT
+                ).show()
+                return@launch
+            }
+
+            NexiQuotaManager.consumeQuery(this@AddProductActivity)
+            binding.etProdDescripcion.setText(cleaned)
+            binding.etProdDescripcion.setSelection(cleaned.length)
+            binding.layoutProdNotas.error = null
+
+            val after = NexiQuotaManager.getQuotaStatus(this@AddProductActivity)
+            val toastMsg = if (after.isFreeTrial) {
+                if (after.remaining > 0) {
+                    "✨ Descripción redactada (${after.remaining} prueba${if (after.remaining == 1) "" else "s"} gratis restante${if (after.remaining == 1) "" else "s"})"
+                } else {
+                    "✨ Descripción redactada · Usaste tus ${after.limit} pruebas gratis de Nexi"
+                }
+            } else {
+                "✨ Descripción redactada con Nexi"
+            }
+            Toast.makeText(this@AddProductActivity, toastMsg, Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun setMoreDetailsExpanded(expanded: Boolean) {
@@ -385,6 +570,51 @@ class AddProductActivity : BaseActivity() {
     private fun applyFormatToggle() {
         val targetId = if (cardFormat == CardFormat.LANDSCAPE_16_9) R.id.btnFormatLandscape else R.id.btnFormatSquare
         if (binding.toggleCardFormat.checkedButtonId != targetId) binding.toggleCardFormat.check(targetId)
+    }
+
+    /**
+     * Tamaño elegido en el aviso del Estudio IA: se aplica sin preguntar por recortes, porque las
+     * fotos IA ya salen en ese formato.
+     */
+    /**
+     * Datos que Nexi reconoció de la foto: llena solo lo que está vacío (no pisa lo que escribiste).
+     * Nombre, categoría, descripción y precio de referencia en soles.
+     */
+    private fun applyAiProductInfo(info: com.gomezmart.app.util.ProductAiPhotoStudioClient.ProductAnalysis) {
+        val filled = mutableListOf<String>()
+        if (binding.etProdNombre.text.isNullOrBlank() && info.productName.isNotBlank()) {
+            binding.etProdNombre.setText(info.productName)
+            filled += "nombre"
+        }
+        if (binding.autoProdCategoria.text.isNullOrBlank() && info.category.isNotBlank()) {
+            binding.autoProdCategoria.setText(info.category, false)
+            filled += "categoría"
+        }
+        val currentDesc = binding.etProdDescripcion.text?.toString().orEmpty()
+        if (!ProductMarketplacePolicy.isValidDescription(currentDesc) && info.description.isNotBlank()) {
+            binding.etProdDescripcion.setText(info.description)
+            filled += "descripción"
+        }
+        if (parseDecimal(binding.etProdVenta.text?.toString()) <= 0.0 && info.hasPrice) {
+            binding.etProdVenta.setText(String.format(Locale.US, "%.2f", info.priceSuggestedPen))
+            filled += "precio de referencia"
+        }
+        updateRequirements()
+        val msg = if (filled.isEmpty()) {
+            "Nexi no cambió nada: ya tenías esos datos."
+        } else {
+            "✨ Nexi completó: ${filled.joinToString(", ")}. Revísalos antes de guardar."
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    private fun applyFormatFromAiStudio(newFormat: CardFormat) {
+        if (newFormat == cardFormat) return
+        cardFormat = newFormat
+        getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(PREF_LAST_FORMAT, newFormat.code).apply()
+        applyFormatToggle()
+        renderPhotoSlots()
     }
 
     private fun onFormatChanged(newFormat: CardFormat) {
@@ -434,6 +664,8 @@ class AddProductActivity : BaseActivity() {
                 card.strokeColor = ContextCompat.getColor(this, if (index == 0) R.color.purple_600 else R.color.slate_200)
                 card.strokeWidth = ((if (index == 0) 2f else 1f) * d).toInt()
                 card.setOnClickListener { showSlotOptions(index) }
+                // Pulsación larga: ver la foto en grande directamente.
+                card.setOnLongClickListener { openSlotPreview(index); true }
             } else {
                 Glide.with(this).clear(iv)
                 iv.setImageDrawable(null)
@@ -447,7 +679,7 @@ class AddProductActivity : BaseActivity() {
                 card.setOnClickListener {
                     if (isNextFree) {
                         cropTargetIndex = photoSlots.size
-                        showImageSourceOptions()
+                        showImageSourceOptions(allowMultiple = true)
                     } else {
                         Toast.makeText(this, "Primero agrega la foto anterior", Toast.LENGTH_SHORT).show()
                     }
@@ -458,19 +690,132 @@ class AddProductActivity : BaseActivity() {
     }
 
     private fun showSlotOptions(index: Int) {
-        if (index !in photoSlots.indices) return
-        val actions = mutableListOf<Pair<String, () -> Unit>>()
-        actions.add("✂️ Volver a recortar" to { recropSlot(index) })
-        actions.add("🔄 Reemplazar foto" to { cropTargetIndex = index; showImageSourceOptions() })
-        if (index > 0) actions.add("★ Marcar como portada" to { moveSlot(index, 0) })
-        if (index > 0) actions.add("◀ Mover a la izquierda" to { moveSlot(index, index - 1) })
-        if (index < photoSlots.size - 1) actions.add("▶ Mover a la derecha" to { moveSlot(index, index + 1) })
-        actions.add("🗑️ Eliminar" to { removeSlot(index) })
+        val slot = photoSlots.getOrNull(index) ?: return
 
-        AlertDialog.Builder(this)
-            .setTitle(if (index == 0) "Portada" else "Foto ${index + 1}")
-            .setItems(actions.map { it.first }.toTypedArray()) { _, which -> actions.getOrNull(which)?.second?.invoke() }
-            .show()
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_photo_slot_options, null)
+        sheet.setContentView(view)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+
+        val density = resources.displayMetrics.density
+        val baseBottomPad = (24 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottomPad + navBottom)
+            insets
+        }
+
+        val cardThumb = view.findViewById<View>(R.id.cardSlotThumbPreview)
+        val ivThumb = view.findViewById<ImageView>(R.id.ivSlotOptionThumb)
+        val tvTitle = view.findViewById<TextView>(R.id.tvSlotOptionTitle)
+        val tvBadge = view.findViewById<TextView>(R.id.tvSlotOptionBadge)
+        val tvSubtitle = view.findViewById<TextView>(R.id.tvSlotOptionSubtitle)
+        val btnClose = view.findViewById<View>(R.id.btnCloseSlotOptions)
+        val cardRedesignAi = view.findViewById<View>(R.id.cardSlotRedesignAi)
+        val cardPreview = view.findViewById<View>(R.id.cardSlotPreview)
+        val cardRecrop = view.findViewById<View>(R.id.cardSlotRecrop)
+        val cardReplace = view.findViewById<View>(R.id.cardSlotReplace)
+        val layoutOrderSection = view.findViewById<View>(R.id.layoutSlotOrderSection)
+        val cardMakeCover = view.findViewById<View>(R.id.cardSlotMakeCover)
+        val cardMoveLeft = view.findViewById<View>(R.id.cardSlotMoveLeft)
+        val cardMoveRight = view.findViewById<View>(R.id.cardSlotMoveRight)
+        val cardDelete = view.findViewById<View>(R.id.cardSlotDelete)
+
+        ProductCardVisualHelper.loadProductImage(
+            ivThumb,
+            ProductCardVisualHelper.resolveModel(slot.path, slot.url)
+        )
+        val isCover = index == 0
+        tvTitle.text = if (isCover) "Portada" else "Foto ${index + 1}"
+        tvBadge.visibility = if (isCover) View.VISIBLE else View.GONE
+        tvSubtitle.text = "Foto ${index + 1} de ${photoSlots.size} · Toca la miniatura para ampliar"
+
+        val canMakeCover = index > 0
+        val canMoveLeft = index > 0
+        val canMoveRight = index < photoSlots.size - 1
+        layoutOrderSection.visibility = if (canMakeCover || canMoveLeft || canMoveRight) View.VISIBLE else View.GONE
+        cardMakeCover.visibility = if (canMakeCover) View.VISIBLE else View.GONE
+        cardMoveLeft.visibility = if (canMoveLeft) View.VISIBLE else View.GONE
+        cardMoveRight.visibility = if (canMoveRight) View.VISIBLE else View.GONE
+
+        // Si el botón derecho está oculto, quitar el margen final del botón izquierdo para alinear perfectamente
+        (cardMoveLeft.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+            lp.marginEnd = if (canMoveRight) (8 * density).toInt() else 0
+            cardMoveLeft.layoutParams = lp
+        }
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+        cardThumb.setOnClickListener {
+            sheet.dismiss()
+            openSlotPreview(index)
+        }
+        cardRedesignAi.setOnClickListener {
+            sheet.dismiss()
+            redesignSlotWithAi(index)
+        }
+        cardPreview.setOnClickListener {
+            sheet.dismiss()
+            openSlotPreview(index)
+        }
+        cardRecrop.setOnClickListener {
+            sheet.dismiss()
+            recropSlot(index)
+        }
+        cardReplace.setOnClickListener {
+            sheet.dismiss()
+            cropTargetIndex = index
+            showImageSourceOptions(allowMultiple = false)
+        }
+        cardMakeCover.setOnClickListener {
+            sheet.dismiss()
+            moveSlot(index, 0)
+        }
+        cardMoveLeft.setOnClickListener {
+            sheet.dismiss()
+            moveSlot(index, index - 1)
+        }
+        cardMoveRight.setOnClickListener {
+            sheet.dismiss()
+            moveSlot(index, index + 1)
+        }
+        cardDelete.setOnClickListener {
+            sheet.dismiss()
+            removeSlot(index)
+        }
+
+        sheet.show()
+    }
+
+    /**
+     * Abre las fotos del producto a pantalla completa (zoom con pellizco y deslizar entre ellas),
+     * empezando en la tocada. Sirve para fotos locales aún no subidas y para las del Estudio IA.
+     */
+    private fun openSlotPreview(index: Int) {
+        if (index !in photoSlots.indices) return
+        val sources = mutableListOf<String>()
+        var start = 0
+        photoSlots.forEachIndexed { i, slot ->
+            val path = slot.path.trim()
+            val source = when {
+                path.isNotEmpty() && ProductCardVisualHelper.resolveModel(path, null) != null -> path
+                slot.url.isNotBlank() -> slot.url.trim()
+                else -> ""
+            }
+            if (source.isNotEmpty()) {
+                if (i == index) start = sources.size
+                sources.add(source)
+            }
+        }
+        if (sources.isEmpty()) {
+            Toast.makeText(this, "No se pudo abrir la foto", Toast.LENGTH_SHORT).show()
+            return
+        }
+        StoreFullScreenGalleryDialog.show(this, sources, start)
     }
 
     private fun moveSlot(from: Int, to: Int) {
@@ -497,6 +842,10 @@ class AddProductActivity : BaseActivity() {
             if (uri == null) {
                 Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
             } else {
+                pendingCropQueue.clear()
+                cropBatchTotal = 1
+                cropBatchCurrent = 1
+                currentCropSource = CropSource.RECROP
                 startCrop(uri, index)
             }
         }
@@ -522,13 +871,316 @@ class AddProductActivity : BaseActivity() {
         }
     }
 
-    private fun showImageSourceOptions() {
-        AlertDialog.Builder(this)
-            .setTitle("Agregar foto")
-            .setItems(arrayOf("📸 Tomar foto", "🖼️ Elegir de galería")) { _, which ->
-                if (which == 0) checkCameraPermissionAndLaunch() else pickImageLauncher.launch("image/*")
+    private fun showImageSourceOptions(allowMultiple: Boolean) {
+        val remaining = if (allowMultiple) {
+            (ProductMarketplacePolicy.MAX_PRODUCT_IMAGES - photoSlots.size).coerceIn(1, ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        } else {
+            1
+        }
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_photo_source_picker, null)
+        sheet.setContentView(view)
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+
+        val density = resources.displayMetrics.density
+        val baseBottomPad = (24 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottomPad + navBottom)
+            insets
+        }
+
+        val tvTitle = view.findViewById<TextView>(R.id.tvPhotoSourceTitle)
+        val tvSubtitle = view.findViewById<TextView>(R.id.tvPhotoSourceSubtitle)
+        val tvGalleryBadge = view.findViewById<TextView>(R.id.tvGalleryLimitBadge)
+        val tvGallerySubtitle = view.findViewById<TextView>(R.id.tvGallerySubtitle)
+        val btnClose = view.findViewById<View>(R.id.btnClosePhotoSource)
+        val cardCamera = view.findViewById<View>(R.id.cardPickCamera)
+        val cardGallery = view.findViewById<View>(R.id.cardPickGallery)
+
+        if (allowMultiple) {
+            tvTitle.text = if (remaining > 1) "Agregar fotos" else "Agregar foto"
+            tvSubtitle.text = "Elige cómo quieres añadir las fotos de tu producto"
+        } else {
+            tvTitle.text = "Reemplazar foto"
+            tvSubtitle.text = "Elige una nueva imagen para este espacio"
+        }
+
+        if (remaining > 1) {
+            tvGalleryBadge.visibility = View.VISIBLE
+            tvGalleryBadge.text = "Hasta $remaining"
+            tvGallerySubtitle.text = "Selecciona una o varias desde tus álbumes"
+        } else {
+            tvGalleryBadge.visibility = View.GONE
+            tvGallerySubtitle.text = "Selecciona una foto desde tus álbumes"
+        }
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+        cardCamera.setOnClickListener {
+            sheet.dismiss()
+            checkCameraPermissionAndLaunch()
+        }
+        cardGallery.setOnClickListener {
+            sheet.dismiss()
+            launchGalleryPicker(remaining)
+        }
+
+        sheet.show()
+    }
+
+    private fun launchGalleryPicker(maxSelectable: Int) {
+        val clamped = maxSelectable.coerceIn(1, ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        galleryPickMaxAllowed = clamped
+        val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        try {
+            when (clamped) {
+                1 -> pickSingleImageLauncher.launch(request)
+                2 -> pickUpToTwoImagesLauncher.launch(request)
+                else -> pickUpToThreeImagesLauncher.launch(request)
             }
-            .show()
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo abrir la galería", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /**
+     * El selector nativo del sistema solo dibuja números de orden (`1`, `2`, `3`) con
+     * `EXTRA_PICK_IMAGES_IN_ORDER` a partir de Android 15 (API 35) o Android 11–14 con
+     * extensión R >= 12 (módulo MediaProvider actualizado). En versiones anteriores el
+     * selector del sistema ignora el extra y solo muestra checks (✓).
+     */
+    private fun isSystemOrderedSelectionSupported(): Boolean {
+        if (!ActivityResultContracts.PickVisualMedia.isPhotoPickerAvailable(this)) return false
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                SdkExtensions.getExtensionVersion(Build.VERSION_CODES.R) >= 12)
+    }
+
+    private fun handleGallerySelection(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val maxAllowed = galleryPickMaxAllowed.coerceIn(1, ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        if (uris.size > maxAllowed) {
+            Toast.makeText(
+                this,
+                "Máximo $maxAllowed foto(s); se usarán las primeras $maxAllowed",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        val selected = uris.take(maxAllowed)
+        if (selected.size > 1 && !isSystemOrderedSelectionSupported()) {
+            val startSlotIndex = if (cropTargetIndex in photoSlots.indices) cropTargetIndex else photoSlots.size
+            showPhotoOrderSheet(
+                uris = selected,
+                startSlotIndex = startSlotIndex,
+                confirmLabel = "Continuar (${selected.size} fotos)",
+                onReselect = { launchGalleryPicker(maxAllowed) },
+                onConfirm = { ordered -> startGalleryBatchCrop(ordered) }
+            )
+            return
+        }
+        startGalleryBatchCrop(selected)
+    }
+
+    private fun startGalleryBatchCrop(selected: List<Uri>) {
+        if (selected.isEmpty()) return
+        pendingCropQueue.clear()
+        if (selected.size > 1) {
+            pendingCropQueue.addAll(selected.drop(1))
+        }
+        cropBatchTotal = selected.size
+        cropBatchCurrent = 1
+        currentCropSource = CropSource.GALLERY
+        startCrop(selected.first(), cropTargetIndex)
+    }
+
+    /**
+     * Muestra el orden exacto (`1`, `2`, `3`) con el que las fotos seleccionadas entrarán
+     * en el panel y permite reordenarlas con un toque o flechas antes de continuar.
+     */
+    private fun showPhotoOrderSheet(
+        uris: List<Uri>,
+        startSlotIndex: Int,
+        confirmLabel: String,
+        onReselect: () -> Unit,
+        onConfirm: (List<Uri>) -> Unit
+    ) {
+        if (uris.size < 2 || isFinishing || isDestroyed) {
+            onConfirm(uris)
+            return
+        }
+        val ordered = uris.toMutableList()
+        var swapSourceIndex: Int? = null
+
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_photo_order_sheet, null)
+        sheet.setContentView(view)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+
+        val density = resources.displayMetrics.density
+        val baseBottomPad = (24 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottomPad + navBottom)
+            insets
+        }
+
+        val tvSubtitle = view.findViewById<TextView>(R.id.tvPhotoOrderSubtitle)
+        val tvHint = view.findViewById<TextView>(R.id.tvPhotoOrderHint)
+        val container = view.findViewById<LinearLayout>(R.id.containerOrderCards)
+        val btnClose = view.findViewById<View>(R.id.btnClosePhotoOrder)
+        val btnReselect = view.findViewById<MaterialButton>(R.id.btnPhotoOrderReselect)
+        val btnConfirm = view.findViewById<MaterialButton>(R.id.btnPhotoOrderConfirm)
+
+        tvSubtitle.text = if (startSlotIndex == 0) {
+            "Así irán en tu panel. La #1 será la portada."
+        } else {
+            val endNum = startSlotIndex + ordered.size
+            "Así llenarán los espacios ${startSlotIndex + 1} a $endNum del panel."
+        }
+        btnConfirm.text = confirmLabel
+
+        fun renderOrderCards(popIndexA: Int = -1, popIndexB: Int = -1) {
+            container.removeAllViews()
+            val selectedIdx = swapSourceIndex
+            tvHint.text = if (selectedIdx != null) {
+                val selectedNumber = startSlotIndex + selectedIdx + 1
+                "Toca otra foto para intercambiar con la #$selectedNumber"
+            } else {
+                "Toca dos fotos para intercambiarlas o usa las flechas"
+            }
+
+            ordered.forEachIndexed { idx, uri ->
+                val itemView = LayoutInflater.from(this).inflate(R.layout.item_photo_order_card, container, false)
+                (itemView.layoutParams as? LinearLayout.LayoutParams)?.let { lp ->
+                    if (idx > 0) lp.marginStart = (10 * density).toInt()
+                    itemView.layoutParams = lp
+                }
+
+                val card = itemView.findViewById<MaterialCardView>(R.id.cardOrderPhoto)
+                val iv = itemView.findViewById<ImageView>(R.id.ivOrderPhoto)
+                val tvNum = itemView.findViewById<TextView>(R.id.tvOrderNumber)
+                val tvRole = itemView.findViewById<TextView>(R.id.tvOrderRole)
+                val btnLeft = itemView.findViewById<View>(R.id.btnOrderMoveLeft)
+                val btnRight = itemView.findViewById<View>(R.id.btnOrderMoveRight)
+
+                val panelSlot = startSlotIndex + idx
+                val orderNumber = panelSlot + 1
+                tvNum.text = orderNumber.toString()
+                tvRole.text = if (panelSlot == 0) "★ Portada" else "Foto $orderNumber"
+
+                val isSelectedForSwap = selectedIdx == idx
+                card.strokeColor = ContextCompat.getColor(
+                    this,
+                    when {
+                        isSelectedForSwap -> R.color.purple_600
+                        panelSlot == 0 -> R.color.purple_200
+                        else -> R.color.slate_200
+                    }
+                )
+                card.strokeWidth = ((if (isSelectedForSwap) 2.5f else if (panelSlot == 0) 2f else 1.5f) * density).toInt()
+                card.scaleX = if (isSelectedForSwap) 1.03f else 1f
+                card.scaleY = if (isSelectedForSwap) 1.03f else 1f
+
+                Glide.with(this)
+                    .load(uri)
+                    .centerCrop()
+                    .into(iv)
+
+                card.setOnClickListener {
+                    val currentSource = swapSourceIndex
+                    when {
+                        currentSource == null -> {
+                            swapSourceIndex = idx
+                            renderOrderCards()
+                        }
+                        currentSource == idx -> {
+                            swapSourceIndex = null
+                            renderOrderCards()
+                        }
+                        else -> {
+                            val tmp = ordered[currentSource]
+                            ordered[currentSource] = ordered[idx]
+                            ordered[idx] = tmp
+                            swapSourceIndex = null
+                            renderOrderCards(popIndexA = currentSource, popIndexB = idx)
+                        }
+                    }
+                }
+
+                val canMoveLeft = idx > 0
+                btnLeft.isEnabled = canMoveLeft
+                btnLeft.alpha = if (canMoveLeft) 1f else 0.35f
+                btnLeft.setOnClickListener {
+                    if (idx > 0) {
+                        val tmp = ordered[idx - 1]
+                        ordered[idx - 1] = ordered[idx]
+                        ordered[idx] = tmp
+                        swapSourceIndex = null
+                        renderOrderCards(popIndexA = idx - 1, popIndexB = idx)
+                    }
+                }
+
+                val canMoveRight = idx < ordered.lastIndex
+                btnRight.isEnabled = canMoveRight
+                btnRight.alpha = if (canMoveRight) 1f else 0.35f
+                btnRight.setOnClickListener {
+                    if (idx < ordered.lastIndex) {
+                        val tmp = ordered[idx + 1]
+                        ordered[idx + 1] = ordered[idx]
+                        ordered[idx] = tmp
+                        swapSourceIndex = null
+                        renderOrderCards(popIndexA = idx, popIndexB = idx + 1)
+                    }
+                }
+
+                if (idx == popIndexA || idx == popIndexB) {
+                    card.scaleX = 0.94f
+                    card.scaleY = 0.94f
+                    card.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(180L)
+                        .start()
+                }
+
+                container.addView(itemView)
+            }
+        }
+
+        renderOrderCards()
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+        btnReselect.setOnClickListener {
+            sheet.dismiss()
+            onReselect()
+        }
+        btnConfirm.setOnClickListener {
+            sheet.dismiss()
+            onConfirm(ordered.toList())
+        }
+
+        sheet.show()
+    }
+
+    private fun processNextPendingCrop() {
+        if (pendingCropQueue.isEmpty() || photoSlots.size >= ProductMarketplacePolicy.MAX_PRODUCT_IMAGES) {
+            pendingCropQueue.clear()
+            cropBatchTotal = 0
+            cropBatchCurrent = 0
+            currentCropSource = CropSource.NONE
+            return
+        }
+        val nextUri = pendingCropQueue.removeFirst()
+        cropBatchCurrent++
+        startCrop(nextUri, photoSlots.size)
     }
 
     private fun checkCameraPermissionAndLaunch() {
@@ -552,34 +1204,28 @@ class AddProductActivity : BaseActivity() {
         }
     }
 
-    /** Recorte obligatorio con proporción fija al formato del producto. */
+    /** Recorte obligatorio con selector en vivo de formato 1:1 o 16:9. */
     private fun startCrop(uri: Uri, targetIndex: Int) {
         cropTargetIndex = targetIndex
-        val format = cardFormat
-        val options = CropImageOptions().apply {
-            guidelines = CropImageView.Guidelines.ON
-            cropShape = CropImageView.CropShape.RECTANGLE
-            fixAspectRatio = true
-            aspectRatioX = format.aspectX
-            aspectRatioY = format.aspectY
-            allowRotation = true
-            allowFlipping = true
-            activityTitle = "Recortar foto (${format.code})"
-            outputRequestWidth = format.outputWidth
-            outputRequestHeight = format.outputHeight
-            outputRequestSizeOptions = CropImageView.RequestSizeOptions.RESIZE_EXACT
-            outputCompressFormat = Bitmap.CompressFormat.JPEG
-            outputCompressQuality = 90
-            borderCornerThickness = 6f
-            borderCornerLength = 20f
-            borderCornerOffset = 20f
-            showProgressBar = true
-            activityMenuIconColor = Color.WHITE
-            backgroundColor = Color.parseColor("#CC000000")
+        val title = when {
+            cropBatchTotal > 1 && targetIndex == 0 -> "Portada ($cropBatchCurrent/$cropBatchTotal)"
+            cropBatchTotal > 1 -> "Foto ${targetIndex + 1} ($cropBatchCurrent/$cropBatchTotal)"
+            targetIndex == 0 -> "Recortar portada"
+            else -> "Foto ${targetIndex + 1}"
         }
         try {
-            cropImageLauncher.launch(CropImageContractOptions(uri, options))
+            cropImageLauncher.launch(
+                ProductPhotoCropActivity.createIntent(
+                    context = this,
+                    sourceUri = uri,
+                    format = cardFormat,
+                    title = title
+                )
+            )
         } catch (e: Exception) {
+            pendingCropQueue.clear()
+            cropBatchTotal = 0
+            cropBatchCurrent = 0
             Toast.makeText(this, "No se pudo abrir el editor de recorte", Toast.LENGTH_SHORT).show()
         }
     }
@@ -603,54 +1249,331 @@ class AddProductActivity : BaseActivity() {
     // ---------------------------------------------------------------------
 
     private fun openAiStudio() {
-        val cover = photoSlots.firstOrNull()
-        if (cover == null) {
-            Toast.makeText(this, "Primero agrega una foto real del producto (portada)", Toast.LENGTH_SHORT).show()
+        if (!AppRemoteConfigGuard.canUseProductAiStudio(this)) {
+            // El Estudio IA es para todo gestor con cuenta (se paga con créditos IA).
+            ProductAiPhotoStudioSheet.showProUpsellDialog(
+                context = this,
+                message = "Inicia sesión con tu cuenta de negocio para usar el Estudio Fotográfico IA. Mientras tanto puedes recortar tus fotos manualmente en 1:1 o 16:9.",
+                onUpgradeProRequested = null
+            )
             return
         }
+        showAiStudioLauncherSheet()
+    }
+
+    /**
+     * Hoja rediseñada «Estudio fotográfico IA»:
+     * - Botón discreto (?) con la explicación de cómo Nexi analiza la foto e investiga en línea.
+     * - Selector de fotos base cuando ya hay fotos cargadas en el panel.
+     * - 3 opciones claras:
+     *   1) Estudiar y crear imagen para el mercado
+     *   2) Solo crear imagen
+     *   3) Solo investigar
+     */
+    private fun showAiStudioLauncherSheet() {
+        val currentSlots = photoSlots.take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
+        val hasLoadedPhotos = currentSlots.isNotEmpty()
+        var useLoadedPhotos = hasLoadedPhotos
+
+        val sheet = BottomSheetDialog(this)
+        val view = LayoutInflater.from(this).inflate(R.layout.dialog_ai_studio_launcher, null)
+        sheet.setContentView(view)
+        sheet.behavior.skipCollapsed = true
+        sheet.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+        sheet.setOnShowListener {
+            sheet.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+
+        val density = resources.displayMetrics.density
+        val baseBottomPad = (24 * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(view) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottomPad + navBottom)
+            insets
+        }
+
+        val btnInfo = view.findViewById<View>(R.id.btnAiLauncherInfo)
+        val btnClose = view.findViewById<View>(R.id.btnCloseAiLauncher)
+        val layoutSourceToggle = view.findViewById<View>(R.id.layoutAiSourceToggle)
+        val layoutNoPhotosHint = view.findViewById<View>(R.id.layoutAiNoPhotosHint)
+        val cardSourceLoaded = view.findViewById<MaterialCardView>(R.id.cardSourceLoaded)
+        val cardSourceGallery = view.findViewById<MaterialCardView>(R.id.cardSourceGallery)
+        val tvSourceLoaded = view.findViewById<TextView>(R.id.tvSourceLoadedLabel)
+        val tvSourceGallery = view.findViewById<TextView>(R.id.tvSourceGalleryLabel)
+        val cardStudyAndImage = view.findViewById<View>(R.id.cardAiModeStudyAndImage)
+        val cardImageOnly = view.findViewById<View>(R.id.cardAiModeImageOnly)
+        val cardResearchOnly = view.findViewById<View>(R.id.cardAiModeResearchOnly)
+
+        btnInfo.setOnClickListener {
+            com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle("Estudio fotográfico IA")
+                .setMessage(
+                    "Nexi va a ver tu foto y a investigar en línea sobre el producto para rellenar los datos (nombre, categoría, precio referencial y descripción).\n\n" +
+                        "• Estudiar y crear imagen para el mercado: investiga tu producto y genera fotos comerciales (1 crédito por foto lograda).\n\n" +
+                        "• Solo crear imagen: genera fotos comerciales directamente sin investigar los datos (1 crédito por foto lograda).\n\n" +
+                        "• Solo investigar: analiza tu foto y rellena los datos del producto sin costo de créditos."
+                )
+                .setPositiveButton("Entendido", null)
+                .show()
+        }
+
+        if (hasLoadedPhotos) {
+            layoutSourceToggle.visibility = View.VISIBLE
+            layoutNoPhotosHint.visibility = View.GONE
+            tvSourceLoaded.text = if (currentSlots.size == 1) {
+                "Foto cargada (1)"
+            } else {
+                "Fotos cargadas (${currentSlots.size})"
+            }
+
+            fun refreshSourceToggle() {
+                val activeBg = ContextCompat.getColor(this, R.color.white)
+                val inactiveBg = Color.TRANSPARENT
+                val activeStroke = ContextCompat.getColor(this, R.color.purple_200)
+                val activeText = ContextCompat.getColor(this, R.color.purple_700)
+                val inactiveText = ContextCompat.getColor(this, R.color.slate_600)
+
+                cardSourceLoaded.setCardBackgroundColor(if (useLoadedPhotos) activeBg else inactiveBg)
+                cardSourceLoaded.cardElevation = if (useLoadedPhotos) 1f * density else 0f
+                cardSourceLoaded.strokeWidth = if (useLoadedPhotos) (1f * density).toInt() else 0
+                cardSourceLoaded.strokeColor = activeStroke
+                tvSourceLoaded.setTextColor(if (useLoadedPhotos) activeText else inactiveText)
+                tvSourceLoaded.setTypeface(null, if (useLoadedPhotos) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+
+                cardSourceGallery.setCardBackgroundColor(if (!useLoadedPhotos) activeBg else inactiveBg)
+                cardSourceGallery.cardElevation = if (!useLoadedPhotos) 1f * density else 0f
+                cardSourceGallery.strokeWidth = if (!useLoadedPhotos) (1f * density).toInt() else 0
+                cardSourceGallery.strokeColor = activeStroke
+                tvSourceGallery.setTextColor(if (!useLoadedPhotos) activeText else inactiveText)
+                tvSourceGallery.setTypeface(null, if (!useLoadedPhotos) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+            }
+
+            refreshSourceToggle()
+            cardSourceLoaded.setOnClickListener {
+                useLoadedPhotos = true
+                refreshSourceToggle()
+            }
+            cardSourceGallery.setOnClickListener {
+                useLoadedPhotos = false
+                refreshSourceToggle()
+            }
+        } else {
+            layoutSourceToggle.visibility = View.GONE
+            layoutNoPhotosHint.visibility = View.VISIBLE
+        }
+
+        fun launchMode(mode: ProductAiPhotoStudioSheet.StudioMode) {
+            pendingAiStudioMode = mode
+            sheet.dismiss()
+            if (hasLoadedPhotos && useLoadedPhotos) {
+                runAiStudioWithSlots(currentSlots, mode)
+            } else {
+                launchAiReferencePicker()
+            }
+        }
+
+        btnClose.setOnClickListener { sheet.dismiss() }
+        cardStudyAndImage.setOnClickListener { launchMode(ProductAiPhotoStudioSheet.StudioMode.STUDY_AND_CREATE_IMAGE) }
+        cardImageOnly.setOnClickListener { launchMode(ProductAiPhotoStudioSheet.StudioMode.CREATE_IMAGE_ONLY) }
+        cardResearchOnly.setOnClickListener { launchMode(ProductAiPhotoStudioSheet.StudioMode.RESEARCH_ONLY) }
+
+        sheet.show()
+    }
+
+    private fun launchAiReferencePicker() {
+        try {
+            pickAiReferenceImagesLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } catch (e: Exception) {
+            Toast.makeText(this, "No se pudo abrir la galería", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    private fun runAiStudioWithSlots(
+        slots: List<PhotoSlot>,
+        mode: ProductAiPhotoStudioSheet.StudioMode = ProductAiPhotoStudioSheet.StudioMode.STUDY_AND_CREATE_IMAGE
+    ) {
         val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
         val category = binding.autoProdCategoria.text?.toString()?.trim().orEmpty()
         lifecycleScope.launch {
-            val sourceFile = withContext(Dispatchers.IO) { resolveSlotToLocalFile(cover) }
-            if (sourceFile == null) {
+            val resolved = withContext(Dispatchers.IO) {
+                slots.mapIndexedNotNull { idx, slot -> resolveSlotToLocalFile(slot, idx) }
+            }
+            if (isFinishing || isDestroyed) {
+                resolved.filter { it.second }.forEach { runCatching { it.first.delete() } }
+                return@launch
+            }
+            if (resolved.isEmpty()) {
                 Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto base. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
                 return@launch
             }
             ProductAiPhotoStudioSheet.show(
                 context = this@AddProductActivity,
                 lifecycleScope = lifecycleScope,
-                sourceFile = sourceFile,
+                sourceFiles = resolved.map { it.first },
                 productName = name,
                 category = category,
                 format = cardFormat,
                 onPhotosSelected = { paths -> applyAiPhotos(paths) },
-                onUpgradeProRequested = { openPlans() }
+                onUpgradeProRequested = { openPlans() },
+                tempFilesToCleanup = resolved.filter { it.second }.map { it.first },
+                onFormatChosen = { chosen -> applyFormatFromAiStudio(chosen) },
+                onProductInfo = { info -> applyAiProductInfo(info) },
+                mode = mode
             )
         }
     }
 
-    private fun resolveSlotToLocalFile(slot: PhotoSlot): File? {
+    private fun handleAiReferenceSelection(uris: List<Uri>) {
+        if (uris.isEmpty()) return
+        val maxRefs = ProductMarketplacePolicy.MAX_PRODUCT_IMAGES
+        if (uris.size > maxRefs) {
+            Toast.makeText(this, "Máximo $maxRefs fotos de referencia; se usarán las primeras $maxRefs", Toast.LENGTH_SHORT).show()
+        }
+        val selectedUris = uris.take(maxRefs)
+        if (selectedUris.size > 1 && !isSystemOrderedSelectionSupported()) {
+            showPhotoOrderSheet(
+                uris = selectedUris,
+                startSlotIndex = 0,
+                confirmLabel = "Usar este orden (${selectedUris.size})",
+                onReselect = { launchAiReferencePicker() },
+                onConfirm = { ordered -> launchAiStudioWithReferenceUris(ordered, pendingAiStudioMode) }
+            )
+            return
+        }
+        launchAiStudioWithReferenceUris(selectedUris, pendingAiStudioMode)
+    }
+
+    private fun launchAiStudioWithReferenceUris(
+        selectedUris: List<Uri>,
+        mode: ProductAiPhotoStudioSheet.StudioMode = ProductAiPhotoStudioSheet.StudioMode.STUDY_AND_CREATE_IMAGE
+    ) {
+        if (selectedUris.isEmpty()) return
+        val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
+        val category = binding.autoProdCategoria.text?.toString()?.trim().orEmpty()
+        lifecycleScope.launch {
+            val tempFiles = withContext(Dispatchers.IO) {
+                val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: cacheDir
+                val ts = System.currentTimeMillis()
+                selectedUris.mapIndexedNotNull { idx, uri ->
+                    runCatching {
+                        val file = File(dir, "ai_ref_${ts}_$idx.jpg")
+                        contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(file).use { input.copyTo(it) }
+                        } ?: return@mapIndexedNotNull null
+                        if (file.length() > 0L) file else {
+                            file.delete()
+                            null
+                        }
+                    }.getOrNull()
+                }
+            }
+            if (isFinishing || isDestroyed) {
+                tempFiles.forEach { runCatching { it.delete() } }
+                return@launch
+            }
+            if (tempFiles.isEmpty()) {
+                Toast.makeText(this@AddProductActivity, "No se pudieron preparar las fotos de referencia", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            ProductAiPhotoStudioSheet.show(
+                context = this@AddProductActivity,
+                lifecycleScope = lifecycleScope,
+                sourceFiles = tempFiles,
+                productName = name,
+                category = category,
+                format = cardFormat,
+                onPhotosSelected = { paths -> applyAiPhotos(paths) },
+                onUpgradeProRequested = { openPlans() },
+                tempFilesToCleanup = tempFiles,
+                onFormatChosen = { chosen -> applyFormatFromAiStudio(chosen) },
+                onProductInfo = { info -> applyAiProductInfo(info) },
+                mode = mode
+            )
+        }
+    }
+
+    /** Devuelve (archivo local, esCopiaTemporal). Solo las copias temporales se borran al cerrar el sheet. */
+    private fun resolveSlotToLocalFile(slot: PhotoSlot, index: Int): Pair<File, Boolean>? {
         return try {
             val path = slot.path.trim()
             if (path.isNotEmpty() && !path.startsWith("content://") && !ProductMarketplacePolicy.isHttpUrl(path)) {
                 val f = File(path.removePrefix("file://"))
-                if (f.exists()) return f
+                if (f.exists()) return f to false
             }
             val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: cacheDir
-            val temp = File(dir, "ai_src_${System.currentTimeMillis()}.jpg")
+            val temp = File(dir, "ai_src_${System.currentTimeMillis()}_$index.jpg")
             if (path.startsWith("content://")) {
                 contentResolver.openInputStream(Uri.parse(path))?.use { input ->
                     FileOutputStream(temp).use { input.copyTo(it) }
                 } ?: return null
-                return temp
+                return temp to true
             }
             val remote = listOf(slot.url, path).firstOrNull { ProductMarketplacePolicy.isHttpUrl(it) } ?: return null
             val downloaded = Glide.with(applicationContext).downloadOnly().load(remote).submit().get()
             downloaded.copyTo(temp, overwrite = true)
-            temp
+            temp to true
         } catch (e: Exception) {
             null
         }
+    }
+
+    /** Rediseña únicamente la foto del slot elegido con IA (1 crédito) y la reemplaza en su mismo lugar. */
+    private fun redesignSlotWithAi(index: Int) {
+        val slot = photoSlots.getOrNull(index) ?: return
+        if (!AppRemoteConfigGuard.canUseProductAiStudio(this)) {
+            ProductAiPhotoStudioSheet.showProUpsellDialog(
+                context = this,
+                message = "Inicia sesión con tu cuenta de negocio para usar el Estudio Fotográfico IA. Mientras tanto puedes seguir recortando tus fotos manualmente en 1:1 o 16:9.",
+                onUpgradeProRequested = null
+            )
+            return
+        }
+        val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
+        val category = binding.autoProdCategoria.text?.toString()?.trim().orEmpty()
+        lifecycleScope.launch {
+            val resolved = withContext(Dispatchers.IO) { resolveSlotToLocalFile(slot, index) }
+            if (isFinishing || isDestroyed) {
+                if (resolved?.second == true) runCatching { resolved.first.delete() }
+                return@launch
+            }
+            if (resolved == null) {
+                Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            ProductAiPhotoStudioSheet.show(
+                context = this@AddProductActivity,
+                lifecycleScope = lifecycleScope,
+                sourceFiles = listOf(resolved.first),
+                productName = name,
+                category = category,
+                format = cardFormat,
+                onPhotosSelected = { paths -> replaceSlotWithAiPhoto(index, paths.firstOrNull()) },
+                onUpgradeProRequested = { openPlans() },
+                tempFilesToCleanup = if (resolved.second) listOf(resolved.first) else emptyList(),
+                onFormatChosen = { chosen -> applyFormatFromAiStudio(chosen) },
+                onProductInfo = null,
+                mode = ProductAiPhotoStudioSheet.StudioMode.REDESIGN_SINGLE_IMAGE
+            )
+        }
+    }
+
+    /** Reemplaza únicamente el slot indicado con la foto rediseñada por IA, sin mover ni alterar las demás. */
+    private fun replaceSlotWithAiPhoto(index: Int, path: String?) {
+        if (path.isNullOrBlank() || !File(path).exists()) return
+        val newSlot = PhotoSlot(path = path, url = "")
+        if (index in photoSlots.indices) {
+            photoSlots[index] = newSlot
+        } else if (photoSlots.size < ProductMarketplacePolicy.MAX_PRODUCT_IMAGES) {
+            photoSlots.add(newSlot)
+        }
+        aiEnhanced = true
+        renderPhotoSlots()
+        updateRequirements()
+        val label = if (index == 0) "Portada" else "Foto ${index + 1}"
+        Toast.makeText(this, "✨ $label rediseñada con IA", Toast.LENGTH_SHORT).show()
     }
 
     /** Las fotos IA elegidas ocupan los primeros slots; las fotos previas completan los restantes. */
@@ -686,7 +1609,9 @@ class AddProductActivity : BaseActivity() {
             categoria = binding.autoProdCategoria.text?.toString(),
             precioVenta = parseDecimal(binding.etProdVenta.text?.toString()),
             hasValidPhoto = photoSlots.isNotEmpty(),
-            publishToMarketplace = isMarketMode
+            publishToMarketplace = isMarketMode,
+            descripcion = binding.etProdDescripcion.text?.toString(),
+            requireDescription = true
         )
 
     private fun updateRequirements() {
@@ -700,10 +1625,18 @@ class AddProductActivity : BaseActivity() {
         mark(binding.tvReqName, r.hasValidName, "Nombre")
         mark(binding.tvReqPrice, r.hasValidPrice, "Precio")
         mark(binding.tvReqCategory, r.hasValidCategory, "Categoría")
+        mark(binding.tvReqDescription, r.hasValidDescription, "Descripción")
         binding.tvReqSummary.text = if (r.meetsMarketplaceRequirements) {
             "🌐 Listo: aparecerá en el Mercado al guardar."
         } else {
-            "${r.completedCount}/${r.totalRequiredCount} · Si guardas así quedará como 📦 Solo interno."
+            when {
+                !r.hasValidDescription && r.completedCount == r.totalRequiredCount - 1 ->
+                    "${r.completedCount}/${r.totalRequiredCount} · Solo falta la descripción para publicar."
+                !r.hasValidDescription ->
+                    "${r.completedCount}/${r.totalRequiredCount} · La descripción es obligatoria para el Mercado."
+                else ->
+                    "${r.completedCount}/${r.totalRequiredCount} · Si guardas así quedará como 📦 Solo interno."
+            }
         }
         binding.tvReqSummary.setTextColor(
             ContextCompat.getColor(this, if (r.meetsMarketplaceRequirements) R.color.emerald_700 else R.color.slate_500)
@@ -774,6 +1707,14 @@ class AddProductActivity : BaseActivity() {
         val cost = if (binding.cbShowBatchCost.isChecked) parseDecimal(binding.etProdCosto.text?.toString()).coerceAtLeast(0.0) else 0.0
         val location = if (binding.cbShowLocation.isChecked) binding.etProdLocation.text?.toString()?.trim().orEmpty() else ""
         val desc = binding.etProdDescripcion.text?.toString()?.trim().orEmpty()
+        // Para el Mercado la descripción es obligatoria (los compradores necesitan saber qué es).
+        if (isMarketMode && !ProductMarketplacePolicy.isValidDescription(desc)) {
+            binding.layoutProdNotas.error =
+                "Describe el producto (mín. ${ProductMarketplacePolicy.MIN_DESCRIPTION_LENGTH} letras). Si es solo para tu inventario, usa ⚡ Rápido."
+            binding.etProdDescripcion.requestFocus()
+            Toast.makeText(this, "Falta la descripción del producto", Toast.LENGTH_SHORT).show()
+            return null
+        }
         val expStr = binding.etProdExpiration.text?.toString()?.trim().orEmpty()
         val exp = if (binding.cbShowExpiration.isChecked && expStr.isNotEmpty()) {
             runCatching { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(expStr)?.time ?: 0L }.getOrDefault(0L)
@@ -956,6 +1897,9 @@ class AddProductActivity : BaseActivity() {
         addedCodes.clear()
         refreshCodesUI()
         photoSlots.clear()
+        pendingCropQueue.clear()
+        cropBatchTotal = 0
+        cropBatchCurrent = 0
         aiEnhanced = false
         renderPhotoSlots()
         updateRequirements()

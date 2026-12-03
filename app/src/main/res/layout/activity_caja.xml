@@ -149,23 +149,23 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        app:boxBackgroundColor="#33FFFFFF"
+                        app:boxBackgroundColor="@android:color/white"
                         app:hintEnabled="false"
                         app:placeholderText="0.00"
-                        app:placeholderTextColor="#B3FFFFFF"
+                        app:placeholderTextColor="@color/slate_400"
                         app:helperTextEnabled="true"
                         app:helperTextTextColor="@color/purple_100"
                         android:id="@+id/tilCajaMonto"
                         app:boxStrokeWidth="0dp"
                         app:boxStrokeWidthFocused="0dp"
                         app:prefixText="S/ "
-                        app:prefixTextColor="@android:color/white">
+                        app:prefixTextColor="@color/slate_600">
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/etCajaMonto"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="numberDecimal"
-                            android:textColor="@android:color/white"
+                            android:textColor="@color/slate_900"
                             android:textSize="28sp"
                             android:textStyle="bold" />
                     </com.google.android.material.textfield.TextInputLayout>

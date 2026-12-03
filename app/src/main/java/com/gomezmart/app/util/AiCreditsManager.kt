@@ -15,6 +15,8 @@ import com.google.firebase.firestore.Query
 object AiCreditsManager {
 
     const val STUDIO_COST = 3
+    const val PACK_BONUS_PRO_15_PERCENT = 10
+    const val PACK_BONUS_VIP_30_PERCENT = 20
     private const val PREFS = "AppPrefs"
     private const val KEY_PLAN = "ai_credits_plan_cache"
     private const val KEY_PURCHASED = "ai_credits_purchased_cache"
@@ -25,6 +27,34 @@ object AiCreditsManager {
         val canGenerate: Boolean get() = total >= STUDIO_COST
         /** "30 créditos = 10 productos": cada producto usa hasta 3 créditos. */
         val productsEquivalent: Int get() = (total.coerceAtLeast(0)) / STUDIO_COST
+    }
+
+    /** Desglose de un pack de recarga con el bono del plan activo (+10% Pro, +20% Empresarial). */
+    data class PackOffer(
+        val baseCredits: Int,
+        val bonusPercent: Int,
+        val bonusCredits: Int,
+        val totalCredits: Int
+    ) {
+        val productsEquivalent: Int get() = (totalCredits.coerceAtLeast(0)) / STUDIO_COST
+    }
+
+    fun packBonusPercentForTier(tier: String): Int = when (tier.trim().uppercase()) {
+        BillingManager.TIER_VIP_30 -> PACK_BONUS_VIP_30_PERCENT
+        BillingManager.TIER_PRO_15 -> PACK_BONUS_PRO_15_PERCENT
+        else -> 0
+    }
+
+    fun packCreditsForTier(baseCredits: Int, tier: String): PackOffer {
+        val base = baseCredits.coerceAtLeast(0)
+        val pct = packBonusPercentForTier(tier)
+        val bonus = (base * pct) / 100
+        return PackOffer(
+            baseCredits = base,
+            bonusPercent = pct,
+            bonusCredits = bonus,
+            totalCredits = base + bonus
+        )
     }
 
     /** Resumen previo a generar en el Estudio IA: cuántas fotos, costo y saldo que quedará. */

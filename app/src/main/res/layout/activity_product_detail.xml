@@ -252,179 +252,192 @@
                 android:textColor="@color/slate_600"
                 android:layout_marginTop="8dp" />
 
+            <!-- TARJETA DISCRETA DE TIENDA ("OFRECIDO POR") -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardDetailStoreInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="32dp"
-                app:cardCornerRadius="20dp"
+                android:layout_marginTop="24dp"
+                app:cardCornerRadius="18dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="1dp"
                 app:strokeColor="@color/slate_200"
-                app:cardBackgroundColor="@color/slate_50">
+                app:cardBackgroundColor="@color/white">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:padding="16dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
                     android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:gravity="center_vertical">
+                    android:clipToPadding="false">
 
-                    <FrameLayout
-                        android:layout_width="56dp"
-                        android:layout_height="56dp"
-                        android:layout_marginEnd="14dp"
-                        android:clipChildren="false"
-                        android:clipToPadding="false">
-
-                        <View
-                            android:id="@+id/viewDetailStoreLogoOuterRing"
-                            android:layout_width="56dp"
-                            android:layout_height="56dp"
-                            android:layout_gravity="center"
-                            android:background="@drawable/bg_avatar_ring_pro_blue"
-                            android:visibility="gone" />
-
-                        <TextView
-                            android:id="@+id/tvStoreEmojiPlaceholder"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:layout_gravity="center"
-                            android:text="🏪"
-                            android:textSize="24sp"
-                            android:gravity="center"
-                            android:background="@drawable/bg_circle_surface" />
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardDetailStoreLogo"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:layout_gravity="center"
-                            app:cardCornerRadius="24dp"
-                            app:cardElevation="0dp"
-                            app:strokeWidth="1dp"
-                            app:strokeColor="@color/slate_200">
-                            <ImageView
-                                android:id="@+id/ivDetailStoreLogo"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:scaleType="centerCrop"
-                                android:visibility="gone" />
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <ImageView
-                            android:id="@+id/ivDetailStoreLogoVerified"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_gravity="bottom|end"
-                            android:elevation="2dp"
-                            android:src="@drawable/ic_verified_official_outlined"
-                            android:visibility="gone"
-                            android:contentDescription="Tienda Verificada" />
-                    </FrameLayout>
-
-                    <LinearLayout
-                        android:layout_width="0dp"
+                    <TextView
+                        android:id="@+id/tvDetailOfferedByLabel"
+                        android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:letterSpacing="0.08"
+                        android:text="OFRECIDO POR"
+                        android:textColor="@color/slate_500"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
 
-                        <androidx.constraintlayout.widget.ConstraintLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
+                    <!-- Fila 1: Logo + Nombre + Verificación -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginEnd="12dp"
+                            android:clipChildren="false"
+                            android:clipToPadding="false">
+
+                            <View
+                                android:id="@+id/viewDetailStoreLogoOuterRing"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
+                                android:layout_gravity="center"
+                                android:background="@drawable/bg_avatar_ring_pro_blue"
+                                android:visibility="gone" />
 
                             <TextView
-                                android:id="@+id/tvDetailStoreName"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="Nombre de la Tienda"
-                                android:textSize="15sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/slate_900"
-                                android:maxLines="1"
-                                android:ellipsize="end"
-                                app:layout_constrainedWidth="true"
-                                app:layout_constraintHorizontal_chainStyle="packed"
-                                app:layout_constraintHorizontal_bias="0"
-                                app:layout_constraintStart_toStartOf="parent"
-                                app:layout_constraintEnd_toStartOf="@id/ivDetailStoreVerified"
-                                app:layout_constraintTop_toTopOf="parent"
-                                app:layout_constraintBottom_toBottomOf="parent" />
+                                android:id="@+id/tvStoreEmojiPlaceholder"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
+                                android:layout_gravity="center"
+                                android:background="@drawable/bg_circle_surface"
+                                android:gravity="center"
+                                android:text="🏪"
+                                android:textSize="20sp" />
 
-                            <ImageView
-                                android:id="@+id/ivDetailStoreVerified"
-                                android:layout_width="18dp"
-                                android:layout_height="18dp"
-                                android:layout_marginStart="5dp"
-                                android:src="@drawable/ic_verified_official"
-                                android:visibility="gone"
-                                android:contentDescription="Tienda Oficial Verificada"
-                                app:layout_constraintStart_toEndOf="@id/tvDetailStoreName"
-                                app:layout_constraintEnd_toEndOf="parent"
-                                app:layout_constraintTop_toTopOf="@id/tvDetailStoreName"
-                                app:layout_constraintBottom_toBottomOf="@id/tvDetailStoreName" />
-                        </androidx.constraintlayout.widget.ConstraintLayout>
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cardDetailStoreLogo"
+                                android:layout_width="42dp"
+                                android:layout_height="42dp"
+                                android:layout_gravity="center"
+                                app:cardCornerRadius="21dp"
+                                app:cardElevation="0dp"
+                                app:strokeColor="@color/slate_200"
+                                app:strokeWidth="1dp">
+
+                                <ImageView
+                                    android:id="@+id/ivDetailStoreLogo"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop"
+                                    android:visibility="gone" />
+                            </com.google.android.material.card.MaterialCardView>
+                        </FrameLayout>
 
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp"
-                            android:layout_marginBottom="2dp"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <androidx.constraintlayout.widget.ConstraintLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <TextView
+                                    android:id="@+id/tvDetailStoreName"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="Nombre de la Tienda"
+                                    android:textColor="@color/slate_900"
+                                    android:textSize="15.5sp"
+                                    android:textStyle="bold"
+                                    app:layout_constrainedWidth="true"
+                                    app:layout_constraintBottom_toBottomOf="parent"
+                                    app:layout_constraintEnd_toStartOf="@id/ivDetailStoreVerified"
+                                    app:layout_constraintHorizontal_bias="0"
+                                    app:layout_constraintHorizontal_chainStyle="packed"
+                                    app:layout_constraintStart_toStartOf="parent"
+                                    app:layout_constraintTop_toTopOf="parent" />
+
+                                <ImageView
+                                    android:id="@+id/ivDetailStoreVerified"
+                                    android:layout_width="17dp"
+                                    android:layout_height="17dp"
+                                    android:layout_marginStart="5dp"
+                                    android:contentDescription="Tienda Oficial Verificada"
+                                    android:src="@drawable/ic_verified_official"
+                                    android:visibility="gone"
+                                    app:layout_constraintBottom_toBottomOf="@id/tvDetailStoreName"
+                                    app:layout_constraintEnd_toEndOf="parent"
+                                    app:layout_constraintStart_toEndOf="@id/tvDetailStoreName"
+                                    app:layout_constraintTop_toTopOf="@id/tvDetailStoreName" />
+                            </androidx.constraintlayout.widget.ConstraintLayout>
 
                             <TextView
-                                android:id="@+id/tvDetailStorePlanBadge"
-                                android:layout_width="wrap_content"
+                                android:id="@+id/tvDetailStoreStatus"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginEnd="6dp"
-                                android:background="@drawable/bg_pill_pro_blue"
-                                android:paddingHorizontal="8dp"
-                                android:paddingVertical="2dp"
-                                android:text="PRO"
-                                android:textColor="#1D4ED8"
-                                android:textSize="10.5sp"
-                                android:textStyle="bold"
-                                android:visibility="gone" />
-
-                            <TextView
-                                android:id="@+id/tvDetailStoreVerifiedPill"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:background="@drawable/bg_verified_pill_blue"
-                                android:paddingHorizontal="8dp"
-                                android:paddingVertical="2dp"
-                                android:text="✓ Tienda verificada"
-                                android:textColor="#1D4ED8"
-                                android:textSize="10.5sp"
-                                android:textStyle="bold"
-                                android:visibility="gone" />
+                                android:layout_marginTop="2dp"
+                                android:ellipsize="end"
+                                android:maxLines="1"
+                                android:text="Tienda en GoMezMart"
+                                android:textColor="@color/slate_500"
+                                android:textSize="12sp" />
                         </LinearLayout>
-
-                        <TextView
-                            android:id="@+id/tvDetailStoreAddress"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Dirección de la tienda"
-                            android:textSize="13sp"
-                            android:textColor="@color/slate_500" />
                     </LinearLayout>
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnDetailChatStore"
-                        style="@style/Widget.Material3.Button.TonalButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="42dp"
-                        android:layout_marginStart="12dp"
-                        android:text="Chat 💬"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        android:textColor="@color/purple_700"
-                        app:backgroundTint="@color/purple_50"
-                        app:cornerRadius="12dp"
-                        android:paddingHorizontal="10dp" />
+                    <!-- Fila 2: Acciones equilibradas 50/50 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailViewStore"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="0dp"
+                            android:text="Ver página"
+                            android:textAllCaps="false"
+                            android:textColor="@color/slate_800"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/white"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="@color/slate_200"
+                            app:strokeWidth="1dp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDetailChatStore"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="0dp"
+                            android:layout_height="42dp"
+                            android:layout_weight="1"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minHeight="0dp"
+                            android:text="💬 Consultar"
+                            android:textAllCaps="false"
+                            android:textColor="@color/purple_700"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/purple_50"
+                            app:cornerRadius="12dp"
+                            app:strokeColor="@color/purple_200"
+                            app:strokeWidth="1dp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -434,19 +447,34 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginTop="28dp"
+                android:layout_marginBottom="10dp"
                 android:gravity="center_vertical"
                 android:visibility="gone">
 
                 <TextView
                     android:id="@+id/tvSimilarStoreTitle"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:text="Más de esta tienda"
                     android:textSize="17sp"
                     android:textStyle="bold"
                     android:textColor="@color/slate_900" />
+
+                <TextView
+                    android:id="@+id/tvSimilarSeeCatalog"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="?attr/selectableItemBackground"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="4dp"
+                    android:text="Ver catálogo ›"
+                    android:textColor="@color/purple_600"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <androidx.recyclerview.widget.RecyclerView

@@ -142,7 +142,7 @@ object VerificationRequestHelper {
                 }
                 AlertDialog.Builder(activity)
                     .setTitle("¡Ya estás verificado!")
-                    .setIcon(R.drawable.ic_verified_badge)
+                    .setIcon(R.drawable.ic_verified_official)
                     .setMessage("La insignia azul oficial (✓) está activa en $scopeLabel mientras mantengas vigente tu ${UserPlanVisualHelper.getPlanDisplayName(identityState.planTier)}.")
                     .setPositiveButton("Excelente", null)
                     .show()

@@ -16,6 +16,7 @@ import com.google.firebase.firestore.Query
 import com.gomezmart.app.data.OrderModel
 import com.gomezmart.app.databinding.ActivityBuyerOrdersBinding
 import com.gomezmart.app.databinding.ItemOrderCardBinding
+import com.gomezmart.app.databinding.ItemOrderProductRowBinding
 import java.util.*
 
 class BuyerOrdersActivity : BaseActivity() {
@@ -157,23 +158,29 @@ class BuyerOrdersActivity : BaseActivity() {
             with(holder.b) {
                 tvOrderBuyerName.text = "Tienda: ${order.storeName}"
                 tvOrderAddress.text = "📍 ${order.deliveryAddress}"
+                layoutOrderItemsList.removeAllViews()
+                order.items.forEach { item ->
+                    val itemBinding = ItemOrderProductRowBinding.inflate(
+                        LayoutInflater.from(root.context),
+                        layoutOrderItemsList,
+                        false
+                    )
+                    itemBinding.tvProductName.text = "${item.productName} (x${item.quantity})"
+                    itemBinding.tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(item.price, root.context)
+                    com.gomezmart.app.util.OrderProductPhotoHelper.loadOrderItemPhoto(
+                        imageView = itemBinding.ivOrderProductPhoto,
+                        photoUrl = item.photoUrl,
+                        storeId = order.storeId,
+                        productId = item.productId
+                    )
+                    layoutOrderItemsList.addView(itemBinding.root)
+                }
                 tvOrderItemsSummary.text = "${order.items.size} productos - Total: ${com.gomezmart.app.util.CurrencyManager.format(order.totalAmount, root.context)}"
                 tvOrderTotal.text = com.gomezmart.app.util.CurrencyManager.format(order.totalAmount + order.deliveryFee, root.context)
                 
-                tvOrderStatusBadge.text = when(order.status) {
-                    "PENDING" -> "PENDIENTE"
-                    "ACCEPTED" -> "ACEPTADO"
-                    "EN_ROUTE" -> "EN CAMINO"
-                    "DELIVERED" -> "ENTREGADO"
-                    "CANCELLED" -> "CANCELADO"
-                    else -> order.status
-                }
+                tvOrderStatusBadge.text = com.gomezmart.app.util.OrderChatFlowHelper.formatBadgeForList(order.status)
                 
                 tvOrderStatusBadge.setBackgroundResource(when(order.status) {
-                    "PENDING" -> R.drawable.bg_pill_purple_light
-                    "ACCEPTED" -> R.drawable.bg_pill_purple_light
-                    "EN_ROUTE" -> R.drawable.bg_pill_purple_light
-                    "DELIVERED" -> R.drawable.bg_pill_purple_light
                     "CANCELLED" -> R.drawable.bg_pill_red_light
                     else -> R.drawable.bg_pill_purple_light
                 })
@@ -184,8 +191,14 @@ class BuyerOrdersActivity : BaseActivity() {
                 btnOrderAction.visibility = View.GONE
                 btnOrderCancel.visibility = View.GONE
                 
-                // Mostrar botón Seguimiento si el pedido no está cancelado ni entregado
-                btnOrderNavigate.visibility = if (order.status != "DELIVERED" && order.status != "CANCELLED") View.VISIBLE else View.GONE
+                // Mostrar botón Seguimiento solo en Delivery activo (no en Retiro en Local ni finalizados)
+                val isPickup = com.gomezmart.app.util.OrderChatFlowHelper.isLocalPickup(
+                    order.deliveryAddress,
+                    order.deliveryLat,
+                    order.deliveryLng
+                )
+                val isActive = !com.gomezmart.app.util.OrderChatFlowHelper.isTerminalStatus(order.status)
+                btnOrderNavigate.visibility = if (isActive && !isPickup) View.VISIBLE else View.GONE
                 btnOrderNavigate.text = "Seguimiento"
                 btnOrderNavigate.setOnClickListener { onTrack(order) }
 
