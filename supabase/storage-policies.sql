@@ -10,7 +10,11 @@
 --      manda el ID token de Firebase (SupabaseManager.accessToken).
 --   3. Las versiones anteriores de la app suben con la clave anon: en cuanto se apliquen estas
 --      políticas, sus subidas (fotos de productos, logos, chats, respaldos) dejarán de funcionar.
---      Aplicar cuando la mayoría tenga la versión nueva (subir la versión mínima en el panel).
+--      Aplicar cuando la versión mínima en el panel sea 86 (1.5.73) o mayor.
+--   4. Colaboradores: desplegar onCollaboratorWrittenSyncStores y adminBackfillCollaboratorStores
+--      (functions/collaboratorClaims.js) y correr el backfill una vez desde el panel (dryRun primero).
+--      Ponen en el token del colaborador el claim `stores` con los uid de los dueños donde trabaja
+--      (solo con email verificado y colaboración no revocada). Sin eso, solo los dueños suben fotos.
 --
 -- Esquema de rutas: el SEGUNDO segmento es siempre el uid del dueño de la carpeta
 --   profiles/{uid}/..., logos/{uid}/..., covers/{uid}/..., sections/{uid}/...,
@@ -24,7 +28,9 @@
 -- =====================================================================================
 
 -- 0) Quitar las políticas permisivas actuales del bucket (las que dejan INSERT/UPDATE a `anon`
---    o a `public` en todo el bucket). Listarlas primero:
+--    o a `public` en todo el bucket). "Leer propias imagenes (upsert)" también se puede quitar:
+--    gm_select_own_folder (abajo) la reemplaza (el upsert necesita SELECT sobre el objeto).
+--    Listarlas primero:
 --      select policyname, cmd, roles, qual, with_check
 --      from pg_policies where schemaname = 'storage' and tablename = 'objects';
 --    y borrarlas por nombre, p. ej.:
@@ -62,7 +68,7 @@ as $$
      and (storage.foldername(object_name))[2] = auth.jwt() ->> 'sub';
 $$;
 
--- Colaboradores (OPCIONAL, ver propuesta al final): el token trae el claim `stores` con los uid
+-- Colaboradores (ver nota al final): el token trae el claim `stores` con los uid
 -- de los negocios donde colabora; puede escribir en las carpetas de negocio de ese dueño.
 create or replace function public.gm_collaborates_in_folder(object_name text)
 returns boolean
@@ -129,15 +135,12 @@ using (
 );
 
 -- =====================================================================================
--- Colaboradores: propuesta
--- Hoy un colaborador sube a la carpeta del DUEÑO (SyncManager.getEffectiveUserId devuelve
--- collaborator_owner_id), así que `gm_owns_folder` lo rechazaría. Salida propuesta:
---   * Una Cloud Function mantiene en Firebase Auth el claim `stores: [uidDueño, ...]` del
---     colaborador cuando el dueño lo agrega, lo revoca o lo elimina (trigger sobre
---     users/{dueño}/collaborators/{email}, resolviendo el uid por correo) y conserva
---     `role: 'authenticated'`. `gm_collaborates_in_folder` ya lo usa.
---   * Al revocar, el claim se quita al instante, pero el token ya emitido sigue valiendo hasta
---     1 hora (vida del ID token). Si eso no basta: tabla `store_collaborators` en Supabase
---     escrita por la función con la service key y consultada aquí en lugar del claim.
--- Mientras no exista esa función, los colaboradores NO podrán subir fotos (los dueños sí).
+-- Colaboradores
+-- Un colaborador sube a la carpeta del DUEÑO (SyncManager.getEffectiveUserId devuelve
+-- collaborator_owner_id). gm_collaborates_in_folder lo permite con el claim `stores` que mantiene
+-- onCollaboratorWrittenSyncStores (trigger sobre users/{dueño}/collaborators/{email}); conserva
+-- `role: 'authenticated'` y los demás claims.
+-- Al revocar, el claim se quita al instante, pero el token ya emitido sigue valiendo hasta
+-- 1 hora (vida del ID token). Si eso no basta: tabla `store_collaborators` en Supabase escrita por
+-- la función con la service key y consultada aquí en lugar del claim.
 -- =====================================================================================

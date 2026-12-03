@@ -17,6 +17,7 @@ const subscriptionMigration = require("./subscriptionMigration");
 const privateContact = require("./privateContact");
 const aiUsageQuota = require("./aiUsageQuota");
 const supabaseClaims = require("./supabaseClaims");
+const collaboratorClaims = require("./collaboratorClaims");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -2988,6 +2989,48 @@ exports.adminBackfillSupabaseRole = onCall(
       .firestore()
       .collection("admin_audit_logs")
       .add({ action: "BACKFILL_SUPABASE_ROLE", actorAdminUid: request.auth.uid, dryRun: summary.dryRun, updated: summary.updated, timestamp: Date.now() })
+      .catch(() => {});
+    return summary;
+  }
+);
+
+/**
+ * Claim `stores` de colaboradores para Supabase Storage (ver functions/collaboratorClaims.js):
+ * al crear, cambiar o revocar users/{dueño}/collaborators/{email}, el token del colaborador
+ * gana o pierde el uid del dueño. El colaborador ve el cambio al renovar su token (máx. 1 h).
+ */
+exports.onCollaboratorWrittenSyncStores = onDocumentWritten(
+  { document: "users/{ownerId}/collaborators/{collabEmail}", region: "us-central1" },
+  async (event) => {
+    const afterData = event.data?.after?.exists ? event.data.after.data() : null;
+    try {
+      const result = await collaboratorClaims.syncCollaboratorClaim({
+        auth: admin.auth(),
+        ownerUid: event.params.ownerId,
+        email: event.params.collabEmail,
+        afterData,
+      });
+      if (result.changed) console.log("Claim stores actualizado", { owner: event.params.ownerId, uid: result.uid });
+    } catch (err) {
+      console.error("No se pudo actualizar el claim stores", { owner: event.params.ownerId, error: err?.message });
+    }
+  }
+);
+
+/** Solo SuperAdmin: recalcula el claim `stores` de todos los colaboradores. dryRun por defecto. */
+exports.adminBackfillCollaboratorStores = onCall(
+  { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
+  async (request) => {
+    await assertSuperAdmin(request);
+    const summary = await collaboratorClaims.runBackfillCollaboratorStores({
+      auth: admin.auth(),
+      db: admin.firestore(),
+      dryRun: request.data?.dryRun !== false,
+    });
+    await admin
+      .firestore()
+      .collection("admin_audit_logs")
+      .add({ action: "BACKFILL_COLLABORATOR_STORES", actorAdminUid: request.auth.uid, dryRun: summary.dryRun, updated: summary.updated, cleared: summary.cleared, timestamp: Date.now() })
       .catch(() => {});
     return summary;
   }
