@@ -43,6 +43,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -57,6 +60,7 @@ class LoansHomeFragment : Fragment() {
         get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
     private val registrations = mutableListOf<ListenerRegistration>()
     private var budgetJob: Job? = null
+    private var dashboardJob: Job? = null
     private var billingManager: BillingManager? = null
     private var isStoreVerified: Boolean = false
 
@@ -256,10 +260,11 @@ class LoansHomeFragment : Fragment() {
 
                     // 2. Calcular Capital en la Calle ACTUAL (Basado en el principal del préstamo menos lo pagado a capital)
                     var capitalInStreet = 0.0
+                    val paidByLoan = HashMap<String, Double>()
+                    installments.forEach { if (!it.isDeleted) paidByLoan[it.loanId] = (paidByLoan[it.loanId] ?: 0.0) + it.amountPaid }
                     val activeBusinessLoans = loans.filter { !it.isDeleted && !it.isPersonal && (it.status == "ACTIVE" || it.status == "OVERDUE") && (budget.startDate == 0L || it.startDate >= budget.startDate) }
                     activeBusinessLoans.forEach { loan ->
-                        val loanInsts = installments.filter { it.loanId == loan.id && !it.isDeleted }
-                        val totalPaidToLoan = loanInsts.sumOf { it.amountPaid }
+                        val totalPaidToLoan = paidByLoan[loan.id] ?: 0.0
                         val totalToPay = loan.totalToPay
                         val interestRatio = if (totalToPay > 0.0) (totalToPay - loan.amount) / totalToPay else 0.0
                         val capitalRatio = 1.0 - interestRatio
@@ -733,13 +738,20 @@ class LoansHomeFragment : Fragment() {
             .show()
     }
 
+    /**
+     * Resumen del inicio de préstamos. Se suscribe UNA sola vez por vista: los flujos de Room ya
+     * se actualizan solos cuando la sincronización escribe. Antes cada aviso de sincronización y
+     * cada onResume lanzaba otro collector sin cancelar el anterior; se acumulaban decenas y cada
+     * escritura de Room recalculaba todo en el hilo principal (congelaba la app varios segundos).
+     */
     private fun loadDashboardData() {
+        if (dashboardJob?.isActive == true) return
         val ctx = context ?: return
         val dbInstance = database ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val currency = prefs.getString("currency_symbol", "S/")
 
-        viewLifecycleOwner.lifecycleScope.launch {
+        dashboardJob = viewLifecycleOwner.lifecycleScope.launch {
             val totalExpensesFlow = dbInstance.loanDao().getAllExpenses()
             val totalLateFeesFlow = dbInstance.loanDao().getTotalLateFeesFlow()
             val allInstallmentsFlow = dbInstance.loanDao().getAllInstallmentsFlow()
@@ -747,6 +759,9 @@ class LoansHomeFragment : Fragment() {
 
             combine(allInstallmentsFlow, allLoansFlow, totalExpensesFlow, totalLateFeesFlow) { insts, loans, expenses, lateFees ->
                 val activeLoans = loans.filter { !it.isDeleted && (it.status == "ACTIVE" || it.status == "OVERDUE") }
+                // Pagado por préstamo en una sola pasada (antes: filtrar todas las cuotas por cada préstamo).
+                val paidByLoan = HashMap<String, Double>()
+                insts.forEach { if (!it.isDeleted) paidByLoan[it.loanId] = (paidByLoan[it.loanId] ?: 0.0) + it.amountPaid }
 
                 val rawBizCap = activeLoans.filter { !it.isPersonal }.sumOf { it.amount }
                 val baseCapital = com.gomezmart.app.util.SafePrefs.float(prefs, "base_budget_amount", 500f).toDouble()
@@ -758,8 +773,7 @@ class LoansHomeFragment : Fragment() {
                 var interestCollected = 0.0
 
                 activeLoans.forEach { loan ->
-                    val loanInsts = insts.filter { it.loanId == loan.id && !it.isDeleted }
-                    val totalPaid = loanInsts.sumOf { it.amountPaid }
+                    val totalPaid = paidByLoan[loan.id] ?: 0.0
                     val totalToPay = loan.totalToPay
 
                     val interestRatio = if (totalToPay > 0.0) (totalToPay - loan.amount) / totalToPay else 0.0
@@ -780,7 +794,13 @@ class LoansHomeFragment : Fragment() {
                 val netProfit = interestCollected + (lateFees ?: 0.0) - businessExpenses
 
                 doubleArrayOf(capitalLentTotal, outstandingBalance, estimatedProfit, netProfit, capitalLentBusiness, capitalLentPersonal)
-            }.collectLatest { stats ->
+            }
+                // El cálculo va fuera del hilo principal; una ráfaga de escrituras de la sincronización
+                // se resume en un solo repintado.
+                .flowOn(Dispatchers.Default)
+                .conflate()
+                .distinctUntilChanged { a, b -> a.contentEquals(b) }
+                .collectLatest { stats ->
                 if (_binding == null) return@collectLatest
 
                 val cap = stats[0]
@@ -790,12 +810,13 @@ class LoansHomeFragment : Fragment() {
                 val bizCap = stats[4]
                 val persCap = stats[5]
 
-                binding.tvStatCapitalLent.text = String.format(Locale.US, "$currency %.2f", cap)
-                binding.tvStatCapitalLentBusiness.text = String.format(Locale.US, "$currency %.2f", bizCap)
-                binding.tvStatCapitalLentPersonal.text = String.format(Locale.US, "$currency %.2f", persCap)
-                binding.tvStatOutstandingBalance.text = String.format(Locale.US, "$currency %.2f", bal)
-                binding.tvStatEstimatedProfit.text = String.format(Locale.US, "$currency %.2f", est)
-                binding.tvStatNetProfit.text = String.format(Locale.US, "$currency %.2f", net)
+                val sym = currency ?: "S/"
+                binding.tvStatCapitalLent.text = com.gomezmart.app.util.CurrencyManager.format(cap, sym)
+                binding.tvStatCapitalLentBusiness.text = com.gomezmart.app.util.CurrencyManager.format(bizCap, sym)
+                binding.tvStatCapitalLentPersonal.text = com.gomezmart.app.util.CurrencyManager.format(persCap, sym)
+                binding.tvStatOutstandingBalance.text = com.gomezmart.app.util.CurrencyManager.format(bal, sym)
+                binding.tvStatEstimatedProfit.text = com.gomezmart.app.util.CurrencyManager.format(est, sym)
+                binding.tvStatNetProfit.text = com.gomezmart.app.util.CurrencyManager.format(net, sym)
 
                 if (net < 0) {
                     binding.tvStatNetProfit.setTextColor(Color.parseColor("#DC2626"))
