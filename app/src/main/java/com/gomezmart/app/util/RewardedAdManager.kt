@@ -33,6 +33,15 @@ object RewardedAdManager {
     /** Un anuncio cargado vale 1 hora; se renueva antes para no mostrar uno vencido. */
     private const val AD_TTL_MS = 50 * 60 * 1000L
 
+    private const val GOOGLE_TEST_UNIT = "ca-app-pub-3940256099942544/5224354917"
+
+    /**
+     * En la versión de Play los anuncios solo se ofrecen con la unidad real de AdMob: con la de
+     * prueba no hay ingresos ni aviso al servidor, así que nadie sumaría puntos.
+     */
+    val isAvailable: Boolean
+        get() = BuildConfig.DEBUG || BuildConfig.ADMOB_REWARDED_AI_UNIT != GOOGLE_TEST_UNIT
+
     enum class State { IDLE, LOADING, READY, FAILED, SHOWING }
 
     private val initStarted = AtomicBoolean(false)

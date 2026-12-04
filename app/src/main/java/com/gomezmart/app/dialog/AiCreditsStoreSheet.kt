@@ -149,8 +149,9 @@ object AiCreditsStoreSheet {
         var waitingAdCredit = false
         fun renderAd() {
             val w = lastWallet
-            cardAd.visibility = if (adConfig.enabled) View.VISIBLE else View.GONE
-            if (!adConfig.enabled) return
+            val adsOn = adConfig.enabled && RewardedAdManager.isAvailable
+            cardAd.visibility = if (adsOn) View.VISIBLE else View.GONE
+            if (!adsOn) return
             val perCredit = if (w.adViewsPerCredit > 0) w.adViewsPerCredit else adConfig.viewsPerCredit
             val progress = w.adProgress.coerceIn(0, perCredit)
             val cap = if (w.adDailyCap > 0) w.adDailyCap else adConfig.dailyViewCap
@@ -233,10 +234,12 @@ object AiCreditsStoreSheet {
                 adConfig = AiCreditsManager.parseAdRewardConfig(snap.data)
                 if (dialog.isShowing) {
                     renderAd()
-                    if (adConfig.enabled) RewardedAdManager.preload(activity)
+                    if (adConfig.enabled && RewardedAdManager.isAvailable) RewardedAdManager.preload(activity)
                 }
             }
-            .addOnFailureListener { if (dialog.isShowing) RewardedAdManager.preload(activity) }
+            .addOnFailureListener {
+                if (dialog.isShowing && RewardedAdManager.isAvailable) RewardedAdManager.preload(activity)
+            }
         RewardedAdManager.setListener { st ->
             adState = st
             if (dialog.isShowing) renderAd()
