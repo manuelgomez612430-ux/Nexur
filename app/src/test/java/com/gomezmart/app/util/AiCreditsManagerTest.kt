@@ -125,4 +125,35 @@ class AiCreditsManagerTest {
         assertEquals(252, vip210.totalCredits)
         assertEquals(84, vip210.productsEquivalent)
     }
+
+    @Test
+    fun `creditos por anuncios suman al total y se leen del servidor`() {
+        val w = AiCreditsManager.parseWallet(
+            mapOf(
+                "planCredits" to 1L, "purchasedCredits" to 2L, "rewardCredits" to 3L,
+                "adProgress" to 5L, "adViewsPerCredit" to 14L, "adViewsDay" to "2026-12-04",
+                "adViewsToday" to 7L, "adDailyCap" to 45L
+            )
+        )
+        assertEquals(6, w.total)
+        assertEquals(5, w.adProgress)
+        assertEquals(14, w.adViewsPerCredit)
+        val noon = java.time.Instant.parse("2026-12-04T12:00:00Z").toEpochMilli()
+        assertEquals(7, w.adViewsTodayAt(noon))
+        assertEquals(0, w.adViewsTodayAt(noon + 24 * 3600 * 1000L))
+        val ad = AiCreditsManager.parseLedgerEntry("ad_1", mapOf("type" to "AD_REWARD", "rewardDelta" to 1))!!
+        assertEquals(1, ad.delta)
+    }
+
+    @Test
+    fun `configuracion de anuncios igual que el servidor`() {
+        val def = AiCreditsManager.parseAdRewardConfig(null)
+        assertTrue(def.enabled)
+        assertEquals(14, def.viewsPerCredit) // 0.0336 x 1.2 / 0.003 = 13.44
+        assertEquals(45, def.dailyViewCap)
+        assertEquals(4, AiCreditsManager.parseAdRewardConfig(mapOf("ecpmUsd" to 10.0, "marginPercent" to 0)).viewsPerCredit)
+        assertEquals(10, AiCreditsManager.parseAdRewardConfig(mapOf("viewsPerCredit" to 10L)).viewsPerCredit)
+        assertEquals(2, AiCreditsManager.parseAdRewardConfig(mapOf("viewsPerCredit" to 1L)).viewsPerCredit)
+        assertFalse(AiCreditsManager.parseAdRewardConfig(mapOf("enabled" to false)).enabled)
+    }
 }

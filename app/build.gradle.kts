@@ -32,6 +32,11 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
+        // AdMob (créditos IA por ver anuncios). IDs reales en gradle.properties: ADMOB_APP_ID y
+        // ADMOB_REWARDED_AI_UNIT. Sin ellos se usan los IDs de prueba públicos de Google.
+        manifestPlaceholders["admobAppId"] =
+            project.findProperty("ADMOB_APP_ID")?.toString() ?: "ca-app-pub-3940256099942544~3347511713"
+
         ndk {
             debugSymbolLevel = "SYMBOL_TABLE"
         }
@@ -69,8 +74,14 @@ android {
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
             }
+            val rewardedUnit = project.findProperty("ADMOB_REWARDED_AI_UNIT")?.toString()
+                ?: "ca-app-pub-3940256099942544/5224354917"
+            buildConfigField("String", "ADMOB_REWARDED_AI_UNIT", "\"$rewardedUnit\"")
         }
         debug {
+            // Debug SIEMPRE con la unidad de prueba: tocar anuncios reales propios hace que AdMob
+            // suspenda la cuenta.
+            buildConfigField("String", "ADMOB_REWARDED_AI_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
             // Debug se firma con la misma llave que release (si está configurada): así se puede
             // instalar encima de la app ya instalada sin desinstalarla ni perder sus datos locales.
             isMinifyEnabled = false
@@ -176,6 +187,8 @@ dependencies {
     // sus componentes al abrir la app y fallaría si solo existiera en el módulo dinámico del hotel.
     // Versión de Google Play services: el modelo no va dentro del APK (la empaquetada sumaba ~10 MB).
     implementation("com.google.android.gms:play-services-mlkit-text-recognition:19.0.1")
+    // Anuncios con recompensa para ganar créditos IA (solo se cargan al abrir la tienda de créditos).
+    implementation("com.google.android.gms:play-services-ads:25.5.0")
     implementation(libs.androidx.credentials)
     implementation(libs.androidx.credentials.play.services.auth)
     implementation(libs.googleid)

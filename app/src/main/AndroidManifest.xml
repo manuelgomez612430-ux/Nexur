@@ -262,6 +262,18 @@
             android:name="com.google.firebase.messaging.default_notification_color"
             android:resource="@color/gomezmart_primary" />
 
+        <!-- AdMob: anuncios con recompensa para ganar créditos IA. El ID sale de build.gradle.kts. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <!-- Inicializa y carga en segundo plano: el SDK de anuncios no frena el inicio de la app. -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
+
 
 
         <receiver

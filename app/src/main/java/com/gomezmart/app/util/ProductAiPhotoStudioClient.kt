@@ -44,7 +44,9 @@ object ProductAiPhotoStudioClient {
     data class WalletInfo(
         val planCredits: Int,
         val purchasedCredits: Int,
-        val total: Int
+        val total: Int,
+        /** Créditos ganados con anuncios (servidor ≥ admobRewardCallback). */
+        val rewardCredits: Int = 0
     )
 
     sealed class StudioResult {
@@ -190,7 +192,8 @@ object ProductAiPhotoStudioClient {
         return WalletInfo(
             planCredits = w.optInt("planCredits", 0),
             purchasedCredits = w.optInt("purchasedCredits", 0),
-            total = w.optInt("total", 0)
+            total = w.optInt("total", 0),
+            rewardCredits = w.optInt("rewardCredits", 0)
         )
     }
 

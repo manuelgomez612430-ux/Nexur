@@ -11,6 +11,7 @@ const chatPush = require("./chatPush");
 const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
 const aiCredits = require("./aiCredits");
+const adRewards = require("./adRewards");
 const friendRequestPush = require("./friendRequestPush");
 const storeFollowerPush = require("./storeFollowerPush");
 const productStudio = require("./productStudio");
@@ -2884,6 +2885,43 @@ exports.redeemAiCreditPurchase = onCall({ region: "us-central1" }, async (reques
     throw toCreditsHttpsError(err);
   }
 });
+
+/**
+ * Créditos IA por anuncios (functions/adRewards.js): callback de verificación del lado del servidor
+ * (SSV) de AdMob. Google llama por GET con la recompensa firmada; solo aquí se suman los anuncios
+ * vistos y, cada `viewsPerCredit`, 1 crédito. La app nunca acredita por su cuenta.
+ * URL para la consola de AdMob: https://us-central1-naxor-9d571.cloudfunctions.net/admobRewardCallback
+ */
+let adRewardsService = null;
+function getAdRewards() {
+  if (!adRewardsService) {
+    adRewardsService = adRewards.createAdRewards({
+      db: admin.firestore(),
+      keyStore: adRewards.createKeyStore({ fetchKeys: adRewards.fetchAdmobKeys }),
+    });
+  }
+  return adRewardsService;
+}
+
+exports.admobRewardCallback = onRequest(
+  { region: "us-central1", timeoutSeconds: 30, memory: "256MiB", maxInstances: 5 },
+  async (req, res) => {
+    if (req.method !== "GET") {
+      res.status(405).json({ ok: false, error: "Método no permitido" });
+      return;
+    }
+    try {
+      const url = String(req.originalUrl || req.url || "");
+      const q = url.includes("?") ? url.slice(url.indexOf("?") + 1) : "";
+      const { httpStatus, body } = await getAdRewards().handleCallback(q);
+      if (httpStatus !== 200) console.warn("admobRewardCallback rechazado:", body.error);
+      res.status(httpStatus).json(body);
+    } catch (err) {
+      console.error("admobRewardCallback falló:", err);
+      res.status(500).json({ ok: false, error: "INTERNAL" });
+    }
+  }
+);
 
 /**
  * Créditos IA: regalo del plan. Con el token de la suscripción de Play verifica el plan y

@@ -21,9 +21,26 @@ object AiCreditsManager {
     private const val KEY_PLAN = "ai_credits_plan_cache"
     private const val KEY_PURCHASED = "ai_credits_purchased_cache"
     private const val KEY_UID = "ai_credits_uid_cache"
+    private const val KEY_REWARD = "ai_credits_reward_cache"
 
-    data class Wallet(val planCredits: Int, val purchasedCredits: Int) {
-        val total: Int get() = planCredits + purchasedCredits
+    /**
+     * Billetera. `rewardCredits` son los ganados viendo anuncios; `adProgress` los anuncios ya
+     * vistos hacia el próximo crédito (de `adViewsPerCredit`, 0 = aún sin dato del servidor).
+     */
+    data class Wallet(
+        val planCredits: Int,
+        val purchasedCredits: Int,
+        val rewardCredits: Int = 0,
+        val adProgress: Int = 0,
+        val adViewsPerCredit: Int = 0,
+        val adViewsDay: String = "",
+        val adViewsToday: Int = 0,
+        val adDailyCap: Int = 0
+    ) {
+        val total: Int get() = planCredits + rewardCredits + purchasedCredits
+
+        /** Anuncios vistos hoy (día UTC, igual que el servidor). */
+        fun adViewsTodayAt(nowMs: Long): Int = if (adViewsDay == utcDay(nowMs)) adViewsToday else 0
         val canGenerate: Boolean get() = total >= STUDIO_COST
         /** "30 créditos = 10 productos": cada producto usa hasta 3 créditos. */
         val productsEquivalent: Int get() = (total.coerceAtLeast(0)) / STUDIO_COST
@@ -100,9 +117,43 @@ object AiCreditsManager {
         val purchasedDelta: Int,
         val balanceAfter: Int,
         val createdAt: Long,
-        val productId: String?
+        val productId: String?,
+        val rewardDelta: Int = 0
     ) {
-        val delta: Int get() = planDelta + purchasedDelta
+        val delta: Int get() = planDelta + purchasedDelta + rewardDelta
+    }
+
+    /** Configuración pública de créditos por anuncios (`app_config/ai_ad_rewards`). */
+    data class AdRewardConfig(val enabled: Boolean, val viewsPerCredit: Int, val dailyViewCap: Int)
+
+    /**
+     * Igual que normalizeConfig de functions/adRewards.js: anuncios por crédito = costo de la foto
+     * con margen ÷ lo que paga cada anuncio (eCPM/1000), salvo que se fije `viewsPerCredit`.
+     */
+    fun parseAdRewardConfig(data: Map<String, Any?>?): AdRewardConfig {
+        fun num(key: String, def: Double, min: Double, max: Double): Double {
+            val v = (data?.get(key) as? Number)?.toDouble() ?: return def
+            return if (v.isFinite()) v.coerceIn(min, max) else def
+        }
+        val enabled = data?.get("enabled")?.let { it == true } ?: true
+        val fixed = num("viewsPerCredit", 0.0, 0.0, 100.0).toInt()
+        val views = if (fixed > 0) {
+            fixed.coerceAtLeast(2)
+        } else {
+            val ecpm = num("ecpmUsd", 3.0, 0.1, 100.0)
+            val margin = num("marginPercent", 20.0, 0.0, 500.0)
+            val cost = num("costPerPhotoUsd", 0.0336, 0.001, 1.0)
+            kotlin.math.ceil(cost * (1 + margin / 100) / (ecpm / 1000) - 1e-9).toInt().coerceAtLeast(2)
+        }
+        val cap = num("dailyViewCap", 45.0, 1.0, 300.0).toInt()
+        return AdRewardConfig(enabled, views, cap)
+    }
+
+    /** Día UTC "yyyy-MM-dd" (el tope diario de anuncios del servidor se cuenta en UTC). */
+    fun utcDay(ms: Long): String {
+        val fmt = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+        fmt.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        return fmt.format(java.util.Date(ms))
     }
 
     private fun toInt(value: Any?): Int = when (value) {
@@ -122,7 +173,13 @@ object AiCreditsManager {
     fun parseWallet(data: Map<String, Any?>?): Wallet =
         Wallet(
             planCredits = toInt(data?.get("planCredits")).coerceAtLeast(0),
-            purchasedCredits = toInt(data?.get("purchasedCredits"))
+            purchasedCredits = toInt(data?.get("purchasedCredits")),
+            rewardCredits = toInt(data?.get("rewardCredits")).coerceAtLeast(0),
+            adProgress = toInt(data?.get("adProgress")).coerceAtLeast(0),
+            adViewsPerCredit = toInt(data?.get("adViewsPerCredit")).coerceAtLeast(0),
+            adViewsDay = data?.get("adViewsDay") as? String ?: "",
+            adViewsToday = toInt(data?.get("adViewsToday")).coerceAtLeast(0),
+            adDailyCap = toInt(data?.get("adDailyCap")).coerceAtLeast(0)
         )
 
     fun parseLedgerEntry(id: String, data: Map<String, Any?>?): LedgerEntry? {
@@ -136,7 +193,8 @@ object AiCreditsManager {
             purchasedDelta = toInt(data["purchasedDelta"]),
             balanceAfter = toInt(data["balanceAfter"]),
             createdAt = toLong(data["createdAt"]),
-            productId = data["productId"] as? String
+            productId = data["productId"] as? String,
+            rewardDelta = toInt(data["rewardDelta"])
         )
     }
 
@@ -147,6 +205,8 @@ object AiCreditsManager {
         "PACK_VOIDED" -> "↩️ Compra reembolsada"
         "STUDIO_SPEND" -> "📸 Estudio IA"
         "STUDIO_REFUND" -> "↩️ Devolución por fotos no logradas"
+        "AD_REWARD" -> "📺 Crédito por ver anuncios"
+        "ADMIN_ADJUST" -> "🛠️ Ajuste de soporte"
         else -> "Movimiento"
     }
 
@@ -155,7 +215,7 @@ object AiCreditsManager {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return null
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         if (prefs.getString(KEY_UID, null) != uid) return null
-        return Wallet(prefs.getInt(KEY_PLAN, 0), prefs.getInt(KEY_PURCHASED, 0))
+        return Wallet(prefs.getInt(KEY_PLAN, 0), prefs.getInt(KEY_PURCHASED, 0), prefs.getInt(KEY_REWARD, 0))
     }
 
     private fun cache(context: Context, uid: String, wallet: Wallet) {
@@ -163,6 +223,7 @@ object AiCreditsManager {
             .putString(KEY_UID, uid)
             .putInt(KEY_PLAN, wallet.planCredits)
             .putInt(KEY_PURCHASED, wallet.purchasedCredits)
+            .putInt(KEY_REWARD, wallet.rewardCredits)
             .apply()
     }
 

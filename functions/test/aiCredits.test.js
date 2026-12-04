@@ -105,8 +105,8 @@ const goodPurchase = (uid = UID, extra = {}) => ({
 });
 
 test("computeSpend gasta primero el regalo del plan y luego lo comprado", () => {
-  assert.deepEqual(computeSpend({ planCredits: 2, purchasedCredits: 10 }, 3), { ok: true, fromPlan: 2, fromPurchased: 1 });
-  assert.deepEqual(computeSpend({ planCredits: 5, purchasedCredits: 0 }, 3), { ok: true, fromPlan: 3, fromPurchased: 0 });
+  assert.deepEqual(computeSpend({ planCredits: 2, purchasedCredits: 10 }, 3), { ok: true, fromPlan: 2, fromReward: 0, fromPurchased: 1 });
+  assert.deepEqual(computeSpend({ planCredits: 5, purchasedCredits: 0 }, 3), { ok: true, fromPlan: 3, fromReward: 0, fromPurchased: 0 });
   assert.equal(computeSpend({ planCredits: 1, purchasedCredits: 1 }, 3).ok, false);
   // Saldo negativo por un pack anulado: no se puede generar.
   assert.equal(computeSpend({ planCredits: 4, purchasedCredits: -2 }, 3).ok, false);
@@ -276,10 +276,10 @@ test("reserva de 3 y reembolso parcial (2 fotos fallidas) y total (0 fotos)", as
   db.store.set(`ai_wallets/${UID}`, { planCredits: 2, purchasedCredits: 10 });
   const r = await credits.reserveCredits(UID, 3, "req1");
   assert.equal(r.ok, true);
-  assert.deepEqual(r.wallet, { planCredits: 0, purchasedCredits: 9, total: 9 });
+  assert.deepEqual(r.wallet, { planCredits: 0, rewardCredits: 0, purchasedCredits: 9, total: 9 });
   // 1 foto lograda → devolver 2; vuelve primero a comprados (1) y luego al plan (1).
   const after = await credits.refundCredits(UID, r.reservation, 2);
-  assert.deepEqual(after, { planCredits: 1, purchasedCredits: 10, total: 11 });
+  assert.deepEqual(after, { planCredits: 1, rewardCredits: 0, purchasedCredits: 10, total: 11 });
   // Reembolso idempotente.
   const again = await credits.refundCredits(UID, r.reservation, 2);
   assert.equal(again.total, 11);
@@ -339,7 +339,7 @@ test("ajuste manual: límites, motivo obligatorio y bitácora ADMIN_ADJUST", asy
   const r = await credits.adminAdjustCredits("jefe", {
     uid: UID, amount: 500, bucket: "purchased", reason: "Compensación por falla", requestId: "a1",
   });
-  assert.deepEqual(r.wallet, { planCredits: 4, purchasedCredits: 510, total: 514 });
+  assert.deepEqual(r.wallet, { planCredits: 4, rewardCredits: 0, purchasedCredits: 510, total: 514 });
   const entry = db.read("ai_ledger/admin_a1");
   assert.equal(entry.type, "ADMIN_ADJUST");
   assert.equal(entry.adminUid, "jefe");

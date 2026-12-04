@@ -585,7 +585,7 @@ object ProductAiPhotoStudioSheet {
                         layoutError.visibility = View.GONE
                         layoutResults.visibility = View.VISIBLE
                         result.wallet?.let { w ->
-                            wallet = AiCreditsManager.Wallet(w.planCredits, w.purchasedCredits)
+                            wallet = AiCreditsManager.Wallet(w.planCredits, w.purchasedCredits, w.rewardCredits)
                         }
                         if (result.creditsCharged > 0) {
                             lastChargeNote = "Se usaron ${result.creditsCharged} crédito${if (result.creditsCharged == 1) "" else "s"}" +
@@ -611,7 +611,7 @@ object ProductAiPhotoStudioSheet {
                         showProUpsellDialog(context, result.message, onUpgradeProRequested)
                     }
                     is ProductAiPhotoStudioClient.StudioResult.InsufficientCredits -> {
-                        result.wallet?.let { w -> wallet = AiCreditsManager.Wallet(w.planCredits, w.purchasedCredits) }
+                        result.wallet?.let { w -> wallet = AiCreditsManager.Wallet(w.planCredits, w.purchasedCredits, w.rewardCredits) }
                         renderSubtitle()
                         showNeedCredits(result.message)
                     }

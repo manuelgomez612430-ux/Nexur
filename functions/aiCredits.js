@@ -3,6 +3,7 @@
  *
  * Billetera `ai_wallets/{uid}` (solo servidor escribe):
  *  - planCredits: regalo del plan del ciclo vigente. Se REEMPLAZA en cada ciclo (no se acumula).
+ *  - rewardCredits: ganados viendo anuncios con recompensa (ver adRewards.js). No caducan.
  *  - purchasedCredits: packs comprados en Google Play. No caducan. Puede quedar negativo si
  *    Google anula una compra ya gastada (reembolso/contracargo); con total < costo no se genera.
  *
@@ -55,6 +56,7 @@ const LEDGER_TYPES = Object.freeze({
   STUDIO_SPEND: "STUDIO_SPEND",
   STUDIO_REFUND: "STUDIO_REFUND",
   ADMIN_ADJUST: "ADMIN_ADJUST",
+  AD_REWARD: "AD_REWARD",
 });
 
 /** Precio de lista en soles de cada pack (para el ingreso bruto estimado del panel). */
@@ -102,26 +104,26 @@ function toInt(value) {
 /** Resumen público de la billetera. */
 function walletView(data) {
   const planCredits = Math.max(0, toInt(data?.planCredits));
+  const rewardCredits = Math.max(0, toInt(data?.rewardCredits));
   const purchasedCredits = toInt(data?.purchasedCredits);
-  return { planCredits, purchasedCredits, total: planCredits + purchasedCredits };
+  return { planCredits, rewardCredits, purchasedCredits, total: planCredits + rewardCredits + purchasedCredits };
 }
 
 /**
- * De dónde sale un gasto: primero el regalo del plan (caduca), luego los comprados.
+ * De dónde sale un gasto: primero el regalo del plan (caduca), luego los ganados con anuncios
+ * y al final los comprados (los que costaron dinero al usuario).
  * `ok` es false si el saldo total no alcanza.
  */
 function computeSpend(wallet, amount) {
-  const { planCredits, purchasedCredits, total } = walletView(wallet);
+  const { planCredits, rewardCredits, purchasedCredits, total } = walletView(wallet);
   const need = Math.max(0, toInt(amount));
-  if (total < need) {
-    return { ok: false, fromPlan: 0, fromPurchased: 0 };
-  }
+  const none = { ok: false, fromPlan: 0, fromReward: 0, fromPurchased: 0 };
+  if (total < need) return none;
   const fromPlan = Math.min(planCredits, need);
-  const fromPurchased = need - fromPlan;
-  if (fromPurchased > Math.max(0, purchasedCredits)) {
-    return { ok: false, fromPlan: 0, fromPurchased: 0 };
-  }
-  return { ok: true, fromPlan, fromPurchased };
+  const fromReward = Math.min(rewardCredits, need - fromPlan);
+  const fromPurchased = need - fromPlan - fromReward;
+  if (fromPurchased > Math.max(0, purchasedCredits)) return none;
+  return { ok: true, fromPlan, fromReward, fromPurchased };
 }
 
 /**
@@ -327,6 +329,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const before = walletView(wallet);
       const next = {
         planCredits: before.planCredits - spend.fromPlan,
+        rewardCredits: before.rewardCredits - spend.fromReward,
         purchasedCredits: before.purchasedCredits - spend.fromPurchased,
       };
       const after = walletView(next);
@@ -334,11 +337,20 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       tx.set(usageRef(uid, day), { uid, feature: "productStudio", day, count: used + 1, updatedAt: ts }, { merge: true });
       tx.set(
         ledgerRef(`spend_${requestId}`),
-        ledgerEntry(uid, LEDGER_TYPES.STUDIO_SPEND, amount, -spend.fromPlan, -spend.fromPurchased, after, { requestId })
+        ledgerEntry(uid, LEDGER_TYPES.STUDIO_SPEND, amount, -spend.fromPlan, -spend.fromPurchased, after, {
+          requestId,
+          rewardDelta: -spend.fromReward,
+        })
       );
       return {
         ok: true,
-        reservation: { requestId, amount, fromPlan: spend.fromPlan, fromPurchased: spend.fromPurchased },
+        reservation: {
+          requestId,
+          amount,
+          fromPlan: spend.fromPlan,
+          fromReward: spend.fromReward,
+          fromPurchased: spend.fromPurchased,
+        },
         wallet: after,
       };
     });
@@ -359,10 +371,12 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const wallet = wSnap.exists ? wSnap.data() || {} : {};
       if (lSnap.exists) return walletView(wallet);
       const toPurchased = Math.min(n, toInt(reservation.fromPurchased));
-      const toPlan = n - toPurchased;
+      const toReward = Math.min(n - toPurchased, Math.max(0, toInt(reservation.fromReward)));
+      const toPlan = n - toPurchased - toReward;
       const before = walletView(wallet);
       const next = {
         planCredits: before.planCredits + toPlan,
+        rewardCredits: before.rewardCredits + toReward,
         purchasedCredits: before.purchasedCredits + toPurchased,
       };
       const after = walletView(next);
@@ -372,6 +386,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         ledgerEntry(uid, LEDGER_TYPES.STUDIO_REFUND, n, toPlan, toPurchased, after, {
           requestId: reservation.requestId,
           reason,
+          rewardDelta: toReward,
         })
       );
       return after;
@@ -390,7 +405,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const grant = planCycleGrant(wallet, { tier, cycleKey, allowWelcome });
       if (!grant) return { granted: false, wallet: walletView(wallet) };
       const before = walletView(wallet);
-      const next = { planCredits: grant.newPlanCredits, purchasedCredits: before.purchasedCredits };
+      const next = { planCredits: grant.newPlanCredits, rewardCredits: before.rewardCredits, purchasedCredits: before.purchasedCredits };
       const after = walletView(next);
       const update = {
         uid,
@@ -484,7 +499,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const calc = computePackCredits(productId, quantity, activeTier);
       const total = calc.totalCredits;
       const before = walletView(wallet);
-      const next = { planCredits: before.planCredits, purchasedCredits: before.purchasedCredits + total };
+      const next = { planCredits: before.planCredits, rewardCredits: before.rewardCredits, purchasedCredits: before.purchasedCredits + total };
       const after = walletView(next);
       tx.set(walletRef(uid), { uid, ...next, updatedAt: ts }, { merge: true });
       tx.set(tokenRef, {
@@ -628,7 +643,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const credits = toInt(data.credits);
       const wSnap = await tx.get(walletRef(uid));
       const before = walletView(wSnap.exists ? wSnap.data() : {});
-      const next = { planCredits: before.planCredits, purchasedCredits: before.purchasedCredits - credits };
+      const next = { planCredits: before.planCredits, rewardCredits: before.rewardCredits, purchasedCredits: before.purchasedCredits - credits };
       const after = walletView(next);
       tx.set(walletRef(uid), { uid, ...next, updatedAt: ts }, { merge: true });
       tx.set(tokenRef, { voided: true, voidedAt: ts }, { merge: true });
@@ -712,7 +727,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     return db.runTransaction(async (tx) => {
       const wSnap = await tx.get(walletRef(target));
       const before = walletView(wSnap.exists ? wSnap.data() : {});
-      const next = { planCredits: before.planCredits, purchasedCredits: before.purchasedCredits };
+      const next = { planCredits: before.planCredits, rewardCredits: before.rewardCredits, purchasedCredits: before.purchasedCredits };
       if (bucket === "plan") {
         if (before.planCredits + delta < 0) {
           throw new AiCreditsError("INVALID_ARGUMENT", `El usuario solo tiene ${before.planCredits} créditos del plan.`);
@@ -753,6 +768,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       creditsGifted: { welcome: 0, monthly: 0, total: 0 },
       creditsSpent: 0,
       creditsRefunded: 0,
+      creditsFromAds: 0,
       photosGenerated: 0,
       generations: 0,
       voided: { count: 0, credits: 0, grossPen: 0 },
@@ -792,6 +808,9 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
           break;
         case LEDGER_TYPES.STUDIO_REFUND:
           out.creditsRefunded += amount;
+          break;
+        case LEDGER_TYPES.AD_REWARD:
+          out.creditsFromAds += amount;
           break;
         case LEDGER_TYPES.ADMIN_ADJUST:
           out.adminAdjustments.count += 1;

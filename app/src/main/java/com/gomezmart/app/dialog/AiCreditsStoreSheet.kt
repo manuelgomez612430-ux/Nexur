@@ -20,6 +20,9 @@ import com.gomezmart.app.R
 import com.gomezmart.app.util.AiCreditPurchaseEvent
 import com.gomezmart.app.util.AiCreditsManager
 import com.gomezmart.app.util.BillingManager
+import com.gomezmart.app.util.RewardedAdManager
+import com.google.android.material.progressindicator.LinearProgressIndicator
+import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -92,6 +95,11 @@ object AiCreditsStoreSheet {
         val tvStatus = view.findViewById<TextView>(R.id.tvAiCreditsStatus)
         val btnToggleLedger = view.findViewById<MaterialButton>(R.id.btnToggleAiLedger)
         val containerLedger = view.findViewById<LinearLayout>(R.id.containerAiLedger)
+        val cardAd = view.findViewById<View>(R.id.cardAiAdReward)
+        val tvAdInfo = view.findViewById<TextView>(R.id.tvAiAdRewardInfo)
+        val progressAd = view.findViewById<LinearProgressIndicator>(R.id.progressAiAdReward)
+        val tvAdProgress = view.findViewById<TextView>(R.id.tvAiAdRewardProgress)
+        val btnWatchAd = view.findViewById<MaterialButton>(R.id.btnAiWatchAd)
 
         view.findViewById<View>(R.id.btnCloseAiCredits).setOnClickListener { dialog.dismiss() }
 
@@ -134,14 +142,68 @@ object AiCreditsStoreSheet {
             BillingManager.showSubscriptionBottomSheet(activity, subBilling, BillingManager.TIER_VIP_30)
         }
 
+        // Créditos por anuncios: la configuración (anuncios por crédito, tope) la decide el servidor.
+        var adConfig = AiCreditsManager.parseAdRewardConfig(null)
+        var lastWallet = AiCreditsManager.cachedWallet(activity) ?: AiCreditsManager.Wallet(0, 0)
+        var adState = RewardedAdManager.state
+        var waitingAdCredit = false
+        fun renderAd() {
+            val w = lastWallet
+            cardAd.visibility = if (adConfig.enabled) View.VISIBLE else View.GONE
+            if (!adConfig.enabled) return
+            val perCredit = if (w.adViewsPerCredit > 0) w.adViewsPerCredit else adConfig.viewsPerCredit
+            val progress = w.adProgress.coerceIn(0, perCredit)
+            val cap = if (w.adDailyCap > 0) w.adDailyCap else adConfig.dailyViewCap
+            val capped = w.adViewsTodayAt(System.currentTimeMillis()) >= cap
+            val earnedNote = if (w.rewardCredits > 0) {
+                "\nYa tienes ${w.rewardCredits} crédito${if (w.rewardCredits == 1) "" else "s"} ganado${if (w.rewardCredits == 1) "" else "s"} con anuncios."
+            } else ""
+            tvAdInfo.text = "Mira anuncios completos: cada $perCredit anuncios recibes 1 crédito = 1 foto IA.$earnedNote"
+            progressAd.max = perCredit
+            progressAd.setProgressCompat(progress, true)
+            val left = perCredit - progress
+            tvAdProgress.text = when {
+                capped -> "Llegaste al límite de $cap anuncios por hoy. Vuelve mañana 🙌"
+                waitingAdCredit -> "⏳ Sumando tu anuncio… $progress de $perCredit"
+                else -> "$progress de $perCredit anuncios · faltan $left para tu próxima foto"
+            }
+            when {
+                capped -> {
+                    btnWatchAd.isEnabled = false
+                    btnWatchAd.text = "Límite diario alcanzado"
+                }
+                adState == RewardedAdManager.State.READY -> {
+                    btnWatchAd.isEnabled = true
+                    btnWatchAd.text = "▶ Ver anuncio (+1 punto)"
+                }
+                adState == RewardedAdManager.State.FAILED -> {
+                    btnWatchAd.isEnabled = true
+                    btnWatchAd.text = "No hay anuncios ahora · Reintentar"
+                }
+                else -> {
+                    btnWatchAd.isEnabled = false
+                    btnWatchAd.text = "Cargando anuncio…"
+                }
+            }
+        }
+
         fun renderWallet(w: AiCreditsManager.Wallet) {
+            if (w.adProgress != lastWallet.adProgress || w.rewardCredits != lastWallet.rewardCredits) {
+                waitingAdCredit = false
+            }
+            lastWallet = w
             tvTotal.text = w.total.toString()
             val products = w.productsEquivalent
             tvEquivalent.text = "créditos · alcanza para $products producto${if (products == 1) "" else "s"} con fotos IA"
             tvFromPlan.text = "🎁 Del plan: ${w.planCredits}\nSe renuevan cada ciclo"
-            tvPurchased.text = "🛒 Comprados: ${w.purchasedCredits}\nNo caducan"
+            tvPurchased.text = if (w.rewardCredits > 0) {
+                "🛒 Comprados: ${w.purchasedCredits}\n📺 Por anuncios: ${w.rewardCredits}"
+            } else {
+                "🛒 Comprados: ${w.purchasedCredits}\nNo caducan"
+            }
+            renderAd()
         }
-        renderWallet(AiCreditsManager.cachedWallet(activity) ?: AiCreditsManager.Wallet(0, 0))
+        renderWallet(lastWallet)
         val walletRegistration = AiCreditsManager.listenWallet(activity) { w ->
             if (dialog.isShowing) renderWallet(w)
         }
@@ -164,6 +226,51 @@ object AiCreditsStoreSheet {
         fun showStatus(text: String?) {
             tvStatus.text = text.orEmpty()
             tvStatus.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
+        }
+
+        FirebaseFirestore.getInstance().collection("app_config").document("ai_ad_rewards").get()
+            .addOnSuccessListener { snap ->
+                adConfig = AiCreditsManager.parseAdRewardConfig(snap.data)
+                if (dialog.isShowing) {
+                    renderAd()
+                    if (adConfig.enabled) RewardedAdManager.preload(activity)
+                }
+            }
+            .addOnFailureListener { if (dialog.isShowing) RewardedAdManager.preload(activity) }
+        RewardedAdManager.setListener { st ->
+            adState = st
+            if (dialog.isShowing) renderAd()
+        }
+        btnWatchAd.setOnClickListener {
+            if (adState == RewardedAdManager.State.FAILED) {
+                RewardedAdManager.preload(activity)
+                return@setOnClickListener
+            }
+            val shown = RewardedAdManager.show(
+                activity,
+                onEarned = {
+                    waitingAdCredit = true
+                    // Si el aviso del servidor no llega (sin red o AdMob demorado), no dejar el
+                    // "Sumando…" para siempre: el punto igual se suma cuando Google lo confirme.
+                    view.postDelayed({
+                        if (dialog.isShowing && waitingAdCredit) {
+                            waitingAdCredit = false
+                            renderAd()
+                            showStatus("⏳ Google aún no confirma tu último anuncio; se sumará solo en unos minutos.")
+                        }
+                    }, 60_000L)
+                },
+                onClosed = { earned ->
+                    if (dialog.isShowing) {
+                        showStatus(
+                            if (earned) "✅ ¡Gracias! Tu anuncio se suma en unos segundos."
+                            else "El anuncio se cerró antes de terminar: no suma punto."
+                        )
+                        renderAd()
+                    }
+                }
+            )
+            if (!shown) showStatus("Preparando el anuncio… inténtalo en unos segundos.")
         }
 
         // Packs: se pintan con precio de referencia y se actualizan con el precio real de Play.
@@ -316,6 +423,7 @@ object AiCreditsStoreSheet {
 
         dialog.setOnDismissListener {
             BillingManager.removeAiCreditListener(purchaseListener)
+            RewardedAdManager.setListener(null)
             walletRegistration?.remove()
             if (ownsBilling) billing.destroy()
             onDismiss?.invoke()
