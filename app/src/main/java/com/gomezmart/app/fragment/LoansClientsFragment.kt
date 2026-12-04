@@ -205,7 +205,25 @@ class LoansClientsFragment : Fragment() {
 
     inner class ClientsAdapter(private val onClick: (LoanClientWithDebt) -> Unit) : RecyclerView.Adapter<ClientsAdapter.ViewHolder>() {
         private var items = emptyList<LoanClientWithDebt>()
-        fun submitList(newItems: List<LoanClientWithDebt>) { items = newItems; notifyDataSetChanged() }
+        private var currencySymbol: String? = null
+
+        /**
+         * Solo se repintan las tarjetas que cambiaron. Antes cada aviso de la sincronización
+         * reconstruía toda la lista (notifyDataSetChanged) y, si pasaba mientras el dedo estaba
+         * sobre una tarjeta, el toque se perdía: había que tocar varias veces para abrir al cliente.
+         */
+        fun submitList(newItems: List<LoanClientWithDebt>) {
+            val old = items
+            if (old == newItems) return
+            val diff = androidx.recyclerview.widget.DiffUtil.calculateDiff(object : androidx.recyclerview.widget.DiffUtil.Callback() {
+                override fun getOldListSize() = old.size
+                override fun getNewListSize() = newItems.size
+                override fun areItemsTheSame(o: Int, n: Int) = old[o].client.id == newItems[n].client.id
+                override fun areContentsTheSame(o: Int, n: Int) = old[o] == newItems[n]
+            })
+            items = newItems
+            diff.dispatchUpdatesTo(this)
+        }
         
         inner class ViewHolder(val b: ItemLoanClientBinding) : RecyclerView.ViewHolder(b.root)
         
@@ -243,7 +261,8 @@ class LoansClientsFragment : Fragment() {
 
                 tvClientRating.text = stars
                 tvClientInfo.text = "DNI: ${item.doc} | 📱 ${item.phone}"
-                tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, root.context)}"
+                val sym = currencySymbol ?: com.gomezmart.app.util.CurrencyManager.getSymbol(root.context).also { currencySymbol = it }
+                tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, sym)}"
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
 
                 // Origen de los fondos del préstamo (Personal / Presupuesto / Mixto)
