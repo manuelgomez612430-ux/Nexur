@@ -1208,14 +1208,20 @@ class LoginActivity : BaseActivity() {
                         val targetType = when {
                             typeFromDoc.contains("LOAN") || docId.contains("LOAN") -> "LOANS"
                             typeFromDoc.contains("HOTEL") || docId.contains("HOTEL") -> "HOTEL"
-                            typeFromDoc.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
+                            typeFromDoc.contains("PRODUCT") || docId.contains("PRODUCT") || docId.contains("STORE") -> "PRODUCTS"
                             else -> "PRODUCTS"
                         }
-                        if (detectedBusinessType == null) {
-                            detectedBusinessType = targetType
+                        // Documentos generales ("business", "business_info") no son un sistema: si se
+                        // tomaban como Tienda, una tienda borrada volvía a aparecer al iniciar sesión.
+                        val isGenericDoc = docId == "BUSINESS" || docId == "BUSINESS_INFO" ||
+                            typeFromDoc == "BUSINESS_INFO" || typeFromDoc.isBlank()
+                        if (!isGenericDoc) {
+                            if (detectedBusinessType == null) {
+                                detectedBusinessType = targetType
+                            }
+                            if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
+                            if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
                         }
-                        if (bizName.isNotEmpty()) bizPrefs.putString("${targetType}_name", bizName)
-                        if (!logo.isNullOrEmpty()) bizPrefs.putString("${targetType}_logo_url", logo)
                         // Respetar el tipo ya guardado (como BusinessRealtimeSyncEngine): cambiarlo hace que
                         // un lector con getLong/getInt cierre la app con ClassCastException.
                         val existingAll = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).all
@@ -1245,7 +1251,7 @@ class LoginActivity : BaseActivity() {
                             is String -> onlineRaw.equals("true", ignoreCase = true)
                             else -> null
                         }
-                        if (isOnline != null) {
+                        if (isOnline != null && !isGenericDoc) {
                             bizPrefs.putBoolean("${targetType}_is_online", isOnline)
                             onlineByType[targetType] = isOnline
                         }

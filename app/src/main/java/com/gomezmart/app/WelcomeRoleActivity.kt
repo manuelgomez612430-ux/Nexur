@@ -245,10 +245,14 @@ class WelcomeRoleActivity : BaseActivity() {
         // Detección paralela (o 0 ms si `activeModules` ya está guardado)
         val cloudModules = AuthBootstrapRepository.detectCloudActiveModules(db, user.uid, rootDoc)
 
+        // Los datos del teléfono solo cuentan como "mi sistema" si son míos: tras trabajar en el
+        // equipo de otro negocio, la base local tiene datos del dueño, no del usuario.
+        val localDataIsMine = bizPrefs.getString("local_data_owner_uid", null).let { it == null || it == user.uid }
+
         // --- 1. SISTEMA DE HOSPEDAJE (HOTEL) ---
         val localRooms = try { roomDb.hotelDao().getAllRoomsOnce().size } catch (_: Exception) { 0 }
         val localBookings = try { roomDb.hotelDao().getAllBookingsOnce().size } catch (_: Exception) { 0 }
-        val hasHotelData = (localRooms + localBookings) > 0 || cloudModules.hasHotel
+        val hasHotelData = (localDataIsMine && (localRooms + localBookings) > 0) || cloudModules.hasHotel
         val hotelSettingDoc = settingsDocs.firstOrNull { it.id.equals("HOTEL", ignoreCase = true) }
 
         val rawHotelName = listOf(
@@ -288,7 +292,7 @@ class WelcomeRoleActivity : BaseActivity() {
         // Nota: `debtors` pertenece a Tienda/Productos, NO a Préstamos.
         val localLoans = try { roomDb.loanDao().getAllLoansOnce().size } catch (_: Exception) { 0 }
         val localClients = try { roomDb.loanDao().getAllClientsOnce().size } catch (_: Exception) { 0 }
-        val hasLoansData = (localLoans + localClients) > 0 || cloudModules.hasLoans
+        val hasLoansData = (localDataIsMine && (localLoans + localClients) > 0) || cloudModules.hasLoans
         val loansSettingDoc = settingsDocs.firstOrNull { it.id.equals("LOANS", ignoreCase = true) }
 
         val rawLoansName = listOf(
@@ -325,7 +329,7 @@ class WelcomeRoleActivity : BaseActivity() {
         val localProducts = try { roomDb.productDao().allProducts.size } catch (_: Exception) { 0 }
         val localSales = try { roomDb.saleDao().allSales.size } catch (_: Exception) { 0 }
         val localDebtors = try { roomDb.debtorDao().getAllDebtors().size } catch (_: Exception) { 0 }
-        val hasProductsData = (localProducts + localSales + localDebtors) > 0 || cloudModules.hasProducts
+        val hasProductsData = (localDataIsMine && (localProducts + localSales + localDebtors) > 0) || cloudModules.hasProducts
         val productsSettingDoc = settingsDocs.firstOrNull {
             it.id.equals("PRODUCTS", ignoreCase = true) || it.id.equals("STORE", ignoreCase = true)
         }
@@ -401,6 +405,7 @@ class WelcomeRoleActivity : BaseActivity() {
         val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val dynamicManager = DynamicModuleManager(this)
         val lastActiveType = bizPrefs.getString("business_type", null)
+        val localDataIsMine = bizPrefs.getString("local_data_owner_uid", null).let { it == null || it == user.uid }
 
         cleanupLegacyGenericNames(bizPrefs)
 
@@ -408,7 +413,7 @@ class WelcomeRoleActivity : BaseActivity() {
             val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
             val bookingsCount = roomDb.hotelDao().getAllBookingsOnce().size
             val hotelName = bizPrefs.getString("HOTEL_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
-            val hasHotelData = (roomsCount + bookingsCount) > 0
+            val hasHotelData = localDataIsMine && (roomsCount + bookingsCount) > 0
             if (hasHotelData || !hotelName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
@@ -429,7 +434,7 @@ class WelcomeRoleActivity : BaseActivity() {
             val loansCount = roomDb.loanDao().getAllLoansOnce().size
             val clientsCount = roomDb.loanDao().getAllClientsOnce().size
             val loansName = bizPrefs.getString("LOANS_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
-            val hasLoansData = (loansCount + clientsCount) > 0
+            val hasLoansData = localDataIsMine && (loansCount + clientsCount) > 0
             if (hasLoansData || !loansName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
@@ -451,7 +456,7 @@ class WelcomeRoleActivity : BaseActivity() {
             val salesCount = roomDb.saleDao().allSales.size
             val debtorsCount = roomDb.debtorDao().getAllDebtors().size
             val productsName = bizPrefs.getString("PRODUCTS_name", null)?.takeIf { AccountRoleResolver.isMeaningfulBusinessName(it) }?.trim()
-            val hasProductsData = (productsCount + salesCount + debtorsCount) > 0
+            val hasProductsData = localDataIsMine && (productsCount + salesCount + debtorsCount) > 0
             if (hasProductsData || !productsName.isNullOrBlank()) {
                 items.add(
                     EnvironmentItem(
