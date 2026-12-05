@@ -20,6 +20,9 @@
             android:title="🤖   Tour guiado con Nexi"
             android:visible="true" />
         <item
+            android:id="@+id/buyer_menu_join_team"
+            android:title="👥   Unirme a un equipo" />
+        <item
             android:id="@+id/buyer_menu_report_error"
             android:title="🛠️   Reportar errores" />
     </group>

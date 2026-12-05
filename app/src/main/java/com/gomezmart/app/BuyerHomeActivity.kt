@@ -527,6 +527,11 @@ class BuyerHomeActivity : BaseActivity() {
                         nexiGuestTourController?.start(force = true)
                     }, 240L)
                 }
+                R.id.buyer_menu_join_team -> {
+                    if (!requireLoginForGuest("unirte a un equipo")) {
+                        com.gomezmart.app.team.TeamJoinFlow.start(this) { openTeamChooser() }
+                    }
+                }
                 R.id.buyer_menu_report_error -> showReportErrorDialog(this)
             }
             true
@@ -938,4 +943,10 @@ class BuyerHomeActivity : BaseActivity() {
     }
 
     fun openDrawer() = binding.drawerBuyerHome.openDrawer(GravityCompat.START)
+
+    /** Tras unirse: la bienvenida lista "Equipos donde colaboras" para entrar. */
+    private fun openTeamChooser() {
+        startActivity(Intent(this, WelcomeRoleActivity::class.java))
+    }
+
 }

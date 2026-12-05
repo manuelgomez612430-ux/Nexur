@@ -66,6 +66,8 @@ object TeamJoinFlow {
             .setPositiveButton("Unirme", null)
             .setNegativeButton("Cancelar", null)
             .create()
+        // Un toque fuera no debe borrar el código ya escrito.
+        dialog.setCanceledOnTouchOutside(false)
 
         fun submit(code: String) {
             val clean = code.uppercase().filter { it.isLetterOrDigit() }

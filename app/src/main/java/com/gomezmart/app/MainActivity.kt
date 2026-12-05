@@ -1496,6 +1496,15 @@ class MainActivity : BaseActivity() {
                     refreshGlobalNexiVisibility()
                     true
                 }
+                R.id.menu_join_team -> {
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    if (!requireLoginForGuest("unirte a un equipo")) {
+                        com.gomezmart.app.team.TeamJoinFlow.start(this) {
+                            startActivity(Intent(this, WelcomeRoleActivity::class.java))
+                        }
+                    }
+                    true
+                }
                 R.id.menu_team -> {
                     binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
                     if (!requireLoginForGuest("armar tu equipo")) {

@@ -54,6 +54,10 @@
                 android:icon="@drawable/ic_exp_people"
                 android:title="Mi equipo" />
             <item
+                android:id="@+id/menu_join_team"
+                android:icon="@drawable/ic_exp_people"
+                android:title="Unirme a un equipo" />
+            <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"
                 android:title="Sistemas y Módulos Descargados" />
