@@ -59,6 +59,21 @@ function cleanText(raw, max) {
   return String(raw || "").replace(/\s+/g, " ").trim().slice(0, max);
 }
 
+/**
+ * Logo del negocio, completo o nada: una URL http(s), o una imagen guardada como data:image (base64)
+ * de hasta MAX_DATA_LOGO caracteres. Antes se recortaba a 500 y el logo en base64 quedaba roto
+ * (se veía en blanco); si no cabe, se devuelve "" y la app pone el logo por defecto del sistema.
+ */
+const MAX_DATA_LOGO = 150000;
+function cleanLogoUrl(raw) {
+  const url = String(raw || "").trim();
+  if (/^https?:\/\/\S+$/i.test(url)) return url.length <= 2000 ? url : "";
+  if (/^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$/i.test(url)) {
+    return url.length <= MAX_DATA_LOGO ? url : "";
+  }
+  return "";
+}
+
 /** Código aleatorio uniforme (rechazo de bytes para no sesgar). */
 function generateCode(randomBytes = crypto.randomBytes) {
   const n = CODE_ALPHABET.length;
@@ -119,7 +134,7 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
       const d = snap.exists ? snap.data() || {} : {};
       return {
         name: cleanText(d.business_name || d[`${businessType}_name`] || "", 80) || "Negocio",
-        logoUrl: cleanText(d.business_logo_url || d[`${businessType}_logo_url`] || "", 500),
+        logoUrl: cleanLogoUrl(d.business_logo_url || d[`${businessType}_logo_url`]),
       };
     } catch (_) {
       return { name: "Negocio", logoUrl: "" };
@@ -405,7 +420,33 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
     });
   }
 
-  return { createInvite, revokeInvite, acceptInvite, updateMember, removeMember };
+  /**
+   * El miembro pide al servidor el nombre y el logo actuales de los negocios donde trabaja (el dueño
+   * pudo cambiarlos, o quedaron mal guardados). Solo toca `businesses` de SUS propios espejos.
+   */
+  async function refreshMyBusinesses(auth) {
+    const caller = callerFrom(auth);
+    const snap = await users().doc(caller.uid).collection("memberships").get();
+    let updated = 0;
+    for (const doc of snap.docs.slice(0, 20)) {
+      const ms = doc.data() || {};
+      const ownerUid = doc.id;
+      if (ownerUid === caller.uid || ms.status !== "ACTIVE") continue;
+      const types = (Array.isArray(ms.businessTypes) ? ms.businessTypes : []).filter((t) => catalog.normalizeBusinessType(t));
+      const prev = ms.businesses || {};
+      const next = {};
+      for (const t of types) next[t] = await businessInfo(ownerUid, t);
+      const changed = types.some((t) => prev[t]?.name !== next[t].name || prev[t]?.logoUrl !== next[t].logoUrl) ||
+        Object.keys(prev).some((t) => !types.includes(t));
+      if (!changed) continue;
+      // update (no set+merge): reemplaza el mapa entero y quita negocios que ya no tiene.
+      await membershipRef(caller.uid, ownerUid).update({ businesses: next, updatedAt: now() });
+      updated++;
+    }
+    return { ok: true, updated };
+  }
+
+  return { createInvite, revokeInvite, acceptInvite, updateMember, removeMember, refreshMyBusinesses };
 }
 
 /**
@@ -426,6 +467,7 @@ module.exports = {
   INVITE_TTL_MS,
   MAX_FAILED_ATTEMPTS,
   normalizeCode,
+  cleanLogoUrl,
   formatCode,
   hashCode,
   generateCode,

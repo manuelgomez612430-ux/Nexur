@@ -4,6 +4,7 @@ import com.gomezmart.app.util.AiCreditsApi
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -87,7 +88,7 @@ object TeamRepository {
                 ownerUid = ownerUid,
                 businessType = type,
                 businessName = (biz?.get("name") as? String).orEmpty().ifBlank { "Negocio" },
-                logoUrl = (biz?.get("logoUrl") as? String).orEmpty(),
+                logoUrl = usableLogo(biz?.get("logoUrl") as? String),
                 role = roles[type]?.toString().orEmpty(),
                 status = status,
                 permissions = perms,
@@ -96,11 +97,44 @@ object TeamRepository {
         }
     }
 
+    /** Logo que se puede pintar: URL http(s) o imagen data:image completa; lo demás, "" (logo por defecto). */
+    internal fun usableLogo(raw: String?): String {
+        val url = raw?.trim().orEmpty()
+        return when {
+            url.startsWith("https://", true) || url.startsWith("http://", true) -> url
+            // Los espejos viejos guardaban el base64 recortado a 500 caracteres: imagen rota (se veía en blanco).
+            url.startsWith("data:image/", true) && url.length != 500 -> url
+            else -> ""
+        }
+    }
+
+    @Volatile private var businessesRefreshedAt = 0L
+
+    /**
+     * Pide al servidor el nombre y el logo actuales de los negocios donde trabajo (el dueño pudo
+     * cambiarlos). Como mucho una vez cada 30 min por proceso y con tiempo límite; si falla, se sigue.
+     */
+    private suspend fun refreshMyBusinessesIfStale(): Boolean {
+        val nowMs = System.currentTimeMillis()
+        if (nowMs - businessesRefreshedAt < 30 * 60_000L) return false
+        businessesRefreshedAt = nowMs
+        val r = withTimeoutOrNull(5_000L) { AiCreditsApi.call("teamRefreshMyBusinesses", JSONObject()) }
+        if (r == null || !r.ok) {
+            businessesRefreshedAt = 0L
+            return false
+        }
+        return (r.result?.optInt("updated") ?: 0) > 0
+    }
+
     /** Negocios donde trabajo (solo ACTIVOS). Nunca lanza: sin conexión devuelve lista vacía. */
     suspend fun loadMyMemberships(db: FirebaseFirestore, uid: String): List<TeamMembership> = try {
-        db.collection("users").document(uid).collection("memberships").get().await()
-            .documents.flatMap { parseMemberships(it) }
-            .filter { it.isActive && it.ownerUid != uid }
+        val ref = db.collection("users").document(uid).collection("memberships")
+        val read: suspend () -> List<TeamMembership> = {
+            ref.get().await().documents.flatMap { parseMemberships(it) }.filter { it.isActive && it.ownerUid != uid }
+        }
+        val first = read()
+        // Solo quien trabaja en algún negocio pide al servidor el nombre/logo al día.
+        if (first.isNotEmpty() && refreshMyBusinessesIfStale()) runCatching { read() }.getOrDefault(first) else first
     } catch (e: Exception) {
         emptyList()
     }

@@ -3163,6 +3163,11 @@ exports.teamUpdateMember = onCall({ region: "us-central1" }, (request) =>
   runTeamCall(request, (api, auth, data) => api.updateMember(auth, data))
 );
 
+/** Colaborador: trae el nombre y el logo actuales de los negocios donde trabaja (solo sus espejos). */
+exports.teamRefreshMyBusinesses = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth) => api.refreshMyBusinesses(auth))
+);
+
 /** Dueño quita ({memberUid, businessType?}) o el miembro se sale ({ownerUid, businessType?}). */
 exports.teamRemoveMember = onCall({ region: "us-central1" }, (request) =>
   runTeamCall(request, (api, auth, data) => api.removeMember(auth, data))

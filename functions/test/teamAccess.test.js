@@ -13,6 +13,7 @@ const {
   createTeamAccess,
   syncStoresClaim,
   MAX_FAILED_ATTEMPTS,
+  cleanLogoUrl,
 } = require("../teamAccess");
 
 /** Firestore mínimo en memoria: docs anidados, where ==/in, transacciones con get(ref|query). */
@@ -47,6 +48,7 @@ function fakeDb() {
     id: p.split("/").pop(),
     get: async () => snap(p),
     set: async (d, o) => write(p, d, o && o.merge),
+    update: async (d) => { if (!store.has(p)) throw new Error("NOT_FOUND " + p); write(p, d, true); },
     collection: (c) => collection(`${p}/${c}`),
   });
   const collection = (c) => ({
@@ -295,4 +297,35 @@ test("claim stores: solo negocios con membresía ACTIVA", async () => {
   await syncStoresClaim({ auth, db, memberUid: COLLAB });
   assert.equal(claims[COLLAB].stores, undefined);
   assert.equal(claims[COLLAB].role, "authenticated");
+});
+
+test("cleanLogoUrl deja el logo completo o nada", () => {
+  assert.equal(cleanLogoUrl("https://x.supabase.co/a/logo.jpg"), "https://x.supabase.co/a/logo.jpg");
+  assert.equal(cleanLogoUrl("data:image/jpeg;base64,/9j/4AAQ"), "data:image/jpeg;base64,/9j/4AAQ");
+  assert.equal(cleanLogoUrl("data:image/jpeg;base64," + "A".repeat(200000)), "");
+  assert.equal(cleanLogoUrl("data:text/html;base64,PHNjcmlwdD4="), "");
+  assert.equal(cleanLogoUrl(""), "");
+  assert.equal(cleanLogoUrl(null), "");
+  assert.equal(cleanLogoUrl("javascript:alert(1)"), "");
+  assert.equal(cleanLogoUrl("https://" + "a".repeat(2100)), "");
+});
+
+test("refrescar: el miembro recibe el logo completo actual y no toca espejos ajenos", async () => {
+  const { db, team } = setup();
+  const inv = await team.createInvite(authOf(OWNER), { businessType: "HOTEL", role: "frontdesk" });
+  await team.acceptInvite(authOf(COLLAB), { code: inv.code });
+  // Espejo viejo con el logo recortado, y el dueño ahora tiene su logo en base64.
+  const logo = "data:image/jpeg;base64," + "QUJD".repeat(2000);
+  db.store.set(`users/${OWNER}/settings/HOTEL`, { business_name: "Hotel Sol 2", business_logo_url: logo });
+  const ms = db.read(`users/${COLLAB}/memberships/${OWNER}`);
+  db.store.set(`users/${COLLAB}/memberships/${OWNER}`, { ...ms, businesses: { HOTEL: { name: "Hotel Sol", logoUrl: logo.slice(0, 500) }, LOANS: { name: "x", logoUrl: "" } } });
+  const out = await team.refreshMyBusinesses(authOf(COLLAB));
+  assert.equal(out.updated, 1);
+  const after = db.read(`users/${COLLAB}/memberships/${OWNER}`);
+  assert.equal(after.businesses.HOTEL.logoUrl, logo);
+  assert.equal(after.businesses.HOTEL.name, "Hotel Sol 2");
+  assert.equal(after.businesses.LOANS, undefined);
+  assert.equal(after.status, "ACTIVE");
+  assert.equal((await team.refreshMyBusinesses(authOf(COLLAB))).updated, 0);
+  assert.equal((await team.refreshMyBusinesses(authOf(OTHER))).updated, 0);
 });
