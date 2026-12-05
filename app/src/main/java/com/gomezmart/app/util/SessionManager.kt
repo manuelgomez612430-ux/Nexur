@@ -197,6 +197,7 @@ object SessionManager {
             "HotelToolsPrefs",
             "DocumentPrefs",
             "CollabPermissions",
+            "TeamAccess",
             "BuyerPrefs",
             "HotelPrefs"
         )

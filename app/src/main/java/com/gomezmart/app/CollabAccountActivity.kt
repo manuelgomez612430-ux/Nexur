@@ -1,25 +1,31 @@
 package com.gomezmart.app
 
+import android.content.Intent
 import android.os.Bundle
-import android.view.View
-import android.widget.EditText
-import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.gomezmart.app.data.CollaboratorEntity
+import com.google.firebase.firestore.ListenerRegistration
 import com.gomezmart.app.databinding.ActivityCollabAccountBinding
+import com.gomezmart.app.team.TeamAccess
+import com.gomezmart.app.team.TeamMembership
+import com.gomezmart.app.team.TeamPermissions
+import com.gomezmart.app.team.TeamRepository
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
 
+/**
+ * "Mi cuenta de colaborador": qué puedo hacer en el negocio donde trabajo y la opción de salir
+ * del equipo. Los permisos los decide el dueño; aquí solo se muestran.
+ */
 class CollabAccountActivity : BaseActivity() {
 
     private lateinit var binding: ActivityCollabAccountBinding
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
+    private var registration: ListenerRegistration? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,105 +37,90 @@ class CollabAccountActivity : BaseActivity() {
         applyWindowInsets(binding.root, applyTop = false, applyBottom = true)
 
         binding.toolbarCollabAccount.setNavigationOnClickListener { finish() }
-        
+
         loadCollabData()
+    }
+
+    override fun onDestroy() {
+        registration?.remove()
+        super.onDestroy()
     }
 
     private fun loadCollabData() {
         val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val ownerId = bizPrefs.getString("collaborator_owner_id", null) ?: return
-        val userEmail = auth.currentUser?.email?.lowercase() ?: ""
+        val uid = auth.currentUser?.uid ?: return
+        val user = auth.currentUser
+        val name = user?.displayName?.takeIf { it.isNotBlank() } ?: "Colaborador"
+        binding.tvCollabName.text = name
+        binding.tvCollabEmail.text = user?.email.orEmpty()
+        binding.tvCollabInitial.text = name.first().uppercaseChar().toString()
 
-        db.collection("users").document(ownerId)
-            .collection("collaborators").document(userEmail)
+        registration = db.collection("users").document(uid)
+            .collection("memberships").document(ownerId)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null || !snapshot.exists()) return@addSnapshotListener
-                
-                val collab = snapshot.toObject(CollaboratorEntity::class.java)
-                collab?.let { updateUI(it, ownerId) }
+                TeamAccess.applyMembership(this, snapshot)
+                val currentType = bizPrefs.getString("business_type", null).orEmpty()
+                val list = TeamRepository.parseMemberships(snapshot)
+                val current = list.firstOrNull { it.businessType == currentType } ?: list.firstOrNull() ?: return@addSnapshotListener
+                updateUI(current)
             }
     }
 
-    private fun updateUI(collab: CollaboratorEntity, ownerId: String) {
-        binding.tvCollabName.text = collab.name
-        binding.tvCollabEmail.text = collab.email
-        binding.tvCollabInitial.text = if (collab.name.isNotEmpty()) collab.name[0].uppercaseChar().toString() else "?"
-        binding.tvCollabRoles.text = if (collab.roles.isNotEmpty()) collab.roles.joinToString(", ") else collab.role
-
-        // Renderizar permisos
+    private fun updateUI(m: TeamMembership) {
+        binding.tvCollabRoles.text = "${m.roleLabel} · ${m.businessName}"
         binding.layoutPermissionsList.removeAllViews()
-        
-        val permissionNames = linkedMapOf(
-            "can_manage_rooms" to "Gestión de Habitaciones (Check-in/out) 🏨",
-            "can_edit_room_info" to "Editar Precios/Números de Hab. ✏️",
-            "can_manage_bookings" to "Gestionar Reservas 🛎️",
-            "can_view_history" to "Ver Registro de Clientes 📋",
-            "can_manage_failures" to "Reportar/Gestionar Averías 🛠️",
-            "can_manage_tools" to "Gestionar Herramientas 🧰",
-            "can_manage_debts" to "Gestionar Cuentas por Pagar 💸",
-            "can_view_metrics" to "Ver Metas y Rendimiento 📊",
-            "can_view_cash" to "Ver Arqueo de Caja 💰",
-            "can_edit_map" to "Editar Plano/Mapa del Hotel 🗺️",
-            "can_edit_store_info" to "Editar Tienda Virtual (Logo, Perfil, Online) 🌐"
-        )
 
-        permissionNames.forEach { (key, label) ->
-            val hasPermission = collab.permissions[key] ?: false
-            val tv = TextView(this).apply {
-                text = if (hasPermission) "✅ $label" else "❌ $label"
-                setTextColor(if (hasPermission) getColor(R.color.emerald_600) else getColor(R.color.slate_400))
-                textSize = 14f
-                setPadding(0, 8, 0, 8)
-                alpha = if (hasPermission) 1.0f else 0.6f
+        lifecycleScope.launch {
+            // Nombres de los permisos desde el catálogo del servidor (si no hay conexión, la clave).
+            val catalog = TeamRepository.catalog().value
+            val entries = catalog?.permissionsFor(m.businessType)?.map { it.key to it.label }
+                ?: m.permissions.sorted().map { it to it }
+            binding.layoutPermissionsList.removeAllViews()
+            entries.forEach { (key, label) ->
+                val has = key in m.permissions
+                val tv = TextView(this@CollabAccountActivity).apply {
+                    text = if (has) "✅ $label" else "❌ $label"
+                    setTextColor(if (has) getColor(R.color.emerald_600) else getColor(R.color.slate_400))
+                    textSize = 14f
+                    setPadding(0, 8, 0, 8)
+                    alpha = if (has) 1.0f else 0.6f
+                }
+                binding.layoutPermissionsList.addView(tv)
             }
-            binding.layoutPermissionsList.addView(tv)
         }
 
-        binding.btnEditProfile.setOnClickListener {
-            showEditProfileDialog(collab, ownerId)
-        }
+        binding.btnEditProfile.text = "Salir del equipo"
+        binding.btnEditProfile.setOnClickListener { confirmLeave(m) }
     }
 
-    private fun showEditProfileDialog(collab: CollaboratorEntity, ownerId: String) {
-        val etName = EditText(this).apply {
-            hint = "Nombre Completo"
-            setText(collab.name)
-        }
-        val etDni = EditText(this).apply {
-            hint = "DNI"
-            setText(collab.dni)
-        }
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(60, 40, 60, 0)
-            addView(etName)
-            addView(etDni)
-        }
-
+    private fun confirmLeave(m: TeamMembership) {
         AlertDialog.Builder(this)
-            .setTitle("Editar mi Perfil")
-            .setView(layout)
-            .setPositiveButton("Guardar") { _, _ ->
-                val newName = etName.text.toString().trim()
-                val newDni = etDni.text.toString().trim()
-                if (newName.isNotEmpty()) {
-                    updateProfile(collab.copy(name = newName, dni = newDni), ownerId)
-                }
-            }
+            .setTitle("Salir del equipo")
+            .setMessage("Dejarás de ver los datos de ${m.businessName} (${TeamPermissions.businessLabel(m.businessType)}). Para volver necesitarás un código nuevo del dueño.")
+            .setPositiveButton("Salir") { _, _ -> leave(m) }
             .setNegativeButton("Cancelar", null)
             .show()
     }
 
-    private fun updateProfile(updatedCollab: CollaboratorEntity, ownerId: String) {
+    private fun leave(m: TeamMembership) {
         lifecycleScope.launch {
-            try {
-                db.collection("users").document(ownerId)
-                    .collection("collaborators").document(updatedCollab.email)
-                    .set(updatedCollab).await()
-                Toast.makeText(this@CollabAccountActivity, "Perfil actualizado", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) {
-                Toast.makeText(this@CollabAccountActivity, "Error al actualizar", Toast.LENGTH_SHORT).show()
+            val out = TeamRepository.leaveTeam(m.ownerUid, m.businessType)
+            if (!out.ok) {
+                Toast.makeText(this@CollabAccountActivity, out.message.ifBlank { "No se pudo salir del equipo." }, Toast.LENGTH_LONG).show()
+                return@launch
             }
+            getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                .putBoolean("is_collaborator_mode", false)
+                .remove("collaborator_owner_id")
+                .apply()
+            TeamAccess.clear(this@CollabAccountActivity)
+            getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().clear().apply()
+            Toast.makeText(this@CollabAccountActivity, "Saliste del equipo.", Toast.LENGTH_SHORT).show()
+            startActivity(Intent(this@CollabAccountActivity, WelcomeRoleActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            finish()
         }
     }
 }

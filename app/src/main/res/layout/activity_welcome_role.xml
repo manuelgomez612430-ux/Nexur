@@ -303,6 +303,17 @@
                         android:nestedScrollingEnabled="false" />
                 </LinearLayout>
 
+                <!-- Unirme al equipo de otro negocio con el código o QR del dueño -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnJoinTeamWithCode"
+                    style="@style/Widget.Material3.Button.TonalButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:text="Unirme a un equipo con código"
+                    app:icon="@android:drawable/ic_input_add"
+                    app:cornerRadius="14dp" />
+
                 <!-- BLOQUE 4: EXPLORAR OTROS SISTEMAS (SOLO LOS RESTANTES NO ACTIVOS) -->
                 <LinearLayout
                     android:id="@+id/layoutExploreSystemsSection"

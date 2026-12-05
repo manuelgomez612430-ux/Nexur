@@ -18,7 +18,7 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * Elimina el cuello de botella de ~15 consultas secuenciales duplicadas entre `LoginActivity`
  * y `WelcomeRoleActivity`:
- * 1. Ejecuta `users/{uid}`, `users/{uid}/profile/info`, `users/{uid}/settings` y `access_keys`
+ * 1. Ejecuta `users/{uid}`, `users/{uid}/profile/info`, `users/{uid}/settings` y `users/{uid}/memberships`
  *    en paralelo dentro de una sola ronda de red.
  * 2. Mantiene una caché efímera en memoria por UID para que `WelcomeRoleActivity` reutilice el
  *    resultado en 0 ms sin repetir llamadas a Firestore.
@@ -36,7 +36,8 @@ object AuthBootstrapRepository {
         val rootDoc: DocumentSnapshot?,
         val profileDoc: DocumentSnapshot?,
         val settingsDocs: List<DocumentSnapshot>,
-        val collabDocs: List<DocumentSnapshot>,
+        /** Negocios donde trabaja como miembro ACTIVO del equipo (uno por tipo de negocio). */
+        val collabMemberships: List<com.gomezmart.app.team.TeamMembership>,
         val fetchedAtMs: Long = System.currentTimeMillis()
     )
 
@@ -143,7 +144,6 @@ object AuthBootstrapRepository {
         timeoutMs: Long = 5000L
     ): BootstrapPayload = withContext(Dispatchers.IO) {
         val uid = user.uid
-        val normalizedEmail = user.email?.lowercase()?.trim().orEmpty()
 
         val payload = coroutineScope {
             val rootDeferred = async {
@@ -185,20 +185,13 @@ object AuthBootstrapRepository {
             }
 
             val collabsDeferred = async {
-                if (normalizedEmail.isBlank()) {
+                try {
+                    withTimeoutOrNull(timeoutMs.milliseconds) {
+                        com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)
+                    } ?: emptyList()
+                } catch (e: Exception) {
+                    Log.w(TAG, "Error leyendo memberships: ${e.message}")
                     emptyList()
-                } else {
-                    try {
-                        withTimeoutOrNull(timeoutMs.milliseconds) {
-                            db.collection("access_keys")
-                                .whereEqualTo("email", normalizedEmail)
-                                .get().await()
-                                .documents
-                        } ?: emptyList()
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Error leyendo access_keys: ${e.message}")
-                        emptyList()
-                    }
                 }
             }
 
@@ -207,7 +200,7 @@ object AuthBootstrapRepository {
                 rootDoc = rootDeferred.await(),
                 profileDoc = profileDeferred.await(),
                 settingsDocs = settingsDeferred.await(),
-                collabDocs = collabsDeferred.await(),
+                collabMemberships = collabsDeferred.await(),
                 fetchedAtMs = System.currentTimeMillis()
             )
         }

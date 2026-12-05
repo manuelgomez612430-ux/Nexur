@@ -57,6 +57,10 @@
                 android:icon="@drawable/ic_nexi_avatar"
                 android:title="Asistente Nexi en Pantalla" />
             <item
+                android:id="@+id/menu_team"
+                android:icon="@drawable/ic_exp_people"
+                android:title="Mi equipo" />
+            <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"
                 android:title="Sistemas y Módulos Descargados" />

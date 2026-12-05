@@ -330,34 +330,31 @@ class MainActivity : BaseActivity() {
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val isCollab = prefs.getBoolean("is_collaborator_mode", false)
         val ownerId = prefs.getString("collaborator_owner_id", null)
+        val myUid = auth.currentUser?.uid ?: return
 
         if (isCollab && ownerId != null) {
-            val userEmail = auth.currentUser?.email?.lowercase() ?: ""
-            val regCollab = db.collection("users").document(ownerId)
-                .collection("collaborators").document(userEmail)
+            // Lo escribe solo el servidor: si el dueño me quita o me suspende, se refleja aquí.
+            val regCollab = db.collection("users").document(myUid)
+                .collection("memberships").document(ownerId)
                 .addSnapshotListener { snapshot, e ->
-                    if (e != null) return@addSnapshotListener
-                    if (snapshot == null || !snapshot.exists()) {
-                        handleCollaboratorLockout(ownerId)
+                    if (e != null || snapshot == null) return@addSnapshotListener
+                    // Sin conexión y sin copia local no se sabe nada: no se expulsa por eso.
+                    if (!snapshot.exists() && snapshot.metadata.isFromCache) return@addSnapshotListener
+                    val active = com.gomezmart.app.team.TeamAccess.applyMembership(this, snapshot)
+                    val currentType = prefs.getString("business_type", null).orEmpty()
+                    @Suppress("UNCHECKED_CAST")
+                    val types = (snapshot.get("businessTypes") as? List<*>).orEmpty().map { it.toString() }
+                    if (!active || (currentType.isNotBlank() && currentType !in types)) {
+                        handleCollaboratorLockout(ownerId, suspended = snapshot.getString("status") == "SUSPENDED")
                         return@addSnapshotListener
                     }
-                    
-                    val collab = snapshot.toObject(CollaboratorEntity::class.java)
-                    collab?.let {
-                        val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
-                        val editor = collabPrefs.edit()
-                        it.permissions.forEach { (key, value) -> editor.putBoolean(key, value) }
-                        editor.putString("collab_name", it.name)
-                        editor.putString("collab_role", if (it.roles.isNotEmpty()) it.roles.joinToString(", ") else it.role)
-                        editor.apply() 
-                        runOnUiThread { updateMenuForBusinessType() }
-                    }
+                    runOnUiThread { updateMenuForBusinessType() }
                 }
             registrations.add(regCollab)
         }
     }
 
-    private fun handleCollaboratorLockout(ownerId: String) {
+    private fun handleCollaboratorLockout(ownerId: String, suspended: Boolean = false) {
         lifecycleScope.launch(Dispatchers.Main) {
             var ownerName = "el administrador"
             try {
@@ -371,6 +368,9 @@ class MainActivity : BaseActivity() {
                 remove("collaborator_owner_id")
                 apply() 
             }
+            com.gomezmart.app.team.TeamAccess.clear(this@MainActivity)
+            getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().clear().apply()
+            prefs.edit().remove("local_data_owner_uid").apply()
             
             withContext(Dispatchers.IO) {
                 AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly()
@@ -384,7 +384,7 @@ class MainActivity : BaseActivity() {
 
             AlertDialog.Builder(this@MainActivity)
                 .setTitle("Acceso Revocado 🚫")
-                .setMessage("Has sido retirado del sistema por: $ownerName.")
+                .setMessage(if (suspended) "$ownerName pausó tu acceso a su negocio. Pídele que lo reactive." else "Has sido retirado del sistema por: $ownerName.")
                 .setCancelable(false)
                 .setPositiveButton("Entendido") { _, _ ->
                     val intent = Intent(this@MainActivity, WelcomeRoleActivity::class.java)
@@ -466,6 +466,9 @@ class MainActivity : BaseActivity() {
         } else {
             binding.navigationViewMain.inflateMenu(if(businessType == "HOTEL") R.menu.menu_hotel_drawer else if(businessType == "LOANS") R.menu.menu_loans_drawer else R.menu.menu_main_drawer)
         }
+
+        // Solo el dueño administra el equipo (invitar, permisos, quitar).
+        binding.navigationViewMain.menu.findItem(R.id.menu_team)?.isVisible = !isCollabMode
 
         val appPrefsMenu = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         val isNexiOn = appPrefsMenu.getBoolean("hotel_nexi_companion_enabled", true)
@@ -1493,6 +1496,14 @@ class MainActivity : BaseActivity() {
                     refreshGlobalNexiVisibility()
                     true
                 }
+                R.id.menu_team -> {
+                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                    if (!requireLoginForGuest("armar tu equipo")) {
+                        val type = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("business_type", "PRODUCTS") ?: "PRODUCTS"
+                        startActivity(com.gomezmart.app.team.TeamManageActivity.intent(this, type))
+                    }
+                    true
+                }
                 R.id.menu_switch_business_system -> {
                     binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
                     val intent = Intent(this, DownloadedModulesActivity::class.java).putExtra(
@@ -1566,7 +1577,8 @@ class MainActivity : BaseActivity() {
                 val ownBusinesses = settingsSnap.documents.filter { doc -> doc.id != "business" && (doc.getString("business_name") ?: "").isNotEmpty() }
                 withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly() }
                 getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().clear().apply()
-                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putBoolean("is_collaborator_mode", false).apply()
+                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").putString("local_data_owner_uid", user.uid).apply()
+                com.gomezmart.app.team.TeamAccess.clear(this@MainActivity)
                 loading.dismiss()
                 if (ownBusinesses.size == 1) { getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("business_type", ownBusinesses[0].id).apply(); startSyncService(); updateMenuForBusinessType(); navigateToInicio(); SyncManager(this@MainActivity).scheduleOfflineSync() }
                 else if (ownBusinesses.size > 1) { val intent = Intent(this@MainActivity, MyBusinessesActivity::class.java); intent.putExtra("OWN_ONLY_MODE", true); intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK; startActivity(intent); finish() }
@@ -1577,22 +1589,27 @@ class MainActivity : BaseActivity() {
 
     private fun showCollaborationsDialog() {
         if (requireLoginForGuest("ver colaboraciones")) return
+        val uid = auth.currentUser?.uid ?: return
         lifecycleScope.launch {
-            try {
-                val email = auth.currentUser?.email?.lowercase() ?: return@launch
-                val accessKeys = db.collection("access_keys").whereEqualTo("email", email).get().await()
-                if (accessKeys.isEmpty) { Toast.makeText(this@MainActivity, "No tienes invitaciones", Toast.LENGTH_SHORT).show(); return@launch }
-                val items = accessKeys.documents.map { "${it.getString("businessName")} (${it.getString("role")})" }.toTypedArray()
-                AlertDialog.Builder(this@MainActivity).setTitle("Tus Colaboraciones").setItems(items) { _, which -> val doc = accessKeys.documents[which]; switchToCollaborativeEnvironment(doc.getString("ownerId") ?: "", doc.getString("businessType") ?: "HOTEL", doc.getString("businessName")) }.setNegativeButton("Cancelar", null).show()
-            } catch (e: Exception) { }
+            val list = com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)
+            if (list.isEmpty()) { Toast.makeText(this@MainActivity, "Aún no colaboras en ningún equipo", Toast.LENGTH_SHORT).show(); return@launch }
+            val items = list.map { "${it.businessName} (${it.roleLabel})" }.toTypedArray()
+            AlertDialog.Builder(this@MainActivity).setTitle("Tus Colaboraciones")
+                .setItems(items) { _, which -> val m = list[which]; switchToCollaborativeEnvironment(m.ownerUid, m.businessType, m.businessName) }
+                .setNegativeButton("Cancelar", null).show()
         }
     }
 
     private fun switchToCollaborativeEnvironment(ownerId: String, businessType: String, name: String? = null) {
-        if (isGuestUser()) return
+        if (isGuestUser() || ownerId.isBlank()) return
         lifecycleScope.launch {
-            withContext(Dispatchers.IO) { AppDatabase.getDatabase(this@MainActivity).systemMaintenanceDao().clearBusinessDataOnly() }
             getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply { putBoolean("is_collaborator_mode", true); putString("collaborator_owner_id", ownerId); putString("business_type", businessType); apply() }
+            if (!com.gomezmart.app.team.TeamAccess.prepare(this@MainActivity, db, ownerId)) {
+                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
+                Toast.makeText(this@MainActivity, "Ya no tienes acceso a ese negocio.", Toast.LENGTH_LONG).show()
+                return@launch
+            }
+            com.gomezmart.app.team.TeamAccess.ensureLocalDataBelongsTo(this@MainActivity, ownerId, enteringTeam = true)
             if (name != null) getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().putString("collab_business_name", name).apply()
             startSyncService(); updateMenuForBusinessType(); navigateToInicio(); SyncManager(this@MainActivity).scheduleOfflineSync()
         }

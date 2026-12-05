@@ -726,28 +726,18 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun showCollaborationPicker() {
-        val userEmail = auth.currentUser?.email?.lowercase() ?: return
+        val uid = auth.currentUser?.uid ?: return
         lifecycleScope.launch {
-            try {
-                val accessKeys = db.collection("access_keys")
-                    .whereEqualTo("email", userEmail)
-                    .get().await()
-                
-                if (accessKeys.isEmpty) {
-                    Toast.makeText(this@ChatActivity, "No tienes colaboraciones activas", Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-
-                val items = accessKeys.documents.map { "${it.getString("businessName")} (${it.getString("role")})" }.toTypedArray()
-                AlertDialog.Builder(this@ChatActivity)
-                    .setTitle("¿De qué negocio compartir?")
-                    .setItems(items) { _, which ->
-                        val doc = accessKeys.documents[which]
-                        val ownerId = doc.getString("ownerId") ?: ""
-                        showProductPicker(ownerId)
-                    }
-                    .show()
-            } catch (e: Exception) {}
+            val list = com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)
+            if (list.isEmpty()) {
+                Toast.makeText(this@ChatActivity, "No tienes colaboraciones activas", Toast.LENGTH_SHORT).show()
+                return@launch
+            }
+            val items = list.map { "${it.businessName} (${it.roleLabel})" }.toTypedArray()
+            AlertDialog.Builder(this@ChatActivity)
+                .setTitle("¿De qué negocio compartir?")
+                .setItems(items) { _, which -> showProductPicker(list[which].ownerUid) }
+                .show()
         }
     }
 
@@ -2889,39 +2879,6 @@ class ChatActivity : BaseActivity() {
                     }
                     startActivityWithFade(intent)
                     return@launch
-                }
-
-                // Verificar si colabora en una tienda publicada de otro dueño
-                val userEmail = (intent.getStringExtra("OTHER_USER_EMAIL")
-                    ?: userRoot?.getString("email")
-                    ?: "").trim().lowercase()
-                if (userEmail.contains("@")) {
-                    val keysSnap = db.collection("access_keys")
-                        .whereEqualTo("email", userEmail)
-                        .get().await()
-                    for (keyDoc in keysSnap.documents) {
-                        val storeOwnerId = (keyDoc.getString("ownerId") ?: keyDoc.getString("ownerUid") ?: "").trim()
-                        val keyType = com.gomezmart.app.util.AccountRoleResolver.normalizeBusinessType(
-                            keyDoc.getString("businessType"),
-                            "HOTEL"
-                        )
-                        if (storeOwnerId.isBlank() || keyType.isEmpty()) continue
-                        val ownerDoc = db.collection("users").document(storeOwnerId)
-                            .collection("settings").document(keyType).get().await()
-                        val rawOnline = ownerDoc.get("is_online") ?: ownerDoc.get("is_online_store")
-                        val isOnline = (rawOnline as? Boolean == true) || rawOnline?.toString().equals("true", ignoreCase = true)
-                        val isBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(ownerDoc)
-                        val sName = (ownerDoc.getString("business_name") ?: keyDoc.getString("businessName") ?: "").trim()
-                        if (ownerDoc.exists() && isOnline && !isBanned && com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(sName)) {
-                            val intent = Intent(this@ChatActivity, StoreProfileActivity::class.java).apply {
-                                putExtra("STORE_ID", storeOwnerId)
-                                putExtra("STORE_NAME", sName)
-                                putExtra("FORCE_RUBRO", keyType)
-                            }
-                            startActivityWithFade(intent)
-                            return@launch
-                        }
-                    }
                 }
 
                 Toast.makeText(

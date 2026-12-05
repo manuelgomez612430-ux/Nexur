@@ -166,20 +166,15 @@ class MyBusinessesActivity : BaseActivity() {
 
                 // 2. Cargar Colaboraciones (Donde soy invitado)
                 val collaborations = if (!isManageStoreMode && !isOwnOnlyMode) {
-                    val colabsSnap = db.collection("access_keys")
-                        .whereEqualTo("email", userEmail).get().await()
-                    
-                    colabsSnap.documents.mapNotNull { doc ->
-                        val ownerId = doc.getString("ownerId")
-                        if (ownerId == userId) return@mapNotNull null
-
+                    // Equipos donde trabajo (los escribe solo el servidor al aceptar un código).
+                    com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, userId).map { m ->
                         StoreModel(
-                            id = ownerId ?: "",
-                            name = doc.getString("businessName") ?: "Colaboración",
-                            businessType = doc.getString("businessType") ?: "HOTEL",
+                            id = m.ownerUid,
+                            name = m.businessName,
+                            businessType = m.businessType,
                             phone = "COLLAB",
-                            description = doc.getString("role") ?: "EQUIPO",
-                            logoUrl = doc.getString("collab_business_logo")
+                            description = m.roleLabel,
+                            logoUrl = m.logoUrl.ifBlank { null }
                         )
                     }
                 } else {
@@ -257,6 +252,8 @@ class MyBusinessesActivity : BaseActivity() {
                 prefs.edit().apply {
                     putString("business_type", store.businessType)
                     putBoolean("is_collaborator_mode", false)
+                    remove("collaborator_owner_id")
+                    com.gomezmart.app.team.TeamAccess.clear(this@MyBusinessesActivity)
                     putString("${store.businessType}_name", store.name)
                     if (!store.logoUrl.isNullOrEmpty()) {
                         putString("${store.businessType}_logo_url", store.logoUrl)
@@ -307,6 +304,17 @@ class MyBusinessesActivity : BaseActivity() {
                     apply()
                 }
                 
+                // Mis permisos en ese negocio (sin ellos no se sincroniza lo que no puedo ver).
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                if (!com.gomezmart.app.team.TeamAccess.prepare(this@MyBusinessesActivity, db, ownerId)) {
+                    getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                        .putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
+                    loading.dismiss()
+                    android.widget.Toast.makeText(this@MyBusinessesActivity, "Ya no tienes acceso a ese negocio.", android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("local_data_owner_uid", ownerId).apply()
+
                 SyncManager(this@MyBusinessesActivity).downloadEverythingFromCloud {
                     if (!isFinishing && !isDestroyed) {
                         loading.dismiss()

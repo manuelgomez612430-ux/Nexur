@@ -1,5 +1,7 @@
 package com.gomezmart.app
 
+import com.gomezmart.app.team.TeamAccess
+import com.gomezmart.app.team.TeamJoinFlow
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
@@ -188,7 +190,7 @@ class WelcomeRoleActivity : BaseActivity() {
         val rootDoc = bootstrap.rootDoc
         val profileDoc = bootstrap.profileDoc?.takeIf { it.exists() } ?: rootDoc
         val settingsDocs = bootstrap.settingsDocs
-        val collabDocs = bootstrap.collabDocs
+        val collabMemberships = bootstrap.collabMemberships
 
         // Hidratar caché local del rol canónico inmediatamente para el header
         AccountRoleResolver.cacheFromFirestoreDoc(this, rootDoc)
@@ -362,18 +364,18 @@ class WelcomeRoleActivity : BaseActivity() {
         }
 
         // --- 4. COLABORACIONES ---
-        collabDocs.forEach { doc ->
-            val ownerId = doc.getString("ownerId") ?: ""
+        collabMemberships.forEach { m ->
+            val ownerId = m.ownerUid
             if (ownerId.isNotEmpty() && ownerId != user.uid) {
-                val bType = (doc.getString("businessType") ?: "HOTEL").uppercase()
+                val bType = m.businessType
                 items.add(
                     EnvironmentItem(
                         id = ownerId,
-                        name = doc.getString("businessName") ?: "Colaboración",
+                        name = m.businessName,
                         businessType = bType,
-                        logoUrl = doc.getString("collab_business_logo"),
+                        logoUrl = m.logoUrl.ifBlank { null },
                         isCollab = true,
-                        role = doc.getString("role") ?: "EQUIPO",
+                        role = m.roleLabel,
                         isOnline = true,
                         hasData = true,
                         isLastUsed = (lastActiveType == bType && bizPrefs.getBoolean("is_collaborator_mode", false)),
@@ -573,6 +575,14 @@ class WelcomeRoleActivity : BaseActivity() {
             )
         } else {
             binding.layoutCollabSystemsSection.visibility = View.GONE
+        }
+
+        // Unirme a un equipo con el código o QR que da el dueño
+        binding.btnJoinTeamWithCode.setOnClickListener {
+            TeamJoinFlow.start(this) {
+                AuthBootstrapRepository.clearCache()
+                recreate()
+            }
         }
 
         // Bloque 4: Explorar otros sistemas (solo los restantes)
@@ -1028,12 +1038,29 @@ class WelcomeRoleActivity : BaseActivity() {
                     .setCancelable(false)
                     .show()
 
-                SyncManager(this).downloadEverythingFromCloud {
-                    if (!isFinishing && !isDestroyed) {
-                        SessionManager.setLoginInProgress(this, false)
+                lifecycleScope.launch {
+                    // Equipo: permisos del servidor antes de sincronizar, y nunca mezclar los datos
+                    // locales de dos negocios distintos.
+                    if (item.isCollab && !TeamAccess.prepare(this@WelcomeRoleActivity, db, item.id)) {
+                        getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                            .putBoolean("is_collaborator_mode", false)
+                            .remove("collaborator_owner_id")
+                            .apply()
                         loading.dismiss()
-                        startActivity(Intent(this, MainActivity::class.java))
-                        finish()
+                        Toast.makeText(this@WelcomeRoleActivity, "Ya no formas parte del equipo de ${item.name}.", Toast.LENGTH_LONG).show()
+                        AuthBootstrapRepository.clearCache()
+                        recreate()
+                        return@launch
+                    }
+                    if (!item.isCollab) TeamAccess.clear(this@WelcomeRoleActivity)
+                    TeamAccess.ensureLocalDataBelongsTo(this@WelcomeRoleActivity, if (item.isCollab) item.id else user.uid, item.isCollab)
+                    SyncManager(this@WelcomeRoleActivity).downloadEverythingFromCloud {
+                        if (!isFinishing && !isDestroyed) {
+                            SessionManager.setLoginInProgress(this@WelcomeRoleActivity, false)
+                            loading.dismiss()
+                            startActivity(Intent(this@WelcomeRoleActivity, MainActivity::class.java))
+                            finish()
+                        }
                     }
                 }
             } else {

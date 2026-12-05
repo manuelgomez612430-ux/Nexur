@@ -839,20 +839,18 @@ class AccountSettingsActivity : BaseActivity() {
 
                 // 3. Cargar Colaboraciones de Firestore con timeout (Solo cuentas registradas)
                 try {
-                    val colabsSnap = kotlinx.coroutines.withTimeoutOrNull(3000L) {
-                        db.collection("access_keys").whereEqualTo("email", userEmail).get().await()
-                    }
-                    colabsSnap?.documents?.forEach { doc ->
-                        val ownerId = doc.getString("ownerId")
-                        if (ownerId == userId) return@forEach
+                    val memberships = kotlinx.coroutines.withTimeoutOrNull(3000L) {
+                        com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, userId)
+                    }.orEmpty()
+                    memberships.forEach { m ->
                         items.add(
                             StoreModel(
-                                id = ownerId ?: "",
-                                name = doc.getString("businessName") ?: "Colaboración",
-                                businessType = (doc.getString("businessType") ?: "HOTEL").uppercase(),
+                                id = m.ownerUid,
+                                name = m.businessName,
+                                businessType = m.businessType,
                                 phone = "COLLAB",
-                                description = doc.getString("role") ?: "EQUIPO",
-                                logoUrl = doc.getString("collab_business_logo")
+                                description = m.roleLabel,
+                                logoUrl = m.logoUrl.ifBlank { null }
                             )
                         )
                     }
@@ -1353,6 +1351,8 @@ class AccountSettingsActivity : BaseActivity() {
                 prefs.edit().apply {
                     putString("business_type", store.businessType)
                     putBoolean("is_collaborator_mode", false)
+                    remove("collaborator_owner_id")
+                    com.gomezmart.app.team.TeamAccess.clear(this@AccountSettingsActivity)
                     putString("${store.businessType}_name", store.name)
                     if (!store.logoUrl.isNullOrEmpty()) {
                         putString("${store.businessType}_logo_url", store.logoUrl)
@@ -1411,6 +1411,17 @@ class AccountSettingsActivity : BaseActivity() {
                     if (logo != null) putString("collab_business_logo", logo)
                     apply()
                 }
+
+                // Mis permisos en ese negocio (sin ellos no se sincroniza lo que no puedo ver).
+                val db = com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                if (!com.gomezmart.app.team.TeamAccess.prepare(this@AccountSettingsActivity, db, ownerId)) {
+                    getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
+                        .putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
+                    loading.dismiss()
+                    android.widget.Toast.makeText(this@AccountSettingsActivity, "Ya no tienes acceso a ese negocio.", android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("local_data_owner_uid", ownerId).apply()
 
                 SyncManager(this@AccountSettingsActivity).downloadEverythingFromCloud {
                     if (!isFinishing && !isDestroyed) {

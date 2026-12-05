@@ -26,7 +26,7 @@ import java.util.concurrent.ConcurrentHashMap
  *    el rol público es `BUYER` (`"Comprador"`, salvo que sea colaborador activo) y se oculta
  *    el enlace público de tienda. Al volver a publicar, recupera automáticamente `"Dueño de <Nombre>"`.
  * 3. Prioridad estricta:
- *    `BUSINESS_OWNER` (publicado) > `COLLABORATOR` (en `access_keys`) > `BUYER` (`"Comprador"`).
+ *    `BUSINESS_OWNER` (publicado) > `COLLABORATOR` (en `users/{uid}/memberships`) > `BUYER` (`"Comprador"`).
  * 4. Protección contra tiendas vacías:
  *    Expone `primaryBusinessType`, `primaryBusinessName`, `primaryBusinessOnline`,
  *    `primaryBusinessOwnerUid` y `publishedStoresCount` para abrir el rubro exacto.
@@ -434,7 +434,7 @@ object AccountRoleResolver {
     }
 
     /**
-     * Consulta la verdad real en Firestore (`users/{uid}/settings/{type}` + `access_keys`),
+     * Consulta la verdad real en Firestore (`users/{uid}/settings/{type}` + `memberships`),
      * resuelve el rol canónico, lo guarda en caché local y lo sincroniza atómicamente a Firestore.
      */
     suspend fun recomputeFromCloudAndPersist(
@@ -498,14 +498,14 @@ object AccountRoleResolver {
 
         val collabs = mutableListOf<CollabBusinessSummary>()
         try {
-            if (cleanEmail.isNotBlank()) {
-                val byEmail = db.collection("access_keys").whereEqualTo("email", cleanEmail).get().await()
-                for (doc in byEmail.documents) {
-                    val ownerId = (doc.getString("ownerId") ?: doc.getString("ownerUid") ?: "").trim()
+            // Equipos donde trabajo: users/{yo}/memberships (lo escribe solo el servidor).
+            run {
+                for (m in com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)) {
+                    val ownerId = m.ownerUid.trim()
                     if (ownerId == uid) continue
-                    val cType = normalizeBusinessType(doc.getString("businessType"), "HOTEL")
-                    var cName = (doc.getString("businessName") ?: "Negocio").trim()
-                    var cLogo = (doc.getString("collab_business_logo") ?: "").trim()
+                    val cType = normalizeBusinessType(m.businessType, "HOTEL")
+                    var cName = m.businessName.trim()
+                    var cLogo = m.logoUrl.trim()
                     var cOnline = false
                     var cBanned = false
                     if (ownerId.isNotBlank() && cType.isNotEmpty()) {
@@ -530,7 +530,7 @@ object AccountRoleResolver {
                             ownerId = ownerId,
                             businessType = cType,
                             businessName = cName,
-                            role = (doc.getString("role") ?: "COLABORADOR").trim(),
+                            role = m.roleLabel,
                             logoUrl = cLogo,
                             isOnline = cOnline,
                             isBanned = cBanned
@@ -539,7 +539,7 @@ object AccountRoleResolver {
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error leyendo access_keys para $uid: ${e.message}")
+            Log.w(TAG, "Error leyendo equipos de $uid: ${e.message}")
         }
 
         val resolved = resolveCanonicalRole(
@@ -685,18 +685,15 @@ object AccountRoleResolver {
             Log.w(TAG, "Error limpiando activeModules/root de $normType: ${e.message}")
         }
 
-        // Revocar llaves de colaboradores asociadas solo a este negocio
+        // Sacar del equipo de este negocio a sus colaboradores (lo hace el servidor).
         try {
-            val byOwnerId = db.collection("access_keys").whereEqualTo("ownerId", uid).get().await()
-            val byOwnerUid = db.collection("access_keys").whereEqualTo("ownerUid", uid).get().await()
-            val allKeys = (byOwnerId.documents + byOwnerUid.documents).distinctBy { it.id }
-            allKeys.filter {
-                normalizeBusinessType(it.getString("businessType")) == normType
-            }.forEach { doc ->
-                try { doc.reference.delete().await() } catch (_: Exception) {}
+            val team = db.collection("users").document(uid).collection("team")
+                .whereArrayContains("businessTypes", normType).get().await()
+            for (doc in team.documents) {
+                com.gomezmart.app.team.TeamRepository.removeMember(doc.id, normType)
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error revocando access_keys de $normType: ${e.message}")
+            Log.w(TAG, "Error quitando el equipo de $normType: ${e.message}")
         }
 
         // Limpiar preferencias locales del rubro borrado

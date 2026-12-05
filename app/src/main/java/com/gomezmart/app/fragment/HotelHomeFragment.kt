@@ -159,7 +159,7 @@ class HotelHomeFragment : Fragment() {
             true
         }
         b.cardToolTeam.setOnClickListener {
-            startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelManageTeamActivity"))
+            startToolActivity(com.gomezmart.app.team.TeamManageActivity.intent(requireContext(), "HOTEL"))
         }
 
         renderTools()

@@ -50,6 +50,10 @@
                 android:icon="@android:drawable/ic_menu_view"
                 android:title="Asistente Nexi: Visible" />
             <item
+                android:id="@+id/menu_team"
+                android:icon="@drawable/ic_exp_people"
+                android:title="Mi equipo" />
+            <item
                 android:id="@+id/menu_switch_business_system"
                 android:icon="@drawable/ic_apps_24"
                 android:title="Sistemas y Módulos Descargados" />

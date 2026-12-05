@@ -647,6 +647,27 @@ class SyncManager(private val context: Context) {
 
     // --- SINCRONIZACIÓN COMPLETA ---
 
+    /** Documentos de una colección del negocio. */
+    private class OwnerDocs(val documents: List<com.google.firebase.firestore.DocumentSnapshot>) {
+        val isEmpty: Boolean get() = documents.isEmpty()
+    }
+
+    /**
+     * Lee users/{dueño}/{colección}. Un colaborador solo pide lo que sus permisos abren (las reglas
+     * negarían el resto) y un permiso negado no corta la descarga de las demás colecciones.
+     */
+    private suspend fun ownerDocs(firestore: FirebaseFirestore, userId: String, collection: String): OwnerDocs {
+        if (!com.gomezmart.app.team.TeamAccess.canReadCollection(context, collection)) return OwnerDocs(emptyList())
+        return try {
+            OwnerDocs(firestore.collection("users").document(userId).collection(collection).get().await().documents)
+        } catch (e: com.google.firebase.firestore.FirebaseFirestoreException) {
+            if (e.code == com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                Log.w("SyncManager", "Sin permiso para $collection")
+                OwnerDocs(emptyList())
+            } else throw e
+        }
+    }
+
     fun downloadEverythingFromCloud(onComplete: () -> Unit) {
         if (isGuestUser()) {
             onComplete()
@@ -656,6 +677,8 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: run { onComplete(); return }
         syncScope.launch {
             try {
+                // Un colaborador no lee ni escribe el perfil personal del dueño.
+                if (!com.gomezmart.app.team.TeamAccess.isCollaboratorMode(context)) {
                 // 0. Descargar Perfil del Usuario (priorizar `users/{uid}` raíz canónico y respaldar con `profile/info`)
                 val rootDoc = firestore.collection("users").document(userId).get().await()
                 val infoDoc = firestore.collection("users").document(userId).collection("profile").document("info").get().await()
@@ -732,12 +755,14 @@ class SyncManager(private val context: Context) {
                     }
                 }
 
+                }
+
                 // 0.2 Descargar Favoritos
                 FavoritesManager.loadFromFirebase(context)
 
                 // 0.3 Recuperar Configuraciones de Negocio (Preservando estrictamente el rubro activo)
                 val currentType = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("business_type", null)
-                val settings = firestore.collection("users").document(userId).collection("settings").get().await()
+                val settings = ownerDocs(firestore, userId, "settings")
                 if (!settings.isEmpty) {
                     val bizPrefs = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).edit()
                     settings.documents.forEach { doc ->
@@ -767,21 +792,21 @@ class SyncManager(private val context: Context) {
                 // 1. Descargar Inventario, Ventas y Gastos
                 // IMPORTANTE: Los registros que el usuario creó/editó SIN conexión (isSynced = 0)
                 // NUNCA deben ser sobrescritos por la versión de la nube.
-                val inventory = firestore.collection("users").document(userId).collection("inventory").get().await()
+                val inventory = ownerDocs(firestore, userId, "inventory")
                 val pendingProductIds = localDb?.productDao()?.allUnsyncedProducts?.map { it.id }?.toSet() ?: emptySet()
                 val productList = inventory.documents
                     .mapNotNull { it.toObject(ProductEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingProductIds }
                 if (productList.isNotEmpty()) localDb?.productDao()?.insertAll(productList)
 
-                val sales = firestore.collection("users").document(userId).collection("sales").get().await()
+                val sales = ownerDocs(firestore, userId, "sales")
                 val pendingSaleIds = localDb?.saleDao()?.allUnsyncedSales?.map { it.id }?.toSet() ?: emptySet()
                 val saleList = sales.documents
                     .mapNotNull { it.toObject(SaleEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingSaleIds }
                 if (saleList.isNotEmpty()) localDb?.saleDao()?.insertAll(saleList)
 
-                val expenses = firestore.collection("users").document(userId).collection("expenses").get().await()
+                val expenses = ownerDocs(firestore, userId, "expenses")
                 val pendingExpenseIds = localDb?.expenseDao()?.getAllUnsyncedExpenses()?.map { it.id }?.toSet() ?: emptySet()
                 val expenseList = expenses.documents
                     .mapNotNull { it.toObject(ExpenseEntity::class.java)?.apply { isSynced = true } }
@@ -789,7 +814,7 @@ class SyncManager(private val context: Context) {
                 if (expenseList.isNotEmpty()) localDb?.expenseDao()?.insertAll(expenseList)
 
                 try {
-                    val catSnap = firestore.collection("users").document(userId).collection("expense_categories").get().await()
+                    val catSnap = ownerDocs(firestore, userId, "expense_categories")
                     val pendingCatIds = localDb?.expenseCategoryDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
                     val catList = catSnap.documents
                         .mapNotNull { it.toObject(com.gomezmart.app.data.ExpenseCategoryEntity::class.java)?.apply { isSynced = true } }
@@ -799,49 +824,49 @@ class SyncManager(private val context: Context) {
 
                 // 2. Descargar Deudores (Fiados), Clientes, Proveedores, Caja, Deudas de Negocio e Historial
                 try {
-                    val debtorsSnap = firestore.collection("users").document(userId).collection("debtors").get().await()
+                    val debtorsSnap = ownerDocs(firestore, userId, "debtors")
                     val pendingDebtorIds = localDb?.debtorDao()?.getAllUnsyncedDebtors()?.map { it.id }?.toSet() ?: emptySet()
                     debtorsSnap.documents
                         .mapNotNull { it.toObject(DebtorEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingDebtorIds }
                         .forEach { localDb?.debtorDao()?.insertDebtor(it) }
 
-                    val debtDetailsSnap = firestore.collection("users").document(userId).collection("debt_details").get().await()
+                    val debtDetailsSnap = ownerDocs(firestore, userId, "debt_details")
                     val pendingDebtDetailIds = localDb?.debtorDao()?.getAllUnsyncedDebtDetails()?.map { it.id }?.toSet() ?: emptySet()
                     debtDetailsSnap.documents
                         .mapNotNull { it.toObject(DebtDetailEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingDebtDetailIds }
                         .forEach { localDb?.debtorDao()?.insertDebtDetail(it) }
 
-                    val customersSnap = firestore.collection("users").document(userId).collection("customers").get().await()
+                    val customersSnap = ownerDocs(firestore, userId, "customers")
                     val pendingCustomerIds = localDb?.customerDao()?.getAllUnsyncedCustomers()?.map { it.id }?.toSet() ?: emptySet()
                     customersSnap.documents
                         .mapNotNull { it.toObject(CustomerEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingCustomerIds }
                         .forEach { localDb?.customerDao()?.insert(it) }
 
-                    val providersSnap = firestore.collection("users").document(userId).collection("providers").get().await()
+                    val providersSnap = ownerDocs(firestore, userId, "providers")
                     val pendingProviderIds = localDb?.providerDao()?.getAllUnsyncedProviders()?.map { it.id }?.toSet() ?: emptySet()
                     providersSnap.documents
                         .mapNotNull { it.toObject(ProviderEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingProviderIds }
                         .forEach { localDb?.providerDao()?.insert(it) }
 
-                    val cashSnap = firestore.collection("users").document(userId).collection("cash_sessions").get().await()
+                    val cashSnap = ownerDocs(firestore, userId, "cash_sessions")
                     val pendingCashIds = localDb?.cashDao()?.getAllUnsyncedSessions()?.map { it.id }?.toSet() ?: emptySet()
                     cashSnap.documents
                         .mapNotNull { it.toObject(CashSessionEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingCashIds }
                         .forEach { localDb?.cashDao()?.insert(it) }
 
-                    val bizDebtsSnap = firestore.collection("users").document(userId).collection("business_debts").get().await()
+                    val bizDebtsSnap = ownerDocs(firestore, userId, "business_debts")
                     val pendingBizDebtIds = localDb?.businessDebtDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
                     bizDebtsSnap.documents
                         .mapNotNull { it.toObject(BusinessDebtEntity::class.java)?.apply { isSynced = true } }
                         .filter { it.id !in pendingBizDebtIds }
                         .forEach { localDb?.businessDebtDao()?.insert(it) }
 
-                    val logsSnap = firestore.collection("users").document(userId).collection("movement_logs").get().await()
+                    val logsSnap = ownerDocs(firestore, userId, "movement_logs")
                     val pendingLogIds = localDb?.movementLogDao()?.getUnsyncedLogs()?.map { it.id }?.toSet() ?: emptySet()
                     val logsList = logsSnap.documents
                         .mapNotNull { it.toObject(MovementLogEntity::class.java)?.apply { isSynced = true } }
@@ -853,14 +878,14 @@ class SyncManager(private val context: Context) {
 
                 // 3. Descargar Cuentas Bancarias / Billeteras y Compromisos
                 try {
-                    val accountsSnap = firestore.collection("users").document(userId).collection("accounts").get().await()
+                    val accountsSnap = ownerDocs(firestore, userId, "accounts")
                     val pendingAccountIds = localDb?.accountDao()?.getUnsyncedAccounts()?.map { it.id }?.toSet() ?: emptySet()
                     accountsSnap.documents
                         .mapNotNull { it.toObject(AccountEntity::class.java)?.copy(isSynced = true) }
                         .filter { it.id !in pendingAccountIds }
                         .forEach { localDb?.accountDao()?.insert(it) }
 
-                    val commitmentsSnap = firestore.collection("users").document(userId).collection("commitments").get().await()
+                    val commitmentsSnap = ownerDocs(firestore, userId, "commitments")
                     val pendingCommitmentIds = localDb?.commitmentDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
                     commitmentsSnap.documents
                         .mapNotNull { it.toObject(CommitmentEntity::class.java)?.copy(isSynced = true) }
@@ -871,7 +896,7 @@ class SyncManager(private val context: Context) {
                 }
 
                 // 4. Descargar Préstamos, Presupuestos y Gastos de Préstamos
-                val loanBudgetsSnap = firestore.collection("users").document(userId).collection("loan_budgets").get().await()
+                val loanBudgetsSnap = ownerDocs(firestore, userId, "loan_budgets")
                 val pendingBudgetIds = localDb?.loanDao()?.getUnsyncedBudgets()?.map { it.id }?.toSet() ?: emptySet()
                 val loanBudgetsList = loanBudgetsSnap.documents
                     .mapNotNull { it.toObject(LoanBudgetEntity::class.java)?.apply { isSynced = true } }
@@ -879,36 +904,36 @@ class SyncManager(private val context: Context) {
                 loanBudgetsList.forEach { localDb?.loanDao()?.insertBudget(it) }
 
                 val pendingLoanExpenseIds = localDb?.loanDao()?.getUnsyncedLoanExpenses()?.map { it.id }?.toSet() ?: emptySet()
-                val loanExpensesSnap = firestore.collection("users").document(userId).collection("loan_expenses").get().await()
-                val loanExpensesSysSnap = firestore.collection("users").document(userId).collection("loan_expenses_system").get().await()
+                val loanExpensesSnap = ownerDocs(firestore, userId, "loan_expenses")
+                val loanExpensesSysSnap = ownerDocs(firestore, userId, "loan_expenses_system")
                 val allLoanExpenseDocs = (loanExpensesSnap.documents + loanExpensesSysSnap.documents).distinctBy { it.id }
                 val loanExpensesList = allLoanExpenseDocs
                     .mapNotNull { it.toObject(LoanExpenseEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingLoanExpenseIds }
                 loanExpensesList.forEach { localDb?.loanDao()?.insertExpense(it) }
 
-                val loanClientsSnap = firestore.collection("users").document(userId).collection("loan_clients").get().await()
+                val loanClientsSnap = ownerDocs(firestore, userId, "loan_clients")
                 val pendingClientIds = localDb?.loanDao()?.getUnsyncedClients()?.map { it.id }?.toSet() ?: emptySet()
                 val loanClientsList = loanClientsSnap.documents
                     .mapNotNull { it.toObject(LoanClientEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingClientIds }
                 loanClientsList.forEach { localDb?.loanDao()?.insertClient(it) }
 
-                val loansSnap = firestore.collection("users").document(userId).collection("loans").get().await()
+                val loansSnap = ownerDocs(firestore, userId, "loans")
                 val pendingLoanIds = localDb?.loanDao()?.getUnsyncedLoans()?.map { it.id }?.toSet() ?: emptySet()
                 val loansList = loansSnap.documents
                     .mapNotNull { it.toObject(LoanEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingLoanIds }
                 mergeLoansFromCloud(loansList)
 
-                val loanInstallmentsSnap = firestore.collection("users").document(userId).collection("loan_installments").get().await()
+                val loanInstallmentsSnap = ownerDocs(firestore, userId, "loan_installments")
                 val pendingInstallmentIds = localDb?.loanDao()?.getUnsyncedInstallments()?.map { it.id }?.toSet() ?: emptySet()
                 val loanInstallmentsList = loanInstallmentsSnap.documents
                     .mapNotNull { it.toObject(LoanInstallmentEntity::class.java)?.apply { isSynced = true } }
                     .filter { it.id !in pendingInstallmentIds }
                 if (loanInstallmentsList.isNotEmpty()) localDb?.loanDao()?.insertInstallments(loanInstallmentsList)
 
-                val loanPaymentsSnap = firestore.collection("users").document(userId).collection("loan_payments").get().await()
+                val loanPaymentsSnap = ownerDocs(firestore, userId, "loan_payments")
                 val pendingPaymentIds = localDb?.loanDao()?.getUnsyncedPayments()?.map { it.id }?.toSet() ?: emptySet()
                 val loanPaymentsList = loanPaymentsSnap.documents
                     .mapNotNull { it.toObject(LoanPaymentEntity::class.java)?.apply { isSynced = true } }
@@ -921,52 +946,52 @@ class SyncManager(private val context: Context) {
                     val hotelToolDao = localDb?.hotelToolDao()
                     if (hotelDao != null) {
                         val pendingRoomIds = hotelDao.getUnsyncedRooms().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_rooms").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_rooms").documents
                             .mapNotNull { it.toObject(HotelRoomEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingRoomIds }
                             .forEach { hotelDao.insertRoom(it) }
 
                         val pendingBookingIds = hotelDao.getUnsyncedBookings().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_bookings").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_bookings").documents
                             .mapNotNull { it.toObject(HotelBookingEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingBookingIds }
                             .forEach { hotelDao.insertBooking(it) }
 
                         val pendingChargeIds = hotelDao.getUnsyncedCharges().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_charges").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_charges").documents
                             .mapNotNull { it.toObject(HotelChargeEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingChargeIds }
                             .forEach { hotelDao.insertCharge(it) }
 
                         val pendingHotelPaymentIds = hotelDao.getUnsyncedPayments().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_payments").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_payments").documents
                             .mapNotNull { it.toObject(HotelPaymentEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingHotelPaymentIds }
                             .forEach { hotelDao.insertPayment(it) }
 
                         val pendingMaintIds = hotelDao.getUnsyncedMaintenance().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_maintenance").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_maintenance").documents
                             .mapNotNull { it.toObject(HotelMaintenanceEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingMaintIds }
                             .forEach { hotelDao.insertMaintenanceReport(it) }
 
                         val pendingLayoutIds = hotelDao.getUnsyncedLayouts().map { it.id }.toSet()
-                        val layouts1 = firestore.collection("users").document(userId).collection("hotel_room_layouts").get().await().documents
-                        val layouts2 = firestore.collection("users").document(userId).collection("hotel_layouts").get().await().documents
+                        val layouts1 = ownerDocs(firestore, userId, "hotel_room_layouts").documents
+                        val layouts2 = ownerDocs(firestore, userId, "hotel_layouts").documents
                         (layouts1 + layouts2).distinctBy { it.id }
                             .mapNotNull { it.toObject(HotelRoomLayoutEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingLayoutIds }
                             .forEach { hotelDao.insertLayout(it) }
 
                         val pendingClientIds = hotelDao.getUnsyncedClients().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_clients").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_clients").documents
                             .mapNotNull { it.toObject(HotelClientEntity::class.java)?.apply { isSynced = true } }
                             .filter { !it.isDeleted && it.id !in pendingClientIds }
                             .forEach { hotelDao.insertClient(it) }
                     }
                     if (hotelToolDao != null) {
                         val pendingToolIds = hotelToolDao.getUnsyncedTools().map { it.id }.toSet()
-                        firestore.collection("users").document(userId).collection("hotel_tools").get().await().documents
+                        ownerDocs(firestore, userId, "hotel_tools").documents
                             .mapNotNull { it.toObject(HotelToolEntity::class.java)?.apply { isSynced = true } }
                             .filter { it.id !in pendingToolIds }
                             .forEach { hotelToolDao.insertTool(it) }
