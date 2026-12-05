@@ -3,6 +3,10 @@ package com.gomezmart.app.team
 import com.gomezmart.app.util.AiCreditsApi
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
@@ -109,6 +113,7 @@ object TeamRepository {
     }
 
     @Volatile private var businessesRefreshedAt = 0L
+    private val backgroundScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
      * Pide al servidor el nombre y el logo actuales de los negocios donde trabajo (el dueño pudo
@@ -118,7 +123,7 @@ object TeamRepository {
         val nowMs = System.currentTimeMillis()
         if (nowMs - businessesRefreshedAt < 30 * 60_000L) return false
         businessesRefreshedAt = nowMs
-        val r = withTimeoutOrNull(5_000L) { AiCreditsApi.call("teamRefreshMyBusinesses", JSONObject()) }
+        val r = withTimeoutOrNull(15_000L) { AiCreditsApi.call("teamRefreshMyBusinesses", JSONObject()) }
         if (r == null || !r.ok) {
             businessesRefreshedAt = 0L
             return false
@@ -128,13 +133,12 @@ object TeamRepository {
 
     /** Negocios donde trabajo (solo ACTIVOS). Nunca lanza: sin conexión devuelve lista vacía. */
     suspend fun loadMyMemberships(db: FirebaseFirestore, uid: String): List<TeamMembership> = try {
-        val ref = db.collection("users").document(uid).collection("memberships")
-        val read: suspend () -> List<TeamMembership> = {
-            ref.get().await().documents.flatMap { parseMemberships(it) }.filter { it.isActive && it.ownerUid != uid }
-        }
-        val first = read()
-        // Solo quien trabaja en algún negocio pide al servidor el nombre/logo al día.
-        if (first.isNotEmpty() && refreshMyBusinessesIfStale()) runCatching { read() }.getOrDefault(first) else first
+        val list = db.collection("users").document(uid).collection("memberships").get().await()
+            .documents.flatMap { parseMemberships(it) }.filter { it.isActive && it.ownerUid != uid }
+        // Nombre/logo al día en segundo plano: nunca retrasa la lista (quien la llama suele tener un
+        // tiempo límite corto y, si se pasa, mostraba la lista vacía). La próxima lectura ya lo trae.
+        if (list.isNotEmpty()) backgroundScope.launch { refreshMyBusinessesIfStale() }
+        list
     } catch (e: Exception) {
         emptyList()
     }
