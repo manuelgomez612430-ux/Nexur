@@ -13,6 +13,7 @@ const geoLocation = require("./geoLocation");
 const aiCredits = require("./aiCredits");
 const adRewards = require("./adRewards");
 const friendRequestPush = require("./friendRequestPush");
+const teamPush = require("./teamPush");
 const storeFollowerPush = require("./storeFollowerPush");
 const productStudio = require("./productStudio");
 const subscriptionMigration = require("./subscriptionMigration");
@@ -3138,9 +3139,24 @@ exports.teamRevokeInvite = onCall({ region: "us-central1" }, (request) =>
 );
 
 /** Colaborador: se une con el código. data: {code} */
-exports.teamAcceptInvite = onCall({ region: "us-central1" }, (request) =>
-  runTeamCall(request, (api, auth, data) => api.acceptInvite(auth, data))
-);
+exports.teamAcceptInvite = onCall({ region: "us-central1" }, async (request) => {
+  const result = await runTeamCall(request, (api, auth, data) => api.acceptInvite(auth, data));
+  // Aviso al dueño (si falla, la unión ya quedó hecha).
+  try {
+    const push = teamPush.buildTeamJoinedPush({
+      ownerUid: result.ownerUid,
+      memberUid: request.auth?.uid,
+      memberName: request.auth?.token?.name,
+      businessType: result.businessType,
+      role: result.role,
+      businessName: result.businessName,
+    });
+    await teamPush.sendTeamJoinedPush(admin, push);
+  } catch (err) {
+    console.warn("Aviso de nuevo miembro no enviado", { owner: result.ownerUid, error: err?.message });
+  }
+  return result;
+});
 
 /** Dueño: cambia rol, permisos o estado (ACTIVE/SUSPENDED). data: {memberUid, businessType?, role?, permissions?, status?} */
 exports.teamUpdateMember = onCall({ region: "us-central1" }, (request) =>
