@@ -25,6 +25,9 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/owner1/settings/PRODUCTS'), { business_name: 'Tienda', is_verified: false });
     await setDoc(doc(db, 'users/owner1/collaborators/collab@x.com'), { email: 'collab@x.com', status: 'PENDING', role: 'RECEPCIONISTA', roles: ['RECEPCIONISTA'], permissions: { can_view_cash: false }, name: 'Colab' });
     await setDoc(doc(db, 'users/owner1/collaborators/revoked@x.com'), { email: 'revoked@x.com', status: 'REVOKED' });
+    // Equipo por cuenta (functions/teamAccess.js): collab1 = administración; rev1 = suspendido
+    await setDoc(doc(db, 'users/owner1/team/collab1'), { uid: 'collab1', status: 'ACTIVE', businessTypes: ['PRODUCTS', 'LOANS'], permissions: { 'products.sell': true, 'products.catalog': true, 'loans.manage': true } });
+    await setDoc(doc(db, 'users/owner1/team/rev1'), { uid: 'rev1', status: 'SUSPENDED', businessTypes: ['PRODUCTS'], permissions: { 'products.sell': true, 'products.catalog': true } });
     await setDoc(doc(db, 'users/owner1/sales/s1'), { total: 10 });
     await setDoc(doc(db, 'users/owner1/loan_clients/c1'), { dni: '555' });
     await setDoc(doc(db, 'users/owner1/inventory/p1'), { nombre: 'Prod', precioVenta: 5 });
@@ -54,12 +57,12 @@ describe('C1 Datos privados del negocio', () => {
     await assertSucceeds(getDoc(doc(ctx.owner(), 'users/owner1/sales/s1')));
     await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/sales/s2'), { total: 1 }));
   });
-  it('colaborador (email con mayúsculas en el token) lee y escribe', async () => {
+  it('miembro del equipo con permisos lee y escribe', async () => {
     await assertSucceeds(getDoc(doc(ctx.collab(), 'users/owner1/loan_clients/c1')));
     await assertSucceeds(setDoc(doc(ctx.collab(), 'users/owner1/sales/s3'), { total: 1 }));
     await assertSucceeds(getDocs(collection(ctx.collab(), 'users/owner1/sales')));
   });
-  it('colaborador revocado NO accede', async () => {
+  it('miembro suspendido NO accede', async () => {
     await assertFails(getDoc(doc(ctx.revoked(), 'users/owner1/sales/s1')));
   });
   it('comprador, atacante, invitado anónimo y sin sesión NO acceden', async () => {
@@ -87,23 +90,19 @@ describe('C2 Escalada a colaborador', () => {
     await assertFails(getDocs(query(collection(ctx.evil(), 'access_keys'), where('email', '==', 'collab@x.com'))));
     await assertFails(deleteDoc(doc(ctx.evil(), 'access_keys/collab@x.com')));
   });
-  it('dueño invita y quita; colaborador consulta sus invitaciones', async () => {
-    await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/collaborators/nuevo@x.com'), { email: 'nuevo@x.com', status: 'PENDING' }));
-    await assertSucceeds(setDoc(doc(ctx.owner(), 'access_keys/nuevo@x.com'), { ownerId: 'owner1', email: 'nuevo@x.com', role: 'R', businessType: 'HOTEL', businessName: 'X' }));
-    await assertSucceeds(getDocs(query(collection(ctx.collab(), 'access_keys'), where('email', '==', 'collab@x.com'))));
+  it('sistema anterior: access_keys y solicitudes ya no se crean; el dueño limpia lo viejo', async () => {
+    await assertFails(setDoc(doc(ctx.owner(), 'access_keys/nuevo@x.com'), { ownerId: 'owner1', email: 'nuevo@x.com', role: 'R', businessType: 'HOTEL', businessName: 'X' }));
     await assertSucceeds(getDocs(query(collection(ctx.owner(), 'access_keys'), where('ownerId', '==', 'owner1'))));
     await assertSucceeds(deleteDoc(doc(ctx.owner(), 'access_keys/collab@x.com')));
-  });
-  it('colaborador edita su ficha pero NO su estado ni permisos', async () => {
-    await assertSucceeds(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { name: 'Nuevo nombre' }));
-    await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { status: 'ACTIVE' }));
-    await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { 'permissions.can_view_cash': true }));
-  });
-  it('solicitud para unirse: solo la propia', async () => {
-    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/owner1/collaborator_requests/buyer1'), { requesterId: 'buyer1', status: 'PENDING' }));
-    await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/collaborator_requests/buyer1'), { requesterId: 'buyer1', status: 'PENDING' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/owner1/collaborator_requests/buyer1'), { requesterId: 'buyer1', status: 'PENDING' }));
     await assertSucceeds(getDocs(collection(ctx.owner(), 'users/owner1/collaborator_requests')));
     await assertFails(getDocs(collection(ctx.evil(), 'users/owner1/collaborator_requests')));
+  });
+  it('sistema anterior: un documento collaborators/{correo} (aun PENDING) ya NO da acceso', async () => {
+    const legacy = () => env.authenticatedContext('legacy1', pw('collab@x.com')).firestore();
+    await assertFails(getDoc(doc(legacy(), 'users/owner1/sales/s1')));
+    await assertFails(getDoc(doc(legacy(), 'users/owner1/collaborators/collab@x.com')));
+    await assertFails(updateDoc(doc(legacy(), 'users/owner1/collaborators/collab@x.com'), { status: 'ACTIVE' }));
   });
 });
 
@@ -124,7 +123,7 @@ describe('C4 Catálogo', () => {
     await assertSucceeds(getDocs(collectionGroup(ctx.anon(), 'inventory')));
     await assertSucceeds(getDocs(collectionGroup(ctx.unauth(), 'settings')));
   });
-  it('solo dueño/colaborador modifican', async () => {
+  it('solo dueño o miembro con permiso modifican', async () => {
     await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1/inventory/p1'), { precioVenta: 6 }));
     await assertSucceeds(updateDoc(doc(ctx.collab(), 'users/owner1/inventory/p1'), { precioVenta: 7 }));
     await assertFails(updateDoc(doc(ctx.evil(), 'users/owner1/inventory/p1'), { precioVenta: 0 }));
@@ -352,10 +351,9 @@ describe('Seguridad dic 2026: planes, PII, amigos y buzón', () => {
     // En su propio buzón el dueño escribe lo que quiera.
     await assertSucceeds(addDoc(collection(ctx.owner(), 'users/owner1/messages'), { title: 'nota', link: 'x', type: 'MODERATION' }));
   });
-  it('colaboradores: comportamiento actual (sin exigir correo verificado)', async () => {
+  it('miembro del equipo: no edita la ficha del equipo ni el sistema viejo', async () => {
     await assertSucceeds(getDoc(doc(ctx.collab(), 'users/owner1/sales/s1')));
-    await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { status: 'ACTIVE' }));
-    await assertSucceeds(updateDoc(doc(ctx.collab(), 'users/owner1/collaborators/collab@x.com'), { name: 'Colab 2' }));
+    await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/team/collab1'), { 'permissions.cash': true }));
     await assertFails(setDoc(doc(ctx.collab(), 'users/owner1/collaborators/otro@x.com'), { email: 'otro@x.com' }));
   });
 });
@@ -543,5 +541,93 @@ describe('Créditos IA (ai_wallets, ai_ledger, ai_purchase_tokens)', () => {
     // El panel web (SuperAdmin) sí lo escribe al dar cortesías, igual que courtesy_plan_tier.
     await assertSucceeds(updateDoc(doc(ctx.admin(), 'users/owner1'), { courtesy_plan_tier: 'VIP_30', courtesy_ai_welcome: true }));
     await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { name: 'Dueño 2' }));
+  });
+});
+
+describe('Equipo por cuenta: permisos por colección', () => {
+  const as = (uid) => env.authenticatedContext(uid, pw(`${uid}@x.com`)).firestore();
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      const member = (uid, types, perms, status = 'ACTIVE') => setDoc(doc(db, `users/owner1/team/${uid}`), { uid, status, businessTypes: types, permissions: Object.fromEntries(perms.map((p) => [p, true])) });
+      await member('clean1', ['HOTEL'], ['hotel.housekeeping', 'hotel.maintenance']);
+      await member('desk1', ['HOTEL'], ['hotel.frontdesk', 'hotel.bookings', 'hotel.guests', 'hotel.housekeeping']);
+      await member('seller1', ['PRODUCTS'], ['products.sell', 'credit']);
+      await member('cobra1', ['LOANS'], ['loans.collect']);
+      await member('fin1', ['HOTEL'], ['cash', 'expenses', 'history']);
+      await setDoc(doc(db, 'users/owner1/hotel_rooms/r1'), { number: '101', status: 'DIRTY', baseRate: 50 });
+      await setDoc(doc(db, 'users/owner1/hotel_clients/g1'), { dni: '777' });
+      await setDoc(doc(db, 'users/owner1/hotel_layouts/l1'), { w: 1 });
+      await setDoc(doc(db, 'users/owner1/cash_sessions/k1'), { total: 100 });
+      await setDoc(doc(db, 'users/owner1/movement_logs/m1'), { action: 'x' });
+      await setDoc(doc(db, 'users/owner1/loans/L1'), { amount: 100 });
+      await setDoc(doc(db, 'users/owner1/loan_installments/i1'), { paid: false });
+      await setDoc(doc(db, 'team_invites/abc'), { ownerUid: 'owner1', status: 'OPEN' });
+    });
+  });
+
+  it('limpieza cambia solo el estado de la habitación, no el precio; no ve huéspedes ni caja', async () => {
+    await assertSucceeds(updateDoc(doc(as('clean1'), 'users/owner1/hotel_rooms/r1'), { status: 'FREE', lastCleaned: 5, syncUpdatedAt: 1 }));
+    await assertFails(updateDoc(doc(as('clean1'), 'users/owner1/hotel_rooms/r1'), { baseRate: 1 }));
+    await assertFails(deleteDoc(doc(as('clean1'), 'users/owner1/hotel_rooms/r1')));
+    await assertFails(getDoc(doc(as('clean1'), 'users/owner1/hotel_clients/g1')));
+    await assertFails(getDocs(collection(as('clean1'), 'users/owner1/cash_sessions')));
+    await assertSucceeds(setDoc(doc(as('clean1'), 'users/owner1/hotel_maintenance/f1'), { room: '101' }));
+    await assertSucceeds(getDoc(doc(as('clean1'), 'users/owner1/hotel_layouts/l1')));
+    await assertFails(setDoc(doc(as('clean1'), 'users/owner1/hotel_layouts/l1'), { w: 2 }));
+  });
+
+  it('recepción registra huéspedes y reservas pero no toca precios ni caja', async () => {
+    await assertSucceeds(setDoc(doc(as('desk1'), 'users/owner1/hotel_clients/g2'), { dni: '888' }));
+    await assertSucceeds(setDoc(doc(as('desk1'), 'users/owner1/hotel_bookings/b1'), { room: 'r1' }));
+    await assertSucceeds(getDoc(doc(as('desk1'), 'users/owner1/booking_requests/b1')));
+    await assertFails(updateDoc(doc(as('desk1'), 'users/owner1/hotel_rooms/r1'), { baseRate: 1 }));
+    await assertFails(getDoc(doc(as('desk1'), 'users/owner1/cash_sessions/k1')));
+    await assertFails(getDoc(doc(as('desk1'), 'users/owner1/sales/s1')));
+  });
+
+  it('historial: todos registran movimientos, solo con permiso se leen', async () => {
+    await assertSucceeds(setDoc(doc(as('clean1'), 'users/owner1/movement_logs/m2'), { action: 'limpieza' }));
+    await assertFails(getDoc(doc(as('clean1'), 'users/owner1/movement_logs/m1')));
+    await assertFails(updateDoc(doc(as('clean1'), 'users/owner1/movement_logs/m1'), { action: 'borrado' }));
+    await assertSucceeds(getDocs(collection(as('fin1'), 'users/owner1/movement_logs')));
+    await assertSucceeds(getDoc(doc(as('fin1'), 'users/owner1/cash_sessions/k1')));
+  });
+
+  it('ventas: descuenta stock pero no cambia precios ni borra productos', async () => {
+    await assertSucceeds(updateDoc(doc(as('seller1'), 'users/owner1/inventory/p1'), { stock: 3, timestamp: 9 }));
+    await assertFails(updateDoc(doc(as('seller1'), 'users/owner1/inventory/p1'), { precioVenta: 1 }));
+    await assertFails(deleteDoc(doc(as('seller1'), 'users/owner1/inventory/p1')));
+    await assertSucceeds(setDoc(doc(as('seller1'), 'users/owner1/sales/s9'), { total: 3 }));
+    await assertSucceeds(setDoc(doc(as('seller1'), 'users/owner1/debtors/d1'), { name: 'x' }));
+    await assertSucceeds(getDoc(doc(as('seller1'), 'orders/o1')));
+    await assertFails(getDoc(doc(as('seller1'), 'users/owner1/loans/L1')));
+  });
+
+  it('cobranza ve préstamos y cobra cuotas, pero no crea préstamos', async () => {
+    await assertSucceeds(getDoc(doc(as('cobra1'), 'users/owner1/loans/L1')));
+    await assertSucceeds(updateDoc(doc(as('cobra1'), 'users/owner1/loan_installments/i1'), { paid: true }));
+    await assertSucceeds(setDoc(doc(as('cobra1'), 'users/owner1/loan_payments/p1'), { amount: 10 }));
+    await assertFails(setDoc(doc(as('cobra1'), 'users/owner1/loans/L2'), { amount: 1 }));
+    await assertFails(getDoc(doc(as('cobra1'), 'orders/o1')));
+  });
+
+  it('nadie escribe el equipo ni las invitaciones desde la app; cada uno ve solo lo suyo', async () => {
+    await assertFails(setDoc(doc(ctx.owner(), 'users/owner1/team/nuevo'), { status: 'ACTIVE', permissions: { cash: true } }));
+    await assertFails(setDoc(doc(ctx.evil(), 'users/owner1/team/evil'), { status: 'ACTIVE' }));
+    await assertFails(updateDoc(doc(as('clean1'), 'users/owner1/team/clean1'), { 'permissions.cash': true }));
+    await assertSucceeds(getDocs(collection(ctx.owner(), 'users/owner1/team')));
+    await assertSucceeds(getDoc(doc(as('clean1'), 'users/owner1/team/clean1')));
+    await assertFails(getDoc(doc(as('clean1'), 'users/owner1/team/desk1')));
+    await assertFails(getDocs(collection(as('clean1'), 'users/owner1/team')));
+    await assertFails(setDoc(doc(as('clean1'), 'users/clean1/memberships/owner1'), { status: 'ACTIVE' }));
+    await assertSucceeds(getDocs(query(collection(ctx.owner(), 'team_invites'), where('ownerUid', '==', 'owner1'))));
+    await assertFails(getDocs(query(collection(ctx.evil(), 'team_invites'), where('ownerUid', '==', 'owner1'))));
+    await assertFails(setDoc(doc(ctx.owner(), 'team_invites/x'), { ownerUid: 'owner1', status: 'OPEN' }));
+  });
+
+  it('invitado anónimo con el mismo uid no usa el acceso del equipo', async () => {
+    const anonClean = env.authenticatedContext('clean1', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
+    await assertFails(getDoc(doc(anonClean, 'users/owner1/hotel_layouts/l1')));
   });
 });

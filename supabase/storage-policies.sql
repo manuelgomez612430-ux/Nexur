@@ -11,10 +11,9 @@
 --   3. Las versiones anteriores de la app suben con la clave anon: en cuanto se apliquen estas
 --      políticas, sus subidas (fotos de productos, logos, chats, respaldos) dejarán de funcionar.
 --      Aplicar cuando la versión mínima en el panel sea 86 (1.5.73) o mayor.
---   4. Colaboradores: desplegar onCollaboratorWrittenSyncStores y adminBackfillCollaboratorStores
---      (functions/collaboratorClaims.js) y correr el backfill una vez desde el panel (dryRun primero).
---      Ponen en el token del colaborador el claim `stores` con los uid de los dueños donde trabaja
---      (solo con email verificado y colaboración no revocada). Sin eso, solo los dueños suben fotos.
+--   4. Colaboradores (equipo por cuenta, functions/teamAccess.js): la función onTeamMembershipWritten
+--      pone en el token del miembro el claim `stores` con los uid de los dueños donde es miembro
+--      ACTIVO, y lo quita al suspenderlo o quitarlo. Sin eso, solo los dueños suben fotos.
 --
 -- Esquema de rutas: el SEGUNDO segmento es siempre el uid del dueño de la carpeta
 --   profiles/{uid}/..., logos/{uid}/..., covers/{uid}/..., sections/{uid}/...,

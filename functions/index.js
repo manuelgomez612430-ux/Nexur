@@ -19,7 +19,8 @@ const subscriptionMigration = require("./subscriptionMigration");
 const privateContact = require("./privateContact");
 const aiUsageQuota = require("./aiUsageQuota");
 const supabaseClaims = require("./supabaseClaims");
-const collaboratorClaims = require("./collaboratorClaims");
+const teamAccess = require("./teamAccess");
+const teamCatalog = require("./teamCatalog");
 const httpGuards = require("./httpGuards");
 const orderPriceCheck = require("./orderPriceCheck");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
@@ -1818,6 +1819,20 @@ exports.deleteMyAccount = onCall({ region: "us-central1", timeoutSeconds: 120 },
     console.warn(`deleteMyAccount(${uid}) access_keys cleanup warning:`, err);
   }
 
+  // 4b. Equipo: salir de los negocios donde es miembro y quitar el espejo de sus propios miembros
+  try {
+    const [memberships, ownTeam] = await Promise.all([
+      userRef.collection("memberships").get(),
+      userRef.collection("team").get(),
+    ]);
+    const batch = db.batch();
+    memberships.docs.forEach((d) => batch.delete(db.collection("users").doc(d.id).collection("team").doc(uid)));
+    ownTeam.docs.forEach((d) => batch.delete(db.collection("users").doc(d.id).collection("memberships").doc(uid)));
+    if (!memberships.empty || !ownTeam.empty) await batch.commit();
+  } catch (err) {
+    console.warn(`deleteMyAccount(${uid}) team cleanup warning:`, err);
+  }
+
   // 5. Eliminar recursivamente `users/{uid}` y todas sus subcolecciones con Admin SDK
   await db.recursiveDelete(userRef).catch((err) => {
     console.warn(`deleteMyAccount(${uid}) recursiveDelete warning:`, err);
@@ -3092,45 +3107,64 @@ exports.adminBackfillSupabaseRole = onCall(
   }
 );
 
-/**
- * Claim `stores` de colaboradores para Supabase Storage (ver functions/collaboratorClaims.js):
- * al crear, cambiar o revocar users/{dueño}/collaborators/{email}, el token del colaborador
- * gana o pierde el uid del dueño. El colaborador ve el cambio al renovar su token (máx. 1 h).
- */
-exports.onCollaboratorWrittenSyncStores = onDocumentWritten(
-  { document: "users/{ownerId}/collaborators/{collabEmail}", region: "us-central1" },
-  async (event) => {
-    const afterData = event.data?.after?.exists ? event.data.after.data() : null;
-    try {
-      const result = await collaboratorClaims.syncCollaboratorClaim({
-        auth: admin.auth(),
-        ownerUid: event.params.ownerId,
-        email: event.params.collabEmail,
-        afterData,
-      });
-      if (result.changed) console.log("Claim stores actualizado", { owner: event.params.ownerId, uid: result.uid });
-    } catch (err) {
-      console.error("No se pudo actualizar el claim stores", { owner: event.params.ownerId, error: err?.message });
-    }
+// ===================================================================================
+// EQUIPO (colaboradores por cuenta): functions/teamAccess.js + functions/teamCatalog.js
+// ===================================================================================
+
+const teamApi = () => teamAccess.createTeamAccess({ db: admin.firestore() });
+
+/** Ejecuta una acción de equipo y convierte TeamError en HttpsError con su mensaje en español. */
+async function runTeamCall(request, fn) {
+  try {
+    return await fn(teamApi(), request.auth, request.data || {});
+  } catch (err) {
+    if (err instanceof teamAccess.TeamError) throw new HttpsError(err.code, err.message);
+    console.error("Error en equipo", { uid: request.auth?.uid, error: err?.message });
+    throw new HttpsError("internal", "No se pudo completar. Inténtalo de nuevo.");
   }
+}
+
+/** Catálogo de roles y permisos (para pintar la pantalla de equipo). */
+exports.teamGetCatalog = onCall({ region: "us-central1" }, async () => teamCatalog.publicCatalog());
+
+/** Dueño: crea un código de invitación (48 h, un solo uso). data: {businessType, role, permissions?, email?, label?} */
+exports.teamCreateInvite = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth, data) => api.createInvite(auth, data))
 );
 
-/** Solo SuperAdmin: recalcula el claim `stores` de todos los colaboradores. dryRun por defecto. */
-exports.adminBackfillCollaboratorStores = onCall(
-  { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
-  async (request) => {
-    await assertSuperAdmin(request);
-    const summary = await collaboratorClaims.runBackfillCollaboratorStores({
-      auth: admin.auth(),
-      db: admin.firestore(),
-      dryRun: request.data?.dryRun !== false,
-    });
-    await admin
-      .firestore()
-      .collection("admin_audit_logs")
-      .add({ action: "BACKFILL_COLLABORATOR_STORES", actorAdminUid: request.auth.uid, dryRun: summary.dryRun, updated: summary.updated, cleared: summary.cleared, timestamp: Date.now() })
-      .catch(() => {});
-    return summary;
+/** Dueño: anula un código abierto. data: {inviteId} */
+exports.teamRevokeInvite = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth, data) => api.revokeInvite(auth, data))
+);
+
+/** Colaborador: se une con el código. data: {code} */
+exports.teamAcceptInvite = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth, data) => api.acceptInvite(auth, data))
+);
+
+/** Dueño: cambia rol, permisos o estado (ACTIVE/SUSPENDED). data: {memberUid, businessType?, role?, permissions?, status?} */
+exports.teamUpdateMember = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth, data) => api.updateMember(auth, data))
+);
+
+/** Dueño quita ({memberUid, businessType?}) o el miembro se sale ({ownerUid, businessType?}). */
+exports.teamRemoveMember = onCall({ region: "us-central1" }, (request) =>
+  runTeamCall(request, (api, auth, data) => api.removeMember(auth, data))
+);
+
+/**
+ * Claim `stores` para Supabase Storage: al cambiar users/{miembro}/memberships/{dueño}, el token del
+ * miembro gana o pierde el uid del dueño (la app fuerza la renovación del token al unirse).
+ */
+exports.onTeamMembershipWritten = onDocumentWritten(
+  { document: "users/{memberUid}/memberships/{ownerUid}", region: "us-central1" },
+  async (event) => {
+    try {
+      const result = await teamAccess.syncStoresClaim({ auth: admin.auth(), db: admin.firestore(), memberUid: event.params.memberUid });
+      if (result.changed) console.log("Claim stores de equipo actualizado", { member: event.params.memberUid, stores: result.stores?.length || 0 });
+    } catch (err) {
+      console.error("No se pudo actualizar el claim stores de equipo", { member: event.params.memberUid, error: err?.message });
+    }
   }
 );
 

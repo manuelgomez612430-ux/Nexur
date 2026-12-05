@@ -24,7 +24,7 @@ beforeEach(async () => {
     await setDoc(doc(db, 'users/owner1/settings/PRODUCTS'), { business_name: 'Tienda', business_type: 'PRODUCTS', is_online: true });
     await setDoc(doc(db, 'users/owner1/settings/HOTEL'), { business_name: 'Hotel borrador', business_type: 'HOTEL', is_online: false });
     await setDoc(doc(db, 'users/owner1/settings/LOANS'), { business_name: 'Financiera sin publicar', business_type: 'LOANS' });
-    await setDoc(doc(db, 'users/owner1/collaborators/collab@x.com'), { email: 'collab@x.com', status: 'ACTIVE', role: 'RECEPCIONISTA' });
+    await setDoc(doc(db, 'users/owner1/team/collab1'), { uid: 'collab1', status: 'ACTIVE', businessTypes: ['HOTEL'], permissions: { 'hotel.frontdesk': true } });
   });
 });
 

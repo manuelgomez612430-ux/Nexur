@@ -33,19 +33,53 @@ service cloud.firestore {
       return isSignedIn() ? request.auth.token.get('email', '').lower() : '';
     }
 
-    // Colaborador del negocio `ownerId`: existe users/{ownerId}/collaborators/{miEmail}
-    // (solo el dueño puede crear/modificar ese documento) y no está revocado.
-    function isCollaboratorOf(ownerId) {
-      return isNonAnonymousUser()
-        && myEmail() != ''
-        && exists(/databases/$(database)/documents/users/$(ownerId)/collaborators/$(myEmail()))
-        && !(get(/databases/$(database)/documents/users/$(ownerId)/collaborators/$(myEmail())).data.get('status', 'ACTIVE')
-              in ['REVOKED', 'REMOVED', 'BLOCKED', 'SUSPENDED']);
+    // ---- Equipo (colaboradores por CUENTA, no por correo) -------------------------------
+    // users/{dueño}/team/{uid} lo escriben solo las Cloud Functions (functions/teamAccess.js);
+    // las claves de permiso están en functions/teamCatalog.js.
+    function teamPath(ownerId) {
+      return /databases/$(database)/documents/users/$(ownerId)/team/$(request.auth.uid);
     }
 
-    // Dueño o colaborador del negocio
+    // Miembro ACTIVO del equipo del dueño `ownerId` (suspendido o quitado = sin acceso al instante)
+    function isTeamMember(ownerId) {
+      return isNonAnonymousUser()
+        && request.auth.uid != ownerId
+        && exists(teamPath(ownerId))
+        && get(teamPath(ownerId)).data.get('status', '') == 'ACTIVE';
+    }
+
+    // Miembro ACTIVO con el permiso `perm`
+    function teamCan(ownerId, perm) {
+      return isTeamMember(ownerId)
+        && get(teamPath(ownerId)).data.get('permissions', {}).get(perm, false) == true;
+    }
+
+    // Miembro ACTIVO que trabaja en ese negocio (HOTEL, PRODUCTS, LOANS)
+    function teamWorksIn(ownerId, businessType) {
+      return isTeamMember(ownerId)
+        && get(teamPath(ownerId)).data.get('businessTypes', []).hasAny([businessType]);
+    }
+
+    // Dueño, o miembro con el permiso
+    function can(ownerId, perm) {
+      return isOwner(ownerId) || teamCan(ownerId, perm);
+    }
+
+    // Dueño, o miembro con alguno de los dos permisos
+    function canEither(ownerId, a, b) {
+      return isOwner(ownerId) || teamCan(ownerId, a) || teamCan(ownerId, b);
+    }
+
+    // Dueño o cualquier miembro activo (datos que necesita todo el equipo)
     function canAccessBusiness(ownerId) {
-      return isOwner(ownerId) || isCollaboratorOf(ownerId);
+      return isOwner(ownerId) || isTeamMember(ownerId);
+    }
+
+    // La escritura solo cambia esos campos (más los de sincronización que agrega la app)
+    function onlyChanges(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields.concat([
+        'syncUpdatedAt', 'syncServerAt', 'syncSchemaVersion', 'syncAppVersion', 'syncDeviceId', 'isSynced'
+      ]));
     }
 
     // Campos de autoridad que solo pueden escribir SuperAdmin o Cloud Functions (Admin SDK)
@@ -115,7 +149,7 @@ service cloud.firestore {
         request.auth.uid == order.get('buyerId', '')
         || request.auth.uid == order.get('storeId', '')
         || request.auth.uid == order.get('deliveryPersonId', '')
-        || (order.get('storeId', '') != '' && isCollaboratorOf(order.get('storeId', '')))
+        || (order.get('storeId', '') != '' && teamCan(order.get('storeId', ''), 'products.sell'))
       );
     }
 
@@ -328,9 +362,9 @@ service cloud.firestore {
       // Catálogo público (protege is_hidden_by_admin contra cambios desde cliente)
       match /inventory/{item} {
         allow read: if true;
-        allow create: if canAccessBusiness(userId) && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if canAccessBusiness(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if canAccessBusiness(userId);
+        allow create: if can(userId, 'products.catalog') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow update: if (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow delete: if can(userId, 'products.catalog');
 
         match /reviews/{reviewId} {
           allow read: if true;
@@ -344,9 +378,9 @@ service cloud.firestore {
 
       match /products/{item} {
         allow read: if true;
-        allow create: if canAccessBusiness(userId) && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if canAccessBusiness(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if canAccessBusiness(userId);
+        allow create: if can(userId, 'products.catalog') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow update: if (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow delete: if can(userId, 'products.catalog');
 
         match /reviews/{reviewId} {
           allow read: if true;
@@ -360,9 +394,9 @@ service cloud.firestore {
 
       match /hotel_rooms/{item} {
         allow read: if true;
-        allow create: if canAccessBusiness(userId) && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if canAccessBusiness(userId) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if canAccessBusiness(userId);
+        allow create: if can(userId, 'hotel.rooms.edit') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow update: if (can(userId, 'hotel.rooms.edit') || ((teamCan(userId, 'hotel.housekeeping') || teamCan(userId, 'hotel.frontdesk')) && onlyChanges(['status', 'lastCleaned']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
+        allow delete: if can(userId, 'hotel.rooms.edit');
 
         match /reviews/{reviewId} {
           allow read: if true;
@@ -397,7 +431,7 @@ service cloud.firestore {
       // Novedades de la tienda: solo la publica el negocio
       match /updates/{updateId} {
         allow read: if true;
-        allow write: if canAccessBusiness(userId);
+        allow write: if isOwner(userId);
       }
       // Amigos: las fichas las crea el servidor (onFriendRequestWritten, al aceptar una
       // solicitud). Compatibilidad con la app anterior, que las escribe ella misma en el mismo
@@ -434,34 +468,53 @@ service cloud.firestore {
       match /nexi_usage/{dayId} { allow read, write: if isOwner(userId); } // TODO fase 2: cuota en servidor
 
       // Operación del negocio (dueño + colaboradores). Antes: cualquier usuario autenticado (incluidos invitados anónimos).
-      match /sales/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /expenses/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /expense_categories/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /expense_settings/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /movement_logs/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /cash_sessions/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /providers/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /debtors/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /debt_details/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /business_debts/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /customers/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /accounts/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /commitments/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_budgets/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_expenses/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_expenses_system/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_clients/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loans/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_installments/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /loan_payments/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_bookings/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_clients/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_maintenance/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_charges/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_payments/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_layouts/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_room_layouts/{item} { allow read, write: if canAccessBusiness(userId); }
-      match /hotel_tools/{item} { allow read, write: if canAccessBusiness(userId); }
+      match /sales/{item} { allow read, write: if can(userId, 'products.sell'); }
+      match /expenses/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /expense_categories/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /expense_settings/{item} { allow read, write: if can(userId, 'expenses'); }
+      // Historial: todos los miembros registran movimientos; solo con 'history' se leen o se corrigen
+      match /movement_logs/{item} {
+        allow read: if can(userId, 'history');
+        allow create: if canAccessBusiness(userId);
+        allow update: if can(userId, 'history') || (canAccessBusiness(userId) && onlyChanges([]));
+        allow delete: if can(userId, 'history');
+      }
+      match /cash_sessions/{item} { allow read, write: if can(userId, 'cash'); }
+      match /providers/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /debtors/{item} { allow read, write: if can(userId, 'credit'); }
+      match /debt_details/{item} { allow read, write: if can(userId, 'credit'); }
+      match /business_debts/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /customers/{item} { allow read, write: if can(userId, 'products.sell'); }
+      match /accounts/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /commitments/{item} { allow read, write: if can(userId, 'expenses'); }
+      match /loan_budgets/{item} { allow read, write: if can(userId, 'loans.expenses'); }
+      match /loan_expenses/{item} { allow read, write: if can(userId, 'loans.expenses'); }
+      match /loan_expenses_system/{item} { allow read, write: if can(userId, 'loans.expenses'); }
+      match /loan_clients/{item} {
+        allow read: if canEither(userId, 'loans.manage', 'loans.collect');
+        allow write: if can(userId, 'loans.manage');
+      }
+      match /loans/{item} {
+        allow read: if canEither(userId, 'loans.manage', 'loans.collect');
+        allow write: if can(userId, 'loans.manage');
+      }
+      match /loan_installments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage'); }
+      match /loan_payments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage'); }
+      match /hotel_bookings/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings'); }
+      match /hotel_clients/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.guests'); }
+      match /hotel_maintenance/{item} { allow read, write: if can(userId, 'hotel.maintenance'); }
+      match /hotel_charges/{item} { allow read, write: if can(userId, 'hotel.frontdesk'); }
+      match /hotel_payments/{item} { allow read, write: if can(userId, 'hotel.frontdesk'); }
+      // Plano: lo ve todo el equipo del hotel; lo edita quien tiene 'hotel.map'
+      match /hotel_layouts/{item} {
+        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL');
+        allow write: if can(userId, 'hotel.map');
+      }
+      match /hotel_room_layouts/{item} {
+        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL');
+        allow write: if can(userId, 'hotel.map');
+      }
+      match /hotel_tools/{item} { allow read, write: if can(userId, 'hotel.tools'); }
 
       // Registro de borrados para la sincronización por cambios (lo escribe solo la función onBusinessDocWritten)
       match /sync_deletions/{item} {
@@ -471,38 +524,39 @@ service cloud.firestore {
 
       // Solicitudes de reserva de hotel: las crea el comprador para sí mismo; las gestiona el negocio
       match /booking_requests/{item} {
-        allow read: if canAccessBusiness(userId)
+        allow read: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings')
           || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid);
         allow create: if isNonAnonymousUser()
           && request.resource.data.get('buyerId', '') == request.auth.uid
           && request.resource.data.get('status', 'PENDING') == 'PENDING';
-        allow update: if canAccessBusiness(userId);
-        allow delete: if canAccessBusiness(userId)
+        allow update: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings');
+        allow delete: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings')
           || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid);
       }
 
-      // Equipo: solo el dueño invita/edita/quita. El colaborador puede leer y editar su propia ficha
-      // (nombre, DNI…) pero nunca su estado, rol ni permisos.
-      match /collaborators/{collabEmail} {
-        allow read: if canAccessBusiness(userId);
-        allow create, delete: if isOwner(userId);
-        allow update: if isOwner(userId) || (
-          isNonAnonymousUser()
-          && collabEmail == myEmail()
-          && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['status', 'role', 'roles', 'permissions', 'email', 'id'])
-        );
+      // Equipo: lo escriben solo las Cloud Functions. El dueño ve a todos; cada miembro solo su ficha.
+      match /team/{memberUid} {
+        allow read: if isOwner(userId) || (isNonAnonymousUser() && memberUid == request.auth.uid);
+        allow write: if false;
+      }
+      match /team_log/{logId} {
+        allow read: if isOwner(userId);
+        allow write: if false;
+      }
+      // Negocios donde esta cuenta es miembro (espejo escrito por las Cloud Functions)
+      match /memberships/{ownerUid} {
+        allow read: if isOwner(userId);
+        allow write: if false;
       }
 
-      // Solicitud para unirse al equipo: el solicitante solo crea la suya (id = su uid)
+      // Sistema anterior (por correo): ya NO da acceso a nada. Se conserva para que el dueño
+      // vea y borre lo viejo; las versiones anteriores de la app pueden seguir escribiéndolo sin efecto.
+      match /collaborators/{collabEmail} {
+        allow read, write: if isOwner(userId);
+      }
       match /collaborator_requests/{requesterId} {
         allow read, delete: if isOwner(userId) || isOwner(requesterId);
-        allow create: if isNonAnonymousUser()
-          && requesterId == request.auth.uid
-          && request.auth.uid != userId
-          && request.resource.data.get('requesterId', '') == request.auth.uid
-          && request.resource.data.get('status', 'PENDING') == 'PENDING';
-        allow update: if isOwner(userId);
+        allow create, update: if false;
       }
     }
 
@@ -678,6 +732,16 @@ service cloud.firestore {
 
     // Invitaciones de colaborador (id = email del colaborador). Solo el dueño las crea/borra;
     // el colaborador solo puede leer las suyas (query where email == su email).
+    // Invitaciones al equipo por código (functions/teamAccess.js). El código nunca se guarda en
+    // claro (id = sha256): el dueño puede listar las suyas; nadie escribe desde la app.
+    match /team_invites/{inviteId} {
+      allow read: if isNonAnonymousUser() && resource.data.get('ownerUid', '') == request.auth.uid;
+      allow write: if false;
+    }
+    match /team_invite_attempts/{uid} {
+      allow read, write: if false;
+    }
+
     match /access_keys/{docId} {
       allow read: if isSignedIn() && (
         resource == null
@@ -685,13 +749,8 @@ service cloud.firestore {
         || request.auth.uid == resource.data.get('ownerUid', '')
         || request.auth.uid == resource.data.get('uid', '')
         || (myEmail() != '' && myEmail() == resource.data.get('email', '').lower()));
-      allow create: if isNonAnonymousUser()
-        && request.resource.data.get('ownerId', request.resource.data.get('ownerUid', '')) == request.auth.uid
-        && docId == request.resource.data.get('email', '').lower();
-      allow update: if isNonAnonymousUser()
-        && (request.auth.uid == resource.data.get('ownerId', '') || request.auth.uid == resource.data.get('ownerUid', ''))
-        && request.resource.data.get('ownerId', request.resource.data.get('ownerUid', '')) == request.auth.uid
-        && docId == request.resource.data.get('email', '').lower();
+      // Sistema anterior: ya no se crean ni cambian (la invitación es por código)
+      allow create, update: if false;
       allow delete: if isSignedIn() && (
         request.auth.uid == resource.data.get('ownerId', '')
         || request.auth.uid == resource.data.get('ownerUid', '')

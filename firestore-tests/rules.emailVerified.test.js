@@ -30,11 +30,11 @@ const unverified = () => env.authenticatedContext('collab1', tok('collab@x.com',
 const owner = () => env.authenticatedContext('owner1', tok('owner@x.com', false)).firestore();
 
 describe('Propuesta: colaboradores con correo verificado', () => {
-  it('colaborador con correo verificado (contraseña o Google) accede al negocio', async () => {
+  it('el correo (aun verificado) ya no da acceso al negocio: el equipo es por cuenta', async () => {
     for (const c of [verified, google]) {
-      await assertSucceeds(getDoc(doc(c(), 'users/owner1/sales/s1')));
-      await assertSucceeds(getDocs(collection(c(), 'users/owner1/sales')));
-      await assertSucceeds(updateDoc(doc(c(), 'users/owner1/collaborators/collab@x.com'), { name: 'Nuevo' }));
+      await assertFails(getDoc(doc(c(), 'users/owner1/sales/s1')));
+      await assertFails(updateDoc(doc(c(), 'users/owner1/collaborators/collab@x.com'), { name: 'Nuevo' }));
+      // La clave vieja solo la ve el dueño del correo verificado (para limpiarla)
       await assertSucceeds(getDoc(doc(c(), 'access_keys/collab@x.com')));
     }
   });
