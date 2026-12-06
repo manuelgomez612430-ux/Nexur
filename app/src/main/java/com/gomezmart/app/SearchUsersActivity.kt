@@ -214,13 +214,16 @@ class SearchUsersActivity : BaseActivity() {
         binding.tabCommunityUpdates.setOnClickListener { selectTab(CommunityTab.UPDATES) }
 
         binding.btnEmptyCommunityAction.setOnClickListener {
+            if (requireLoginForGuest("ver a las personas y negocios de la Comunidad")) return@setOnClickListener
             selectTab(CommunityTab.STORES)
         }
 
         binding.swipeRefreshUsers.setOnRefreshListener {
             lifecycleScope.launch {
                 try {
-                    if (currentTab == CommunityTab.UPDATES) {
+                    if (isGuestUser()) {
+                        refreshListView()
+                    } else if (currentTab == CommunityTab.UPDATES) {
                         loadFollowedStoreUpdates(force = true)
                     } else {
                         storeCoverCache.clear()
@@ -244,7 +247,7 @@ class SearchUsersActivity : BaseActivity() {
                 refreshListView()
                 val query = s?.toString()?.trim().orEmpty()
                 serverSearchJob?.cancel()
-                if (query.length >= 2 && currentTab != CommunityTab.UPDATES) {
+                if (query.length >= 2 && currentTab != CommunityTab.UPDATES && !isGuestUser()) {
                     serverSearchJob = lifecycleScope.launch {
                         kotlinx.coroutines.delay(250L)
                         com.gomezmart.app.data.UserDirectoryRepository.searchDirectOnServer(
@@ -390,8 +393,11 @@ class SearchUsersActivity : BaseActivity() {
         }
 
         // 2. Activar sincronización incremental en tiempo real hacia Room (user_directory + users)
+        // Los invitados no pueden recorrer `user_directory` (reglas: list solo cuentas registradas):
+        // no se sincroniza, solo daría PERMISSION_DENIED.
         directorySyncRegistration?.remove()
-        directorySyncRegistration = com.gomezmart.app.data.UserDirectoryRepository.startRealtimeSync(this)
+        directorySyncRegistration = if (isGuestUser()) null
+            else com.gomezmart.app.data.UserDirectoryRepository.startRealtimeSync(this)
 
         // 3. Escuchar relaciones personales del usuario (bloqueados, amigos, tiendas seguidas y solicitudes)
         blockedRegistration?.remove()
@@ -856,6 +862,22 @@ class SearchUsersActivity : BaseActivity() {
             binding.pbLoadingSearch.visibility = View.GONE
         }
         binding.swipeRefreshUsers.isRefreshing = false
+
+        // Modo invitado: el directorio solo lo ven cuentas registradas. En lugar de la copia vieja
+        // e incompleta que quedó de la última sesión, se pide iniciar sesión.
+        if (isGuestUser()) {
+            communityAdapter.submitList(emptyList())
+            binding.layoutEmptyUsers.visibility = View.VISIBLE
+            binding.swipeRefreshUsers.visibility = View.GONE
+            binding.tvEmptyUsersEmoji.text = "🔒"
+            binding.tvEmptyUsersTitle.text = "Inicia sesión para ver la Comunidad"
+            binding.tvEmptyUsersSubtitle.text =
+                "Como invitado no puedes ver la lista de personas y negocios. Crea una cuenta o ingresa para verlos a todos."
+            binding.btnEmptyCommunityAction.text = "Crear cuenta / Ingresar"
+            binding.btnEmptyCommunityAction.visibility = View.VISIBLE
+            return
+        }
+        binding.btnEmptyCommunityAction.text = "Explorar Tiendas"
 
         val query = binding.etSearchUserAdd.text.toString().trim()
         val normalizedQuery = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(query)

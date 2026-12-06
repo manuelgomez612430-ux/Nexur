@@ -535,7 +535,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="6dp"
                     android:gravity="center"
-                    android:text="En modo invitado puedes leer los comunicados oficiales del sistema y explorar la Comunidad."
+                    android:text="En modo invitado puedes leer los comunicados oficiales del sistema. Para chatear y ver a las personas de la Comunidad, inicia sesión."
                     android:textColor="@color/slate_600"
                     android:textSize="12sp" />
 
