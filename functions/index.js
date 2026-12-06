@@ -25,6 +25,7 @@ const teamCatalog = require("./teamCatalog");
 const teamWork = require("./teamWork");
 const httpGuards = require("./httpGuards");
 const orderPriceCheck = require("./orderPriceCheck");
+const exchangeRates = require("./exchangeRates");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -2951,6 +2952,18 @@ exports.purgeSyncDeletionLogs = onSchedule(
   async () => {
     const result = await businessSync.purgeOldDeletionLogs(admin.firestore(), admin.firestore.Timestamp);
     if (result.deleted > 0) console.log(`sync_deletions: ${result.deleted} registros viejos borrados`);
+  }
+);
+
+/**
+ * Tasas de cambio (base USD) para la conversión de precios del Mercado Global.
+ * Una consulta diaria a ExchangeRate-API, guardada en app_config/exchange_rates.
+ */
+exports.refreshExchangeRates = onSchedule(
+  { schedule: "every day 01:15", timeZone: "UTC", region: "us-central1", timeoutSeconds: 60, retryCount: 2 },
+  async () => {
+    const result = await exchangeRates.refreshExchangeRates(admin.firestore(), admin.firestore.FieldValue);
+    console.log(`exchange_rates: ${result.count} monedas actualizadas`);
   }
 );
 
