@@ -29,7 +29,7 @@ android {
         versionName = "1.5.78"
 
         // Idiomas incluidos en el APK (ver AppLanguage). Agregar aquí cada idioma nuevo.
-        resourceConfigurations += listOf("es", "en")
+        resourceConfigurations += listOf("es", "en", "pt", "it")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

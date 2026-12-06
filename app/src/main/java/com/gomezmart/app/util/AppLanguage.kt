@@ -13,8 +13,9 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 /**
- * Idioma de la app elegido por el usuario. Español es el predeterminado; los textos en inglés
- * viven en `res/values-en/strings.xml` (lo que aún no está traducido se ve en español).
+ * Idioma de la app elegido por el usuario. Español es el predeterminado; las traducciones viven en
+ * `res/values-en`, `values-pt` y `values-it` (lo que aún no está traducido se ve en español).
+ * Cada idioma nuevo también va en `resourceConfigurations` de app/build.gradle.kts.
  *
  * BaseActivity aplica [locale] a cada pantalla. Al cambiarlo se reinicia la app para que todas
  * las pantallas abiertas tomen el idioma nuevo.
@@ -25,7 +26,9 @@ object AppLanguage {
 
     val SPANISH = Option("es", "Español")
     val ENGLISH = Option("en", "English")
-    val ALL = listOf(SPANISH, ENGLISH)
+    val PORTUGUESE = Option("pt", "Português (Brasil)")
+    val ITALIAN = Option("it", "Italiano")
+    val ALL = listOf(SPANISH, ENGLISH, PORTUGUESE, ITALIAN)
 
     private const val PREFS = "AppPrefs"
     private const val KEY = "app_language"
@@ -38,6 +41,8 @@ object AppLanguage {
     /** Locale para la configuración de las pantallas. */
     fun locale(context: Context): Locale = when (current(context).tag) {
         "en" -> Locale.forLanguageTag("en-US")
+        "pt" -> Locale.forLanguageTag("pt-BR")
+        "it" -> Locale.forLanguageTag("it-IT")
         else -> SpanishInputHelper.getSpanishLocale()
     }
 

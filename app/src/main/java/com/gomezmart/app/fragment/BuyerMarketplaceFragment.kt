@@ -318,19 +318,19 @@ class BuyerMarketplaceFragment : Fragment() {
 
         binding.tvCurrentLocation.text = when (currentScope) {
             MarketplaceGeoHelper.MarketScope.LOCAL -> {
-                if (cityLabel.isNotEmpty()) "$cityLabel · Local" else "$countryName · Local"
+                getString(R.string.mk_location_local, cityLabel.ifEmpty { countryName })
             }
             MarketplaceGeoHelper.MarketScope.NATIONAL -> {
-                if (cityLabel.isNotEmpty()) "$flag $cityLabel · Nacional" else "$flag $countryName · Nacional"
+                getString(R.string.mk_location_national, flag, cityLabel.ifEmpty { countryName })
             }
-            MarketplaceGeoHelper.MarketScope.GLOBAL -> "🌍 Global"
+            MarketplaceGeoHelper.MarketScope.GLOBAL -> getString(R.string.mk_scope_global)
         }
 
         // Actualizar etiquetas y estado visual de la barra 3-en-1: Local / Nacional / Global
         // La ciudad exacta se muestra arriba en tvCurrentLocation; aquí la pastilla siempre dice "Local".
-        binding.btnScopeLocal.text = "📍 Local"
-        binding.btnScopeNational.text = "$flag Nacional"
-        binding.btnScopeGlobal.text = "🌍 Global"
+        binding.btnScopeLocal.text = getString(R.string.mk_scope_local)
+        binding.btnScopeNational.text = getString(R.string.mk_scope_national, flag)
+        binding.btnScopeGlobal.text = getString(R.string.mk_scope_global)
 
         val ctx = context ?: return
         val activeColor = ContextCompat.getColor(ctx, R.color.white)
@@ -355,16 +355,16 @@ class BuyerMarketplaceFragment : Fragment() {
         val regionLabel = MarketplaceGeoHelper.cleanCityLabel(buyerRegion)
         binding.tvRecentShopsTitle.text = when (currentScope) {
             MarketplaceGeoHelper.MarketScope.LOCAL -> when {
-                lastGeoResult.usedRegionFallback && regionLabel.isNotEmpty() -> "Negocios en $regionLabel"
-                cityLabel.isNotEmpty() -> "Negocios en $cityLabel"
-                else -> "Negocios cerca de ti"
+                lastGeoResult.usedRegionFallback && regionLabel.isNotEmpty() -> getString(R.string.mk_businesses_in, regionLabel)
+                cityLabel.isNotEmpty() -> getString(R.string.mk_businesses_in, cityLabel)
+                else -> getString(R.string.mk_businesses_near_you)
             }
-            MarketplaceGeoHelper.MarketScope.NATIONAL -> "Negocios en $countryName"
+            MarketplaceGeoHelper.MarketScope.NATIONAL -> getString(R.string.mk_businesses_in, countryName)
             MarketplaceGeoHelper.MarketScope.GLOBAL ->
                 if (com.gomezmart.app.util.ExchangeRates.hasRates()) {
-                    "Negocios en el mundo · precios ≈ en tu moneda (${com.gomezmart.app.util.ExchangeRates.ATTRIBUTION})"
+                    getString(R.string.mk_businesses_world_rates)
                 } else {
-                    "Negocios en el mundo"
+                    getString(R.string.mk_businesses_world)
                 }
         }
     }
@@ -540,7 +540,7 @@ class BuyerMarketplaceFragment : Fragment() {
         isDetectingLocation = true
         if (userInitiated && _binding != null) {
             binding.btnLocalUseGps.isEnabled = false
-            binding.btnLocalUseGps.text = "Obteniendo ubicación..."
+            binding.btnLocalUseGps.text = getString(R.string.mk_gps_getting)
         }
 
         val appCtx = ctx.applicationContext
@@ -555,7 +555,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 isDetectingLocation = false
                 if (isAdded && _binding != null) {
                     binding.btnLocalUseGps.isEnabled = true
-                    binding.btnLocalUseGps.text = "📍 Detectar mi ubicación (GPS)"
+                    binding.btnLocalUseGps.text = getString(R.string.mk_gps_detect)
                 }
             }
         }
@@ -735,28 +735,28 @@ class BuyerMarketplaceFragment : Fragment() {
                     val c = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
                     val r = MarketplaceGeoHelper.cleanCityLabel(buyerRegion)
                     when {
-                        lastGeoResult.usedRegionFallback && r.isNotEmpty() -> "Explora en $r"
-                        c.isNotEmpty() -> "Explora en $c"
-                        else -> "Explora cerca de ti"
+                        lastGeoResult.usedRegionFallback && r.isNotEmpty() -> getString(R.string.mk_explore_in, r)
+                        c.isNotEmpty() -> getString(R.string.mk_explore_in, c)
+                        else -> getString(R.string.mk_explore_near)
                     }
                 }
-                MarketplaceGeoHelper.MarketScope.NATIONAL -> "Explora en $resolvedCountryName"
-                MarketplaceGeoHelper.MarketScope.GLOBAL -> "Explora en el mundo"
+                MarketplaceGeoHelper.MarketScope.NATIONAL -> getString(R.string.mk_explore_in, resolvedCountryName)
+                MarketplaceGeoHelper.MarketScope.GLOBAL -> getString(R.string.mk_explore_world)
             }
             val feedTitle = when {
-                q.isNotEmpty() -> "Resultados para \"$q\""
+                q.isNotEmpty() -> getString(R.string.mk_results_for, q)
                 currentMode == "FOLLOWING" -> "De tiendas que sigues"
                 currentMode == "HOTEL" -> "Alojamientos disponibles"
                 currentMode == "PRODUCTS" -> when (currentScope) {
-                    MarketplaceGeoHelper.MarketScope.GLOBAL -> "Productos en el mundo"
-                    MarketplaceGeoHelper.MarketScope.NATIONAL -> "Productos en $resolvedCountryName"
-                    MarketplaceGeoHelper.MarketScope.LOCAL -> "Productos en tu zona"
+                    MarketplaceGeoHelper.MarketScope.GLOBAL -> getString(R.string.mk_products_world)
+                    MarketplaceGeoHelper.MarketScope.NATIONAL -> getString(R.string.mk_products_in, resolvedCountryName)
+                    MarketplaceGeoHelper.MarketScope.LOCAL -> getString(R.string.mk_products_zone)
                 }
                 currentMode == "LOANS" -> "Servicios de préstamos"
                 else -> scopeExploreLabel
             }
             binding.tvMainFeedTitle.text = feedTitle
-            binding.tvMainFeedCount.text = if (filteredProducts.size == 1) "1 disponible" else "${filteredProducts.size} disponibles"
+            binding.tvMainFeedCount.text = resources.getQuantityString(R.plurals.mk_available_count, filteredProducts.size, filteredProducts.size)
             binding.tvMainFeedCount.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
             binding.layoutMainFeedHeader.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
             
@@ -769,22 +769,22 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
                 val localCity = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
                 val emptyTitle = when {
-                    currentMode == "FOLLOWING" -> "Aún no sigues ninguna tienda"
+                    currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_title)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
-                        "Aún no hay negocios en $localCity"
-                    currentMode == "HOTEL" -> "No hay hospedajes disponibles aún"
-                    currentMode == "PRODUCTS" -> "No hay productos disponibles aún"
-                    currentMode == "LOANS" -> "No hay servicios disponibles aún"
-                    else -> "No hay productos o negocios disponibles aún"
+                        getString(R.string.mk_empty_no_business_in, localCity)
+                    currentMode == "HOTEL" -> getString(R.string.mk_empty_no_hotels)
+                    currentMode == "PRODUCTS" -> getString(R.string.mk_empty_no_products)
+                    currentMode == "LOANS" -> getString(R.string.mk_empty_no_services)
+                    else -> getString(R.string.mk_empty_nothing)
                 }
                 val emptySub = when {
-                    currentMode == "FOLLOWING" -> "Entra al perfil de una tienda y toca '+ Seguir tienda' para ver sus novedades y productos aquí."
+                    currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_sub)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
-                        "Explora Nacional o Global desde la barra superior para descubrir más negocios."
-                    currentMode == "HOTEL" -> "Pronto se agregarán hospedajes en esta zona."
-                    currentMode == "PRODUCTS" -> "Pronto se agregarán productos en esta zona."
-                    currentMode == "LOANS" -> "Pronto se agregarán servicios de préstamos en esta zona."
-                    else -> "Pronto se agregarán productos en tu zona."
+                        getString(R.string.mk_empty_try_wider)
+                    currentMode == "HOTEL" -> getString(R.string.mk_empty_soon_hotels)
+                    currentMode == "PRODUCTS" -> getString(R.string.mk_empty_soon_products_here)
+                    currentMode == "LOANS" -> getString(R.string.mk_empty_soon_loans)
+                    else -> getString(R.string.mk_empty_soon_products)
                 }
                 binding.tvEmptyMarketplaceTitle.text = emptyTitle
                 binding.tvEmptyMarketplaceSub.text = emptySub
@@ -808,14 +808,14 @@ class BuyerMarketplaceFragment : Fragment() {
             binding.rvRecentlyViewed.visibility = View.GONE
 
             val storeFeedTitle = when {
-                q.isNotEmpty() -> "Negocios para \"$q\""
-                currentMode == "HOTEL" -> "Hoteles y alojamientos"
-                currentMode == "LOANS" -> "Casas de préstamos"
-                currentMode == "FOLLOWING" -> "Tiendas que sigues"
-                else -> "Negocios disponibles"
+                q.isNotEmpty() -> getString(R.string.mk_businesses_for, q)
+                currentMode == "HOTEL" -> getString(R.string.mk_hotels_title)
+                currentMode == "LOANS" -> getString(R.string.mk_loans_title)
+                currentMode == "FOLLOWING" -> getString(R.string.mk_following_title)
+                else -> getString(R.string.mk_businesses_available)
             }
             binding.tvMainFeedTitle.text = storeFeedTitle
-            binding.tvMainFeedCount.text = if (filteredStores.size == 1) "1 negocio" else "${filteredStores.size} negocios"
+            binding.tvMainFeedCount.text = resources.getQuantityString(R.plurals.mk_business_count, filteredStores.size, filteredStores.size)
             binding.tvMainFeedCount.visibility = if (filteredStores.isNotEmpty()) View.VISIBLE else View.GONE
             binding.layoutMainFeedHeader.visibility = if (filteredStores.isNotEmpty()) View.VISIBLE else View.GONE
             
@@ -827,11 +827,11 @@ class BuyerMarketplaceFragment : Fragment() {
             if (filteredStores.isEmpty()) {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
                 if (currentMode == "FOLLOWING") {
-                    binding.tvEmptyMarketplaceTitle.text = "Aún no sigues ninguna tienda"
-                    binding.tvEmptyMarketplaceSub.text = "Entra al perfil de una tienda y toca '+ Seguir tienda' para ver sus novedades y productos aquí."
+                    binding.tvEmptyMarketplaceTitle.text = getString(R.string.mk_empty_following_title)
+                    binding.tvEmptyMarketplaceSub.text = getString(R.string.mk_empty_following_sub)
                 } else {
-                    binding.tvEmptyMarketplaceTitle.text = "No hay negocios disponibles aún"
-                    binding.tvEmptyMarketplaceSub.text = "Pronto se agregarán negocios de esta categoría en tu zona."
+                    binding.tvEmptyMarketplaceTitle.text = getString(R.string.mk_empty_no_business)
+                    binding.tvEmptyMarketplaceSub.text = getString(R.string.mk_empty_soon_business)
                 }
                 binding.rvMarketplaceGrid.visibility = View.GONE
             } else {
@@ -2501,7 +2501,7 @@ class BuyerMarketplaceFragment : Fragment() {
         private fun bindHotelCard(b: ItemMarketplaceGridHotelBinding, p: MarketplaceProduct) {
             with(b) {
                 val ctx = root.context
-                tvHotelName.text = p.name.ifBlank { p.storeName.ifBlank { "Hospedaje" } }
+                tvHotelName.text = p.name.ifBlank { p.storeName.ifBlank { root.context.getString(R.string.mk_lodging) } }
                 cardHotelGrid.tag = p.storeId
 
                 val cachedMedia = com.gomezmart.app.dialog.HotelMarketplacePreviewSheet.getCachedMedia(p.storeId)
@@ -2582,7 +2582,7 @@ class BuyerMarketplaceFragment : Fragment() {
                         )
                     )
                 }
-                tvHotelStatus.text = if (available) "Disponible" else "Sin disponibilidad"
+                tvHotelStatus.text = root.context.getString(if (available) R.string.mk_available else R.string.mk_unavailable)
                 tvHotelStatus.setTextColor(
                     ContextCompat.getColor(
                         ctx,
@@ -2677,8 +2677,8 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 if (p.storeType == "HOTEL") {
                     tvRecentProductName.visibility = View.VISIBLE
-                    tvRecentProductName.text = p.storeName.ifEmpty { "Hospedaje" }
-                    tvRecentProductPrice.text = priceText(root.context, p, " / noche")
+                    tvRecentProductName.text = p.storeName.ifEmpty { root.context.getString(R.string.mk_lodging) }
+                    tvRecentProductPrice.text = priceText(root.context, p, root.context.getString(R.string.mk_per_night))
                 } else {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.name
@@ -2886,7 +2886,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
                 } else {
                     tvStoreRatingSmall.visibility = View.VISIBLE
-                    tvStoreRatingSmall.text = "Nuevo"
+                    tvStoreRatingSmall.text = root.context.getString(R.string.mk_new)
                     tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_purple_light)
                     tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
                 }
@@ -2970,17 +2970,17 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 when (item.type) {
                     "NEW_PRODUCT" -> {
-                        tvUpdateTypeBadge.text = "🆕 Producto"
+                        tvUpdateTypeBadge.text = root.context.getString(R.string.mk_badge_product)
                         tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                         tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.emerald_700))
                     }
                     "PROMO" -> {
-                        tvUpdateTypeBadge.text = "🏷️ Oferta"
+                        tvUpdateTypeBadge.text = root.context.getString(R.string.mk_badge_offer)
                         tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                         tvUpdateTypeBadge.setTextColor(android.graphics.Color.parseColor("#B45309"))
                     }
                     else -> {
-                        tvUpdateTypeBadge.text = "📢 Anuncio"
+                        tvUpdateTypeBadge.text = root.context.getString(R.string.mk_badge_announcement)
                         tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
                         tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
                     }

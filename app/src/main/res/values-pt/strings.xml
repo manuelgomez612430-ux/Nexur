@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Textos em português (Brasil). O que não estiver aqui aparece em espanhol (values/strings.xml).
+  Não traduzir "categorias_array": as categorias são salvas como dados no Firestore.
+-->
+<resources>
+    <string name="title_feature_hotel">Sistema de Hotel</string>
+    <string name="title_feature_loans">Sistema de Empréstimos e Cobranças</string>
+    <string name="title_feature_products">Sistema de Produtos e Estoque</string>
+
+    <string name="main_subtitle">Sistema de gestão e controle de custos</string>
+    <string name="btn_historial_calculos">Histórico de cálculos</string>
+    <string name="desc_ver_historial">Ver histórico de cálculos</string>
+    <string name="btn_inventario">Estoque de produtos</string>
+    <string name="btn_ventas">Registro de vendas</string>
+
+    <string name="title_ventas">Registro de Vendas</string>
+    <string name="empty_ventas">Nenhuma venda registrada hoje</string>
+    <string name="desc_nueva_venta">Nova venda</string>
+    <string name="btn_resumen">Resumo de Vendas</string>
+    <string name="title_resumen">Desempenho</string>
+
+    <string name="title_inventario">Estoque</string>
+    <string name="empty_inventario">Não há produtos no estoque</string>
+    <string name="desc_agregar_producto">Adicionar produto</string>
+    <string name="desc_regresar">Voltar</string>
+
+    <string name="title_asignador_precios">Definidor de Preços</string>
+    <string name="subtitle_asignador_precios">Configuração de parâmetros comerciais</string>
+    <string name="label_detalles_producto">DETALHES DO PRODUTO</string>
+    <string name="hint_nombre_producto">Nome do item</string>
+    <string name="hint_categoria">Categoria do produto</string>
+    <string name="hint_costo_lote">Custo</string>
+    <string name="hint_unidades">Unidades</string>
+    <string name="hint_margen">Margem (%)</string>
+    <string name="label_incluir_transporte">Incluir custo de transporte / frete</string>
+    <string name="hint_costo_transporte">Custo de transporte</string>
+    <string name="btn_generar_analisis">Gerar análise de preço</string>
+    <string name="btn_nuevo_calculo">Novo cálculo</string>
+    <string name="btn_recalculo">Recalcular</string>
+    <string name="title_resumen_analisis">Resumo da Análise</string>
+    <string name="label_precio_sugerido">PREÇO DE VENDA SUGERIDO</string>
+    <string name="label_margen_estimado">Margem estimada: %s%%</string>
+
+    <string name="tap_for_more_details">Toque para ver mais detalhes ›</string>
+
+    <string name="settings_language">Idioma</string>
+    <string name="settings_change">Alterar ›</string>
+    <string name="settings_region_currency_header">REGIÃO, MOEDA E IDIOMA</string>
+    <string name="settings_main_currency">Moeda principal</string>
+
+    <string name="login_nexi_greeting">Olá! 👋 Eu sou o Nexi. Pronto para continuar?</string>
+    <string name="login_chip_security">🔒 Segurança</string>
+    <string name="login_chip_guest">👤 Convidado</string>
+    <string name="login_chip_features">✨ O que inclui</string>
+    <string name="login_title">Entrar</string>
+    <string name="login_subtitle">Seu negócio sincronizado onde você estiver</string>
+    <string name="login_hint_email">E-mail</string>
+    <string name="login_hint_password">Senha</string>
+    <string name="login_forgot_password">Esqueceu sua senha?</string>
+    <string name="login_button">Entrar</string>
+    <string name="login_or_continue_with">Ou continue com</string>
+    <string name="login_guest">Convidado</string>
+    <string name="login_no_account">Não tem conta? Cadastre-se grátis</string>
+    <string name="login_privacy_link">🛡️ Política de Privacidade e Direitos do Usuário ↗</string>
+    <string name="login_footer_backup">🔒 Backup criptografado na nuvem · GoMezMart</string>
+
+    <string name="register_title">Criar Nova Conta</string>
+    <string name="register_step_1_of_4">Passo 1 de 4</string>
+    <string name="register_intro">Vamos criar sua conta!\nEscolha uma opção para começar.</string>
+    <string name="register_with_google">Cadastrar com o Google</string>
+    <string name="register_or_enter_data">" Ou preencha seus dados "</string>
+    <string name="register_hint_email">E-mail (Obrigatório)</string>
+    <string name="register_hint_first_name">Nome (Obrigatório)</string>
+    <string name="register_hint_last_name">Sobrenome (Obrigatório)</string>
+    <string name="register_hint_phone">Celular (Opcional)</string>
+    <string name="register_phone_privacy">🔒 Seu número de celular é opcional e fica confidencial. Não é obrigatório para se cadastrar nem para entrar.</string>
+    <string name="register_hint_password">Senha</string>
+    <string name="register_hint_confirm_password">Confirmar senha</string>
+    <string name="register_edit_personal_data">✏️ Editar meus dados pessoais</string>
+    <string name="register_keep_private_title">🛡️ Manter meus dados sensíveis privados</string>
+    <string name="register_keep_private_body">Na rede global só serão mostrados sua foto de perfil e seu nome. Seus dados confidenciais (celular, documento e e-mail) ficam ocultos e só para você.</string>
+    <string name="register_global_network_title">🌐 Aparecer na Rede Global</string>
+    <string name="register_global_network_body">✅ Visível na rede global: qualquer pessoa (amigos, família ou qualquer usuário do mundo) poderá encontrar você facilmente, vendo só seu nome e foto de perfil.\n\nSe desativar, sua conta fica privada e será difícil encontrá-la na busca, mas você sempre poderá usar seu código QR pessoal para ser adicionado como amigo.</string>
+    <string name="register_next">Próximo</string>
+
+    <!-- Mercado -->
+    <string name="mk_scope_local">📍 Local</string>
+    <string name="mk_scope_national">%1$s Nacional</string>
+    <string name="mk_scope_global">🌍 Global</string>
+    <string name="mk_location_local">%1$s · Local</string>
+    <string name="mk_location_national">%1$s %2$s · Nacional</string>
+    <string name="mk_businesses_in">Negócios em %1$s</string>
+    <string name="mk_businesses_near_you">Negócios perto de você</string>
+    <string name="mk_businesses_world">Negócios no mundo</string>
+    <string name="mk_businesses_world_rates">Negócios no mundo · preços ≈ na sua moeda (Taxas por ExchangeRate-API)</string>
+    <string name="mk_gps_getting">Obtendo localização...</string>
+    <string name="mk_gps_detect">📍 Detectar minha localização (GPS)</string>
+    <string name="mk_explore_in">Explore em %1$s</string>
+    <string name="mk_explore_near">Explore perto de você</string>
+    <string name="mk_explore_world">Explore o mundo</string>
+    <string name="mk_results_for">Resultados para \"%1$s\"</string>
+    <string name="mk_products_world">Produtos no mundo</string>
+    <string name="mk_products_in">Produtos em %1$s</string>
+    <string name="mk_products_zone">Produtos na sua região</string>
+    <string name="mk_empty_following_title">Você ainda não segue nenhuma loja</string>
+    <string name="mk_empty_following_sub">Abra o perfil de uma loja e toque em \'+ Seguir loja\' para ver as novidades e produtos aqui.</string>
+    <string name="mk_empty_no_business_in">Ainda não há negócios em %1$s</string>
+    <string name="mk_empty_no_hotels">Ainda não há hospedagens disponíveis</string>
+    <string name="mk_empty_no_products">Ainda não há produtos disponíveis</string>
+    <string name="mk_empty_no_services">Ainda não há serviços disponíveis</string>
+    <string name="mk_empty_nothing">Ainda não há produtos ou negócios disponíveis</string>
+    <string name="mk_empty_try_wider">Explore Nacional ou Global na barra superior para descobrir mais negócios.</string>
+    <string name="mk_empty_soon_hotels">Em breve haverá hospedagens nesta região.</string>
+    <string name="mk_empty_soon_products_here">Em breve haverá produtos nesta região.</string>
+    <string name="mk_empty_soon_loans">Em breve haverá serviços de empréstimo nesta região.</string>
+    <string name="mk_empty_soon_products">Em breve haverá produtos na sua região.</string>
+    <string name="mk_businesses_for">Negócios para \"%1$s\"</string>
+    <string name="mk_hotels_title">Hotéis e hospedagens</string>
+    <string name="mk_loans_title">Casas de empréstimo</string>
+    <string name="mk_following_title">Lojas que você segue</string>
+    <string name="mk_businesses_available">Negócios disponíveis</string>
+    <string name="mk_empty_no_business">Ainda não há negócios disponíveis</string>
+    <string name="mk_empty_soon_business">Em breve haverá negócios desta categoria na sua região.</string>
+    <string name="mk_lodging">Hospedagem</string>
+    <string name="mk_available">Disponível</string>
+    <string name="mk_unavailable">Sem disponibilidade</string>
+    <string name="mk_per_night"> / noite</string>
+    <string name="mk_new">Novo</string>
+    <string name="mk_badge_product">🆕 Produto</string>
+    <string name="mk_badge_offer">🏷️ Oferta</string>
+    <string name="mk_badge_announcement">📢 Anúncio</string>
+    <string name="mk_search_hint">Buscar produtos, hotéis ou lojas...</string>
+    <string name="mk_tab_all">Tudo</string>
+    <string name="mk_tab_products">Produtos</string>
+    <string name="mk_tab_hotels">Hotéis</string>
+    <string name="mk_tab_loans">Empréstimos</string>
+    <string name="mk_tab_following">Seguindo</string>
+    <string name="mk_recently_viewed">Vistos recentemente</string>
+    <string name="mk_view_history">Ver histórico</string>
+    <string name="mk_featured_businesses">Negócios em destaque</string>
+    <string name="mk_store_updates">Novidades das suas lojas</string>
+    <string name="mk_no_matches">Nenhum resultado encontrado</string>
+    <string name="mk_seen_all">Você já viu tudo por agora</string>
+    <string name="mk_load_more">Carregar mais</string>
+    <string name="mk_loading">Carregando mercado...</string>
+    <string name="mk_enable_gps">Ative o GPS para detectar sua cidade e ver lojas próximas.</string>
+    <string name="mk_soon_category">Em breve haverá negócios desta categoria na sua região.</string>
+    <string name="mk_cd_location">Localização</string>
+    <string name="mk_cd_no_results">Sem resultados</string>
+    <string name="mk_cd_favorites">Meus favoritos</string>
+    <string name="mk_cd_clear_search">Limpar ou fechar a busca</string>
+    <string name="mk_cd_change_location">Alterar localização</string>
+    <string name="mk_cd_search">Buscar</string>
+    <string name="mk_cd_open_menu">Abrir menu</string>
+    <plurals name="mk_available_count">
+        <item quantity="one">%d disponível</item>
+        <item quantity="other">%d disponíveis</item>
+    </plurals>
+    <plurals name="mk_business_count">
+        <item quantity="one">%d negócio</item>
+        <item quantity="other">%d negócios</item>
+    </plurals>
+</resources>

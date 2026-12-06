@@ -52,7 +52,7 @@
                         android:src="@drawable/ic_menu_rounded_24"
                         android:padding="8dp"
                         android:scaleType="fitCenter"
-                        android:contentDescription="Abrir menú"
+                        android:contentDescription="@string/mk_cd_open_menu"
                         app:tint="@color/white" />
 
                     <TextView
@@ -102,7 +102,7 @@
                             android:src="@drawable/ic_location_pin_24"
                             android:layout_marginEnd="5dp"
                             app:tint="@color/white"
-                            android:contentDescription="Ubicación" />
+                            android:contentDescription="@string/mk_cd_location" />
 
                         <TextView
                             android:id="@+id/tvCurrentLocation"
@@ -123,7 +123,7 @@
                             android:src="@drawable/ic_expand_more_24"
                             android:alpha="0.88"
                             app:tint="@color/white"
-                            android:contentDescription="Cambiar ubicación" />
+                            android:contentDescription="@string/mk_cd_change_location" />
                     </LinearLayout>
                 </FrameLayout>
 
@@ -146,7 +146,7 @@
                         android:layout_gravity="center"
                         android:src="@drawable/ic_favorite_outline_24"
                         app:tint="@color/white"
-                        android:contentDescription="Mis favoritos" />
+                        android:contentDescription="@string/mk_cd_favorites" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
@@ -175,7 +175,7 @@
                         android:layout_height="20dp"
                         android:src="@drawable/ic_search_24"
                         app:tint="@color/purple_700"
-                        android:contentDescription="Buscar" />
+                        android:contentDescription="@string/mk_cd_search" />
 
                     <EditText
                         android:id="@+id/etSearchMarketplace"
@@ -183,7 +183,7 @@
                         android:layout_weight="1"
                         android:layout_height="match_parent"
                         android:background="@null"
-                        android:hint="Buscar productos, hoteles o tiendas..."
+                        android:hint="@string/mk_search_hint"
                         android:textColorHint="@color/slate_400"
                         android:paddingHorizontal="10dp"
                         android:textSize="14sp"
@@ -201,7 +201,7 @@
                         android:visibility="gone"
                         android:clickable="true"
                         android:focusable="true"
-                        android:contentDescription="Limpiar o cerrar búsqueda"
+                        android:contentDescription="@string/mk_cd_clear_search"
                         android:background="?attr/selectableItemBackgroundBorderless" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -255,7 +255,7 @@
                             android:layout_height="match_parent"
                             android:layout_weight="1"
                             android:gravity="center"
-                            android:text="📍 Local"
+                            android:text="@string/mk_scope_local"
                             android:textSize="12sp"
                             android:textColor="@color/slate_600"
                             android:maxLines="1"
@@ -319,7 +319,7 @@
                             android:id="@+id/tvLocalScopeFallbackText"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Activa el GPS para detectar tu ciudad y ver tiendas cercanas."
+                            android:text="@string/mk_enable_gps"
                             android:textColor="@color/purple_800"
                             android:textSize="12.5sp"
                             android:fontFamily="sans-serif-medium" />
@@ -336,7 +336,7 @@
                                 style="@style/Widget.Material3.Button"
                                 android:layout_width="match_parent"
                                 android:layout_height="38dp"
-                                android:text="📍 Detectar mi ubicación (GPS)"
+                                android:text="@string/mk_gps_detect"
                                 android:textSize="12.5sp"
                                 android:textStyle="bold"
                                 android:insetTop="0dp"
@@ -367,7 +367,7 @@
                         <TextView
                             android:id="@+id/tabAll"
                             style="@style/MarketplaceTab"
-                            android:text="Todo"
+                            android:text="@string/mk_tab_all"
                             android:background="@drawable/bg_marketplace_chip_active"
                             android:textColor="@color/white"
                             android:textStyle="bold" />
@@ -375,22 +375,22 @@
                         <TextView
                             android:id="@+id/tabProducts"
                             style="@style/MarketplaceTab"
-                            android:text="Productos" />
+                            android:text="@string/mk_tab_products" />
 
                         <TextView
                             android:id="@+id/tabHotel"
                             style="@style/MarketplaceTab"
-                            android:text="Hoteles" />
+                            android:text="@string/mk_tab_hotels" />
 
                         <TextView
                             android:id="@+id/tabLoans"
                             style="@style/MarketplaceTab"
-                            android:text="Préstamos" />
+                            android:text="@string/mk_tab_loans" />
 
                         <TextView
                             android:id="@+id/tabFollowing"
                             style="@style/MarketplaceTab"
-                            android:text="Siguiendo" />
+                            android:text="@string/mk_tab_following" />
 
                     </LinearLayout>
                 </HorizontalScrollView>
@@ -416,7 +416,7 @@
                         android:id="@+id/tvNoSearchResults"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="No se encontraron coincidencias"
+                        android:text="@string/mk_no_matches"
                         android:textColor="@color/slate_400"
                         android:textSize="14sp"
                         android:gravity="center"
@@ -439,7 +439,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Negocios destacados"
+                        android:text="@string/mk_featured_businesses"
                         android:textColor="@color/slate_900"
                         android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
@@ -471,7 +471,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Novedades de tus tiendas"
+                        android:text="@string/mk_store_updates"
                         android:textColor="@color/slate_900"
                         android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
@@ -503,7 +503,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Visto recientemente"
+                        android:text="@string/mk_recently_viewed"
                         android:textColor="@color/slate_900"
                         android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
@@ -512,7 +512,7 @@
                         android:id="@+id/tvViewHistory"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Ver historial"
+                        android:text="@string/mk_view_history"
                         android:textColor="@color/purple_700"
                         android:fontFamily="sans-serif-medium"
                         android:textSize="12sp"
@@ -548,7 +548,7 @@
                         android:layout_width="0dp"
                         android:layout_weight="1"
                         android:layout_height="wrap_content"
-                        android:text="Explora cerca de ti"
+                        android:text="@string/mk_explore_near"
                         android:textColor="@color/slate_900"
                         android:fontFamily="sans-serif-medium"
                         android:textStyle="bold"
@@ -590,13 +590,13 @@
                         android:layout_height="48dp"
                         android:src="@drawable/ic_nav_market_24"
                         app:tint="@color/slate_300"
-                        android:contentDescription="Sin resultados" />
+                        android:contentDescription="@string/mk_cd_no_results" />
 
                     <TextView
                         android:id="@+id/tvEmptyMarketplaceTitle"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="No hay negocios disponibles aún"
+                        android:text="@string/mk_empty_no_business"
                         android:textColor="@color/slate_700"
                         android:textSize="15sp"
                         android:fontFamily="sans-serif-medium"
@@ -608,7 +608,7 @@
                         android:id="@+id/tvEmptyMarketplaceSub"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Pronto habrá negocios de esta categoría en tu zona."
+                        android:text="@string/mk_soon_category"
                         android:textColor="@color/slate_400"
                         android:textSize="13sp"
                         android:gravity="center"
@@ -630,7 +630,7 @@
                         style="@style/Widget.Material3.Button.OutlinedButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Cargar más"
+                        android:text="@string/mk_load_more"
                         android:textColor="@color/purple_700"
                         app:strokeColor="@color/purple_700"
                         app:strokeWidth="1.5dp"
@@ -645,7 +645,7 @@
                         android:id="@+id/tvNoMoreProductsMarketplace"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Has visto todo por ahora"
+                        android:text="@string/mk_seen_all"
                         android:textColor="@color/slate_400"
                         android:textSize="13sp"
                         android:fontFamily="sans-serif-medium"
@@ -673,7 +673,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Cargando mercado..."
+            android:text="@string/mk_loading"
             android:textColor="@color/slate_500"
             android:textSize="13sp"
             android:layout_marginTop="12dp" />
