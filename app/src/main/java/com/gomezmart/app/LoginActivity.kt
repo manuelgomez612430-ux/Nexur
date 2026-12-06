@@ -138,7 +138,7 @@ class LoginActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        com.gomezmart.app.util.AppLanguage.bindLanguageCurrencyPill(this, binding.tvLanguageCurrency)
+        com.gomezmart.app.util.AppLanguage.bindLanguageAndCurrencyButtons(this, binding.tvLanguageButton, binding.tvCurrencyButton)
 
         SessionManager.setLoginInProgress(this, false)
 
@@ -352,10 +352,6 @@ class LoginActivity : BaseActivity() {
                 message = "Tus datos se cifran en la nube. Si cambias de celular, no pierdes nada 🛡️",
                 doNod = true
             )
-        }
-
-        binding.tvSecurityBadge.setOnClickListener {
-            binding.chipAskSecurity.performClick()
         }
 
         binding.chipAskGuest.setOnClickListener {

@@ -69,7 +69,6 @@
     <string name="settings_region_currency_header">REGIÓN, MONEDA E IDIOMA</string>
     <string name="settings_main_currency">Moneda principal</string>
 
-    <string name="login_badge_secure_cloud">🛡️ Nube Segura</string>
     <string name="login_nexi_greeting">¡Hola! 👋 Soy Nexi. ¿Listo para continuar?</string>
     <string name="login_chip_security">🔒 Seguridad</string>
     <string name="login_chip_guest">👤 Invitado</string>

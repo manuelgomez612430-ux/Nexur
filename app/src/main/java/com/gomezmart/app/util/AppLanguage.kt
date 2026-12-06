@@ -92,22 +92,22 @@ object AppLanguage {
     }
 
     /**
-     * Píldora "🌐 Español · S/ PEN" para las pantallas de entrada: al tocarla se elige idioma y
-     * luego moneda.
+     * Botones separados de idioma ("🌐 ES") y moneda ("🇵🇪 PEN") para las pantallas de entrada.
+     * Cada uno abre su propio selector.
      */
-    fun bindLanguageCurrencyPill(activity: Activity, pill: TextView) {
-        fun refresh() {
+    fun bindLanguageAndCurrencyButtons(activity: Activity, languageButton: TextView, currencyButton: TextView) {
+        fun refreshCurrency() {
             val cur = CurrencyManager.getCurrency(activity)
-            pill.text = "🌐 ${current(activity).label} · ${cur.flagEmoji} ${cur.code}"
+            currencyButton.text = "${cur.flagEmoji} ${cur.code}"
+            currencyButton.contentDescription = cur.displayName
         }
-        refresh()
-        pill.setOnClickListener {
-            val labels = arrayOf("🌐 Idioma / Language", "💱 País y moneda / Currency")
-            AlertDialog.Builder(activity)
-                .setItems(labels) { _, which ->
-                    if (which == 0) showChooser(activity) else CurrencyManager.showCurrencyChooserDialog(activity) { refresh() }
-                }
-                .show()
+        val lang = current(activity)
+        languageButton.text = "🌐 ${lang.tag.uppercase(Locale.ROOT)}"
+        languageButton.contentDescription = lang.label
+        refreshCurrency()
+        languageButton.setOnClickListener { showChooser(activity) }
+        currencyButton.setOnClickListener {
+            CurrencyManager.showCurrencyChooserDialog(activity) { refreshCurrency() }
         }
     }
 }

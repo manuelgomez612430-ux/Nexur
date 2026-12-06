@@ -49,7 +49,6 @@
     <string name="settings_region_currency_header">REGION, CURRENCY AND LANGUAGE</string>
     <string name="settings_main_currency">Main currency</string>
 
-    <string name="login_badge_secure_cloud">🛡️ Secure Cloud</string>
     <string name="login_nexi_greeting">Hi! 👋 I\'m Nexi. Ready to continue?</string>
     <string name="login_chip_security">🔒 Security</string>
     <string name="login_chip_guest">👤 Guest</string>

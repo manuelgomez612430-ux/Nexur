@@ -48,24 +48,42 @@
                 app:layout_constraintStart_toEndOf="@id/btnBackRegister"
                 app:layout_constraintTop_toTopOf="@id/btnBackRegister" />
 
-            <!-- Idioma y moneda (AppLanguage.bindLanguageCurrencyPill) -->
+            <!-- Idioma y moneda: dos botones separados (AppLanguage.bindLanguageAndCurrencyButtons) -->
             <TextView
-                android:id="@+id/tvLanguageCurrency"
+                android:id="@+id/tvCurrencyButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="16dp"
                 android:background="@drawable/bg_login_glass_pill"
                 android:paddingHorizontal="11dp"
                 android:paddingVertical="5dp"
-                android:text="🌐 Español"
+                android:text="🇵🇪 PEN"
                 android:textColor="@color/white"
                 android:textSize="11sp"
                 android:textStyle="bold"
                 android:clickable="true"
                 android:focusable="true"
+                android:layout_marginEnd="16dp"
                 android:layout_marginBottom="14dp"
                 app:layout_constraintBottom_toBottomOf="@id/bgTopRegister"
                 app:layout_constraintEnd_toEndOf="parent" />
+
+            <TextView
+                android:id="@+id/tvLanguageButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_login_glass_pill"
+                android:paddingHorizontal="11dp"
+                android:paddingVertical="5dp"
+                android:text="🌐 ES"
+                android:textColor="@color/white"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:clickable="true"
+                android:focusable="true"
+                android:layout_marginEnd="6dp"
+                app:layout_constraintBottom_toBottomOf="@id/tvCurrencyButton"
+                app:layout_constraintEnd_toStartOf="@id/tvCurrencyButton"
+                app:layout_constraintTop_toTopOf="@id/tvCurrencyButton" />
 
             <!-- Contenedor del Formulario Paso a Paso -->
             <LinearLayout

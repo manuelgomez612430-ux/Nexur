@@ -83,7 +83,7 @@ class RegisterActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        com.gomezmart.app.util.AppLanguage.bindLanguageCurrencyPill(this, binding.tvLanguageCurrency)
+        com.gomezmart.app.util.AppLanguage.bindLanguageAndCurrencyButtons(this, binding.tvLanguageButton, binding.tvCurrencyButton)
 
         onBackPressedDispatcher.addCallback(this) {
             handleBackNavigation()

@@ -66,21 +66,23 @@
                         android:layout_weight="1"
                         android:layout_marginStart="10dp"
                         android:text="GoMezMart"
+                        android:maxLines="1"
+                        android:ellipsize="end"
                         android:textColor="@color/white"
                         android:textSize="18sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.01" />
 
-                    <!-- Idioma y moneda (AppLanguage.bindLanguageCurrencyPill) -->
+                    <!-- Idioma y moneda: dos botones separados (AppLanguage.bindLanguageAndCurrencyButtons) -->
                     <TextView
-                        android:id="@+id/tvLanguageCurrency"
+                        android:id="@+id/tvLanguageButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="6dp"
                         android:background="@drawable/bg_login_glass_pill"
                         android:paddingHorizontal="11dp"
                         android:paddingVertical="5dp"
-                        android:text="🌐 Español"
+                        android:text="🌐 ES"
                         android:textColor="#E0E7FF"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -88,13 +90,13 @@
                         android:focusable="true" />
 
                     <TextView
-                        android:id="@+id/tvSecurityBadge"
+                        android:id="@+id/tvCurrencyButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:background="@drawable/bg_login_glass_pill"
                         android:paddingHorizontal="11dp"
                         android:paddingVertical="5dp"
-                        android:text="@string/login_badge_secure_cloud"
+                        android:text="🇵🇪 PEN"
                         android:textColor="#E0E7FF"
                         android:textSize="11sp"
                         android:textStyle="bold"
