@@ -11,10 +11,12 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.Glide
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
+import kotlinx.coroutines.launch
 import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.LoginActivity
 import com.gomezmart.app.R
@@ -37,6 +39,8 @@ class BuyerAccountFragment : Fragment() {
     private var isCourtesyReceiverRegistered = false
     private var roleListenerRegistration: ListenerRegistration? = null
     private var latestIdentityState: UserPlanVisualHelper.IdentityPlanState? = null
+    /** null = aún no se sabe; evita que la tarjeta parpadee al volver a la pantalla. */
+    private var belongsToTeam: Boolean? = null
 
     private val courtesyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -76,6 +80,8 @@ class BuyerAccountFragment : Fragment() {
             val intent = Intent(requireContext(), com.gomezmart.app.AccountSettingsActivity::class.java)
             (activity as? BaseActivity)?.startActivityWithFade(intent)
         }
+
+        binding.cardJoinTeamAccount.setOnClickListener { onJoinTeamClicked() }
 
         miniNexiAnimator = NexiCharacterAnimator(binding.nexiAccountMiniAvatar, sleepTimeoutMs = 90_000L)
         binding.nexiAccountMiniAvatar.setOnClickListener {
@@ -121,6 +127,7 @@ class BuyerAccountFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         updateAccountUI()
+        refreshJoinTeamCard()
     }
 
     override fun onPause() {
@@ -301,6 +308,52 @@ class BuyerAccountFragment : Fragment() {
             val targetY = (target.top - (48 * resources.displayMetrics.density).toInt()).coerceAtLeast(0)
             b.nsvBuyerAccount.smoothScrollTo(0, targetY)
             b.nsvBuyerAccount.postDelayed({ onReady() }, 240L)
+        }
+    }
+
+    private fun isGuestAccount(): Boolean {
+        val user = auth.currentUser
+        return (activity as? BaseActivity)?.isGuestUser() == true || user == null || user.isAnonymous
+    }
+
+    /** Invitados la ven siempre; con cuenta, solo si todavía no trabaja en ningún equipo. */
+    private fun refreshJoinTeamCard() {
+        if (_binding == null) return
+        if (isGuestAccount()) {
+            binding.cardJoinTeamAccount.visibility = View.VISIBLE
+            return
+        }
+        val uid = auth.currentUser?.uid ?: return
+        binding.cardJoinTeamAccount.visibility = if (belongsToTeam == false) View.VISIBLE else View.GONE
+        viewLifecycleOwner.lifecycleScope.launch {
+            val inTeam = com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid).isNotEmpty()
+            belongsToTeam = inTeam
+            if (_binding != null) {
+                binding.cardJoinTeamAccount.visibility = if (inTeam) View.GONE else View.VISIBLE
+            }
+        }
+    }
+
+    private fun onJoinTeamClicked() {
+        val host = activity as? androidx.appcompat.app.AppCompatActivity ?: return
+        if (isGuestAccount()) {
+            androidx.appcompat.app.AlertDialog.Builder(host)
+                .setTitle(R.string.account_join_team_guest_title)
+                .setMessage(R.string.account_join_team_guest_msg)
+                .setPositiveButton(R.string.account_join_team_guest_login) { _, _ ->
+                    val intent = Intent(host, LoginActivity::class.java)
+                    intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    startActivity(intent)
+                    host.finish()
+                }
+                .setNegativeButton(R.string.account_join_team_guest_close, null)
+                .show()
+            return
+        }
+        com.gomezmart.app.team.TeamJoinFlow.start(host) {
+            belongsToTeam = true
+            if (_binding != null) binding.cardJoinTeamAccount.visibility = View.GONE
+            startActivity(Intent(host, com.gomezmart.app.WelcomeRoleActivity::class.java))
         }
     }
 

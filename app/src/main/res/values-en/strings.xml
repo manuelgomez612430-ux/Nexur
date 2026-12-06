@@ -160,4 +160,11 @@
         <item quantity="one">%d business</item>
         <item quantity="other">%d businesses</item>
     </plurals>
+    <!-- Cuenta: tarjeta Unirme a equipo -->
+    <string name="account_join_team_title">Join a team</string>
+    <string name="account_join_team_desc">Enter or scan the code the business owner gave you.</string>
+    <string name="account_join_team_guest_title">Sign in first</string>
+    <string name="account_join_team_guest_msg">You need to sign in to your account to join a team.</string>
+    <string name="account_join_team_guest_login">Sign in</string>
+    <string name="account_join_team_guest_close">Close</string>
 </resources>

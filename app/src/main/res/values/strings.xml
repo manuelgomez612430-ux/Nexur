@@ -180,4 +180,11 @@
         <item quantity="one">%d negocio</item>
         <item quantity="other">%d negocios</item>
     </plurals>
+    <!-- Cuenta: tarjeta Unirme a equipo -->
+    <string name="account_join_team_title">Unirme a equipo</string>
+    <string name="account_join_team_desc">Escribe o escanea el código que te dio el dueño del negocio.</string>
+    <string name="account_join_team_guest_title">Inicia sesión primero</string>
+    <string name="account_join_team_guest_msg">Para unirte a un equipo necesitas iniciar sesión con tu cuenta.</string>
+    <string name="account_join_team_guest_login">Iniciar sesión</string>
+    <string name="account_join_team_guest_close">Cerrar</string>
 </resources>

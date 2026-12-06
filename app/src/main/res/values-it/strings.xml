@@ -161,4 +161,11 @@
         <item quantity="one">%d attività</item>
         <item quantity="other">%d attività</item>
     </plurals>
+    <!-- Cuenta: tarjeta Unirme a equipo -->
+    <string name="account_join_team_title">Unisciti a un team</string>
+    <string name="account_join_team_desc">Inserisci o scansiona il codice che ti ha dato il titolare dell\'attività.</string>
+    <string name="account_join_team_guest_title">Accedi prima</string>
+    <string name="account_join_team_guest_msg">Per unirti a un team devi accedere al tuo account.</string>
+    <string name="account_join_team_guest_login">Accedi</string>
+    <string name="account_join_team_guest_close">Chiudi</string>
 </resources>

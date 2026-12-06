@@ -161,4 +161,11 @@
         <item quantity="one">%d negócio</item>
         <item quantity="other">%d negócios</item>
     </plurals>
+    <!-- Cuenta: tarjeta Unirme a equipo -->
+    <string name="account_join_team_title">Entrar em uma equipe</string>
+    <string name="account_join_team_desc">Digite ou escaneie o código que o dono do negócio te deu.</string>
+    <string name="account_join_team_guest_title">Entre primeiro</string>
+    <string name="account_join_team_guest_msg">Para entrar em uma equipe, você precisa entrar na sua conta.</string>
+    <string name="account_join_team_guest_login">Entrar</string>
+    <string name="account_join_team_guest_close">Fechar</string>
 </resources>
