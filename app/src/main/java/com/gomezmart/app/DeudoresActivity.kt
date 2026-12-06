@@ -25,6 +25,7 @@ import com.gomezmart.app.data.DebtorEntity
 import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.databinding.ActivityDeudoresBinding
 import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.PaymentGuard
 import com.gomezmart.app.databinding.ItemDeudorBinding
 import com.gomezmart.app.util.DebtorPdfGenerator
 import com.google.android.material.button.MaterialButton
@@ -90,7 +91,7 @@ class DeudoresActivity : BaseActivity() {
     private var lastUnsyncedCount = 0
     private var currentIsSyncing = false
     private var syncStatusText = "Conectado"
-    private var debtorsRegistration: ListenerRegistration? = null
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -106,13 +107,26 @@ class DeudoresActivity : BaseActivity() {
         setupNetworkMonitoring()
         setupSyncIndicator()
         loadDebtors()
-        
-        debtorsRegistration = SyncManager(this).startRealtimeDebtorsSync { loadDebtors() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.DEBTORS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    loadDebtors()
+                }
+            }
+        }
     }
 
     override fun onStop() {
         super.onStop()
-        debtorsRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     private fun setupNetworkMonitoring() {
@@ -479,7 +493,7 @@ class DeudoresActivity : BaseActivity() {
                         type = if (existingDebtor == null) "DEBTOR_ADDED" else "DEBTOR_UPDATED",
                         title = if (existingDebtor == null) "Nuevo Deudor" else "Deudor Editado",
                         description = "Cliente: $nombre",
-                        value = "${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", monto)}",
+                        value = CurrencyManager.format(monto, this@DeudoresActivity),
                         colorHex = "#3B82F6",
                         iconRes = if (existingDebtor == null) android.R.drawable.ic_input_add else android.R.drawable.ic_menu_edit
                     )
@@ -517,9 +531,25 @@ class DeudoresActivity : BaseActivity() {
         }
         builder.setView(etMonto)
 
-        builder.setPositiveButton("Pagar") { _, _ ->
-            val pago = etMonto.text.toString().toDoubleOrNull() ?: 0.0
-            if (pago > 0) {
+        // El botón "Pagar" valida antes de cerrar: no se acepta un pago mayor a la deuda.
+        builder.setPositiveButton("Pagar", null)
+        builder.setNeutralButton("Liquidar Total") { _, _ -> liquidarDeudaTotal(deudor) }
+        builder.setNegativeButton("Cancelar", null)
+        val dialog = builder.show()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val pago = etMonto.text.toString().trim().replace(",", ".").toDoubleOrNull() ?: 0.0
+            if (pago <= 0.0) {
+                etMonto.error = "Ingresa un monto mayor a 0"
+                return@setOnClickListener
+            }
+            if (PaymentGuard.exceedsPending(pago, deudor.deudaTotal)) {
+                val msg = PaymentGuard.overpaymentMessage(this, deudor.deudaTotal)
+                etMonto.error = msg
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            run {
                 lifecycleScope.launch(Dispatchers.IO) {
                     val nuevoTotal = deudor.deudaTotal - pago
                     val updated = if (nuevoTotal <= 0) {
@@ -533,7 +563,7 @@ class DeudoresActivity : BaseActivity() {
                         type = "DEBTOR_PAYMENT",
                         title = "Pago de Deuda",
                         description = "Cliente: ${deudor.nombre}",
-                        value = "+ ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", pago)}",
+                        value = "+ ${CurrencyManager.format(pago, this@DeudoresActivity)}",
                         colorHex = "#10B981",
                         iconRes = android.R.drawable.checkbox_on_background
                     )
@@ -548,7 +578,9 @@ class DeudoresActivity : BaseActivity() {
                 }
             }
         }
-        builder.setNeutralButton("Liquidar Total") { _, _ ->
+    }
+
+    private fun liquidarDeudaTotal(deudor: DebtorEntity) {
             lifecycleScope.launch(Dispatchers.IO) {
                 val montoLiquidado = deudor.deudaTotal
                 deudor.isDeleted = true
@@ -559,7 +591,7 @@ class DeudoresActivity : BaseActivity() {
                     type = "DEBTOR_PAYMENT",
                     title = "Deuda Liquidada",
                     description = "Cliente: ${deudor.nombre}",
-                    value = "+ ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", montoLiquidado)}",
+                    value = "+ ${CurrencyManager.format(montoLiquidado, this@DeudoresActivity)}",
                     colorHex = "#10B981",
                     iconRes = android.R.drawable.checkbox_on_background
                 )
@@ -571,9 +603,6 @@ class DeudoresActivity : BaseActivity() {
                 
                 withContext(Dispatchers.Main) { loadDebtors() }
             }
-        }
-        builder.setNegativeButton("Cancelar", null)
-        builder.show()
     }
 
     private fun showIncreaseDebtDialog(deudor: DebtorEntity) {
@@ -599,7 +628,7 @@ class DeudoresActivity : BaseActivity() {
                         type = "DEBTOR_DEBT_INCREASE",
                         title = "Deuda Aumentada",
                         description = "Cliente: ${deudor.nombre}",
-                        value = "- ${CurrencyManager.getPrefix(this@DeudoresActivity)}${String.format(Locale.getDefault(), "%.2f", monto)}",
+                        value = "- ${CurrencyManager.format(monto, this@DeudoresActivity)}",
                         colorHex = "#F43F5E",
                         iconRes = android.R.drawable.ic_input_add
                     )

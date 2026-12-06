@@ -26,6 +26,8 @@ const MAX_MEMBERS = 50;
 const MAX_FAILED_ATTEMPTS = 10;
 const ATTEMPT_WINDOW_MS = 60 * 60 * 1000;
 const MEMBER_STATUSES = ["ACTIVE", "SUSPENDED"];
+/** Permisos que habilitan subir/editar fotos de catálogo o habitaciones del dueño en Supabase Storage. */
+const STORAGE_WRITE_PERMISSIONS = ["products.catalog", "hotel.rooms.edit"];
 
 class TeamError extends Error {
   /** code: invalid-argument | permission-denied | not-found | failed-precondition | resource-exhausted */
@@ -228,57 +230,69 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
     return { ok: true };
   }
 
-  /** Cuenta un intento fallido; lanza si superó el límite. */
-  async function registerFailedAttempt(uid) {
-    await db.runTransaction(async (tx) => {
-      const snap = await tx.get(attemptsRef(uid));
-      const d = snap.exists ? snap.data() || {} : {};
-      const fresh = now() - Number(d.windowStart || 0) > ATTEMPT_WINDOW_MS;
-      tx.set(attemptsRef(uid), {
-        windowStart: fresh ? now() : Number(d.windowStart),
-        failed: fresh ? 1 : Number(d.failed || 0) + 1,
-      });
-    });
+  function isLockedOutData(d) {
+    if (!d) return false;
+    return now() - Number(d.windowStart || 0) <= ATTEMPT_WINDOW_MS && Number(d.failed || 0) >= MAX_FAILED_ATTEMPTS;
   }
 
-  async function assertNotLockedOut(uid) {
-    const snap = await attemptsRef(uid).get();
-    if (!snap.exists) return;
-    const d = snap.data() || {};
-    if (now() - Number(d.windowStart || 0) <= ATTEMPT_WINDOW_MS && Number(d.failed || 0) >= MAX_FAILED_ATTEMPTS) {
-      throw new TeamError("resource-exhausted", "Demasiados códigos incorrectos. Espera una hora e inténtalo de nuevo.");
-    }
+  function nextFailedAttemptDoc(d) {
+    const fresh = !d || now() - Number(d.windowStart || 0) > ATTEMPT_WINDOW_MS;
+    return {
+      windowStart: fresh ? now() : Number(d.windowStart),
+      failed: fresh ? 1 : Number(d.failed || 0) + 1,
+    };
+  }
+
+  /** Registra atómicamente un intento fallido con chequeo de bloqueo en transacción. */
+  async function failInviteAttemptTx(uid, errorToThrow) {
+    const outcome = await db.runTransaction(async (tx) => {
+      const aSnap = await tx.get(attemptsRef(uid));
+      const d = aSnap.exists ? aSnap.data() || {} : null;
+      if (isLockedOutData(d)) {
+        return { error: new TeamError("resource-exhausted", "Demasiados códigos incorrectos. Espera una hora e inténtalo de nuevo.") };
+      }
+      tx.set(attemptsRef(uid), nextFailedAttemptDoc(d));
+      return { error: errorToThrow };
+    });
+    throw outcome.error;
   }
 
   async function acceptInvite(auth, data = {}) {
     const caller = callerFrom(auth);
-    await assertNotLockedOut(caller.uid);
     const code = normalizeCode(data.code);
     if (code.length !== CODE_LENGTH || [...code].some((c) => !CODE_ALPHABET.includes(c))) {
-      await registerFailedAttempt(caller.uid);
-      throw new TeamError("not-found", "El código no es válido. Revísalo y vuelve a escribirlo.");
+      await failInviteAttemptTx(caller.uid, new TeamError("not-found", "El código no es válido. Revísalo y vuelve a escribirlo."));
     }
     const hash = hashCode(code);
+    // Lectura previa solo para pre-cargar nombre/logo fuera de la transacción (sin exponer estado del código).
     const preview = await inviteRef(hash).get();
-    if (!preview.exists) {
-      await registerFailedAttempt(caller.uid);
-      throw new TeamError("not-found", "El código no es válido. Revísalo y vuelve a escribirlo.");
-    }
-    const ownerUid = preview.data().ownerUid;
-    const businessType = preview.data().businessType;
-    const [biz, name] = await Promise.all([businessInfo(ownerUid, businessType), displayName(caller.uid, caller.name)]);
+    const previewOwner = preview.exists ? preview.data()?.ownerUid : null;
+    const previewBizType = preview.exists ? preview.data()?.businessType : null;
+    const [biz, name] = previewOwner && previewBizType
+      ? await Promise.all([businessInfo(previewOwner, previewBizType), displayName(caller.uid, caller.name)])
+      : [{ name: "Negocio", logoUrl: "" }, caller.name || "Colaborador"];
 
-    const result = await db.runTransaction(async (tx) => {
+    const outcome = await db.runTransaction(async (tx) => {
+      const aSnap = await tx.get(attemptsRef(caller.uid));
+      const aData = aSnap.exists ? aSnap.data() || {} : null;
+      if (isLockedOutData(aData)) {
+        return { error: new TeamError("resource-exhausted", "Demasiados códigos incorrectos. Espera una hora e inténtalo de nuevo.") };
+      }
+
       const snap = await tx.get(inviteRef(hash));
       const inv = snap.exists ? snap.data() : null;
-      if (!inv) throw new TeamError("not-found", "El código no es válido.");
-      if (inv.status === "USED") throw new TeamError("failed-precondition", "Este código ya se usó. Pide uno nuevo al dueño.");
-      if (inv.status !== "OPEN") throw new TeamError("failed-precondition", "Este código fue anulado. Pide uno nuevo al dueño.");
-      if (Number(inv.expiresAt || 0) <= now()) throw new TeamError("failed-precondition", "Este código venció. Pide uno nuevo al dueño.");
-      if (inv.ownerUid === caller.uid) throw new TeamError("failed-precondition", "No puedes unirte a tu propio negocio.");
+      const rejectAndCount = (errCode, msg) => {
+        tx.set(attemptsRef(caller.uid), nextFailedAttemptDoc(aData));
+        return { error: new TeamError(errCode, msg) };
+      };
+      if (!inv) return rejectAndCount("not-found", "El código no es válido. Revísalo y vuelve a escribirlo.");
+      if (inv.status === "USED") return rejectAndCount("failed-precondition", "Este código ya se usó. Pide uno nuevo al dueño.");
+      if (inv.status !== "OPEN") return rejectAndCount("failed-precondition", "Este código fue anulado. Pide uno nuevo al dueño.");
+      if (Number(inv.expiresAt || 0) <= now()) return rejectAndCount("failed-precondition", "Este código venció. Pide uno nuevo al dueño.");
+      if (inv.ownerUid === caller.uid) return { error: new TeamError("failed-precondition", "No puedes unirte a tu propio negocio.") };
       if (inv.boundEmail) {
         if (!caller.emailVerified || caller.email !== inv.boundEmail) {
-          throw new TeamError("permission-denied", "Este código es para otra cuenta. Entra con el correo invitado (verificado).");
+          return rejectAndCount("permission-denied", "Este código es para otra cuenta. Entra con el correo invitado (verificado).");
         }
       }
 
@@ -287,7 +301,7 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
       const prev = mSnap.exists ? mSnap.data() || {} : null;
       if (!prev) {
         const count = await tx.get(users().doc(inv.ownerUid).collection("team").where("status", "in", MEMBER_STATUSES));
-        if (count.size >= MAX_MEMBERS) throw new TeamError("resource-exhausted", "Este equipo está lleno.");
+        if (count.size >= MAX_MEMBERS) return { error: new TeamError("resource-exhausted", "Este equipo está lleno.") };
       }
       const msSnap = await tx.get(membershipRef(caller.uid, inv.ownerUid));
       const prevBusinesses = msSnap.exists ? msSnap.data()?.businesses || {} : {};
@@ -314,9 +328,12 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
       tx.set(membershipRef(caller.uid, inv.ownerUid), membershipFrom(inv.ownerUid, member, { ...prevBusinesses, [inv.businessType]: biz }));
       tx.update(inviteRef(hash), { status: "USED", usedBy: caller.uid, usedAt: now() });
       log(tx, inv.ownerUid, { action: "MEMBER_JOINED", actorUid: caller.uid, memberUid: caller.uid, memberName: name, businessType: inv.businessType, role: inv.role });
-      return { ownerUid: inv.ownerUid, businessType: inv.businessType, role: inv.role, businessName: biz.name, businessLogoUrl: biz.logoUrl, permissions };
+      return {
+        result: { ownerUid: inv.ownerUid, businessType: inv.businessType, role: inv.role, businessName: biz.name, businessLogoUrl: biz.logoUrl, permissions },
+      };
     });
-    return result;
+    if (outcome.error) throw outcome.error;
+    return outcome.result;
   }
 
   // ---------------------------------------------------------------- miembros
@@ -450,13 +467,18 @@ function createTeamAccess({ db, now = () => Date.now(), randomBytes = crypto.ran
 }
 
 /**
- * Uid de dueños donde `memberUid` es miembro ACTIVO (para el claim `stores` de Supabase),
- * leyendo el espejo users/{uid}/memberships.
+ * Uid de dueños donde `memberUid` es miembro ACTIVO con permiso de catálogo/habitaciones
+ * (para el claim `stores` de Supabase Storage), leyendo el espejo users/{uid}/memberships.
  */
 async function activeOwnersOf(db, memberUid) {
   const snap = await db.collection("users").doc(memberUid).collection("memberships").get();
   return snap.docs
-    .filter((d) => d.data()?.status === "ACTIVE" && d.id !== memberUid)
+    .filter((d) => {
+      const data = d.data() || {};
+      if (data.status !== "ACTIVE" || d.id === memberUid) return false;
+      const perms = data.permissions || {};
+      return STORAGE_WRITE_PERMISSIONS.some((p) => perms[p] === true);
+    })
     .map((d) => d.id);
 }
 
@@ -466,6 +488,7 @@ module.exports = {
   CODE_LENGTH,
   INVITE_TTL_MS,
   MAX_FAILED_ATTEMPTS,
+  STORAGE_WRITE_PERMISSIONS,
   normalizeCode,
   cleanLogoUrl,
   formatCode,
@@ -477,8 +500,9 @@ module.exports = {
 };
 
 /**
- * Pone en el token del miembro el claim `stores` (uid de los dueños donde es miembro ACTIVO),
- * que usan las políticas de Supabase Storage para dejarle subir fotos a la carpeta del negocio.
+ * Pone en el token del miembro el claim `stores` (uid de los dueños donde es miembro ACTIVO
+ * con permiso de catálogo/habitaciones), que usan las políticas de Supabase Storage.
+ * Si perdió acceso a algún dueño (suspendido, quitado o sin permiso), revoca sus refresh tokens.
  */
 async function syncStoresClaim({ auth, db, memberUid }) {
   const { buildClaimsWithStores } = require("./collaboratorClaims");
@@ -491,12 +515,24 @@ async function syncStoresClaim({ auth, db, memberUid }) {
     }
     throw err;
   }
+  const prevStores = Array.isArray(user.customClaims?.stores) ? user.customClaims.stores.map(String) : [];
   const owners = await activeOwnersOf(db, memberUid);
   if (owners.length === 0 && !Array.isArray(user.customClaims?.stores)) return { changed: false };
   const next = buildClaimsWithStores(user.customClaims, owners);
   if (!next) return { changed: false };
   await auth.setCustomUserClaims(memberUid, next);
-  return { changed: true, stores: next.stores || [] };
+  const nextSet = new Set(next.stores || []);
+  const lostAccess = prevStores.some((s) => !nextSet.has(s));
+  let revoked = false;
+  if (lostAccess && typeof auth.revokeRefreshTokens === "function") {
+    try {
+      await auth.revokeRefreshTokens(memberUid);
+      revoked = true;
+    } catch (err) {
+      console.warn("No se pudieron revocar refresh tokens del miembro", { memberUid, error: err?.message });
+    }
+  }
+  return { changed: true, stores: next.stores || [], revoked };
 }
 
 module.exports.syncStoresClaim = syncStoresClaim;

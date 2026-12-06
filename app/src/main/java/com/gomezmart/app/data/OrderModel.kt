@@ -49,7 +49,16 @@ data class ChatMessage(
     val deliveryLat: Double = 0.0,
     val deliveryLng: Double = 0.0,
     val deliveryAddress: String = "",
-    
+    val replyToMessageId: String = "",
+    val replyToSenderId: String = "",
+    val replyToSenderName: String = "",
+    val replyToMessageText: String = "",
+    val replyToMessageType: String = "",
+    val isForwarded: Boolean = false,
+    val isEdited: Boolean = false,
+    val editedAt: Long = 0L,
+    val reactions: Map<String, String> = emptyMap(),
+
     // Campos locales para envío inmediato (No se guardan en DB o se ignoran)
     @get:Exclude
     var localPath: String? = null,

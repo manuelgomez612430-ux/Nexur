@@ -16,13 +16,13 @@
             android:id="@+id/toolbarManage"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
-            app:title="Habitación"
-            app:titleTextColor="#0F172A"
-            app:titleTextAppearance="@style/TextAppearance.Material3.TitleMedium"
             app:navigationIcon="@drawable/ic_arrow_back"
-            app:navigationIconTint="#0F172A">
+            app:navigationIconTint="#0F172A"
+            app:title="Habitación"
+            app:titleTextAppearance="@style/TextAppearance.Material3.TitleMedium"
+            app:titleTextColor="#0F172A">
 
-            <!-- BADGE VIBRANTE DE ESTADO DE LA HABITACIÓN -->
+            <!-- BADGE DE ESTADO DE LA HABITACIÓN -->
             <TextView
                 android:id="@+id/tvRoomStatusBadge"
                 android:layout_width="wrap_content"
@@ -31,11 +31,11 @@
                 android:layout_marginEnd="16dp"
                 android:background="@drawable/shape_chip_background"
                 android:backgroundTint="#ECFDF5"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="6dp"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="5dp"
                 android:text="🟢 En Estancia"
                 android:textColor="#059669"
-                android:textSize="12.5sp"
+                android:textSize="12sp"
                 android:textStyle="bold" />
         </com.google.android.material.appbar.MaterialToolbar>
     </com.google.android.material.appbar.AppBarLayout>
@@ -45,7 +45,8 @@
         android:id="@+id/scrollManage"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginBottom="145dp"
+        android:layout_marginBottom="132dp"
+        android:clipToPadding="false"
         android:fillViewport="true"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
@@ -53,37 +54,38 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="14dp"
+            android:paddingBottom="28dp">
 
-            <!-- TARJETA HERO DEL HUÉSPED CON ALTO CONTRASTE -->
+            <!-- 1. TARJETA DE HUÉSPED Y CONTACTO -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="22dp"
-                app:cardElevation="2dp"
+                android:layout_marginBottom="14dp"
                 app:cardBackgroundColor="@color/white"
-                app:strokeWidth="1.5dp"
+                app:cardCornerRadius="20dp"
+                app:cardElevation="1dp"
                 app:strokeColor="#E2E8F0"
-                android:layout_marginBottom="16dp">
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:padding="18dp">
+                    android:padding="16dp">
 
-                    <!-- FILA 1: AVATAR DEGRADADO + NOMBRE + BOTÓN EDITAR -->
-                    <RelativeLayout
+                    <!-- Fila superior: Avatar + Nombre + Editar -->
+                    <LinearLayout
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                        <!-- AVATAR CIRCULAR CON INICIAL -->
                         <FrameLayout
                             android:id="@+id/flGuestAvatar"
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:layout_alignParentStart="true"
-                            android:layout_centerVertical="true"
+                            android:layout_width="46dp"
+                            android:layout_height="46dp"
                             android:background="@drawable/shape_gradient_avatar">
 
                             <TextView
@@ -93,344 +95,491 @@
                                 android:layout_gravity="center"
                                 android:text="H"
                                 android:textColor="@color/white"
-                                android:textSize="20sp"
+                                android:textSize="19sp"
                                 android:textStyle="bold" />
                         </FrameLayout>
 
                         <LinearLayout
-                            android:layout_width="wrap_content"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:orientation="vertical"
-                            android:layout_toEndOf="@id/flGuestAvatar"
-                            android:layout_toStartOf="@id/btnEditGuest"
-                            android:layout_centerVertical="true"
-                            android:layout_marginStart="14dp">
+                            android:layout_marginStart="12dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.06"
+                                android:text="HUÉSPED"
+                                android:textColor="#94A3B8"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
 
                             <TextView
                                 android:id="@+id/tvGuestName"
-                                android:layout_width="wrap_content"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:layout_marginTop="1dp"
+                                android:ellipsize="end"
+                                android:maxLines="2"
                                 android:text="Nombre del Huésped"
-                                android:textSize="18.5sp"
-                                android:textStyle="bold"
-                                android:textColor="#0F172A" />
-
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:orientation="horizontal"
-                                android:gravity="center_vertical"
-                                android:layout_marginTop="2dp">
-
-                                <TextView
-                                    android:id="@+id/tvGuestDoc"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Doc: -"
-                                    android:textSize="13sp"
-                                    android:textColor="#475569"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/tvGuestNationality"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text=" • Nacional"
-                                    android:textSize="13sp"
-                                    android:textColor="#64748B" />
-
-                                <TextView
-                                    android:id="@+id/tvGuestOrigin"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text=""
-                                    android:textSize="13sp"
-                                    android:textColor="#64748B" />
-                            </LinearLayout>
+                                android:textColor="#0F172A"
+                                android:textSize="17sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
 
-                        <!-- BOTÓN EDITAR PERFIL -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnEditGuest"
                             style="@style/Widget.Material3.Button.TonalButton"
                             android:layout_width="wrap_content"
-                            android:layout_height="38dp"
-                            android:layout_alignParentEnd="true"
-                            android:layout_centerVertical="true"
+                            android:layout_height="34dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="10dp"
                             android:text="Editar"
-                            app:icon="@android:drawable/ic_menu_edit"
-                            android:textSize="12sp"
                             android:textColor="#7C3AED"
-                            app:iconTint="#7C3AED"
-                            app:iconSize="14dp"
-                            app:cornerRadius="12dp"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
                             app:backgroundTint="#F5F3FF"
-                            android:paddingHorizontal="10dp" />
-                    </RelativeLayout>
+                            app:cornerRadius="10dp"
+                            app:icon="@android:drawable/ic_menu_edit"
+                            app:iconPadding="4dp"
+                            app:iconSize="13dp"
+                            app:iconTint="#7C3AED" />
+                    </LinearLayout>
 
-                    <!-- FILA 2: BARRA DE COMUNICACIÓN CON WHATSAPP OFICIAL Y LLAMADA -->
+                    <!-- Fila de datos del huésped (ancho completo, sin cortes raros) -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvGuestDoc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/shape_chip_background"
+                            android:backgroundTint="#F1F5F9"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="Doc: -"
+                            android:textColor="#334155"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvGuestNationality"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:background="@drawable/shape_chip_background"
+                            android:backgroundTint="#F5F3FF"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="Nacional"
+                            android:textColor="#6D28D9"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvGuestOrigin"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text=""
+                            android:textColor="#64748B"
+                            android:textSize="12.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <!-- Separador suave -->
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="14dp"
+                        android:layout_marginBottom="12dp"
+                        android:background="#F1F5F9" />
+
+                    <!-- Fila de contacto (Teléfono + Llamar + WhatsApp) -->
                     <LinearLayout
                         android:id="@+id/layoutPhoneRow"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal"
                         android:gravity="center_vertical"
-                        android:background="@drawable/shape_chip_background"
-                        android:backgroundTint="#F1F5F9"
-                        android:padding="8dp"
-                        android:layout_marginTop="14dp">
+                        android:orientation="horizontal">
 
                         <ImageView
                             android:layout_width="16dp"
                             android:layout_height="16dp"
                             android:src="@drawable/ic_phone_24"
-                            app:tint="#475569"
-                            android:layout_marginStart="6dp" />
+                            app:tint="#64748B" />
 
                         <TextView
                             android:id="@+id/tvGuestPhone"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
                             android:layout_marginStart="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:ellipsize="end"
+                            android:maxLines="1"
                             android:text="Sin teléfono"
-                            android:textSize="13.5sp"
                             android:textColor="#1E293B"
+                            android:textSize="14sp"
                             android:textStyle="bold" />
 
-                        <!-- BOTÓN LLAMAR VIBRANTE -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnCallGuest"
                             android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                            android:layout_height="34dp"
+                            android:layout_marginEnd="6dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="10dp"
                             android:text="Llamar"
+                            android:textColor="@color/white"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/white"
-                            app:icon="@drawable/ic_phone_white_24"
-                            app:iconTint="@color/white"
-                            app:iconSize="14dp"
-                            app:cornerRadius="10dp"
                             app:backgroundTint="#4F46E5"
-                            android:paddingHorizontal="10dp"
-                            android:layout_marginEnd="6dp" />
+                            app:cornerRadius="10dp"
+                            app:icon="@drawable/ic_phone_white_24"
+                            app:iconPadding="5dp"
+                            app:iconSize="13dp"
+                            app:iconTint="@color/white" />
 
-                        <!-- BOTÓN WHATSAPP VERDE OFICIAL -->
                         <com.google.android.material.button.MaterialButton
                             android:id="@+id/btnWhatsAppGuest"
                             android:layout_width="wrap_content"
-                            android:layout_height="36dp"
+                            android:layout_height="34dp"
+                            android:insetTop="0dp"
+                            android:insetBottom="0dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="10dp"
                             android:text="WhatsApp"
+                            android:textColor="@color/white"
                             android:textSize="11.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/white"
-                            app:icon="@drawable/ic_whatsapp_white_24"
-                            app:iconTint="@color/white"
-                            app:iconSize="14dp"
-                            app:cornerRadius="10dp"
                             app:backgroundTint="#25D366"
-                            android:paddingHorizontal="10dp" />
+                            app:cornerRadius="10dp"
+                            app:icon="@drawable/ic_whatsapp_white_24"
+                            app:iconPadding="5dp"
+                            app:iconSize="13dp"
+                            app:iconTint="@color/white" />
                     </LinearLayout>
 
-                    <!-- TextView legacy para compatibilidad -->
+                    <!-- Legacy hidden TextViews para compatibilidad -->
                     <TextView
                         android:id="@+id/tvGuestDetails"
                         android:layout_width="0dp"
                         android:layout_height="0dp"
                         android:visibility="gone" />
 
-                    <!-- FILA 3: CRONOGRAMA DE ENTRADA Y SALIDA -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginTop="12dp">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:src="@drawable/ic_calendar_nights_24"
-                            app:tint="#6366F1" />
-
-                        <TextView
-                            android:id="@+id/tvStayDates"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="Entrada: Hoy • Salida estimada: Mañana 12:00 PM"
-                            android:textSize="12.5sp"
-                            android:textColor="#475569"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="#E2E8F0"
-                        android:layout_marginTop="14dp"
-                        android:layout_marginBottom="14dp" />
-
-                    <!-- FILA 4: CAJAS BENTO DE BALANCE FINANCIERO CON COLORES VIVOS -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:baselineAligned="false">
-
-                        <!-- CAJA IZQUIERDA: TOTAL CUENTA (LILA VIBRANTE) -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginEnd="6dp"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="#F5F3FF"
-                            app:strokeWidth="1.5dp"
-                            app:strokeColor="#DDD6FE">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="TOTAL CUENTA"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:textColor="#6D28D9"
-                                    android:letterSpacing="0.06" />
-
-                                <TextView
-                                    android:id="@+id/tvTotalAccount"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="S/ 0.00"
-                                    android:textSize="21sp"
-                                    android:textStyle="bold"
-                                    android:textColor="#4C1D95"
-                                    android:layout_marginTop="2dp" />
-
-                                <TextView
-                                    android:id="@+id/tvPaidNights"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="1 de 1 noche"
-                                    android:textSize="11sp"
-                                    android:textColor="#7C3AED"
-                                    android:layout_marginTop="2dp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <!-- CAJA DERECHA: SALDO / ESTADO DINÁMICO (VERDE ESMERALDA VIVO) -->
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardBalanceStatus"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:layout_marginStart="6dp"
-                            app:cardCornerRadius="16dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="#ECFDF5"
-                            app:strokeWidth="1.5dp"
-                            app:strokeColor="#A7F3D0">
-
-                            <LinearLayout
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:orientation="vertical"
-                                android:padding="12dp">
-
-                                <TextView
-                                    android:id="@+id/tvPendingBalanceLabel"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="ESTADO DE PAGO"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:textColor="#059669"
-                                    android:letterSpacing="0.06" />
-
-                                <TextView
-                                    android:id="@+id/tvPendingBalance"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="S/ 0.00"
-                                    android:textSize="21sp"
-                                    android:textStyle="bold"
-                                    android:textColor="#047857"
-                                    android:layout_marginTop="2dp" />
-
-                                <TextView
-                                    android:id="@+id/tvBalanceBadge"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="✓ TOTAL AL DÍA"
-                                    android:textSize="11sp"
-                                    android:textStyle="bold"
-                                    android:textColor="#059669"
-                                    android:layout_marginTop="2dp" />
-                            </LinearLayout>
-                        </com.google.android.material.card.MaterialCardView>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/tvStayDates"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- ACCIONES RÁPIDAS (BENTO GRID MODERNO CON BOTONES ILUSTRADOS) -->
+            <!-- 2. RESUMEN DE CUENTA (SECCIÓN PROPIA Y LEGIBLE) -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ACCIONES RÁPIDAS"
-                android:textSize="11.5sp"
-                android:textStyle="bold"
-                android:textColor="#64748B"
+                android:layout_marginBottom="8dp"
                 android:letterSpacing="0.08"
-                android:layout_marginBottom="10dp" />
+                android:text="RESUMEN DE CUENTA"
+                android:textColor="#64748B"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
+                android:layout_marginBottom="16dp"
                 android:baselineAligned="false"
-                android:layout_marginBottom="22dp">
+                android:orientation="horizontal">
 
-                <!-- 1. BENTO CONSUMO (FRIGOBAR / TIENDA) -->
+                <!-- CAJA IZQUIERDA: TOTAL CUENTA -->
                 <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardAddCharge"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:layout_marginEnd="5dp"
+                    app:cardBackgroundColor="#F5F3FF"
                     app:cardCornerRadius="18dp"
-                    app:cardElevation="1dp"
-                    app:cardBackgroundColor="#FAF5FF"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#E9D5FF"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    app:cardElevation="0dp"
+                    app:strokeColor="#DDD6FE"
+                    app:strokeWidth="1.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.06"
+                            android:text="TOTAL CUENTA"
+                            android:textColor="#6D28D9"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvTotalAccount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="S/ 0.00"
+                            android:textColor="#4C1D95"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPaidNights"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Pagado: S/ 0.00"
+                            android:textColor="#7C3AED"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- CAJA DERECHA: SALDO PENDIENTE / AL DÍA -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardBalanceStatus"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    app:cardBackgroundColor="#ECFDF5"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#A7F3D0"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:id="@+id/tvPendingBalanceLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.06"
+                            android:text="ESTADO DE PAGO"
+                            android:textColor="#059669"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvPendingBalance"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="S/ 0.00"
+                            android:textColor="#047857"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBalanceBadge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="✓ TOTAL AL DÍA"
+                            android:textColor="#059669"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+
+            <!-- 3. ESTANCIA (CRONOGRAMA ESTRUCTURADO EN 2 COLUMNAS) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:letterSpacing="0.08"
+                android:text="ESTANCIA"
+                android:textColor="#64748B"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="#E2E8F0"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp">
+
+                    <!-- Columna Entrada -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.06"
+                            android:text="ENTRADA"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCheckInDate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="--"
+                            android:textColor="#0F172A"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCheckInTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="--:--"
+                            android:textColor="#64748B"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <!-- Indicador central de duración -->
+                    <TextView
+                        android:id="@+id/tvStayNightsBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="8dp"
+                        android:background="@drawable/shape_chip_background"
+                        android:backgroundTint="#EEF2FF"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="6dp"
+                        android:text="1 noche"
+                        android:textColor="#4F46E5"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <!-- Columna Entrega -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="end"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.06"
+                            android:text="ENTREGA"
+                            android:textColor="#94A3B8"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCheckOutDate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="Por definir"
+                            android:textColor="#0F172A"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvCheckOutTime"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text=""
+                            android:textColor="#64748B"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 4. ACCIONES RÁPIDAS -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:letterSpacing="0.08"
+                android:text="ACCIONES RÁPIDAS"
+                android:textColor="#64748B"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="18dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <!-- 1. BENTO CONSUMO -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAddCharge"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="#FAF5FF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#E9D5FF"
+                    app:strokeWidth="1.5dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
                         android:gravity="center"
-                        android:paddingVertical="14dp"
-                        android:paddingHorizontal="6dp">
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="14dp">
 
                         <FrameLayout
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/shape_chip_background"
                             android:backgroundTint="#F3E8FF">
 
                             <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="19dp"
+                                android:layout_height="19dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_cart_add_24" />
                         </FrameLayout>
@@ -438,57 +587,57 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
                             android:text="+ Consumo"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
                             android:textColor="#7C3AED"
-                            android:layout_marginTop="8dp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
                             android:text="Frigobar / Tienda"
-                            android:textSize="10sp"
-                            android:textColor="#A855F7" />
+                            android:textColor="#9333EA"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 2. BENTO LIMPIEZA / ASEO -->
+                <!-- 2. BENTO LIMPIEZA -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardRequestCleaning"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginHorizontal="4dp"
                     android:layout_weight="1"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="4dp"
-                    app:cardCornerRadius="18dp"
-                    app:cardElevation="1dp"
-                    app:cardBackgroundColor="#ECFDF5"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#A7F3D0"
                     android:clickable="true"
                     android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="#ECFDF5"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#A7F3D0"
+                    app:strokeWidth="1.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
                         android:gravity="center"
-                        android:paddingVertical="14dp"
-                        android:paddingHorizontal="6dp">
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="14dp">
 
                         <FrameLayout
                             android:id="@+id/flCleaningIcon"
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/shape_chip_background"
                             android:backgroundTint="#D1FAE5">
 
                             <ImageView
                                 android:id="@+id/ivCleaningIcon"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="19dp"
+                                android:layout_height="19dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_cleaning_sparkle_24" />
                         </FrameLayout>
@@ -497,55 +646,56 @@
                             android:id="@+id/tvCleaningTitle"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
                             android:text="Limpia"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
                             android:textColor="#059669"
-                            android:layout_marginTop="8dp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:id="@+id/tvCleaningSub"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
                             android:text="Tocar para aseo"
-                            android:textSize="10sp"
-                            android:textColor="#10B981" />
+                            android:textColor="#10B981"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- 3. BENTO + NOCHES / AMPLIAR ESTANCIA -->
+                <!-- 3. BENTO + NOCHES -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardExtendStay"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_height="match_parent"
                     android:layout_marginStart="5dp"
-                    app:cardCornerRadius="18dp"
-                    app:cardElevation="1dp"
-                    app:cardBackgroundColor="#F0F9FF"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#BAE6FD"
+                    android:layout_weight="1"
                     android:clickable="true"
                     android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="#F0F9FF"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#BAE6FD"
+                    app:strokeWidth="1.5dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="vertical"
                         android:gravity="center"
-                        android:paddingVertical="14dp"
-                        android:paddingHorizontal="6dp">
+                        android:orientation="vertical"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="14dp">
 
                         <FrameLayout
-                            android:layout_width="38dp"
-                            android:layout_height="38dp"
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
                             android:background="@drawable/shape_chip_background"
                             android:backgroundTint="#E0F2FE">
 
                             <ImageView
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
+                                android:layout_width="19dp"
+                                android:layout_height="19dp"
                                 android:layout_gravity="center"
                                 android:src="@drawable/ic_calendar_nights_24"
                                 app:tint="#0284C7" />
@@ -554,23 +704,24 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
                             android:text="+ Noches"
-                            android:textSize="13sp"
-                            android:textStyle="bold"
                             android:textColor="#0284C7"
-                            android:layout_marginTop="8dp" />
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
                             android:text="Sumar estancia"
-                            android:textSize="10sp"
-                            android:textColor="#38BDF8" />
+                            android:textColor="#0369A1"
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <!-- Botones legacy invisibles para compatibilidad 100% -->
+            <!-- Botones legacy invisibles para compatibilidad -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnAddCharge"
                 android:layout_width="0dp"
@@ -589,25 +740,42 @@
                 android:layout_height="0dp"
                 android:visibility="gone" />
 
-            <!-- HISTORIAL DE MOVIMIENTOS -->
-            <TextView
-                android:layout_width="wrap_content"
+            <!-- 5. HISTORIAL DE MOVIMIENTOS -->
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="HISTORIAL DE MOVIMIENTOS"
-                android:textSize="11.5sp"
-                android:textStyle="bold"
-                android:textColor="#64748B"
-                android:letterSpacing="0.08"
-                android:layout_marginBottom="10dp" />
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:letterSpacing="0.08"
+                    android:text="HISTORIAL DE MOVIMIENTOS"
+                    android:textColor="#64748B"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvMovementsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text=""
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="1dp"
                 app:cardBackgroundColor="@color/white"
-                app:strokeWidth="1.5dp"
-                app:strokeColor="#E2E8F0">
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="#E2E8F0"
+                app:strokeWidth="1dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -626,11 +794,11 @@
                         android:id="@+id/tvEmptyMovements"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Sin movimientos registrados"
-                        android:textSize="12.5sp"
-                        android:textColor="#94A3B8"
                         android:gravity="center"
-                        android:paddingVertical="12dp"
+                        android:paddingVertical="14dp"
+                        android:text="Sin movimientos registrados"
+                        android:textColor="#94A3B8"
+                        android:textSize="12.5sp"
                         android:visibility="gone" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -638,60 +806,75 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- FOOTER FIJO INTELIGENTE CON BOTÓN DE ALTO IMPACTO -->
+    <!-- FOOTER FIJO INTELIGENTE -->
     <LinearLayout
         android:id="@+id/layoutManageFooter"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:background="@color/white"
-        android:orientation="vertical"
-        android:padding="16dp"
-        android:elevation="16dp">
+        android:elevation="12dp"
+        android:orientation="vertical">
 
-        <!-- BOTÓN PRINCIPAL ADAPTATIVO VIBRANTE -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnPrimaryAction"
+        <View
             android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:text="DAR SALIDA Y LIBERAR HABITACIÓN"
-            android:textSize="14.5sp"
-            android:textStyle="bold"
-            android:textColor="@color/white"
-            app:cornerRadius="18dp"
-            app:backgroundTint="#059669"
-            app:icon="@drawable/ic_door_exit_24"
-            app:iconGravity="textStart"
-            app:iconTint="@color/white"
-            app:iconPadding="10dp"
-            app:elevation="3dp" />
+            android:layout_height="1dp"
+            android:background="#E2E8F0" />
 
-        <!-- BOTÓN SECUNDARIO COMPLEMENTARIO -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnSecondaryAction"
-            style="@style/Widget.Material3.Button.TonalButton"
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="44dp"
-            android:text="+ Registrar Pago o Adelanto Adicional"
-            android:textSize="13sp"
-            android:textStyle="bold"
-            android:textColor="#334155"
-            app:cornerRadius="14dp"
-            app:backgroundTint="#F1F5F9"
-            android:layout_marginTop="8dp" />
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="14dp">
 
-        <!-- Botones legacy invisibles de respaldo para mantener compatibilidad 100% -->
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnCheckOut"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnPrimaryAction"
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="DAR SALIDA Y LIBERAR HABITACIÓN"
+                android:textColor="@color/white"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                app:backgroundTint="#059669"
+                app:cornerRadius="16dp"
+                app:elevation="0dp"
+                app:icon="@drawable/ic_door_exit_24"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconTint="@color/white" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnRegisterPayment"
-            android:layout_width="0dp"
-            android:layout_height="0dp"
-            android:visibility="gone" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSecondaryAction"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="8dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="+ Registrar Pago o Adelanto Adicional"
+                android:textColor="#334155"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="#F1F5F9"
+                app:cornerRadius="12dp" />
+
+            <!-- Botones legacy invisibles de respaldo -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCheckOut"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnRegisterPayment"
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

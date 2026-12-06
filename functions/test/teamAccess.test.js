@@ -202,12 +202,19 @@ test("aceptar: vencido, anulado, propio o con otro correo se rechaza", async () 
   await rejectsCode(team.acceptInvite(authOf(OTHER), { code: a.code }), "failed-precondition");
 });
 
-test("aceptar: tras 10 códigos incorrectos en una hora se bloquea, luego se libera", async () => {
+test("aceptar: tras 10 códigos incorrectos (incluidos anulados/correo distinto) en una hora se bloquea, luego se libera", async () => {
   const { team, advance } = setup();
   const inv = await team.createInvite(authOf(OWNER), { businessType: "HOTEL" });
-  for (let i = 0; i < MAX_FAILED_ATTEMPTS; i++) {
+  const rev = await team.createInvite(authOf(OWNER), { businessType: "HOTEL" });
+  await team.revokeInvite(authOf(OWNER), { inviteId: rev.inviteId });
+  const bound = await team.createInvite(authOf(OWNER), { businessType: "HOTEL", email: "alguien@x.com" });
+
+  // 8 códigos inexistentes + 1 anulado + 1 de otro correo = 10 intentos fallidos.
+  for (let i = 0; i < MAX_FAILED_ATTEMPTS - 2; i++) {
     await rejectsCode(team.acceptInvite(authOf(COLLAB), { code: "ZZZZ-ZZZZ" }), "not-found");
   }
+  await rejectsCode(team.acceptInvite(authOf(COLLAB), { code: rev.code }), "failed-precondition");
+  await rejectsCode(team.acceptInvite(authOf(COLLAB), { code: bound.code }), "permission-denied");
   await rejectsCode(team.acceptInvite(authOf(COLLAB), { code: inv.code }), "resource-exhausted");
   advance(61 * 60 * 1000);
   const ok = await team.acceptInvite(authOf(COLLAB), { code: inv.code });
@@ -284,19 +291,32 @@ test("quitar un solo negocio conserva el otro y recorta sus permisos", async () 
 
 // --------------------------------------------------------------- claim de Supabase
 
-test("claim stores: solo negocios con membresía ACTIVA", async () => {
-  const { db, team } = await joined();
+test("claim stores: solo miembros ACTIVOS con permiso de catálogo/habitaciones y revoca tokens al suspender", async () => {
+  const { db, team } = await joined(); // frontdesk (sin hotel.rooms.edit ni products.catalog)
   const claims = {};
+  const revokedUids = [];
   const auth = {
     getUser: async (uid) => ({ uid, customClaims: claims[uid] || { role: "authenticated" } }),
     setCustomUserClaims: async (uid, c) => { claims[uid] = c; },
+    revokeRefreshTokens: async (uid) => { revokedUids.push(uid); },
   };
+  // Recepción/limpieza NO recibe claim stores.
+  await syncStoresClaim({ auth, db, memberUid: COLLAB });
+  assert.equal(claims[COLLAB]?.stores, undefined);
+
+  // Al subir a admin (tiene hotel.rooms.edit) SÍ recibe claim stores.
+  await team.updateMember(authOf(OWNER), { memberUid: COLLAB, role: "admin" });
   await syncStoresClaim({ auth, db, memberUid: COLLAB });
   assert.deepEqual(claims[COLLAB].stores, [OWNER]);
+  assert.deepEqual(revokedUids, []);
+
+  // Al suspender pierde el claim stores y se revocan sus refresh tokens.
   await team.updateMember(authOf(OWNER), { memberUid: COLLAB, status: "SUSPENDED" });
-  await syncStoresClaim({ auth, db, memberUid: COLLAB });
+  const r = await syncStoresClaim({ auth, db, memberUid: COLLAB });
   assert.equal(claims[COLLAB].stores, undefined);
   assert.equal(claims[COLLAB].role, "authenticated");
+  assert.equal(r.revoked, true);
+  assert.deepEqual(revokedUids, [COLLAB]);
 });
 
 test("cleanLogoUrl deja el logo completo o nada", () => {

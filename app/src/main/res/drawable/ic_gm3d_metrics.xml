@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Ambient ground shadow -->
+    <path android:pathData="M11,56.5a21,3.2 0,1 0,42 0a21,3.2 0,1 0,-42 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="32"
+                android:centerY="56.5"
+                android:gradientRadius="21"
+                android:type="radial">
+                <item android:color="#2E4C1D95" android:offset="0" />
+                <item android:color="#004C1D95" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Soft frosted base platform -->
+    <path android:pathData="M11,48.5 L53,48.5 C55.2,48.5 57,50.3 57,52.5 C57,54.7 55.2,56.5 53,56.5 L11,56.5 C8.8,56.5 7,54.7 7,52.5 C7,50.3 8.8,48.5 11,48.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="57"
+                android:endY="56.5"
+                android:startX="7"
+                android:startY="48.5"
+                android:type="linear">
+                <item android:color="#E2E8F0" android:offset="0" />
+                <item android:color="#CBD5E1" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M11,47 L53,47 C55.2,47 57,48.6 57,50.5 C57,52.4 55.2,54 53,54 L11,54 C8.8,54 7,52.4 7,50.5 C7,48.6 8.8,47 11,47 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="57"
+                android:endY="54"
+                android:startX="7"
+                android:startY="47"
+                android:type="linear">
+                <item android:color="#FFFFFF" android:offset="0" />
+                <item android:color="#F1F5F9" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bar 1 (Left - 3D Emerald pill) -->
+    <path android:pathData="M16.5,31 L22.5,31 C24.7,31 26.5,32.8 26.5,35 L26.5,48.5 C26.5,49.8 25.4,50.8 24.1,50.8 L14.9,50.8 C13.6,50.8 12.5,49.8 12.5,48.5 L12.5,35 C12.5,32.8 14.3,31 16.5,31 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="26.5"
+                android:endY="50.8"
+                android:startX="12.5"
+                android:startY="31"
+                android:type="linear">
+                <item android:color="#34D399" android:offset="0" />
+                <item android:color="#10B981" android:offset="0.55" />
+                <item android:color="#047857" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#48FFFFFF"
+        android:pathData="M15,34.8 C15,33.7 15.8,32.8 16.8,32.8 L17.6,32.8 C17.1,33.3 16.8,34 16.8,34.8 L16.8,48.5 L15,48.5 Z" />
+
+    <!-- Bar 2 (Middle - 3D Coral-Amber pill) -->
+    <path android:pathData="M29,22 L35,22 C37.2,22 39,23.8 39,26 L39,48.5 C39,49.8 37.9,50.8 36.6,50.8 L27.4,50.8 C26.1,50.8 25,49.8 25,48.5 L25,26 C25,23.8 26.8,22 29,22 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="39"
+                android:endY="50.8"
+                android:startX="25"
+                android:startY="22"
+                android:type="linear">
+                <item android:color="#FDE047" android:offset="0" />
+                <item android:color="#FB923C" android:offset="0.55" />
+                <item android:color="#EA580C" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#4DFFFFFF"
+        android:pathData="M27.5,25.8 C27.5,24.7 28.3,23.8 29.3,23.8 L30.1,23.8 C29.6,24.3 29.3,25 29.3,25.8 L29.3,48.5 L27.5,48.5 Z" />
+
+    <!-- Bar 3 (Right - 3D GM Purple tall pill) -->
+    <path android:pathData="M41.5,11.5 L47.5,11.5 C49.7,11.5 51.5,13.3 51.5,15.5 L51.5,48.5 C51.5,49.8 50.4,50.8 49.1,50.8 L39.9,50.8 C38.6,50.8 37.5,49.8 37.5,48.5 L37.5,15.5 C37.5,13.3 39.3,11.5 41.5,11.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="51.5"
+                android:endY="50.8"
+                android:startX="37.5"
+                android:startY="11.5"
+                android:type="linear">
+                <item android:color="#C084FC" android:offset="0" />
+                <item android:color="#7C3AED" android:offset="0.55" />
+                <item android:color="#4C1D95" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#48FFFFFF"
+        android:pathData="M40,15.4 C40,14.3 40.8,13.4 41.8,13.4 L42.6,13.4 C42.1,13.9 41.8,14.6 41.8,15.4 L41.8,48.5 L40,48.5 Z" />
+
+    <!-- Sparkle star floating above bar 1-2 -->
+    <path android:pathData="M21,10 C21.8,14.2 22.8,15.2 27,16 C22.8,16.8 21.8,17.8 21,22 C20.2,17.8 19.2,16.8 15,16 C19.2,15.2 20.2,14.2 21,10 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="27"
+                android:endY="22"
+                android:startX="15"
+                android:startY="10"
+                android:type="linear">
+                <item android:color="#7DD3FC" android:offset="0" />
+                <item android:color="#0284C7" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

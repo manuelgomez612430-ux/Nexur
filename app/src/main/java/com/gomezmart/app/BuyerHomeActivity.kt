@@ -594,28 +594,18 @@ class BuyerHomeActivity : BaseActivity() {
         updateCustomNavUI(3, animate = false) // Fondo morado activo en "Gestión" (salto instantáneo)
 
         val optionsBinding = binding.includeInterfaceOptions
-        optionsBinding.tvOption1Emoji.text = "🛒"
-        optionsBinding.tvOption1Title.text = "Mercado en Línea"
-        optionsBinding.tvOption1Subtitle.text = "Descubre y compra productos"
 
-        val dynamicModuleManager = com.gomezmart.app.utils.DynamicModuleManager(this)
-        val hasProductsInstalled = dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS)
-        val hasLoansInstalled = dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)
-        val hasHotelInstalled = dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)
-
-        val installedCount = listOf(hasProductsInstalled, hasLoansInstalled, hasHotelInstalled).count { it }
-
-        val isGuest = isGuestUser()
-        optionsBinding.cardOptionMarket.visibility = View.VISIBLE
+        // En Mercado en Línea ocultamos la opción redundante de Mercado y elementos exclusivos de Gestión
+        optionsBinding.tvCurrentSystemBadge.visibility = View.GONE
+        optionsBinding.cardOptionMarket.visibility = View.GONE
         optionsBinding.cardOptionSwitchSystem.visibility = View.VISIBLE
+        optionsBinding.btnManageModulesInterface.visibility = View.GONE
         optionsBinding.cardOptionMyCollabs.visibility = View.GONE
 
         // Restablecer vista inicial
         optionsBinding.layoutInterfaceMainMenu.visibility = View.VISIBLE
         optionsBinding.layoutDownloadedSystemsView.visibility = View.GONE
 
-        binding.viewInterfaceBackdrop.visibility = View.VISIBLE
-        binding.cardInterfaceMenuOverlay.visibility = View.VISIBLE
         binding.viewInterfaceBackdrop.alpha = 0f
         binding.viewInterfaceBackdrop.visibility = View.VISIBLE
         binding.viewInterfaceBackdrop.animate().alpha(1f).setDuration(180).start()
@@ -624,9 +614,6 @@ class BuyerHomeActivity : BaseActivity() {
         binding.cardInterfaceMenuOverlay.translationY = 50f
         binding.cardInterfaceMenuOverlay.alpha = 0f
 
-        optionsBinding.cardOptionMarket.alpha = 1f
-        optionsBinding.cardOptionMarket.translationY = 0f
-        optionsBinding.cardOptionMarket.translationX = 0f
         optionsBinding.cardOptionSwitchSystem.alpha = 1f
         optionsBinding.cardOptionSwitchSystem.translationY = 0f
         optionsBinding.cardOptionSwitchSystem.translationX = 0f
@@ -642,26 +629,13 @@ class BuyerHomeActivity : BaseActivity() {
             .setInterpolator(DecelerateInterpolator())
             .start()
 
-        // Mercado resaltado
-        val menuColorActive = ContextCompat.getColor(this, R.color.purple_600)
-        val menuBgActive = ContextCompat.getColor(this, R.color.purple_50)
         val menuColorInactive = ContextCompat.getColor(this, R.color.purple_200)
         val menuBgInactive = ContextCompat.getColor(this, R.color.white)
 
-        optionsBinding.cardOptionMarket.apply {
-            strokeColor = menuColorActive
-            setCardBackgroundColor(menuBgActive)
-        }
         optionsBinding.cardOptionSwitchSystem.apply {
             strokeColor = menuColorInactive
             setCardBackgroundColor(menuBgInactive)
         }
-
-        // Colocar la interfaz seleccionada (Mercado en Línea) primero en "Opciones de Interfaz"
-        com.gomezmart.app.util.InterfaceMenuOrderHelper.reorderMainInterfaceCards(
-            optionsBinding = optionsBinding,
-            isBusinessActive = false
-        )
 
         binding.viewInterfaceBackdrop.setOnClickListener {
             hideFloatingInterfaceMenu()
@@ -669,11 +643,8 @@ class BuyerHomeActivity : BaseActivity() {
 
         val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(this)
 
-        // Comportamiento del botón de Mercado Online
-        optionsBinding.cardOptionMarket.setOnClickListener {
-            hideFloatingInterfaceMenu()
-            navigateToMarketplace()
-        }
+        optionsBinding.cardOptionMarket.setOnClickListener(null)
+        optionsBinding.btnManageModulesInterface.setOnClickListener(null)
 
         // 1. Al presionar "Gestión", mostrar únicamente los sistemas descargados dentro del mismo recuadro
         optionsBinding.cardOptionSwitchSystem.setOnClickListener {
@@ -794,8 +765,8 @@ class BuyerHomeActivity : BaseActivity() {
 
     private fun updateCustomNavUI(index: Int, animate: Boolean = true) {
         binding.btnNavSettings.visibility = View.GONE
-        val activeColor = Color.WHITE
-        val inactiveColor = Color.parseColor("#94A3B8")
+        val activeColor = Color.parseColor("#6D28D9")
+        val inactiveColor = Color.parseColor("#64748B")
         val buttons = listOf(binding.btnNavHome, binding.btnNavChats, binding.btnNavAccount, binding.btnNavGestion)
         val icons = listOf(binding.tvIconHome, binding.tvIconChats, binding.tvIconAccount, binding.tvIconGestion)
         val labels = listOf(binding.tvLabelHome, binding.tvLabelChats, binding.tvLabelAccount, binding.tvLabelGestion)
@@ -810,12 +781,29 @@ class BuyerHomeActivity : BaseActivity() {
         currentNavIndex = targetIdx
 
         labels.forEachIndexed { i, tv ->
-            val color = if (i == targetIdx) activeColor else inactiveColor
+            val isActive = i == targetIdx
+            val desiredVisibility = if (isActive) View.GONE else View.VISIBLE
+            if (tv.visibility != desiredVisibility) tv.visibility = desiredVisibility
+            val color = if (isActive) activeColor else inactiveColor
             if (tv.currentTextColor != color) tv.setTextColor(color)
         }
         icons.forEachIndexed { i, iv ->
-            val alpha = if (i == targetIdx) 1.0f else 0.6f
+            val isActive = i == targetIdx
+            val alpha = if (isActive) 1.0f else 0.82f
+            val scale = if (isActive) 1.32f else 0.90f
             if (iv.alpha != alpha) iv.alpha = alpha
+            if (animate) {
+                iv.animate()
+                    .scaleX(scale)
+                    .scaleY(scale)
+                    .setDuration(160)
+                    .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                    .start()
+            } else {
+                iv.animate().cancel()
+                iv.scaleX = scale
+                iv.scaleY = scale
+            }
         }
 
         val targetView = buttons[targetIdx]

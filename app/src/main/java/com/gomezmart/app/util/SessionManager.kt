@@ -174,7 +174,18 @@ object SessionManager {
         AuthBootstrapRepository.clearCache()
         UserProfileSyncHelper.clearSyncCache()
         AccountRoleResolver.clearThrottleCache()
-        // 1. Limpiar Base de Datos Room
+        ApiTokenStore.clearCache()
+        ChatBackupKeyStore.clearCache()
+        try {
+            com.gomezmart.app.GomezmartApplication.rotateInternalIntentToken(context)
+        } catch (_: Exception) {}
+        try {
+            com.gomezmart.app.sync.PendingSettingsSyncStore.clear(context)
+        } catch (_: Exception) {}
+        try {
+            com.gomezmart.app.team.TeamAccess.clear(context)
+        } catch (_: Exception) {}
+        // 1. Limpiar Base de Datos Room (negocio + chats)
         try {
             withTimeoutOrNull(1500.milliseconds) {
                 val database = AppDatabase.getDatabase(context)
@@ -185,6 +196,11 @@ object SessionManager {
         } catch (e: Exception) {
             e.printStackTrace()
         }
+        try {
+            withTimeoutOrNull(1500.milliseconds) {
+                com.gomezmart.app.data.ChatDatabase.getInstance(context).clearAllTables()
+            }
+        } catch (_: Exception) {}
 
         // 2. Limpiar todos los SharedPreferences de sesión conocidos (con commit para garantizar persistencia inmediata).
         // IMPORTANTE: NO incluir "DynamicModulesPrefs" aquí porque el estado de módulos instalados/desinstalados
@@ -199,7 +215,13 @@ object SessionManager {
             "CollabPermissions",
             "TeamAccess",
             "BuyerPrefs",
-            "HotelPrefs"
+            "HotelPrefs",
+            "AiChatPrefs",
+            "NexiQuotaPrefs",
+            "ChatBackupPrefs",
+            "NotificationPrefs",
+            "SessionPrefs",
+            "StorePublishPrefs"
         )
 
         sharedPrefs.forEach { prefName ->
@@ -211,7 +233,7 @@ object SessionManager {
             } catch (_: Exception) {}
         }
 
-        // 3. Limpiar archivos de usuario (sin borrar directorios internos de Firebase/Firestore/WorkManager/OsmDroid)
+        // 3. Limpiar archivos de usuario y backups locales (sin borrar directorios internos de Firebase/Firestore/WorkManager/OsmDroid)
         try {
             context.filesDir.listFiles()?.forEach { file ->
                 if (file.isFile) {
@@ -223,8 +245,13 @@ object SessionManager {
                     ) {
                         file.delete()
                     }
+                } else if (file.isDirectory && file.name in setOf("chat_media", "camera_captures", "crop_temp", "expense_receipts", "product_photos")) {
+                    file.deleteRecursively()
                 }
             }
+            try {
+                java.io.File(context.noBackupFilesDir, "db_backups").deleteRecursively()
+            } catch (_: Exception) {}
             context.cacheDir.listFiles()?.forEach { child ->
                 if (child.name != "osmdroid") {
                     child.deleteRecursively()

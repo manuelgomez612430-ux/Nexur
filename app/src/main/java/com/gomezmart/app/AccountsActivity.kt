@@ -204,14 +204,27 @@ class AccountsActivity : BaseActivity() {
         }
 
         val workingCapital = (businessCashAvailable + bizCapitalInStreet).coerceAtLeast(0.0)
+        val existingBudget = database.loanDao().getLatestBudgetOnce()
+        val now = System.currentTimeMillis()
+        val syncManager = SyncManager(applicationContext)
+        database.loanDao().getAllActiveBudgetsOnce()
+            .filter { it.id != "active_loan_budget" }
+            .forEach { legacy ->
+                database.loanDao().updateBudget(legacy.copy(isDeleted = true, isSynced = false, timestamp = now))
+                syncManager.deleteLoanBudgetFromCloud(legacy.id)
+            }
         val newBudget = LoanBudgetEntity(
-            id = UUID.randomUUID().toString(),
+            id = "active_loan_budget",
             amount = workingCapital,
-            period = "MONTHLY",
+            period = existingBudget?.period ?: "MONTHLY",
             includedAccountIds = businessAccounts.joinToString(",") { it.id },
-            timestamp = System.currentTimeMillis()
+            startDate = existingBudget?.startDate ?: 0L,
+            timestamp = now,
+            isSynced = false,
+            isDeleted = false
         )
         database.loanDao().insertBudget(newBudget)
+        syncManager.syncLoanBudgetToCloud(newBudget)
     }
 
     private fun showAccountActionsDialog(account: AccountEntity) {
@@ -343,7 +356,7 @@ class AccountsActivity : BaseActivity() {
                         type = if (isDeposit) "ACCOUNT_DEPOSIT" else "ACCOUNT_WITHDRAW",
                         title = if (isDeposit) "Ingreso a ${account.name}" else "Retiro de ${account.name}",
                         description = note.ifEmpty { if (isDeposit) "Inyección manual de saldo" else "Retiro manual de saldo" },
-                        value = "${if (isDeposit) "+" else "-"} ${CurrencyManager.getPrefix(this@AccountsActivity)}${String.format(Locale.US, "%.2f", amount)}",
+                        value = "${if (isDeposit) "+" else "-"} ${CurrencyManager.format(amount, this@AccountsActivity)}",
                         colorHex = if (isDeposit) "#059669" else "#DC2626",
                         iconRes = android.R.drawable.ic_menu_agenda
                     )
@@ -441,7 +454,7 @@ class AccountsActivity : BaseActivity() {
                         type = "ACCOUNT_TRANSFER",
                         title = "Transferencia entre Cuentas",
                         description = "${fromAcc.name} ➔ ${toAcc.name}",
-                        value = "${CurrencyManager.getPrefix(this@AccountsActivity)}${String.format(Locale.US, "%.2f", amount)}",
+                        value = CurrencyManager.format(amount, this@AccountsActivity),
                         colorHex = "#6366F1",
                         iconRes = android.R.drawable.ic_popup_sync
                     )
@@ -511,7 +524,7 @@ class AccountsActivity : BaseActivity() {
             etName.setText(accountToEdit.name)
             etBank.setText(accountToEdit.bankName)
             etNumber.setText(accountToEdit.accountNumber)
-            etBalance.setText(String.format(Locale.US, "%.2f", accountToEdit.balance))
+            etBalance.setText(CurrencyManager.formatNumber(accountToEdit.balance))
         } else if (presetBank != null) {
             etBank.setText(presetBank)
             etName.setText(presetName ?: presetBank)

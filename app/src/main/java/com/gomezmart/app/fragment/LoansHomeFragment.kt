@@ -59,6 +59,7 @@ class LoansHomeFragment : Fragment() {
     private val database: AppDatabase?
         get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
     private val registrations = mutableListOf<ListenerRegistration>()
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
     private var budgetJob: Job? = null
     private var dashboardJob: Job? = null
     private var billingManager: BillingManager? = null
@@ -86,15 +87,20 @@ class LoansHomeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         if (registrations.isEmpty()) {
-            val ctx = context ?: return
-            val sm = SyncManager(ctx)
-            sm.startRealtimeLoanClientsSync { loadDashboardData() }?.let { registrations.add(it) }
-            sm.startRealtimeLoansSync { loadDashboardData() }?.let { registrations.add(it) }
-            sm.startRealtimeInstallmentsSync { loadDashboardData() }?.let { registrations.add(it) }
-            sm.startRealtimeLoanPaymentsSync { loadDashboardData() }?.let { registrations.add(it) }
-            sm.startRealtimeLoanExpensesSystemSync { loadBudgetData(); loadDashboardData() }?.let { registrations.add(it) }
-            sm.startRealtimeLoanBudgetsSync { loadBudgetData(); loadDashboardData() }?.let { registrations.add(it) }
             attachPlanProListener()
+        }
+        syncEventsJob?.cancel()
+        syncEventsJob = viewLifecycleOwner.lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.LOANS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (_binding != null) {
+                        loadBudgetData()
+                        loadDashboardData()
+                    }
+                }
+            }
         }
     }
 
@@ -233,9 +239,12 @@ class LoansHomeFragment : Fragment() {
         budgetJob = viewLifecycleOwner.lifecycleScope.launch {
             dbInstance.loanDao().getLatestBudget().collectLatest { budget ->
                 if (budget == null) {
+                    binding.tvBudgetTitle.text = "Presupuesto Operativo"
                     binding.tvBudgetRemaining.text = com.gomezmart.app.util.CurrencyManager.format(0.0, requireContext())
-                    binding.tvBudgetDetail.text = "Pulsa 'Configurar' para establecer un presupuesto"
+                    binding.tvBudgetRemaining.setTextColor(Color.parseColor("#64748B"))
+                    binding.tvBudgetDetail.text = "Sin presupuesto activo. Pulsa 'Ajustar Capital Operativo' para configurar."
                     binding.progressBudget.progress = 0
+                    binding.progressBudget.setIndicatorColor(Color.parseColor("#94A3B8"))
                     return@collectLatest
                 }
 
@@ -248,15 +257,17 @@ class LoansHomeFragment : Fragment() {
                     val loansMap = loans.associateBy { it.id }
                     val startTime = budget.startDate
 
-                    // 1. Calcular Ganancia Cobrada Total
+                    // 1. Calcular Ganancia Cobrada del negocio dentro del periodo del presupuesto
                     var collectedProfit = 0.0
-                    payments.forEach { p ->
-                        val loan = loansMap[p.loanId]
-                        loan?.let {
-                            val profitRatio = if (it.totalToPay > 0.0) (it.totalToPay - it.amount) / it.totalToPay else 0.0
-                            collectedProfit += (p.amount * profitRatio) + p.lateFeeAmount
+                    payments
+                        .filter { !it.isDeleted && it.type == 0 && (startTime == 0L || it.timestamp >= startTime) }
+                        .forEach { p ->
+                            val loan = loansMap[p.loanId]
+                            if (loan != null && !loan.isDeleted && !loan.isPersonal) {
+                                val profitRatio = if (loan.totalToPay > 0.0) (loan.totalToPay - loan.amount) / loan.totalToPay else 0.0
+                                collectedProfit += (p.amount * profitRatio) + p.lateFeeAmount
+                            }
                         }
-                    }
 
                     // 2. Calcular Capital en la Calle ACTUAL (Basado en el principal del préstamo menos lo pagado a capital)
                     var capitalInStreet = 0.0
@@ -274,13 +285,13 @@ class LoansHomeFragment : Fragment() {
                     }
 
                     val baseCapital = com.gomezmart.app.util.SafePrefs.float(requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE), "base_budget_amount", 500f).toDouble()
-                    if (capitalInStreet >= baseCapital * 0.90 && capitalInStreet <= baseCapital * 1.30) {
+                    if (baseCapital > 0.0 && capitalInStreet >= baseCapital * 0.90 && capitalInStreet <= baseCapital * 1.30) {
                         capitalInStreet = baseCapital
                     }
 
                     // 3. Gastos registrados DESDE que se inició este presupuesto
                     // FILTRAR: Solo gastos de negocio (No personales)
-                    val totalSpent = expenses.filter { it.timestamp >= startTime && !it.isPersonal }.sumOf { it.amount }
+                    val totalSpent = expenses.filter { !it.isDeleted && it.timestamp >= startTime && !it.isPersonal }.sumOf { it.amount }
                     
                     // 4. Calcular presupuesto disponible y uso
                     // El capital total disponible para el negocio es Presupuesto + Ganancias
@@ -484,14 +495,25 @@ class LoansHomeFragment : Fragment() {
     private fun deleteBudget() {
         val dbInstance = database ?: return
         val ctx = context ?: return
+        val appCtx = ctx.applicationContext
+        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        prefs.edit().putFloat("base_budget_amount", 0f).apply()
+
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val currentBudget = dbInstance.loanDao().getLatestBudgetOnce()
-            currentBudget?.let {
-                val deletedBudget = it.copy(isDeleted = true, isSynced = false)
-                dbInstance.loanDao().updateBudget(deletedBudget)
-                SyncManager(ctx).scheduleOfflineSync()
+            val activeBudgets = dbInstance.loanDao().getAllActiveBudgetsOnce()
+            if (activeBudgets.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                val syncManager = SyncManager(appCtx)
+                activeBudgets.forEach { item ->
+                    val deletedBudget = item.copy(isDeleted = true, isSynced = false, timestamp = now)
+                    dbInstance.loanDao().updateBudget(deletedBudget)
+                    syncManager.deleteLoanBudgetFromCloud(item.id)
+                }
+                syncManager.scheduleOfflineSync()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(ctx, "Presupuesto eliminado 🗑️", Toast.LENGTH_SHORT).show()
+                    if (isAdded) {
+                        Toast.makeText(ctx, "Presupuesto eliminado", Toast.LENGTH_SHORT).show()
+                    }
                 }
             }
         }
@@ -500,6 +522,7 @@ class LoansHomeFragment : Fragment() {
     private fun saveBudget(amount: Double, period: String, resetStart: Boolean, isInject: Boolean) {
         val dbInstance = database ?: return
         val ctx = context ?: return
+        val appCtx = ctx.applicationContext
 
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         prefs.edit().putBoolean("budget_ignore_past_loans", resetStart).apply()
@@ -509,19 +532,31 @@ class LoansHomeFragment : Fragment() {
         } else {
             val currentBase = com.gomezmart.app.util.SafePrefs.float(prefs, "base_budget_amount", 0f)
             if (currentBase == 0f) {
-                prefs.edit().putFloat("base_budget_amount", (amount - 100f).toFloat()).apply()
+                prefs.edit().putFloat("base_budget_amount", (amount - 100.0).coerceAtLeast(0.0).toFloat()).apply()
             }
         }
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
-            val newStartDate = if (resetStart) System.currentTimeMillis() else 0L
+            val now = System.currentTimeMillis()
+            val newStartDate = if (resetStart) now else 0L
+            val syncManager = SyncManager(appCtx)
+
+            // Limpiar posibles presupuestos duplicados de versiones anteriores con IDs aleatorios
+            dbInstance.loanDao().getAllActiveBudgetsOnce()
+                .filter { it.id != "active_loan_budget" }
+                .forEach { legacy ->
+                    dbInstance.loanDao().updateBudget(legacy.copy(isDeleted = true, isSynced = false, timestamp = now))
+                    syncManager.deleteLoanBudgetFromCloud(legacy.id)
+                }
 
             val budget = LoanBudgetEntity(
                 id = "active_loan_budget", // ID FIJO para evitar duplicados y errores de sincronización
                 amount = amount,
                 period = period,
                 startDate = newStartDate,
-                timestamp = System.currentTimeMillis()
+                timestamp = now,
+                isSynced = false,
+                isDeleted = false
             )
             dbInstance.loanDao().insertBudget(budget)
 
@@ -530,20 +565,22 @@ class LoansHomeFragment : Fragment() {
                 type = "LOAN_BUDGET_UPDATED",
                 title = "Presupuesto Actualizado",
                 description = if (isInject) "Inyección al presupuesto de préstamos" else "Presupuesto de préstamos reemplazado",
-                value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)}${String.format(Locale.US, "%.2f", amount)}",
+                value = com.gomezmart.app.util.CurrencyManager.format(amount, ctx),
                 colorHex = "#6366F1",
                 iconRes = android.R.drawable.ic_menu_edit
             )
             dbInstance.movementLogDao().insert(budgetLog)
-            SyncManager(ctx).syncLogToCloud(budgetLog)
+            syncManager.syncLogToCloud(budgetLog)
 
-            SyncManager(ctx).syncLoanBudgetToCloud(budget)
+            syncManager.syncLoanBudgetToCloud(budget)
             
             // Sincronización inmediata
-            SyncManager(ctx).scheduleOfflineSync()
+            syncManager.scheduleOfflineSync()
 
             withContext(Dispatchers.Main) {
-                Toast.makeText(ctx, "Presupuesto guardado ✨", Toast.LENGTH_SHORT).show()
+                if (isAdded) {
+                    Toast.makeText(ctx, "Presupuesto guardado", Toast.LENGTH_SHORT).show()
+                }
             }
         }
     }
@@ -576,10 +613,7 @@ class LoansHomeFragment : Fragment() {
             ?: "Usuario"
         binding.tvHeaderUserName.text = userName
 
-        try {
-            val pInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-            binding.tvLoansVersionFooter.text = "GoMezMart Préstamos · v${pInfo.versionName}"
-        } catch (_: Exception) { }
+        binding.tvLoansVersionFooter.text = "GoMezMart Préstamos · Acceso anticipado"
     }
 
     private fun setupListeners() {
@@ -829,6 +863,8 @@ class LoansHomeFragment : Fragment() {
 
     override fun onStop() {
         super.onStop()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
         registrations.forEach { it.remove() }
         registrations.clear()
     }

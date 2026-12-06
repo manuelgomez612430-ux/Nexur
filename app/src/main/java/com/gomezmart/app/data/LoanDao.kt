@@ -63,7 +63,7 @@ interface LoanDao {
         (SELECT COUNT(*) 
          FROM loan_installments i 
          JOIN loans l ON i.loanId = l.id 
-         WHERE l.clientId = c.id AND i.isDeleted = 0 AND l.isDeleted = 0 AND l.status IN ('ACTIVE', 'OVERDUE') AND i.dueDate < :now) as totalOverdueCount,
+         WHERE l.clientId = c.id AND i.isDeleted = 0 AND l.isDeleted = 0 AND l.status IN ('ACTIVE', 'OVERDUE') AND i.status != 'PAID' AND i.dueDate > 0 AND i.dueDate < :now) as totalOverdueCount,
         (SELECT COUNT(*) 
          FROM loan_installments i 
          JOIN loans l ON i.loanId = l.id 
@@ -91,7 +91,7 @@ interface LoanDao {
         (SELECT COUNT(*) 
          FROM loan_installments i 
          JOIN loans l ON i.loanId = l.id 
-         WHERE l.clientId = c.id AND i.isDeleted = 0 AND l.isDeleted = 0 AND l.status IN ('ACTIVE', 'OVERDUE') AND i.dueDate < :now) as totalOverdueCount,
+         WHERE l.clientId = c.id AND i.isDeleted = 0 AND l.isDeleted = 0 AND l.status IN ('ACTIVE', 'OVERDUE') AND i.status != 'PAID' AND i.dueDate > 0 AND i.dueDate < :now) as totalOverdueCount,
         (SELECT COUNT(*) 
          FROM loan_installments i 
          JOIN loans l ON i.loanId = l.id 
@@ -175,7 +175,12 @@ interface LoanDao {
     @Query("SELECT * FROM loan_installments WHERE loanId = :loanId AND isDeleted = 0")
     fun getInstallmentsByLoanSyncNoSuspend(loanId: String): List<LoanInstallmentEntity>
 
-    @Query("SELECT * FROM loan_installments WHERE isDeleted = 0 AND status != 'PAID' AND dueDate <= :timeLimit")
+    @Query("""
+        SELECT i.* FROM loan_installments i
+        JOIN loans l ON i.loanId = l.id
+        WHERE i.isDeleted = 0 AND l.isDeleted = 0 AND l.status IN ('ACTIVE', 'OVERDUE')
+          AND i.status != 'PAID' AND i.dueDate > 0 AND i.dueDate <= :timeLimit
+    """)
     suspend fun getPendingCollections(timeLimit: Long): List<LoanInstallmentEntity>
 
     @Query("SELECT * FROM loan_installments WHERE isDeleted = 0 AND status != 'PAID' ORDER BY CASE WHEN dueDate > 0 THEN dueDate ELSE 9999999999999 END ASC")
@@ -229,8 +234,14 @@ interface LoanDao {
     @Delete
     suspend fun deleteInstallment(installment: LoanInstallmentEntity)
 
-    @Query("DELETE FROM loan_installments WHERE loanId = :loanId AND status != 'PAID'")
+    @Query("UPDATE loan_installments SET isDeleted = 1, isSynced = 0 WHERE loanId = :loanId AND status != 'PAID' AND isDeleted = 0")
     fun deleteUnpaidInstallmentsTransaction(loanId: String)
+
+    @Query("UPDATE loan_installments SET isDeleted = 1, isSynced = 0 WHERE loanId = :loanId AND isDeleted = 0")
+    fun softDeleteAllInstallmentsTransaction(loanId: String)
+
+    @Query("SELECT * FROM loan_payments WHERE loanId = :loanId AND isDeleted = 0")
+    fun getPaymentsByLoanTransaction(loanId: String): List<LoanPaymentEntity>
 
     // --- EXPENSES ---
     @Query("SELECT * FROM loan_expenses WHERE isDeleted = 0 ORDER BY timestamp DESC")
@@ -423,46 +434,76 @@ interface LoanDao {
         if (allInsts.isEmpty()) return
 
         // 1) CONSOLIDAR EL PLAN DE PAGOS
-        //    a) Si el préstamo declara N cuotas pero solo hay M activas (la nube dejó
-        //       cuotas huérfanas), se recuperan las eliminadas hasta completar N.
-        //    b) Si TODAS las cuotas activas tienen el mismo número significa que el
-        //       plan se generó varias veces: se renumeran 1..N para recuperarlo.
-        //    c) Si hay números repetidos puntualmente, se conserva la mejor de cada uno.
-        val expectedCount = loan.installmentsCount.coerceAtLeast(1)
+        //    a) Si el préstamo es Pago Único (frequency == "NONE" o installmentsCount <= 1),
+        //       solo debe existir 1 registro activo: se colapsa cualquier cuota sobrante/zombi
+        //       y se marca isDeleted = true para eliminarla también en Firestore.
+        //    b) Si declara N cuotas (> 1) y hay menos activas, recupera eliminadas hasta N;
+        //       si hay duplicadas o sobrantes (> N), conserva exactamente N y borra el resto.
+        val isSinglePayment = loan.frequency == "NONE" || loan.installmentsCount <= 1
+        val expectedCount = if (isSinglePayment) 1 else loan.installmentsCount
         var working = allInsts
-        if (working.size < expectedCount) {
-            val recoverable = getAllInstallmentsByLoanSync(loanId)
-                .filter { it.isDeleted }
-                .sortedWith(compareBy({ it.dueDate }, { it.amountPaid }))
-                .take(expectedCount - working.size)
-            recoverable.forEach { updateInstallment(it.copy(isDeleted = false, isSynced = false)) }
-            working = working + recoverable
-        }
 
-        val distinctNumbers = working.map { it.installmentNumber }.distinct()
-        val consolidated: List<LoanInstallmentEntity> = if (distinctNumbers.size == 1 && working.size > 1) {
-            working.sortedWith(compareBy({ it.dueDate }, { it.amountPaid })).mapIndexed { index, inst ->
-                inst.copy(installmentNumber = index + 1)
+        val consolidated: List<LoanInstallmentEntity> = if (isSinglePayment) {
+            val keeper = if (working.size == 1) {
+                working.first()
+            } else {
+                working.maxWithOrNull(
+                    compareBy<LoanInstallmentEntity> { it.dueDate == 0L }
+                        .thenBy { it.installmentNumber == 1 }
+                        .thenBy { it.amount }
+                        .thenBy { it.amountPaid }
+                ) ?: working.first()
             }
+            working.filter { it.id != keeper.id }.forEach { extra ->
+                updateInstallment(extra.copy(isDeleted = true, isSynced = false))
+            }
+            listOf(keeper.copy(installmentNumber = 1))
         } else {
-            val byNumber = working.groupBy { it.installmentNumber }
-            val duplicatedIds = mutableSetOf<String>()
-            byNumber.forEach { (_, group) ->
-                if (group.size > 1) {
-                    val keeper = group.maxWithOrNull(
-                        compareBy<LoanInstallmentEntity> { it.amountPaid }
-                            .thenBy { it.amount }
-                            .thenBy { it.dueDate }
-                    )
-                    group.forEach { inst -> if (inst.id != keeper?.id) duplicatedIds.add(inst.id) }
-                }
+            if (working.size < expectedCount) {
+                val recoverable = getAllInstallmentsByLoanSync(loanId)
+                    .filter { it.isDeleted }
+                    .sortedWith(compareBy({ it.dueDate }, { it.amountPaid }))
+                    .take(expectedCount - working.size)
+                recoverable.forEach { updateInstallment(it.copy(isDeleted = false, isSynced = false)) }
+                working = working + recoverable
             }
-            if (duplicatedIds.isNotEmpty()) {
-                working.filter { it.id in duplicatedIds }.forEach {
-                    updateInstallment(it.copy(isDeleted = true, isSynced = false))
+
+            val distinctNumbers = working.map { it.installmentNumber }.distinct()
+            val deduped: List<LoanInstallmentEntity> = if (distinctNumbers.size == 1 && working.size > 1) {
+                working.sortedWith(compareBy({ it.dueDate }, { it.amountPaid })).mapIndexed { index, inst ->
+                    inst.copy(installmentNumber = index + 1)
                 }
+            } else {
+                val byNumber = working.groupBy { it.installmentNumber }
+                val duplicatedIds = mutableSetOf<String>()
+                byNumber.forEach { (_, group) ->
+                    if (group.size > 1) {
+                        val keeper = group.maxWithOrNull(
+                            compareBy<LoanInstallmentEntity> { it.amountPaid }
+                                .thenBy { it.amount }
+                                .thenBy { it.dueDate }
+                        )
+                        group.forEach { inst -> if (inst.id != keeper?.id) duplicatedIds.add(inst.id) }
+                    }
+                }
+                if (duplicatedIds.isNotEmpty()) {
+                    working.filter { it.id in duplicatedIds }.forEach {
+                        updateInstallment(it.copy(isDeleted = true, isSynced = false))
+                    }
+                }
+                working.filter { it.id !in duplicatedIds }
             }
-            working.filter { it.id !in duplicatedIds }
+
+            val sortedDeduped = deduped.sortedBy { it.installmentNumber }
+            if (sortedDeduped.size > expectedCount) {
+                val kept = sortedDeduped.take(expectedCount)
+                sortedDeduped.drop(expectedCount).forEach { extra ->
+                    updateInstallment(extra.copy(isDeleted = true, isSynced = false))
+                }
+                kept
+            } else {
+                sortedDeduped
+            }
         }
 
         val installments = consolidated.sortedBy { it.installmentNumber }
@@ -488,19 +529,36 @@ interface LoanDao {
 
         // 3) DISTRIBUIR LO PAGADO entre las cuotas en orden, respetando su importe.
         var remainingPaidToDistribute = totalPaid
+        val originalById = allInsts.associateBy { it.id }
+        val finalInstallments = mutableListOf<LoanInstallmentEntity>()
 
         for (inst in normalized) {
             val paidForInst = Math.min(inst.amount, remainingPaidToDistribute.coerceAtLeast(0.0))
             remainingPaidToDistribute -= paidForInst
 
             val newStatus = if (paidForInst >= inst.amount - 0.01) "PAID" else if (paidForInst > 0.0) "PARTIAL" else "PENDING"
-            updateInstallment(inst.copy(amountPaid = paidForInst, status = newStatus, isSynced = false))
+            val updated = inst.copy(amountPaid = paidForInst, status = newStatus, isSynced = false)
+            finalInstallments.add(updated)
+
+            val orig = originalById[inst.id]
+            val changed = orig == null ||
+                orig.installmentNumber != updated.installmentNumber ||
+                Math.abs(orig.amount - updated.amount) > 0.005 ||
+                Math.abs(orig.amountPaid - updated.amountPaid) > 0.005 ||
+                orig.status != updated.status ||
+                orig.isDeleted
+            if (changed) {
+                updateInstallment(updated)
+            }
         }
 
-        // 4) ESTADO DEL PRÉSTAMO: pagado si se cubrió todo, activo si ya no está cancelado.
+        // 4) ESTADO DEL PRÉSTAMO: pagado si se cubrió todo, activo si ya no está cancelado ni vencido.
+        val now = System.currentTimeMillis()
+        val hasOverdue = finalInstallments.any { it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }
         val newStatus = when {
-            totalPaid >= targetTotal - 0.01 && loan.status != "PAID" -> "PAID"
-            totalPaid < targetTotal - 0.01 && loan.status == "PAID" -> "ACTIVE"
+            totalPaid >= targetTotal - 0.01 -> "PAID"
+            loan.status == "PAID" -> "ACTIVE"
+            loan.status == "OVERDUE" && !hasOverdue -> "ACTIVE"
             else -> loan.status
         }
         if (newStatus != loan.status) {
@@ -664,8 +722,14 @@ interface LoanDao {
     @Query("SELECT * FROM loan_budgets WHERE isDeleted = 0 ORDER BY timestamp DESC LIMIT 1")
     suspend fun getLatestBudgetOnce(): LoanBudgetEntity?
 
+    @Query("SELECT * FROM loan_budgets WHERE isDeleted = 0 ORDER BY timestamp DESC")
+    suspend fun getAllActiveBudgetsOnce(): List<LoanBudgetEntity>
+
     @Query("SELECT * FROM loan_budgets WHERE isSynced = 0 AND isDeleted = 0")
     suspend fun getUnsyncedBudgets(): List<LoanBudgetEntity>
+
+    @Query("SELECT * FROM loan_budgets WHERE isDeleted = 1")
+    suspend fun getDeletedBudgets(): List<LoanBudgetEntity>
 
     @Update
     suspend fun updateBudget(budget: LoanBudgetEntity)

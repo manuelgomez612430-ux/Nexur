@@ -25,8 +25,8 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 89
-        versionName = "1.5.76"
+        versionCode = 91
+        versionName = "1.5.78"
 
         resourceConfigurations += listOf("es")
 
@@ -82,10 +82,17 @@ android {
             // Debug SIEMPRE con la unidad de prueba: tocar anuncios reales propios hace que AdMob
             // suspenda la cuenta.
             buildConfigField("String", "ADMOB_REWARDED_AI_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
-            // Debug se firma con la misma llave que release (si está configurada): así se puede
-            // instalar encima de la app ya instalada sin desinstalarla ni perder sus datos locales.
+            // Por seguridad, debug usa la llave debug por defecto (no firma un APK debuggable=true
+            // con el keystore de producción) salvo opt-in explícito local MYAPP_SIGN_DEBUG_WITH_RELEASE=true.
             isMinifyEnabled = false
-            if (hasReleaseSigning) {
+            // En CI nunca se firma un APK debug con la llave de release.
+            // En entorno local con credenciales configuradas en ~/.gradle/gradle.properties, se firma
+            // con release por defecto para instalar encima del emulador sin perder datos/sesión
+            // (se puede desactivar con -PMYAPP_SIGN_DEBUG_WITH_RELEASE=false).
+            val isCi = System.getenv("CI")?.equals("true", ignoreCase = true) == true
+            val signDebugWithRelease = project.findProperty("MYAPP_SIGN_DEBUG_WITH_RELEASE")
+                ?.toString()?.equals("false", ignoreCase = true) != true
+            if (hasReleaseSigning && !isCi && signDebugWithRelease) {
                 signingConfig = signingConfigs.getByName("release")
             }
         }

@@ -52,7 +52,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 return
             }
 
-            val isSystemChannel = type in setOf("system_announcement", "support_reply", "moderation") ||
+            val isSystemChannel = type in setOf("system", "system_announcement", "support_reply", "moderation") ||
                 chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" ||
                 senderId == "SYSTEM_NOTIFICATIONS"
 
@@ -126,13 +126,19 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     } catch (_: Exception) {}
                     // Respaldo con WorkManager por si la red falló durante la ventana FCM
                     ChatRelayPullWorker.enqueueNow(applicationContext)
+                    val incomingMsgType = remoteMessage.data["messageType"].orEmpty().uppercase()
+                    val isSilentControlEvent = incomingMsgType == "MESSAGE_EDIT" ||
+                        (incomingMsgType == "REACTION" && message.isBlank())
                     // La lista y el chat se actualizan solos desde la base local (sin aviso interno aparte)
-                    showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
+                    if (!isSilentControlEvent) {
+                        showChatNotificationIfNeeded(title, message, chatId, senderId, senderPhoto, remoteMessage.data["messageId"], remoteMessage.data["muted"] == "1")
+                    }
                 }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
                 "sale" -> NotificationHelper.showSaleNotification(applicationContext, message, title)
                 "request" -> NotificationHelper.showRequestNotification(applicationContext, title)
                 "team_joined" -> com.gomezmart.app.team.TeamNotifications.showMemberJoined(applicationContext, title, message, remoteMessage.data["businessType"])
+                "team_work" -> com.gomezmart.app.team.TeamNotifications.showTeamWork(applicationContext, remoteMessage.data)
                 "store_update" -> NotificationHelper.showStoreUpdateNotification(applicationContext, title, message, storeId, storeName, storeType)
                 else -> {
                     if (!chatId.isNullOrBlank()) {
@@ -192,7 +198,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        Log.d("FCM", "Nuevo FCM Token generado: $token")
+        Log.d("FCM", "Nuevo FCM Token generado")
         try {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
             val user = FirebaseAuth.getInstance().currentUser

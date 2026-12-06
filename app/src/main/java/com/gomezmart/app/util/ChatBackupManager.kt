@@ -175,6 +175,14 @@ object ChatBackupManager {
         prefs(context).edit().putString("media_index_$uid", root.toString()).apply()
     }
 
+    private fun isOwnedBackupPath(uid: String, path: String): Boolean {
+        val clean = path.trim()
+        return clean.startsWith("chat_backups/$uid/") &&
+            !clean.contains("..") &&
+            !clean.contains("\\") &&
+            !clean.contains("%2e", ignoreCase = true)
+    }
+
     private fun textBundlePath(uid: String) = "chat_backups/$uid/chats_text.json.gz"
 
     private fun mediaItemPath(uid: String, chatId: String, msgId: String): String {
@@ -558,7 +566,16 @@ object ChatBackupManager {
                         deliveryAddress = m.optString("deliveryAddress"),
                         deliveryStatus = m.optString("deliveryStatus", "DELIVERED"),
                         timestamp = m.optLong("timestamp", 0L),
-                        isDeletedLocally = false
+                        isDeletedLocally = false,
+                        replyToMessageId = m.optString("replyToMessageId", ""),
+                        replyToSenderId = m.optString("replyToSenderId", ""),
+                        replyToSenderName = m.optString("replyToSenderName", ""),
+                        replyToMessageText = m.optString("replyToMessageText", ""),
+                        replyToMessageType = m.optString("replyToMessageType", ""),
+                        isForwarded = m.optBoolean("isForwarded", false),
+                        isEdited = m.optBoolean("isEdited", false),
+                        editedAt = m.optLong("editedAt", 0L),
+                        reactionsJson = m.optString("reactionsJson", "")
                     )
                 )
             }
@@ -623,7 +640,10 @@ object ChatBackupManager {
             val index = getBackedUpMediaIndex(context, uid)
             val chatMedia = index.filterValues { (remotePath, _) -> remotePath.substringAfterLast('/').startsWith("${safeChat}_") }
             if (chatMedia.isNotEmpty()) {
-                SupabaseManager.deleteFiles(BUCKET_USERS, chatMedia.values.map { it.first })
+                val safePaths = chatMedia.values.map { it.first }.filter { isOwnedBackupPath(uid, it) }
+                if (safePaths.isNotEmpty()) {
+                    SupabaseManager.deleteFiles(BUCKET_USERS, safePaths)
+                }
                 saveBackedUpMediaIndex(context, uid, index - chatMedia.keys)
             }
             syncRemoteBackupMetadata(context)
@@ -656,12 +676,13 @@ object ChatBackupManager {
                     val mediaArr = root.optJSONArray("backedUpMedia") ?: JSONArray()
                     for (i in 0 until mediaArr.length()) {
                         val p = mediaArr.optJSONObject(i)?.optString("remotePath", "") ?: ""
-                        if (p.isNotBlank()) paths.add(p)
+                        if (isOwnedBackupPath(uid, p)) paths.add(p)
                     }
                 }
             } catch (_: Exception) {}
 
-            SupabaseManager.deleteFiles(BUCKET_USERS, paths.distinct())
+            val safeDeletePaths = paths.distinct().filter { isOwnedBackupPath(uid, it) }
+            SupabaseManager.deleteFiles(BUCKET_USERS, safeDeletePaths)
             saveBackedUpMediaIndex(context, uid, emptyMap())
             SupabaseManager.recordChatBackupQuotaDelta(
                 context = context,
@@ -808,6 +829,19 @@ object ChatBackupManager {
                 put("deliveryAddress", m.deliveryAddress)
                 put("deliveryStatus", m.deliveryStatus)
                 put("timestamp", m.timestamp)
+                if (m.replyToMessageId.isNotEmpty()) {
+                    put("replyToMessageId", m.replyToMessageId)
+                    put("replyToSenderId", m.replyToSenderId)
+                    put("replyToSenderName", m.replyToSenderName)
+                    put("replyToMessageText", m.replyToMessageText)
+                    put("replyToMessageType", m.replyToMessageType)
+                }
+                if (m.isForwarded) put("isForwarded", true)
+                if (m.isEdited) {
+                    put("isEdited", true)
+                    put("editedAt", m.editedAt)
+                }
+                if (m.reactionsJson.isNotEmpty()) put("reactionsJson", m.reactionsJson)
             })
         }
         root.put("messages", msgsArr)
@@ -885,11 +919,21 @@ object ChatBackupManager {
     }
 
     /**
-     * Descifra una foto del respaldo. Las fotos antiguas (sin la cabecera) se devuelven tal cual.
+     * Descifra una foto del respaldo cifrada con la cabecera `GMM2`.
+     * Rechaza payloads sin cabecera válida salvo que [allowLegacyPlaintext] sea explícitamente true
+     * (solo para migración controlada de respaldos heredados `.webp` sin `.enc`).
      * Una foto cifrada sin [secret] lanza [IllegalStateException].
      */
-    internal fun decryptMedia(uid: String, payload: ByteArray, secret: ByteArray?): ByteArray {
-        if (!payload.startsWith(MEDIA_HEADER_V2)) return payload
+    internal fun decryptMedia(
+        uid: String,
+        payload: ByteArray,
+        secret: ByteArray?,
+        allowLegacyPlaintext: Boolean = false
+    ): ByteArray {
+        if (!payload.startsWith(MEDIA_HEADER_V2)) {
+            if (allowLegacyPlaintext) return payload
+            throw IllegalArgumentException("Foto de respaldo sin cifrado válido (cabecera GMM2 ausente)")
+        }
         val key = deriveAesKeyV2(
             uid,
             secret ?: throw IllegalStateException("La foto está cifrada con el secreto del usuario y no se pudo obtener")
@@ -901,7 +945,8 @@ object ChatBackupManager {
     }
 
     /**
-     * Descifra y descomprime una copia v2, v1 o sin cifrar.
+     * Descifra y descomprime una copia v2 (`GMB2`) o v1 heredada (`GMB1`).
+     * Rechaza payloads sin cifrar o con cabecera desconocida.
      * Una copia v2 sin [secret] lanza [IllegalStateException].
      */
     internal fun decryptAndDecompress(uid: String, payload: ByteArray, secret: ByteArray? = null): ByteArray {
@@ -911,17 +956,13 @@ object ChatBackupManager {
                 secret ?: throw IllegalStateException("La copia está cifrada con el secreto del usuario y no se pudo obtener")
             )
             payload.startsWith(MAGIC_HEADER) -> deriveLegacyAesKey(uid)
-            else -> null
+            else -> throw IllegalArgumentException("Respaldo en formato no cifrado o cabecera inválida")
         }
-        val compressed = if (key != null) {
-            val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
-            val ciphertext = payload.copyOfRange(HEADER_SIZE + IV_SIZE, payload.size)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
-            cipher.doFinal(ciphertext)
-        } else {
-            payload
-        }
+        val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
+        val ciphertext = payload.copyOfRange(HEADER_SIZE + IV_SIZE, payload.size)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(128, iv))
+        val compressed = cipher.doFinal(ciphertext)
 
         return GZIPInputStream(ByteArrayInputStream(compressed)).use { it.readBytes() }
     }

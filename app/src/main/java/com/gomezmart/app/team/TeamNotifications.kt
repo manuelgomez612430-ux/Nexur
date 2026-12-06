@@ -33,4 +33,40 @@ object TeamNotifications {
             // Sin permiso de notificaciones: el dueño lo verá al abrir "Mi equipo".
         }
     }
+
+    /**
+     * Aviso del trabajo en equipo (tarea, pago, venta, actividad). Llega solo a quien le toca; si el
+     * teléfono tiene otra cuenta abierta, no se muestra. Al tocarlo abre el Centro de equipo.
+     */
+    fun showTeamWork(context: Context, data: Map<String, String>) {
+        val recipient = data["recipientUid"].orEmpty()
+        val current = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        if (recipient.isNotBlank() && recipient != current) return
+        val title = data["title"].orEmpty().ifBlank { "Equipo" }
+        val message = data["message"].orEmpty()
+        val event = data["event"].orEmpty()
+        val tab = when {
+            event.startsWith("PAYROLL") -> TeamWorkActivity.TAB_PAY
+            event.startsWith("TASK") -> if (TeamAccess.isCollaboratorMode(context) && !TeamAccess.can(context, TeamPermissions.TEAM_TASKS)) TeamWorkActivity.TAB_MINE else TeamWorkActivity.TAB_TEAM
+            else -> TeamWorkActivity.TAB_ACTIVITY
+        }
+        val intent = TeamWorkActivity.intent(context, tab, data["businessType"]).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        val id = 3200 + ((data["refId"] ?: title).hashCode() and 0x3FF)
+        val pending = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_SYSTEM_ID)
+            .setSmallIcon(R.drawable.ic_notification_gomezmart)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pending)
+            .build()
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
+        try {
+            manager.notify(id, notification)
+        } catch (_: SecurityException) {
+            // Sin permiso de notificaciones: lo verá en el Centro de equipo.
+        }
+    }
 }

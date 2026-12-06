@@ -263,7 +263,7 @@ class AiChatActivity : BaseActivity() {
             
             val now = System.currentTimeMillis()
             val overdueCount = activeLoans.count { loan ->
-                installments.any { it.loanId == loan.id && it.status != "PAID" && it.dueDate < now }
+                installments.any { it.loanId == loan.id && it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }
             }
 
             val clientDetails = clients.map { client ->

@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Ambient ground shadow -->
+    <path android:pathData="M14,56.5a18,3.2 0,1 0,36 0a18,3.2 0,1 0,-36 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="32"
+                android:centerY="56.5"
+                android:gradientRadius="18"
+                android:type="radial">
+                <item android:color="#2E4C1D95" android:offset="0" />
+                <item android:color="#004C1D95" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Shoulders lower rim -->
+    <path android:pathData="M12,51.5 C12,41.5 20.5,36 32,36 C43.5,36 52,41.5 52,51.5 C52,54.2 49.8,56 47,56 L17,56 C14.2,56 12,54.2 12,51.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="52"
+                android:endY="56"
+                android:startX="12"
+                android:startY="36"
+                android:type="linear">
+                <item android:color="#5B21B6" android:offset="0" />
+                <item android:color="#3B0764" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Shoulders vibrant GM purple-to-indigo body -->
+    <path android:pathData="M12,49.5 C12,39.5 20.5,34 32,34 C43.5,34 52,39.5 52,49.5 C52,52 49.8,54 47,54 L17,54 C14.2,54 12,52 12,49.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="50"
+                android:endY="54"
+                android:startX="14"
+                android:startY="34"
+                android:type="linear">
+                <item android:color="#C084FC" android:offset="0" />
+                <item android:color="#7C3AED" android:offset="0.55" />
+                <item android:color="#4C1D95" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Shoulders specular highlight -->
+    <path
+        android:fillColor="#40FFFFFF"
+        android:pathData="M17.5,41.5 C21,37.8 26.2,36 32,36 C36.5,36 40.5,37 43.5,39 C39.8,37.8 36,37.4 32,37.4 C26.6,37.4 21.8,39 18.8,42.3 C18,43 16.9,42.2 17.5,41.5 Z" />
+
+    <!-- 3D Head sphere shadow rim -->
+    <path android:pathData="M20.5,21.5a11.5,11.5 0,1 0,23 0a11.5,11.5 0,1 0,-23 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="43.5"
+                android:endY="33"
+                android:startX="20.5"
+                android:startY="10"
+                android:type="linear">
+                <item android:color="#0284C7" android:offset="0" />
+                <item android:color="#1D4ED8" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Head vibrant sky-blue sphere -->
+    <path android:pathData="M20.5,19.8a11.5,11.5 0,1 0,23 0a11.5,11.5 0,1 0,-23 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="28"
+                android:centerY="15"
+                android:gradientRadius="18"
+                android:type="radial">
+                <item android:color="#BAE6FD" android:offset="0" />
+                <item android:color="#38BDF8" android:offset="0.45" />
+                <item android:color="#0284C7" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Head specular gloss -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M24.8,15.2a3.8,2.2 -32,1 0,6.6 -3.2a3.8,2.2 -32,1 0,-6.6 3.2z" />
+
+    <!-- Golden floating sparkle badge (bottom right) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M43,45.5a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0z" />
+    <path android:pathData="M44.5,45.5a7,7 0,1 0,14 0a7,7 0,1 0,-14 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="58.5"
+                android:endY="52.5"
+                android:startX="44.5"
+                android:startY="38.5"
+                android:type="linear">
+                <item android:color="#FDE047" android:offset="0" />
+                <item android:color="#F59E0B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M51.5,41.3 L52.7,44 L55.5,44.3 L53.4,46.2 L54,49 L51.5,47.5 L49,49 L49.6,46.2 L47.5,44.3 L50.3,44 Z" />
+</vector>

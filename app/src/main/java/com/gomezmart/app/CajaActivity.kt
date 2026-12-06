@@ -27,7 +27,7 @@ class CajaActivity : BaseActivity() {
     private var lastUnsyncedCount = 0
     private var currentIsSyncing = false
     private var syncStatusText = "Conectado"
-    private var cashRegistration: ListenerRegistration? = null
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,13 +43,28 @@ class CajaActivity : BaseActivity() {
         setupNetworkMonitoring()
         setupSyncIndicator()
         checkSession()
-        
-        cashRegistration = SyncManager(this).startRealtimeCashSync { checkSession() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.CASH ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.SALES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.EXPENSES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    checkSession()
+                }
+            }
+        }
     }
 
     override fun onStop() {
         super.onStop()
-        cashRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     private fun setupNetworkMonitoring() {

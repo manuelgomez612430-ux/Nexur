@@ -18,7 +18,9 @@ object LoanComplianceValidator {
     data class ComplianceItem(
         val id: String,
         val label: String,
-        val completed: Boolean
+        val completed: Boolean,
+        val subtitle: String = "",
+        val actionLabel: String = "Completar"
     )
 
     data class ComplianceSummary(
@@ -99,10 +101,14 @@ object LoanComplianceValidator {
         storeDescription: String,
         storePhone: String,
         storeAddress: String,
-        config: LoanStoreConfig
+        config: LoanStoreConfig,
+        storeLogoUrl: String? = null,
+        storeCoverUrl: String? = null
     ): ComplianceSummary {
         val cleanName = storeName.trim()
         val hasValidName = cleanName.length >= 3 && !cleanName.equals("Mi Negocio", ignoreCase = true)
+        val hasLogo = !storeLogoUrl.isNullOrBlank()
+        val hasCover = !storeCoverUrl.isNullOrBlank()
         val conditionErrors = if (config.isConditionsConfigured) validateConditionsDraft(config) else listOf("Falta configurar montos, plazos y tasa de interés referencial.")
         val hasValidConditions = config.isConditionsConfigured && conditionErrors.isEmpty()
         val hasRequirements = config.requirementChips.isNotEmpty() || config.requirementsExtraNote.trim().length >= 8
@@ -113,15 +119,61 @@ object LoanComplianceValidator {
             config.ethicalTermsVersion == LoanStoreConfig.CURRENT_ETHICAL_TERMS_VERSION
 
         val items = listOf(
-            ComplianceItem("NAME", "Nombre comercial y tipo de entidad", hasValidName),
-            ComplianceItem("CONDITIONS", "Condiciones transparentes (montos, plazo ≥ 60 días y tasa)", hasValidConditions),
-            ComplianceItem("REQUIREMENTS", "Requisitos claros para el solicitante", hasRequirements),
-            ComplianceItem("CONTACT", "Contacto o zona de cobertura pública", hasContactOrZone),
-            ComplianceItem("ETHICS", "Declaración de compromiso ético y legal", hasAcceptedEthics)
+            ComplianceItem(
+                id = "NAME",
+                label = "Nombre comercial y tipo de entidad",
+                completed = hasValidName,
+                subtitle = "Cómo te identificarán los clientes",
+                actionLabel = "Editar"
+            ),
+            ComplianceItem(
+                id = "LOGO",
+                label = "Logo del negocio",
+                completed = hasLogo,
+                subtitle = "Imagen de perfil visible en el Mercado",
+                actionLabel = "Subir"
+            ),
+            ComplianceItem(
+                id = "COVER",
+                label = "Foto de portada",
+                completed = hasCover,
+                subtitle = "Banner principal de tu página",
+                actionLabel = "Subir"
+            ),
+            ComplianceItem(
+                id = "CONDITIONS",
+                label = "Condiciones transparentes",
+                completed = hasValidConditions,
+                subtitle = "Montos, plazo ≥ 60 días y tasa referencial",
+                actionLabel = "Configurar"
+            ),
+            ComplianceItem(
+                id = "REQUIREMENTS",
+                label = "Requisitos para el solicitante",
+                completed = hasRequirements,
+                subtitle = "Qué debe cumplir quien solicita",
+                actionLabel = "Editar"
+            ),
+            ComplianceItem(
+                id = "CONTACT",
+                label = "Contacto o zona de cobertura",
+                completed = hasContactOrZone,
+                subtitle = "Teléfono, dirección o zona pública",
+                actionLabel = "Agregar"
+            ),
+            ComplianceItem(
+                id = "ETHICS",
+                label = "Compromiso ético y legal",
+                completed = hasAcceptedEthics,
+                subtitle = "Declaración de transparencia financiera",
+                actionLabel = "Aceptar"
+            )
         )
 
         val blocking = mutableListOf<String>()
         if (!hasValidName) blocking.add("Edita el nombre comercial de tu negocio financiero.")
+        if (!hasLogo) blocking.add("Sube el logo de tu negocio.")
+        if (!hasCover) blocking.add("Sube una foto de portada para tu página.")
         if (!hasValidConditions) blocking.addAll(conditionErrors)
         if (!hasRequirements) blocking.add("Indica al menos un requisito para solicitar un préstamo.")
         if (!hasContactOrZone) blocking.add("Agrega una zona de cobertura, dirección o número de contacto.")

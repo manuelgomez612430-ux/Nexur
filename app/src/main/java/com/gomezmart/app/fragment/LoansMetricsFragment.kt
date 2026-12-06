@@ -125,7 +125,7 @@ class LoansMetricsFragment : Fragment() {
                 
                 // Clientes morosos (tienen al menos una cuota vencida)
                 val now = System.currentTimeMillis()
-                val overdueLoanIds = installments.filter { !it.isDeleted && it.status != "PAID" && it.dueDate < now }
+                val overdueLoanIds = installments.filter { !it.isDeleted && it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }
                     .map { it.loanId }.distinct()
                 val overdueClientIds = loans.filter { !it.isDeleted && overdueLoanIds.contains(it.id) }
                     .map { it.clientId }.distinct()
@@ -208,7 +208,7 @@ class LoansMetricsFragment : Fragment() {
                     val initialCapital = it.amount
                     val startTime = it.startDate
                     val bizExpensesInPeriod = expensesList.filter { e -> !e.isDeleted && e.timestamp >= startTime && !e.isPersonal }.sumOf { e -> e.amount }
-                    val bizCollectedProfit = payments.filter { !it.isDeleted && it.type == 0 }.sumOf { p ->
+                    val bizCollectedProfit = payments.filter { !it.isDeleted && it.type == 0 && (startTime == 0L || it.timestamp >= startTime) }.sumOf { p ->
                         val loan = loans.find { l -> l.id == p.loanId && !l.isDeleted }
                         val isPersonal = loan?.let { l -> fundingMap[l.id]?.isPersonal ?: l.isPersonal } ?: false
                         if (loan != null && !isPersonal && loan.totalToPay > 0.0) {

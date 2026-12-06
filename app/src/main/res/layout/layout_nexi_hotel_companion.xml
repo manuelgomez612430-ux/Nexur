@@ -101,23 +101,36 @@
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- PUNTO DE ESTADO / ALERTA DE NEXI (ELEVADO AL FRENTE DEL AVATAR) -->
+            <!-- PUNTO / CONTADOR DE ESTADO Y EMERGENCIA DE NEXI -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/viewNexiStatusDot"
-                android:layout_width="16dp"
-                android:layout_height="16dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:layout_alignTop="@id/cardNexiAvatar"
                 android:layout_alignEnd="@id/cardNexiAvatar"
-                android:layout_marginTop="1dp"
-                android:layout_marginEnd="1dp"
-                android:elevation="5dp"
-                app:cardElevation="5dp"
-                app:cardCornerRadius="8dp"
+                android:layout_marginTop="-1dp"
+                android:layout_marginEnd="-1dp"
+                android:elevation="6dp"
+                app:cardElevation="6dp"
+                app:cardCornerRadius="10dp"
                 app:cardBackgroundColor="#EF4444"
                 app:strokeColor="@color/white"
                 app:strokeWidth="2dp"
                 android:visibility="gone"
-                tools:visibility="visible" />
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/tvNexiStatusCount"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:text=""
+                    android:textColor="@color/white"
+                    android:textSize="10sp"
+                    android:textStyle="bold"
+                    android:includeFontPadding="false"
+                    tools:text="2" />
+            </com.google.android.material.card.MaterialCardView>
         </RelativeLayout>
 
     </LinearLayout>

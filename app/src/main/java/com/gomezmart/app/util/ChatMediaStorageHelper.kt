@@ -99,8 +99,12 @@ object ChatMediaStorageHelper {
         target
     }
 
+    private const val ALLOWED_MEDIA_HOST = "gohjlkcwzduxqntrhlgv.supabase.co"
+    private const val MAX_REMOTE_MEDIA_BYTES = 10L * 1024L * 1024L
+
     /**
-     * Descarga una imagen remota (URL HTTPS o Data URI) a `filesDir/chat_media`.
+     * Descarga una imagen remota (URL HTTPS oficial de Supabase Storage o Data URI) a `filesDir/chat_media`.
+     * Bloquea redirecciones, hosts no autorizados y payloads mayores a 10 MB.
      */
     suspend fun downloadRemoteImageToLocal(
         context: Context,
@@ -116,31 +120,58 @@ object ChatMediaStorageHelper {
         return@withContext try {
             if (remoteUrl.startsWith("data:image/", ignoreCase = true)) {
                 val base64Part = remoteUrl.substringAfter("base64,", "")
-                if (base64Part.isBlank()) return@withContext null
+                if (base64Part.isBlank() || base64Part.length > 14_000_000) return@withContext null
                 val bytes = Base64.decode(base64Part, Base64.DEFAULT)
+                if (bytes.size > MAX_REMOTE_MEDIA_BYTES) return@withContext null
                 FileOutputStream(target).use { it.write(bytes) }
                 target
             } else {
-                val conn = (URL(remoteUrl).openConnection() as HttpURLConnection).apply {
+                val parsed = URL(remoteUrl)
+                if (!parsed.protocol.equals("https", ignoreCase = true) ||
+                    !parsed.host.equals(ALLOWED_MEDIA_HOST, ignoreCase = true)
+                ) {
+                    Log.w(TAG, "URL de media bloqueada por esquema/host no autorizado")
+                    return@withContext null
+                }
+                val conn = (parsed.openConnection() as HttpURLConnection).apply {
                     connectTimeout = 15000
                     readTimeout = 20000
-                    instanceFollowRedirects = true
+                    instanceFollowRedirects = false
                 }
-                conn.connect()
-                if (conn.responseCode in 200..299) {
-                    conn.inputStream.use { input ->
-                        FileOutputStream(target).use { output ->
-                            input.copyTo(output)
+                try {
+                    conn.connect()
+                    if (conn.responseCode in 200..299) {
+                        val contentLength = conn.contentLengthLong
+                        if (contentLength > MAX_REMOTE_MEDIA_BYTES) {
+                            Log.w(TAG, "Media remota excede límite de 10 MB ($contentLength bytes)")
+                            return@withContext null
                         }
+                        var totalRead = 0L
+                        val buffer = ByteArray(8192)
+                        conn.inputStream.use { input ->
+                            FileOutputStream(target).use { output ->
+                                while (true) {
+                                    val read = input.read(buffer)
+                                    if (read == -1) break
+                                    totalRead += read
+                                    if (totalRead > MAX_REMOTE_MEDIA_BYTES) {
+                                        throw IllegalStateException("Media remota excedió 10 MB durante la descarga")
+                                    }
+                                    output.write(buffer, 0, read)
+                                }
+                            }
+                        }
+                        if (target.exists() && target.length() > 0L) target else null
+                    } else {
+                        null
                     }
-                    if (target.exists() && target.length() > 0L) target else null
-                } else {
-                    null
+                } finally {
+                    conn.disconnect()
                 }
             }
         } catch (e: Exception) {
             Log.w(TAG, "Error descargando media a almacenamiento local: ${e.message}")
-            if (target.exists() && target.length() == 0L) target.delete()
+            if (target.exists()) target.delete()
             null
         }
     }

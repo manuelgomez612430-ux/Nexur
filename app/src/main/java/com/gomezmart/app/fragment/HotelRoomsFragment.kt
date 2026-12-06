@@ -45,6 +45,11 @@ import com.gomezmart.app.data.HotelRoomTypeEntity
 import com.gomezmart.app.data.HotelRoomTypeRepository
 import com.gomezmart.app.util.HotelRoomAmenities
 import com.gomezmart.app.util.HotelRoomMarketplaceReadiness
+import com.gomezmart.app.util.PaymentGuard
+import com.gomezmart.app.data.HotelBookingEntity
+import com.gomezmart.app.data.HotelChargeEntity
+import com.gomezmart.app.data.HotelMaintenanceEntity
+import com.gomezmart.app.data.HotelPaymentEntity
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.gomezmart.app.adapter.HotelRoomAdapter
 import com.gomezmart.app.adapter.RoomListItem
@@ -64,6 +69,10 @@ import java.io.FileOutputStream
 import java.util.Calendar
 
 class HotelRoomsFragment : Fragment() {
+
+    companion object {
+        private const val PREF_PHOTO_BANNER_DISMISSED = "photo_readiness_banner_dismissed"
+    }
 
     private var _binding: FragmentHotelRoomsBinding? = null
     private val binding get() = _binding!!
@@ -111,10 +120,12 @@ class HotelRoomsFragment : Fragment() {
         val ctx = context ?: return
         val isCollab = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             .getBoolean("is_collaborator_mode", false)
+        val isDismissed = ctx.getSharedPreferences("HotelPrefs", Context.MODE_PRIVATE)
+            .getBoolean(PREF_PHOTO_BANNER_DISMISSED, false)
         val isListView = b.toggleViewMode.checkedButtonId != R.id.btnGraphView
         val missingCount = allRooms.count { !HotelRoomMarketplaceReadiness.isReady(it) }
 
-        if (!isCollab && isListView && allRooms.isNotEmpty() && missingCount > 0) {
+        if (!isCollab && !isDismissed && isListView && allRooms.isNotEmpty() && missingCount > 0) {
             b.cardPhotoReadinessBanner.visibility = View.VISIBLE
             b.tvPhotoBannerTitle.text = if (missingCount == 1) {
                 "📸 1 habitación aún no sale en el Mercado"
@@ -126,6 +137,15 @@ class HotelRoomsFragment : Fragment() {
         } else {
             b.cardPhotoReadinessBanner.visibility = View.GONE
         }
+    }
+
+    private fun dismissPhotoReadinessBanner() {
+        val ctx = context ?: return
+        ctx.getSharedPreferences("HotelPrefs", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(PREF_PHOTO_BANNER_DISMISSED, true)
+            .apply()
+        _binding?.cardPhotoReadinessBanner?.visibility = View.GONE
     }
 
     private fun launchBatchPhotoFill() {
@@ -284,6 +304,7 @@ class HotelRoomsFragment : Fragment() {
         binding.btnCreateFirstRoom.setOnClickListener { showRoomDialog() }
         binding.btnQuickSetupHotel.setOnClickListener { showQuickFloorsSetupDialog() }
         binding.btnCompleteMissingPhotos.setOnClickListener { launchBatchPhotoFill() }
+        binding.btnDismissPhotoBanner.setOnClickListener { dismissPhotoReadinessBanner() }
         
         val bizPrefs = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val isCollab = bizPrefs.getBoolean("is_collaborator_mode", false)
@@ -527,19 +548,25 @@ class HotelRoomsFragment : Fragment() {
     private fun observeRooms() {
         val appContext = context?.applicationContext ?: return
         viewLifecycleOwner.lifecycleScope.launch {
+            // Pagos y consumos también se observan: así el chip "DEBE" se actualiza
+            // apenas se registra un pago o un consumo en la ficha del huésped.
             combine(
                 database.hotelDao().getAllRooms(),
                 database.hotelDao().getAllMaintenanceReports(),
-                database.hotelDao().getAllBookings()
-            ) { rooms, maintenance, bookings ->
-                Triple(rooms, maintenance, bookings)
-            }.collectLatest { (rooms, maintenance, bookings) ->
+                database.hotelDao().getAllBookings(),
+                database.hotelDao().getAllPaymentsFlow(),
+                database.hotelDao().getAllChargesFlow()
+            ) { rooms, maintenance, bookings, payments, charges ->
+                HotelRoomsSnapshot(rooms, maintenance, bookings, payments, charges)
+            }.collectLatest { (rooms, maintenance, bookings, payments, charges) ->
 
                 // Procesamiento de datos para UI
                 val processedData = withContext(Dispatchers.Default) {
                     val pendingMaintMap = maintenance.filter { it.status == "PENDING" }.groupBy { it.roomId }
                     val reservationsMap = bookings.filter { it.status == "CONFIRMED" }.groupBy { it.roomId }
                     val activeBookingsMap = bookings.filter { it.status == "CHECKED_IN" }.associateBy { it.roomId }
+                    val paymentsByBooking = payments.groupBy { it.bookingId }
+                    val chargesByBooking = charges.groupBy { it.bookingId }
 
                     val groupedList = mutableListOf<RoomListType>()
                     rooms.groupBy { it.floor }.toSortedMap().forEach { (floor, roomsInFloor) ->
@@ -548,7 +575,13 @@ class HotelRoomsFragment : Fragment() {
                             val hasFailure = pendingMaintMap.containsKey(room.id)
                             val hasRes = reservationsMap.containsKey(room.id)
                             val activeBooking = activeBookingsMap[room.id]
-                            val pendingDebt = if (activeBooking != null) (activeBooking.totalAmount - activeBooking.deposit).coerceAtLeast(0.0) else 0.0
+                            val pendingDebt = if (activeBooking != null) {
+                                PaymentGuard.hotelPendingBalance(
+                                    activeBooking,
+                                    chargesByBooking[activeBooking.id].orEmpty(),
+                                    paymentsByBooking[activeBooking.id].orEmpty()
+                                )
+                            } else 0.0
                             groupedList.add(
                                 RoomListType.Room(
                                     RoomListItem(room, hasFailure, hasRes, pendingDebt = pendingDebt)
@@ -601,13 +634,20 @@ class HotelRoomsFragment : Fragment() {
                 }
 
                 // No se marcan habitaciones libres como "DIRTY" automáticamente cada día.
-                // Si alguna habitación libre quedó con status DIRTY sin huésped activo por la lógica anterior,
-                // la restauramos a FREE para que figure como disponible de inmediato.
+                // Además normalizamos cualquier estado inconsistente (p. ej. "AVAILABLE" o "RESERVED" sin reserva activa)
+                // al estado canónico "FREE" para que el sistema reconozca de inmediato la habitación como libre.
                 withContext(Dispatchers.IO) {
-                    val occupiedIds = bookings.filter { it.status == "CONFIRMED" }.map { it.roomId }.toSet()
-                    val autoMarkedDirty = rooms.filter { it.status == "DIRTY" && !occupiedIds.contains(it.id) && it.lastCleaned > 0L }
-                    if (autoMarkedDirty.isNotEmpty()) {
-                        val restoredList = autoMarkedDirty.map { it.copy(status = "FREE") }
+                    val reservedIds = bookings.filter { it.status == "CONFIRMED" }.map { it.roomId }.toSet()
+                    val restoredList = rooms.mapNotNull { room ->
+                        val normalized = HotelRoomMarketplaceReadiness.normalizeRoomStatus(room.status)
+                        val targetStatus = when {
+                            normalized == "DIRTY" && !reservedIds.contains(room.id) && room.lastCleaned > 0L -> "FREE"
+                            normalized == "RESERVED" && !reservedIds.contains(room.id) -> "FREE"
+                            else -> normalized
+                        }
+                        if (targetStatus != room.status) room.copy(status = targetStatus, isSynced = false) else null
+                    }
+                    if (restoredList.isNotEmpty()) {
                         database.hotelDao().updateRooms(restoredList)
                         val sm = SyncManager(appContext)
                         restoredList.forEach { sm.syncHotelRoomToCloud(it) }
@@ -2117,3 +2157,11 @@ class HotelRoomsFragment : Fragment() {
         _binding = null
     }
 }
+
+private data class HotelRoomsSnapshot(
+    val rooms: List<HotelRoomEntity>,
+    val maintenance: List<HotelMaintenanceEntity>,
+    val bookings: List<HotelBookingEntity>,
+    val payments: List<HotelPaymentEntity>,
+    val charges: List<HotelChargeEntity>
+)

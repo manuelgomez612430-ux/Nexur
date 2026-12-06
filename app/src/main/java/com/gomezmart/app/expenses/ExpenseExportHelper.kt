@@ -44,11 +44,11 @@ object ExpenseExportHelper {
                         csvEscape(item.concept),
                         csvEscape(item.accountName.ifBlank { "Efectivo" }),
                         csvEscape(estado),
-                        String.format(Locale.US, "%.2f", item.amount)
+                        com.gomezmart.app.util.CurrencyManager.formatNumber(item.amount)
                     ).joinToString(",")
                 )
             }
-            sb.appendLine(",,,,,,TOTAL PAGADO,${String.format(Locale.US, "%.2f", total)}")
+            sb.appendLine(",,,,,,TOTAL PAGADO,${com.gomezmart.app.util.CurrencyManager.formatNumber(total)}")
 
             val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
             val file = File(exportDir, "Gastos_${systemLabel.replace(" ", "_")}_$fileStamp.csv")

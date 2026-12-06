@@ -45,6 +45,21 @@ const PERMISSIONS = {
     collections: [],
     appOnly: true,
   },
+  "team.tasks": {
+    label: "Coordinar tareas: crear, delegar y programar",
+    types: [],
+    collections: ["team_tasks"],
+  },
+  "team.activity": {
+    label: "Ver la actividad del negocio",
+    types: [],
+    collections: ["team_activity"],
+  },
+  "team.payroll": {
+    label: "Pagos al personal: programar y registrar",
+    types: [],
+    collections: ["team_payroll", "team_payments"],
+  },
 
   // ----- Hotel -----
   "hotel.frontdesk": {
@@ -119,6 +134,9 @@ const PERMISSIONS = {
 };
 
 const FINANCE = ["cash", "expenses", "history", "metrics"];
+/** Administración coordina tareas y ve la actividad; Finanzas además maneja los pagos al personal. */
+const COORDINATION = ["team.tasks", "team.activity"];
+const FINANCE_TEAM = ["team.activity", "team.payroll"];
 
 /** Roles = plantillas de permisos por negocio. El dueño puede ajustar los permisos de cada persona. */
 const ROLES = {
@@ -128,21 +146,21 @@ const ROLES = {
     maintenance: { label: "Mantenimiento", permissions: ["hotel.maintenance", "hotel.tools", "hotel.housekeeping"] },
     admin: {
       label: "Administración",
-      permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance", "hotel.tools", "hotel.rooms.edit", "hotel.map", "credit", ...FINANCE],
+      permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance", "hotel.tools", "hotel.rooms.edit", "hotel.map", "credit", ...FINANCE, ...COORDINATION],
     },
-    finance: { label: "Finanzas", permissions: [...FINANCE] },
+    finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
   PRODUCTS: {
     seller: { label: "Ventas", permissions: ["products.sell", "credit"] },
     stock: { label: "Almacén", permissions: ["products.catalog"] },
-    admin: { label: "Administración", permissions: ["products.sell", "products.catalog", "credit", ...FINANCE] },
-    finance: { label: "Finanzas", permissions: [...FINANCE] },
+    admin: { label: "Administración", permissions: ["products.sell", "products.catalog", "credit", ...FINANCE, ...COORDINATION] },
+    finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
   LOANS: {
     collector: { label: "Cobranza", permissions: ["loans.collect"] },
     advisor: { label: "Asesor", permissions: ["loans.collect", "loans.manage"] },
-    admin: { label: "Administración", permissions: ["loans.collect", "loans.manage", "loans.expenses", ...FINANCE] },
-    finance: { label: "Finanzas", permissions: [...FINANCE] },
+    admin: { label: "Administración", permissions: ["loans.collect", "loans.manage", "loans.expenses", ...FINANCE, ...COORDINATION] },
+    finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
 };
 

@@ -102,7 +102,7 @@ object ProductStoreLogisticsDialog {
 
         // 1. CATEGORÍA Y FORMALIDAD
         sectionHeader("1. RUBRO Y FORMALIDAD DEL COMERCIO")
-        var selectedCategoryCode = current.businessCategory
+        var selectedCategoryCode = current.businessCategory.ifBlank { ProductStoreConfig.CATEGORY_VARIETIES }
         val cgCategory = ChipGroup(context).apply {
             isSingleSelection = true
             isSelectionRequired = true
@@ -254,7 +254,7 @@ object ProductStoreLogisticsDialog {
         val feesRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilFee, etFee) = inputBox(
             hint = "Costo envío ($sym)",
-            value = if (current.deliveryFee > 0) current.deliveryFee.toString() else "0",
+            value = if (current.deliveryFee > 0) CurrencyManager.formatNumber(current.deliveryFee) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         tilFee.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
@@ -263,7 +263,7 @@ object ProductStoreLogisticsDialog {
         }
         val (tilFreeMin, etFreeMin) = inputBox(
             hint = "Envío gratis desde ($sym)",
-            value = if (current.freeDeliveryMinAmount > 0) current.freeDeliveryMinAmount.toString() else "0",
+            value = if (current.freeDeliveryMinAmount > 0) CurrencyManager.formatNumber(current.freeDeliveryMinAmount) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         tilFreeMin.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {

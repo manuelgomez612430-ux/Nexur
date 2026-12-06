@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelRoomTypeEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 75, exportSchema = true)
+@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelRoomTypeEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, HotelExtraProductEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 77, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract CalculationDao calculationDao();
     public abstract ProductDao productDao();
@@ -430,8 +430,48 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * 75 → 76: productos adicionales del hotel (minibar/tienda con inventario, código QR y foto)
+     * y metadatos de producto/foto en los consumos cargados a habitaciones (`hotel_charges`).
+     */
+    public static final Migration MIGRATION_75_76 = new Migration(75, 76) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            database.execSQL("CREATE TABLE IF NOT EXISTS `hotel_extra_products` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `description` TEXT NOT NULL, `price` REAL NOT NULL, `stock` INTEGER NOT NULL, `trackStock` INTEGER NOT NULL, `barcode` TEXT NOT NULL, `photoPath` TEXT NOT NULL, `photoUrl` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, `isSynced` INTEGER NOT NULL, `isDeleted` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `productId` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `quantity` INTEGER NOT NULL DEFAULT 1"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `unitPrice` REAL NOT NULL DEFAULT 0.0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `photoPath` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `photoUrl` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+        }
+    };
+
+    /**
+     * 76 → 77: añade `updatedAt` real a todas las entidades del módulo Hotel que no lo tenían
+     * para resolver conflictos dueño ↔ recepción sin depender de `lastCleaned` ni pisar ediciones
+     * concurrentes al marcar `isSynced = 1`.
+     */
+    public static final Migration MIGRATION_76_77 = new Migration(76, 77) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `hotel_rooms` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_rooms` SET `updatedAt` = `lastCleaned` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_bookings` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_bookings` SET `updatedAt` = `timestamp` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_charges` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_charges` SET `updatedAt` = `timestamp` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_payments` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_payments` SET `updatedAt` = `timestamp` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_maintenance` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_maintenance` SET `updatedAt` = `timestamp` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_room_layouts` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `hotel_tools` ADD COLUMN `updatedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("UPDATE `hotel_tools` SET `updatedAt` = `registrationDate` WHERE `updatedAt` = 0"); } catch (Exception ignored) {}
+        }
+    };
+
     public static final String DB_NAME = "asistente_comercial_db";
-    public static final int DB_VERSION = 75;
+    public static final int DB_VERSION = 77;
     /** Primera versión con migraciones explícitas; desde las anteriores no hay camino posible. */
     private static final int FIRST_MIGRATABLE_VERSION = 48;
     private static final int MAX_BACKUPS = 2;
@@ -444,7 +484,7 @@ public abstract class AppDatabase extends RoomDatabase {
             MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63,
             MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
             MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73,
-            MIGRATION_73_74, MIGRATION_74_75
+            MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77
     };
 
     private static final java.util.concurrent.atomic.AtomicReference<Context> context_holder =

@@ -31,6 +31,9 @@ interface SystemMaintenanceDao {
     @Query("DELETE FROM hotel_clients")
     suspend fun clearHotelClients()
 
+    @Query("DELETE FROM hotel_extra_products")
+    suspend fun clearHotelExtraProducts()
+
     // --- PRODUCTS ---
     @Query("DELETE FROM products")
     suspend fun clearProducts()
@@ -112,6 +115,7 @@ interface SystemMaintenanceDao {
         clearHotelMaintenance()
         clearHotelTools()
         clearHotelClients()
+        clearHotelExtraProducts()
         clearProducts()
         clearSales()
         clearPriceHistory()
@@ -145,6 +149,7 @@ interface SystemMaintenanceDao {
         clearHotelMaintenance()
         clearHotelTools()
         clearHotelClients()
+        clearHotelExtraProducts()
     }
 
     @Transaction

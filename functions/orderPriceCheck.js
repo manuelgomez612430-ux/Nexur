@@ -46,19 +46,36 @@ function round2(n) {
  * @param {Map<string, number|null>} realPrices productId → precio real (null = no encontrado)
  */
 function evaluateOrder(order, realPrices) {
-  const items = Array.isArray(order?.items) ? order.items.slice(0, MAX_ITEMS) : [];
+  const rawItems = Array.isArray(order?.items) ? order.items : [];
+  const items = rawItems.slice(0, MAX_ITEMS);
   const declaredTotal = toNumberOrNull(order?.totalAmount) ?? 0;
   const issues = [];
   let expected = 0;
   let declaredSum = 0;
   let missing = 0;
 
-  if (items.length === 0) issues.push({ reason: "NO_ITEMS" });
+  if (rawItems.length === 0) issues.push({ reason: "NO_ITEMS" });
+  if (rawItems.length > MAX_ITEMS) {
+    issues.push({ reason: "TOO_MANY_ITEMS", count: rawItems.length, max: MAX_ITEMS });
+  }
+
+  let deliveryFee = 0;
+  const hasDeliveryFee =
+    order?.deliveryFee !== undefined && order?.deliveryFee !== null && order?.deliveryFee !== "";
+  if (hasDeliveryFee) {
+    const parsedFee = toNumberOrNull(order.deliveryFee);
+    if (parsedFee === null || parsedFee < 0 || parsedFee > 10000) {
+      issues.push({ reason: "BAD_DELIVERY_FEE", deliveryFee: order.deliveryFee });
+    } else {
+      deliveryFee = round2(parsedFee);
+    }
+  }
 
   for (const item of items) {
     const productId = String(item?.productId || "").trim();
     const qtyRaw = toNumberOrNull(item?.quantity);
-    const declaredPrice = toNumberOrNull(item?.price) ?? 0;
+    const declaredPriceRaw = toNumberOrNull(item?.price);
+    const declaredPrice = declaredPriceRaw ?? 0;
     const quantityOk = qtyRaw !== null && Number.isInteger(qtyRaw) && qtyRaw >= 1 && qtyRaw <= MAX_QUANTITY;
     const quantity = quantityOk ? qtyRaw : 0;
     declaredSum += declaredPrice * quantity;
@@ -66,11 +83,18 @@ function evaluateOrder(order, realPrices) {
       issues.push({ productId, reason: "BAD_QUANTITY", quantity: qtyRaw });
       continue;
     }
-    const real = productId ? realPrices.get(productId) : null;
+    if (declaredPriceRaw === null || declaredPriceRaw <= 0) {
+      issues.push({ productId, reason: "BAD_PRICE", declaredPrice: declaredPriceRaw });
+      continue;
+    }
+    if (!productId) {
+      issues.push({ productId: "", reason: "MISSING_PRODUCT_ID" });
+      continue;
+    }
+    const real = realPrices.get(productId);
     if (real === null || real === undefined) {
       missing += 1;
-      issues.push({ productId, reason: "NOT_FOUND" });
-      expected += declaredPrice * quantity; // sin dato real se asume el declarado
+      issues.push({ productId, reason: "NOT_FOUND", declaredPrice: round2(declaredPrice), quantity });
       continue;
     }
     expected += real * quantity;
@@ -79,15 +103,28 @@ function evaluateOrder(order, realPrices) {
     }
   }
 
-  expected = round2(expected);
-  const difference = round2(declaredTotal - expected);
-  if (Math.abs(declaredTotal - round2(declaredSum)) > TOLERANCE) {
-    issues.push({ reason: "TOTAL_NOT_SUM_OF_ITEMS", declaredTotal: round2(declaredTotal), itemsSum: round2(declaredSum) });
+  const totalIncludesDelivery =
+    deliveryFee > 0 && Math.abs(declaredTotal - round2(declaredSum + deliveryFee)) <= TOLERANCE;
+  if (totalIncludesDelivery) {
+    expected = round2(expected + deliveryFee);
+  } else {
+    expected = round2(expected);
+    if (Math.abs(declaredTotal - round2(declaredSum)) > TOLERANCE) {
+      issues.push({
+        reason: "TOTAL_NOT_SUM_OF_ITEMS",
+        declaredTotal: round2(declaredTotal),
+        itemsSum: round2(declaredSum),
+        ...(deliveryFee > 0 ? { deliveryFee } : {}),
+      });
+    }
   }
+
+  // Si faltan productos en inventario, NO falsear difference = 0 asumiendo el precio declarado.
+  const difference = missing > 0 ? null : round2(declaredTotal - expected);
 
   const hardIssue = issues.some((i) => i.reason !== "NOT_FOUND");
   let status = STATUS.OK;
-  if (hardIssue || Math.abs(difference) > TOLERANCE) status = STATUS.MISMATCH;
+  if (hardIssue || (difference !== null && Math.abs(difference) > TOLERANCE)) status = STATUS.MISMATCH;
   else if (missing > 0) status = STATUS.UNVERIFIED;
 
   return {
@@ -95,6 +132,8 @@ function evaluateOrder(order, realPrices) {
     declaredTotal: round2(declaredTotal),
     expectedTotal: expected,
     difference,
+    deliveryFee,
+    unverifiedCount: missing,
     issues: issues.slice(0, 20),
   };
 }
@@ -131,6 +170,8 @@ function sameCheck(a, b) {
     a.expectedTotal === b.expectedTotal &&
     a.declaredTotal === b.declaredTotal &&
     a.difference === b.difference &&
+    (a.deliveryFee ?? 0) === (b.deliveryFee ?? 0) &&
+    (a.unverifiedCount ?? 0) === (b.unverifiedCount ?? 0) &&
     a.checkedAt === b.checkedAt &&
     Object.keys(a).length === Object.keys(b).length &&
     JSON.stringify(a.issues || []) === JSON.stringify(b.issues || [])
@@ -167,6 +208,8 @@ async function handleOrderWrite({ db, orderId, before, after, now = Date.now() }
     declaredTotal: data.declaredTotal,
     expectedTotal: data.expectedTotal,
     difference: data.difference,
+    deliveryFee: data.deliveryFee ?? 0,
+    unverifiedCount: data.unverifiedCount ?? 0,
     issues: Array.isArray(data.issues) ? data.issues : [],
     checkedAt: data.checkedAt,
   };

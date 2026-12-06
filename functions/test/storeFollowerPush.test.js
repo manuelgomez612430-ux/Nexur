@@ -4,6 +4,7 @@ const assert = require("node:assert/strict");
 const {
   resolveNewFollowerPush,
   buildNewFollowerPushMessage,
+  sendNewFollowerPush,
 } = require("../storeFollowerPush");
 
 test("nuevo seguidor notifica al dueño con nombre del seguidor y de la página", () => {
@@ -63,4 +64,23 @@ test("el payload FCM es solo de datos con strings y tipo new_follower", () => {
   for (const v of Object.values(msg.data)) {
     assert.equal(typeof v, "string");
   }
+});
+
+test("sendNewFollowerPush sin tokens omite envío y nunca usa tópico público", async () => {
+  const sent = [];
+  const userRef = {
+    get: async () => ({ exists: true, get: () => "", data: () => ({}) }),
+    collection: () => ({ get: async () => ({ docs: [] }) }),
+  };
+  const fakeAdmin = {
+    firestore: () => ({ collection: () => ({ doc: () => userRef }) }),
+    messaging: () => ({
+      send: async (m) => { sent.push(m); return "id"; },
+      sendEachForMulticast: async () => ({ successCount: 0, failureCount: 0, responses: [] }),
+    }),
+  };
+  const res = await sendNewFollowerPush(fakeAdmin, "owner1", "buyer1", { name: "Ana", storeName: "Tienda" });
+  assert.equal(res.mode, "skipped");
+  assert.equal(res.sent, 0);
+  assert.equal(sent.length, 0);
 });

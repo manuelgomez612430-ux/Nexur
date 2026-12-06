@@ -73,7 +73,7 @@ object FcmHelper {
                 FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
                     if (task.isSuccessful && task.result != null) {
                         val token = task.result
-                        Log.d(TAG, "Token FCM obtenido: $token")
+                        Log.d(TAG, "Token FCM obtenido y enviando registro")
                         registerDeviceToken(context, userId, token)
                     }
                 }

@@ -84,7 +84,7 @@ object HotelClientRegistryExcelGenerator {
                     append(inlineStringCell("${colLetter(6)}$rowNum", r.origin.ifBlank { "-" }))
                     append(inlineStringCell("${colLetter(7)}$rowNum", r.roomLabel))
                     append(numberCell("${colLetter(8)}$rowNum", r.nights.toString()))
-                    append(numberCell("${colLetter(9)}$rowNum", String.format(Locale.US, "%.2f", r.totalSpent), styleIndex = 3))
+                    append(numberCell("${colLetter(9)}$rowNum", CurrencyManager.formatNumber(r.totalSpent), styleIndex = 3))
                     append(inlineStringCell("${colLetter(10)}$rowNum", r.notes))
                 } else {
                     append(numberCell("${colLetter(0)}$rowNum", (i + 1).toString()))
@@ -95,7 +95,7 @@ object HotelClientRegistryExcelGenerator {
                     append(inlineStringCell("${colLetter(5)}$rowNum", r.origin.ifBlank { "-" }))
                     append(numberCell("${colLetter(6)}$rowNum", r.visitsCount.toString()))
                     append(inlineStringCell("${colLetter(7)}$rowNum", dateStr))
-                    append(numberCell("${colLetter(8)}$rowNum", String.format(Locale.US, "%.2f", r.totalSpent), styleIndex = 3))
+                    append(numberCell("${colLetter(8)}$rowNum", CurrencyManager.formatNumber(r.totalSpent), styleIndex = 3))
                     append(inlineStringCell("${colLetter(9)}$rowNum", r.notes))
                 }
                 append("</row>")
@@ -106,7 +106,8 @@ object HotelClientRegistryExcelGenerator {
 
         val prefix = if (isStayBookMode) "Libro_Clientes" else "Registro_Clientes"
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        val outFile = File(context.cacheDir, "${prefix}_$stamp.xlsx")
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val outFile = File(exportDir, "${prefix}_$stamp.xlsx")
 
         ZipOutputStream(FileOutputStream(outFile)).use { zip ->
             writeZipEntry(zip, "[Content_Types].xml", CONTENT_TYPES_XML)
@@ -197,7 +198,7 @@ object HotelClientRegistryExcelGenerator {
     <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
     <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
     <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-    <xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
   </cellXfs>
 </styleSheet>"""
 }

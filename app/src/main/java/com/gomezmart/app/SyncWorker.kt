@@ -177,6 +177,7 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             ldb.loanDao().getUnsyncedPayments().isNotEmpty() ||
             ldb.loanDao().getDeletedPayments().isNotEmpty() ||
             ldb.loanDao().getUnsyncedBudgets().isNotEmpty() ||
+            ldb.loanDao().getDeletedBudgets().isNotEmpty() ||
             ldb.hotelDao().getUnsyncedRooms().isNotEmpty() ||
             ldb.hotelDao().getDeletedRooms().isNotEmpty() ||
             ldb.hotelDao().getUnsyncedBookings().isNotEmpty() ||
@@ -191,6 +192,8 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             ldb.hotelDao().getDeletedLayouts().isNotEmpty() ||
             ldb.hotelDao().getUnsyncedClients().isNotEmpty() ||
             ldb.hotelDao().getDeletedClients().isNotEmpty() ||
+            ldb.hotelDao().getUnsyncedExtraProducts().isNotEmpty() ||
+            ldb.hotelDao().getDeletedExtraProducts().isNotEmpty() ||
             ldb.hotelToolDao().getUnsyncedTools().isNotEmpty() ||
             ldb.hotelToolDao().getDeletedTools().isNotEmpty()
     }
@@ -301,6 +304,10 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             userRef.collection("loan_payments").document(it.id).delete().await()
             ldb.loanDao().deletePayment(it)
         }
+        ldb.loanDao().getDeletedBudgets().forEach {
+            userRef.collection("loan_budgets").document(it.id).delete().await()
+            ldb.loanDao().deleteBudget(it)
+        }
     }
 
     private suspend fun deleteCommitments(ldb: AppDatabase, userRef: DocumentReference) {
@@ -340,6 +347,10 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
         hotel.getDeletedClients().forEach {
             userRef.collection("hotel_clients").document(it.id).delete().await()
             hotel.deleteClientHard(it.id)
+        }
+        hotel.getDeletedExtraProducts().forEach {
+            userRef.collection("hotel_extra_products").document(it.id).delete().await()
+            hotel.deleteExtraProductHard(it.id)
         }
         ldb.hotelToolDao().getDeletedTools().forEach {
             userRef.collection("hotel_tools").document(it.id).delete().await()
@@ -537,6 +548,7 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             .toMutableMap()
 
         ldb.hotelDao().getUnsyncedRooms().filter { !it.isDeleted }.forEach { room ->
+            val sentUpdatedAt = room.updatedAt
             var pendingPhoto = false
             var roomToSync = room
             val localPath = room.photoPath?.takeIf { it.isNotBlank() }
@@ -544,7 +556,6 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
                 val cachedUrl = uploadedByPath[localPath]
                 if (!cachedUrl.isNullOrEmpty()) {
                     roomToSync = room.copy(photoUrl = cachedUrl)
-                    ldb.hotelDao().updateRoom(roomToSync)
                 } else if (BillingManager.hasCloudSpaceAvailable(applicationContext)) {
                     try {
                         val file = File(localPath)
@@ -554,7 +565,6 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
                             if (!downloadUrl.isNullOrEmpty()) {
                                 uploadedByPath[localPath] = downloadUrl
                                 roomToSync = room.copy(photoUrl = downloadUrl)
-                                ldb.hotelDao().updateRoom(roomToSync)
                             } else {
                                 pendingPhoto = true
                                 anyPendingPhoto = true
@@ -569,38 +579,100 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
             }
             val finalRoom = if (pendingPhoto) roomToSync else roomToSync.copy(isSynced = true)
             writeEntityAdditive(firestore, userRef.collection("hotel_rooms").document(finalRoom.id), finalRoom)
-            if (!pendingPhoto) {
-                ldb.hotelDao().markRoomSynced(finalRoom.id)
+            val rows = ldb.hotelDao().markRoomSyncedWithPhotosIfUnchanged(
+                id = finalRoom.id,
+                photoUrl = finalRoom.photoUrl,
+                extraPhotoUrls = finalRoom.extraPhotoUrls,
+                isSynced = !pendingPhoto,
+                sentUpdatedAt = sentUpdatedAt
+            )
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
             }
         }
         ldb.hotelDao().getUnsyncedBookings().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_bookings").document(it.id), it)
-            ldb.hotelDao().markBookingSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_bookings").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelDao().markBookingSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelDao().getUnsyncedCharges().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_charges").document(it.id), it)
-            ldb.hotelDao().markChargeSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_charges").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelDao().markChargeSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelDao().getUnsyncedPayments().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_payments").document(it.id), it)
-            ldb.hotelDao().markPaymentSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_payments").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelDao().markPaymentSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelDao().getUnsyncedMaintenance().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_maintenance").document(it.id), it)
-            ldb.hotelDao().markMaintenanceSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_maintenance").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelDao().markMaintenanceSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelDao().getUnsyncedLayouts().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_layouts").document(it.id), it)
-            ldb.hotelDao().markLayoutSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_layouts").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelDao().markLayoutSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelDao().getUnsyncedClients().filter { !it.isDeleted }.forEach {
+            val sentUpdatedAt = it.updatedAt
             val synced = it.copy(isSynced = true)
             writeEntityAdditive(firestore, userRef.collection("hotel_clients").document(it.id), synced)
-            ldb.hotelDao().markClientSynced(it.id)
+            val rows = ldb.hotelDao().markClientSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
+        }
+        ldb.hotelDao().getUnsyncedExtraProducts().filter { !it.isDeleted }.forEach { extra ->
+            val sentUpdatedAt = extra.updatedAt
+            var resolvedPhotoUrl = extra.photoUrl
+            val localPath = extra.photoPath.trim()
+            if (resolvedPhotoUrl.isBlank() && localPath.isNotEmpty()) {
+                val file = File(localPath)
+                if (file.exists() && BillingManager.hasCloudSpaceAvailable(applicationContext)) {
+                    val storagePath = "users/$userId/hotel_extras/${extra.id}_${System.currentTimeMillis()}.jpg"
+                    val uploaded = runCatching {
+                        SupabaseManager.uploadImage(SupabaseManager.USER_IMAGES_BUCKET, storagePath, file)
+                    }.getOrNull()
+                    if (!uploaded.isNullOrBlank()) {
+                        resolvedPhotoUrl = uploaded
+                    }
+                }
+            }
+            val syncedExtra = extra.copy(photoUrl = resolvedPhotoUrl, isSynced = true)
+            writeEntityAdditive(firestore, userRef.collection("hotel_extra_products").document(syncedExtra.id), syncedExtra)
+            val rows = ldb.hotelDao().markExtraProductSyncedWithPhotoIfUnchanged(
+                id = syncedExtra.id,
+                photoUrl = syncedExtra.photoUrl,
+                sentUpdatedAt = sentUpdatedAt
+            )
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         ldb.hotelToolDao().getUnsyncedTools().filter { !it.isDeleted }.forEach {
-            writeEntityAdditive(firestore, userRef.collection("hotel_tools").document(it.id), it)
-            ldb.hotelToolDao().markToolSynced(it.id)
+            val sentUpdatedAt = it.updatedAt
+            writeEntityAdditive(firestore, userRef.collection("hotel_tools").document(it.id), it.copy(isSynced = true))
+            val rows = ldb.hotelToolDao().markToolSyncedIfUnchanged(it.id, sentUpdatedAt)
+            if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(rows)) {
+                resyncRequested.set(true)
+            }
         }
         return anyPendingPhoto
     }

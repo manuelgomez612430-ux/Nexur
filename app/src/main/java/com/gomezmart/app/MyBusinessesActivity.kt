@@ -148,8 +148,10 @@ class MyBusinessesActivity : BaseActivity() {
                     if (doc.id == "business") return@mapNotNull null
                     
                     val name = doc.getString("business_name") ?: doc.getString("${doc.id}_name") ?: ""
-                    val type = doc.getString("business_type") ?: doc.id
-                    val logo = doc.getString("business_logo_url")
+                    val type = (doc.getString("business_type") ?: doc.id).uppercase()
+                    val logo = doc.getString("business_logo_url")?.takeIf { it.isNotBlank() }
+                        ?: doc.getString("${doc.id}_logo_url")?.takeIf { it.isNotBlank() }
+                        ?: doc.getString("${type}_logo_url")?.takeIf { it.isNotBlank() }
                     val isOnline = doc.getBoolean("is_online") ?: false
                     
                     if (!com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(name)) return@mapNotNull null
@@ -171,7 +173,7 @@ class MyBusinessesActivity : BaseActivity() {
                         StoreModel(
                             id = m.ownerUid,
                             name = m.businessName,
-                            businessType = m.businessType,
+                            businessType = m.businessType.uppercase(),
                             phone = "COLLAB",
                             description = m.roleLabel,
                             logoUrl = m.logoUrl.ifBlank { null }
@@ -446,15 +448,31 @@ class MyBusinessesActivity : BaseActivity() {
                     btnBusinessOptions.setOnClickListener { showOwnedBusinessOptionsDialog(item) }
                 }
                 
-                if (!item.logoUrl.isNullOrEmpty()) {
-                    Glide.with(ivBusinessLogo.context).load(item.logoUrl).into(ivBusinessLogo)
+                val defaultSystemLogo = defaultSystemLogoFor(item.businessType)
+                val logoUrl = item.logoUrl?.trim().orEmpty()
+                if (logoUrl.isNotEmpty()) {
+                    Glide.with(ivBusinessLogo.context)
+                        .load(logoUrl)
+                        .circleCrop()
+                        .placeholder(defaultSystemLogo)
+                        .error(defaultSystemLogo)
+                        .into(ivBusinessLogo)
                 } else {
-                    ivBusinessLogo.setImageResource(R.drawable.logotipo_de_gomezmart)
+                    Glide.with(ivBusinessLogo.context)
+                        .load(defaultSystemLogo)
+                        .circleCrop()
+                        .into(ivBusinessLogo)
                 }
                 
                 root.setOnClickListener { onClick(item) }
             }
         }
         override fun getItemCount() = items.size
+    }
+
+    private fun defaultSystemLogoFor(businessType: String?): Int = when (businessType?.uppercase()) {
+        "HOTEL" -> R.drawable.logo_sistema_hoteles
+        "LOANS" -> R.drawable.logo_sistema_prestamos
+        else -> R.drawable.logo_sistema_productos
     }
 }

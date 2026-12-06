@@ -78,7 +78,7 @@ class StockFragment : Fragment() {
     private var syncStatusText: String = "Sincronizado"
     private var lastUnsyncedCount: Int = 0
     private var isNetworkAvailable: Boolean = true
-    private var inventoryRegistration: ListenerRegistration? = null
+    private var syncEventsJob: Job? = null
 
     fun openDrawer() {
         if (_binding != null) {
@@ -89,17 +89,22 @@ class StockFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         loadProducts()
-        if (inventoryRegistration == null) {
-            inventoryRegistration = SyncManager(requireContext()).startRealtimeInventorySync { 
-                loadProducts()
+        syncEventsJob?.cancel()
+        syncEventsJob = viewLifecycleOwner.lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.INVENTORY ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (_binding != null) loadProducts()
+                }
             }
         }
     }
 
     override fun onStop() {
         super.onStop()
-        inventoryRegistration?.remove()
-        inventoryRegistration = null
+        syncEventsJob?.cancel()
+        syncEventsJob = null
         loadJob?.cancel()
     }
 
@@ -428,7 +433,8 @@ class StockFragment : Fragment() {
                 csvBuilder.append("$code,$name,$cat,${p.stock},${p.precioCosto},${p.precioVenta}\n")
             }
             try {
-                val file = File(ctx.cacheDir, "Inventario_GoMezMart_${System.currentTimeMillis()}.csv")
+                val exportDir = File(ctx.cacheDir, "exports").apply { mkdirs() }
+                val file = File(exportDir, "Inventario_GoMezMart_${System.currentTimeMillis()}.csv")
                 file.writeText(csvBuilder.toString())
                 val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {

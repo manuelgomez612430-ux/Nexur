@@ -195,7 +195,7 @@ class UnifiedExpenseRepository(private val context: Context) {
             description = "${item.category}: ${item.concept}" +
                 (if (item.accountName.isNotBlank()) " (${item.accountName})" else "") +
                 (if (item.isPersonal) " [Personal]" else ""),
-            value = "- $prefix${String.format(Locale.US, "%.2f", item.amount)}",
+            value = "- $prefix${CurrencyManager.formatNumber(item.amount)}",
             colorHex = if (item.isPaid) "#DC2626" else "#D97706",
             iconRes = R.drawable.ic_exp_receipt
         )

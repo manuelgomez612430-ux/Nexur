@@ -24,6 +24,8 @@ object SyncCompatibilityPolicy {
     const val FIELD_SYNC_SCHEMA_VERSION = "syncSchemaVersion"
     const val FIELD_SYNC_APP_VERSION = "syncAppVersion"
     const val FIELD_SYNC_DEVICE_ID = "syncDeviceId"
+    /** Cuenta que hizo el cambio (para avisos del equipo: no avisar a quien lo hizo). Ver functions/teamWork.js. */
+    const val FIELD_SYNC_ACTOR_UID = "syncActorUid"
 
     private const val PREFS_SYNC_META = "SyncInfraMetaPrefs"
     private const val KEY_DEVICE_ID = "sync_device_id"
@@ -136,6 +138,7 @@ object SyncCompatibilityPolicy {
         FIELD_SYNC_SERVER_AT to com.google.firebase.firestore.FieldValue.serverTimestamp(),
         FIELD_SYNC_SCHEMA_VERSION to CURRENT_SYNC_SCHEMA_VERSION,
         FIELD_SYNC_APP_VERSION to BuildConfig.VERSION_CODE,
-        FIELD_SYNC_DEVICE_ID to getOrCreateDeviceId(context)
+        FIELD_SYNC_DEVICE_ID to getOrCreateDeviceId(context),
+        FIELD_SYNC_ACTOR_UID to (com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: "")
     )
 }

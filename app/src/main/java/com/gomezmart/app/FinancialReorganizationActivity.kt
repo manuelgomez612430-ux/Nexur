@@ -134,7 +134,7 @@ class FinancialReorganizationActivity : BaseActivity() {
                                         setTextColor(getColor(R.color.slate_800))
                                     }
                                     val input = EditText(this@FinancialReorganizationActivity).apply {
-                                        setText(String.format(Locale.US, "%.2f", acc.balance))
+                                        setText(com.gomezmart.app.util.CurrencyManager.formatNumber(acc.balance))
                                         inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                                         setBackgroundResource(R.drawable.bg_rounded_8)
                                         setPadding(24, 16, 24, 16)
@@ -164,7 +164,7 @@ class FinancialReorganizationActivity : BaseActivity() {
                                 setTextColor(getColor(R.color.slate_800))
                             }
                             val input = EditText(this@FinancialReorganizationActivity).apply {
-                                setText(String.format(Locale.US, "%.2f", currentBudget))
+                                setText(com.gomezmart.app.util.CurrencyManager.formatNumber(currentBudget))
                                 inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                                 setBackgroundResource(R.drawable.bg_rounded_8)
                                 setPadding(24, 16, 24, 16)
@@ -288,7 +288,7 @@ class FinancialReorganizationActivity : BaseActivity() {
                         setTextColor(getColor(R.color.slate_800))
                     }
                     val edit = EditText(this@FinancialReorganizationActivity).apply {
-                        setText(String.format(Locale.US, "%.2f", acc.balance))
+                        setText(com.gomezmart.app.util.CurrencyManager.formatNumber(acc.balance))
                         inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                         setBackgroundResource(R.drawable.bg_rounded_8)
                         setPadding(24, 16, 24, 16)
@@ -331,7 +331,7 @@ class FinancialReorganizationActivity : BaseActivity() {
 
             withContext(Dispatchers.Main) {
                 val input = EditText(this@FinancialReorganizationActivity).apply {
-                    setText(String.format(Locale.US, "%.2f", currentBudget))
+                    setText(com.gomezmart.app.util.CurrencyManager.formatNumber(currentBudget))
                     inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
                     setBackgroundResource(R.drawable.bg_rounded_8)
                     setPadding(24, 16, 24, 16)

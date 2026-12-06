@@ -277,7 +277,7 @@ class HotelMaintenanceActivity : BaseActivity() {
     private fun launchCamera() {
         try {
             val intent = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
-            val photoFile = File(getExternalFilesDir(null), "maint_${System.currentTimeMillis()}.jpg")
+            val photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "maint_${System.currentTimeMillis()}.jpg")
             currentPhotoPath = photoFile.absolutePath
             val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             intent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)

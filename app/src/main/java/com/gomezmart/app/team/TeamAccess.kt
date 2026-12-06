@@ -75,7 +75,7 @@ object TeamAccess {
         val currentType = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
             .getString("business_type", null).orEmpty()
         val current = list.firstOrNull { it.businessType == currentType } ?: list.firstOrNull()
-        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).edit()
+        val legacy = context.getSharedPreferences(LEGACY_PREFS, Context.MODE_PRIVATE).edit().clear()
         TeamPermissions.legacyFlags(perms).forEach { (k, v) -> legacy.putBoolean(k, v) }
         perms.forEach { legacy.putBoolean(it, true) }
         if (current != null) {

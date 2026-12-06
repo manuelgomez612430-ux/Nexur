@@ -9,6 +9,7 @@ import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
@@ -25,7 +26,12 @@ import com.gomezmart.app.network.FcmHelper
 import com.gomezmart.app.network.SupabaseManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -72,6 +78,70 @@ object ChatRelayManager {
     private var activeInboxReg: ListenerRegistration? = null
     private var activeInboxRefCount: Int = 0
     private val listenerLock = Any()
+
+    // Indicador en vivo de "escribiendo..." (chatIds donde el otro participante está tecleando)
+    private val _typingChatIds = MutableStateFlow<Set<String>>(emptySet())
+    val typingChatIds: StateFlow<Set<String>> = _typingChatIds.asStateFlow()
+    private val typingExpiryJobs = ConcurrentHashMap<String, Job>()
+
+    private fun updateRemoteTypingState(chatId: String, typingTimestampMs: Long, serverNowMs: Long) {
+        if (chatId.isBlank()) return
+        val remainingMs = ChatTypingHelper.remainingActiveMs(typingTimestampMs, serverNowMs)
+        typingExpiryJobs.remove(chatId)?.cancel()
+        if (remainingMs > 0L) {
+            if (chatId !in _typingChatIds.value) {
+                _typingChatIds.value = _typingChatIds.value + chatId
+            }
+            typingExpiryJobs[chatId] = scope.launch {
+                delay(remainingMs)
+                typingExpiryJobs.remove(chatId)
+                if (chatId in _typingChatIds.value) {
+                    _typingChatIds.value = _typingChatIds.value - chatId
+                }
+            }
+        } else {
+            if (chatId in _typingChatIds.value) {
+                _typingChatIds.value = _typingChatIds.value - chatId
+            }
+        }
+    }
+
+    private fun clearRemoteTypingState(chatId: String) {
+        if (chatId.isBlank()) return
+        typingExpiryJobs.remove(chatId)?.cancel()
+        if (chatId in _typingChatIds.value) {
+            _typingChatIds.value = _typingChatIds.value - chatId
+        }
+    }
+
+    /**
+     * Publica si el usuario actual está escribiendo en un chat directo usando `chat_status/{chatId}`.
+     * Usa `FieldValue.serverTimestamp()` al activar para evitar desfase de reloj entre teléfonos.
+     */
+    fun setTypingStatus(context: Context, chatId: String, otherUid: String, isTyping: Boolean) {
+        val myUid = getCurrentUid() ?: return
+        val canonicalOther = canonicalizeOtherUid(otherUid)
+        if (canonicalOther.isBlank() ||
+            canonicalOther == "SYSTEM_NOTIFICATIONS" ||
+            canonicalOther == "AI_ASSISTANT" ||
+            chatId == "SYSTEM_ANNOUNCEMENTS_CHAT" ||
+            chatId == "AI_ASSISTANT_CHAT"
+        ) return
+        if (!isNetworkConnected(context)) return
+
+        val canonicalChatId = buildDirectChatId(myUid, canonicalOther)
+        val typingValue: Any = if (isTyping) FieldValue.serverTimestamp() else 0L
+        val payload = mapOf<String, Any>(
+            "participants" to listOf(myUid, canonicalOther).distinct().sorted(),
+            "typingAt" to mapOf(myUid to typingValue)
+        )
+        try {
+            FirebaseFirestore.getInstance()
+                .collection("chat_status").document(canonicalChatId)
+                .set(payload, SetOptions.merge())
+        } catch (_: Exception) {
+        }
+    }
 
     // Un solo lote del buzón a la vez (listener, push y Worker comparten esta puerta).
     private val inboxProcessMutex = Mutex()
@@ -147,8 +217,12 @@ object ChatRelayManager {
                     ) ?: continue
                     dao.markIncomingMediaDownloaded(myUid, msg.id, saved.absolutePath)
                     touchedChats.add(msg.chatId)
-                    val tempPath = msg.remoteMediaStoragePath.orEmpty()
-                    if (tempPath.startsWith("temp_chat_media/")) {
+                    val tempPath = msg.remoteMediaStoragePath.orEmpty().trim()
+                    if (tempPath.startsWith("temp_chat_media/") &&
+                        !tempPath.contains("..") &&
+                        !tempPath.contains("\\") &&
+                        !tempPath.contains("%2e", ignoreCase = true)
+                    ) {
                         runCatching { SupabaseManager.deleteImage(BUCKET_USERS, tempPath) }
                     }
                 } catch (e: Exception) {
@@ -233,7 +307,8 @@ object ChatRelayManager {
         requestStatus: String? = null,
         requestedBy: String? = null,
         lastMessageAt: Long? = null,
-        senderProfile: MyProfileSummary? = null
+        senderProfile: MyProfileSummary? = null,
+        clearTypingUid: String? = null
     ): Map<String, Any> {
         val payload = mutableMapOf<String, Any>(
             "participants" to participants.distinct().sorted()
@@ -252,6 +327,9 @@ object ChatRelayManager {
         }
         if (lastMessageAt != null && lastMessageAt > 0L) {
             payload["lastMessageAt"] = lastMessageAt
+        }
+        if (!clearTypingUid.isNullOrBlank()) {
+            payload["typingAt"] = mapOf(clearTypingUid to 0L)
         }
         if (senderProfile != null && senderProfile.uid.isNotBlank()) {
             payload["participantNames"] = mapOf(senderProfile.uid to senderProfile.name)
@@ -513,6 +591,8 @@ object ChatRelayManager {
         val otherReadAt = extractPerUserTimestamp(snap, "lastReadAt", canonicalOther)
         val myReadAt = extractPerUserTimestamp(snap, "lastReadAt", myUid)
         val otherDeletedAt = extractPerUserTimestamp(snap, "deletedParticipants", canonicalOther)
+        val otherTypingAt = extractPerUserTimestamp(snap, "typingAt", canonicalOther)
+        updateRemoteTypingState(canonicalChatId, otherTypingAt, ServerClock.now(appCtx))
 
         if (otherDeletedAt > 0L) {
             dao.updateOtherIdentityStatus(myUid, canonicalOther, "", "DELETED")
@@ -556,6 +636,19 @@ object ChatRelayManager {
                 dao.upsertChat(updated.copy(updatedAt = System.currentTimeMillis()))
             }
         }
+    }
+
+    /**
+     * Drena el buzón solo si el listener en vivo NO está activo para el usuario actual.
+     * Evita lecturas redundantes al abrir pantallas de chat cuando el relay global ya está escuchando.
+     */
+    suspend fun pullPendingInboxIfListenerInactive(context: Context): Int {
+        val myUid = getCurrentUid() ?: return 0
+        val alreadyListening = synchronized(listenerLock) {
+            activeInboxReg != null && activeInboxUid == myUid
+        }
+        if (alreadyListening) return 0
+        return pullPendingInboxNow(context)
     }
 
     /**
@@ -651,6 +744,49 @@ object ChatRelayManager {
                 val reqStatus = doc.getString("requestStatus") ?: "ACCEPTED"
                 val requestedBy = doc.getString("requestedBy") ?: ""
 
+                // Eventos de control estilo WhatsApp (reacción o edición): actualizan el mensaje destino
+                // sin crear burbujas nuevas ni alterar el contador de no leídos.
+                if (messageType == "REACTION") {
+                    val targetId = doc.getString("targetMessageId").orEmpty().trim()
+                    val emoji = doc.getString("reactionEmoji").orEmpty().trim()
+                    if (targetId.isNotEmpty()) {
+                        val targetMsg = chatDao.getMessageById(myUid, targetId)
+                        if (targetMsg != null) {
+                            val nextJson = ChatMessageReactionsHelper.applyRemoteReaction(
+                                currentJson = targetMsg.reactionsJson,
+                                userId = senderId,
+                                emoji = emoji
+                            )
+                            chatDao.updateMessageReactions(myUid, targetId, nextJson)
+                            touchedChats.add(chatId)
+                            processedCount++
+                        }
+                    }
+                    acknowledgeAndDeleteRelay(myUid, msgId, "")
+                    continue
+                }
+
+                if (messageType == "MESSAGE_EDIT") {
+                    val targetId = doc.getString("targetMessageId").orEmpty().trim()
+                    val editedAt = extractMillis(doc.get("editedAt")).takeIf { it > 0L } ?: timestamp
+                    if (targetId.isNotEmpty() && messageText.isNotBlank()) {
+                        val targetMsg = chatDao.getMessageById(myUid, targetId)
+                        if (targetMsg != null && targetMsg.senderId == senderId) {
+                            chatDao.updateMessageEditedText(myUid, targetId, messageText, editedAt)
+                            chatDao.updateChatLastMessageTextIfMatches(
+                                ownerUid = myUid,
+                                chatId = chatId,
+                                targetTimestamp = targetMsg.timestamp,
+                                newText = messageText
+                            )
+                            touchedChats.add(chatId)
+                            processedCount++
+                        }
+                    }
+                    acknowledgeAndDeleteRelay(myUid, msgId, "")
+                    continue
+                }
+
                 val existingChat = chatDao.getChat(myUid, chatId)
                 val safeClearedUntil = ChatCloudRecoveryManager.sanitizeClearedUntil(existingChat?.clearedUntil ?: 0L)
                 if (existingChat != null && safeClearedUntil > 0L && timestamp <= safeClearedUntil) {
@@ -697,7 +833,15 @@ object ChatRelayManager {
                     deliveryAddress = doc.getString("deliveryAddress") ?: "",
                     deliveryStatus = incoming.status,
                     timestamp = timestamp,
-                    isDeletedLocally = false
+                    isDeletedLocally = false,
+                    replyToMessageId = doc.getString("replyToMessageId") ?: "",
+                    replyToSenderId = doc.getString("replyToSenderId") ?: "",
+                    replyToSenderName = doc.getString("replyToSenderName") ?: "",
+                    replyToMessageText = doc.getString("replyToMessageText") ?: "",
+                    replyToMessageType = doc.getString("replyToMessageType") ?: "",
+                    isForwarded = doc.getBoolean("isForwarded") ?: false,
+                    isEdited = doc.getBoolean("isEdited") ?: false,
+                    editedAt = extractMillis(doc.get("editedAt"))
                 )
                 chatDao.upsertMessage(entity)
 
@@ -775,6 +919,7 @@ object ChatRelayManager {
                     updatedAt = now
                 )
                 chatDao.upsertChat(updatedChat)
+                clearRemoteTypingState(chatId)
 
                 // ACK: borrar del buzón de Firebase. La copia temporal de la foto se conserva hasta que
                 // `downloadPendingIncomingMedia` la guarde en el teléfono.
@@ -862,7 +1007,13 @@ object ChatRelayManager {
         isMessageRequest: Boolean = false,
         customPushTitle: String? = null,
         customPushBody: String? = null,
-        pushType: String = "chat"
+        pushType: String = "chat",
+        replyToMessageId: String = "",
+        replyToSenderId: String = "",
+        replyToSenderName: String = "",
+        replyToMessageText: String = "",
+        replyToMessageType: String = "",
+        isForwarded: Boolean = false
     ): Result<String> {
         val me = getMySenderSummary(context)
         val canonicalOtherUid = canonicalizeOtherUid(otherUid)
@@ -928,7 +1079,13 @@ object ChatRelayManager {
                 deliveryAddress = deliveryAddress,
                 deliveryStatus = initialStatus,
                 timestamp = now,
-                isDeletedLocally = false
+                isDeletedLocally = false,
+                replyToMessageId = replyToMessageId,
+                replyToSenderId = replyToSenderId,
+                replyToSenderName = replyToSenderName,
+                replyToMessageText = replyToMessageText,
+                replyToMessageType = replyToMessageType,
+                isForwarded = isForwarded
             )
             chatDao.upsertMessage(localMsg)
 
@@ -1168,6 +1325,16 @@ object ChatRelayManager {
                 pendingPayload["deliveryLng"] = msg.deliveryLng
                 pendingPayload["deliveryAddress"] = msg.deliveryAddress
             }
+            if (msg.replyToMessageId.isNotBlank()) {
+                pendingPayload["replyToMessageId"] = msg.replyToMessageId
+                pendingPayload["replyToSenderId"] = msg.replyToSenderId
+                pendingPayload["replyToSenderName"] = msg.replyToSenderName
+                pendingPayload["replyToMessageText"] = msg.replyToMessageText
+                pendingPayload["replyToMessageType"] = msg.replyToMessageType
+            }
+            if (msg.isForwarded) {
+                pendingPayload["isForwarded"] = true
+            }
 
             val firestore = FirebaseFirestore.getInstance()
             firestore.collection("chat_inbox").document(otherUid)
@@ -1181,7 +1348,8 @@ object ChatRelayManager {
                 requestStatus = requestStatus,
                 requestedBy = requestedBy,
                 lastMessageAt = msg.timestamp,
-                senderProfile = me
+                senderProfile = me,
+                clearTypingUid = me.uid
             )
             firestore.collection("chat_status").document(chatId)
                 .set(statusPayload, SetOptions.merge())
@@ -1307,6 +1475,190 @@ object ChatRelayManager {
             "FAILED" -> Result.failure(IllegalStateException("No se pudo reenviar el mensaje"))
             else -> Result.success(messageId)
         }
+    }
+
+    /**
+     * Reacciona a un mensaje (estilo WhatsApp: tocar el mismo emoji quita tu reacción).
+     * Actualiza Room al instante y envía un evento ligero `REACTION` al buzón del otro usuario.
+     */
+    suspend fun sendMessageReaction(
+        context: Context,
+        chatId: String,
+        otherUid: String,
+        targetMessageId: String,
+        emoji: String
+    ): Result<String> {
+        val me = getMySenderSummary(context)
+        val canonicalOtherUid = canonicalizeOtherUid(otherUid)
+        if (me.uid.isBlank() || canonicalOtherUid.isBlank() || targetMessageId.isBlank()) {
+            return Result.failure(IllegalStateException("Datos inválidos para reaccionar"))
+        }
+        val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+        val target = chatDao.getMessageById(me.uid, targetMessageId)
+            ?: return Result.failure(IllegalStateException("Mensaje no encontrado"))
+
+        val (updatedJson, appliedEmoji) = ChatMessageReactionsHelper.toggleReaction(
+            currentJson = target.reactionsJson,
+            userId = me.uid,
+            emoji = emoji
+        )
+        chatDao.updateMessageReactions(me.uid, targetMessageId, updatedJson)
+        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+
+        val eventId = "react_${UUID.randomUUID()}"
+        val now = ServerClock.now(context)
+        val payload = mapOf<String, Any>(
+            "id" to eventId,
+            "chatId" to resolvedChatId,
+            "senderId" to me.uid,
+            "senderName" to me.name,
+            "senderPhoto" to me.photo,
+            "senderTitle" to me.title,
+            "senderBizLogo" to me.bizLogo,
+            "messageType" to "REACTION",
+            "targetMessageId" to targetMessageId,
+            "reactionEmoji" to appliedEmoji,
+            "message" to if (appliedEmoji.isNotEmpty()) "Reaccionó $appliedEmoji a tu mensaje" else "",
+            "timestamp" to now,
+            "expiresAt" to (now + TEMP_TTL_MS),
+            "requestStatus" to "ACCEPTED",
+            "requestedBy" to ""
+        )
+        return try {
+            FirebaseFirestore.getInstance()
+                .collection("chat_inbox").document(canonicalOtherUid)
+                .collection("pending").document(eventId)
+                .set(payload)
+                .await()
+            Result.success(appliedEmoji)
+        } catch (e: Exception) {
+            Log.w(TAG, "Error enviando reacción $targetMessageId: ${e.message}")
+            Result.success(appliedEmoji)
+        }
+    }
+
+    /**
+     * Edita el texto de un mensaje propio, actualiza Room (y vista previa si es el último)
+     * y envía un evento silencioso `MESSAGE_EDIT` al destinatario.
+     */
+    suspend fun sendMessageEdit(
+        context: Context,
+        chatId: String,
+        otherUid: String,
+        targetMessageId: String,
+        newText: String
+    ): Result<Unit> {
+        val cleanText = newText.trim()
+        val me = getMySenderSummary(context)
+        val canonicalOtherUid = canonicalizeOtherUid(otherUid)
+        if (me.uid.isBlank() || canonicalOtherUid.isBlank() || targetMessageId.isBlank() || cleanText.isEmpty()) {
+            return Result.failure(IllegalStateException("Datos inválidos para editar"))
+        }
+        val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
+        val chatDao = ChatDatabase.getInstance(context).chatDao()
+        val target = chatDao.getMessageById(me.uid, targetMessageId)
+            ?: return Result.failure(IllegalStateException("Mensaje no encontrado"))
+        if (target.senderId != me.uid || target.messageType != "TEXT") {
+            return Result.failure(IllegalStateException("Solo puedes editar tus mensajes de texto"))
+        }
+
+        val now = ServerClock.now(context)
+        chatDao.updateMessageEditedText(me.uid, targetMessageId, cleanText, now)
+        chatDao.updateChatLastMessageTextIfMatches(
+            ownerUid = me.uid,
+            chatId = resolvedChatId,
+            targetTimestamp = target.timestamp,
+            newText = cleanText,
+            now = now
+        )
+        ChatBackupWorker.enqueueDebouncedTextBackup(context)
+
+        val eventId = "edit_${UUID.randomUUID()}"
+        val payload = mapOf<String, Any>(
+            "id" to eventId,
+            "chatId" to resolvedChatId,
+            "senderId" to me.uid,
+            "senderName" to me.name,
+            "senderPhoto" to me.photo,
+            "senderTitle" to me.title,
+            "senderBizLogo" to me.bizLogo,
+            "messageType" to "MESSAGE_EDIT",
+            "targetMessageId" to targetMessageId,
+            "message" to cleanText,
+            "editedAt" to now,
+            "timestamp" to now,
+            "expiresAt" to (now + TEMP_TTL_MS),
+            "requestStatus" to "ACCEPTED",
+            "requestedBy" to ""
+        )
+        return try {
+            FirebaseFirestore.getInstance()
+                .collection("chat_inbox").document(canonicalOtherUid)
+                .collection("pending").document(eventId)
+                .set(payload)
+                .await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Log.w(TAG, "Error enviando edición $targetMessageId: ${e.message}")
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Reenvía un mensaje (texto, imagen, producto o alerta) a otro chat directo,
+     * marcándolo con la etiqueta `Reenviado`.
+     */
+    suspend fun forwardDirectMessage(
+        context: Context,
+        targetChat: LocalChatEntity,
+        sourceMessage: ChatMessage
+    ): Result<String> {
+        val me = getMySenderSummary(context)
+        if (me.uid.isBlank() || targetChat.otherUid.isBlank()) {
+            return Result.failure(IllegalStateException("Chat destino inválido"))
+        }
+        val type = sourceMessage.type.uppercase()
+        var imageFile: File? = null
+        var forwardType = type
+        if (type == "IMAGE") {
+            val existingLocal = sourceMessage.localPath?.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
+            imageFile = existingLocal ?: if (sourceMessage.imageUrl.isNotBlank()) {
+                ChatMediaStorageHelper.downloadRemoteImageToLocal(
+                    context = context,
+                    ownerUid = me.uid,
+                    chatId = targetChat.chatId,
+                    messageId = "fwd_${UUID.randomUUID()}",
+                    remoteUrl = sourceMessage.imageUrl
+                )
+            } else null
+            if (imageFile == null || !imageFile.exists()) {
+                return Result.failure(IllegalStateException("No se encontró la imagen para reenviar"))
+            }
+        } else if (type == "ORDER_ALERT") {
+            forwardType = "TEXT"
+        }
+
+        return sendDirectMessage(
+            context = context,
+            chatId = targetChat.chatId,
+            otherUid = targetChat.otherUid,
+            otherName = targetChat.otherName,
+            otherPhoto = targetChat.otherPhotoUrl,
+            otherTitle = targetChat.otherTitle,
+            otherBizLogo = targetChat.otherBizLogoUrl,
+            messageText = sourceMessage.message,
+            messageType = forwardType,
+            imageFile = imageFile,
+            productId = if (forwardType == "PRODUCT_CARD") sourceMessage.productId else "",
+            productPhoto = if (forwardType == "PRODUCT_CARD") sourceMessage.productPhoto else "",
+            productPrice = if (forwardType == "PRODUCT_CARD") sourceMessage.productPrice else 0.0,
+            productCategory = if (forwardType == "PRODUCT_CARD") sourceMessage.productCategory else "",
+            productStoreId = if (forwardType == "PRODUCT_CARD") sourceMessage.productStoreId else "",
+            productStoreName = if (forwardType == "PRODUCT_CARD") sourceMessage.productStoreName else "",
+            productStoreType = if (forwardType == "PRODUCT_CARD") sourceMessage.productStoreType else "PRODUCTS",
+            isForwarded = true
+        )
     }
 
     /**

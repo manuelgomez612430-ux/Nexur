@@ -1,16 +1,21 @@
 package com.gomezmart.app.team
 
+import android.graphics.Color
+import android.text.Editable
 import android.text.InputFilter
-import android.text.InputType
-import android.view.Gravity
-import android.widget.LinearLayout
+import android.text.TextWatcher
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
+import com.gomezmart.app.databinding.BottomSheetTeamJoinBinding
+import com.gomezmart.app.databinding.BottomSheetTeamJoinedSuccessBinding
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -30,6 +35,36 @@ object TeamJoinFlow {
         return value.removePrefix(QR_PREFIX).substringBefore("&").takeIf { it.isNotBlank() }
     }
 
+    private fun formatCodeDisplay(raw: String): String {
+        val clean = raw.uppercase().filter { it.isLetterOrDigit() }.take(8)
+        return if (clean.length > 4) "${clean.substring(0, 4)}-${clean.substring(4)}" else clean
+    }
+
+    private fun createStyledBottomSheet(
+        activity: AppCompatActivity,
+        contentView: View,
+        bottomInsetTarget: View = contentView
+    ): BottomSheetDialog {
+        val dialog = BottomSheetDialog(activity)
+        dialog.setContentView(contentView)
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(Color.TRANSPARENT)
+            if (sheet != null) {
+                val behavior = BottomSheetBehavior.from(sheet)
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                behavior.skipCollapsed = true
+            }
+        }
+        val baseBottom = bottomInsetTarget.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(bottomInsetTarget) { v, insets ->
+            val bottomInset = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + bottomInset)
+            insets
+        }
+        return dialog
+    }
+
     /** @param onJoined se llama tras unirse (p. ej. para recargar la lista de negocios). */
     fun start(activity: AppCompatActivity, onJoined: (TeamRepository.JoinedTeam) -> Unit) {
         val user = FirebaseAuth.getInstance().currentUser
@@ -37,68 +72,76 @@ object TeamJoinFlow {
             Toast.makeText(activity, "Crea tu cuenta para unirte a un equipo.", Toast.LENGTH_LONG).show()
             return
         }
-        val dp = activity.resources.displayMetrics.density
-        val input = TextInputEditText(activity).apply {
-            hint = "Ej.: HX7K-29AB"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
-            filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(12))
-            gravity = Gravity.CENTER
-            textSize = 22f
-            letterSpacing = 0.1f
-        }
-        val til = TextInputLayout(activity).apply { addView(input) }
-        val scan = MaterialButton(activity, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "Escanear QR"
-        }
-        val box = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * dp).toInt()
-            setPadding(pad, (8 * dp).toInt(), pad, 0)
-            addView(til)
-            addView(scan, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (8 * dp).toInt()
-            })
-        }
-        val dialog = AlertDialog.Builder(activity)
-            .setTitle("Unirme a un equipo")
-            .setMessage("Escribe el código que te dio el dueño del negocio. Vence a las 48 horas y sirve una sola vez.")
-            .setView(box)
-            .setPositiveButton("Unirme", null)
-            .setNegativeButton("Cancelar", null)
-            .create()
+
+        val sheetBinding = BottomSheetTeamJoinBinding.inflate(activity.layoutInflater)
+        val dialog = createStyledBottomSheet(activity, sheetBinding.root, sheetBinding.contentTeamJoin)
         // Un toque fuera no debe borrar el código ya escrito.
         dialog.setCanceledOnTouchOutside(false)
+
+        sheetBinding.etJoinCode.filters = arrayOf(InputFilter.AllCaps(), InputFilter.LengthFilter(9))
+        var formatting = false
+        sheetBinding.etJoinCode.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                if (formatting) return
+                val current = s?.toString().orEmpty()
+                val formatted = formatCodeDisplay(current)
+                if (formatted != current) {
+                    formatting = true
+                    sheetBinding.etJoinCode.setText(formatted)
+                    sheetBinding.etJoinCode.setSelection(formatted.length)
+                    formatting = false
+                }
+                if (sheetBinding.tilJoinCode.error != null) {
+                    sheetBinding.tilJoinCode.error = null
+                }
+            }
+        })
 
         fun submit(code: String) {
             val clean = code.uppercase().filter { it.isLetterOrDigit() }
             if (clean.length != 8) {
-                til.error = "El código tiene 8 letras y números."
+                sheetBinding.tilJoinCode.error = "El código tiene 8 letras y números."
                 return
             }
-            til.error = null
-            val positive = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            positive?.isEnabled = false
+            sheetBinding.tilJoinCode.error = null
+            sheetBinding.btnSubmitJoinCode.isEnabled = false
+            sheetBinding.btnScanJoinQr.isEnabled = false
+            sheetBinding.btnSubmitJoinCode.text = "Validando código..."
+
             activity.lifecycleScope.launch {
                 val out = TeamRepository.acceptInvite(clean)
-                positive?.isEnabled = true
+                sheetBinding.btnSubmitJoinCode.isEnabled = true
+                sheetBinding.btnScanJoinQr.isEnabled = true
+                sheetBinding.btnSubmitJoinCode.text = "Unirme al equipo"
+
                 val joined = out.value
                 if (joined == null) {
-                    til.error = out.message.ifBlank { "No se pudo unir. Inténtalo de nuevo." }
+                    sheetBinding.tilJoinCode.error = out.message.ifBlank { "No se pudo unir. Inténtalo de nuevo." }
                     return@launch
                 }
                 // Token nuevo: trae el claim `stores` para subir fotos al negocio (Supabase).
                 runCatching { FirebaseAuth.getInstance().currentUser?.getIdToken(true)?.await() }
                 dialog.dismiss()
-                AlertDialog.Builder(activity)
-                    .setTitle("¡Listo!")
-                    .setMessage("Ya eres parte del equipo de ${joined.businessName} (${TeamPermissions.businessLabel(joined.businessType)}). Lo verás en \"Equipos donde colaboras\".")
-                    .setPositiveButton("Entendido") { _, _ -> onJoined(joined) }
-                    .setOnCancelListener { onJoined(joined) }
-                    .show()
+                showJoinedSuccessSheet(activity, joined, onJoined)
             }
         }
 
-        scan.setOnClickListener {
+        sheetBinding.btnCloseTeamJoin.setOnClickListener { dialog.dismiss() }
+        sheetBinding.btnSubmitJoinCode.setOnClickListener {
+            submit(sheetBinding.etJoinCode.text?.toString().orEmpty())
+        }
+        sheetBinding.etJoinCode.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submit(sheetBinding.etJoinCode.text?.toString().orEmpty())
+                true
+            } else {
+                false
+            }
+        }
+
+        sheetBinding.btnScanJoinQr.setOnClickListener {
             val options = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
                 .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
                 .enableAutoZoom()
@@ -107,9 +150,9 @@ object TeamJoinFlow {
                 .addOnSuccessListener { barcode ->
                     val code = codeFromQr(barcode.rawValue.orEmpty())
                     if (code == null) {
-                        til.error = "Ese QR no es una invitación de equipo."
+                        sheetBinding.tilJoinCode.error = "Ese QR no es una invitación de equipo."
                     } else {
-                        input.setText(code)
+                        sheetBinding.etJoinCode.setText(formatCodeDisplay(code))
                         submit(code)
                     }
                 }
@@ -117,9 +160,32 @@ object TeamJoinFlow {
                     Toast.makeText(activity, "No se pudo abrir el escáner. Escribe el código.", Toast.LENGTH_SHORT).show()
                 }
         }
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener { submit(input.text?.toString().orEmpty()) }
-        }
+
         dialog.show()
+    }
+
+    private fun showJoinedSuccessSheet(
+        activity: AppCompatActivity,
+        joined: TeamRepository.JoinedTeam,
+        onJoined: (TeamRepository.JoinedTeam) -> Unit
+    ) {
+        val successBinding = BottomSheetTeamJoinedSuccessBinding.inflate(activity.layoutInflater)
+        successBinding.tvJoinedBusinessName.text = joined.businessName.ifBlank { "Negocio" }
+        successBinding.tvJoinedSystemBadge.text = TeamPermissions.businessLabel(joined.businessType)
+
+        var delivered = false
+        fun deliverOnce() {
+            if (delivered) return
+            delivered = true
+            onJoined(joined)
+        }
+
+        val successDialog = createStyledBottomSheet(activity, successBinding.root, successBinding.contentTeamJoined)
+        successBinding.btnJoinedDone.setOnClickListener {
+            successDialog.dismiss()
+            deliverOnce()
+        }
+        successDialog.setOnDismissListener { deliverOnce() }
+        successDialog.show()
     }
 }

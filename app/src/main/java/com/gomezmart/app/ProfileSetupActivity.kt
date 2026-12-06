@@ -215,7 +215,7 @@ class ProfileSetupActivity : BaseActivity() {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
         }
-        photoFile = File(getExternalFilesDir(null), "profile_setup_${System.currentTimeMillis()}.jpg")
+        photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "profile_setup_${System.currentTimeMillis()}.jpg")
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
         intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
         takePhotoLauncher.launch(intent)

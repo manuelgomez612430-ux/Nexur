@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Soft ambient ground shadow -->
+    <path android:pathData="M8,54.5 C8,51.2 18.5,48.5 32,48.5 C45.5,48.5 56,51.2 56,54.5 C56,57.8 45.5,60.5 32,60.5 C18.5,60.5 8,57.8 8,54.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="54.5"
+                android:gradientRadius="24">
+                <item android:offset="0.0" android:color="#381E1B4B" />
+                <item android:offset="1.0" android:color="#001E1B4B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Rounded Map Base Platform -->
+    <path android:pathData="M11,48 L53,48 C55.2,48 56.5,50.1 55.3,52 L53.2,55.2 C52.4,56.3 51.1,57 49.7,57 L14.3,57 C12.9,57 11.6,56.3 10.8,55.2 L8.7,52 C7.5,50.1 8.8,48 11,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="10"
+                android:startY="48"
+                android:endX="54"
+                android:endY="57">
+                <item android:offset="0.0" android:color="#34D399" />
+                <item android:offset="1.0" android:color="#059669" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Platform top highlight lip -->
+    <path android:pathData="M12,46.5 L52,46.5 C54.2,46.5 55.6,48.4 54.6,50.3 L53.3,52.6 C52.6,53.8 51.3,54.5 49.9,54.5 L14.1,54.5 C12.7,54.5 11.4,53.8 10.7,52.6 L9.4,50.3 C8.4,48.4 9.8,46.5 12,46.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="12"
+                android:startY="46.5"
+                android:endX="52"
+                android:endY="54.5">
+                <item android:offset="0.0" android:color="#6EE7B7" />
+                <item android:offset="1.0" android:color="#10B981" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Main 3D Clay Hotel Body (Side Depth) -->
+    <path android:pathData="M37,19 L46,21.5 C47.7,22 49,23.6 49,25.4 L49,50 C49,51.7 47.7,53 46,53 L37,53 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="37"
+                android:startY="20"
+                android:endX="49"
+                android:endY="53">
+                <item android:offset="0.0" android:color="#DDD6FE" />
+                <item android:offset="1.0" android:color="#A78BFA" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Main 3D Clay Hotel Front Facade -->
+    <path android:pathData="M15,17 C15,14.8 16.8,13 19,13 L37,13 C39.2,13 41,14.8 41,17 L41,51 C41,52.1 40.1,53 39,53 L17,53 C15.9,53 15,52.1 15,51 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="15"
+                android:startY="13"
+                android:endX="41"
+                android:endY="53">
+                <item android:offset="0.0" android:color="#FFFFFF" />
+                <item android:offset="0.6" android:color="#F5F3FF" />
+                <item android:offset="1.0" android:color="#E0E7FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Puffy GM Purple Roof Cap -->
+    <path android:pathData="M13,15.5 C13,12.5 15.5,10 18.5,10 L38.5,10 C41.5,10 44,12.5 44,15.5 C44,17.4 42.4,19 40.5,19 L16.5,19 C14.6,19 13,17.4 13,15.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="13"
+                android:startY="10"
+                android:endX="44"
+                android:endY="19">
+                <item android:offset="0.0" android:color="#C084FC" />
+                <item android:offset="0.55" android:color="#8B5CF6" />
+                <item android:offset="1.0" android:color="#6D28D9" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Roof specular highlight -->
+    <path
+        android:fillColor="#55FFFFFF"
+        android:pathData="M16.5,12.2 L34,12.2 C35.1,12.2 35.1,13.8 34,13.8 L16.5,13.8 C15.4,13.8 15.4,12.2 16.5,12.2 Z" />
+
+    <!-- Hotel Glossy Sky-Blue Windows Row 1 -->
+    <path android:pathData="M19,23 C19,21.9 19.9,21 21,21 L25,21 C26.1,21 27,21.9 27,23 L27,27.5 C27,28.6 26.1,29.5 25,29.5 L21,29.5 C19.9,29.5 19,28.6 19,27.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="19"
+                android:startY="21"
+                android:endX="27"
+                android:endY="29.5">
+                <item android:offset="0.0" android:color="#7DD3FC" />
+                <item android:offset="1.0" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29,23 C29,21.9 29.9,21 31,21 L35,21 C36.1,21 37,21.9 37,23 L37,27.5 C37,28.6 36.1,29.5 35,29.5 L31,29.5 C29.9,29.5 29,28.6 29,27.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="21"
+                android:endX="37"
+                android:endY="29.5">
+                <item android:offset="0.0" android:color="#7DD3FC" />
+                <item android:offset="1.0" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Hotel Glossy Sky-Blue Windows Row 2 -->
+    <path android:pathData="M19,33.5 C19,32.4 19.9,31.5 21,31.5 L25,31.5 C26.1,31.5 27,32.4 27,33.5 L27,38 C27,39.1 26.1,40 25,40 L21,40 C19.9,40 19,39.1 19,38 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="19"
+                android:startY="31.5"
+                android:endX="27"
+                android:endY="40">
+                <item android:offset="0.0" android:color="#7DD3FC" />
+                <item android:offset="1.0" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M29,33.5 C29,32.4 29.9,31.5 31,31.5 L35,31.5 C36.1,31.5 37,32.4 37,33.5 L37,38 C37,39.1 36.1,40 35,40 L31,40 C29.9,40 29,39.1 29,38 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="29"
+                android:startY="31.5"
+                android:endX="37"
+                android:endY="40">
+                <item android:offset="0.0" android:color="#7DD3FC" />
+                <item android:offset="1.0" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Hotel Entrance Door (Warm Gold Arch) -->
+    <path android:pathData="M24,45.5 C24,43.3 25.8,41.5 28,41.5 C30.2,41.5 32,43.3 32,45.5 L32,53 L24,53 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="24"
+                android:startY="41.5"
+                android:endX="32"
+                android:endY="53">
+                <item android:offset="0.0" android:color="#FDE047" />
+                <item android:offset="1.0" android:color="#F59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Signature GM 3D Puffy Coral Location Pin (Floating Right) -->
+    <!-- Pin soft shadow -->
+    <path
+        android:fillColor="#304C1D95"
+        android:pathData="M43,39.5 C43,38.4 45.2,37.5 48,37.5 C50.8,37.5 53,38.4 53,39.5 C53,40.6 50.8,41.5 48,41.5 C45.2,41.5 43,40.6 43,39.5 Z" />
+    <!-- Pin outer 3D body -->
+    <path android:pathData="M48,13 C41.9,13 37,17.9 37,24 C37,31.3 45.2,37.8 47.2,39.3 C47.7,39.7 48.3,39.7 48.8,39.3 C50.8,37.8 59,31.3 59,24 C59,17.9 54.1,13 48,13 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="38"
+                android:startY="14"
+                android:endX="57"
+                android:endY="39">
+                <item android:offset="0.0" android:color="#FDA4AF" />
+                <item android:offset="0.45" android:color="#F43F5E" />
+                <item android:offset="1.0" android:color="#BE123C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Pin specular gloss highlight -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M42.2,17.5 C43.5,16 45.6,15.2 47.4,15.5 C48.2,15.6 48.3,16.8 47.4,17.1 C45.9,17.5 44.5,18.4 43.5,19.7 C42.8,20.5 41.5,18.4 42.2,17.5 Z" />
+    <!-- Pin inner hole (recessed white orb) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,20 C50.2,20 52,21.8 52,24 C52,26.2 50.2,28 48,28 C45.8,28 44,26.2 44,24 C44,21.8 45.8,20 48,20 Z" />
+
+    <!-- Floating Golden Sparkle Top-Left -->
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M11,6 L12.3,9.2 L15.5,10.5 L12.3,11.8 L11,15 L9.7,11.8 L6.5,10.5 L9.7,9.2 Z" />
+
+</vector>

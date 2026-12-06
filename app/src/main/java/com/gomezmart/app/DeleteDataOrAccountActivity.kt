@@ -107,10 +107,14 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                         "debtors", "providers", "cash_sessions", 
                         "hotel_bookings", "hotel_rooms", "hotel_clients", "hotel_maintenance", 
                         "hotel_charges", "hotel_payments", "hotel_room_layouts", "hotel_tools", "hotel_layouts",
+                        "hotel_extra_products",
                         "loan_clients", "loans", "loan_installments", "loan_payments", "loan_expenses", "loan_budgets",
                         "settings", "profile", "locations", "reviews", "collaborators", "collaborator_requests",
                         "booking_requests", "chats", "messages"
                     )
+                    // Fotos del minibar: se ubican leyendo la colección, así que van antes de borrarla.
+                    syncManager.deleteHotelExtraPhotosFromCloud(user.uid)
+                    runCatching { java.io.File(filesDir, "hotel_extras").deleteRecursively() }
                     collectionsToDelete.forEach { col ->
                         syncManager.deleteCollectionFromCloud(col)
                     }
@@ -198,6 +202,36 @@ class DeleteDataOrAccountActivity : BaseActivity() {
     }
 
     private fun confirmFinalAccountDeletion() {
+        val lastSignInMs = auth.currentUser?.metadata?.lastSignInTimestamp ?: 0L
+        val isStaleSession = lastSignInMs <= 0L || (System.currentTimeMillis() - lastSignInMs) > 10L * 60L * 1000L
+        if (isStaleSession) {
+            val input = android.widget.EditText(this).apply {
+                hint = "Escribe ELIMINAR"
+                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
+            }
+            val container = android.widget.FrameLayout(this).apply {
+                val pad = (20 * resources.displayMetrics.density).toInt()
+                setPadding(pad, pad / 2, pad, 0)
+                addView(input)
+            }
+            AlertDialog.Builder(this)
+                .setTitle("Confirmación Reforzada 🗑️")
+                .setMessage(
+                    "Tu último inicio de sesión supera los 10 minutos. Por seguridad, escribe ELIMINAR para confirmar el borrado definitivo e irrecuperable de tu cuenta."
+                )
+                .setView(container)
+                .setPositiveButton("Confirmar y Borrar") { _, _ ->
+                    if (input.text.toString().trim().equals("ELIMINAR", ignoreCase = true)) {
+                        executeFullAccountDeletion()
+                    } else {
+                        Toast.makeText(this, "Debes escribir ELIMINAR para confirmar.", Toast.LENGTH_SHORT).show()
+                    }
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+            return
+        }
+
         AlertDialog.Builder(this)
             .setTitle("Confirmación Final 🗑️")
             .setMessage("Por seguridad, presiona 'Confirmar' para iniciar el borrado total e irrecuperable de tu cuenta.")
@@ -229,7 +263,10 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    // 1. Borrar imágenes subidas a Supabase antes de revocar la sesión
+                    // 1. Borrar imágenes y copia de seguridad de chats en Supabase antes de revocar la sesión
+                    try {
+                        com.gomezmart.app.util.ChatBackupManager.deleteCloudBackup(this@DeleteDataOrAccountActivity)
+                    } catch (e: Exception) { Log.e("DeleteAccount", "Error borrando copia de chats en la nube: ${e.message}") }
                     val pathsToDelete = listOf(
                         "profiles/$userId/profile.jpg",
                         "profiles/$userId/profile_v2.jpg",
@@ -239,6 +276,9 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                     try {
                         SupabaseManager.deleteFiles(com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET, pathsToDelete)
                     } catch (e: Exception) { Log.e("DeleteAccount", "Error borrando imagenes Supabase: ${e.message}") }
+                    // Fotos del minibar: se ubican leyendo la colección, antes de que el servidor la borre.
+                    SyncManager(this@DeleteDataOrAccountActivity).deleteHotelExtraPhotosFromCloud(userId)
+                    runCatching { java.io.File(filesDir, "hotel_extras").deleteRecursively() }
 
                     // 2. Ejecutar borrado atómico server-side (Cloud Function `deleteMyAccount` con Admin SDK):
                     //    libera @username, identity_claims, purga user_directory/{uid}, escribe Tombstone
@@ -251,7 +291,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                             "inventory", "products", "sales", "expenses", "logs", "movement_logs",
                             "debtors", "providers", "cash_sessions", "hotel_bookings", "hotel_rooms", "hotel_clients",
                             "hotel_maintenance", "hotel_charges", "hotel_payments", "hotel_room_layouts",
-                            "hotel_tools", "hotel_layouts", "loan_clients", "loans", "loan_installments",
+                            "hotel_tools", "hotel_layouts", "hotel_extra_products", "loan_clients", "loans", "loan_installments",
                             "loan_payments", "loan_expenses", "loan_budgets", "settings", "profile",
                             "locations", "reviews", "collaborators", "collaborator_requests",
                             "booking_requests", "chats", "messages"
@@ -307,6 +347,9 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                     } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("DeleteData", e, "No se borraron los chats locales del usuario") }
                     AppDatabase.getDatabase(this@DeleteDataOrAccountActivity).clearAllTables()
                     com.gomezmart.app.sync.DeltaSyncCursorStore.clearAll(this@DeleteDataOrAccountActivity)
+                    try {
+                        java.io.File(noBackupFilesDir, "db_backups").deleteRecursively()
+                    } catch (_: Exception) {}
                 }
 
                 progressDialog.dismiss()

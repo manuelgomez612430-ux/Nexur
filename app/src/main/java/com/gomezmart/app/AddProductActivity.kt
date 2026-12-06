@@ -596,7 +596,7 @@ class AddProductActivity : BaseActivity() {
             filled += "descripción"
         }
         if (parseDecimal(binding.etProdVenta.text?.toString()) <= 0.0 && info.hasPrice) {
-            binding.etProdVenta.setText(String.format(Locale.US, "%.2f", info.priceSuggestedPen))
+            binding.etProdVenta.setText(com.gomezmart.app.util.CurrencyManager.formatNumber(info.priceSuggestedPen))
             filled += "precio de referencia"
         }
         updateRequirements()
@@ -857,11 +857,21 @@ class AddProductActivity : BaseActivity() {
             if (path.startsWith("content://")) return Uri.parse(path)
             if (path.isNotEmpty() && !ProductMarketplacePolicy.isHttpUrl(path)) {
                 val f = File(path.removePrefix("file://"))
-                if (f.exists()) return FileProvider.getUriForFile(this, "$packageName.provider", f)
+                if (f.exists()) {
+                    return try {
+                        FileProvider.getUriForFile(this, "$packageName.provider", f)
+                    } catch (_: IllegalArgumentException) {
+                        val safeDir = File(cacheDir, "share_images").apply { mkdirs() }
+                        val copy = File(safeDir, "recrop_legacy_${System.currentTimeMillis()}.jpg")
+                        f.copyTo(copy, overwrite = true)
+                        FileProvider.getUriForFile(this, "$packageName.provider", copy)
+                    }
+                }
             }
             val remote = listOf(slot.url, path).firstOrNull { ProductMarketplacePolicy.isHttpUrl(it) } ?: return null
             val downloaded = Glide.with(applicationContext).downloadOnly().load(remote).submit().get()
-            val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: cacheDir
+            val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                ?: File(cacheDir, "share_images").apply { mkdirs() }
             val temp = File(dir, "recrop_${System.currentTimeMillis()}.jpg")
             downloaded.copyTo(temp, overwrite = true)
             FileProvider.getUriForFile(this, "$packageName.provider", temp)
@@ -1193,7 +1203,8 @@ class AddProductActivity : BaseActivity() {
 
     private fun launchCamera() {
         try {
-            val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: cacheDir
+            val dir = getExternalFilesDir(Environment.DIRECTORY_PICTURES)
+                ?: File(cacheDir, "share_images").apply { mkdirs() }
             val file = File(dir, "cam_${System.currentTimeMillis()}.jpg")
             val uri = FileProvider.getUriForFile(this, "$packageName.provider", file)
             pendingCameraFile = file
@@ -2128,6 +2139,5 @@ class AddProductActivity : BaseActivity() {
     private fun parseDecimal(raw: String?): Double =
         raw?.trim()?.replace(",", ".")?.toDoubleOrNull()?.takeIf { it.isFinite() } ?: 0.0
 
-    private fun formatNumber(value: Double): String =
-        if (value % 1.0 == 0.0) value.toLong().toString() else String.format(Locale.US, "%.2f", value)
+    private fun formatNumber(value: Double): String = CurrencyManager.formatNumber(value)
 }

@@ -79,7 +79,7 @@ class InventarioActivity : BaseActivity() {
     private var isNetworkAvailable: Boolean = true
     private var currentIsSyncing: Boolean = false
     private var loadJob: Job? = null
-    private var inventoryRegistration: ListenerRegistration? = null
+    private var syncEventsJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -98,10 +98,6 @@ class InventarioActivity : BaseActivity() {
             setupSyncIndicator()
             setupRecyclerView()
             setupListeners()
-
-            inventoryRegistration = SyncManager(this).startRealtimeInventorySync { 
-                loadProducts()
-            }
         } catch (e: Exception) {
             android.util.Log.e("Inventario", "Error al iniciar InventarioActivity", e)
             Toast.makeText(this, "Error al abrir Inventario: ${e.message}", Toast.LENGTH_LONG).show()
@@ -261,7 +257,8 @@ class InventarioActivity : BaseActivity() {
                 csvBuilder.append("$code,$name,$cat,${p.stock},${p.precioCosto},${p.precioVenta}\n")
             }
             try {
-                val file = File(cacheDir, "Inventario_GoMezMart_${System.currentTimeMillis()}.csv")
+                val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+                val file = File(exportDir, "Inventario_GoMezMart_${System.currentTimeMillis()}.csv")
                 file.writeText(csvBuilder.toString())
                 val uri = FileProvider.getUriForFile(this@InventarioActivity, "$packageName.provider", file)
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
@@ -470,9 +467,24 @@ class InventarioActivity : BaseActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.INVENTORY ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (::binding.isInitialized) loadProducts()
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
-        inventoryRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     override fun onDestroy() {

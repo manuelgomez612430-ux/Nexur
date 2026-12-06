@@ -103,8 +103,8 @@ class DebtorPdfGenerator(private val context: Context) {
         canvas.drawText(totalLabel, 75f, 305f, boldPaint)
         
         boldPaint.textSize = 32f; boldPaint.color = if (isProfessional) Color.parseColor("#DC2626") else Color.BLACK
-        val currency = prefs.getString("currency_symbol", "S/")
-        canvas.drawText("$currency ${String.format("%.2f", debtor.deudaTotal)}", 75f, 340f, boldPaint)
+        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        canvas.drawText(CurrencyManager.format(debtor.deudaTotal, currency), 75f, 340f, boldPaint)
 
         // --- 5. MENSAJE ---
         paint.textSize = 11f; paint.color = Color.BLACK
@@ -170,7 +170,7 @@ class DebtorPdfGenerator(private val context: Context) {
         
         val suffix = if (isProfessional) "Empresarial" else "Personal"
         val fileName = "Estado_Cuenta_${debtor.nombre.replace(" ", "_")}_$suffix.pdf"
-        val file = File(context.getExternalFilesDir(null), fileName)
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), fileName)
         return try {
             doc.writeTo(file.outputStream())
             doc.close()

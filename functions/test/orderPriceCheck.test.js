@@ -49,8 +49,30 @@ test("evaluateOrder: OK, precio rebajado, total alterado, cantidad inválida y p
 
   const missing = opc.evaluateOrder({ items: [item("zz", 4, 1)], totalAmount: 4 }, prices);
   assert.equal(missing.status, "UNVERIFIED");
+  assert.equal(missing.difference, null);
+  assert.equal(missing.unverifiedCount, 1);
 
   assert.equal(opc.evaluateOrder({ items: [], totalAmount: 0 }, prices).status, "MISMATCH");
+
+  // deliveryFee negativo o inválido → MISMATCH; deliveryFee válido incluido en totalAmount → OK.
+  const negFee = opc.evaluateOrder({ items: [item("a", 10, 1)], totalAmount: 5, deliveryFee: -5 }, prices);
+  assert.equal(negFee.status, "MISMATCH");
+  assert.ok(negFee.issues.some((i) => i.reason === "BAD_DELIVERY_FEE"));
+  const okWithFee = opc.evaluateOrder({ items: [item("a", 10, 1)], totalAmount: 15, deliveryFee: 5 }, prices);
+  assert.equal(okWithFee.status, "OK");
+  assert.equal(okWithFee.expectedTotal, 15);
+  assert.equal(okWithFee.deliveryFee, 5);
+
+  // Más de MAX_ITEMS (100) no se trunca silenciosamente: marca MISMATCH.
+  const many = Array.from({ length: 101 }, () => item("a", 10, 1));
+  const tooMany = opc.evaluateOrder({ items: many, totalAmount: 1010 }, prices);
+  assert.equal(tooMany.status, "MISMATCH");
+  assert.ok(tooMany.issues.some((i) => i.reason === "TOO_MANY_ITEMS"));
+
+  // Producto sin productId o con precio <= 0 → MISMATCH.
+  const noId = opc.evaluateOrder({ items: [item("", 4, 1)], totalAmount: 4 }, prices);
+  assert.equal(noId.status, "MISMATCH");
+  assert.ok(noId.issues.some((i) => i.reason === "MISSING_PRODUCT_ID"));
 });
 
 test("handleOrderWrite: al crear marca el pedido, guarda la copia y restaura si lo alteran", async () => {

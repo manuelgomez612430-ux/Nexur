@@ -34,7 +34,16 @@ data class LocalChatMessageEntity(
     val deliveryAddress: String = "",
     val deliveryStatus: String = "PENDING", // PENDING, UPLOADING, SENT, DELIVERED, READ, FAILED
     val timestamp: Long = System.currentTimeMillis(),
-    val isDeletedLocally: Boolean = false
+    val isDeletedLocally: Boolean = false,
+    val replyToMessageId: String = "",
+    val replyToSenderId: String = "",
+    val replyToSenderName: String = "",
+    val replyToMessageText: String = "",
+    val replyToMessageType: String = "",
+    val isForwarded: Boolean = false,
+    val isEdited: Boolean = false,
+    val editedAt: Long = 0L,
+    val reactionsJson: String = ""
 ) {
     fun toChatMessage(): ChatMessage {
         return ChatMessage(
@@ -56,6 +65,15 @@ data class LocalChatMessageEntity(
             deliveryLat = deliveryLat,
             deliveryLng = deliveryLng,
             deliveryAddress = deliveryAddress,
+            replyToMessageId = replyToMessageId,
+            replyToSenderId = replyToSenderId,
+            replyToSenderName = replyToSenderName,
+            replyToMessageText = replyToMessageText,
+            replyToMessageType = replyToMessageType,
+            isForwarded = isForwarded,
+            isEdited = isEdited,
+            editedAt = editedAt,
+            reactions = com.gomezmart.app.util.ChatMessageReactionsHelper.parseReactions(reactionsJson),
             localPath = localMediaPath,
             isUploading = deliveryStatus == "UPLOADING" || deliveryStatus == "PENDING",
             deliveryStatus = deliveryStatus

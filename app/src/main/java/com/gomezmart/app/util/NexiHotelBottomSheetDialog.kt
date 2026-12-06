@@ -56,6 +56,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     private var bottomSheetBehavior: com.google.android.material.bottomsheet.BottomSheetBehavior<View>? = null
     private var bottomSheetContainer: View? = null
     private var typingJob: kotlinx.coroutines.Job? = null
+    private var inlineFormController: NexiInlineFormController? = null
+    private var currentActionableAlerts: List<NexiAlert> = emptyList()
+    private var currentAlertIndex: Int = 0
+    private var activeUndoToken: NexiUndoToken? = null
+    private val sessionFeedEntries = mutableListOf<NexiChatEntry>()
 
     override fun onCreateDialog(savedInstanceState: Bundle?): android.app.Dialog {
         val dialog = super.onCreateDialog(savedInstanceState) as com.google.android.material.bottomsheet.BottomSheetDialog
@@ -141,17 +146,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     }
 
     private fun getDefaultPromptForSystem(bType: String, ctx: Context? = context): String {
-        val basePrompt = when (bType) {
-            "HOTEL" -> "Te escucho... ¿Qué deseas hacer en el hotel?"
-            "LOANS" -> "Te escucho... ¿Qué revisamos hoy de tus préstamos o cobranzas?"
-            else -> "Te escucho... ¿Qué revisamos hoy de tus ventas, stock o gastos?"
+        return when (bType) {
+            "HOTEL" -> "¿Qué deseas hacer en el hotel?"
+            "LOANS" -> "¿Qué revisamos hoy de tus préstamos o cobranzas?"
+            else -> "¿Qué revisamos hoy de tus ventas, inventario o gastos?"
         }
-        if (ctx != null && BillingManager.hasActiveCourtesyPlan(ctx)) {
-            val status = NexiQuotaManager.getQuotaStatus(ctx)
-            val label = if (status.tier == BillingManager.TIER_VIP_30) "Cortesía VIP 👑" else "Cortesía Pro 🎁"
-            return "¡Con tu **$label** tienes hasta **${status.limit} consultas diarias** conmigo! $basePrompt"
-        }
-        return basePrompt
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -171,97 +170,565 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         val ctx = requireContext()
         val bType = resolveBusinessType(ctx)
+
+        setupInlineFormController()
+        setupQuickShortcuts(bType)
+        observePersistentAlerts()
+
         val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
         if (quotaStatus.isFreeUser && !quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
             val featuresText = when (bType) {
-                "HOTEL" -> "gestión hotelera, check-in por voz y estadísticas"
+                "HOTEL" -> "gestión hotelera, registro de huéspedes por voz y estadísticas"
                 "LOANS" -> "gestión de préstamos, cobranzas por voz, gastos y análisis de cartera"
                 else -> "control de ventas, inventario, deudores, gastos por voz y estadísticas"
             }
             val proLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_PRO_15)
             val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_VIP_30)
-            setFormattedResponse("Ya usaste tus **${quotaStatus.limit} pruebas gratis** de Nexi.\n\nPara seguir usando mis funciones de $featuresText, activa el **Plan Profesional** ($proLimit consultas/día) o **Empresarial** ($vipLimit consultas/día).")
+            setFormattedResponse("Ya usaste tus **${quotaStatus.limit} pruebas gratis** de consulta IA.\n\nLos botones directos de arriba siguen activos gratis, o activa el **Plan Profesional** ($proLimit consultas/día) o **Empresarial** ($vipLimit consultas/día) para voz e IA en $featuresText.")
             characterAnimator?.playGreetingWave()
         } else if (quotaStatus.isFreeTrial && quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
-            setFormattedResponse("¡Hola! Soy **Nexi**, tu copiloto IA. Tienes **${quotaStatus.remaining} de ${quotaStatus.limit} pruebas gratis** para probarme ahora mismo.\n\n${getDefaultPromptForSystem(bType, ctx)}")
+            setFormattedResponse("¡Hola! Soy **Nexi**. Tienes **${quotaStatus.remaining} de ${quotaStatus.limit} pruebas gratis** de IA y acciones directas ilimitadas.\n\n${getDefaultPromptForSystem(bType, ctx)}")
             characterAnimator?.playGreetingWave()
         } else if (!quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
-            setFormattedResponse("¡Hola! Has completado tus **${quotaStatus.limit} consultas diarias** de hoy en tu plan. Tu cuota se reiniciará automáticamente mañana a medianoche.")
+            setFormattedResponse("Has completado tus **${quotaStatus.limit} consultas IA de hoy**. Puedes seguir usando los botones directos de arriba sin límite.")
             characterAnimator?.playShiftGreeting(ctx)
-        } else if (bType == "HOTEL") {
-            val activeAlert = NexiHotelBrain.currentProactiveAlert
-            if (activity is NexiCheckInFormFiller) {
-                applyNormalResponseCard()
-                setFormattedResponse("Estoy contigo en la ficha de **Check-In**. Puedes dictarme el nombre, DNI, teléfono o procedencia y yo lo escribo por ti.")
-                binding.cardNexiAlertAction.visibility = View.GONE
-                characterAnimator?.playShiftGreeting(ctx)
-            } else if (NexiHotelBrain.activeCheckInSession.isActive()) {
-                applyNormalResponseCard()
-                when (NexiHotelBrain.activeCheckInSession.currentStep) {
-                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_ROOM ->
-                        setFormattedResponse("¿En qué **habitación** deseas hospedar al cliente?")
-                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_NAME ->
-                        setFormattedResponse("**Habitación ${NexiHotelBrain.activeCheckInSession.roomNumber}**: ¿Cómo se llama el huésped?")
-                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_DOC ->
-                        setFormattedResponse("Huésped **${NexiHotelBrain.activeCheckInSession.guestName}**: ¿Cuál es su número de DNI o documento?")
-                    NexiHotelBrain.GuidedCheckInSession.Step.ASK_MORE_OR_CONFIRM ->
-                        setFormattedResponse("Tengo listo a **${NexiHotelBrain.activeCheckInSession.guestName}** en la **Hab. ${NexiHotelBrain.activeCheckInSession.roomNumber}**. ¿Deseas agregar teléfono y procedencia, o abrimos ya la ficha?")
-                    else -> {}
-                }
-                binding.cardNexiAlertAction.visibility = View.GONE
-                characterAnimator?.playShiftGreeting(ctx)
-            } else if (activeAlert != null && activeAlert.hasAlertBadge) {
-                // Alerta proactiva estructurada en tarjeta
-                val rawMessage = (activeAlert.detailedMessage ?: activeAlert.bubbleMessage ?: "")
-                    .replace(Regex("^(?:⚠️|⏱️|🧹|📅|🔧|\\s)+"), "")
-                applyAlertCardStyle(activeAlert)
-                setFormattedResponse(rawMessage)
-                if (activeAlert.severity == NexiHotelBrain.AlertSeverity.URGENT) {
-                    characterAnimator?.playWorriedUrgent()
-                } else {
-                    characterAnimator?.playShiftGreeting(ctx)
-                }
-
-                if (!activeAlert.actionText.isNullOrEmpty() && !activeAlert.actionType.isNullOrEmpty()) {
-                    binding.cardNexiAlertAction.visibility = View.VISIBLE
-                    binding.tvNexiAlertAction.text = cleanActionText(activeAlert.actionText)
-                    binding.ivNexiAlertActionIcon.setImageResource(resolveActionIcon(activeAlert.actionType))
-
-                    val actionBgColor = when (activeAlert.severity) {
-                        NexiHotelBrain.AlertSeverity.URGENT -> Color.parseColor("#DC2626")
-                        NexiHotelBrain.AlertSeverity.NOTICE -> Color.parseColor("#7C3AED")
-                        else -> Color.parseColor("#6D28D9")
-                    }
-                    binding.cardNexiAlertAction.setCardBackgroundColor(actionBgColor)
-
-                    binding.cardNexiAlertAction.setOnClickListener {
-                        handleAlertAction(activeAlert)
-                    }
-                } else {
-                    binding.cardNexiAlertAction.visibility = View.GONE
-                }
-
-                // Al abrir la alerta y ser vista por el usuario, limpiamos el badge y la alerta
-                NexiHotelBrain.clearCurrentAlert()
-                (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()?.setStatusBadge(false)
-                NexiFloatingCompanionHelper.getCompanion(activity)?.setStatusBadge(false)
-            } else {
-                applyNormalResponseCard()
-                binding.cardNexiAlertAction.visibility = View.GONE
-                setFormattedResponse(getDefaultPromptForSystem(bType))
-                characterAnimator?.playShiftGreeting(ctx)
-            }
+        } else if (bType == "HOTEL" && activity is NexiCheckInFormFiller) {
+            applyNormalResponseCard()
+            setFormattedResponse("Estoy contigo en la ficha de **registro**. Puedes dictarme el nombre, DNI, teléfono o procedencia y yo lo escribo por ti.")
+            binding.cardNexiAlertAction.visibility = View.GONE
+            characterAnimator?.playShiftGreeting(ctx)
         } else {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
-            setFormattedResponse(getDefaultPromptForSystem(bType))
+            setFormattedResponse(getDefaultPromptForSystem(bType, ctx))
             characterAnimator?.playShiftGreeting(ctx)
+        }
+    }
+
+    private fun setupInlineFormController() {
+        val ctx = context ?: return
+        inlineFormController = NexiInlineFormController(
+            context = ctx,
+            binding = binding,
+            scope = viewLifecycleOwner.lifecycleScope,
+            onSubmitAction = { action -> runInlineAction(action) },
+            onQuickCheckInSubmit = { roomId, guestName, guestDoc, guestPhone, nights, deposit ->
+                runQuickCheckIn(roomId, guestName, guestDoc, guestPhone, nights, deposit)
+            },
+            onFormClosed = {
+                characterAnimator?.playWink()
+            }
+        )
+    }
+
+    private fun observePersistentAlerts() {
+        val ctx = context ?: return
+        viewLifecycleOwner.lifecycleScope.launch {
+            // Refrescar alertas reales desde Room sin borrar emergencias pendientes
+            val fresh = NexiAlertCenter.refreshAlerts(ctx)
+            syncHostCompanionAlerts(fresh)
+            NexiAlertCenter.alertsFlow.collect { alerts ->
+                if (_binding == null || !isAdded) return@collect
+                val actionable = alerts.filter {
+                    it.severity == NexiAlertSeverity.EMERGENCY || it.severity == NexiAlertSeverity.WARNING
+                }
+                currentActionableAlerts = actionable
+                if (currentAlertIndex >= actionable.size) {
+                    currentAlertIndex = 0
+                }
+                renderPinnedEmergencyBanner()
+                syncHostCompanionAlerts(alerts)
+            }
+        }
+    }
+
+    private fun syncHostCompanionAlerts(alerts: List<NexiAlert>) {
+        val act = activity ?: return
+        (act as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()?.syncPersistentAlerts(alerts)
+        NexiFloatingCompanionHelper.getCompanion(act)?.syncPersistentAlerts(alerts)
+    }
+
+    private fun renderPinnedEmergencyBanner() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        if (currentActionableAlerts.isEmpty()) {
+            b.cardNexiPinnedEmergency.visibility = View.GONE
+            b.cardNexiResponseContainer.visibility = View.VISIBLE
+            return
+        }
+
+        val alert = currentActionableAlerts[currentAlertIndex.coerceIn(0, currentActionableAlerts.lastIndex)]
+        val isEmergency = alert.severity == NexiAlertSeverity.EMERGENCY
+
+        b.cardNexiPinnedEmergency.visibility = View.VISIBLE
+        b.cardNexiPinnedEmergency.setCardBackgroundColor(Color.parseColor(if (isEmergency) "#FEF2F2" else "#F5F3FF"))
+        b.cardNexiPinnedEmergency.strokeColor = Color.parseColor(if (isEmergency) "#FECACA" else "#DDD6FE")
+
+        b.tvPinnedAlertBadge.text = alert.badgeLabel
+        b.tvPinnedAlertBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor(if (isEmergency) "#FEE2E2" else "#EDE9FE"))
+        b.tvPinnedAlertBadge.setTextColor(Color.parseColor(if (isEmergency) "#B91C1C" else "#6D28D9"))
+
+        b.tvPinnedAlertTitle.text = alert.title
+        if (!alert.metadataLine.isNullOrBlank()) {
+            b.tvPinnedAlertMeta.visibility = View.VISIBLE
+            b.tvPinnedAlertMeta.text = alert.metadataLine
+            b.tvPinnedAlertMeta.setTextColor(Color.parseColor(if (isEmergency) "#7F1D1D" else "#5B21B6"))
+        } else {
+            b.tvPinnedAlertMeta.visibility = View.GONE
+        }
+
+        if (currentActionableAlerts.size > 1) {
+            b.layoutPinnedAlertPager.visibility = View.VISIBLE
+            b.tvPinnedAlertCounter.text = "${currentAlertIndex + 1} / ${currentActionableAlerts.size}"
+            val pagerColor = Color.parseColor(if (isEmergency) "#991B1B" else "#5B21B6")
+            b.tvPinnedAlertCounter.setTextColor(pagerColor)
+            b.btnPinnedAlertPrev.setTextColor(pagerColor)
+            b.btnPinnedAlertNext.setTextColor(pagerColor)
+            b.btnPinnedAlertPrev.setOnClickListener {
+                currentAlertIndex = if (currentAlertIndex <= 0) currentActionableAlerts.lastIndex else currentAlertIndex - 1
+                renderPinnedEmergencyBanner()
+            }
+            b.btnPinnedAlertNext.setOnClickListener {
+                currentAlertIndex = if (currentAlertIndex >= currentActionableAlerts.lastIndex) 0 else currentAlertIndex + 1
+                renderPinnedEmergencyBanner()
+            }
+        } else {
+            b.layoutPinnedAlertPager.visibility = View.GONE
+        }
+
+        populateActionButtons(b.layoutPinnedAlertActions, alert.actions)
+
+        // Cuando hay una alerta fija y aún no hay conversación activa, ocultamos el saludo genérico
+        // para mantener el panel limpio y enfocado en resolver la alerta.
+        val quotaStatus = NexiQuotaManager.getQuotaStatus(ctx)
+        val shouldHideIdleGreeting = sessionFeedEntries.isEmpty() &&
+            quotaStatus.canMakeQuery &&
+            !isListeningVoice &&
+            activity !is NexiCheckInFormFiller
+        if (shouldHideIdleGreeting) {
+            b.cardNexiResponseContainer.visibility = View.GONE
+        }
+
+        if (isEmergency && sessionFeedEntries.isEmpty()) {
+            characterAnimator?.playWorriedUrgent()
+        }
+    }
+
+    private fun setupQuickShortcuts(bType: String) {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        b.layoutQuickShortcuts.removeAllViews()
+
+        val shortcuts: List<NexiInlineAction> = when (bType) {
+            "HOTEL" -> listOf(
+                NexiInlineAction(
+                    label = "🔑 Hospedar",
+                    type = NexiInlineActionType.HOTEL_QUICK_CHECK_IN,
+                    style = NexiActionStyle.PRIMARY,
+                    requiresInlineForm = true
+                ),
+                NexiInlineAction(
+                    label = "📊 Resumen",
+                    type = NexiInlineActionType.HOTEL_OVERVIEW,
+                    style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "📅 Reservas",
+                    type = NexiInlineActionType.HOTEL_OPEN_BOOKINGS,
+                    style = NexiActionStyle.LINK
+                )
+            )
+            "LOANS" -> listOf(
+                NexiInlineAction(
+                    label = "💵 Resumen cartera",
+                    type = NexiInlineActionType.LOANS_TODAY_SUMMARY,
+                    style = NexiActionStyle.PRIMARY
+                ),
+                NexiInlineAction(
+                    label = "📋 Cobros hoy",
+                    type = NexiInlineActionType.LOANS_OPEN_COLLECTIONS,
+                    style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "➕ Nuevo préstamo",
+                    type = NexiInlineActionType.LOANS_OPEN_NEW_LOAN,
+                    style = NexiActionStyle.LINK
+                )
+            )
+            else -> listOf(
+                NexiInlineAction(
+                    label = "🛒 Venta rápida",
+                    type = NexiInlineActionType.PRODUCTS_QUICK_SALE,
+                    style = NexiActionStyle.PRIMARY,
+                    requiresInlineForm = true
+                ),
+                NexiInlineAction(
+                    label = "💰 Caja hoy",
+                    type = NexiInlineActionType.PRODUCTS_CASH_SUMMARY,
+                    style = NexiActionStyle.SECONDARY
+                ),
+                NexiInlineAction(
+                    label = "📦 Por agotarse",
+                    type = NexiInlineActionType.PRODUCTS_LOW_STOCK_LIST,
+                    style = NexiActionStyle.SECONDARY
+                )
+            )
+        }
+
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        shortcuts.forEach { shortcut ->
+            val chip = com.google.android.material.card.MaterialCardView(ctx).apply {
+                radius = dp(16).toFloat()
+                cardElevation = 0f
+                strokeWidth = dp(1)
+                setCardBackgroundColor(Color.parseColor("#FFFFFF"))
+                strokeColor = Color.parseColor("#DDD6FE")
+                isClickable = true
+                isFocusable = true
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(34)
+                ).apply {
+                    marginEnd = dp(6)
+                }
+            }
+            val tv = android.widget.TextView(ctx).apply {
+                text = shortcut.label
+                textSize = 12f
+                setTextColor(Color.parseColor("#4C1D95"))
+                setTypeface(null, Typeface.BOLD)
+                gravity = android.view.Gravity.CENTER
+                setPadding(dp(12), 0, dp(12), 0)
+            }
+            chip.addView(tv)
+            chip.setOnClickListener { handleInlineActionClick(shortcut) }
+            b.layoutQuickShortcuts.addView(chip)
+        }
+    }
+
+    private fun populateActionButtons(container: android.widget.LinearLayout, actions: List<NexiInlineAction>) {
+        val ctx = context ?: return
+        container.removeAllViews()
+        if (actions.isEmpty()) {
+            container.visibility = View.GONE
+            return
+        }
+        container.visibility = View.VISIBLE
+
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        // Separamos acciones principales (botones sólidos de resolución) de utilidades (contacto / ver ficha)
+        // para lograr una tarjeta limpia y fácil de escanear en máximo 2 filas.
+        val primaryActions = actions.filter {
+            it.style == NexiActionStyle.DANGER ||
+                it.style == NexiActionStyle.PRIMARY ||
+                it.style == NexiActionStyle.SUCCESS
+        }
+        val utilityActions = actions.filter {
+            it.style == NexiActionStyle.WHATSAPP ||
+                it.style == NexiActionStyle.SECONDARY ||
+                it.style == NexiActionStyle.LINK
+        }
+
+        primaryActions.chunked(2).forEachIndexed { rowIndex, rowItems ->
+            val row = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (rowIndex > 0) topMargin = dp(6)
+                }
+            }
+            rowItems.forEachIndexed { itemIdx, actItem ->
+                val (bgHex, strokeHex, textHex) = when (actItem.style) {
+                    NexiActionStyle.DANGER -> Triple("#DC2626", "#DC2626", "#FFFFFF")
+                    NexiActionStyle.PRIMARY -> Triple("#7C3AED", "#7C3AED", "#FFFFFF")
+                    NexiActionStyle.SUCCESS -> Triple("#059669", "#059669", "#FFFFFF")
+                    else -> Triple("#FFFFFF", "#CBD5E1", "#334155")
+                }
+
+                val card = com.google.android.material.card.MaterialCardView(ctx).apply {
+                    radius = dp(11).toFloat()
+                    cardElevation = 0f
+                    strokeWidth = dp(1)
+                    setCardBackgroundColor(Color.parseColor(bgHex))
+                    strokeColor = Color.parseColor(strokeHex)
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        0,
+                        dp(38),
+                        1f
+                    ).apply {
+                        if (itemIdx < rowItems.lastIndex) marginEnd = dp(8)
+                    }
+                }
+                val tv = android.widget.TextView(ctx).apply {
+                    text = actItem.label
+                    textSize = 12.5f
+                    setTextColor(Color.parseColor(textHex))
+                    setTypeface(null, Typeface.BOLD)
+                    gravity = android.view.Gravity.CENTER
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(dp(8), 0, dp(8), 0)
+                }
+                card.addView(tv)
+                card.setOnClickListener { handleInlineActionClick(actItem) }
+                row.addView(card)
+            }
+            container.addView(row)
+        }
+
+        if (utilityActions.isNotEmpty()) {
+            val utilRow = android.widget.LinearLayout(ctx).apply {
+                orientation = android.widget.LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (primaryActions.isNotEmpty()) topMargin = dp(8)
+                }
+            }
+            utilityActions.forEachIndexed { idx, utilItem ->
+                val isLinkOnly = utilItem.style == NexiActionStyle.LINK
+                val isWhatsApp = utilItem.style == NexiActionStyle.WHATSAPP
+                if (isLinkOnly && utilActionsHasSpacerNeeded(utilityActions, idx)) {
+                    val spacer = View(ctx).apply {
+                        layoutParams = android.widget.LinearLayout.LayoutParams(0, 1, 1f)
+                    }
+                    utilRow.addView(spacer)
+                }
+                if (isLinkOnly) {
+                    val tv = android.widget.TextView(ctx).apply {
+                        text = utilItem.label
+                        textSize = 12f
+                        setTextColor(Color.parseColor("#64748B"))
+                        setTypeface(null, Typeface.BOLD)
+                        setPadding(dp(6), dp(5), dp(2), dp(5))
+                        isClickable = true
+                        isFocusable = true
+                    }
+                    tv.setOnClickListener { handleInlineActionClick(utilItem) }
+                    utilRow.addView(tv)
+                } else {
+                    val pill = com.google.android.material.card.MaterialCardView(ctx).apply {
+                        radius = dp(10).toFloat()
+                        cardElevation = 0f
+                        strokeWidth = dp(1)
+                        setCardBackgroundColor(Color.parseColor(if (isWhatsApp) "#ECFDF5" else "#FFFFFF"))
+                        strokeColor = Color.parseColor(if (isWhatsApp) "#A7F3D0" else "#E2E8F0")
+                        isClickable = true
+                        isFocusable = true
+                        layoutParams = android.widget.LinearLayout.LayoutParams(
+                            android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                            dp(32)
+                        ).apply {
+                            marginEnd = dp(6)
+                        }
+                    }
+                    val tv = android.widget.TextView(ctx).apply {
+                        text = utilItem.label
+                        textSize = 11.5f
+                        setTextColor(Color.parseColor(if (isWhatsApp) "#047857" else "#475569"))
+                        setTypeface(null, Typeface.BOLD)
+                        gravity = android.view.Gravity.CENTER
+                        maxLines = 1
+                        setPadding(dp(10), 0, dp(10), 0)
+                    }
+                    pill.addView(tv)
+                    pill.setOnClickListener { handleInlineActionClick(utilItem) }
+                    utilRow.addView(pill)
+                }
+            }
+            container.addView(utilRow)
+        }
+    }
+
+    private fun utilActionsHasSpacerNeeded(list: List<NexiInlineAction>, idx: Int): Boolean {
+        return idx == 0 || list[idx - 1].style != NexiActionStyle.LINK
+    }
+
+    private fun handleInlineActionClick(action: NexiInlineAction) {
+        stopSpeaking()
+        context?.let { NexiSoundManager.playPop(it) }
+        if (action.requiresInlineForm) {
+            inlineFormController?.show(action)
+        } else {
+            runInlineAction(action)
+        }
+    }
+
+    private fun runInlineAction(action: NexiInlineAction) {
+        val ctx = context ?: return
+        binding.cardNexiResponseContainer.visibility = View.VISIBLE
+        binding.progressNexiThinking.visibility = View.VISIBLE
+        characterAnimator?.setThinkingMode(true)
+        appendSessionEntry(NexiChatEntry(isUser = true, text = action.label))
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val outcome = NexiActionExecutor.execute(ctx, action)
+            if (!isAdded || _binding == null) return@launch
+
+            characterAnimator?.setThinkingMode(false)
+            binding.progressNexiThinking.visibility = View.GONE
+            applyOutcomeToUi(ctx, outcome)
+        }
+    }
+
+    private fun runQuickCheckIn(
+        roomId: String,
+        guestName: String,
+        guestDoc: String,
+        guestPhone: String,
+        nights: Int,
+        deposit: Double
+    ) {
+        val ctx = context ?: return
+        binding.cardNexiResponseContainer.visibility = View.VISIBLE
+        binding.progressNexiThinking.visibility = View.VISIBLE
+        characterAnimator?.setThinkingMode(true)
+        appendSessionEntry(NexiChatEntry(isUser = true, text = "🔑 Ingreso: $guestName ($nights noches)"))
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = NexiBusinessOperations.performQuickCheckIn(ctx, roomId, guestName, guestDoc, guestPhone, nights, deposit)
+            NexiAlertCenter.refreshAlerts(ctx)
+            if (!isAdded || _binding == null) return@launch
+
+            characterAnimator?.setThinkingMode(false)
+            binding.progressNexiThinking.visibility = View.GONE
+            val outcome = NexiActionOutcome(
+                success = res.success,
+                message = res.message,
+                reactionType = if (res.success) NexiHotelBrain.ReactionType.MONEY else NexiHotelBrain.ReactionType.NONE,
+                soundType = if (res.success) NexiHotelBrain.SoundType.SUCCESS else NexiHotelBrain.SoundType.ALERT,
+                dataChanged = res.success
+            )
+            applyOutcomeToUi(ctx, outcome)
+        }
+    }
+
+    private fun applyOutcomeToUi(ctx: Context, outcome: NexiActionOutcome) {
+        val b = _binding ?: return
+        b.cardNexiResponseContainer.visibility = View.VISIBLE
+        applyNormalResponseCard()
+        setFormattedResponse(outcome.message, animateWordByWord = false)
+        appendSessionEntry(NexiChatEntry(isUser = false, text = outcome.message, isError = !outcome.success))
+
+        populateActionButtons(b.layoutResponseFollowUpActions, outcome.followUpActions)
+        bindUndoButton(outcome.undoToken)
+
+        when (outcome.soundType) {
+            NexiHotelBrain.SoundType.POP -> NexiSoundManager.playPop(ctx)
+            NexiHotelBrain.SoundType.SUCCESS -> NexiSoundManager.playSuccess(ctx)
+            NexiHotelBrain.SoundType.ALERT -> NexiSoundManager.playAlert(ctx)
+            NexiHotelBrain.SoundType.THINKING -> NexiSoundManager.playThinking(ctx)
+            NexiHotelBrain.SoundType.NONE -> {}
+        }
+
+        when (outcome.reactionType) {
+            NexiHotelBrain.ReactionType.MONEY -> characterAnimator?.playMoneyCelebration()
+            NexiHotelBrain.ReactionType.CLEAN -> characterAnimator?.playCleanSparkle()
+            NexiHotelBrain.ReactionType.FULL_HOTEL -> characterAnimator?.playFullHotelCrown()
+            NexiHotelBrain.ReactionType.URGENT -> characterAnimator?.playWorriedUrgent()
+            NexiHotelBrain.ReactionType.OFFLINE -> characterAnimator?.playOfflineConfused()
+            NexiHotelBrain.ReactionType.NONE -> if (outcome.success) characterAnimator?.playJoyfulHop() else characterAnimator?.playAlertReaction()
+        }
+
+        if (outcome.dataChanged) {
+            completedActionInSession = true
+            onActionCompleted?.invoke()
+        }
+
+        if (outcome.openIntent != null) {
+            val act = activity
+            val bType = resolveBusinessType(ctx)
+            try {
+                if (outcome.shouldDismissSheet && act is BaseActivity) {
+                    act.safeStartToolActivity(outcome.openIntent, bType)
+                } else {
+                    (act ?: ctx).startActivity(outcome.openIntent)
+                }
+            } catch (e: Exception) {
+                Toast.makeText(ctx, "No se pudo abrir la aplicación destino", Toast.LENGTH_SHORT).show()
+            }
+            if (outcome.shouldDismissSheet) {
+                dismissAllowingStateLoss()
+            }
+        }
+    }
+
+    private fun bindUndoButton(token: NexiUndoToken?) {
+        val b = _binding ?: return
+        activeUndoToken = token
+        if (token == null) {
+            b.cardNexiUndoAction.visibility = View.GONE
+            return
+        }
+        b.tvNexiUndoLabel.text = "↩️ ${token.label}"
+        b.cardNexiUndoAction.visibility = View.VISIBLE
+        b.cardNexiUndoAction.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
+            val currentToken = activeUndoToken ?: return@setOnClickListener
+            activeUndoToken = null
+            b.cardNexiUndoAction.visibility = View.GONE
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = NexiActionExecutor.executeUndo(ctx, currentToken.id)
+                if (!isAdded || _binding == null) return@launch
+                applyOutcomeToUi(ctx, res)
+            }
+        }
+    }
+
+    private fun appendSessionEntry(entry: NexiChatEntry) {
+        sessionFeedEntries.add(entry)
+        while (sessionFeedEntries.size > 4) {
+            sessionFeedEntries.removeAt(0)
+        }
+        renderSessionFeed()
+    }
+
+    private fun renderSessionFeed() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        // Mostramos los turnos anteriores al mensaje activo para mantener contexto continuo
+        val previous = if (sessionFeedEntries.size > 1) sessionFeedEntries.dropLast(1) else emptyList()
+        b.layoutNexiHistoryFeed.removeAllViews()
+        if (previous.isEmpty()) {
+            b.layoutNexiHistoryFeed.visibility = View.GONE
+            return
+        }
+        b.layoutNexiHistoryFeed.visibility = View.VISIBLE
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+
+        previous.forEach { item ->
+            val tv = android.widget.TextView(ctx).apply {
+                val prefix = if (item.isUser) "Tú: " else "Nexi: "
+                text = formatMarkdownBold(prefix + item.text.replace("\n", " ").take(110))
+                textSize = 11.5f
+                setTextColor(Color.parseColor(if (item.isUser) "#6D28D9" else "#64748B"))
+                setPadding(dp(8), dp(4), dp(8), dp(4))
+                setBackgroundColor(Color.parseColor(if (item.isUser) "#F5F3FF" else "#F1F5F9"))
+                layoutParams = android.widget.LinearLayout.LayoutParams(
+                    android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(4)
+                }
+            }
+            b.layoutNexiHistoryFeed.addView(tv)
         }
     }
 
@@ -279,17 +746,19 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         b.tvNexiPlanSubtitle.text = when {
             status.isFreeTrial && status.remaining > 0 ->
-                "$planName · ${status.remaining}/${status.limit} pruebas gratis ✨"
-            status.isFreeUser -> "$planName · Pruebas agotadas 🔒"
-            status.remaining > 0 -> "$planName · ${status.remaining}/${status.limit} consultas hoy"
-            else -> "$planName · Cuota agotada hoy (0/${status.limit}) ⏱️"
+                "$planName · ${status.remaining}/${status.limit} pruebas ✨"
+            status.isFreeUser -> "$planName · Pruebas agotadas"
+            status.remaining > 0 -> "$planName · ${status.remaining}/${status.limit} hoy"
+            else -> "$planName · Cuota agotada (0/${status.limit})"
         }
 
         val voiceEnabled = AppRemoteConfigGuard.isFeatureEnabled(ctx, "nexi_voice_enabled", true)
         b.cardVoiceButton.alpha = if (voiceEnabled) 1.0f else 0.45f
 
         if (!status.canMakeQuery) {
+            b.cardNexiResponseContainer.visibility = View.VISIBLE
             b.cardNexiQuotaUpgrade.visibility = View.VISIBLE
+            b.tvVoiceStateHint.visibility = View.VISIBLE
             if (status.isFreeUser) {
                 b.tvNexiQuotaUpgradeLabel.text = "⭐ Pruebas agotadas · Activar Plan para seguir"
                 b.tvVoiceStateHint.text = "Requiere Plan Profesional o Empresarial"
@@ -304,7 +773,12 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
         } else {
             b.cardNexiQuotaUpgrade.visibility = View.GONE
-            b.tvVoiceStateHint.text = if (voiceEnabled) "Toca para hablar" else "Voz pausada · Usa el cuadro de texto"
+            if (!voiceEnabled) {
+                b.tvVoiceStateHint.visibility = View.VISIBLE
+                b.tvVoiceStateHint.text = "Voz pausada · Usa el cuadro de texto"
+            } else if (!isListeningVoice) {
+                b.tvVoiceStateHint.visibility = View.GONE
+            }
         }
     }
 
@@ -656,7 +1130,10 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         super.onDismiss(dialog)
         characterAnimator?.stop()
         if (!hiddenByUser) {
-            resolveHostCompanion()?.animateReturnFromDialog(celebrate = completedActionInSession)
+            val companion = resolveHostCompanion()
+            companion?.animateReturnFromDialog(celebrate = completedActionInSession)
+            // Mantener las emergencias activas visibles al regresar a la pantalla
+            companion?.syncPersistentAlerts(NexiAlertCenter.currentAlerts)
         }
     }
 
@@ -779,7 +1256,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         if (isSoundOn) {
             b.btnToggleNexiSound.setImageResource(android.R.drawable.ic_lock_silent_mode_off)
             b.btnToggleNexiSound.imageTintList = ColorStateList.valueOf(Color.parseColor("#6D28D9"))
-            b.tvToggleNexiSoundLabel.text = "Voz ON"
+            b.tvToggleNexiSoundLabel.text = "Voz"
             b.tvToggleNexiSoundLabel.setTextColor(Color.parseColor("#6D28D9"))
             b.cardToggleNexiSound.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
             b.cardToggleNexiSound.strokeColor = Color.parseColor("#DDD6FE")
@@ -896,12 +1373,14 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     isListeningVoice = true
                     NexiSoundManager.playPop(ctx)
                     _binding?.let { b ->
+                        b.cardNexiResponseContainer.visibility = View.VISIBLE
                         applyNormalResponseCard()
                         b.cardNexiAlertAction.visibility = View.GONE
                         b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#EF4444"))
                         b.cardVoiceButton.strokeColor = Color.parseColor("#DC2626")
                         b.viewMicAura.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
                         b.viewMicAura.animate().scaleX(1.2f).scaleY(1.2f).alpha(0.95f).setDuration(200).start()
+                        b.tvVoiceStateHint.visibility = View.VISIBLE
                         b.tvVoiceStateHint.text = "Escuchando... Toca para detener"
                         b.tvVoiceStateHint.setTextColor(Color.parseColor("#DC2626"))
                         setFormattedResponse("Te estoy escuchando... **Habla con confianza.**")
@@ -929,6 +1408,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     resetVoiceUiState()
                     _binding?.let { b ->
                         b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#6366F1"))
+                        b.tvVoiceStateHint.visibility = View.VISIBLE
                         b.tvVoiceStateHint.text = "Procesando tu orden..."
                         b.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
                     }
@@ -1021,7 +1501,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             b.cardVoiceButton.strokeColor = Color.parseColor("#6D28D9")
             b.viewMicAura.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#EDE9FE"))
             b.viewMicAura.animate().scaleX(1.0f).scaleY(1.0f).alpha(0.85f).setDuration(180).start()
-            b.tvVoiceStateHint.text = "Toca para hablar"
+            b.tvVoiceStateHint.visibility = View.GONE
             b.tvVoiceStateHint.setTextColor(Color.parseColor("#475569"))
         }
     }
@@ -1080,6 +1560,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     2 -> {
                         stopSpeaking()
                         NexiAiAgent.clearHistory()
+                        sessionFeedEntries.clear()
+                        renderSessionFeed()
+                        inlineFormController?.hide()
+                        bindUndoButton(null)
+                        binding.layoutResponseFollowUpActions.visibility = View.GONE
                         applyNormalResponseCard()
                         binding.cardNexiAlertAction.visibility = View.GONE
                         val resetMsg = when (resolveBusinessType(requireContext())) {
@@ -1246,10 +1731,16 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
 
+        binding.cardNexiResponseContainer.visibility = View.VISIBLE
         applyNormalResponseCard()
         binding.cardNexiAlertAction.visibility = View.GONE
+        binding.layoutResponseFollowUpActions.visibility = View.GONE
+        bindUndoButton(null)
+        inlineFormController?.hide()
+        appendSessionEntry(NexiChatEntry(isUser = true, text = query))
         characterAnimator?.setThinkingMode(true)
         binding.progressNexiThinking.visibility = View.VISIBLE
+        binding.tvVoiceStateHint.visibility = View.VISIBLE
         binding.tvVoiceStateHint.text = "Procesando tu orden..."
         binding.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
         setFormattedResponse("Pensando...")
@@ -1265,8 +1756,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
             characterAnimator?.setThinkingMode(false)
             binding.progressNexiThinking.visibility = View.GONE
-            binding.tvVoiceStateHint.text = "Toca para hablar"
-            binding.tvVoiceStateHint.setTextColor(Color.parseColor("#475569"))
+            binding.tvVoiceStateHint.visibility = View.GONE
+            binding.tvVoiceStateHint.setTextColor(Color.parseColor("#64748B"))
 
             if (response.isError) {
                 pendingCelebrateAfterReply = false
@@ -1296,11 +1787,20 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 pendingCelebrateAfterReply = response.actionCompleted
                 pendingReactionAfterReply = response.reactionType
                 characterAnimator?.setSpeakingMode(true)
+                appendSessionEntry(NexiChatEntry(isUser = false, text = response.message))
                 setFormattedResponse(response.message, animateWordByWord = true) {
                     updateSpeakingVisualState()
                 }
                 speakIfEnabled(response.message)
                 updateSpeakingVisualState()
+
+                if (response.inlineActions.isNotEmpty()) {
+                    populateActionButtons(binding.layoutResponseFollowUpActions, response.inlineActions)
+                }
+                bindUndoButton(response.undoToken)
+                response.pendingInlineForm?.let { formAction ->
+                    inlineFormController?.show(formAction)
+                }
             }
 
             when (response.soundType) {
@@ -1313,6 +1813,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
             if (response.actionCompleted) {
                 completedActionInSession = true
+                NexiAlertCenter.refreshAlerts(context)
                 onActionCompleted?.invoke()
             }
 

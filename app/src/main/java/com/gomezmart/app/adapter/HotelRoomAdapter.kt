@@ -162,7 +162,7 @@ class HotelRoomAdapter(
                     btnThirdAction.setOnClickListener(null)
                 }
 
-                when (room.status) {
+                when (com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeRoomStatus(room.status)) {
                     "FREE" -> {
                         if (roomData.hasReservation) {
                             chipRoomStatus.text = "RESERVADA"

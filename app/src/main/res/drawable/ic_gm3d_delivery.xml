@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Soft ambient ground shadow -->
+    <path android:pathData="M9,54.5 C9,51.7 19.3,49.5 32,49.5 C44.7,49.5 55,51.7 55,54.5 C55,57.3 44.7,59.5 32,59.5 C19.3,59.5 9,57.3 9,54.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="54.5"
+                android:gradientRadius="23">
+                <item android:offset="0.0" android:color="#3078350F" />
+                <item android:offset="1.0" android:color="#0078350F" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Puffy Parcel Box Right Side Depth -->
+    <path android:pathData="M36,19 L49.5,24 C51.6,24.8 53,26.8 53,29 L53,46.5 C53,48.8 51.5,50.8 49.3,51.5 L36,56 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="36"
+                android:startY="22"
+                android:endX="53"
+                android:endY="56">
+                <item android:offset="0.0" android:color="#F59E0B" />
+                <item android:offset="1.0" android:color="#B45309" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Puffy Parcel Box Front-Left Face -->
+    <path android:pathData="M11,24.5 L36,24.5 L36,56 L14.5,52 C12.5,51.6 11,49.8 11,47.8 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="11"
+                android:startY="25"
+                android:endX="36"
+                android:endY="56">
+                <item android:offset="0.0" android:color="#FDE68A" />
+                <item android:offset="0.55" android:color="#FBBF24" />
+                <item android:offset="1.0" android:color="#D97706" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Parcel Box Top Lid Face -->
+    <path android:pathData="M12.5,21.5 L28.5,14.5 C30.5,13.6 32.8,13.6 34.8,14.5 L50.8,21.5 C53,22.5 53,25.5 50.8,26.5 L34.8,33.5 C32.8,34.4 30.5,34.4 28.5,33.5 L12.5,26.5 C10.3,25.5 10.3,22.5 12.5,21.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="12"
+                android:startY="15"
+                android:endX="52"
+                android:endY="33">
+                <item android:offset="0.0" android:color="#FEF9C3" />
+                <item android:offset="0.6" android:color="#FDE047" />
+                <item android:offset="1.0" android:color="#F59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Vibrant GM Purple Packing Tape Ribbon Across Top & Front -->
+    <path android:pathData="M21,17.8 L27.5,15 L43.5,22 L43.5,35.5 L37,38.4 L37,25 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="21"
+                android:startY="15"
+                android:endX="44"
+                android:endY="38">
+                <item android:offset="0.0" android:color="#C084FC" />
+                <item android:offset="0.55" android:color="#7C3AED" />
+                <item android:offset="1.0" android:color="#5B21B6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp White Shipping Label Sticker on Front -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M15.5,35.5 L26.5,37.2 C27.4,37.3 28,38.1 28,39 L28,45.2 C28,46.2 27.1,47 26.1,46.8 L15.5,45.1 C14.6,45 14,44.2 14,43.3 L14,37.1 C14,36.1 14.6,35.4 15.5,35.5 Z" />
+    <path
+        android:fillColor="#94A3B8"
+        android:pathData="M16.5,39 L25.5,40.4 L25.5,42 L16.5,40.6 Z M16.5,42.5 L22.5,43.4 L22.5,44.8 L16.5,43.9 Z" />
+
+    <!-- Signature Floating GM 3D Coral Location Pin (Top-Right) -->
+    <path android:pathData="M48,7 C42.5,7 38,11.5 38,17 C38,23.6 45.4,29.5 47.2,30.9 C47.7,31.3 48.3,31.3 48.8,30.9 C50.6,29.5 58,23.6 58,17 C58,11.5 53.5,7 48,7 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="39"
+                android:startY="8"
+                android:endX="56"
+                android:endY="31">
+                <item android:offset="0.0" android:color="#FDA4AF" />
+                <item android:offset="0.45" android:color="#F43F5E" />
+                <item android:offset="1.0" android:color="#BE123C" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,13.4 C50,13.4 51.6,15 51.6,17 C51.6,19 50,20.6 48,20.6 C46,20.6 44.4,19 44.4,17 C44.4,15 46,13.4 48,13.4 Z" />
+
+</vector>

@@ -1090,7 +1090,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.cardPayFull.setCardBackgroundColor(Color.parseColor("#F5F3FF"))
 
                 binding.layoutDeposit.visibility = View.VISIBLE
-                binding.etDeposit.setText(String.format(Locale.US, "%.2f", total))
+                binding.etDeposit.setText(CurrencyManager.formatNumber(total))
                 binding.etDeposit.isEnabled = false
                 binding.tvPaymentStatusNotice.text = "✓ Estancia cancelada en su totalidad"
                 binding.tvPaymentStatusNotice.setTextColor(purpleColor)
@@ -1103,7 +1103,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.layoutDeposit.visibility = View.VISIBLE
                 binding.etDeposit.isEnabled = true
                 val half = if (total > 0) total / 2 else 0.0
-                binding.etDeposit.setText(String.format(Locale.US, "%.2f", half))
+                binding.etDeposit.setText(CurrencyManager.formatNumber(half))
                 val debt = total - half
                 binding.tvPaymentStatusNotice.text = "⚠️ Quedará un saldo pendiente de ${CurrencyManager.format(debt, this)} por cobrar"
                 binding.tvPaymentStatusNotice.setTextColor(Color.parseColor("#D97706"))

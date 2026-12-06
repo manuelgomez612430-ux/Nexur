@@ -225,9 +225,14 @@ open class BaseActivity : AppCompatActivity() {
             "Esta cuenta ya no se encuentra activa en GoMezMart. Inicia sesión con tu cuenta vigente."
         }
 
-        try {
-            FirebaseAuth.getInstance().signOut()
-        } catch (_: Exception) {}
+        val appCtx = applicationContext
+        lifecycleScope.launch {
+            try {
+                com.gomezmart.app.util.SessionManager.signOutCompletely(appCtx)
+            } catch (_: Exception) {
+                try { FirebaseAuth.getInstance().signOut() } catch (_: Exception) {}
+            }
+        }
         getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
             .putBoolean("is_guest", false)
             .remove("user_role")
@@ -239,11 +244,16 @@ open class BaseActivity : AppCompatActivity() {
             .setCancelable(false)
             .setPositiveButton("Entendido") { _, _ ->
                 isAccountBanDialogShowing = false
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                lifecycleScope.launch {
+                    try {
+                        com.gomezmart.app.util.SessionManager.signOutCompletely(appCtx)
+                    } catch (_: Exception) {}
+                    val intent = Intent(this@BaseActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
                 }
-                startActivity(intent)
-                finish()
             }
             .show()
     }
@@ -259,9 +269,14 @@ open class BaseActivity : AppCompatActivity() {
             "Tu cuenta de GoMezMart fue suspendida temporalmente por incumplir las normas de la comunidad."
         }
 
-        try {
-            FirebaseAuth.getInstance().signOut()
-        } catch (_: Exception) {}
+        val appCtx = applicationContext
+        lifecycleScope.launch {
+            try {
+                com.gomezmart.app.util.SessionManager.signOutCompletely(appCtx)
+            } catch (_: Exception) {
+                try { FirebaseAuth.getInstance().signOut() } catch (_: Exception) {}
+            }
+        }
         getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
             .putBoolean("is_guest", false)
             .remove("user_role")
@@ -273,11 +288,16 @@ open class BaseActivity : AppCompatActivity() {
             .setCancelable(false)
             .setPositiveButton("Entendido") { _, _ ->
                 isAccountBanDialogShowing = false
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                lifecycleScope.launch {
+                    try {
+                        com.gomezmart.app.util.SessionManager.signOutCompletely(appCtx)
+                    } catch (_: Exception) {}
+                    val intent = Intent(this@BaseActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
                 }
-                startActivity(intent)
-                finish()
             }
             .show()
     }

@@ -58,7 +58,7 @@ object SocialShareHelper {
         val cardExternal = sheetView.findViewById<MaterialCardView>(R.id.cardShareExternal)
         val cardInternal = sheetView.findViewById<MaterialCardView>(R.id.cardShareInternalFriend)
 
-        tvPreview?.text = "$productName • S/ ${String.format(Locale.US, "%.2f", productPrice)}"
+        tvPreview?.text = "$productName • ${CurrencyManager.format(productPrice, "S/")}"
 
         cardExternal?.setOnClickListener {
             dialog.dismiss()
@@ -141,7 +141,7 @@ object SocialShareHelper {
             try {
                 if (!productPhoto.isNullOrEmpty()) {
                     val downloadedFile = when {
-                        productPhoto.startsWith("http://") || productPhoto.startsWith("https://") -> {
+                        productPhoto.startsWith("https://", ignoreCase = true) -> {
                             Glide.with(activity)
                                 .downloadOnly()
                                 .load(productPhoto)
@@ -155,10 +155,7 @@ object SocialShareHelper {
                             tempFile.writeBytes(bytes)
                             tempFile
                         }
-                        else -> {
-                            val f = File(productPhoto.removePrefix("file://"))
-                            if (f.exists()) f else null
-                        }
+                        else -> resolveSafeLocalShareImage(activity, productPhoto, allowStoreLiveLogo = false)
                     }
 
                     if (downloadedFile != null && downloadedFile.exists()) {
@@ -239,7 +236,7 @@ object SocialShareHelper {
             try {
                 if (!storeLogo.isNullOrEmpty()) {
                     val downloadedFile = when {
-                        storeLogo.startsWith("http://") || storeLogo.startsWith("https://") -> {
+                        storeLogo.startsWith("https://", ignoreCase = true) -> {
                             Glide.with(activity).downloadOnly().load(storeLogo).submit().get()
                         }
                         storeLogo.startsWith("data:image/") && storeLogo.contains(",") -> {
@@ -249,10 +246,7 @@ object SocialShareHelper {
                             tempFile.writeBytes(bytes)
                             tempFile
                         }
-                        else -> {
-                            val f = File(storeLogo.removePrefix("file://"))
-                            if (f.exists()) f else null
-                        }
+                        else -> resolveSafeLocalShareImage(activity, storeLogo, allowStoreLiveLogo = true)
                     }
 
                     if (downloadedFile != null && downloadedFile.exists()) {
@@ -455,6 +449,52 @@ object SocialShareHelper {
             } catch (e: Exception) {
                 Toast.makeText(activity, "Error al recomendar producto: ${e.message}", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    /**
+     * Valida que una ruta local pasada para compartir apunte únicamente a una imagen
+     * dentro de subdirectorios públicos/seguros de la app (evita exfiltración de bases
+     * de datos, SharedPreferences o backups internos vía Intent/deep link).
+     */
+    internal fun resolveSafeLocalShareImage(
+        context: Context,
+        rawPath: String,
+        allowStoreLiveLogo: Boolean
+    ): File? {
+        val cleaned = rawPath.trim().removePrefix("file://")
+        if (cleaned.isBlank() || cleaned.startsWith("content://", ignoreCase = true)) return null
+        return try {
+            val candidate = File(cleaned).canonicalFile
+            if (!candidate.exists() || !candidate.isFile) return null
+            val ext = candidate.extension.lowercase()
+            if (ext !in setOf("jpg", "jpeg", "png", "webp")) return null
+
+            val allowedDirs = listOfNotNull(
+                File(context.filesDir, "product_photos"),
+                File(context.filesDir, "camera_captures"),
+                File(context.filesDir, "crop_temp"),
+                File(context.cacheDir, "share_images"),
+                File(context.cacheDir, "images"),
+                context.getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)
+            ).mapNotNull { dir -> runCatching { dir.canonicalPath }.getOrNull() }
+
+            val candidatePath = candidate.canonicalPath
+            val inAllowedSubdir = allowedDirs.any { base ->
+                candidatePath.startsWith(base + File.separator)
+            }
+            if (inAllowedSubdir) return candidate
+
+            if (allowStoreLiveLogo) {
+                val filesRoot = context.filesDir.canonicalPath
+                val isDirectLogoInFilesDir = candidate.parentFile?.canonicalPath == filesRoot &&
+                    Regex("^([a-z0-9_]+_)?logo(_live)?\\.png$", RegexOption.IGNORE_CASE)
+                        .matches(candidate.name)
+                if (isDirectLogoInFilesDir) return candidate
+            }
+            null
+        } catch (_: Exception) {
+            null
         }
     }
 }

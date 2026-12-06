@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Soft ambient ground shadow -->
+    <path android:pathData="M10,54 C10,51.2 19.8,49 32,49 C44.2,49 54,51.2 54,54 C54,56.8 44.2,59 32,59 C19.8,59 10,56.8 10,54 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="54"
+                android:gradientRadius="22">
+                <item android:offset="0.0" android:color="#30064E3B" />
+                <item android:offset="1.0" android:color="#00064E3B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Back Banknote Peeking Out (Tilted Emerald) -->
+    <path android:pathData="M15,24 L42,10.5 C44.2,9.4 46.9,10.3 48,12.5 L53,22.5 C54.1,24.7 53.2,27.4 51,28.5 L24,42 C21.8,43.1 19.1,42.2 18,40 L13,30 C11.9,27.8 12.8,25.1 15,24 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="14"
+                android:startY="24"
+                android:endX="52"
+                android:endY="24">
+                <item android:offset="0.0" android:color="#6EE7B7" />
+                <item android:offset="0.55" android:color="#10B981" />
+                <item android:offset="1.0" android:color="#047857" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Banknote inner oval accent -->
+    <path
+        android:fillColor="#A7F3D0"
+        android:pathData="M34.5,16.5 C37.2,16.5 39.5,18.7 39.5,21.5 C39.5,24.3 37.2,26.5 34.5,26.5 C31.8,26.5 29.5,24.3 29.5,21.5 C29.5,18.7 31.8,16.5 34.5,16.5 Z" />
+
+    <!-- Main 3D Puffy GM Purple-Indigo Wallet Body -->
+    <path android:pathData="M9,26 C9,22.1 12.1,19 16,19 L47,19 C50.9,19 54,22.1 54,26 L54,48 C54,51.9 50.9,55 47,55 L16,55 C12.1,55 9,51.9 9,48 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="9"
+                android:startY="19"
+                android:endX="54"
+                android:endY="55">
+                <item android:offset="0.0" android:color="#34D399" />
+                <item android:offset="0.5" android:color="#059669" />
+                <item android:offset="1.0" android:color="#065F46" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Wallet Upper Glossy Sheen -->
+    <path
+        android:fillColor="#44FFFFFF"
+        android:pathData="M14,22 L45,22 C46.1,22 46.1,24 45,24 L14,24 C12.9,24 12.9,22 14,22 Z" />
+
+    <!-- Wallet Folded Clasp Tab (Right Side — GM Purple Accent) -->
+    <path android:pathData="M37,31.5 C37,29.6 38.6,28 40.5,28 L53,28 C55.2,28 57,29.8 57,32 L57,41 C57,43.2 55.2,45 53,45 L40.5,45 C38.6,45 37,43.4 37,41.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="37"
+                android:startY="28"
+                android:endX="57"
+                android:endY="45">
+                <item android:offset="0.0" android:color="#C084FC" />
+                <item android:offset="0.55" android:color="#8B5CF6" />
+                <item android:offset="1.0" android:color="#5B21B6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Clasp Golden Button Snap -->
+    <path android:pathData="M44.5,33 C46.4,33 48,34.6 48,36.5 C48,38.4 46.4,40 44.5,40 C42.6,40 41,38.4 41,36.5 C41,34.6 42.6,33 44.5,33 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="41"
+                android:startY="33"
+                android:endX="48"
+                android:endY="40">
+                <item android:offset="0.0" android:color="#FEF08A" />
+                <item android:offset="1.0" android:color="#F59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle Stitch Detail on Wallet -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M15,47 L34,47 C34.8,47 35.5,47.7 35.5,48.5 C35.5,49.3 34.8,50 34,50 L15,50 C14.2,50 13.5,49.3 13.5,48.5 C13.5,47.7 14.2,47 15,47 Z" />
+
+    <!-- Outgoing Trend Coral Arrow Accent (Top-Left) -->
+    <path android:pathData="M14,9 C18.4,9 22,12.6 22,17 C22,21.4 18.4,25 14,25 C9.6,25 6,21.4 6,17 C6,12.6 9.6,9 14,9 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="6"
+                android:startY="9"
+                android:endX="22"
+                android:endY="25">
+                <item android:offset="0.0" android:color="#FDE047" />
+                <item android:offset="1.0" android:color="#F59E0B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M11.5,19.5 L16.5,14.5 M12.5,14.5 L16.5,14.5 L16.5,18.5" />
+
+</vector>

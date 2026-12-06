@@ -77,6 +77,23 @@ class ProductDetailActivity : BaseActivity() {
     private var currentStoreType = "PRODUCTS"
     private var currentStoreVerified = false
     private var currentStorePlanTier = com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
+    private var currentStoreLogoFrameId: String = ""
+    private var isProductVerifiedFromCloud = false
+
+    private fun sanitizeExternalHttpsImageUrl(raw: String?): String? {
+        val candidate = raw?.trim().orEmpty()
+        if (candidate.isBlank()) return null
+        if (!candidate.startsWith("https://", ignoreCase = true)) return null
+        val host = runCatching { Uri.parse(candidate).host?.lowercase().orEmpty() }.getOrDefault("")
+        val allowedHost = host == "gohjlkcwzduxqntrhlgv.supabase.co" ||
+            host.endsWith(".supabase.co") ||
+            host == "firebasestorage.googleapis.com" ||
+            host == "storage.googleapis.com" ||
+            host == "lh3.googleusercontent.com" ||
+            host == "gomezmart.app" ||
+            host == "www.gomezmart.app"
+        return if (allowedHost) candidate else null
+    }
 
     private var pendingProdId = ""
     private var pendingProdName = ""
@@ -118,12 +135,15 @@ class ProductDetailActivity : BaseActivity() {
     }
 
     private fun initProductFromIntent() {
+        isProductVerifiedFromCloud = false
+        currentLoadedPhotoUrl = null
+
         val deepLinkData: Uri? = intent.data
+        val isExternalViewIntent = deepLinkData != null || intent.action == Intent.ACTION_VIEW
         val deepId = deepLinkData?.getQueryParameter("id") ?: ""
         val deepStore = deepLinkData?.getQueryParameter("store") ?: ""
         val deepType = deepLinkData?.getQueryParameter("type") ?: "PRODUCTS"
         val deepName = deepLinkData?.getQueryParameter("name") ?: ""
-        val deepPrice = deepLinkData?.getQueryParameter("price")?.toDoubleOrNull() ?: 0.0
         val deepStoreName = deepLinkData?.getQueryParameter("sname") ?: ""
         val deepPhoto = deepLinkData?.getQueryParameter("photo") ?: ""
 
@@ -132,28 +152,23 @@ class ProductDetailActivity : BaseActivity() {
             ?: deepName.takeIf { it.isNotBlank() }
             ?: if (deepId.isNotBlank()) "Cargando..." else "Producto"
         currentProductDesc = intent.getStringExtra("PROD_DESC") ?: "Sin descripción"
-        currentProductPrice = intent.getDoubleExtra("PROD_PRICE", 0.0).takeIf { it > 0 } ?: deepPrice
+        // Nunca confiar en precios provenientes de deep links o Intents externos: esperar confirmación de Firestore.
+        currentProductPrice = if (isExternalViewIntent) 0.0 else intent.getDoubleExtra("PROD_PRICE", 0.0).coerceAtLeast(0.0)
         currentProductCategory = intent.getStringExtra("PROD_CAT") ?: "General"
-        currentProductPhoto = intent.getStringExtra("PROD_PHOTO")?.takeIf { it.isNotBlank() }
-            ?: deepPhoto.takeIf { it.isNotBlank() }
+        // Aceptar únicamente URLs HTTPS de hosts válidos desde Intent/deep link para impedir exfiltración de archivos locales.
+        currentProductPhoto = sanitizeExternalHttpsImageUrl(intent.getStringExtra("PROD_PHOTO"))
+            ?: sanitizeExternalHttpsImageUrl(deepPhoto)
         currentStoreId = intent.getStringExtra("STORE_ID")?.takeIf { it.isNotBlank() } ?: deepStore
         currentStoreName = intent.getStringExtra("STORE_NAME")?.takeIf { it.isNotBlank() }
             ?: deepStoreName.takeIf { it.isNotBlank() }
             ?: "Tienda"
         currentStoreAddr = intent.getStringExtra("STORE_ADDR") ?: "Sin dirección"
-        currentStoreLogo = intent.getStringExtra("STORE_LOGO")
-        currentStoreType = intent.getStringExtra("STORE_TYPE")?.takeIf { it.isNotBlank() } ?: deepType
-        val initialPlanRaw = intent.getStringExtra("STORE_PLAN_TIER")
-        val initialPlanExp = intent.getLongExtra("STORE_PLAN_EXPIRES_AT", 0L)
-        val initialVerif = intent.getBooleanExtra("STORE_VERIFIED", false)
-        val initialIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
-            ownerPlanTier = initialPlanRaw,
-            ownerPlanExpiresAt = initialPlanExp,
-            rawVerificationStatus = if (initialVerif) "APPROVED" else null,
-            rawIsVerified = initialVerif
-        )
-        currentStorePlanTier = initialIdentity.planTier
-        currentStoreVerified = initialIdentity.isOfficiallyVerified
+        currentStoreLogo = sanitizeExternalHttpsImageUrl(intent.getStringExtra("STORE_LOGO"))
+        val rawStoreType = (intent.getStringExtra("STORE_TYPE")?.takeIf { it.isNotBlank() } ?: deepType).uppercase()
+        currentStoreType = if (rawStoreType in setOf("PRODUCTS", "HOTEL", "LOANS", "SERVICES")) rawStoreType else "PRODUCTS"
+        // No confiar en insignias ni planes pasados por Intent: loadStoreRealtime resuelve la identidad real desde Firestore.
+        currentStorePlanTier = com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
+        currentStoreVerified = false
 
         setupToolbar()
         setupUI()
@@ -224,6 +239,7 @@ class ProductDetailActivity : BaseActivity() {
                     val storeNameDoc = snapshot.getString("business_name") ?: snapshot.getString("hotel_name") ?: snapshot.getString("name")
                     val storeAddrDoc = snapshot.getString("business_address") ?: snapshot.getString("address")
                     val logoUrl = snapshot.getString("business_logo_url")
+                    val logoFrameDoc = snapshot.getString("business_logo_frame").orEmpty()
                     val ownerCollection = if (isOwnerViewing) "users" else "user_directory"
                     val ownerDoc = runCatching {
                         db.collection(ownerCollection).document(sId).get().await()
@@ -234,6 +250,7 @@ class ProductDetailActivity : BaseActivity() {
                     )
                     withContext(Dispatchers.Main) {
                         currentStorePlanTier = resolvedIdentity.planTier
+                        currentStoreLogoFrameId = logoFrameDoc
                         currentStoreVerified = resolvedIdentity.isOfficiallyVerified
                         applyStoreVerifiedUI(currentStoreVerified)
                         if (!storeNameDoc.isNullOrBlank()) {
@@ -380,6 +397,7 @@ class ProductDetailActivity : BaseActivity() {
                     }
                     
                     withContext(Dispatchers.Main) {
+                        isProductVerifiedFromCloud = true
                         if (name.isNotBlank()) {
                             currentProductName = name
                             binding.tvDetailName.text = name
@@ -623,9 +641,11 @@ class ProductDetailActivity : BaseActivity() {
                 avatarCard = binding.cardDetailStoreLogo,
                 planTier = currentStorePlanTier,
                 size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                outerGoldRingView = binding.viewDetailStoreLogoOuterRing
+                outerGoldRingView = binding.viewDetailStoreLogoOuterRing,
+                customFrameId = currentStoreLogoFrameId
             )
         } else {
+            com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(binding.viewDetailStoreLogoOuterRing)
             binding.viewDetailStoreLogoOuterRing.visibility = View.GONE
             binding.cardDetailStoreLogo.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
             binding.cardDetailStoreLogo.strokeWidth = (1f * density).toInt()
@@ -790,6 +810,10 @@ class ProductDetailActivity : BaseActivity() {
                 com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "agregar tus productos al carrito")
                 return@setOnClickListener
             }
+            if (!isProductVerifiedFromCloud) {
+                Toast.makeText(this, "Verificando precio y disponibilidad del producto...", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
 
             showQuantitySelectorDialog(currentProductName, currentProductPrice, "AGREGAR AL CARRITO") { qty ->
                 if (CartManager.currentStoreId != currentStoreId && CartManager.getItems().isNotEmpty()) {
@@ -847,6 +871,10 @@ class ProductDetailActivity : BaseActivity() {
                     this,
                     if (currentStoreType == "HOTEL") "reservar en tu propio hospedaje" else "hacerte pedidos a ti mismo"
                 )
+                return@setOnClickListener
+            }
+            if (!isProductVerifiedFromCloud) {
+                Toast.makeText(this, "Verificando precio y disponibilidad del producto...", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 

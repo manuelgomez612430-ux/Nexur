@@ -14,161 +14,246 @@
         app:elevation="2dp"
         app:layout_constraintTop_toTopOf="parent">
 
-        <com.google.android.material.appbar.MaterialToolbar
-            android:id="@+id/toolbarChat"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            app:contentInsetStart="0dp"
-            app:navigationIcon="@android:drawable/ic_menu_revert">
+            android:layout_height="wrap_content">
 
-            <LinearLayout
+            <com.google.android.material.appbar.MaterialToolbar
+                android:id="@+id/toolbarChat"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingEnd="16dp">
-
-                <FrameLayout
-                    android:id="@+id/layoutChatHeaderAvatarContainer"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp">
-
-                    <View
-                        android:id="@+id/viewChatHeaderGoldRing"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
-                        android:layout_gravity="center"
-                        android:background="@drawable/bg_avatar_ring_premium_gold"
-                        android:visibility="gone" />
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardChatHeaderAvatar"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:layout_gravity="center"
-                        app:cardCornerRadius="20dp"
-                        app:cardElevation="0dp"
-                        app:strokeWidth="1.5dp"
-                        app:strokeColor="@color/purple_600"
-                        app:cardBackgroundColor="@color/slate_100">
-
-                        <FrameLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent">
-
-                            <TextView
-                                android:id="@+id/tvChatHeaderInitial"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:gravity="center"
-                                android:text="U"
-                                android:textSize="16sp"
-                                android:textStyle="bold"
-                                android:textColor="@color/purple_600" />
-
-                            <ImageView
-                                android:id="@+id/ivChatHeaderPhoto"
-                                android:layout_width="match_parent"
-                                android:layout_height="match_parent"
-                                android:scaleType="centerCrop" />
-                        </FrameLayout>
-                    </com.google.android.material.card.MaterialCardView>
-
-                    <com.google.android.material.card.MaterialCardView
-                        android:id="@+id/cardChatHeaderBizLogo"
-                        android:layout_width="18dp"
-                        android:layout_height="18dp"
-                        android:layout_gravity="bottom|end"
-                        app:cardCornerRadius="9dp"
-                        app:cardElevation="2dp"
-                        app:strokeWidth="1dp"
-                        app:strokeColor="@color/white"
-                        android:visibility="gone">
-                        <ImageView
-                            android:id="@+id/ivChatHeaderBizLogo"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerInside"
-                            android:padding="2dp" />
-                    </com.google.android.material.card.MaterialCardView>
-                </FrameLayout>
+                android:layout_height="?attr/actionBarSize"
+                app:contentInsetStart="0dp"
+                app:navigationIcon="@android:drawable/ic_menu_revert">
 
                 <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingEnd="16dp">
+
+                    <FrameLayout
+                        android:id="@+id/layoutChatHeaderAvatarContainer"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp">
+
+                        <View
+                            android:id="@+id/viewChatHeaderGoldRing"
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_gravity="center"
+                            android:background="@drawable/bg_avatar_ring_premium_gold"
+                            android:visibility="gone" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardChatHeaderAvatar"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_gravity="center"
+                            app:cardCornerRadius="20dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="1.5dp"
+                            app:strokeColor="@color/purple_600"
+                            app:cardBackgroundColor="@color/slate_100">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent">
+
+                                <TextView
+                                    android:id="@+id/tvChatHeaderInitial"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:text="U"
+                                    android:textSize="16sp"
+                                    android:textStyle="bold"
+                                    android:textColor="@color/purple_600" />
+
+                                <ImageView
+                                    android:id="@+id/ivChatHeaderPhoto"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:scaleType="centerCrop" />
+                            </FrameLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardChatHeaderBizLogo"
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="bottom|end"
+                            app:cardCornerRadius="9dp"
+                            app:cardElevation="2dp"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="@color/white"
+                            android:visibility="gone">
+                            <ImageView
+                                android:id="@+id/ivChatHeaderBizLogo"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:scaleType="centerInside"
+                                android:padding="2dp" />
+                        </com.google.android.material.card.MaterialCardView>
+                    </FrameLayout>
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:layout_marginStart="10dp">
+
+                        <androidx.constraintlayout.widget.ConstraintLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+
+                            <TextView
+                                android:id="@+id/tvChatHeaderName"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Cargando..."
+                                android:textColor="@color/slate_900"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold"
+                                android:maxLines="1"
+                                android:ellipsize="end"
+                                app:layout_constrainedWidth="true"
+                                app:layout_constraintStart_toStartOf="parent"
+                                app:layout_constraintEnd_toStartOf="@id/ivChatHeaderVerified"
+                                app:layout_constraintTop_toTopOf="parent"
+                                app:layout_constraintBottom_toBottomOf="parent"
+                                app:layout_constraintHorizontal_chainStyle="packed"
+                                app:layout_constraintHorizontal_bias="0" />
+
+                            <ImageView
+                                android:id="@+id/ivChatHeaderVerified"
+                                android:layout_width="15dp"
+                                android:layout_height="15dp"
+                                android:layout_marginStart="4dp"
+                                android:src="@drawable/ic_verified_official"
+                                android:contentDescription="Usuario verificado"
+                                android:visibility="gone"
+                                app:layout_constraintStart_toEndOf="@id/tvChatHeaderName"
+                                app:layout_constraintEnd_toStartOf="@id/tvChatHeaderPlanBadge"
+                                app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
+                                app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
+
+                            <TextView
+                                android:id="@+id/tvChatHeaderPlanBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="5dp"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="1.5dp"
+                                android:background="@drawable/bg_pill_pro_blue"
+                                android:text="PRO"
+                                android:textSize="9.5sp"
+                                android:textStyle="bold"
+                                android:textColor="#1D4ED8"
+                                android:includeFontPadding="false"
+                                android:maxLines="1"
+                                android:visibility="gone"
+                                app:layout_constraintStart_toEndOf="@id/ivChatHeaderVerified"
+                                app:layout_constraintEnd_toEndOf="parent"
+                                app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
+                                app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
+                        </androidx.constraintlayout.widget.ConstraintLayout>
+
+                        <TextView
+                            android:id="@+id/tvChatHeaderRole"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Usuario"
+                            android:textColor="@color/slate_500"
+                            android:textSize="11sp"
+                            android:maxLines="1"
+                            android:ellipsize="end" />
+                    </LinearLayout>
+
+                </LinearLayout>
+            </com.google.android.material.appbar.MaterialToolbar>
+
+            <!-- Barra contextual superior estilo WhatsApp al seleccionar un mensaje -->
+            <LinearLayout
+                android:id="@+id/layoutChatSelectionBar"
+                android:layout_width="match_parent"
+                android:layout_height="?attr/actionBarSize"
+                android:background="#6D28D9"
+                android:elevation="4dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:visibility="gone">
+
+                <ImageButton
+                    android:id="@+id/btnSelectionClose"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Cancelar selección"
+                    android:padding="9dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_close_rounded_24"
+                    app:tint="@color/white" />
+
+                <TextView
+                    android:id="@+id/tvSelectionCount"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
                     android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:layout_marginStart="10dp">
+                    android:text="1"
+                    android:textColor="@color/white"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-                    <androidx.constraintlayout.widget.ConstraintLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                <ImageButton
+                    android:id="@+id/btnSelectionReply"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Responder"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_reply_24"
+                    app:tint="@color/white" />
 
-                        <TextView
-                            android:id="@+id/tvChatHeaderName"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Cargando..."
-                            android:textColor="@color/slate_900"
-                            android:textSize="15.5sp"
-                            android:textStyle="bold"
-                            android:maxLines="1"
-                            android:ellipsize="end"
-                            app:layout_constrainedWidth="true"
-                            app:layout_constraintStart_toStartOf="parent"
-                            app:layout_constraintEnd_toStartOf="@id/ivChatHeaderVerified"
-                            app:layout_constraintTop_toTopOf="parent"
-                            app:layout_constraintBottom_toBottomOf="parent"
-                            app:layout_constraintHorizontal_chainStyle="packed"
-                            app:layout_constraintHorizontal_bias="0" />
+                <ImageButton
+                    android:id="@+id/btnSelectionEdit"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Editar mensaje"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_edit_24"
+                    android:visibility="gone"
+                    app:tint="@color/white" />
 
-                        <ImageView
-                            android:id="@+id/ivChatHeaderVerified"
-                            android:layout_width="15dp"
-                            android:layout_height="15dp"
-                            android:layout_marginStart="4dp"
-                            android:src="@drawable/ic_verified_official"
-                            android:contentDescription="Usuario verificado"
-                            android:visibility="gone"
-                            app:layout_constraintStart_toEndOf="@id/tvChatHeaderName"
-                            app:layout_constraintEnd_toStartOf="@id/tvChatHeaderPlanBadge"
-                            app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
-                            app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
+                <ImageButton
+                    android:id="@+id/btnSelectionCopy"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Copiar texto"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_copy_24"
+                    app:tint="@color/white" />
 
-                        <TextView
-                            android:id="@+id/tvChatHeaderPlanBadge"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="5dp"
-                            android:paddingHorizontal="6dp"
-                            android:paddingVertical="1.5dp"
-                            android:background="@drawable/bg_pill_pro_blue"
-                            android:text="PRO"
-                            android:textSize="9.5sp"
-                            android:textStyle="bold"
-                            android:textColor="#1D4ED8"
-                            android:includeFontPadding="false"
-                            android:maxLines="1"
-                            android:visibility="gone"
-                            app:layout_constraintStart_toEndOf="@id/ivChatHeaderVerified"
-                            app:layout_constraintEnd_toEndOf="parent"
-                            app:layout_constraintTop_toTopOf="@id/tvChatHeaderName"
-                            app:layout_constraintBottom_toBottomOf="@id/tvChatHeaderName" />
-                    </androidx.constraintlayout.widget.ConstraintLayout>
-
-                    <TextView
-                        android:id="@+id/tvChatHeaderRole"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Usuario"
-                        android:textColor="@color/slate_500"
-                        android:textSize="11sp"
-                        android:maxLines="1"
-                        android:ellipsize="end" />
-                </LinearLayout>
-
+                <ImageButton
+                    android:id="@+id/btnSelectionForward"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Reenviar"
+                    android:padding="10dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_forward_24"
+                    app:tint="@color/white" />
             </LinearLayout>
-        </com.google.android.material.appbar.MaterialToolbar>
+        </FrameLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
     <!-- BANNER DE SOLICITUD DE MENSAJE -->
@@ -272,50 +357,165 @@
         android:layout_height="wrap_content"
         app:cardElevation="8dp"
         app:cardCornerRadius="0dp"
+        app:cardBackgroundColor="@color/white"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <LinearLayout
-            android:id="@+id/layoutChatInputContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:padding="12dp"
+            android:orientation="vertical"
             android:background="@color/white">
 
-            <ImageButton
-                android:id="@+id/btnShareOptions"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_share"
-                app:tint="@color/purple_600"
-                android:visibility="gone"
-                android:contentDescription="Compartir" />
-
-            <EditText
-                android:id="@+id/etChatMessage"
-                android:layout_width="0dp"
+            <!-- Barra contextual estilo WhatsApp para Responder / Editar -->
+            <LinearLayout
+                android:id="@+id/layoutComposeContextBar"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Escribe un mensaje..."
-                android:background="@drawable/bg_rounded_emerald_light"
-                android:backgroundTint="@color/slate_100"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="10dp"
-                android:textSize="14sp"
-                android:maxLines="4" />
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:background="#F8FAFC"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp"
+                android:visibility="gone">
 
-            <ImageButton
-                android:id="@+id/btnSendMessage"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_marginStart="8dp"
-                android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_send"
-                app:tint="?attr/colorPrimary"
-                android:contentDescription="Enviar" />
+                <View
+                    android:id="@+id/viewComposeContextAccent"
+                    android:layout_width="4dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_bottom_sheet_handle"
+                    android:backgroundTint="@color/purple_600" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:layout_marginStart="10dp"
+                    android:layout_marginEnd="8dp"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvComposeContextTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Respondiendo"
+                        android:textColor="@color/purple_700"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+
+                    <TextView
+                        android:id="@+id/tvComposeContextSnippet"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:textColor="@color/slate_600"
+                        android:textSize="12.5sp"
+                        android:maxLines="1"
+                        android:ellipsize="end" />
+                </LinearLayout>
+
+                <ImageButton
+                    android:id="@+id/btnCancelComposeContext"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@drawable/ic_close_rounded_24"
+                    app:tint="@color/slate_500"
+                    android:contentDescription="Cancelar" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/viewComposeContextDivider"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/slate_200"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/layoutChatInputContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:padding="12dp"
+                android:background="@color/white">
+
+                <ImageButton
+                    android:id="@+id/btnShareOptions"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@android:drawable/ic_menu_share"
+                    app:tint="@color/purple_600"
+                    android:visibility="gone"
+                    android:contentDescription="Compartir" />
+
+                <EditText
+                    android:id="@+id/etChatMessage"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="Escribe un mensaje..."
+                    android:background="@drawable/bg_rounded_emerald_light"
+                    android:backgroundTint="@color/slate_100"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="10dp"
+                    android:textSize="14sp"
+                    android:maxLines="4" />
+
+                <ImageButton
+                    android:id="@+id/btnSendMessage"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="8dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:src="@android:drawable/ic_menu_send"
+                    app:tint="?attr/colorPrimary"
+                    android:contentDescription="Enviar" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Píldora flotante de reacciones rápidas estilo WhatsApp (sin ventana modal) -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardFloatingReactionBar"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:elevation="12dp"
+        android:visibility="gone"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="10dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent"
+        app:strokeColor="#DDD6FE"
+        app:strokeWidth="1dp">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="6dp">
+
+            <LinearLayout
+                android:id="@+id/layoutFloatingQuickEmojis"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal" />
+
+            <LinearLayout
+                android:id="@+id/layoutFloatingExtraEmojis"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

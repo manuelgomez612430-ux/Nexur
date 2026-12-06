@@ -34,7 +34,10 @@ object NexiHotelBrain {
         val navigationIntent: Intent? = null,
         val actionCompleted: Boolean = false,
         val isError: Boolean = false,
-        val reactionType: ReactionType = ReactionType.NONE
+        val reactionType: ReactionType = ReactionType.NONE,
+        val inlineActions: List<NexiInlineAction> = emptyList(),
+        val pendingInlineForm: NexiInlineAction? = null,
+        val undoToken: NexiUndoToken? = null
     )
 
     enum class SoundType {
@@ -167,14 +170,14 @@ object NexiHotelBrain {
         sb.append("• **Estado:** $statusText\n")
         sb.append("• **Tipo:** ${room.type}\n")
         sb.append("• **Piso:** ${room.floor}\n")
-        sb.append("• **Tarifa base:** $currencySymbol ${String.format(Locale.US, "%.2f", room.baseRate)}\n")
+        sb.append("• **Tarifa base:** ${CurrencyManager.format(room.baseRate, currencySymbol)}\n")
 
         if (room.status == "OCCUPIED") {
             val booking = db.hotelDao().getActiveBookingForRoom(room.id)
             if (booking != null) {
                 sb.append("• **Huésped:** ${booking.guestName}\n")
                 if (booking.guestPhone.isNotBlank()) sb.append("• **Teléfono:** ${booking.guestPhone}\n")
-                sb.append("• **Total cuenta:** $currencySymbol ${String.format(Locale.US, "%.2f", booking.totalAmount)}\n")
+                sb.append("• **Total cuenta:** ${CurrencyManager.format(booking.totalAmount, currencySymbol)}\n")
             }
         }
 
@@ -202,9 +205,9 @@ object NexiHotelBrain {
             val minRate = list.minOfOrNull { it.baseRate } ?: 0.0
             val maxRate = list.maxOfOrNull { it.baseRate } ?: 0.0
             val rateStr = if (minRate == maxRate) {
-                "$currencySymbol ${String.format(Locale.US, "%.2f", minRate)}"
+                CurrencyManager.format(minRate, currencySymbol)
             } else {
-                "$currencySymbol ${String.format(Locale.US, "%.2f", minRate)} - $currencySymbol ${String.format(Locale.US, "%.2f", maxRate)}"
+                "${CurrencyManager.format(minRate, currencySymbol)} - ${CurrencyManager.format(maxRate, currencySymbol)}"
             }
             sb.append("• **$type:** $rateStr (${list.size} habs)\n")
         }
@@ -346,7 +349,7 @@ object NexiHotelBrain {
                 "• **Doc:** ${booking.guestDoc}\n" +
                 "• **Entrada:** $checkInStr\n" +
                 "• **Salida estimada:** $checkOutStr\n" +
-                "• **Total hospedaje:** S/ ${String.format(Locale.US, "%.2f", booking.totalAmount)}"
+                "• **Total hospedaje:** ${CurrencyManager.format(booking.totalAmount, context)}"
 
         NexiResponse(
             message = msg,
@@ -381,11 +384,11 @@ object NexiHotelBrain {
         if (!confirm && saldoPendiente > 0.01) {
             val msg = "💳 **Liquidación de Salida - Habitación ${room.number}:**\n\n" +
                     "• **Huésped:** ${booking.guestName}\n" +
-                    "• **Hospedaje base:** S/ ${String.format(Locale.US, "%.2f", booking.totalAmount)}\n" +
-                    (if (totalCharges > 0) "• **Consumos extras:** S/ ${String.format(Locale.US, "%.2f", totalCharges)}\n" else "") +
-                    "• **Pagado a la fecha:** S/ ${String.format(Locale.US, "%.2f", totalPayments)}\n" +
-                    "⚠️ **Saldo por cobrar:** S/ ${String.format(Locale.US, "%.2f", saldoPendiente)}\n\n" +
-                    "Escribe o di: *\"confirmar salida ${room.number}\"* para procesar el check-out y liberar la habitación a limpieza."
+                    "• **Hospedaje base:** ${CurrencyManager.format(booking.totalAmount, context)}\n" +
+                    (if (totalCharges > 0) "• **Consumos extras:** ${CurrencyManager.format(totalCharges, context)}\n" else "") +
+                    "• **Pagado a la fecha:** ${CurrencyManager.format(totalPayments, context)}\n" +
+                    "⚠️ **Saldo por cobrar:** ${CurrencyManager.format(saldoPendiente, context)}\n\n" +
+                    "Escribe o di: *\"confirmar salida ${room.number}\"* para registrar la salida y liberar la habitación a limpieza."
             return@withContext NexiResponse(
                 message = msg,
                 soundType = SoundType.ALERT
@@ -403,7 +406,7 @@ object NexiHotelBrain {
         } catch (_: Exception) {}
 
         NexiResponse(
-            message = "✅ **Check-out completado para Habitación ${room.number}.**\nEl huésped **${booking.guestName}** fue registrado como saliente y la habitación pasó a estado **En Limpieza 🧹**.",
+            message = "✅ **Salida registrada para Habitación ${room.number}.**\nEl huésped **${booking.guestName}** fue registrado como saliente y la habitación pasó a estado **En Limpieza 🧹**.",
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -452,7 +455,7 @@ object NexiHotelBrain {
             type = "EXPENSE",
             title = "Gasto registrado por Nexi",
             description = cleanConcept,
-            value = "- S/ ${String.format(Locale.US, "%.2f", amount)}",
+            value = "- ${CurrencyManager.format(amount, context)}",
             timestamp = System.currentTimeMillis(),
             colorHex = "#E53935",
             referenceId = expense.id,
@@ -470,7 +473,7 @@ object NexiHotelBrain {
         NexiResponse(
             message = "💸 **Gasto Registrado con Éxito:**\n\n" +
                     "• **Concepto:** $cleanConcept\n" +
-                    "• **Monto:** S/ ${String.format(Locale.US, "%.2f", amount)}\n" +
+                    "• **Monto:** ${CurrencyManager.format(amount, context)}\n" +
                     "• **Categoría:** $category\n\n" +
                     "Se descontó de la caja del día y se sincronizó en tus registros.",
             soundType = SoundType.SUCCESS,
@@ -505,19 +508,19 @@ object NexiHotelBrain {
 
         val sb = StringBuilder()
         sb.append("💰 **Balance y Arqueo de Caja de Hoy:**\n\n")
-        sb.append("📥 **Ingresos Hospedaje:** S/ ${String.format(Locale.US, "%.2f", totalIngresosHospedaje)} (${todayPayments.size} cobro${if (todayPayments.size == 1) "" else "s"})\n")
+        sb.append("📥 **Ingresos Hospedaje:** ${CurrencyManager.format(totalIngresosHospedaje, context)} (${todayPayments.size} cobro${if (todayPayments.size == 1) "" else "s"})\n")
         if (todayCharges.isNotEmpty()) {
-            sb.append("🛒 **Consumos Extras:** S/ ${String.format(Locale.US, "%.2f", totalConsumos)} (${todayCharges.size} consumo${if (todayCharges.size == 1) "" else "s"})\n")
+            sb.append("🛒 **Consumos Extras:** ${CurrencyManager.format(totalConsumos, context)} (${todayCharges.size} consumo${if (todayCharges.size == 1) "" else "s"})\n")
         }
-        sb.append("📤 **Gastos Operativos:** S/ ${String.format(Locale.US, "%.2f", totalGastos)} (${todayExpenses.size} salida${if (todayExpenses.size == 1) "" else "s"})\n")
+        sb.append("📤 **Gastos Operativos:** ${CurrencyManager.format(totalGastos, context)} (${todayExpenses.size} salida${if (todayExpenses.size == 1) "" else "s"})\n")
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
         val iconBalance = if (saldoNeto >= 0) "💵" else "⚠️"
-        sb.append("$iconBalance **Saldo Neto en Caja:** S/ ${String.format(Locale.US, "%.2f", saldoNeto)}\n")
+        sb.append("$iconBalance **Saldo Neto en Caja:** ${CurrencyManager.format(saldoNeto, context)}\n")
 
         if (todayExpenses.isNotEmpty()) {
             sb.append("\n📋 *Últimos gastos de hoy:*\n")
             todayExpenses.take(3).forEach {
-                sb.append("• ${it.concepto}: S/ ${String.format(Locale.US, "%.2f", it.monto)}\n")
+                sb.append("• ${it.concepto}: ${CurrencyManager.format(it.monto, context)}\n")
             }
         }
 
@@ -586,8 +589,8 @@ object NexiHotelBrain {
                     "• **Habitación:** ${room.number}\n" +
                     "• **Huésped:** ${booking.guestName}\n" +
                     "• **Detalle:** $cleanConcept\n" +
-                    "• **Monto:** S/ ${String.format(Locale.US, "%.2f", amount)}\n\n" +
-                    "Total consumos acumulados en la habitación: **S/ ${String.format(Locale.US, "%.2f", totalChargesNow)}**.",
+                    "• **Monto:** ${CurrencyManager.format(amount, context)}\n\n" +
+                    "Total consumos acumulados en la habitación: **${CurrencyManager.format(totalChargesNow, context)}**.",
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -702,7 +705,7 @@ object NexiHotelBrain {
 
         val guestText = if (!guestName.isNullOrBlank()) " para **${guestName.trim()}**" else ""
         NexiResponse(
-            message = "📋 Preparando hospedaje rápido$guestText en **Habitación ${room.number}** (Tarifa: S/ ${String.format(Locale.US, "%.2f", room.baseRate)})...",
+            message = "📋 Preparando hospedaje rápido$guestText en **Habitación ${room.number}** (Tarifa: ${CurrencyManager.format(room.baseRate, context)})...",
             soundType = SoundType.SUCCESS,
             navigationIntent = intent
         )
@@ -801,7 +804,7 @@ object NexiHotelBrain {
                                 "• **Habitación:** ${activeCheckInSession.roomNumber}\n" +
                                 "• **Huésped:** ${activeCheckInSession.guestName}\n" +
                                 "• **DNI:** ${activeCheckInSession.guestDoc}\n" +
-                                "• **Tarifa:** S/ ${String.format(Locale.US, "%.2f", activeCheckInSession.baseRate)} / noche\n\n" +
+                                "• **Tarifa:** ${CurrencyManager.format(activeCheckInSession.baseRate, context)} / noche\n\n" +
                                 "¿Deseas que anotemos su **teléfono y procedencia**, o **abrimos ya la ficha** para registrar?",
                         soundType = SoundType.POP
                     )
@@ -816,7 +819,7 @@ object NexiHotelBrain {
                 activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_NAME
                 return@withContext NexiResponse(
                     message = "¡Con gusto te acompaño en el hospedaje! 🏨\n" +
-                            "Habitación **${room.number}** seleccionada (Tarifa: S/ ${String.format(Locale.US, "%.2f", room.baseRate)} / noche).\n\n" +
+                            "Habitación **${room.number}** seleccionada (Tarifa: ${CurrencyManager.format(room.baseRate, context)} / noche).\n\n" +
                             "¿Cuál es el nombre completo del huésped?",
                     soundType = SoundType.POP
                 )
@@ -889,7 +892,7 @@ object NexiHotelBrain {
                 activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_NAME
 
                 NexiResponse(
-                    message = "🏨 Habitación **${room.number}** lista (Tarifa: S/ ${String.format(Locale.US, "%.2f", room.baseRate)} / noche).\n\n¿Cuál es el nombre completo del huésped?",
+                    message = "🏨 Habitación **${room.number}** lista (Tarifa: ${CurrencyManager.format(room.baseRate, context)} / noche).\n\n¿Cuál es el nombre completo del huésped?",
                     soundType = SoundType.POP
                 )
             }
@@ -946,7 +949,7 @@ object NexiHotelBrain {
                             "• **Habitación:** ${activeCheckInSession.roomNumber}\n" +
                             "• **Huésped:** ${activeCheckInSession.guestName}\n" +
                             docText +
-                            "• **Tarifa:** S/ ${String.format(Locale.US, "%.2f", activeCheckInSession.baseRate)} / noche\n\n" +
+                            "• **Tarifa:** ${CurrencyManager.format(activeCheckInSession.baseRate, context)} / noche\n\n" +
                             "¿Deseas que anotemos su **teléfono y procedencia**, o **abrimos ya la ficha** para registrar?",
                     soundType = SoundType.POP
                 )
@@ -1021,6 +1024,7 @@ object NexiHotelBrain {
     }
 
     suspend fun checkProactiveAlerts(context: Context): ProactiveAlert = withContext(Dispatchers.IO) {
+        NexiAlertCenter.refreshAlerts(context)
         val db = AppDatabase.getDatabase(context)
         val rooms = db.hotelDao().getAllRoomsOnce()
         if (rooms.isEmpty()) {

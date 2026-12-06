@@ -210,6 +210,8 @@ object BusinessRealtimeSyncEngine {
         // 1. Transversales (siempre activos en gestión)
         attachAccountsListener(appCtx, localDb, userRef)
         attachCommitmentsListener(appCtx, localDb, userRef)
+        attachExpensesListener(appCtx, localDb, userRef)
+        attachBusinessDebtsListener(appCtx, localDb, userRef)
         attachSettingsListeners(appCtx, userRef, businessType)
 
         // 2. Colecciones del módulo activo
@@ -451,6 +453,7 @@ object BusinessRealtimeSyncEngine {
             "hotel_tools" -> localDb.hotelToolDao().let { d ->
                 SyncDomain.HOTEL to deleteIfSynced(d.getToolById(id), { it.isSynced }, { it.isDeleted }) { d.deleteToolHard(id) }
             }
+            "hotel_extra_products" -> SyncDomain.HOTEL to deleteIfSynced(hotel.getExtraProductById(id), { it.isSynced }, { it.isDeleted }) { hotel.deleteExtraProductHard(id) }
             "loan_clients" -> SyncDomain.LOANS to deleteIfSynced(loan.getClientById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteClientById(id) }
             "loans" -> SyncDomain.LOANS to deleteIfSynced(loan.getLoanById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteLoanById(id) }
             "loan_installments" -> SyncDomain.LOANS to deleteIfSynced(loan.getInstallmentById(id), { it.isSynced }, { it.isDeleted }) { loan.deleteInstallmentById(id) }
@@ -643,7 +646,99 @@ object BusinessRealtimeSyncEngine {
     }
 
     // =========================================================================
-    // MÓDULO PRODUCTOS / COMERCIO (10 COLECCIONES)
+    // TRANSVERSALES: EXPENSES, BUSINESS_DEBTS
+    // =========================================================================
+
+    private fun attachExpensesListener(
+        appCtx: Context,
+        localDb: AppDatabase,
+        userRef: DocumentReference
+    ) {
+        activeRegistrations.add(
+            listenBusiness(appCtx, userRef, "expenses") { changes ->
+                var dirtyDetected = false
+                var appliedCount = 0
+                val dao = localDb.expenseDao()
+                changes.forEach { change ->
+                    val doc = change.document
+                    val docId = doc.id
+                    val remote = runCatching { doc.toObject(ExpenseEntity::class.java) }.getOrNull()
+                    val local = dao.getExpenseById(docId)
+                    val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
+                        localExists = local != null,
+                        localIsSynced = local?.isSynced ?: true,
+                        localIsDeleted = local?.isDeleted ?: false,
+                        localUpdatedAtMs = local?.fecha ?: 0L,
+                        remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
+                        remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
+                            .takeIf { it > 0L } ?: (remote?.fecha ?: 0L)
+                    )
+                    when (decision) {
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
+                            remote.isSynced = true
+                            dao.insert(remote)
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
+                            dao.deleteById(docId)
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
+                    }
+                }
+                if (dirtyDetected) triggerPendingUpload(appCtx)
+                if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.EXPENSES, appliedCount)
+            }
+        )
+    }
+
+    private fun attachBusinessDebtsListener(
+        appCtx: Context,
+        localDb: AppDatabase,
+        userRef: DocumentReference
+    ) {
+        activeRegistrations.add(
+            listenBusiness(appCtx, userRef, "business_debts") { changes ->
+                var dirtyDetected = false
+                var appliedCount = 0
+                val dao = localDb.businessDebtDao()
+                changes.forEach { change ->
+                    val doc = change.document
+                    val docId = doc.id
+                    val remote = runCatching { doc.toObject(BusinessDebtEntity::class.java) }.getOrNull()
+                    val local = dao.getById(docId)
+                    val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
+                        localExists = local != null,
+                        localIsSynced = local?.isSynced ?: true,
+                        localIsDeleted = local?.isDeleted ?: false,
+                        localUpdatedAtMs = local?.timestamp ?: 0L,
+                        remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
+                        remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
+                            .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
+                    )
+                    when (decision) {
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
+                            remote.isSynced = true
+                            dao.insert(remote)
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
+                            dao.deleteById(docId)
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
+                    }
+                }
+                if (dirtyDetected) triggerPendingUpload(appCtx)
+                if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.BUSINESS_DEBTS, appliedCount)
+            }
+        )
+    }
+
+    // =========================================================================
+    // MÓDULO PRODUCTOS / COMERCIO (8 COLECCIONES)
     // =========================================================================
 
     private fun attachProductsListeners(
@@ -747,46 +842,7 @@ object BusinessRealtimeSyncEngine {
             }
         )
 
-        // 3. expenses
-        activeRegistrations.add(
-            listenBusiness(appCtx, userRef, "expenses") { changes ->
-                    var dirtyDetected = false
-                    var appliedCount = 0
-                    val dao = localDb.expenseDao()
-                    changes.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val remote = runCatching { doc.toObject(ExpenseEntity::class.java) }.getOrNull()
-                        val local = dao.getExpenseById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.fecha ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.fecha ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                remote.isSynced = true
-                                dao.insert(remote)
-                                appliedCount++
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
-                                dao.deleteById(docId)
-                                appliedCount++
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) triggerPendingUpload(appCtx)
-                    if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.EXPENSES, appliedCount)
-            }
-        )
-
-        // 4. debtors
+        // 3. debtors
         activeRegistrations.add(
             listenBusiness(appCtx, userRef, "debtors") { changes ->
                     var dirtyDetected = false
@@ -1018,49 +1074,10 @@ object BusinessRealtimeSyncEngine {
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.CASH, appliedCount)
             }
         )
-
-        // 10. business_debts
-        activeRegistrations.add(
-            listenBusiness(appCtx, userRef, "business_debts") { changes ->
-                    var dirtyDetected = false
-                    var appliedCount = 0
-                    val dao = localDb.businessDebtDao()
-                    changes.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val remote = runCatching { doc.toObject(BusinessDebtEntity::class.java) }.getOrNull()
-                        val local = dao.getById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                remote.isSynced = true
-                                dao.insert(remote)
-                                appliedCount++
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
-                                dao.deleteById(docId)
-                                appliedCount++
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) triggerPendingUpload(appCtx)
-                    if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.BUSINESS_DEBTS, appliedCount)
-            }
-        )
     }
 
     // =========================================================================
-    // MÓDULO HOTEL (8 COLECCIONES COMPLETAS)
+    // MÓDULO HOTEL (9 COLECCIONES COMPLETAS)
     // =========================================================================
 
     private fun attachHotelListeners(
@@ -1081,18 +1098,27 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelRoomEntity::class.java) }.getOrNull()
                         val local = hotelDao.getRoomById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.lastCleaned ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.lastCleaned ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.lastCleaned ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.lastCleaned ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertRoom(remote.copy(isSynced = true))
+                                val normalizedRoom = remote.copy(
+                                    status = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeRoomStatus(remote.status),
+                                    updatedAt = remoteUpdatedAtMs,
+                                    isSynced = true
+                                )
+                                hotelDao.insertRoom(normalizedRoom)
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1118,18 +1144,22 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelBookingEntity::class.java) }.getOrNull()
                         val local = hotelDao.getBookingById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.timestamp ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.timestamp ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertBooking(remote.copy(isSynced = true))
+                                hotelDao.insertBooking(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1155,18 +1185,21 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelClientEntity::class.java) }.getOrNull()
                         val local = hotelDao.getClientById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
                             localUpdatedAtMs = local?.updatedAt ?: 0L,
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.updatedAt ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertClient(remote.copy(isSynced = true))
+                                hotelDao.insertClient(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1192,18 +1225,22 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelChargeEntity::class.java) }.getOrNull()
                         val local = hotelDao.getChargeById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.timestamp ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.timestamp ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertCharge(remote.copy(isSynced = true))
+                                hotelDao.insertCharge(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1229,18 +1266,22 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelPaymentEntity::class.java) }.getOrNull()
                         val local = hotelDao.getPaymentById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.timestamp ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.timestamp ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertPayment(remote.copy(isSynced = true))
+                                hotelDao.insertPayment(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1266,18 +1307,22 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelMaintenanceEntity::class.java) }.getOrNull()
                         val local = hotelDao.getMaintenanceById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.timestamp ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.timestamp ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                hotelDao.insertMaintenanceReport(remote.copy(isSynced = true))
+                                hotelDao.insertMaintenanceReport(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1304,17 +1349,21 @@ object BusinessRealtimeSyncEngine {
                             val docId = doc.id
                             val remote = runCatching { doc.toObject(HotelRoomLayoutEntity::class.java) }.getOrNull()
                             val local = hotelDao.getLayoutById(docId)
+                            val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                remoteUpdatedAt = remote?.updatedAt ?: 0L
+                            )
                             val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                                 localExists = local != null,
                                 localIsSynced = local?.isSynced ?: true,
                                 localIsDeleted = local?.isDeleted ?: false,
-                                localUpdatedAtMs = 0L,
+                                localUpdatedAtMs = local?.updatedAt ?: 0L,
                                 remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                                remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
+                                remoteUpdatedAtMs = remoteUpdatedAtMs
                             )
                             when (decision) {
                                 SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                    hotelDao.insertLayout(remote.copy(isSynced = true))
+                                    hotelDao.insertLayout(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                     appliedCount++
                                 }
                                 SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1341,18 +1390,22 @@ object BusinessRealtimeSyncEngine {
                         val docId = doc.id
                         val remote = runCatching { doc.toObject(HotelToolEntity::class.java) }.getOrNull()
                         val local = toolDao.getToolById(docId)
+                        val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                            syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                            remoteUpdatedAt = remote?.updatedAt ?: 0L,
+                            fallbackTimestamp = remote?.registrationDate ?: 0L
+                        )
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.registrationDate ?: 0L,
+                            localUpdatedAtMs = HotelSyncConflictHelper.resolveLocalUpdatedAt(local?.updatedAt ?: 0L, local?.registrationDate ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.registrationDate ?: 0L)
+                            remoteUpdatedAtMs = remoteUpdatedAtMs
                         )
                         when (decision) {
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                toolDao.insertTool(remote.copy(isSynced = true))
+                                toolDao.insertTool(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
                                 appliedCount++
                             }
                             SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
@@ -1365,6 +1418,46 @@ object BusinessRealtimeSyncEngine {
                     }
                     if (dirtyDetected) triggerPendingUpload(appCtx)
                     if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
+            }
+        )
+
+        // 9. hotel_extra_products
+        activeRegistrations.add(
+            listenBusiness(appCtx, userRef, "hotel_extra_products") { changes ->
+                var dirtyDetected = false
+                var appliedCount = 0
+                changes.forEach { change ->
+                    val doc = change.document
+                    val docId = doc.id
+                    val remote = runCatching { doc.toObject(HotelExtraProductEntity::class.java) }.getOrNull()
+                    val local = hotelDao.getExtraProductById(docId)
+                    val remoteUpdatedAtMs = HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                        syncUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                        remoteUpdatedAt = remote?.updatedAt ?: 0L
+                    )
+                    val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
+                        localExists = local != null,
+                        localIsSynced = local?.isSynced ?: true,
+                        localIsDeleted = local?.isDeleted ?: false,
+                        localUpdatedAtMs = local?.updatedAt ?: 0L,
+                        remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
+                        remoteUpdatedAtMs = remoteUpdatedAtMs
+                    )
+                    when (decision) {
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
+                            hotelDao.insertExtraProduct(remote.copy(updatedAt = remoteUpdatedAtMs, isSynced = true))
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
+                            hotelDao.deleteExtraProductHard(docId)
+                            appliedCount++
+                        }
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
+                        SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
+                    }
+                }
+                if (dirtyDetected) triggerPendingUpload(appCtx)
+                if (appliedCount > 0) emitDomainEvent(appCtx, SyncDomain.HOTEL, appliedCount)
             }
         )
     }

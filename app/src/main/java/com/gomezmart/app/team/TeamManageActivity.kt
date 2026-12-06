@@ -6,25 +6,38 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.InputType
 import android.util.Patterns
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.NestedScrollView
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.gomezmart.app.BaseActivity
-import com.gomezmart.app.databinding.ActivityHotelManageTeamBinding
-import com.gomezmart.app.databinding.ItemCollaboratorBinding
-import com.google.android.material.textfield.TextInputEditText
-import com.google.android.material.textfield.TextInputLayout
+import com.gomezmart.app.R
+import com.gomezmart.app.databinding.ActivityTeamManageBinding
+import com.gomezmart.app.databinding.BottomSheetTeamCodeCreatedBinding
+import com.gomezmart.app.databinding.BottomSheetTeamInviteEmailBinding
+import com.gomezmart.app.databinding.BottomSheetTeamRolePickerBinding
+import com.gomezmart.app.databinding.ItemTeamMemberBinding
+import com.gomezmart.app.databinding.ItemTeamRoleOptionBinding
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.button.MaterialButton
+import com.google.android.material.card.MaterialCardView
+import com.google.android.material.materialswitch.MaterialSwitch
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
@@ -49,7 +62,7 @@ class TeamManageActivity : BaseActivity() {
             Intent(context, TeamManageActivity::class.java).putExtra(EXTRA_BUSINESS_TYPE, businessType)
     }
 
-    private lateinit var binding: ActivityHotelManageTeamBinding
+    private lateinit var binding: ActivityTeamManageBinding
     private val db = FirebaseFirestore.getInstance()
     private val auth = FirebaseAuth.getInstance()
     private val registrations = mutableListOf<ListenerRegistration>()
@@ -57,6 +70,7 @@ class TeamManageActivity : BaseActivity() {
 
     private lateinit var businessType: String
     private var catalog: TeamCatalog? = null
+    private var currentMembers: List<TeamMember> = emptyList()
     private var openInvites: List<TeamInvite> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -72,27 +86,30 @@ class TeamManageActivity : BaseActivity() {
             return
         }
 
-        binding = ActivityHotelManageTeamBinding.inflate(layoutInflater)
+        binding = ActivityTeamManageBinding.inflate(layoutInflater)
         setContentView(binding.root)
         applyWindowInsets(binding.appBarTeam, applyTop = true, applyBottom = false)
         applyWindowInsets(binding.scrollTeam, applyTop = false, applyBottom = true)
         applyWindowInsetsMargins(binding.fabAddCollaborator, applyTop = false, applyBottom = true)
 
-        binding.toolbarTeam.title = "Equipo · ${TeamPermissions.businessLabel(businessType)}"
-        binding.toolbarTeam.setNavigationOnClickListener { finish() }
-        binding.btnViewRequests.visibility = View.GONE
-        binding.tvPendingRequestsTitle.text = "Códigos de invitación abiertos"
-        binding.btnManageRequests.text = "Ver"
-        binding.tvEmptyTeamDescription.text = "Crea un código de invitación y compártelo. Tu colaborador lo escribe en \"Unirme a un equipo\" y entra con los permisos que elijas."
-        binding.layoutRolesInfo.visibility = View.GONE
-        binding.fabAddCollaborator.text = "Invitar"
-        binding.btnEmptyAddCollaborator.text = "Crear código de invitación"
+        binding.btnBackTeam.setOnClickListener { finish() }
+        binding.tvBusinessSystemBadge.text = TeamPermissions.businessLabel(businessType)
+        binding.tvRolesSummaryHint.text = when (businessType) {
+            "HOTEL" -> "Recepción, Limpieza, Mantenimiento o Administración."
+            "PRODUCTS" -> "Ventas, Almacén, Finanzas o Administración."
+            "LOANS" -> "Cobranza, Asesor, Finanzas o Administración."
+            else -> "Define qué secciones puede ver y operar cada persona."
+        }
 
         binding.rvCollaborators.layoutManager = LinearLayoutManager(this)
         binding.rvCollaborators.adapter = adapter
+
         binding.fabAddCollaborator.setOnClickListener { showInviteDialog() }
         binding.btnEmptyAddCollaborator.setOnClickListener { showInviteDialog() }
-        binding.btnManageRequests.setOnClickListener { showOpenInvites() }
+        binding.cardOpenInvites.setOnClickListener { showOpenInvites() }
+        binding.cardStatInvites.setOnClickListener {
+            if (openInvites.isNotEmpty()) showOpenInvites() else showInviteDialog()
+        }
 
         lifecycleScope.launch { catalog = TeamRepository.catalog().value }
     }
@@ -102,22 +119,25 @@ class TeamManageActivity : BaseActivity() {
         if (!::binding.isInitialized) return
         val uid = auth.currentUser?.uid
         if (uid == null || isGuestUser()) {
-            binding.layoutEmptyTeam.visibility = View.VISIBLE
+            currentMembers = emptyList()
+            openInvites = emptyList()
+            updateSummaryAndVisibility()
             return
         }
         registrations += db.collection("users").document(uid).collection("team")
             .addSnapshotListener { snap, err ->
                 if (isFinishing) return@addSnapshotListener
                 if (err != null || snap == null) {
-                    // Sin conexión o sin permiso: se muestra la explicación en lugar de una pantalla vacía.
-                    binding.layoutEmptyTeam.visibility = View.VISIBLE
+                    currentMembers = emptyList()
+                    adapter.submit(emptyList())
+                    updateSummaryAndVisibility()
                     return@addSnapshotListener
                 }
-                val members = snap.documents.map { TeamRepository.parseMember(it) }
+                currentMembers = snap.documents.map { TeamRepository.parseMember(it) }
                     .filter { businessType in it.businessTypes }
                     .sortedWith(compareBy<TeamMember>({ !it.isActive }, { it.name.lowercase() }))
-                adapter.submit(members)
-                binding.layoutEmptyTeam.visibility = if (members.isEmpty()) View.VISIBLE else View.GONE
+                adapter.submit(currentMembers)
+                updateSummaryAndVisibility()
             }
         registrations += db.collection("team_invites")
             .whereEqualTo("ownerUid", uid)
@@ -128,9 +148,7 @@ class TeamManageActivity : BaseActivity() {
                 openInvites = snap.documents.map { TeamRepository.parseInvite(it) }
                     .filter { it.businessType == businessType && it.expiresAt > now }
                     .sortedBy { it.expiresAt }
-                binding.cardPendingRequests.visibility = if (openInvites.isEmpty()) View.GONE else View.VISIBLE
-                binding.tvPendingRequestsCount.text =
-                    if (openInvites.size == 1) "1 código sin usar" else "${openInvites.size} códigos sin usar"
+                updateSummaryAndVisibility()
             }
     }
 
@@ -138,6 +156,56 @@ class TeamManageActivity : BaseActivity() {
         super.onStop()
         registrations.forEach { it.remove() }
         registrations.clear()
+    }
+
+    private fun updateSummaryAndVisibility() {
+        val hasMembers = currentMembers.isNotEmpty()
+        val hasInvites = openInvites.isNotEmpty()
+        val activeCount = currentMembers.count { it.isActive }
+
+        binding.layoutTeamStats.visibility = if (hasMembers || hasInvites) View.VISIBLE else View.GONE
+        binding.tvStatActiveCount.text = activeCount.toString()
+        binding.tvStatInvitesCount.text = openInvites.size.toString()
+
+        binding.cardOpenInvites.visibility = if (hasInvites) View.VISIBLE else View.GONE
+        if (hasInvites) {
+            binding.tvOpenInvitesTitle.text =
+                if (openInvites.size == 1) "1 código de invitación activo"
+                else "${openInvites.size} códigos de invitación activos"
+            val nextExpire = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
+                .format(Date(openInvites.first().expiresAt))
+            binding.tvOpenInvitesSub.text = "Próximo vencimiento: $nextExpire · Toca para revisar o anular"
+        }
+
+        binding.layoutMembersHeader.visibility = if (hasMembers) View.VISIBLE else View.GONE
+        binding.rvCollaborators.visibility = if (hasMembers) View.VISIBLE else View.GONE
+        binding.layoutEmptyTeam.visibility = if (hasMembers) View.GONE else View.VISIBLE
+        // Evita duplicar el botón de invitar cuando el hero vacío ya muestra el CTA principal
+        binding.fabAddCollaborator.visibility = if (hasMembers) View.VISIBLE else View.GONE
+    }
+
+    // ------------------------------------------------------------------ helper bottom sheets
+
+    private fun createStyledBottomSheet(contentView: View, bottomInsetTarget: View? = null): BottomSheetDialog {
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(contentView)
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(Color.TRANSPARENT)
+            if (sheet != null) {
+                val behavior = BottomSheetBehavior.from(sheet)
+                behavior.state = BottomSheetBehavior.STATE_EXPANDED
+                behavior.skipCollapsed = true
+            }
+        }
+        val target = bottomInsetTarget ?: contentView
+        val baseBottom = target.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(target) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.ime()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + navBottom)
+            insets
+        }
+        return dialog
     }
 
     // ------------------------------------------------------------------ invitar
@@ -156,65 +224,154 @@ class TeamManageActivity : BaseActivity() {
         }
     }
 
-    private fun showInviteDialog() {
+    private fun showInviteDialog(preselectedRoleKey: String? = null) {
         if (requireLoginForGuest("invitar colaboradores a tu equipo")) return
         withCatalog { cat ->
             val roles = cat.rolesFor(businessType)
             if (roles.isEmpty()) return@withCatalog
-            var selected = roles.indexOfFirst { it.key == cat.defaultRole[businessType] }.coerceAtLeast(0)
-            val labels = roles.map { r -> "${r.label}\n${describe(cat, r.permissions)}" }.toTypedArray()
-            AlertDialog.Builder(this)
-                .setTitle("¿Qué hará esta persona?")
-                .setSingleChoiceItems(labels, selected) { _, which -> selected = which }
-                .setPositiveButton("Siguiente") { _, _ -> askEmailAndCreate(roles[selected]) }
-                .setNegativeButton("Cancelar", null)
-                .show()
+            val initialKey = preselectedRoleKey ?: cat.defaultRole[businessType]
+            showRolePickerSheet(
+                cat = cat,
+                roles = roles,
+                stepLabel = "PASO 1 DE 2 · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}",
+                title = "¿Qué hará esta persona?",
+                initialRoleKey = initialKey,
+                confirmLabelFor = { r -> "Continuar con ${r.label}" },
+                onConfirm = { chosen -> askEmailAndCreate(chosen) }
+            )
         }
     }
 
-    private fun describe(cat: TeamCatalog, keys: List<String>): String {
-        val labels = cat.permissions.associate { it.key to it.label }
-        return keys.mapNotNull { labels[it] }.joinToString(" · ")
+    private fun showRolePickerSheet(
+        cat: TeamCatalog,
+        roles: List<TeamCatalogRole>,
+        stepLabel: String,
+        title: String,
+        initialRoleKey: String?,
+        confirmLabelFor: (TeamCatalogRole) -> String,
+        onConfirm: (TeamCatalogRole) -> Unit
+    ) {
+        val sheetBinding = BottomSheetTeamRolePickerBinding.inflate(layoutInflater)
+        sheetBinding.tvRoleSheetStep.text = stepLabel
+        sheetBinding.tvRoleSheetTitle.text = title
+
+        val dialog = createStyledBottomSheet(sheetBinding.root, sheetBinding.footerRoleSheet)
+        sheetBinding.btnCloseRoleSheet.setOnClickListener { dialog.dismiss() }
+
+        // Limitar altura máxima del scroll para que el header y botón queden siempre visibles
+        val maxScrollPx = (resources.displayMetrics.heightPixels * 0.56f).toInt()
+        sheetBinding.scrollRoleCards.viewTreeObserver.addOnGlobalLayoutListener {
+            if (sheetBinding.scrollRoleCards.height > maxScrollPx) {
+                sheetBinding.scrollRoleCards.layoutParams = sheetBinding.scrollRoleCards.layoutParams.apply {
+                    height = maxScrollPx
+                }
+            }
+        }
+
+        val permLabels = cat.permissions.associate { it.key to it.label }
+        var selectedIndex = roles.indexOfFirst { it.key == initialRoleKey }.coerceAtLeast(0)
+        val roleViews = mutableListOf<ItemTeamRoleOptionBinding>()
+        val dp = resources.displayMetrics.density
+
+        fun updateSelectionUI() {
+            roleViews.forEachIndexed { idx, item ->
+                val isSelected = idx == selectedIndex
+                item.cardRoleOption.setCardBackgroundColor(
+                    ContextCompat.getColor(this, if (isSelected) R.color.purple_50 else R.color.white)
+                )
+                item.cardRoleOption.strokeColor = ContextCompat.getColor(
+                    this,
+                    if (isSelected) R.color.purple_600 else R.color.slate_200
+                )
+                item.cardRoleOption.strokeWidth = ((if (isSelected) 2f else 1f) * dp).toInt()
+
+                item.badgePermCount.setCardBackgroundColor(
+                    ContextCompat.getColor(this, if (isSelected) R.color.purple_100 else R.color.slate_100)
+                )
+                item.tvRolePermCount.setTextColor(
+                    ContextCompat.getColor(this, if (isSelected) R.color.purple_700 else R.color.slate_600)
+                )
+                item.circleUnselected.visibility = if (isSelected) View.GONE else View.VISIBLE
+                item.ivRoleChecked.visibility = if (isSelected) View.VISIBLE else View.GONE
+            }
+            sheetBinding.btnConfirmRole.text = confirmLabelFor(roles[selectedIndex])
+        }
+
+        roles.forEachIndexed { index, role ->
+            val itemBinding = ItemTeamRoleOptionBinding.inflate(layoutInflater, sheetBinding.containerRoleCards, false)
+            itemBinding.tvRoleTitle.text = role.label
+            val count = role.permissions.size
+            itemBinding.tvRolePermCount.text = if (count == 1) "1 permiso" else "$count permisos"
+
+            role.permissions.mapNotNull { permLabels[it] }.forEach { label ->
+                val pillBg = GradientDrawable().apply {
+                    cornerRadius = 8 * dp
+                    setColor(ContextCompat.getColor(this@TeamManageActivity, R.color.white))
+                    setStroke((1 * dp).toInt(), ContextCompat.getColor(this@TeamManageActivity, R.color.slate_200))
+                }
+                val pill = TextView(this).apply {
+                    text = label
+                    textSize = 11.5f
+                    setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_700))
+                    background = pillBg
+                    setPadding((9 * dp).toInt(), (4 * dp).toInt(), (9 * dp).toInt(), (4 * dp).toInt())
+                }
+                itemBinding.chipGroupRolePerms.addView(pill)
+            }
+
+            itemBinding.cardRoleOption.setOnClickListener {
+                selectedIndex = index
+                updateSelectionUI()
+            }
+            roleViews += itemBinding
+            sheetBinding.containerRoleCards.addView(itemBinding.root)
+        }
+
+        updateSelectionUI()
+
+        sheetBinding.btnConfirmRole.setOnClickListener {
+            val chosen = roles[selectedIndex]
+            dialog.dismiss()
+            onConfirm(chosen)
+        }
+        dialog.show()
     }
 
     private fun askEmailAndCreate(role: TeamCatalogRole) {
-        val dp = resources.displayMetrics.density
-        val input = TextInputEditText(this).apply {
-            inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS or InputType.TYPE_CLASS_TEXT
-            hint = "Correo (opcional)"
+        val sheetBinding = BottomSheetTeamInviteEmailBinding.inflate(layoutInflater)
+        val permText = if (role.permissions.size == 1) "1 permiso" else "${role.permissions.size} permisos"
+        sheetBinding.tvInviteEmailStep.text = "PASO 2 DE 2 · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}"
+        sheetBinding.tvSelectedRoleSummary.text = "Rol: ${role.label} · $permText"
+
+        val dialog = createStyledBottomSheet(sheetBinding.root, sheetBinding.contentInviteEmail)
+
+        val goBackToRoles = {
+            dialog.dismiss()
+            showInviteDialog(preselectedRoleKey = role.key)
         }
-        val til = TextInputLayout(this).apply { addView(input) }
-        val box = LinearLayout(this).apply {
-            val pad = (20 * dp).toInt()
-            setPadding(pad, (8 * dp).toInt(), pad, 0)
-            addView(til, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
-        }
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Código para ${role.label}")
-            .setMessage("Si escribes su correo, solo esa cuenta (con el correo verificado) podrá usar el código. Si lo dejas vacío, lo usa quien lo reciba primero.")
-            .setView(box)
-            .setPositiveButton("Crear código", null)
-            .setNegativeButton("Cancelar", null)
-            .create()
-        dialog.setOnShowListener {
-            val btn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            btn.setOnClickListener {
-                val email = input.text?.toString()?.trim().orEmpty()
-                if (email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    til.error = "Ese correo no es válido."
-                    return@setOnClickListener
-                }
-                btn.isEnabled = false
-                lifecycleScope.launch {
-                    val out = TeamRepository.createInvite(businessType, role.key, null, email.ifBlank { null })
-                    btn.isEnabled = true
-                    val created = out.value
-                    if (created == null) {
-                        til.error = out.message.ifBlank { "No se pudo crear el código." }
-                    } else {
-                        dialog.dismiss()
-                        showCreatedCode(created, role.label, email)
-                    }
+        sheetBinding.btnBackInviteEmail.setOnClickListener { goBackToRoles() }
+        sheetBinding.tvChangeSelectedRole.setOnClickListener { goBackToRoles() }
+        sheetBinding.btnCloseInviteEmail.setOnClickListener { dialog.dismiss() }
+
+        sheetBinding.btnGenerateInviteCode.setOnClickListener {
+            val email = sheetBinding.etInviteEmail.text?.toString()?.trim().orEmpty()
+            if (email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                sheetBinding.tilInviteEmail.error = "Ese correo no es válido."
+                return@setOnClickListener
+            }
+            sheetBinding.tilInviteEmail.error = null
+            sheetBinding.btnGenerateInviteCode.isEnabled = false
+            sheetBinding.btnGenerateInviteCode.text = "Generando código..."
+            lifecycleScope.launch {
+                val out = TeamRepository.createInvite(businessType, role.key, null, email.ifBlank { null })
+                sheetBinding.btnGenerateInviteCode.isEnabled = true
+                sheetBinding.btnGenerateInviteCode.text = "Generar código y QR"
+                val created = out.value
+                if (created == null) {
+                    sheetBinding.tilInviteEmail.error = out.message.ifBlank { "No se pudo crear el código." }
+                } else {
+                    dialog.dismiss()
+                    showCreatedCode(created, role.label, email)
                 }
             }
         }
@@ -222,51 +379,39 @@ class TeamManageActivity : BaseActivity() {
     }
 
     private fun showCreatedCode(created: TeamRepository.CreatedInvite, roleLabel: String, email: String) {
-        val dp = resources.displayMetrics.density
+        val sheetBinding = BottomSheetTeamCodeCreatedBinding.inflate(layoutInflater)
         val bizName = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("${businessType}_name", null)
             ?.takeIf { it.isNotBlank() } ?: "mi negocio"
         val expires = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()).format(Date(created.expiresAt))
-        val codeView = TextView(this).apply {
-            text = created.code
-            textSize = 30f
-            letterSpacing = 0.12f
-            setTextIsSelectable(true)
-            gravity = android.view.Gravity.CENTER
-            setTextColor(Color.BLACK)
+
+        sheetBinding.tvCreatedCodeValue.text = created.code
+        sheetBinding.tvCreatedCodeMeta.text = buildString {
+            if (email.isNotBlank()) append("Solo para $email · ")
+            append("Un solo uso · vence $expires")
         }
-        val qr = ImageView(this).apply {
-            qrBitmap(TeamJoinFlow.QR_PREFIX + created.code.replace("-", ""))?.let { setImageBitmap(it) }
-            adjustViewBounds = true
+        qrBitmap(TeamJoinFlow.QR_PREFIX + created.code.replace("-", ""))?.let {
+            sheetBinding.ivCreatedQr.setImageBitmap(it)
         }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            val pad = (20 * dp).toInt()
-            setPadding(pad, (8 * dp).toInt(), pad, 0)
-            addView(codeView)
-            addView(qr, LinearLayout.LayoutParams((220 * dp).toInt(), (220 * dp).toInt()).apply {
-                gravity = android.view.Gravity.CENTER_HORIZONTAL
-                topMargin = (8 * dp).toInt()
-            })
-        }
+
         val shareText = "Únete al equipo de $bizName en GoMezMart como $roleLabel.\n" +
             "Abre la app, toca \"Unirme a un equipo con código\" y escribe: ${created.code}\n" +
             "El código vence el $expires y sirve una sola vez."
-        AlertDialog.Builder(this)
-            .setTitle("Código de invitación")
-            .setMessage(
-                (if (email.isNotBlank()) "Solo para $email. " else "") +
-                    "Vence el $expires y sirve una sola vez. Compártelo solo con esa persona."
+
+        val dialog = createStyledBottomSheet(sheetBinding.root, sheetBinding.contentCodeCreated)
+        sheetBinding.btnCloseCodeCreated.setOnClickListener { dialog.dismiss() }
+        sheetBinding.btnCopyCreatedCode.setOnClickListener {
+            (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Código", created.code))
+            toast("Código copiado")
+        }
+        sheetBinding.btnShareCreatedCode.setOnClickListener {
+            startActivity(
+                Intent.createChooser(
+                    Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText),
+                    "Compartir código"
+                )
             )
-            .setView(box)
-            .setPositiveButton("Compartir") { _, _ ->
-                startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText), "Compartir código"))
-            }
-            .setNeutralButton("Copiar") { _, _ ->
-                (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Código", created.code))
-                toast("Código copiado")
-            }
-            .setNegativeButton("Cerrar", null)
-            .show()
+        }
+        dialog.show()
     }
 
     private fun qrBitmap(content: String): Bitmap? = try {
@@ -281,82 +426,293 @@ class TeamManageActivity : BaseActivity() {
 
     private fun showOpenInvites() {
         if (openInvites.isEmpty()) return
+        val dp = resources.displayMetrics.density
         val fmt = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
-        val items = openInvites.map { inv ->
-            val who = if (inv.boundEmail.isNotBlank()) inv.boundEmail else "cualquier persona"
-            "${TeamPermissions.roleLabel(inv.businessType, inv.role)} · termina en …${inv.codeHint}\nPara $who · vence ${fmt.format(Date(inv.expiresAt))}"
-        }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle("Toca un código para anularlo")
-            .setItems(items) { _, which ->
-                val inv = openInvites[which]
-                AlertDialog.Builder(this)
-                    .setTitle("¿Anular este código?")
-                    .setMessage("Nadie podrá usarlo para unirse.")
-                    .setPositiveButton("Anular") { _, _ ->
-                        lifecycleScope.launch {
-                            val out = TeamRepository.revokeInvite(inv.id)
-                            toast(if (out.ok) "Código anulado" else out.message)
-                        }
-                    }
-                    .setNegativeButton("Cancelar", null)
-                    .show()
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_rounded)
+            setPadding((18 * dp).toInt(), (10 * dp).toInt(), (18 * dp).toInt(), (22 * dp).toInt())
+        }
+        root.addView(View(this).apply {
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_handle)
+            layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (4 * dp).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * dp).toInt()
             }
-            .setNegativeButton("Cerrar", null)
-            .show()
+        })
+        root.addView(TextView(this).apply {
+            text = "Códigos de invitación activos"
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
+        })
+        root.addView(TextView(this).apply {
+            text = "Los códigos vencen automáticamente o puedes anularlos antes de que se usen."
+            textSize = 12.5f
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
+            setPadding(0, (3 * dp).toInt(), 0, (14 * dp).toInt())
+        })
+
+        val dialog = createStyledBottomSheet(root)
+        val listContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        openInvites.forEach { inv ->
+            val card = MaterialCardView(this).apply {
+                radius = 16 * dp
+                cardElevation = 0f
+                setCardBackgroundColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_50))
+                strokeColor = ContextCompat.getColor(this@TeamManageActivity, R.color.slate_200)
+                strokeWidth = (1 * dp).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (10 * dp).toInt() }
+            }
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding((14 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt(), (12 * dp).toInt())
+            }
+            val info = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val who = if (inv.boundEmail.isNotBlank()) inv.boundEmail else "Cualquier persona"
+            info.addView(TextView(this).apply {
+                text = "${TeamPermissions.roleLabel(inv.businessType, inv.role)} · …${inv.codeHint}"
+                textSize = 14f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
+            })
+            info.addView(TextView(this).apply {
+                text = "$who · vence ${fmt.format(Date(inv.expiresAt))}"
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
+                setPadding(0, (2 * dp).toInt(), 0, 0)
+            })
+            val btnRevoke = MaterialButton(this).apply {
+                text = "Anular"
+                textSize = 12f
+                elevation = 0f
+                stateListAnimator = null
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.red_600))
+                backgroundTintList = android.content.res.ColorStateList.valueOf(
+                    ContextCompat.getColor(this@TeamManageActivity, R.color.red_50)
+                )
+                cornerRadius = (12 * dp).toInt()
+                minWidth = 0
+                minimumWidth = 0
+                insetTop = 0
+                insetBottom = 0
+                setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
+                setOnClickListener {
+                    AlertDialog.Builder(this@TeamManageActivity)
+                        .setTitle("¿Anular este código?")
+                        .setMessage("Nadie podrá usarlo para unirse a tu equipo.")
+                        .setPositiveButton("Anular") { _, _ ->
+                            lifecycleScope.launch {
+                                val out = TeamRepository.revokeInvite(inv.id)
+                                toast(if (out.ok) "Código anulado" else out.message)
+                                if (out.ok) dialog.dismiss()
+                            }
+                        }
+                        .setNegativeButton("Cancelar", null)
+                        .show()
+                }
+            }
+            row.addView(info)
+            row.addView(btnRevoke)
+            card.addView(row)
+            listContainer.addView(card)
+        }
+        val scroll = NestedScrollView(this).apply { addView(listContainer) }
+        root.addView(scroll)
+        dialog.show()
     }
 
     // ------------------------------------------------------------------ miembros
 
     private fun showMemberOptions(member: TeamMember) {
         val role = member.roles[businessType].orEmpty()
-        val options = mutableListOf("Cambiar rol", "Ajustar permisos")
-        options += if (member.isActive) "Suspender (sin quitarlo)" else "Reactivar"
-        options += "Quitar del equipo"
-        AlertDialog.Builder(this)
-            .setTitle("${member.name} · ${TeamPermissions.roleLabel(businessType, role)}")
-            .setItems(options.toTypedArray()) { _, which ->
-                when (options[which]) {
-                    "Cambiar rol" -> changeRole(member)
-                    "Ajustar permisos" -> editPermissions(member)
-                    "Reactivar" -> run(member, "Reactivado") { TeamRepository.updateMember(member.uid, status = "ACTIVE") }
-                    "Quitar del equipo" -> confirmRemove(member)
-                    else -> confirmSuspend(member)
+        val dp = resources.displayMetrics.density
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_rounded)
+            setPadding((18 * dp).toInt(), (10 * dp).toInt(), (18 * dp).toInt(), (20 * dp).toInt())
+        }
+        root.addView(View(this).apply {
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_handle)
+            layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (4 * dp).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * dp).toInt()
+            }
+        })
+        root.addView(TextView(this).apply {
+            text = member.name
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
+        })
+        root.addView(TextView(this).apply {
+            text = "${TeamPermissions.roleLabel(businessType, role)} · ${if (member.isActive) member.email.ifBlank { "Activo" } else "Suspendido"}"
+            textSize = 12.5f
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
+            setPadding(0, (2 * dp).toInt(), 0, (14 * dp).toInt())
+        })
+
+        val dialog = createStyledBottomSheet(root)
+
+        fun addActionCard(title: String, subtitle: String, danger: Boolean = false, onClick: () -> Unit) {
+            val card = MaterialCardView(this).apply {
+                radius = 14 * dp
+                cardElevation = 0f
+                isClickable = true
+                isFocusable = true
+                setCardBackgroundColor(ContextCompat.getColor(this@TeamManageActivity, if (danger) R.color.red_50 else R.color.slate_50))
+                strokeColor = ContextCompat.getColor(this@TeamManageActivity, if (danger) R.color.red_200 else R.color.slate_200)
+                strokeWidth = (1 * dp).toInt()
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * dp).toInt() }
+                setOnClickListener {
+                    dialog.dismiss()
+                    onClick()
                 }
             }
-            .show()
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding((14 * dp).toInt(), (12 * dp).toInt(), (14 * dp).toInt(), (12 * dp).toInt())
+            }
+            col.addView(TextView(this).apply {
+                text = title
+                textSize = 14.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, if (danger) R.color.red_600 else R.color.slate_900))
+            })
+            col.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, if (danger) R.color.red_700 else R.color.slate_500))
+                setPadding(0, (2 * dp).toInt(), 0, 0)
+            })
+            card.addView(col)
+            root.addView(card)
+        }
+
+        addActionCard("Cambiar rol", "Aplica los permisos predefinidos de otro rol") { changeRole(member) }
+        addActionCard("Ajustar permisos", "Activa o desactiva cada sección de forma individual") { editPermissions(member) }
+        if (member.isActive) {
+            addActionCard("Suspender temporalmente", "Pausa su acceso al instante sin borrar sus permisos") { confirmSuspend(member) }
+        } else {
+            addActionCard("Reactivar acceso", "Devuelve el acceso con su rol y permisos guardados") {
+                run(member, "Reactivado") { TeamRepository.updateMember(member.uid, status = "ACTIVE") }
+            }
+        }
+        addActionCard("Quitar del equipo", "Retira el acceso de forma definitiva", danger = true) { confirmRemove(member) }
+        dialog.show()
     }
 
     private fun changeRole(member: TeamMember) = withCatalog { cat ->
         val roles = cat.rolesFor(businessType)
-        val current = roles.indexOfFirst { it.key == member.roles[businessType] }
-        AlertDialog.Builder(this)
-            .setTitle("Rol de ${member.name}")
-            .setSingleChoiceItems(roles.map { it.label }.toTypedArray(), current) { d, which ->
-                d.dismiss()
-                run(member, "Rol cambiado a ${roles[which].label}") {
-                    TeamRepository.updateMember(member.uid, businessType = businessType, role = roles[which].key)
+        if (roles.isEmpty()) return@withCatalog
+        showRolePickerSheet(
+            cat = cat,
+            roles = roles,
+            stepLabel = "CAMBIAR ROL · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}",
+            title = "Rol de ${member.name}",
+            initialRoleKey = member.roles[businessType],
+            confirmLabelFor = { r -> "Aplicar rol ${r.label}" },
+            onConfirm = { chosen ->
+                run(member, "Rol cambiado a ${chosen.label}") {
+                    TeamRepository.updateMember(member.uid, businessType = businessType, role = chosen.key)
                 }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        )
     }
 
     private fun editPermissions(member: TeamMember) = withCatalog { cat ->
         // Se editan los permisos de este negocio; los de sus otros negocios con este dueño se conservan.
         val perms = cat.permissionsFor(businessType)
         val checked = perms.map { it.key in member.permissions }.toBooleanArray()
-        AlertDialog.Builder(this)
-            .setTitle("Permisos de ${member.name}")
-            .setMultiChoiceItems(perms.map { it.label }.toTypedArray(), checked) { _, i, v -> checked[i] = v }
-            .setPositiveButton("Guardar") { _, _ ->
+        val dp = resources.displayMetrics.density
+
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_rounded)
+            setPadding((18 * dp).toInt(), (10 * dp).toInt(), (18 * dp).toInt(), (20 * dp).toInt())
+        }
+        root.addView(View(this).apply {
+            background = ContextCompat.getDrawable(this@TeamManageActivity, R.drawable.bg_bottom_sheet_handle)
+            layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (4 * dp).toInt()).apply {
+                gravity = Gravity.CENTER_HORIZONTAL
+                bottomMargin = (12 * dp).toInt()
+            }
+        })
+        root.addView(TextView(this).apply {
+            text = "Permisos de ${member.name}"
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
+        })
+        root.addView(TextView(this).apply {
+            text = "Activa solo las acciones que puede realizar en tu ${TeamPermissions.businessLabel(businessType)}."
+            textSize = 12.5f
+            setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
+            setPadding(0, (3 * dp).toInt(), 0, (12 * dp).toInt())
+        })
+
+        val switchesList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        perms.forEachIndexed { idx, perm ->
+            val sw = MaterialSwitch(this).apply {
+                text = perm.label
+                textSize = 14f
+                setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_800))
+                isChecked = checked[idx]
+                setPadding((4 * dp).toInt(), (8 * dp).toInt(), (4 * dp).toInt(), (8 * dp).toInt())
+                setOnCheckedChangeListener { _, isChecked -> checked[idx] = isChecked }
+            }
+            switchesList.addView(sw)
+        }
+
+        val maxScrollPx = (resources.displayMetrics.heightPixels * 0.48f).toInt()
+        val scroll = NestedScrollView(this).apply {
+            addView(switchesList)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            viewTreeObserver.addOnGlobalLayoutListener {
+                if (height > maxScrollPx) {
+                    layoutParams = layoutParams.apply { height = maxScrollPx }
+                }
+            }
+        }
+        root.addView(scroll)
+
+        val dialog = createStyledBottomSheet(root)
+        val btnSave = MaterialButton(this).apply {
+            text = "Guardar permisos"
+            textSize = 14.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setBackgroundColor(ContextCompat.getColor(this@TeamManageActivity, R.color.purple_600))
+            cornerRadius = (16 * dp).toInt()
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (52 * dp).toInt()
+            ).apply { topMargin = (14 * dp).toInt() }
+            setOnClickListener {
+                dialog.dismiss()
                 val keysHere = perms.map { it.key }.toSet()
                 val result = member.permissions.filter { it !in keysHere }.associateWith { true }.toMutableMap()
                 perms.forEachIndexed { i, p -> if (checked[i]) result[p.key] = true }
                 run(member, "Permisos guardados") { TeamRepository.updateMember(member.uid, permissions = result) }
             }
-            .setNegativeButton("Cancelar", null)
-            .show()
+        }
+        root.addView(btnSave)
+        dialog.show()
     }
 
     private fun confirmSuspend(member: TeamMember) {
@@ -403,7 +759,7 @@ class TeamManageActivity : BaseActivity() {
     private inner class MemberAdapter(private val onClick: (TeamMember) -> Unit) : RecyclerView.Adapter<MemberAdapter.Holder>() {
         private var items: List<TeamMember> = emptyList()
 
-        inner class Holder(val b: ItemCollaboratorBinding) : RecyclerView.ViewHolder(b.root)
+        inner class Holder(val b: ItemTeamMemberBinding) : RecyclerView.ViewHolder(b.root)
 
         fun submit(list: List<TeamMember>) {
             items = list
@@ -412,18 +768,50 @@ class TeamManageActivity : BaseActivity() {
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) =
-            Holder(ItemCollaboratorBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+            Holder(ItemTeamMemberBinding.inflate(LayoutInflater.from(parent.context), parent, false))
 
         override fun getItemCount() = items.size
 
         override fun onBindViewHolder(holder: Holder, position: Int) {
             val m = items[position]
+            val ctx = holder.itemView.context
             with(holder.b) {
-                tvCollabName.text = m.name
-                tvCollabEmail.text = if (m.isActive) m.email.ifBlank { "Miembro activo" } else "Suspendido"
-                tvCollabInitial.text = m.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
-                chipRole.text = TeamPermissions.roleLabel(businessType, m.roles[businessType].orEmpty())
-                root.alpha = if (m.isActive) 1f else 0.55f
+                tvMemberName.text = m.name
+                tvMemberEmail.text = m.email.ifBlank { if (m.isActive) "Miembro activo" else "Acceso pausado" }
+                tvMemberInitial.text = m.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?"
+                tvMemberRole.text = TeamPermissions.roleLabel(businessType, m.roles[businessType].orEmpty())
+
+                if (m.isActive) {
+                    cardAvatarBg.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.purple_50))
+                    cardAvatarBg.strokeColor = ContextCompat.getColor(ctx, R.color.purple_100)
+                    tvMemberInitial.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
+                    dotMemberStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.emerald_500))
+
+                    badgeMemberRole.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.purple_50))
+                    badgeMemberRole.strokeColor = ContextCompat.getColor(ctx, R.color.purple_100)
+                    tvMemberRole.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
+
+                    val permsCount = m.permissions.size
+                    badgeMemberMeta.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.slate_100))
+                    tvMemberMeta.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
+                    tvMemberMeta.text = if (permsCount == 1) "1 permiso" else "$permsCount permisos"
+                    root.alpha = 1f
+                } else {
+                    cardAvatarBg.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.slate_100))
+                    cardAvatarBg.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
+                    tvMemberInitial.setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
+                    dotMemberStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.slate_400))
+
+                    badgeMemberRole.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.slate_100))
+                    badgeMemberRole.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
+                    tvMemberRole.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
+
+                    badgeMemberMeta.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.red_50))
+                    tvMemberMeta.setTextColor(ContextCompat.getColor(ctx, R.color.red_600))
+                    tvMemberMeta.text = "Suspendido"
+                    root.alpha = 0.78f
+                }
+
                 root.setOnClickListener { onClick(m) }
             }
         }

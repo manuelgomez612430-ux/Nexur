@@ -22,19 +22,30 @@ const aiUsageQuota = require("./aiUsageQuota");
 const supabaseClaims = require("./supabaseClaims");
 const teamAccess = require("./teamAccess");
 const teamCatalog = require("./teamCatalog");
+const teamWork = require("./teamWork");
 const httpGuards = require("./httpGuards");
 const orderPriceCheck = require("./orderPriceCheck");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
 
-// Rate-limit simple en memoria por instancia (protección anti-abuso)
+// Rate-limit simple en memoria por instancia (protección anti-abuso) con purga periódica
 const rateLimitMap = new Map();
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 25;
+let lastRateLimitPurge = 0;
+
+function purgeExpiredRateLimits(now) {
+  if (now - lastRateLimitPurge < RATE_LIMIT_WINDOW_MS && rateLimitMap.size < 500) return;
+  lastRateLimitPurge = now;
+  for (const [k, v] of rateLimitMap.entries()) {
+    if (now > v.resetAt) rateLimitMap.delete(k);
+  }
+}
 
 function isRateLimited(key) {
   const now = Date.now();
+  purgeExpiredRateLimits(now);
   const entry = rateLimitMap.get(key) || { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS };
   if (now > entry.resetAt) {
     entry.count = 0;
@@ -43,6 +54,36 @@ function isRateLimited(key) {
   entry.count += 1;
   rateLimitMap.set(key, entry);
   return entry.count > RATE_LIMIT_MAX_REQUESTS;
+}
+
+function isUserBannedOrInactive(userData) {
+  if (!userData || typeof userData !== "object") return false;
+  const banned =
+    userData.is_banned === true ||
+    String(userData.is_banned || "").toLowerCase() === "true" ||
+    userData.isBanned === true ||
+    String(userData.isBanned || "").toLowerCase() === "true";
+  const status = String(userData.accountStatus || "ACTIVE").trim().toUpperCase();
+  return banned || ["DELETED", "MERGED", "SUSPENDED"].includes(status);
+}
+
+async function isAccountBanned(uid) {
+  if (!uid) return false;
+  try {
+    const snap = await admin.firestore().collection("users").doc(uid).get();
+    return snap.exists ? isUserBannedOrInactive(snap.data()) : false;
+  } catch (err) {
+    console.warn(`isAccountBanned(${uid}) error:`, err?.message || err);
+    return false;
+  }
+}
+
+async function commitBatchOps(db, ops, chunkSize = 450) {
+  for (let i = 0; i < ops.length; i += chunkSize) {
+    const batch = db.batch();
+    for (const apply of ops.slice(i, i + chunkSize)) apply(batch);
+    await batch.commit();
+  }
 }
 
 const NEXI_SYSTEM_INSTRUCTION = `
@@ -151,123 +192,23 @@ async function callGeminiModel(apiKey, model, contents) {
 }
 
 /**
- * Agente IA seguro de Nexi para el Sistema Hotelero.
- * Mantiene la API Key en Google Cloud Secret Manager y devuelve JSON estructurado
- * con respuesta natural + acción operativa ejecutable.
+ * Endpoint legado retirado (la app migró completamente a `nexiAiProxy` con cuotas persistentes).
+ * Responde siempre 410 Gone sin invocar Gemini ni consumir GEMINI_API_KEY.
  */
 exports.nexiHotelAgent = onRequest(
   {
     region: "us-central1",
     cors: true,
-    timeoutSeconds: 30,
-    memory: "256MiB",
-    // Costos: tope de instancias para que un abuso no escale sin límite (la app ya no usa este endpoint).
-    maxInstances: 3,
+    timeoutSeconds: 10,
+    memory: "128MiB",
+    maxInstances: 1,
   },
-  async (req, res) => {
-    if (req.method !== "POST") {
-      res.status(405).json({ ok: false, error: "Método no permitido" });
-      return;
-    }
-
-    try {
-      // 1. Verificar identidad del cliente (Firebase Auth Token si existe, o validación de app + rate limit)
-      let callerKey = req.ip || "unknown";
-      const authHeader = req.headers.authorization || "";
-      if (authHeader.startsWith("Bearer ")) {
-        const idToken = authHeader.substring(7).trim();
-        try {
-          const decoded = await admin.auth().verifyIdToken(idToken, true);
-          callerKey = `uid:${decoded.uid}`;
-        } catch (authErr) {
-          console.warn("Token inválido en nexiHotelAgent:", authErr.message);
-          res.status(401).json({ ok: false, error: "Token de autenticación inválido" });
-          return;
-        }
-      } else {
-        // Antes bastaba la cabecera `x-nexur-app`, que cualquiera puede copiar para gastar la clave
-        // de Gemini del proyecto. Ahora se exige sesión de Firebase (la app ya no llama a este endpoint).
-        res.status(401).json({ ok: false, error: "Se requiere sesión autenticada de Firebase" });
-        return;
-      }
-
-      if (isRateLimited(callerKey)) {
-        res.status(429).json({ ok: false, error: "Demasiadas consultas seguidas. Espera un momento." });
-        return;
-      }
-
-      const { message, hotelSnapshot, history } = req.body || {};
-      if (!message || typeof message !== "string" || !message.trim()) {
-        res.status(400).json({ ok: false, error: "Falta el mensaje del usuario" });
-        return;
-      }
-
-      const apiKey = process.env.GEMINI_API_KEY;
-      if (!apiKey) {
-        res.status(500).json({ ok: false, error: "GEMINI_API_KEY no configurado en variables de entorno" });
-        return;
-      }
-
-      // 2. Armar conversación multi-turno limpia (máximo últimos 10 mensajes)
-      const contents = [];
-      if (Array.isArray(history)) {
-        const recent = history.slice(-10);
-        for (const turn of recent) {
-          if (turn && (turn.role === "user" || turn.role === "model") && typeof turn.text === "string" && turn.text.trim()) {
-            contents.push({
-              role: turn.role,
-              parts: [{ text: turn.text.trim().slice(0, 600) }],
-            });
-          }
-        }
-      }
-
-      const userPromptWithContext = [
-        "ESTADO ACTUAL DEL HOTEL (datos reales en tiempo real):",
-        typeof hotelSnapshot === "string" ? hotelSnapshot.slice(0, 6000) : "Sin datos",
-        "",
-        `MENSAJE DEL USUARIO: ${message.trim().slice(0, 1000)}`,
-      ].join("\n");
-
-      contents.push({
-        role: "user",
-        parts: [{ text: userPromptWithContext }],
-      });
-
-      // 3. Llamar a Gemini con cascada automática de modelos rápidos
-      const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
-      let aiResult = null;
-      let usedModel = null;
-      let lastError = null;
-
-      for (const model of models) {
-        try {
-          aiResult = await callGeminiModel(apiKey, model, contents);
-          usedModel = model;
-          break;
-        } catch (err) {
-          lastError = err;
-          console.warn(`Modelo ${model} falló en nexiHotelAgent:`, err.message);
-        }
-      }
-
-      if (!aiResult) {
-        console.error("Todos los modelos Gemini fallaron:", lastError?.message);
-        res.status(502).json({ ok: false, error: "Servicio de IA temporalmente no disponible" });
-        return;
-      }
-
-      res.status(200).json({
-        ok: true,
-        model: usedModel,
-        reply: aiResult.reply || "Listo.",
-        mood: aiResult.mood || "NEUTRAL",
-        action: aiResult.action || { type: "NONE" },
-      });
-    } catch (error) {
-      console.error("Error inesperado en nexiHotelAgent:", error);
-      res.status(500).json({ ok: false, error: "Error interno del agente IA" });
-    }
+  async (_req, res) => {
+    res.status(410).json({
+      ok: false,
+      code: "ENDPOINT_RETIRED",
+      error: "Este endpoint fue retirado. Actualiza la app para usar Nexi IA.",
+    });
   }
 );
 
@@ -383,6 +324,10 @@ exports.nexiAiProxy = onRequest(
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar a Nexi IA." });
         return;
       }
+      if (await isAccountBanned(decoded.uid)) {
+        res.status(403).json({ ok: false, code: "ACCOUNT_SUSPENDED", error: "Tu cuenta no tiene acceso a Nexi IA." });
+        return;
+      }
 
       const callerKey = `nexiProxy:${decoded.uid}`;
       if (isRateLimited(callerKey)) {
@@ -442,7 +387,7 @@ exports.nexiAiProxy = onRequest(
       console.error("nexiAiProxy: todos los modelos fallaron:", lastErr?.message);
       res.status(502).json({
         ok: false,
-        error: lastErr?.message || "Servicio Vertex AI temporalmente no disponible",
+        error: "Servicio de IA temporalmente no disponible",
       });
     } catch (error) {
       console.error("Error inesperado en nexiAiProxy:", error);
@@ -618,20 +563,37 @@ exports.generateProductStudioPhotos = onRequest(
       return;
     }
 
+    let activeReservation = null;
+    let reservedUid = null;
+    let reservedPhotoCount = 0;
+
     try {
-      const authHeader = req.headers.authorization || "";
-      if (!authHeader.startsWith("Bearer ")) {
-        res.status(401).json({ ok: false, error: "Inicia sesión para usar el Estudio Fotográfico IA" });
+      const auth = await httpGuards.verifyBearerToken(admin.auth(), req);
+      if (!auth.ok) {
+        res.status(401).json({
+          ok: false,
+          code: auth.code,
+          error: auth.code === "NO_TOKEN" ? "Inicia sesión para usar el Estudio Fotográfico IA" : "Sesión inválida o expirada",
+        });
         return;
       }
-
-      const idToken = authHeader.substring(7).trim();
-      let decoded;
-      try {
-        decoded = await admin.auth().verifyIdToken(idToken, true);
-      } catch (authErr) {
-        console.warn("Token inválido en generateProductStudioPhotos:", authErr.message);
-        res.status(401).json({ ok: false, error: "Sesión inválida o expirada" });
+      const decoded = auth.decoded;
+      const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      if (!appCheck.ok) {
+        res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
+        return;
+      }
+      if (appCheck.reason === "INVALID") console.warn(`generateProductStudioPhotos: App Check inválido (no bloqueado) uid=${decoded.uid}`);
+      if (aiUsageQuota.isAnonymousToken(decoded)) {
+        res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
+        return;
+      }
+      if (await isAccountBanned(decoded.uid)) {
+        res.status(403).json({ ok: false, code: "ACCOUNT_SUSPENDED", error: "Tu cuenta no tiene acceso al Estudio IA." });
+        return;
+      }
+      if (await isAccountBanned(decoded.uid)) {
+        res.status(403).json({ ok: false, code: "ACCOUNT_SUSPENDED", error: "Tu cuenta no tiene acceso al Estudio IA." });
         return;
       }
 
@@ -695,6 +657,10 @@ exports.generateProductStudioPhotos = onRequest(
         }
         return;
       }
+      activeReservation = reservation.reservation;
+      reservedUid = decoded.uid;
+      reservedPhotoCount = photoCount;
+
       const refundFailed = async (failedCount) => {
         try {
           return await getAiCredits().refundCredits(decoded.uid, reservation.reservation, failedCount);
@@ -717,7 +683,6 @@ exports.generateProductStudioPhotos = onRequest(
       const tokenObj = await admin.credential.applicationDefault().getAccessToken();
       const accessToken = tokenObj && tokenObj.access_token;
       if (!accessToken) {
-        await refundFailed(photoCount);
         throw new Error("No se pudo obtener token OAuth ADC del servidor");
       }
 
@@ -771,15 +736,23 @@ exports.generateProductStudioPhotos = onRequest(
         .map((r) => r.value);
 
       if (variants.length === 0) {
+        activeReservation = null;
         const walletAfterRefund = await refundFailed(photoCount);
         const firstReason =
           settled.find((r) => r.status === "rejected")?.reason?.message ||
           "No se pudieron generar imágenes en este momento";
-        res.status(502).json({ ok: false, error: firstReason, creditsCharged: 0, wallet: walletAfterRefund || null });
+        console.error(`generateProductStudioPhotos(${decoded.uid}) falló todas las variantes:`, firstReason);
+        res.status(502).json({
+          ok: false,
+          error: "No se pudieron generar imágenes en este momento. Inténtalo de nuevo.",
+          creditsCharged: 0,
+          wallet: walletAfterRefund || null,
+        });
         return;
       }
 
       // 1 crédito por foto lograda: se devuelven los de las fotos que fallaron.
+      activeReservation = null;
       const creditsCharged = Math.min(photoCount, variants.length);
       const failed = photoCount - creditsCharged;
       const wallet = (failed > 0 ? await refundFailed(failed) : null) || reservation.wallet;
@@ -794,6 +767,13 @@ exports.generateProductStudioPhotos = onRequest(
         variants,
       });
     } catch (error) {
+      if (activeReservation && reservedUid && reservedPhotoCount > 0) {
+        try {
+          await getAiCredits().refundCredits(reservedUid, activeReservation, reservedPhotoCount, "STUDIO_EXCEPTION");
+        } catch (refundErr) {
+          console.error(`Reembolso fallido en catch (${activeReservation.requestId}):`, refundErr?.message || refundErr);
+        }
+      }
       console.error("Error inesperado en generateProductStudioPhotos:", error);
       res.status(500).json({ ok: false, error: "Error interno del Estudio Fotográfico IA" });
     }
@@ -882,6 +862,10 @@ exports.analyzeProductPhoto = onRequest(
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
         return;
       }
+      if (await isAccountBanned(decoded.uid)) {
+        res.status(403).json({ ok: false, code: "ACCOUNT_SUSPENDED", error: "Tu cuenta no tiene acceso al Estudio IA." });
+        return;
+      }
       if (isRateLimited(`prodAnalysis:${decoded.uid}`)) {
         res.status(429).json({ ok: false, error: "Vas muy rápido. Espera un momento." });
         return;
@@ -938,10 +922,10 @@ exports.analyzeProductPhoto = onRequest(
         }
       }
       if (!analysis) {
+        console.warn(`analyzeProductPhoto(${decoded.uid}) sin análisis válido:`, lastError?.message || "desconocido");
         res.status(502).json({
           ok: false,
           error: "No pudimos reconocer el producto. Prueba con una foto más clara de la etiqueta o la caja.",
-          detail: String(lastError?.message || "").slice(0, 160),
         });
         return;
       }
@@ -1279,17 +1263,36 @@ exports.notifyUsersOnGlobalAnnouncement = onDocumentCreated(
         });
       }
 
-      const usersSnap = await db.collection("users").get();
-      const tokens = [];
-      usersSnap.forEach((uDoc) => {
-        if (targetUids && !targetUids.has(uDoc.id)) return;
-        const uData = uDoc.data();
-        if (uData?.is_banned === true) return;
-        const token = typeof uData?.fcmToken === "string" ? uData.fcmToken.trim() : "";
-        if (token) tokens.push(token);
-      });
+      const uniqueTokensSet = new Set();
+      let lastUserDoc = null;
+      const PAGE_SIZE = 400;
+      for (;;) {
+        let q = db.collection("users").orderBy("__name__").limit(PAGE_SIZE);
+        if (lastUserDoc) q = q.startAfter(lastUserDoc);
+        const page = await q.get();
+        if (page.empty) break;
 
-      const uniqueTokens = Array.from(new Set(tokens));
+        const eligibleDocs = page.docs.filter((uDoc) => {
+          if (targetUids && !targetUids.has(uDoc.id)) return false;
+          return !isUserBannedOrInactive(uDoc.data());
+        });
+
+        await Promise.all(
+          eligibleDocs.map(async (uDoc) => {
+            const uData = uDoc.data() || {};
+            const legacyToken = typeof uData.fcmToken === "string" ? uData.fcmToken.trim() : "";
+            const devSnap = await uDoc.ref.collection("devices").get().catch(() => null);
+            const deviceDocs = devSnap ? devSnap.docs.map((d) => ({ id: d.id, ...d.data() })) : [];
+            const userTokens = chatPush.collectRecipientTokens(deviceDocs, legacyToken);
+            for (const t of userTokens) uniqueTokensSet.add(t);
+          })
+        );
+
+        lastUserDoc = page.docs[page.docs.length - 1];
+        if (page.docs.length < PAGE_SIZE) break;
+      }
+
+      const uniqueTokens = Array.from(uniqueTokensSet);
       let sentCount = 0;
 
       // Enviar en lotes de 500 (límite oficial de FCM sendEachForMulticast)
@@ -1488,14 +1491,27 @@ exports.onFriendRequestWritten = onDocumentWritten(
 exports.onFriendEntryDeleted = onDocumentDeleted("users/{uid}/friends/{friendId}", async (event) => {
   const { uid, friendId } = event.params;
   if (!uid || !friendId || uid === friendId) return;
-  await admin
-    .firestore()
-    .collection("users")
-    .doc(friendId)
-    .collection("friends")
-    .doc(uid)
-    .delete()
-    .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}):`, err?.message || err));
+  const db = admin.firestore();
+  await Promise.all([
+    db
+      .collection("users")
+      .doc(friendId)
+      .collection("friends")
+      .doc(uid)
+      .delete()
+      .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}) mirror:`, err?.message || err)),
+    // Limpiar también las solicitudes ACCEPTED para impedir que un ex-amigo se re-agregue.
+    db
+      .collection("friend_requests")
+      .doc(`${uid}_${friendId}`)
+      .delete()
+      .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}) req1:`, err?.message || err)),
+    db
+      .collection("friend_requests")
+      .doc(`${friendId}_${uid}`)
+      .delete()
+      .catch((err) => console.warn(`onFriendEntryDeleted(${uid}/${friendId}) req2:`, err?.message || err)),
+  ]);
 });
 
 /**
@@ -1609,12 +1625,16 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
   }
 
   const uid = request.auth.uid;
+  if (isRateLimited(`claimId:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos seguidos. Espera un momento.");
+  }
   const payload = request.data || {};
   const db = admin.firestore();
   const now = Date.now();
 
   const authUser = await admin.auth().getUser(uid);
-  const email = identityGovernance.normalizeEmail(payload.email || authUser.email || "");
+  // Seguridad: usar exclusivamente el correo real de Firebase Auth (nunca payload.email del cliente).
+  const email = identityGovernance.normalizeEmail(authUser.email || "");
   const displayName = identityGovernance.cleanDisplayName(
     payload.displayName || payload.fullName || authUser.displayName || ""
   );
@@ -1640,6 +1660,9 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
     const contactRef = privateContact.contactRef(db, uid);
     const [userSnap, contactSnap] = await Promise.all([tx.get(userRef), tx.get(contactRef)]);
     const currentData = userSnap.data() || {};
+    if (isUserBannedOrInactive(currentData)) {
+      throw new HttpsError("permission-denied", "Esta cuenta no está activa.");
+    }
     const currentContact = contactSnap.exists ? contactSnap.data() || {} : {};
     const previousHandle = String(currentData.username || "").trim().toLowerCase();
     const previousPhoneE164 = String(currentContact.phoneE164 || currentData.phoneE164 || "").trim();
@@ -1690,13 +1713,46 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
       }
     }
 
-    // Liberar handle y phone claim anteriores si cambiaron
+    // Validar unicidad del claim de correo antes de escribirlo
+    let emailClaimRef = null;
+    if (email) {
+      const emailClaimId = `email_${identityGovernance.sha256Hex(email)}`;
+      emailClaimRef = db.collection("identity_claims").doc(emailClaimId);
+      const emailClaimSnap = await tx.get(emailClaimRef);
+      if (emailClaimSnap.exists && emailClaimSnap.data()?.uid && emailClaimSnap.data().uid !== uid) {
+        const otherUid = emailClaimSnap.data().uid;
+        let otherStillActive = true;
+        try {
+          const otherAuth = await admin.auth().getUser(otherUid);
+          if (otherAuth.disabled) otherStillActive = false;
+        } catch (_err) {
+          otherStillActive = false;
+        }
+        if (otherStillActive) {
+          throw new HttpsError(
+            "already-exists",
+            "Este correo ya está registrado en otra cuenta activa."
+          );
+        }
+      }
+    }
+
+    // Verificar propiedad antes de liberar phone claim anterior
+    let prevPhoneClaimRefToDelete = null;
+    if (previousPhoneE164 && previousPhoneE164 !== phoneE164) {
+      const prevClaimRef = db.collection("identity_claims").doc(`phone_${identityGovernance.sha256Hex(previousPhoneE164)}`);
+      const prevClaimSnap = await tx.get(prevClaimRef);
+      if (prevClaimSnap.exists && prevClaimSnap.data()?.uid === uid) {
+        prevPhoneClaimRefToDelete = prevClaimRef;
+      }
+    }
+
+    // Liberar handle y phone claim anteriores si cambiaron y pertenecen al usuario
     if (previousHandle && previousHandle !== finalHandle) {
       tx.delete(db.collection("usernames").doc(previousHandle));
     }
-    if (previousPhoneE164 && previousPhoneE164 !== phoneE164) {
-      const prevClaimId = `phone_${identityGovernance.sha256Hex(previousPhoneE164)}`;
-      tx.delete(db.collection("identity_claims").doc(prevClaimId));
+    if (prevPhoneClaimRefToDelete) {
+      tx.delete(prevPhoneClaimRefToDelete);
     }
 
     tx.set(
@@ -1708,13 +1764,8 @@ exports.claimUserIdentity = onCall({ region: "us-central1" }, async (request) =>
     if (phoneClaimRef) {
       tx.set(phoneClaimRef, { uid, type: "PHONE_E164", updatedAt: now }, { merge: true });
     }
-    if (email) {
-      const emailClaimId = `email_${identityGovernance.sha256Hex(email)}`;
-      tx.set(
-        db.collection("identity_claims").doc(emailClaimId),
-        { uid, type: "EMAIL", updatedAt: now },
-        { merge: true }
-      );
+    if (emailClaimRef) {
+      tx.set(emailClaimRef, { uid, type: "EMAIL", updatedAt: now }, { merge: true });
     }
 
     const hasExplicitPhone = Object.prototype.hasOwnProperty.call(payload, "phone");
@@ -1790,18 +1841,21 @@ exports.deleteMyAccount = onCall({ region: "us-central1", timeoutSeconds: 120 },
   // 3. Marcar Tombstone en `chat_status` de sus conversaciones para que los contactos vean "Cuenta eliminada"
   try {
     const statusSnap = await db.collection("chat_status").where("participants", "array-contains", uid).get();
-    const batch = db.batch();
-    statusSnap.docs.forEach((doc) => {
-      batch.set(
-        doc.ref,
-        {
-          deletedParticipants: { [uid]: true },
-          updatedAt: now,
-        },
-        { merge: true }
+    if (!statusSnap.empty) {
+      await commitBatchOps(
+        db,
+        statusSnap.docs.map((doc) => (batch) =>
+          batch.set(
+            doc.ref,
+            {
+              deletedParticipants: { [uid]: true },
+              updatedAt: now,
+            },
+            { merge: true }
+          )
+        )
       );
-    });
-    if (!statusSnap.empty) await batch.commit();
+    }
   } catch (err) {
     console.warn(`deleteMyAccount(${uid}) chat_status tombstone warning:`, err);
   }
@@ -1812,24 +1866,30 @@ exports.deleteMyAccount = onCall({ region: "us-central1", timeoutSeconds: 120 },
       db.collection("access_keys").where("ownerId", "==", uid).get(),
       db.collection("access_keys").where("uid", "==", uid).get(),
     ]);
-    const batch = db.batch();
-    byOwner.docs.forEach((d) => batch.delete(d.ref));
-    byUid.docs.forEach((d) => batch.delete(d.ref));
-    if (!byOwner.empty || !byUid.empty) await batch.commit();
+    const uniqueKeyRefs = new Map();
+    byOwner.docs.forEach((d) => uniqueKeyRefs.set(d.id, d.ref));
+    byUid.docs.forEach((d) => uniqueKeyRefs.set(d.id, d.ref));
+    if (uniqueKeyRefs.size > 0) {
+      await commitBatchOps(db, [...uniqueKeyRefs.values()].map((ref) => (batch) => batch.delete(ref)));
+    }
   } catch (err) {
     console.warn(`deleteMyAccount(${uid}) access_keys cleanup warning:`, err);
   }
 
-  // 4b. Equipo: salir de los negocios donde es miembro y quitar el espejo de sus propios miembros
+  // 4b. Equipo: salir de los negocios donde es miembro, quitar el espejo de sus propios miembros
+  //     y revocar las invitaciones `team_invites` abiertas del dueño eliminado.
   try {
-    const [memberships, ownTeam] = await Promise.all([
+    const [memberships, ownTeam, openInvites] = await Promise.all([
       userRef.collection("memberships").get(),
       userRef.collection("team").get(),
+      db.collection("team_invites").where("ownerUid", "==", uid).where("status", "==", "OPEN").get(),
     ]);
-    const batch = db.batch();
-    memberships.docs.forEach((d) => batch.delete(db.collection("users").doc(d.id).collection("team").doc(uid)));
-    ownTeam.docs.forEach((d) => batch.delete(db.collection("users").doc(d.id).collection("memberships").doc(uid)));
-    if (!memberships.empty || !ownTeam.empty) await batch.commit();
+    const teamOps = [
+      ...memberships.docs.map((d) => (batch) => batch.delete(db.collection("users").doc(d.id).collection("team").doc(uid))),
+      ...ownTeam.docs.map((d) => (batch) => batch.delete(db.collection("users").doc(d.id).collection("memberships").doc(uid))),
+      ...openInvites.docs.map((d) => (batch) => batch.update(d.ref, { status: "REVOKED", revokedAt: now })),
+    ];
+    if (teamOps.length > 0) await commitBatchOps(db, teamOps);
   } catch (err) {
     console.warn(`deleteMyAccount(${uid}) team cleanup warning:`, err);
   }
@@ -2640,6 +2700,12 @@ exports.getAuthorizedUserContact = onCall(
     if (!callerUid) {
       throw new HttpsError("unauthenticated", "Debes iniciar sesión para ver contactos.");
     }
+    if (request.auth.token?.firebase?.sign_in_provider === "anonymous") {
+      throw new HttpsError("permission-denied", "Crea una cuenta o inicia sesión para ver contactos.");
+    }
+    if (isRateLimited(`contact:${callerUid}`)) {
+      throw new HttpsError("resource-exhausted", "Demasiadas consultas seguidas. Espera un momento.");
+    }
     const targetUid = String(request.data?.targetUid || "").trim();
     if (!targetUid) {
       throw new HttpsError("invalid-argument", "targetUid es obligatorio.");
@@ -2652,6 +2718,7 @@ exports.getAuthorizedUserContact = onCall(
       settingsSnap,
       callerFriendSnap,
       targetFriendSnap,
+      blockedByTargetSnap,
       targetPrivate,
     ] = await Promise.all([
       db.collection("users").doc(targetUid).get(),
@@ -2659,6 +2726,7 @@ exports.getAuthorizedUserContact = onCall(
       db.collection("users").doc(targetUid).collection("settings").get(),
       db.collection("users").doc(callerUid).collection("friends").doc(targetUid).get(),
       db.collection("users").doc(targetUid).collection("friends").doc(callerUid).get(),
+      db.collection("users").doc(targetUid).collection("blocked_users").doc(callerUid).get(),
       privateContact.readPrivate(db, targetUid),
     ]);
 
@@ -2676,7 +2744,22 @@ exports.getAuthorizedUserContact = onCall(
     );
 
     const isSelf = callerUid === targetUid;
-    const isFriend = !isSelf && (callerFriendSnap.exists || targetFriendSnap.exists);
+    const isBlocked = !isSelf && blockedByTargetSnap.exists;
+    if (isBlocked) {
+      return {
+        authorized: false,
+        contactType: "PRIVATE",
+        businessType: "",
+        businessName: "",
+        businessPhone: "",
+        businessAddress: "",
+        personalEmail: "",
+        personalPhone: "",
+        isFriend: false,
+      };
+    }
+    // Amistad mutua confirmada en ambos lados.
+    const isFriend = !isSelf && callerFriendSnap.exists && targetFriendSnap.exists;
     const canViewPersonal = isSelf || (isFriend && shareContactWithFriends);
 
     // Buscar tienda publicada y no suspendida para contacto comercial
@@ -3189,6 +3272,160 @@ exports.onTeamMembershipWritten = onDocumentWritten(
   }
 );
 
+// ===================================================================================
+// TRABAJO EN EQUIPO: tareas, pagos al personal, avisos y actividad (functions/teamWork.js)
+// Solo PRO / Empresarial con colaboradores; quien trabaja solo no ve nada de esto.
+// ===================================================================================
+
+/** Plan vigente del dueño (PRO_15 / VIP_30 / …) según el servidor, nunca según la app. */
+async function ownerPlanTier(ownerUid) {
+  const snap = await admin.firestore().collection("users").doc(ownerUid).get();
+  const data = snap.exists ? snap.data() || {} : {};
+  return identityGovernance.resolvePublicPlanAndVerification(data, Date.now()).publicPlanTier || "";
+}
+
+const teamWorkApi = () =>
+  teamWork.createTeamWork({
+    db: admin.firestore(),
+    planTierOf: ownerPlanTier,
+    send: (uids, data) => teamPush.sendTeamWorkPush(admin, uids, data),
+    serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+  });
+
+async function runTeamWorkCall(request, fn) {
+  if (request.auth?.uid && isRateLimited(`teamWork:${request.auth.uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiadas acciones seguidas. Espera un momento.");
+  }
+  try {
+    return await fn(teamWorkApi(), request.auth, request.data || {});
+  } catch (err) {
+    if (err instanceof teamWork.TeamWorkError) throw new HttpsError(err.code, err.message);
+    console.error("Error en trabajo en equipo", { uid: request.auth?.uid, error: err?.message });
+    throw new HttpsError("internal", "No se pudo completar. Inténtalo de nuevo.");
+  }
+}
+
+/** ¿El negocio tiene tareas de equipo activas? data: {ownerUid, businessType} → {enabled} */
+exports.teamWorkStatus = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, async (api, auth, data) => {
+    if (!auth?.uid) throw new HttpsError("unauthenticated", "Inicia sesión.");
+    const ownerUid = String(data.ownerUid || auth.uid);
+    const businessType = teamCatalog.normalizeBusinessType(data.businessType) || null;
+    const r = await api.isEnabled(ownerUid, businessType);
+    const me = r.members.find((m) => m.uid === auth.uid);
+    const isOwner = ownerUid === auth.uid;
+    if (!isOwner && !me) return { enabled: false, members: [] };
+    // A quien coordina o paga se le da la lista del equipo (solo nombre y rol) para elegir a quién.
+    const perms = me?.permissions || {};
+    const showTeam = isOwner || perms["team.tasks"] === true || perms["team.payroll"] === true;
+    const members = showTeam
+      ? r.members
+        .filter((m) => !businessType || (m.businessTypes || []).includes(businessType))
+        .map((m) => ({ uid: m.uid, name: String(m.name || "Colaborador").slice(0, 60), role: (m.roles || {})[businessType] || "" }))
+      : [];
+    return { enabled: r.enabled, members };
+  })
+);
+
+/** Crea una tarea. Ver createTask en teamWork.js. */
+exports.teamTaskCreate = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, (api, auth, data) => api.createTask(auth, data))
+);
+
+/** Tomar, completar, cancelar, reabrir, aprobar o delegar. Limpieza hecha → habitación disponible. */
+exports.teamTaskUpdate = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, async (api, auth, data) => {
+    const r = await api.updateTask(auth, data);
+    if (r.completed && r.task?.kind === "CLEANING" && r.task?.target?.type === "room" && r.task.target.id) {
+      try {
+        await api.releaseCleanedRoom(String(data.ownerUid), r.task.target.id);
+      } catch (err) {
+        console.warn("No se pudo liberar la habitación", { error: err?.message });
+      }
+    }
+    return { ok: true, taskId: r.taskId, status: r.status };
+  })
+);
+
+/** Programa o cambia el sueldo de un miembro. */
+exports.teamPayrollSet = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, (api, auth, data) => api.setPayroll(auth, data))
+);
+
+/** Registra un pago al personal. */
+exports.teamPaymentRegister = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, (api, auth, data) => api.registerPayment(auth, data))
+);
+
+/** Anula un pago (solo el dueño, con motivo). */
+exports.teamPaymentVoid = onCall({ region: "us-central1" }, (request) =>
+  runTeamWorkCall(request, (api, auth, data) => api.voidPayment(auth, data))
+);
+
+/** Cada 15 minutos: abre tareas programadas, avisa vencidas y días de pago. */
+exports.teamWorkTimers = onSchedule({ schedule: "every 15 minutes", region: "us-central1", timeoutSeconds: 300 }, async () => {
+  const summary = await teamWorkApi().runDue(300);
+  if (summary.processed > 0) console.log("Avisos de equipo procesados", summary);
+});
+
+/** Habitación sucia → pedir limpieza; limpia u ocupada → cerrar la tarea. */
+exports.onHotelRoomStatusForTeam = onDocumentUpdated(
+  { document: "users/{ownerUid}/hotel_rooms/{roomId}", region: "us-central1" },
+  async (event) => {
+    const before = event.data?.before?.data() || null;
+    const after = event.data?.after?.data() || null;
+    if (!after || String(before?.status || "") === String(after.status || "")) return;
+    try {
+      await teamWorkApi().onRoomStatusChanged(event.params.ownerUid, event.params.roomId, before, after);
+    } catch (err) {
+      console.warn("Limpieza de equipo no procesada", { owner: event.params.ownerUid, error: err?.message });
+    }
+  }
+);
+
+/** Avisos dirigidos de ventas, pagos, ingresos y pedidos (solo con equipo y plan de pago). */
+async function teamBusinessEvent(ownerUid, kind, data, id) {
+  if (!ownerUid || !data || data.isDeleted === true) return;
+  try {
+    await teamWorkApi().onBusinessEvent(ownerUid, kind, data, id);
+  } catch (err) {
+    console.warn("Evento de equipo no procesado", { ownerUid, kind, error: err?.message });
+  }
+}
+
+exports.onHotelPaymentForTeam = onDocumentCreated(
+  { document: "users/{ownerUid}/hotel_payments/{id}", region: "us-central1" },
+  (event) => teamBusinessEvent(event.params.ownerUid, "HOTEL_PAYMENT", event.data?.data(), event.params.id)
+);
+
+exports.onHotelBookingForTeam = onDocumentWritten(
+  { document: "users/{ownerUid}/hotel_bookings/{id}", region: "us-central1" },
+  (event) => {
+    const before = event.data?.before?.exists ? event.data.before.data() : null;
+    const after = event.data?.after?.exists ? event.data.after.data() : null;
+    if (!after || after.status !== "CHECKED_IN" || before?.status === "CHECKED_IN") return null;
+    return teamBusinessEvent(event.params.ownerUid, "HOTEL_CHECKIN", after, event.params.id);
+  }
+);
+
+exports.onSaleForTeam = onDocumentCreated(
+  { document: "users/{ownerUid}/sales/{id}", region: "us-central1" },
+  (event) => teamBusinessEvent(event.params.ownerUid, "SALE", event.data?.data(), event.params.id)
+);
+
+exports.onLoanPaymentForTeam = onDocumentCreated(
+  { document: "users/{ownerUid}/loan_payments/{id}", region: "us-central1" },
+  (event) => teamBusinessEvent(event.params.ownerUid, "LOAN_PAYMENT", event.data?.data(), event.params.id)
+);
+
+exports.onOrderForTeam = onDocumentCreated(
+  { document: "orders/{id}", region: "us-central1" },
+  (event) => {
+    const data = event.data?.data() || {};
+    return teamBusinessEvent(String(data.storeId || ""), "ORDER", data, event.params.id);
+  }
+);
+
 exports.adminMigrateSubscriptions = onCall(
   { region: "us-central1", timeoutSeconds: 540, memory: "512MiB" },
   async (request) => {
@@ -3206,7 +3443,8 @@ exports.adminMigrateSubscriptions = onCall(
       if (err?.code === "PLAY_API_NOT_CONFIGURED") {
         throw new HttpsError("failed-precondition", err.message);
       }
-      throw new HttpsError("internal", err?.message || "No se pudo migrar.");
+      console.error("adminMigrateSubscriptions error:", err);
+      throw new HttpsError("internal", "No se pudo completar la migración de suscripciones.");
     }
     await admin
       .firestore()
@@ -3254,6 +3492,7 @@ exports.adminAdjustAiCredits = onCall({ region: "us-central1" }, async (request)
       amount: data.amount,
       bucket: data.bucket,
       reason: data.reason,
+      requestId: data.requestId ? String(data.requestId).trim().slice(0, 128) : undefined,
     });
   } catch (err) {
     throw toCreditsHttpsError(err);

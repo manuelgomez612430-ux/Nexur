@@ -1,8 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-path name="external_files" path="." />
-    <external-files-path name="external_app_files" path="." />
-    <cache-path name="cache_files" path="." />
-    <external-cache-path name="external_cache_files" path="." />
-    <files-path name="internal_files" path="." />
+    <external-files-path name="external_pictures" path="Pictures/" />
+    <external-files-path name="external_documents" path="Documents/" />
+    <cache-path name="share_images" path="share_images/" />
+    <cache-path name="exports" path="exports/" />
+    <cache-path name="dni_scan" path="dni_scan/" />
+    <cache-path name="glide_cache" path="image_manager_disk_cache/" />
+    <files-path name="expense_receipts" path="expense_receipts/" />
+    <files-path name="hotel_extras" path="hotel_extras/" />
+    <files-path name="camera_captures" path="camera_captures/" />
+    <files-path name="crop_temp" path="crop_temp/" />
+    <files-path name="product_photos" path="product_photos/" />
 </paths>

@@ -50,9 +50,9 @@ object SupabaseManager {
     }
 
     /**
-     * Cliente con solo la clave anon (sin token de Firebase). Plan B: si Supabase rechaza el token
-     * de Firebase (proveedor de terceros sin activar, claim `role` ausente, error de firma…), la
-     * operación se repite con este cliente para que nunca se queden sin subir fotos.
+     * Cliente con solo la clave anon (sin token de Firebase). Solo permitido para compatibilidad
+     * temporal de subidas públicas no sensibles si Supabase aún no activa Firebase JWT;
+     * NUNCA se usa para `deleteFiles` ni `chat_backups`, ni se cachea como degradación global.
      */
     private val anonClient: SupabaseClient = createSupabaseClient(
         supabaseUrl = SUPABASE_URL,
@@ -60,10 +60,6 @@ object SupabaseManager {
     ) {
         install(Storage)
     }
-
-    /** Tras un rechazo del token, se usa la clave anon directamente durante este tiempo. */
-    private const val IDENTITY_RETRY_AFTER_MS = 30 * 60 * 1000L
-    @Volatile private var identityRejectedUntil = 0L
 
     /** ¿Supabase rechazó la petición por el token (no por la red ni por el archivo)? */
     internal fun isTokenRejection(statusCode: Int?, message: String?): Boolean {
@@ -74,9 +70,24 @@ object SupabaseManager {
                 .any { m.contains(it) }
     }
 
-    /** Ejecuta [block] con identidad y, si Supabase rechaza el token, lo repite con la clave anon. */
-    private suspend fun <T> storageCall(block: suspend (SupabaseClient) -> T): T {
-        if (System.currentTimeMillis() < identityRejectedUntil) return block(anonClient)
+    /** Valida que una ruta de Storage no contenga path traversal ni caracteres inválidos. */
+    internal fun isSafeStoragePath(path: String): Boolean {
+        val p = path.trim()
+        if (p.isEmpty() || p.startsWith("/") || p.endsWith("/")) return false
+        if (p.contains("..") || p.contains("\\") || p.contains("%2e", ignoreCase = true)) return false
+        return p.none { it.code < 32 }
+    }
+
+    /**
+     * Ejecuta [block] con el ID token de Firebase. Ante 401/403 fuerza renovación del token
+     * (`getIdToken(true)`) y reintenta una vez con identidad autenticada.
+     * Solo si [allowPublicUploadCompatFallback] es true (subidas públicas no sensibles durante
+     * la transición de RLS) reintenta con `anonClient`; NUNCA para borrados ni respaldos privados.
+     */
+    private suspend fun <T> storageCall(
+        allowPublicUploadCompatFallback: Boolean = false,
+        block: suspend (SupabaseClient) -> T
+    ): T {
         return try {
             block(client)
         } catch (e: kotlinx.coroutines.CancellationException) {
@@ -85,9 +96,29 @@ object SupabaseManager {
             val rest = e as? io.github.jan.supabase.exceptions.RestException
             val text = listOfNotNull(e.message, rest?.error, rest?.description).joinToString(" ")
             if (!isTokenRejection(rest?.statusCode, text)) throw e
-            Log.w("SupabaseManager", "Supabase rechazó el token de Firebase (${rest?.statusCode}); reintento con la clave anon.")
-            identityRejectedUntil = System.currentTimeMillis() + IDENTITY_RETRY_AFTER_MS
-            block(anonClient)
+            Log.w("SupabaseManager", "Supabase rechazó el token de Firebase (${rest?.statusCode}); forzando renovación de ID token.")
+            val user = FirebaseAuth.getInstance().currentUser
+            if (user != null && !user.isAnonymous) {
+                try {
+                    val refreshed = user.getIdToken(true).await()
+                    if (refreshed.claims["role"] != "authenticated") {
+                        roleClaimRequestedFor = null
+                        val reply = com.gomezmart.app.util.AiCreditsApi.ensureStorageIdentity()
+                        if (reply.ok) user.getIdToken(true).await()
+                    }
+                    return block(client)
+                } catch (retryEx: kotlinx.coroutines.CancellationException) {
+                    throw retryEx
+                } catch (retryEx: Exception) {
+                    if (!allowPublicUploadCompatFallback) throw retryEx
+                    Log.w("SupabaseManager", "Reintento autenticado falló; usando compatibilidad temporal para subida pública.")
+                    return block(anonClient)
+                }
+            }
+            if (allowPublicUploadCompatFallback) {
+                return block(anonClient)
+            }
+            throw e
         }
     }
 
@@ -136,7 +167,11 @@ object SupabaseManager {
                 "Compresión inteligente: Original=${file.length() / 1024}KB -> Servidor=${optimizedBytes.size / 1024}KB"
             )
 
-            storageCall { it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true } }
+            if (!isSafeStoragePath(path)) return null
+            val isPrivatePath = path.startsWith("chat_backups/") || path.startsWith("temp_chat_media/")
+            storageCall(allowPublicUploadCompatFallback = !isPrivatePath) {
+                it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true }
+            }
 
             // Registrar uso comercial de nube si no es simple reemplazo de logo/portada
             val isReplacement = path.startsWith("logos/") || path.startsWith("covers/")
@@ -288,9 +323,12 @@ object SupabaseManager {
      * NO consume la cuota comercial del usuario porque se elimina apenas el receptor la descarga.
      */
     suspend fun uploadTempRelayMedia(bucket: String, path: String, file: File): String? {
+        if (!isSafeStoragePath(path) || !path.startsWith("temp_chat_media/")) return null
         return try {
             val optimizedBytes = compressImageBytesForServer(file) ?: file.readBytes()
-            storageCall { it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true } }
+            storageCall(allowPublicUploadCompatFallback = true) {
+                it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true }
+            }
             client.storage.from(bucket).publicUrl(path)
         } catch (e: Exception) {
             Log.w("SupabaseManager", "Fallo subida temporal de chat (${e.message?.lineSequence()?.firstOrNull()}), usando Data URI en tránsito")
@@ -299,11 +337,15 @@ object SupabaseManager {
     }
 
     /**
-     * Sube bytes crudos (ej: archivo .json.gz o .webp de respaldo de chats) a Supabase Storage.
+     * Sube bytes crudos (ej: archivo .json.gz o .webp.enc de respaldo de chats) a Supabase Storage.
+     * Nunca usa `anonClient` para respaldos privados.
      */
     suspend fun uploadBackupBytes(bucket: String, path: String, bytes: ByteArray): String? {
+        if (!isSafeStoragePath(path)) return null
         return try {
-            storageCall { it.storage.from(bucket).upload(path, bytes) { upsert = true } }
+            storageCall(allowPublicUploadCompatFallback = false) {
+                it.storage.from(bucket).upload(path, bytes) { upsert = true }
+            }
             client.storage.from(bucket).publicUrl(path)
         } catch (e: Exception) {
             Log.e("SupabaseManager", "Error subiendo bytes de respaldo ($path): ${e.message}")
@@ -313,33 +355,20 @@ object SupabaseManager {
 
     /**
      * Descarga bytes crudos desde Supabase Storage (para restaurar copia de seguridad).
+     * Prioriza siempre descarga autenticada (`downloadAuthenticated`) antes de recurrir a `downloadPublic`.
      */
     suspend fun downloadBackupBytes(bucket: String, path: String): ByteArray? {
+        if (!isSafeStoragePath(path)) return null
         return try {
-            client.storage.from(bucket).downloadPublic(path)
+            storageCall(allowPublicUploadCompatFallback = false) {
+                it.storage.from(bucket).downloadAuthenticated(path)
+            }
         } catch (_: Exception) {
             try {
-                storageCall { it.storage.from(bucket).downloadAuthenticated(path) }
-            } catch (_: Exception) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    try {
-                        val url = java.net.URL(client.storage.from(bucket).publicUrl(path))
-                        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-                            connectTimeout = 15000
-                            readTimeout = 30000
-                            instanceFollowRedirects = true
-                        }
-                        conn.connect()
-                        if (conn.responseCode in 200..299) {
-                            conn.inputStream.use { it.readBytes() }
-                        } else {
-                            null
-                        }
-                    } catch (e3: Exception) {
-                        Log.e("SupabaseManager", "Error descargando respaldo ($path): ${e3.message}")
-                        null
-                    }
-                }
+                client.storage.from(bucket).downloadPublic(path)
+            } catch (e2: Exception) {
+                Log.e("SupabaseManager", "Error descargando respaldo ($path): ${e2.message}")
+                null
             }
         }
     }
@@ -438,10 +467,14 @@ object SupabaseManager {
      * Elimina una lista de archivos en Supabase Storage.
      */
     suspend fun deleteFiles(bucket: String, paths: List<String>): Boolean {
+        val safePaths = paths.map { it.trim() }.filter { isSafeStoragePath(it) }.distinct()
         return try {
-            if (paths.isNotEmpty()) {
-                storageCall { it.storage.from(bucket).delete(paths) }
-                Log.d("SupabaseManager", "Eliminados ${paths.size} archivos en Supabase")
+            if (safePaths.isNotEmpty()) {
+                // Borrados SIEMPRE autenticados: jamás degradar a anonClient para eliminar archivos.
+                storageCall(allowPublicUploadCompatFallback = false) {
+                    it.storage.from(bucket).delete(safePaths)
+                }
+                Log.d("SupabaseManager", "Eliminados ${safePaths.size} archivos en Supabase")
             }
             true
         } catch (e: Exception) {

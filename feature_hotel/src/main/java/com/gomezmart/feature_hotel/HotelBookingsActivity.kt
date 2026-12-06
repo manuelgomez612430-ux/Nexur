@@ -41,11 +41,14 @@ import com.gomezmart.app.data.HotelRoomEntity
 import com.gomezmart.app.databinding.ActivityHotelBookingsBinding
 import com.gomezmart.app.databinding.DialogAddHotelBookingBinding
 import com.gomezmart.app.databinding.ItemBookingRequestBinding
-import com.gomezmart.app.databinding.ItemHotelGuestHistoryBinding
+import com.gomezmart.app.databinding.ItemHotelConfirmedBookingBinding
+import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.PaymentGuard
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -95,7 +98,7 @@ class HotelBookingsActivity : BaseActivity() {
     private fun setupRecyclerView() {
         adapter = BookingsAdapter(
             onCheckIn = { booking -> performCheckInFromBooking(booking) },
-            onCancel = { booking -> cancelBooking(booking) },
+            onCancel = { booking -> showCancelBookingDialog(booking) },
             onAcceptRequest = { request -> acceptBookingRequest(request) },
             onRejectRequest = { request -> rejectBookingRequest(request) }
         )
@@ -168,7 +171,7 @@ class HotelBookingsActivity : BaseActivity() {
             binding.btnEmptyCreateBooking.visibility = View.GONE
             return
         }
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val userId = effectiveOwnerId() ?: return
         requestsRegistration = db.collection("users").document(userId)
             .collection("booking_requests")
             .whereEqualTo("status", "PENDING")
@@ -268,6 +271,57 @@ class HotelBookingsActivity : BaseActivity() {
             .show()
     }
 
+    private fun effectiveOwnerId(): String? {
+        if (isGuestUser()) return null
+        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val isCollaborator = prefs.getBoolean("is_collaborator_mode", false)
+        return if (isCollaborator) {
+            prefs.getString("collaborator_owner_id", null)?.takeIf { it.isNotBlank() }
+                ?: FirebaseAuth.getInstance().currentUser?.uid
+        } else {
+            FirebaseAuth.getInstance().currentUser?.uid
+        }
+    }
+
+    private fun resolveHotelName(): String {
+        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        return prefs.getString("business_name", null)?.takeIf { it.isNotBlank() }
+            ?: prefs.getString("store_name", null)?.takeIf { it.isNotBlank() }
+            ?: "el alojamiento"
+    }
+
+    private suspend fun notifyBuyerBookingEvent(
+        buyerId: String,
+        title: String,
+        content: String,
+        roomId: String,
+        ownerUid: String
+    ): Boolean {
+        val currentUid = FirebaseAuth.getInstance().currentUser?.uid ?: return false
+        if (buyerId.isBlank() || buyerId == "anonymous" || buyerId == currentUid) return false
+        val hotelName = resolveHotelName()
+        val msg = hashMapOf<String, Any>(
+            "title" to title.take(200),
+            "content" to content.take(4000),
+            "message" to content.take(4000),
+            "type" to "SYSTEM",
+            "senderId" to currentUid,
+            "chatId" to "SYSTEM_ANNOUNCEMENTS_CHAT",
+            "roomId" to roomId.take(200),
+            "storeId" to ownerUid.take(128),
+            "storeName" to hotelName.take(200),
+            "timestamp" to FieldValue.serverTimestamp(),
+            "createdAt" to System.currentTimeMillis()
+        )
+        return try {
+            db.collection("users").document(buyerId).collection("messages").add(msg).await()
+            true
+        } catch (e: Exception) {
+            android.util.Log.e("HotelBookings", "Error notificando al usuario $buyerId: ${e.message}")
+            false
+        }
+    }
+
     private fun acceptBookingRequest(request: HotelBookingRequest) {
         if (isGuestUser()) return
         if (request.roomId.isBlank()) {
@@ -278,7 +332,7 @@ class HotelBookingsActivity : BaseActivity() {
         }
         lifecycleScope.launch {
             try {
-                val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return@launch
+                val userId = effectiveOwnerId() ?: return@launch
                 val room = database.hotelDao().getRoomById(request.roomId)
                 val nights = request.stayNights.coerceAtLeast(1)
                 val calculatedTotal = (room?.baseRate ?: 0.0) * nights
@@ -325,18 +379,21 @@ class HotelBookingsActivity : BaseActivity() {
         if (isGuestUser()) return
         lifecycleScope.launch {
             try {
-                val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return@launch
+                val userId = effectiveOwnerId() ?: return@launch
 
                 db.collection("users").document(userId).collection("booking_requests").document(request.id)
                     .update("status", "REJECTED")
+                    .await()
 
                 if (request.buyerId.isNotEmpty() && request.buyerId != "anonymous") {
-                    val msg = mapOf(
-                        "title" to "Reserva Rechazada",
-                        "content" to "Lo sentimos, tu reserva para la habitación ${request.roomName} ha sido rechazada.",
-                        "timestamp" to FieldValue.serverTimestamp()
+                    val roomLabel = request.roomName.ifBlank { request.roomTypeName.ifBlank { "tu habitación" } }
+                    notifyBuyerBookingEvent(
+                        buyerId = request.buyerId,
+                        title = "Reserva Rechazada ❌",
+                        content = "Lo sentimos, tu solicitud de reserva en ${resolveHotelName()} ($roomLabel) fue rechazada.",
+                        roomId = request.roomId,
+                        ownerUid = userId
                     )
-                    db.collection("users").document(request.buyerId).collection("messages").add(msg)
                 }
 
                 if (!isFinishing && !isDestroyed) {
@@ -350,7 +407,40 @@ class HotelBookingsActivity : BaseActivity() {
         }
     }
 
-    private fun cancelBooking(booking: HotelBookingEntity) {
+    private fun showCancelBookingDialog(booking: HotelBookingEntity) {
+        if (isFinishing || isDestroyed) return
+        val room = allRooms.find { it.id == booking.roomId }
+        val roomLabel = room?.let { "Hab. ${it.number}" } ?: "la habitación"
+
+        val container = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val padH = (20 * resources.displayMetrics.density).toInt()
+            val padV = (8 * resources.displayMetrics.density).toInt()
+            setPadding(padH, padV, padH, 0)
+        }
+
+        val etReason = EditText(this).apply {
+            hint = "Motivo de cancelación (opcional)"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
+            maxLines = 3
+        }
+        container.addView(etReason)
+
+        AlertDialog.Builder(this)
+            .setTitle("Cancelar reserva")
+            .setMessage(
+                "¿Deseas cancelar la reserva de ${booking.guestName} ($roomLabel)?\n\n" +
+                    "La habitación quedará disponible y, si la reserva proviene de un usuario de la app, se le enviará una notificación automáticamente."
+            )
+            .setView(container)
+            .setPositiveButton("Sí, cancelar") { _, _ ->
+                cancelBooking(booking, etReason.text?.toString()?.trim().orEmpty())
+            }
+            .setNegativeButton("Volver", null)
+            .show()
+    }
+
+    private fun cancelBooking(booking: HotelBookingEntity, reason: String = "") {
         lifecycleScope.launch {
             val cancelled = booking.copy(status = "CANCELLED", isDeleted = true)
             database.hotelDao().updateBooking(cancelled)
@@ -369,8 +459,54 @@ class HotelBookingsActivity : BaseActivity() {
                     syncManager.syncHotelRoomToCloud(freedRoom)
                 }
             }
+
+            var buyerNotified = false
+            val ownerUid = effectiveOwnerId()
+            if (!ownerUid.isNullOrBlank()) {
+                try {
+                    val requestRef = db.collection("users")
+                        .document(ownerUid)
+                        .collection("booking_requests")
+                        .document(booking.id)
+                    val reqSnap = requestRef.get().await()
+                    if (reqSnap.exists()) {
+                        val updates = mutableMapOf<String, Any>(
+                            "status" to "CANCELLED",
+                            "cancelledAt" to FieldValue.serverTimestamp()
+                        )
+                        if (reason.isNotBlank()) {
+                            updates["cancellationReason"] = reason.take(300)
+                        }
+                        requestRef.update(updates).await()
+
+                        val buyerId = reqSnap.getString("buyerId").orEmpty()
+                        val reqRoomName = reqSnap.getString("roomName").orEmpty()
+                            .ifBlank { room?.let { "Habitación ${it.number}" } ?: "tu habitación" }
+                        if (buyerId.isNotBlank() && buyerId != "anonymous") {
+                            val dateStr = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                                .format(Date(booking.checkInDate))
+                            val reasonSuffix = if (reason.isNotBlank()) "\nMotivo: $reason" else ""
+                            buyerNotified = notifyBuyerBookingEvent(
+                                buyerId = buyerId,
+                                title = "Reserva Cancelada ❌",
+                                content = "Tu reserva en ${resolveHotelName()} ($reqRoomName) para el $dateStr ha sido cancelada.$reasonSuffix",
+                                roomId = booking.roomId,
+                                ownerUid = ownerUid
+                            )
+                        }
+                    }
+                } catch (e: Exception) {
+                    android.util.Log.e("HotelBookings", "Error sincronizando cancelación con Firestore: ${e.message}")
+                }
+            }
+
             if (!isFinishing && !isDestroyed) {
-                Toast.makeText(this@HotelBookingsActivity, "Reserva cancelada", Toast.LENGTH_SHORT).show()
+                val feedback = if (buyerNotified) {
+                    "Reserva cancelada y usuario notificado ✅"
+                } else {
+                    "Reserva cancelada ✅"
+                }
+                Toast.makeText(this@HotelBookingsActivity, feedback, Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -461,16 +597,16 @@ class HotelBookingsActivity : BaseActivity() {
             dialogBinding.tvCheckOutNotice.text = "🚪 Salida estimada: $formattedCheckOut (12:00 PM)"
 
             val total = selectedRoom.baseRate * stayNights
-            dialogBinding.tvBookingTotalDisplay.text = "S/ ${String.format(Locale.US, "%.2f", total)}"
+            dialogBinding.tvBookingTotalDisplay.text = CurrencyManager.format(total, this)
 
             val deposit = dialogBinding.etDepositAmount.text.toString().toDoubleOrNull() ?: 0.0
             val pending = (total - deposit).coerceAtLeast(0.0)
-            dialogBinding.tvPendingBalanceDisplay.text = "S/ ${String.format(Locale.US, "%.2f", pending)}"
+            dialogBinding.tvPendingBalanceDisplay.text = CurrencyManager.format(pending, this)
         }
 
         // 1. Selector de Habitación
         val roomDisplayList = allRooms.map {
-            "Hab. ${it.number} (${it.type}) - S/ ${String.format(Locale.US, "%.2f", it.baseRate)}/noche"
+            "Hab. ${it.number} (${it.type}) - ${CurrencyManager.format(it.baseRate, this)}/noche"
         }
         val roomAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, roomDisplayList)
         dialogBinding.actvSelectRoom.setAdapter(roomAdapter)
@@ -550,7 +686,7 @@ class HotelBookingsActivity : BaseActivity() {
                 val total = selectedRoom.baseRate * stayNights
                 val deposit = s?.toString()?.toDoubleOrNull() ?: 0.0
                 val pending = (total - deposit).coerceAtLeast(0.0)
-                dialogBinding.tvPendingBalanceDisplay.text = "S/ ${String.format(Locale.US, "%.2f", pending)}"
+                dialogBinding.tvPendingBalanceDisplay.text = CurrencyManager.format(pending, this@HotelBookingsActivity)
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -581,6 +717,14 @@ class HotelBookingsActivity : BaseActivity() {
             val checkInTimestamp = checkInCalendar.timeInMillis
             val checkOutTimestamp = checkInCalendar.timeInMillis + (stayNights * 24L * 60L * 60L * 1000L)
             val totalAmount = selectedRoom.baseRate * stayNights
+            if (deposit < 0.0 || PaymentGuard.exceedsPending(deposit, totalAmount)) {
+                val msg = if (deposit < 0.0) "La seña no puede ser negativa" else
+                    "La seña no puede ser mayor al total de la reserva (${CurrencyManager.format(totalAmount, this)})"
+                dialogBinding.etDepositAmount.error = msg
+                dialogBinding.etDepositAmount.requestFocus()
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
 
             createBooking(
                 roomId = selectedRoom.id,
@@ -681,7 +825,7 @@ class HotelBookingsActivity : BaseActivity() {
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
             return if (viewType == 1) {
-                BookingViewHolder(ItemHotelGuestHistoryBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+                BookingViewHolder(ItemHotelConfirmedBookingBinding.inflate(LayoutInflater.from(parent.context), parent, false))
             } else {
                 RequestViewHolder(ItemBookingRequestBinding.inflate(LayoutInflater.from(parent.context), parent, false))
             }
@@ -694,21 +838,50 @@ class HotelBookingsActivity : BaseActivity() {
                 val room = roomsMap[b.roomId]
                 with(holder.binding) {
                     tvGuestName.text = b.guestName
-                    tvGuestDoc.text = "Doc: ${b.guestDoc}"
-                    tvRoomNumber.text = "Hab. ${room?.number ?: "?"}"
-                    tvStayDuration.text = "Reserva: ${dateFormat.format(Date(b.checkInDate))}"
-                    chipNationality.text = "CONFIRMADA"
-                    chipNationality.setChipBackgroundColorResource(R.color.sky_600)
-                    tvTotalAmount.text = "Realizar Check-in >"
-                    tvTotalAmount.setOnClickListener { onCheckIn(b) }
-                    root.setOnLongClickListener {
-                        AlertDialog.Builder(root.context)
-                            .setTitle("¿Cancelar reserva?")
-                            .setPositiveButton("Sí") { _, _ -> onCancel(b) }
-                            .setNegativeButton("No", null)
-                            .show()
-                        true
+
+                    val metaParts = buildList {
+                        if (b.guestDoc.isNotBlank()) add("Doc: ${b.guestDoc}")
+                        if (b.guestPhone.isNotBlank()) add("Tel: ${b.guestPhone}")
                     }
+                    if (metaParts.isNotEmpty()) {
+                        tvGuestMeta.visibility = View.VISIBLE
+                        tvGuestMeta.text = metaParts.joinToString(" · ")
+                    } else {
+                        tvGuestMeta.visibility = View.GONE
+                    }
+
+                    tvRoomNumber.text = room?.let { "Hab. ${it.number}" } ?: "Hab. ?"
+
+                    val nights = if (b.checkOutDate > b.checkInDate) {
+                        ((b.checkOutDate - b.checkInDate) / (24L * 60L * 60L * 1000L)).toInt().coerceAtLeast(1)
+                    } else 0
+                    val dateStr = dateFormat.format(Date(b.checkInDate))
+                    tvReservationDate.text = if (nights > 0) {
+                        "$dateStr · $nights ${if (nights == 1) "noche" else "noches"}"
+                    } else {
+                        dateStr
+                    }
+
+                    tvOrigin.text = b.guestOrigin?.takeIf { it.isNotBlank() } ?: "No registrada"
+
+                    val formattedTotal = CurrencyManager.format(b.totalAmount, root.context)
+                    tvTotalAmount.text = if (b.deposit > 0.0) {
+                        val formattedDeposit = CurrencyManager.format(b.deposit, root.context)
+                        "$formattedTotal (Seña: $formattedDeposit)"
+                    } else {
+                        formattedTotal
+                    }
+
+                    val noteText = b.notes?.trim().orEmpty()
+                    if (noteText.isNotEmpty()) {
+                        tvBookingNotes.visibility = View.VISIBLE
+                        tvBookingNotes.text = "Nota: $noteText"
+                    } else {
+                        tvBookingNotes.visibility = View.GONE
+                    }
+
+                    btnCancelBooking.setOnClickListener { onCancel(b) }
+                    btnCheckInBooking.setOnClickListener { onCheckIn(b) }
                 }
             } else if (holder is RequestViewHolder && item is BookableItem.Request) {
                 val r = item.request
@@ -731,7 +904,7 @@ class HotelBookingsActivity : BaseActivity() {
             }
         }
 
-        inner class BookingViewHolder(val binding: ItemHotelGuestHistoryBinding) : RecyclerView.ViewHolder(binding.root)
+        inner class BookingViewHolder(val binding: ItemHotelConfirmedBookingBinding) : RecyclerView.ViewHolder(binding.root)
         inner class RequestViewHolder(val binding: ItemBookingRequestBinding) : RecyclerView.ViewHolder(binding.root)
     }
 }

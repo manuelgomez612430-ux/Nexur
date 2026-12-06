@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { doc, setDoc } from "firebase/firestore";
-import { signOut } from "firebase/auth";
-import { auth, db } from "../lib/firebase";
+import { db, signOutClean } from "../lib/firebase";
 import { useApp } from "../lib/app";
 import { syncMeta } from "../lib/db";
 import { Card, Field, PageHead, Pill, Row } from "../components/ui";
@@ -63,7 +62,7 @@ export default function Ajustes() {
       <Card title="Cuenta">
         <div className="row-between">
           <div><b>{app.user.displayName || "Mi cuenta"}</b><div className="muted tiny">{app.user.email}</div></div>
-          <button className="btn danger ghost" onClick={() => signOut(auth)}>Cerrar sesión</button>
+          <button className="btn danger ghost" onClick={() => void signOutClean()}>Cerrar sesión</button>
         </div>
         <p className="muted tiny">GoMezMart Negocios para Windows · versión 2.0.0 · datos sincronizados con tu app en tiempo real.</p>
       </Card>

@@ -23,7 +23,6 @@ import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.R
 import com.gomezmart.app.data.LoanStoreConfig
 import com.gomezmart.app.util.LoanComplianceValidator
-import java.util.Locale
 
 /**
  * BottomSheet profesional para configurar identidad, disponibilidad, montos,
@@ -152,8 +151,8 @@ object LoanConditionsEditorDialog {
         root.addView(cgStatus)
 
         val (tilResponse, etResponse) = makeInput(
-            hint = "Tiempo estimado de evaluación",
-            initial = currentConfig.responseTimeLabel.ifBlank { "En el mismo día" }
+            hint = "Tiempo estimado de evaluación (ej. En el mismo día)",
+            initial = currentConfig.responseTimeLabel
         )
         root.addView(tilResponse)
 
@@ -175,13 +174,13 @@ object LoanConditionsEditorDialog {
         sectionHeader("3. MONTOS Y PLAZOS (TRANSPARENCIA)")
         val amountRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilMinAmt, etMinAmt) = makeInput(
-            hint = "Monto mínimo",
-            initial = if (currentConfig.minAmount > 0) String.format(Locale.US, "%.0f", currentConfig.minAmount) else "300",
+            hint = "Monto mínimo (ej. 300)",
+            initial = if (currentConfig.minAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(currentConfig.minAmount) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         val (tilMaxAmt, etMaxAmt) = makeInput(
-            hint = "Monto máximo",
-            initial = if (currentConfig.maxAmount > 0) String.format(Locale.US, "%.0f", currentConfig.maxAmount) else "5000",
+            hint = "Monto máximo (ej. 5000)",
+            initial = if (currentConfig.maxAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(currentConfig.maxAmount) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         (tilMinAmt.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
@@ -192,13 +191,13 @@ object LoanConditionsEditorDialog {
 
         val termRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilMinTerm, etMinTerm) = makeInput(
-            hint = "Plazo mínimo",
-            initial = currentConfig.minTermCount.coerceAtLeast(1).toString(),
+            hint = "Plazo mínimo (ej. 2)",
+            initial = if (currentConfig.minTermCount > 0) currentConfig.minTermCount.toString() else "",
             inputType = InputType.TYPE_CLASS_NUMBER
         )
         val (tilMaxTerm, etMaxTerm) = makeInput(
-            hint = "Plazo máximo",
-            initial = currentConfig.maxTermCount.coerceAtLeast(2).toString(),
+            hint = "Plazo máximo (ej. 6)",
+            initial = if (currentConfig.maxTermCount > 0) currentConfig.maxTermCount.toString() else "",
             inputType = InputType.TYPE_CLASS_NUMBER
         )
         (tilMinTerm.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
@@ -251,8 +250,8 @@ object LoanConditionsEditorDialog {
         // 4. TASA DE INTERÉS Y FÓRMULA
         sectionHeader("4. TASA DE INTERÉS REFERENCIAL Y COMISIONES")
         val (tilRate, etRate) = makeInput(
-            hint = "Tasa referencial (%)",
-            initial = if (currentConfig.interestRatePercent > 0) String.format(Locale.US, "%.1f", currentConfig.interestRatePercent) else "6.0",
+            hint = "Tasa referencial % (ej. 6)",
+            initial = if (currentConfig.interestRatePercent > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(currentConfig.interestRatePercent) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
             helper = "Se mostrará también el equivalente anual referencial para transparencia."
         )
@@ -295,8 +294,8 @@ object LoanConditionsEditorDialog {
         root.addView(rgMode)
 
         val (tilFees, etFees) = makeInput(
-            hint = "Nota de comisiones o gastos",
-            initial = currentConfig.feesNote.ifBlank { "Sin comisiones ocultas ni pagos por adelantado" }
+            hint = "Nota de comisiones o gastos (opcional)",
+            initial = currentConfig.feesNote
         )
         root.addView(tilFees)
 
@@ -365,7 +364,7 @@ object LoanConditionsEditorDialog {
                 entityRegistrationId = if (selectedEntity == LoanStoreConfig.ENTITY_INDEPENDENT) "" else etRegId.text?.toString()?.trim().orEmpty(),
                 entityRegistrationLabel = regLabel,
                 availabilityStatus = selectedStatus,
-                responseTimeLabel = etResponse.text?.toString()?.trim().orEmpty().ifBlank { "En el mismo día" },
+                responseTimeLabel = etResponse.text?.toString()?.trim().orEmpty(),
                 currencyCode = selectedCurrency,
                 minAmount = etMinAmt.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0,
                 maxAmount = etMaxAmt.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0,
@@ -376,7 +375,7 @@ object LoanConditionsEditorDialog {
                 interestRatePercent = etRate.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0,
                 interestPeriod = selectedPeriod,
                 interestCalculationMode = selectedMode,
-                feesNote = etFees.text?.toString()?.trim().orEmpty().ifBlank { "Sin comisiones ocultas ni pagos por adelantado" },
+                feesNote = etFees.text?.toString()?.trim().orEmpty(),
                 hideExactAddress = swHideAddress.isChecked,
                 publicZoneLabel = etZone.text?.toString()?.trim().orEmpty()
             )

@@ -84,12 +84,12 @@ object GeminiHelper {
             Tienes acceso total a la información financiera y de todos los clientes del negocio.
             
             DATOS GENERALES DE LA CARTERA:
-            - Capital total prestado activo: S/ ${String.format(Locale.US, "%.2f", totalLent)}
-            - Saldo por cobrar: S/ ${String.format(Locale.US, "%.2f", pendingBalance)}
-            - Ganancia neta: S/ ${String.format(Locale.US, "%.2f", netProfit)}
-            - Gastos operativos: S/ ${String.format(Locale.US, "%.2f", expenses)}
+            - Capital total prestado activo: ${CurrencyManager.format(totalLent, "S/")}
+            - Saldo por cobrar: ${CurrencyManager.format(pendingBalance, "S/")}
+            - Ganancia neta: ${CurrencyManager.format(netProfit, "S/")}
+            - Gastos operativos: ${CurrencyManager.format(expenses, "S/")}
             - Clientes totales: $clientsCount | Morosos: $overdueCount
-            - Compromisos futuros (deudas): S/ ${String.format(Locale.US, "%.2f", futureCommitments)}
+            - Compromisos futuros (deudas): ${CurrencyManager.format(futureCommitments, "S/")}
             
             DETALLE DE CLIENTES Y DEUDAS ACTUALES:
             $clientDetailsContext
@@ -179,8 +179,8 @@ object GeminiHelper {
             }
 
             return "📊 **Reporte de Cobranzas y Clientes:**\n\n" +
-                    "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n" +
-                    "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                    "• **Saldo total por cobrar:** ${CurrencyManager.format(pendingBalance, "S/")}\n" +
+                    "• **Capital prestado activo:** ${CurrencyManager.format(totalLent, "S/")}\n" +
                     "• **Clientes totales en cartera:** $clientsCount | **Con mora:** $overdueCount\n\n" +
                     "$listText\n\n" +
                     "💡 *Acción rápida:* Pulsa el botón **'📲 Enviar WhatsApp de Cobranza'** aquí abajo para contactar a tu cliente con su saldo exacto."
@@ -194,7 +194,7 @@ object GeminiHelper {
             return if (overdueCount > 0) {
                 "⚠️ **Alerta de Morosidad:**\n\n" +
                         "Detecté **$overdueCount cliente(s)** con cuotas vencidas en tu cartera de préstamos.\n\n" +
-                        "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n\n" +
+                        "• **Saldo total por cobrar:** ${CurrencyManager.format(pendingBalance, "S/")}\n\n" +
                         "**📋 Detalle de cartera:**\n$clientDetails\n\n" +
                         "🎯 **Estrategia sugerida por Nexi:**\n" +
                         "1. Envía un recordatorio de cortesía hoy mismo antes de las 11:00 a. m.\n" +
@@ -203,8 +203,8 @@ object GeminiHelper {
             } else {
                 "✅ **¡Cartera Saludable!**\n\n" +
                         "No registras clientes morosos en este momento. Todos tus préstamos activos están al día.\n\n" +
-                        "• **Capital en circulación:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
-                        "• **Saldo total por cobrar:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}"
+                        "• **Capital en circulación:** ${CurrencyManager.format(totalLent, "S/")}\n" +
+                        "• **Saldo total por cobrar:** ${CurrencyManager.format(pendingBalance, "S/")}"
             }
         }
 
@@ -216,9 +216,9 @@ object GeminiHelper {
         if (isProfit) {
             val margin = if (totalLent > 0) (netProfit / totalLent) * 100 else 0.0
             return "💰 **Diagnóstico de Rentabilidad y Caja:**\n\n" +
-                    "• **Ganancia neta acumulada:** S/ ${String.format(Locale.US, "%.2f", netProfit)}\n" +
-                    "• **Gastos operativos deducidos:** S/ ${String.format(Locale.US, "%.2f", expenses)}\n" +
-                    "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
+                    "• **Ganancia neta acumulada:** ${CurrencyManager.format(netProfit, "S/")}\n" +
+                    "• **Gastos operativos deducidos:** ${CurrencyManager.format(expenses, "S/")}\n" +
+                    "• **Capital prestado activo:** ${CurrencyManager.format(totalLent, "S/")}\n" +
                     "• **Rendimiento neto de cartera:** ${String.format(Locale.US, "%.1f", margin)}%\n\n" +
                     "📈 **Consejo de Nexi:** Todo interés recaudado y reinvertido genera interés compuesto. Mantén tus egresos operativos por debajo del 15% de los intereses cobrados."
         }
@@ -228,7 +228,7 @@ object GeminiHelper {
 
         if (isExpenses) {
             return "💸 **Control de Gastos Operativos:**\n\n" +
-                    "• **Gastos acumulados registrados:** S/ ${String.format(Locale.US, "%.2f", expenses)}\n\n" +
+                    "• **Gastos acumulados registrados:** ${CurrencyManager.format(expenses, "S/")}\n\n" +
                     "💡 Separar los gastos personales de los del negocio es fundamental para no distorsionar tu ganancia real.\n\n" +
                     "👉 Puedes presionar el botón **'💸 Registrar Gasto'** abajo para asentar nuevos costos de transporte, insumos o servicios."
         }
@@ -279,7 +279,7 @@ object GeminiHelper {
             return "💡 **Recomendaciones Clave de Nexi para tu Negocio:**\n\n" +
                     "1. **Cobranza matutina:** Los clientes a quienes se les recuerda su cuota a primera hora muestran una efectividad de pago superior al 85%.\n" +
                     "2. **Mensajes cordiales:** Un recordatorio claro y educado con el monto exacto preserva la relación comercial.\n" +
-                    "3. **Capital en movimiento:** Mantienes **S/ ${String.format(Locale.US, "%.2f", totalLent)}** en préstamos. Reinvierte el retorno cobrado para maximizar tu flujo mensual.\n\n" +
+                    "3. **Capital en movimiento:** Mantienes **${CurrencyManager.format(totalLent, "S/")}** en préstamos. Reinvierte el retorno cobrado para maximizar tu flujo mensual.\n\n" +
                     "¿Deseas profundizar en algún cliente o aspecto de tu negocio?"
         }
 
@@ -287,9 +287,9 @@ object GeminiHelper {
         return "🤖 **Nexi • Asesor Inteligente:**\n\n" +
                 "He analizado tu consulta: *\"$question\"*.\n\n" +
                 "Panorama actual de tu negocio:\n" +
-                "• **Capital prestado activo:** S/ ${String.format(Locale.US, "%.2f", totalLent)}\n" +
-                "• **Saldo pendiente de cobro:** S/ ${String.format(Locale.US, "%.2f", pendingBalance)}\n" +
-                "• **Ganancia neta acumulada:** S/ ${String.format(Locale.US, "%.2f", netProfit)}\n" +
+                "• **Capital prestado activo:** ${CurrencyManager.format(totalLent, "S/")}\n" +
+                "• **Saldo pendiente de cobro:** ${CurrencyManager.format(pendingBalance, "S/")}\n" +
+                "• **Ganancia neta acumulada:** ${CurrencyManager.format(netProfit, "S/")}\n" +
                 "• **Clientes activos:** $clientsCount\n\n" +
                 "¿Deseas gestionar una cobranza específica, registrar un préstamo o consultar sobre Hotel o Tienda?"
     }

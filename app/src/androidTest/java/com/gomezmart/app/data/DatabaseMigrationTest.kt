@@ -82,6 +82,43 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun appDatabase_76to77_agregaUpdatedAtAEntidadesHotelSinPerderDatos() {
+        val name = "migration-test-app-77"
+        appDbHelper.createDatabase(name, 76).use { db ->
+            db.execSQL(
+                "INSERT INTO hotel_rooms (id, number, floor, type, status, baseRate, description, specificDescription, " +
+                    "photoUrl, photoPath, lastCleaned, isSynced, isDeleted, roomTypeId, hasCustomRate, amenities, extraPhotoPaths, extraPhotoUrls) " +
+                    "VALUES ('r1', '201', 2, 'Doble', 'FREE', 80.0, NULL, NULL, NULL, NULL, 1700000100000, 1, 0, NULL, 0, '', '', '')"
+            )
+            db.execSQL(
+                "INSERT INTO hotel_bookings (id, roomId, guestName, guestDoc, guestPhone, guestOrigin, guestNationality, " +
+                    "guestSex, guestAge, guestBirthDate, checkInDate, checkOutDate, arrivalTime, deposit, initialNightsPaid, " +
+                    "totalAmount, status, notes, timestamp, isSynced, isDeleted) " +
+                    "VALUES ('b1', 'r1', 'Ana', '12345678', '999', NULL, 'NACIONAL', NULL, NULL, NULL, 1000, 2000, NULL, 0.0, 1, 80.0, 'CHECKED_IN', NULL, 1700000200000, 1, 0)"
+            )
+            db.execSQL(
+                "INSERT INTO hotel_tools (id, code, name, registrationDate, maxUsageMonths, maxUsageDays, expiryDate, category, status, isSynced, isDeleted) " +
+                    "VALUES ('t1', 'T01', 'Llave', 1700000300000, 0, 30, 0, NULL, 'ACTIVE', 1, 0)"
+            )
+        }
+
+        appDbHelper.runMigrationsAndValidate(name, 77, true, *AppDatabase.ALL_MIGRATIONS).use { db ->
+            db.query("SELECT updatedAt FROM hotel_rooms WHERE id = 'r1'").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals(1700000100000L, c.getLong(0))
+            }
+            db.query("SELECT updatedAt FROM hotel_bookings WHERE id = 'b1'").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals(1700000200000L, c.getLong(0))
+            }
+            db.query("SELECT updatedAt FROM hotel_tools WHERE id = 't1'").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals(1700000300000L, c.getLong(0))
+            }
+        }
+    }
+
+    @Test
     fun chatDatabase_esquemaActualValido() {
         chatDbHelper.createDatabase("migration-test-chat", 2).close()
         chatDbHelper.runMigrationsAndValidate("migration-test-chat", 2, true, ChatDatabase.MIGRATION_1_2).close()

@@ -84,14 +84,17 @@ class HotelHomeFragment : Fragment() {
 
     private fun checkProactiveAlerts() {
         viewLifecycleOwner.lifecycleScope.launch {
-            kotlinx.coroutines.delay(1200)
+            kotlinx.coroutines.delay(900)
             if (_binding != null && isAdded) {
                 val ctx = context ?: return@launch
-                val alert = com.gomezmart.app.util.NexiHotelBrain.checkProactiveAlerts(ctx)
+                val alerts = com.gomezmart.app.util.NexiAlertCenter.refreshAlerts(ctx)
                 val companion = (activity as? com.gomezmart.app.MainActivity)?.getGlobalNexiCompanion()
-                companion?.setStatusBadge(alert.hasAlertBadge, alert.severity)
-                if (alert.bubbleMessage != null) {
-                    companion?.showBubbleMessage(alert.bubbleMessage, 4500L)
+                companion?.syncPersistentAlerts(alerts)
+                if (alerts.none { it.severity == com.gomezmart.app.util.NexiAlertSeverity.EMERGENCY }) {
+                    val legacyAlert = com.gomezmart.app.util.NexiHotelBrain.checkProactiveAlerts(ctx)
+                    if (!legacyAlert.hasAlertBadge && legacyAlert.bubbleMessage != null) {
+                        companion?.showBubbleMessage(legacyAlert.bubbleMessage, 4200L)
+                    }
                 }
             }
         }
@@ -100,9 +103,6 @@ class HotelHomeFragment : Fragment() {
     override fun onStart() {
         super.onStart()
         if (hotelRegistrations.isEmpty()) {
-            val ctx = context ?: return
-            val sm = SyncManager(ctx)
-            hotelRegistrations.addAll(sm.startRealtimeHotelSync { })
             checkBookingRequests()
             checkCollaboratorRequests()
             attachPlanProListener()
@@ -111,6 +111,12 @@ class HotelHomeFragment : Fragment() {
 
     private fun setupBentoActions() {
         val b = _binding ?: return
+
+        // Contadores de Estado de Ocupación (tocar cualquier número muestra qué habitaciones corresponden)
+        b.layoutStatOccupied.setOnClickListener { showRoomStatusOverviewSheet(RoomStatusCategory.OCCUPIED) }
+        b.layoutStatFree.setOnClickListener { showRoomStatusOverviewSheet(RoomStatusCategory.FREE) }
+        b.layoutStatReserved.setOnClickListener { showRoomStatusOverviewSheet(RoomStatusCategory.RESERVED) }
+        b.layoutStatDirty.setOnClickListener { showRoomStatusOverviewSheet(RoomStatusCategory.DIRTY) }
 
         // Acciones Rápidas del Día
         b.cardQuickHospedar.setOnClickListener { handleQuickHospedar() }
@@ -126,9 +132,28 @@ class HotelHomeFragment : Fragment() {
             handleMarketClick()
         }
 
-        // Bento Asymmetric: Reservas, Averías, Historial
+        // Operativa principal: Reservas, Tienda / Extras, Averías, Clientes
         b.cardToolBookings.setOnClickListener {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity"))
+        }
+        b.cardToolExtras.setOnClickListener {
+            startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelExtraProductsActivity"))
+        }
+        b.btnQuickSellExtra.setOnClickListener {
+            val safeCtx = context ?: return@setOnClickListener
+            com.gomezmart.app.dialog.HotelExtraSaleSheet.startQuickScanAndSell(
+                context = safeCtx,
+                lifecycleScope = viewLifecycleOwner.lifecycleScope,
+                onOpenCatalog = {
+                    startToolActivity(Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelExtraProductsActivity"))
+                },
+                onOpenAddProductWithCode = { code ->
+                    startToolActivity(
+                        Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelExtraProductsActivity")
+                            .putExtra("extra_prefill_barcode", code)
+                    )
+                }
+            )
         }
         b.cardToolMaintenance.setOnClickListener {
             startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity"))
@@ -249,14 +274,16 @@ class HotelHomeFragment : Fragment() {
 
         // Permisos del Bento principal
         val canBookings = !isCollab || collabPrefs.getBoolean("can_manage_bookings", true)
+        val canExtras = !isCollab || collabPrefs.getBoolean("can_manage_bookings", true) || collabPrefs.getBoolean("can_manage_tools", true)
         val canFailures = !isCollab || collabPrefs.getBoolean("can_manage_failures", true)
         val canHistory = !isCollab || collabPrefs.getBoolean("can_view_history", true)
 
         b.cardToolBookings.visibility = if (canBookings) View.VISIBLE else View.GONE
+        b.cardToolExtras.visibility = if (canExtras) View.VISIBLE else View.GONE
         b.cardToolMaintenance.visibility = if (canFailures) View.VISIBLE else View.GONE
         b.cardToolGuests.visibility = if (canHistory) View.VISIBLE else View.GONE
         b.layoutBentoRightCol.visibility = if (canFailures || canHistory) View.VISIBLE else View.GONE
-        b.layoutBentoMain.visibility = if (canBookings || canFailures || canHistory) View.VISIBLE else View.GONE
+        b.layoutBentoMain.visibility = if (canBookings || canExtras) View.VISIBLE else View.GONE
 
         // Permisos de herramientas adicionales
         val canPayments = !isCollab || collabPrefs.getBoolean("can_manage_debts", false)
@@ -272,7 +299,9 @@ class HotelHomeFragment : Fragment() {
         b.cardToolTeam.visibility = if (canTeam) View.VISIBLE else View.GONE
         b.layoutRowTools2.visibility = if (canExpenses || canTeam) View.VISIBLE else View.GONE
 
-        b.tvExtraToolsTitle.visibility = if (canPayments || canInventory || canExpenses || canTeam) View.VISIBLE else View.GONE
+        val hasExtraTools = canPayments || canInventory || canExpenses || canTeam
+        b.tvExtraToolsTitle.visibility = if (hasExtraTools) View.VISIBLE else View.GONE
+        b.cardToolsDock.visibility = if (hasExtraTools) View.VISIBLE else View.GONE
 
         // Badges en vivo
         b.badgeBookings.visibility = if (hasNewBooking) View.VISIBLE else View.GONE
@@ -484,9 +513,25 @@ class HotelHomeFragment : Fragment() {
 
     fun updateDashboard() {
         val dbInstance = database ?: return
+        val appCtx = context?.applicationContext ?: return
         viewLifecycleOwner.lifecycleScope.launch {
             combine(dbInstance.hotelDao().getAllRooms(), dbInstance.hotelDao().getAllBookings()) { rooms, bookings -> Pair(rooms, bookings) }
                 .collectLatest { (rooms, bookings) ->
+                    val confirmedRoomIds = bookings.filter { it.status == "CONFIRMED" }.map { it.roomId }.toSet()
+                    val roomsToHeal = rooms.mapNotNull { room ->
+                        val normalized = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeRoomStatus(room.status)
+                        val fixedStatus = if (normalized == "RESERVED" && room.id !in confirmedRoomIds) "FREE" else normalized
+                        if (fixedStatus != room.status) room.copy(status = fixedStatus, isSynced = false) else null
+                    }
+                    if (roomsToHeal.isNotEmpty()) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            dbInstance.hotelDao().updateRooms(roomsToHeal)
+                            val sm = SyncManager(appCtx)
+                            roomsToHeal.forEach { sm.syncHotelRoomToCloud(it) }
+                        }
+                        return@collectLatest
+                    }
+
                     _binding?.let { b ->
                         val total = rooms.size
                         val occupied = rooms.count { it.status == "OCCUPIED" }
@@ -512,6 +557,15 @@ class HotelHomeFragment : Fragment() {
                         b.tvRoomsSummary.text = "$free de $total habitaciones disponibles"
                     }
                 }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            dbInstance.hotelDao().getAllExtraProducts().collectLatest { extras ->
+                _binding?.tvExtrasBadge?.text = when {
+                    extras.isEmpty() -> "TIENDA"
+                    extras.size == 1 -> "1 prod."
+                    else -> "${extras.size} prod."
+                }
+            }
         }
     }
 
@@ -606,10 +660,66 @@ class HotelHomeFragment : Fragment() {
                     val updated = selected.copy(status = newStatus, lastCleaned = System.currentTimeMillis())
                     dbInstance.hotelDao().updateRoom(updated)
                     SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updated)
-                    Toast.makeText(safeCtx, "Habitación ${selected.number} marcada como limpia ✨", Toast.LENGTH_SHORT).show()
                 }
             }
         }
+    }
+
+    private fun makeRoundedPill(
+        ctx: Context,
+        fillColorRes: Int,
+        strokeColorRes: Int? = null,
+        radiusDp: Float = 12f,
+        strokeWidthDp: Float = 1f
+    ): android.graphics.drawable.GradientDrawable {
+        val density = ctx.resources.displayMetrics.density
+        return android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radiusDp * density
+            setColor(ContextCompat.getColor(ctx, fillColorRes))
+            if (strokeColorRes != null) {
+                setStroke((strokeWidthDp * density).toInt().coerceAtLeast(1), ContextCompat.getColor(ctx, strokeColorRes))
+            }
+        }
+    }
+
+    private data class SheetTheme(
+        val accentBarRes: Int,
+        val softBgRes: Int,
+        val strokeRes: Int,
+        val textRes: Int,
+        val headerIcon: String
+    )
+
+    private fun themeForColor(badgeColorRes: Int): SheetTheme = when (badgeColorRes) {
+        R.color.red_700, R.color.red_600 -> SheetTheme(
+            accentBarRes = R.color.red_500,
+            softBgRes = R.color.red_50,
+            strokeRes = R.color.red_200,
+            textRes = R.color.red_700,
+            headerIcon = "🔑"
+        )
+        R.color.sky_700, R.color.sky_600 -> SheetTheme(
+            accentBarRes = R.color.sky_600,
+            softBgRes = R.color.sky_50,
+            strokeRes = R.color.sky_200,
+            textRes = R.color.sky_700,
+            headerIcon = "📅"
+        )
+        R.color.orange_700, R.color.orange_600 -> SheetTheme(
+            accentBarRes = R.color.orange_500,
+            softBgRes = R.color.orange_50,
+            strokeRes = R.color.orange_200,
+            textRes = R.color.orange_700,
+            headerIcon = "🧹"
+        )
+        else -> SheetTheme(
+            accentBarRes = R.color.emerald_500,
+            softBgRes = R.color.emerald_50,
+            strokeRes = R.color.emerald_200,
+            textRes = R.color.emerald_700,
+            headerIcon = "✓"
+        )
     }
 
     private fun showRoomSelectionBottomSheet(
@@ -625,17 +735,32 @@ class HotelHomeFragment : Fragment() {
         val dialog = BottomSheetDialog(safeCtx)
         val sheetBinding = BottomSheetRoomSelectionBinding.inflate(layoutInflater)
         dialog.setContentView(sheetBinding.root)
+        dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
+        val theme = themeForColor(badgeColorRes)
+        sheetBinding.tvSheetHeaderIcon.text = theme.headerIcon
+        sheetBinding.tvSheetHeaderIcon.setTextColor(ContextCompat.getColor(safeCtx, theme.textRes))
+        sheetBinding.tvSheetHeaderIcon.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 14f)
         sheetBinding.tvSheetTitle.text = title
         sheetBinding.tvSheetSubtitle.text = subtitle
         sheetBinding.tvSheetCountBadge.text = countText
+        sheetBinding.tvSheetCountBadge.setTextColor(ContextCompat.getColor(safeCtx, theme.textRes))
+        sheetBinding.tvSheetCountBadge.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 20f)
 
-        if (rooms.isEmpty()) {
+        val sortedRooms = rooms.sortedWith(
+            compareBy<HotelRoomEntity>({ it.floor }, { it.number.toIntOrNull() ?: Int.MAX_VALUE }, { it.number })
+        )
+
+        if (sortedRooms.isEmpty()) {
             sheetBinding.rvSheetRooms.visibility = View.GONE
-            sheetBinding.tvSheetEmpty.visibility = View.VISIBLE
+            sheetBinding.layoutSheetEmpty.visibility = View.VISIBLE
+            sheetBinding.tvSheetEmptyIcon.text = theme.headerIcon
+            sheetBinding.tvSheetEmptyIcon.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 28f)
+            sheetBinding.tvSheetEmptySub.visibility = View.GONE
         } else {
             sheetBinding.rvSheetRooms.visibility = View.VISIBLE
-            sheetBinding.tvSheetEmpty.visibility = View.GONE
+            sheetBinding.layoutSheetEmpty.visibility = View.GONE
             sheetBinding.rvSheetRooms.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(safeCtx)
             sheetBinding.rvSheetRooms.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
                 override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
@@ -643,26 +768,24 @@ class HotelHomeFragment : Fragment() {
                     return object : RecyclerView.ViewHolder(itemBinding.root) {}
                 }
 
-                override fun getItemCount() = rooms.size
+                override fun getItemCount() = sortedRooms.size
 
                 override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
-                    val room = rooms[position]
+                    val room = sortedRooms[position]
                     val itemBinding = ItemSheetRoomChoiceBinding.bind(holder.itemView)
 
-                    val emoji = when (room.type.uppercase()) {
-                        "SIMPLE" -> "🛏️"
-                        "DOBLE" -> "👥"
-                        "MATRIMONIAL" -> "❤️"
-                        "SUITE" -> "🌟"
-                        else -> "🏢"
-                    }
-                    itemBinding.tvSheetRoomEmoji.text = emoji
+                    itemBinding.viewSheetRoomAccent.setBackgroundColor(ContextCompat.getColor(safeCtx, theme.accentBarRes))
+                    itemBinding.tvSheetRoomEmoji.text = room.number.ifBlank { "?" }
+                    itemBinding.tvSheetRoomEmoji.setTextColor(ContextCompat.getColor(safeCtx, theme.textRes))
+                    itemBinding.tvSheetRoomEmoji.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 13f)
+
                     itemBinding.tvSheetRoomName.text = "Habitación ${room.number}"
-                    val floorText = if (room.floor > 0) " • Piso ${room.floor}" else ""
+                    val floorText = if (room.floor > 0) " · Piso ${room.floor}" else ""
                     itemBinding.tvSheetRoomDetail.text = "${room.type}$floorText"
 
                     itemBinding.tvSheetRoomBadge.text = badgeFormatter(room)
-                    itemBinding.tvSheetRoomBadge.setTextColor(ContextCompat.getColor(safeCtx, badgeColorRes))
+                    itemBinding.tvSheetRoomBadge.setTextColor(ContextCompat.getColor(safeCtx, theme.textRes))
+                    itemBinding.tvSheetRoomBadge.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 10f)
 
                     itemBinding.root.setOnClickListener {
                         onRoomSelected(room, dialog)
@@ -671,6 +794,351 @@ class HotelHomeFragment : Fragment() {
             }
         }
         dialog.show()
+    }
+
+    private enum class RoomStatusCategory {
+        OCCUPIED, FREE, RESERVED, DIRTY
+    }
+
+    private sealed class StatusSheetEntry {
+        data class FloorHeader(val label: String) : StatusSheetEntry()
+        data class RoomRow(
+            val numberBadge: String,
+            val title: String,
+            val detail: String,
+            val badgeText: String,
+            val theme: SheetTheme,
+            val onClick: () -> Unit
+        ) : StatusSheetEntry()
+    }
+
+    private data class StatusSheetSpec(
+        val title: String,
+        val subtitle: String,
+        val countText: String,
+        val theme: SheetTheme,
+        val emptyText: String,
+        val emptySub: String,
+        val entries: List<StatusSheetEntry>
+    )
+
+    private fun showRoomStatusOverviewSheet(initialCategory: RoomStatusCategory) {
+        val safeCtx = context ?: return
+        val dbInstance = database ?: return
+
+        val dialog = BottomSheetDialog(safeCtx)
+        val sheetBinding = BottomSheetRoomSelectionBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+        dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+
+        sheetBinding.layoutSheetStatusTabs.visibility = View.VISIBLE
+        sheetBinding.layoutSheetStatusTabs.background = makeRoundedPill(safeCtx, R.color.slate_100, R.color.slate_200, 16f)
+        sheetBinding.rvSheetRooms.layoutManager = androidx.recyclerview.widget.LinearLayoutManager(safeCtx)
+
+        val dateFmt = SimpleDateFormat("dd/MM", Locale.getDefault())
+        var currentCategory = initialCategory
+
+        fun sortRooms(list: List<HotelRoomEntity>): List<HotelRoomEntity> =
+            list.sortedWith(
+                compareBy<HotelRoomEntity>({ it.floor }, { it.number.toIntOrNull() ?: Int.MAX_VALUE }, { it.number })
+            )
+
+        fun buildEntriesWithFloors(
+            rooms: List<HotelRoomEntity>,
+            toRow: (HotelRoomEntity) -> StatusSheetEntry.RoomRow
+        ): List<StatusSheetEntry> {
+            val distinctFloors = rooms.map { it.floor }.distinct()
+            if (distinctFloors.size <= 1) return rooms.map(toRow)
+            val result = mutableListOf<StatusSheetEntry>()
+            rooms.groupBy { it.floor }.toSortedMap().forEach { (floor, floorRooms) ->
+                val label = if (floor > 0) "PISO $floor" else "OTRAS HABITACIONES"
+                result.add(StatusSheetEntry.FloorHeader("$label  ·  ${floorRooms.size}"))
+                floorRooms.forEach { result.add(toRow(it)) }
+            }
+            return result
+        }
+
+        fun styleSegmentTab(
+            tabView: View,
+            labelView: TextView,
+            selected: Boolean,
+            accentStrokeRes: Int
+        ) {
+            if (selected) {
+                tabView.background = makeRoundedPill(safeCtx, R.color.white, accentStrokeRes, 12f, 1.2f)
+                tabView.elevation = 2f * safeCtx.resources.displayMetrics.density
+                labelView.setTextColor(ContextCompat.getColor(safeCtx, R.color.slate_900))
+                labelView.setTypeface(null, android.graphics.Typeface.BOLD)
+            } else {
+                tabView.background = null
+                tabView.elevation = 0f
+                labelView.setTextColor(ContextCompat.getColor(safeCtx, R.color.slate_500))
+                labelView.setTypeface(null, android.graphics.Typeface.NORMAL)
+            }
+        }
+
+        fun renderCategory(category: RoomStatusCategory) {
+            currentCategory = category
+            viewLifecycleOwner.lifecycleScope.launch {
+                val rooms = sortRooms(dbInstance.hotelDao().getAllRooms().first())
+                val bookings = dbInstance.hotelDao().getAllBookings().first()
+                if (!dialog.isShowing || !isAdded) return@launch
+
+                val roomsById = rooms.associateBy { it.id }
+                val activeCheckInsByRoom = bookings
+                    .filter { it.status == "CHECKED_IN" }
+                    .associateBy { it.roomId }
+
+                val startOfToday = Calendar.getInstance().apply {
+                    set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+
+                val occupiedRooms = rooms.filter { it.status == "OCCUPIED" }
+                val freeRooms = rooms.filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
+                val confirmedBookings = bookings
+                    .filter { it.status == "CONFIRMED" }
+                    .sortedBy { it.checkInDate }
+                val dirtyRooms = rooms.filter {
+                    it.status == "DIRTY" || it.status == "MAINTENANCE" || it.lastCleaned < startOfToday
+                }
+
+                // Actualizar los 4 segmentos superiores
+                sheetBinding.tvTabOccupiedCount.text = occupiedRooms.size.toString()
+                sheetBinding.tvTabFreeCount.text = freeRooms.size.toString()
+                sheetBinding.tvTabReservedCount.text = confirmedBookings.size.toString()
+                sheetBinding.tvTabDirtyCount.text = dirtyRooms.size.toString()
+
+                styleSegmentTab(sheetBinding.tabSheetOccupied, sheetBinding.tvTabOccupiedLabel, category == RoomStatusCategory.OCCUPIED, R.color.red_200)
+                styleSegmentTab(sheetBinding.tabSheetFree, sheetBinding.tvTabFreeLabel, category == RoomStatusCategory.FREE, R.color.emerald_200)
+                styleSegmentTab(sheetBinding.tabSheetReserved, sheetBinding.tvTabReservedLabel, category == RoomStatusCategory.RESERVED, R.color.sky_200)
+                styleSegmentTab(sheetBinding.tabSheetDirty, sheetBinding.tvTabDirtyLabel, category == RoomStatusCategory.DIRTY, R.color.orange_200)
+
+                val spec = when (category) {
+                    RoomStatusCategory.OCCUPIED -> {
+                        val theme = themeForColor(R.color.red_700)
+                        val entries = buildEntriesWithFloors(occupiedRooms) { room ->
+                            val activeBooking = activeCheckInsByRoom[room.id]
+                            val guestLine = if (activeBooking != null) {
+                                val outStr = if (activeBooking.checkOutDate > 0L) " · Salida ${dateFmt.format(Date(activeBooking.checkOutDate))}" else ""
+                                "${activeBooking.guestName}$outStr"
+                            } else {
+                                "${room.type} · Ocupada"
+                            }
+                            StatusSheetEntry.RoomRow(
+                                numberBadge = room.number.ifBlank { "?" },
+                                title = "Habitación ${room.number}",
+                                detail = guestLine,
+                                badgeText = "Gestionar",
+                                theme = theme
+                            ) {
+                                dialog.dismiss()
+                                val intent = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity")
+                                intent.putExtra("ROOM_ID", room.id)
+                                intent.putExtra("ROOM_NUMBER", room.number)
+                                startToolActivity(intent)
+                            }
+                        }
+                        StatusSheetSpec(
+                            title = "Habitaciones Ocupadas",
+                            subtitle = "Toca una habitación para ver cuenta o dar salida",
+                            countText = "${occupiedRooms.size} ${if (occupiedRooms.size == 1) "Ocupada" else "Ocupadas"}",
+                            theme = theme,
+                            emptyText = "No hay habitaciones ocupadas",
+                            emptySub = "Todas las habitaciones están desocupadas en este momento.",
+                            entries = entries
+                        )
+                    }
+                    RoomStatusCategory.FREE -> {
+                        val theme = themeForColor(R.color.emerald_700)
+                        val entries = buildEntriesWithFloors(freeRooms) { room ->
+                            val floorText = if (room.floor > 0) " · Piso ${room.floor}" else ""
+                            val rateText = com.gomezmart.app.util.CurrencyManager.format(room.baseRate, safeCtx)
+                            StatusSheetEntry.RoomRow(
+                                numberBadge = room.number.ifBlank { "?" },
+                                title = "Habitación ${room.number}",
+                                detail = "${room.type}$floorText",
+                                badgeText = rateText,
+                                theme = theme
+                            ) {
+                                dialog.dismiss()
+                                val i = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelCheckInActivity")
+                                i.putExtra("ROOM_ID", room.id)
+                                i.putExtra("ROOM_NUMBER", room.number)
+                                i.putExtra("BASE_RATE", room.baseRate)
+                                startToolActivity(i)
+                            }
+                        }
+                        StatusSheetSpec(
+                            title = "Habitaciones Libres",
+                            subtitle = "Toca una habitación disponible para hospedar",
+                            countText = "${freeRooms.size} ${if (freeRooms.size == 1) "Libre" else "Libres"}",
+                            theme = theme,
+                            emptyText = "No hay habitaciones libres",
+                            emptySub = "Cuando liberes una habitación aparecerá aquí de inmediato.",
+                            entries = entries
+                        )
+                    }
+                    RoomStatusCategory.RESERVED -> {
+                        val theme = themeForColor(R.color.sky_700)
+                        val entries = confirmedBookings.map { booking ->
+                            val room = roomsById[booking.roomId]
+                            val roomNum = room?.number?.ifBlank { "?" } ?: "📅"
+                            val roomTitle = room?.let { "Habitación ${it.number}" } ?: "Habitación por asignar"
+                            val dateStr = if (booking.checkInDate > 0L) dateFmt.format(Date(booking.checkInDate)) else "Sin fecha"
+                            StatusSheetEntry.RoomRow(
+                                numberBadge = roomNum,
+                                title = roomTitle,
+                                detail = "${booking.guestName} · Llegada $dateStr",
+                                badgeText = "Ver reserva",
+                                theme = theme
+                            ) {
+                                dialog.dismiss()
+                                startToolActivity(
+                                    Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity")
+                                )
+                            }
+                        }
+                        StatusSheetSpec(
+                            title = "Habitaciones en Reserva",
+                            subtitle = "Toca una reserva para hacer check-in o gestionarla",
+                            countText = "${confirmedBookings.size} ${if (confirmedBookings.size == 1) "Reserva" else "Reservas"}",
+                            theme = theme,
+                            emptyText = "No hay reservas activas",
+                            emptySub = "Las reservas confirmadas aparecerán listadas en esta vista.",
+                            entries = entries
+                        )
+                    }
+                    RoomStatusCategory.DIRTY -> {
+                        val theme = themeForColor(R.color.orange_700)
+                        val entries = buildEntriesWithFloors(dirtyRooms) { room ->
+                            val reason = when {
+                                room.status == "MAINTENANCE" -> "En mantenimiento"
+                                room.status == "DIRTY" -> "Sucia · requiere limpieza"
+                                room.status == "OCCUPIED" -> "Ocupada · aseo pendiente hoy"
+                                else -> "Pendiente de aseo hoy"
+                            }
+                            StatusSheetEntry.RoomRow(
+                                numberBadge = room.number.ifBlank { "?" },
+                                title = "Habitación ${room.number}",
+                                detail = "${room.type} · $reason",
+                                badgeText = "Limpiar ✨",
+                                theme = theme
+                            ) {
+                                viewLifecycleOwner.lifecycleScope.launch {
+                                    val newStatus = when (room.status) {
+                                        "OCCUPIED" -> "OCCUPIED"
+                                        "RESERVED" -> "RESERVED"
+                                        else -> "FREE"
+                                    }
+                                    val updated = room.copy(status = newStatus, lastCleaned = System.currentTimeMillis())
+                                    dbInstance.hotelDao().updateRoom(updated)
+                                    SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updated)
+                                    renderCategory(currentCategory)
+                                }
+                            }
+                        }
+                        StatusSheetSpec(
+                            title = "Habitaciones por Limpiar",
+                            subtitle = "Toca una habitación para marcarla como limpia",
+                            countText = "${dirtyRooms.size} Por limpiar",
+                            theme = theme,
+                            emptyText = "¡Todo limpio y al día!",
+                            emptySub = "No quedan habitaciones pendientes de aseo hoy.",
+                            entries = entries
+                        )
+                    }
+                }
+
+                // Aplicar identidad de color al encabezado
+                sheetBinding.tvSheetHeaderIcon.text = spec.theme.headerIcon
+                sheetBinding.tvSheetHeaderIcon.setTextColor(ContextCompat.getColor(safeCtx, spec.theme.textRes))
+                sheetBinding.tvSheetHeaderIcon.background = makeRoundedPill(safeCtx, spec.theme.softBgRes, spec.theme.strokeRes, 14f)
+                sheetBinding.tvSheetTitle.text = spec.title
+                sheetBinding.tvSheetSubtitle.text = spec.subtitle
+                sheetBinding.tvSheetCountBadge.text = spec.countText
+                sheetBinding.tvSheetCountBadge.setTextColor(ContextCompat.getColor(safeCtx, spec.theme.textRes))
+                sheetBinding.tvSheetCountBadge.background = makeRoundedPill(safeCtx, spec.theme.softBgRes, spec.theme.strokeRes, 20f)
+
+                if (spec.entries.isEmpty()) {
+                    sheetBinding.rvSheetRooms.visibility = View.GONE
+                    sheetBinding.layoutSheetEmpty.visibility = View.VISIBLE
+                    sheetBinding.tvSheetEmptyIcon.text = spec.theme.headerIcon
+                    sheetBinding.tvSheetEmptyIcon.setTextColor(ContextCompat.getColor(safeCtx, spec.theme.textRes))
+                    sheetBinding.tvSheetEmptyIcon.background = makeRoundedPill(safeCtx, spec.theme.softBgRes, spec.theme.strokeRes, 28f)
+                    sheetBinding.tvSheetEmpty.text = spec.emptyText
+                    sheetBinding.tvSheetEmptySub.text = spec.emptySub
+                    sheetBinding.tvSheetEmptySub.visibility = View.VISIBLE
+                } else {
+                    sheetBinding.rvSheetRooms.visibility = View.VISIBLE
+                    sheetBinding.layoutSheetEmpty.visibility = View.GONE
+                    sheetBinding.rvSheetRooms.adapter = object : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
+                        private val TYPE_HEADER = 0
+                        private val TYPE_ROW = 1
+
+                        override fun getItemViewType(position: Int): Int =
+                            if (spec.entries[position] is StatusSheetEntry.FloorHeader) TYPE_HEADER else TYPE_ROW
+
+                        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+                            return if (viewType == TYPE_HEADER) {
+                                val density = parent.context.resources.displayMetrics.density
+                                val tv = TextView(parent.context).apply {
+                                    layoutParams = ViewGroup.MarginLayoutParams(
+                                        ViewGroup.LayoutParams.MATCH_PARENT,
+                                        ViewGroup.LayoutParams.WRAP_CONTENT
+                                    ).apply {
+                                        topMargin = (10 * density).toInt()
+                                        bottomMargin = (4 * density).toInt()
+                                        marginStart = (22 * density).toInt()
+                                        marginEnd = (22 * density).toInt()
+                                    }
+                                    textSize = 11f
+                                    letterSpacing = 0.08f
+                                    setTypeface(null, android.graphics.Typeface.BOLD)
+                                    setTextColor(ContextCompat.getColor(parent.context, R.color.slate_400))
+                                }
+                                object : RecyclerView.ViewHolder(tv) {}
+                            } else {
+                                val itemBinding = ItemSheetRoomChoiceBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+                                object : RecyclerView.ViewHolder(itemBinding.root) {}
+                            }
+                        }
+
+                        override fun getItemCount() = spec.entries.size
+
+                        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+                            when (val entry = spec.entries[position]) {
+                                is StatusSheetEntry.FloorHeader -> {
+                                    (holder.itemView as TextView).text = entry.label
+                                }
+                                is StatusSheetEntry.RoomRow -> {
+                                    val itemBinding = ItemSheetRoomChoiceBinding.bind(holder.itemView)
+                                    itemBinding.viewSheetRoomAccent.setBackgroundColor(ContextCompat.getColor(safeCtx, entry.theme.accentBarRes))
+                                    itemBinding.tvSheetRoomEmoji.text = entry.numberBadge
+                                    itemBinding.tvSheetRoomEmoji.setTextColor(ContextCompat.getColor(safeCtx, entry.theme.textRes))
+                                    itemBinding.tvSheetRoomEmoji.background = makeRoundedPill(safeCtx, entry.theme.softBgRes, entry.theme.strokeRes, 13f)
+
+                                    itemBinding.tvSheetRoomName.text = entry.title
+                                    itemBinding.tvSheetRoomDetail.text = entry.detail
+                                    itemBinding.tvSheetRoomBadge.text = entry.badgeText
+                                    itemBinding.tvSheetRoomBadge.setTextColor(ContextCompat.getColor(safeCtx, entry.theme.textRes))
+                                    itemBinding.tvSheetRoomBadge.background = makeRoundedPill(safeCtx, entry.theme.softBgRes, entry.theme.strokeRes, 10f)
+                                    itemBinding.root.setOnClickListener { entry.onClick() }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        sheetBinding.tabSheetOccupied.setOnClickListener { if (currentCategory != RoomStatusCategory.OCCUPIED) renderCategory(RoomStatusCategory.OCCUPIED) }
+        sheetBinding.tabSheetFree.setOnClickListener { if (currentCategory != RoomStatusCategory.FREE) renderCategory(RoomStatusCategory.FREE) }
+        sheetBinding.tabSheetReserved.setOnClickListener { if (currentCategory != RoomStatusCategory.RESERVED) renderCategory(RoomStatusCategory.RESERVED) }
+        sheetBinding.tabSheetDirty.setOnClickListener { if (currentCategory != RoomStatusCategory.DIRTY) renderCategory(RoomStatusCategory.DIRTY) }
+
+        dialog.show()
+        renderCategory(initialCategory)
     }
 
     fun refreshQuickActions() { renderTools() }

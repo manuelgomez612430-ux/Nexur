@@ -15,6 +15,7 @@ data class HotelToolEntity(
     val expiryDate: Long = 0L,
     val category: String? = null,
     val status: String = "ACTIVE",
+    var updatedAt: Long = 0L,
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 )

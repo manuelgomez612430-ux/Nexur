@@ -65,6 +65,7 @@ object NexiFloatingCompanionHelper {
                     existing.restorePosition()
                     existing.startIdleFloatingAnimation()
                 }
+                existing.syncPersistentAlerts(NexiAlertCenter.currentAlerts)
                 return
             }
 
@@ -99,6 +100,7 @@ object NexiFloatingCompanionHelper {
 
             rootLayout.addView(companion, params)
             companion.startIdleFloatingAnimation()
+            companion.post { companion.syncPersistentAlerts(NexiAlertCenter.currentAlerts) }
         } catch (_: Exception) {}
     }
 

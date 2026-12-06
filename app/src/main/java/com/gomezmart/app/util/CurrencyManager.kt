@@ -86,8 +86,50 @@ object CurrencyManager {
     }
 
     /**
+     * Formatea un monto numérico sin agregar ".00" innecesarios cuando el valor redondeado es entero.
+     * Ejemplos: 60.0 -> "60", 173.0 -> "173", 10.5 -> "10.50", 10.25 -> "10.25", -0.0 -> "0".
+     */
+    fun formatNumber(amount: Double): String {
+        if (!amount.isFinite()) return "0"
+        val roundedCents = kotlin.math.round(amount * 100.0).toLong()
+        if (roundedCents == 0L) return "0"
+        val absCents = kotlin.math.abs(roundedCents)
+        val sign = if (roundedCents < 0L) "-" else ""
+        return if (absCents % 100L == 0L) {
+            "$sign${absCents / 100L}"
+        } else {
+            val whole = absCents / 100L
+            val cents = absCents % 100L
+            "$sign$whole.${cents.toString().padStart(2, '0')}"
+        }
+    }
+
+    /**
+     * Formatea un monto numérico con separadores de miles y sin ".00" innecesarios cuando es entero.
+     * Ejemplos: 1381.0 -> "1,381", 1381.5 -> "1,381.50".
+     */
+    fun formatNumberGrouped(amount: Double): String {
+        if (!amount.isFinite()) return "0"
+        val roundedCents = kotlin.math.round(amount * 100.0).toLong()
+        if (roundedCents == 0L) return "0"
+        val absCents = kotlin.math.abs(roundedCents)
+        val sign = if (roundedCents < 0L) "-" else ""
+        val whole = absCents / 100L
+        val cents = absCents % 100L
+        val groupedWhole = java.text.DecimalFormat(
+            "#,##0",
+            java.text.DecimalFormatSymbols(Locale.US)
+        ).format(whole)
+        return if (cents == 0L) {
+            "$sign$groupedWhole"
+        } else {
+            "$sign$groupedWhole.${cents.toString().padStart(2, '0')}"
+        }
+    }
+
+    /**
      * Formatea un monto numérico con la moneda activa.
-     * Ejemplo: "$ 125.50", "€ 45.00", "S/ 80.00"
+     * Ejemplo: "$ 125.50", "€ 45", "S/ 80"
      */
     fun format(amount: Double, context: Context): String {
         val symbol = getSymbol(context)
@@ -99,8 +141,7 @@ object CurrencyManager {
      */
     fun format(amount: Double, symbol: String): String {
         val cleanSymbol = symbol.trim()
-        val formattedNumber = String.format(Locale.US, "%.2f", amount)
-        return "$cleanSymbol $formattedNumber"
+        return "$cleanSymbol ${formatNumber(amount)}"
     }
 
     /**

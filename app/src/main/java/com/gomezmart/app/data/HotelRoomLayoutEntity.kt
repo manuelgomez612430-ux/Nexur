@@ -18,6 +18,7 @@ data class HotelRoomLayoutEntity(
     var isHollow: Boolean = false,
     var strokeWidth: Float = 4f,
     var baseId: String? = null, // ID compartido para sincronizar entre pisos (Paredes Base)
+    var updatedAt: Long = 0L,
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 )

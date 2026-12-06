@@ -47,8 +47,24 @@ export function phoneLink(phone?: string) {
   return `https://wa.me/${p}`;
 }
 
+const CSV_FORMULA_PREFIX = /^[=+@\t\r]/;
+const CSV_PURE_NEGATIVE_NUMBER = /^-\d+(\.\d+)?$/;
+
+function sanitizeCsvCell(value: string | number | null | undefined): string {
+  if (typeof value === "number") return Number.isFinite(value) ? String(value) : "";
+  const raw = String(value ?? "");
+  const trimmedStart = raw.replace(/^ +/, "");
+  const isDangerous =
+    CSV_FORMULA_PREFIX.test(raw) ||
+    CSV_FORMULA_PREFIX.test(trimmedStart) ||
+    ((raw.startsWith("-") || trimmedStart.startsWith("-")) && !CSV_PURE_NEGATIVE_NUMBER.test(trimmedStart));
+  return isDangerous ? `'${raw}` : raw;
+}
+
 export function downloadCsv(filename: string, rows: (string | number)[][]) {
-  const csv = "﻿" + rows.map((r) => r.map((c) => `"${String(c ?? "").replace(/"/g, '""')}"`).join(";")).join("\r\n");
+  const csv =
+    "\uFEFF" +
+    rows.map((r) => r.map((c) => `"${sanitizeCsvCell(c).replace(/"/g, '""')}"`).join(";")).join("\r\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   a.download = filename;

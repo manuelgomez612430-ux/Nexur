@@ -167,7 +167,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawText("Huella Digital ☝️", 420f, y + 38f, bodyPaint)
 
         document.finishPage(page)
-        val file = File(context.getExternalFilesDir(null), "Contrato_${client.name.replace(" ", "_")}.pdf")
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Contrato_${client.name.replace(" ", "_")}.pdf")
         document.writeTo(file.outputStream())
         document.close()
         return file
@@ -330,7 +330,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawText("Generado el ${SimpleDateFormat("dd 'de' MMMM, yyyy", Locale("es")).format(Date())}", center, y + 18f, datePaint)
 
         document.finishPage(page)
-        val file = File(context.getExternalFilesDir(null), "Recordatorio_${client.name.replace(" ", "_")}.pdf")
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Recordatorio_${client.name.replace(" ", "_")}.pdf")
         document.writeTo(file.outputStream())
         document.close()
         return file
@@ -473,7 +473,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawText(thankYouNote, center, y, footerNotePaint)
 
         document.finishPage(page)
-        val file = File(context.getExternalFilesDir(null), "Recibo_${installment.id.take(5)}.pdf")
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Recibo_${installment.id.take(5)}.pdf")
         document.writeTo(file.outputStream())
         document.close()
         return file
@@ -514,7 +514,7 @@ class LoanPdfGenerator(private val context: Context) {
                 
                 canvas.drawText(client?.name ?: "Desconocido", 50f, y, rowPaint)
                 canvas.drawText("#${inst.installmentNumber}", 300f, y, rowPaint)
-                canvas.drawText(String.format(Locale.US, "%.2f", inst.amount), 450f, y, rowPaint)
+                canvas.drawText(CurrencyManager.formatNumber(inst.amount), 450f, y, rowPaint)
                 total += inst.amount
                 y += 25f
                 canvas.drawLine(50f, y - 15f, 545f, y - 15f, Paint().apply { color = Color.parseColor("#F1F5F9") })
@@ -527,7 +527,7 @@ class LoanPdfGenerator(private val context: Context) {
         canvas.drawText(CurrencyManager.format(total, context), 480f, y + 10f, headPaint)
         
         document.finishPage(page)
-        val file = File(context.getExternalFilesDir(null), "Reporte_Cobros_Diario.pdf")
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Reporte_Cobros_Diario.pdf")
         file.outputStream().use { document.writeTo(it) }
         document.close()
         file

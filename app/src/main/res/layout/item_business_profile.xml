@@ -27,14 +27,15 @@
             android:layout_height="64dp"
             app:cardCornerRadius="32dp"
             app:cardElevation="0dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="@color/slate_50">
+            app:strokeWidth="1dp"
+            app:strokeColor="@color/slate_200"
+            app:cardBackgroundColor="@color/white">
             <ImageView
                 android:id="@+id/ivBusinessLogo"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:scaleType="centerCrop"
-                android:src="@drawable/logotipo_de_gomezmart" />
+                android:src="@drawable/logo_sistema_productos" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout

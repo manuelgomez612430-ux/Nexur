@@ -1,0 +1,657 @@
+package com.gomezmart.app.util
+
+import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.lifecycle.LifecycleCoroutineScope
+import com.google.android.material.card.MaterialCardView
+import com.gomezmart.app.data.AppDatabase
+import com.gomezmart.app.databinding.LayoutDialogNexiHotelBottomSheetBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Locale
+
+/**
+ * Controlador de mini-formularios y tarjetas de confirmación inline dentro del sheet de Nexi.
+ * Permite ejecutar Check-Out, Cobros, Check-In rápido, Ventas rápidas y Reposición de stock
+ * sin abandonar la pantalla actual.
+ */
+class NexiInlineFormController(
+    private val context: Context,
+    private val binding: LayoutDialogNexiHotelBottomSheetBinding,
+    private val scope: LifecycleCoroutineScope,
+    private val onSubmitAction: (NexiInlineAction) -> Unit,
+    private val onQuickCheckInSubmit: (roomId: String, guestName: String, guestDoc: String, guestPhone: String, nights: Int, deposit: Double) -> Unit,
+    private val onFormClosed: () -> Unit
+) {
+
+    private val density get() = context.resources.displayMetrics.density
+    private fun dp(v: Int): Int = (v * density).toInt()
+
+    fun hide() {
+        binding.cardNexiInlineForm.visibility = View.GONE
+        binding.layoutInlineFormBody.removeAllViews()
+    }
+
+    fun isVisible(): Boolean = binding.cardNexiInlineForm.visibility == View.VISIBLE
+
+    fun show(action: NexiInlineAction) {
+        binding.layoutInlineFormBody.removeAllViews()
+        binding.cardNexiInlineForm.visibility = View.VISIBLE
+        binding.btnCloseInlineForm.setOnClickListener {
+            hide()
+            onFormClosed()
+        }
+        binding.btnInlineFormSecondary.setOnClickListener {
+            hide()
+            onFormClosed()
+        }
+        binding.btnInlineFormSecondary.text = "Cancelar"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
+
+        when (action.type) {
+            NexiInlineActionType.HOTEL_CHECK_OUT -> bindHotelCheckOutForm(action)
+            NexiInlineActionType.HOTEL_REGISTER_PAYMENT -> bindPaymentCollectionForm(
+                title = "💰 Registrar Pago · Hab. ${action.roomNumber ?: ""}",
+                subtitle = "Huésped: ${action.entityName ?: "Actual"}",
+                initialAmount = action.amount,
+                methods = listOf("Efectivo", "Yape", "Plin", "Tarjeta"),
+                confirmLabel = "Confirmar Pago",
+                onConfirm = { amt, method ->
+                    hide()
+                    onSubmitAction(action.copy(amount = amt, paymentMethod = method, requiresInlineForm = false))
+                }
+            )
+            NexiInlineActionType.HOTEL_QUICK_CHECK_IN -> bindQuickCheckInForm(action)
+            NexiInlineActionType.PRODUCTS_PAY_DEBTOR -> bindPaymentCollectionForm(
+                title = "💰 Cobrar a ${action.entityName ?: "Deudor"}",
+                subtitle = "Saldo pendiente: ${CurrencyManager.format(action.amount, context)}",
+                initialAmount = action.amount,
+                methods = listOf("Efectivo", "Yape", "Plin", "Transferencia"),
+                confirmLabel = "Registrar Abono",
+                onConfirm = { amt, method ->
+                    hide()
+                    onSubmitAction(action.copy(amount = amt, paymentMethod = method, requiresInlineForm = false))
+                }
+            )
+            NexiInlineActionType.LOANS_COLLECT_INSTALLMENT -> bindPaymentCollectionForm(
+                title = "💵 Cobrar ${action.concept ?: "Cuota"} · ${action.entityName ?: ""}",
+                subtitle = "Pendiente en cuota: ${CurrencyManager.format(action.amount, context)}",
+                initialAmount = action.amount,
+                methods = listOf("Efectivo", "Yape", "Plin", "Banco"),
+                confirmLabel = "Registrar Cobro",
+                onConfirm = { amt, method ->
+                    hide()
+                    onSubmitAction(action.copy(amount = amt, paymentMethod = method, requiresInlineForm = false))
+                }
+            )
+            NexiInlineActionType.PRODUCTS_QUICK_SALE -> bindQuickSaleForm(action)
+            NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT -> bindRestockForm(action)
+            NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
+                title = "✅ Confirmar Pago de Compromiso",
+                summary = "Se marcará como pagado **${action.entityName ?: "este compromiso"}** (${CurrencyManager.format(action.amount, context)}).",
+                confirmLabel = "Confirmar Pago",
+                action = action
+            )
+            NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE,
+            NexiInlineActionType.HOTEL_REGISTER_EXPENSE,
+            NexiInlineActionType.LOANS_REGISTER_EXPENSE -> bindSimpleConfirmationForm(
+                title = "💸 Confirmar Registro de Gasto",
+                summary = "Concepto: ${action.concept ?: "Gasto operativo"}\nMonto: ${CurrencyManager.format(action.amount, context)}",
+                confirmLabel = "Registrar Gasto",
+                action = action
+            )
+            NexiInlineActionType.LOANS_POSTPONE_INSTALLMENT -> bindSimpleConfirmationForm(
+                title = "📅 Confirmar Prórroga de Cuota",
+                summary = "Cliente: ${action.entityName ?: "Cliente"}\nSe prorrogará ${action.extraDays.coerceAtLeast(1)} día(s).",
+                confirmLabel = "Confirmar Prórroga",
+                action = action
+            )
+            else -> {
+                hide()
+                onSubmitAction(action.copy(requiresInlineForm = false))
+            }
+        }
+
+        binding.scrollNexiBottomSheet.post {
+            binding.scrollNexiBottomSheet.smoothScrollTo(0, binding.cardNexiInlineForm.top)
+        }
+    }
+
+    // =========================================================================
+    // 1. CHECK-OUT HOTEL INLINE
+    // =========================================================================
+
+    private fun bindHotelCheckOutForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "✅ Confirmar salida · Hab. ${action.roomNumber ?: ""}"
+        binding.tvInlineFormSummary.text = "Calculando cuenta actualizada..."
+        binding.btnInlineFormConfirm.isEnabled = false
+
+        scope.launch {
+            val summary = NexiBusinessOperations.getHotelAccountSummary(
+                context = context,
+                bookingId = action.bookingId,
+                roomNumber = action.roomNumber
+            )
+            if (summary == null) {
+                binding.tvInlineFormSummary.text = "No se encontró una reserva activa en esta habitación."
+                binding.btnInlineFormConfirm.isEnabled = false
+                return@launch
+            }
+
+            binding.btnInlineFormConfirm.isEnabled = true
+            val totalFmt = CurrencyManager.format(summary.totalAccount, context)
+            val paidFmt = CurrencyManager.format(summary.totalPaid, context)
+            val balFmt = CurrencyManager.format(summary.balance, context)
+
+            binding.tvInlineFormSummary.text =
+                "Huésped: ${summary.booking.guestName}\n" +
+                    "Total cuenta: $totalFmt · Pagado: $paidFmt\n" +
+                    if (summary.balance > 0.01) "⚠️ Saldo pendiente: $balFmt" else "✅ Cuenta 100% saldada"
+
+            var selectedMethod = action.paymentMethod.ifBlank { "Efectivo" }
+            val body = binding.layoutInlineFormBody
+            body.removeAllViews()
+
+            if (summary.balance > 0.01) {
+                val etAmount = createStyledEditText(
+                    hint = "Monto a cobrar ahora (${CurrencyManager.getSymbol(context)})",
+                    initial = CurrencyManager.formatNumber(summary.balance),
+                    inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                )
+                body.addView(createFieldLabel("Monto a cobrar al cerrar:"))
+                body.addView(etAmount)
+                body.addView(createFieldLabel("Método de pago:"))
+                body.addView(
+                    createChipRow(listOf("Efectivo", "Yape", "Plin", "Tarjeta"), selectedMethod) { chosen ->
+                        selectedMethod = chosen
+                    }
+                )
+
+                binding.btnInlineFormConfirm.text = "Cobrar y dar salida"
+                binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
+                binding.btnInlineFormConfirm.setOnClickListener {
+                    val amt = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: summary.balance
+                    hide()
+                    onSubmitAction(
+                        action.copy(
+                            bookingId = summary.booking.id,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            entityName = summary.booking.guestName,
+                            phone = summary.booking.guestPhone,
+                            amount = amt.coerceAtLeast(0.0),
+                            paymentMethod = selectedMethod,
+                            requiresInlineForm = false
+                        )
+                    )
+                }
+
+                binding.btnInlineFormSecondary.text = "Solo dar salida"
+                binding.btnInlineFormSecondary.setOnClickListener {
+                    hide()
+                    onSubmitAction(
+                        action.copy(
+                            bookingId = summary.booking.id,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            entityName = summary.booking.guestName,
+                            phone = summary.booking.guestPhone,
+                            amount = 0.0,
+                            requiresInlineForm = false
+                        )
+                    )
+                }
+            } else {
+                binding.btnInlineFormConfirm.text = "✅ Confirmar salida"
+                binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
+                binding.btnInlineFormConfirm.setOnClickListener {
+                    hide()
+                    onSubmitAction(
+                        action.copy(
+                            bookingId = summary.booking.id,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            entityName = summary.booking.guestName,
+                            phone = summary.booking.guestPhone,
+                            amount = 0.0,
+                            requiresInlineForm = false
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    // =========================================================================
+    // 2. COBRO / PAGO GENÉRICO INLINE (Hotel / Deudor / Cuota Préstamo)
+    // =========================================================================
+
+    private fun bindPaymentCollectionForm(
+        title: String,
+        subtitle: String,
+        initialAmount: Double,
+        methods: List<String>,
+        confirmLabel: String,
+        onConfirm: (Double, String) -> Unit
+    ) {
+        binding.tvInlineFormTitle.text = title
+        binding.tvInlineFormSummary.text = subtitle
+        binding.btnInlineFormConfirm.text = confirmLabel
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
+
+        var selectedMethod = methods.first()
+        val body = binding.layoutInlineFormBody
+
+        val etAmount = createStyledEditText(
+            hint = "Monto (${CurrencyManager.getSymbol(context)})",
+            initial = if (initialAmount > 0.0) CurrencyManager.formatNumber(initialAmount) else "",
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+        )
+        body.addView(createFieldLabel("Monto recibido:"))
+        body.addView(etAmount)
+
+        if (initialAmount > 1.0) {
+            val half = initialAmount / 2.0
+            val quickLabels = listOf(
+                "Total (${CurrencyManager.format(initialAmount, context)})",
+                "Mitad (${CurrencyManager.format(half, context)})"
+            )
+            body.addView(
+                createChipRow(quickLabels, quickLabels.first()) { chosen ->
+                    val target = if (chosen.startsWith("Mitad")) half else initialAmount
+                    etAmount.setText(CurrencyManager.formatNumber(target))
+                    etAmount.setSelection(etAmount.text.length)
+                }
+            )
+        }
+
+        body.addView(createFieldLabel("Método:"))
+        body.addView(createChipRow(methods, selectedMethod) { selectedMethod = it })
+
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val amount = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            if (amount <= 0.0) {
+                etAmount.error = "Ingresa un monto válido"
+                return@setOnClickListener
+            }
+            onConfirm(amount, selectedMethod)
+        }
+    }
+
+    // =========================================================================
+    // 3. CHECK-IN RÁPIDO INLINE (HOTEL)
+    // =========================================================================
+
+    private fun bindQuickCheckInForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "🔑 Hospedar rápido"
+        binding.tvInlineFormSummary.text = "Cargando habitaciones disponibles..."
+        binding.btnInlineFormConfirm.text = "Hospedar ahora"
+        binding.btnInlineFormConfirm.isEnabled = false
+
+        scope.launch {
+            val db = AppDatabase.getDatabase(context)
+            val freeRooms = withContext(Dispatchers.IO) {
+                db.hotelDao().getAllRoomsOnce()
+                    .filter { HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
+            }
+            if (freeRooms.isEmpty()) {
+                binding.tvInlineFormSummary.text = "No hay habitaciones disponibles en este momento."
+                return@launch
+            }
+
+            var selectedRoom = freeRooms.firstOrNull {
+                it.id == action.roomId || it.number.equals(action.roomNumber, ignoreCase = true)
+            } ?: freeRooms.first()
+            var nights = action.extraDays.coerceAtLeast(1)
+
+            val body = binding.layoutInlineFormBody
+            body.removeAllViews()
+            binding.btnInlineFormConfirm.isEnabled = true
+
+            fun refreshSummary() {
+                val total = selectedRoom.baseRate * nights
+                binding.tvInlineFormSummary.text =
+                    "Hab. ${selectedRoom.number} (${selectedRoom.type}) · ${CurrencyManager.format(selectedRoom.baseRate, context)}/noche · Total ($nights ${if (nights == 1) "noche" else "noches"}): ${CurrencyManager.format(total, context)}"
+            }
+            refreshSummary()
+
+            body.addView(createFieldLabel("Habitación disponible:"))
+            val roomLabels = freeRooms.take(10).map { "Hab. ${it.number}" }
+            body.addView(
+                createChipRow(roomLabels, "Hab. ${selectedRoom.number}") { chosen ->
+                    val num = chosen.removePrefix("Hab. ").trim()
+                    freeRooms.firstOrNull { it.number == num }?.let {
+                        selectedRoom = it
+                        refreshSummary()
+                    }
+                }
+            )
+
+            val etDoc = createStyledEditText(
+                hint = "DNI / Documento (autocompleta huésped recurrente)",
+                initial = action.concept.orEmpty(),
+                inputType = InputType.TYPE_CLASS_TEXT
+            )
+            val etName = createStyledEditText(
+                hint = "Nombre del huésped *",
+                initial = action.entityName.orEmpty(),
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            )
+            val etPhone = createStyledEditText(
+                hint = "Celular / WhatsApp (opcional)",
+                initial = action.phone.orEmpty(),
+                inputType = InputType.TYPE_CLASS_PHONE
+            )
+            val etDeposit = createStyledEditText(
+                hint = "Adelanto (${CurrencyManager.getSymbol(context)}, opcional)",
+                initial = if (action.amount > 0.0) CurrencyManager.formatNumber(action.amount) else "",
+                inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            )
+
+            // Autocompletado inteligente por DNI de huésped recurrente
+            etDoc.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    val doc = s?.toString()?.trim().orEmpty()
+                    if (doc.length >= 7 && etName.text.isNullOrBlank()) {
+                        scope.launch {
+                            val existing = withContext(Dispatchers.IO) {
+                                db.hotelDao().getClientByDoc(doc)
+                            }
+                            if (existing != null && etName.text.isNullOrBlank()) {
+                                etName.setText(existing.name)
+                                if (etPhone.text.isNullOrBlank() && existing.phone.isNotBlank()) {
+                                    etPhone.setText(existing.phone)
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+
+            body.addView(createFieldLabel("Huésped:"))
+            body.addView(etDoc)
+            body.addView(etName)
+            body.addView(etPhone)
+            body.addView(createFieldLabel("Noches y adelanto:"))
+            body.addView(
+                createChipRow(listOf("1 noche", "2 noches", "3 noches", "5 noches"), "$nights ${if (nights == 1) "noche" else "noches"}") { chosen ->
+                    nights = chosen.substringBefore(" ").toIntOrNull() ?: 1
+                    refreshSummary()
+                }
+            )
+            body.addView(etDeposit)
+
+            binding.btnInlineFormConfirm.setOnClickListener {
+                val gName = etName.text.toString().trim()
+                if (gName.isEmpty()) {
+                    etName.error = "Escribe el nombre del huésped"
+                    return@setOnClickListener
+                }
+                val deposit = etDeposit.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+                hide()
+                onQuickCheckInSubmit(
+                    selectedRoom.id,
+                    gName,
+                    etDoc.text.toString().trim(),
+                    etPhone.text.toString().trim(),
+                    nights,
+                    deposit
+                )
+            }
+        }
+    }
+
+    // =========================================================================
+    // 4. VENTA RÁPIDA INLINE (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindQuickSaleForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "🛒 Venta Rápida"
+        binding.tvInlineFormSummary.text = "Cargando productos disponibles..."
+        binding.btnInlineFormConfirm.text = "Confirmar Venta"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
+        binding.btnInlineFormConfirm.isEnabled = false
+
+        scope.launch {
+            val db = AppDatabase.getDatabase(context)
+            val products = withContext(Dispatchers.IO) {
+                db.productDao().allProducts.filter { it.stock > 0 }
+            }
+            if (products.isEmpty()) {
+                binding.tvInlineFormSummary.text = "No tienes productos disponibles para vender."
+                return@launch
+            }
+
+            var selectedProd = products.firstOrNull {
+                it.id == action.entityId || (!action.entityName.isNullOrBlank() && it.nombre.contains(action.entityName, ignoreCase = true))
+            } ?: products.first()
+            var qty = action.quantity.coerceAtLeast(1)
+            var method = action.paymentMethod.ifBlank { "EFECTIVO" }
+
+            val body = binding.layoutInlineFormBody
+            body.removeAllViews()
+            binding.btnInlineFormConfirm.isEnabled = true
+
+            fun refreshSummary() {
+                val total = selectedProd.precioVenta * qty
+                binding.tvInlineFormSummary.text =
+                    "${selectedProd.nombre} · Disp.: ${selectedProd.stock} · Total ($qty u.): ${CurrencyManager.format(total, context)}"
+            }
+            refreshSummary()
+
+            body.addView(createFieldLabel("Producto:"))
+            val topProds = (listOf(selectedProd) + products.filter { it.id != selectedProd.id }).take(8)
+            val labels = topProds.map { it.nombre.take(18) }
+            body.addView(
+                createChipRow(labels, selectedProd.nombre.take(18)) { chosen ->
+                    topProds.firstOrNull { it.nombre.take(18) == chosen }?.let {
+                        selectedProd = it
+                        refreshSummary()
+                    }
+                }
+            )
+
+            val etQty = createStyledEditText(
+                hint = "Cantidad",
+                initial = qty.toString(),
+                inputType = InputType.TYPE_CLASS_NUMBER
+            )
+            etQty.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    qty = (s?.toString()?.toIntOrNull() ?: 1).coerceAtLeast(1)
+                    refreshSummary()
+                }
+            })
+            body.addView(createFieldLabel("Cantidad:"))
+            body.addView(etQty)
+
+            body.addView(createFieldLabel("Método de pago:"))
+            body.addView(createChipRow(listOf("EFECTIVO", "DIGITAL", "TARJETA"), method) { method = it })
+
+            binding.btnInlineFormConfirm.setOnClickListener {
+                val finalQty = etQty.text.toString().toIntOrNull() ?: 0
+                if (finalQty <= 0) {
+                    etQty.error = "Cantidad inválida"
+                    return@setOnClickListener
+                }
+                hide()
+                onSubmitAction(
+                    action.copy(
+                        entityId = selectedProd.id,
+                        entityName = selectedProd.nombre,
+                        quantity = finalQty,
+                        paymentMethod = method,
+                        requiresInlineForm = false
+                    )
+                )
+            }
+        }
+    }
+
+    // =========================================================================
+    // 5. REPONER STOCK INLINE (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindRestockForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "📦 Reponer · ${action.entityName ?: ""}"
+        binding.tvInlineFormSummary.text = "Indica cuántas unidades ingresan al inventario:"
+        binding.btnInlineFormConfirm.text = "Sumar unidades"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
+
+        val body = binding.layoutInlineFormBody
+        val etQty = createStyledEditText(
+            hint = "Unidades a sumar",
+            initial = action.quantity.coerceAtLeast(1).toString(),
+            inputType = InputType.TYPE_CLASS_NUMBER
+        )
+        body.addView(
+            createChipRow(listOf("+5", "+10", "+20", "+50"), "+${action.quantity.coerceAtLeast(1)}") { chosen ->
+                val v = chosen.removePrefix("+").toIntOrNull() ?: 10
+                etQty.setText(v.toString())
+                etQty.setSelection(etQty.text.length)
+            }
+        )
+        body.addView(etQty)
+
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val addQty = etQty.text.toString().toIntOrNull() ?: 0
+            if (addQty <= 0) {
+                etQty.error = "Ingresa una cantidad válida"
+                return@setOnClickListener
+            }
+            hide()
+            onSubmitAction(action.copy(quantity = addQty, requiresInlineForm = false))
+        }
+    }
+
+    private fun bindSimpleConfirmationForm(
+        title: String,
+        summary: String,
+        confirmLabel: String,
+        action: NexiInlineAction
+    ) {
+        binding.tvInlineFormTitle.text = title
+        binding.tvInlineFormSummary.text = summary
+        binding.btnInlineFormConfirm.text = confirmLabel
+        binding.btnInlineFormConfirm.isEnabled = true
+        binding.btnInlineFormConfirm.setOnClickListener {
+            hide()
+            onSubmitAction(action.copy(requiresInlineForm = false))
+        }
+    }
+
+    // =========================================================================
+    // UI FACTORY HELPERS
+    // =========================================================================
+
+    private fun createFieldLabel(text: String): TextView {
+        return TextView(context).apply {
+            this.text = text
+            setTextColor(Color.parseColor("#475569"))
+            textSize = 11.5f
+            setPadding(0, dp(6), 0, dp(3))
+        }
+    }
+
+    private fun createStyledEditText(hint: String, initial: String, inputType: Int): EditText {
+        return EditText(context).apply {
+            this.hint = hint
+            setText(initial)
+            this.inputType = inputType
+            setTextColor(Color.parseColor("#0F172A"))
+            setHintTextColor(Color.parseColor("#94A3B8"))
+            textSize = 13.5f
+            setPadding(dp(12), dp(9), dp(12), dp(9))
+            setBackgroundColor(Color.parseColor("#F8FAFC"))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(4)
+            }
+        }
+    }
+
+    private fun createChipRow(
+        options: List<String>,
+        initialSelected: String,
+        onSelected: (String) -> Unit
+    ): View {
+        val scroll = HorizontalScrollView(context).apply {
+            isHorizontalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(4)
+                bottomMargin = dp(4)
+            }
+        }
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val cards = mutableListOf<Pair<MaterialCardView, TextView>>()
+        var current = initialSelected
+
+        fun renderSelection() {
+            cards.forEachIndexed { idx, (card, tv) ->
+                val isSel = options[idx] == current
+                card.setCardBackgroundColor(Color.parseColor(if (isSel) "#EDE9FE" else "#F8FAFC"))
+                card.strokeColor = Color.parseColor(if (isSel) "#7C3AED" else "#CBD5E1")
+                tv.setTextColor(Color.parseColor(if (isSel) "#5B21B6" else "#334155"))
+            }
+        }
+
+        options.forEach { label ->
+            val card = MaterialCardView(context).apply {
+                radius = dp(14).toFloat()
+                cardElevation = 0f
+                strokeWidth = dp(1)
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    dp(32)
+                ).apply {
+                    marginEnd = dp(6)
+                }
+            }
+            val tv = TextView(context).apply {
+                text = label
+                textSize = 12f
+                gravity = Gravity.CENTER
+                setPadding(dp(11), 0, dp(11), 0)
+            }
+            card.addView(tv)
+            card.setOnClickListener {
+                current = label
+                renderSelection()
+                onSelected(label)
+            }
+            cards.add(card to tv)
+            row.addView(card)
+        }
+
+        renderSelection()
+        scroll.addView(row)
+        return scroll
+    }
+}

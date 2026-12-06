@@ -24,14 +24,18 @@ const DEVICE_ID = (() => {
   }
 })();
 
-export const syncMeta = () => ({
-  syncUpdatedAt: Date.now(),
-  // Hora del servidor: la usa la app Android para pedir solo lo que cambió (sincronización por cambios).
-  syncServerAt: serverTimestamp(),
-  syncSchemaVersion: 2,
-  syncAppVersion: 0,
-  syncDeviceId: DEVICE_ID,
-});
+export const syncMeta = () => {
+  const now = Date.now();
+  return {
+    updatedAt: now,
+    syncUpdatedAt: now,
+    // Hora del servidor: la usa la app Android para pedir solo lo que cambió (sincronización por cambios).
+    syncServerAt: serverTimestamp(),
+    syncSchemaVersion: 2,
+    syncAppVersion: 0,
+    syncDeviceId: DEVICE_ID,
+  };
+};
 
 export const col = (uid: string, name: string) => collection(db, "users", uid, name);
 export const ref = (uid: string, name: string, id: string) => doc(db, "users", uid, name, id);

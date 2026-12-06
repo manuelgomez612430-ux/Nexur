@@ -75,4 +75,10 @@ test("envía a los dispositivos y respeta el bloqueo", async () => {
   const skipped = await sendFriendPush(blockedAdmin, evt);
   assert.equal(skipped.mode, "skipped");
   assert.equal(blockedAdmin.calls.multicast.length, 0);
+
+  const noTokens = fakeAdmin({ devices: [], legacy: "" });
+  const skippedNoTok = await sendFriendPush(noTokens, evt);
+  assert.equal(skippedNoTok.mode, "skipped");
+  assert.equal(skippedNoTok.reason, "no_tokens");
+  assert.equal(noTokens.calls.topic.length, 0);
 });

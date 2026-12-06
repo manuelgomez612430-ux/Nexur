@@ -55,6 +55,10 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     private var anchorAvatarX = -1f
     private var anchorAvatarY = -1f
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var persistentEmergencyText: String? = null
+    private var persistentEmergencyCount: Int = 0
+    private var persistentWarningCount: Int = 0
+    private var badgePulseAnimator: AnimatorSet? = null
 
     init {
         clipChildren = false
@@ -75,6 +79,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         super.onDetachedFromWindow()
         cancelPendingWakeOpen()
+        stopBadgePulse()
         binding.cardNexiAvatar.animate().cancel()
         stopIdleAnimation()
         bubbleHideRunnable?.let { mainHandler.removeCallbacks(it) }
@@ -202,7 +207,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
 
     private fun handleAvatarMoodChanged(mood: NexiAvatarView.Mood) {
         if (mood == NexiAvatarView.Mood.SLEEPING) {
-            if (isPausedForDialog || isAnimatingSectionHide || isDragging || isWakingUpForChat) return
+            if (isPausedForDialog || isAnimatingSectionHide || isDragging || isWakingUpForChat || persistentEmergencyCount > 0) return
             if (!isSleepingVisual) {
                 isSleepingVisual = true
                 binding.cardNexiAvatar.animate().cancel()
@@ -393,6 +398,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 NexiPositionManager.savePosition(context, targetX, targetY)
                 applyViewPosition(targetX, targetY)
                 updateBubbleOrientation()
+                restorePersistentEmergencyBubbleIfNeeded()
             }
             .start()
     }
@@ -525,6 +531,9 @@ class NexiHotelCompanionView @JvmOverloads constructor(
         if (celebrate) {
             NexiSoundManager.playSuccess(context)
         }
+        postDelayed({
+            restorePersistentEmergencyBubbleIfNeeded()
+        }, 360L)
     }
 
     private fun isAnchoredOnLeftEdge(): Boolean {
@@ -695,7 +704,7 @@ class NexiHotelCompanionView @JvmOverloads constructor(
      * Si el avatar está anclado a la derecha, desplaza el contenedor hacia la izquierda
      * exactamente el ancho del texto para que el avatar circular NUNCA salga de la pantalla.
      */
-    fun showBubbleMessage(text: String, durationMs: Long = 4500L) {
+    fun showBubbleMessage(text: String, durationMs: Long = 4500L, persistent: Boolean = false) {
         if (isPausedForDialog || isDragging || isAnimatingSectionHide) return
         dismissTextBubbleImmediate()
 
@@ -706,13 +715,23 @@ class NexiHotelCompanionView @JvmOverloads constructor(
         }
 
         updateBubbleOrientation()
-        when {
-            text.contains("100%", ignoreCase = true) || text.contains("hotel lleno", ignoreCase = true) ->
-                characterAnimator.playFullHotelCrown()
-            text.contains("limpia", ignoreCase = true) ->
-                characterAnimator.playCleanSparkle()
-            else ->
-                characterAnimator.setSpeakingMode(true)
+        if (persistent) {
+            binding.cardNexiBubble.setCardBackgroundColor(android.graphics.Color.parseColor("#FEF2F2"))
+            binding.cardNexiBubble.strokeColor = android.graphics.Color.parseColor("#FCA5A5")
+            binding.tvNexiBubbleText.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
+            characterAnimator.playWorriedUrgent()
+        } else {
+            binding.cardNexiBubble.setCardBackgroundColor(android.graphics.Color.WHITE)
+            binding.cardNexiBubble.strokeColor = android.graphics.Color.parseColor("#C4B5FD")
+            binding.tvNexiBubbleText.setTextColor(android.graphics.Color.parseColor("#5B21B6"))
+            when {
+                text.contains("100%", ignoreCase = true) || text.contains("hotel lleno", ignoreCase = true) ->
+                    characterAnimator.playFullHotelCrown()
+                text.contains("limpia", ignoreCase = true) ->
+                    characterAnimator.playCleanSparkle()
+                else ->
+                    characterAnimator.setSpeakingMode(true)
+            }
         }
         binding.tvNexiBubbleText.text = text
 
@@ -746,6 +765,12 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 .start()
         }
 
+        if (persistent) {
+            // Las emergencias NO se ocultan automáticamente: permanecen visibles hasta resolverse.
+            bubbleHideRunnable = null
+            return
+        }
+
         bubbleHideRunnable = Runnable {
             if (!isPausedForDialog && !isDragging && !isAnimatingSectionHide) {
                 characterAnimator.setSpeakingMode(false)
@@ -766,17 +791,87 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                             applyViewPosition(anchorAvatarX, anchorAvatarY)
                         }
                     }
+                    restorePersistentEmergencyBubbleIfNeeded()
                 }
                 .start()
         }
         mainHandler.postDelayed(bubbleHideRunnable!!, durationMs)
     }
 
-    fun setStatusBadge(visible: Boolean, severity: NexiHotelBrain.AlertSeverity = NexiHotelBrain.AlertSeverity.NORMAL) {
+    /**
+     * Sincroniza la burbuja flotante y el contador de emergencias con el estado real de NexiAlertCenter.
+     * Mientras exista una emergencia sin resolver, la alerta permanece fija y visible.
+     */
+    fun syncPersistentAlerts(alerts: List<NexiAlert>) {
+        val emergencies = alerts.filter { it.severity == NexiAlertSeverity.EMERGENCY }
+        val warnings = alerts.filter { it.severity == NexiAlertSeverity.WARNING }
+        persistentEmergencyCount = emergencies.size
+        persistentWarningCount = warnings.size
+
+        if (emergencies.isNotEmpty()) {
+            val primary = emergencies.first()
+            val extra = if (emergencies.size > 1) " (+${emergencies.size - 1})" else ""
+            persistentEmergencyText = "${primary.bubbleShortText}$extra"
+            restoreAwakeBubbleVisual()
+            setStatusBadge(true, NexiHotelBrain.AlertSeverity.URGENT, emergencies.size)
+            if (!isPausedForDialog && !isDragging && !isAnimatingSectionHide) {
+                showBubbleMessage(persistentEmergencyText!!, persistent = true)
+            }
+        } else if (warnings.isNotEmpty()) {
+            persistentEmergencyText = null
+            stopBadgePulse()
+            dismissTextBubbleImmediate()
+            setStatusBadge(true, NexiHotelBrain.AlertSeverity.NOTICE, warnings.size)
+        } else {
+            persistentEmergencyText = null
+            stopBadgePulse()
+            dismissTextBubbleImmediate()
+            setStatusBadge(false)
+        }
+    }
+
+    private fun restorePersistentEmergencyBubbleIfNeeded() {
+        val text = persistentEmergencyText
+        if (persistentEmergencyCount > 0 && !text.isNullOrBlank() && !isPausedForDialog && !isDragging && !isAnimatingSectionHide) {
+            setStatusBadge(true, NexiHotelBrain.AlertSeverity.URGENT, persistentEmergencyCount)
+            showBubbleMessage(text, persistent = true)
+        }
+    }
+
+    private fun startBadgePulse() {
+        stopBadgePulse()
+        val dot = binding.viewNexiStatusDot
+        val sx = ObjectAnimator.ofFloat(dot, View.SCALE_X, 1f, 1.18f, 1f).apply {
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+        }
+        val sy = ObjectAnimator.ofFloat(dot, View.SCALE_Y, 1f, 1.18f, 1f).apply {
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.RESTART
+        }
+        badgePulseAnimator = AnimatorSet().apply {
+            playTogether(sx, sy)
+            duration = 1200L
+            start()
+        }
+    }
+
+    private fun stopBadgePulse() {
+        badgePulseAnimator?.cancel()
+        badgePulseAnimator = null
+        binding.viewNexiStatusDot.scaleX = 1f
+        binding.viewNexiStatusDot.scaleY = 1f
+    }
+
+    fun setStatusBadge(
+        visible: Boolean,
+        severity: NexiHotelBrain.AlertSeverity = NexiHotelBrain.AlertSeverity.NORMAL,
+        count: Int = 0
+    ) {
         if (visible) {
             val badgeColor = when (severity) {
-                NexiHotelBrain.AlertSeverity.URGENT -> android.graphics.Color.parseColor("#EF4444")
-                NexiHotelBrain.AlertSeverity.NOTICE -> android.graphics.Color.parseColor("#8B5CF6")
+                NexiHotelBrain.AlertSeverity.URGENT -> android.graphics.Color.parseColor("#DC2626")
+                NexiHotelBrain.AlertSeverity.NOTICE -> android.graphics.Color.parseColor("#7C3AED")
                 NexiHotelBrain.AlertSeverity.NORMAL -> android.graphics.Color.parseColor("#EF4444")
             }
             if (!isPausedForDialog) {
@@ -787,6 +882,11 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 }
             }
             binding.viewNexiStatusDot.setCardBackgroundColor(badgeColor)
+            binding.tvNexiStatusCount.text = when {
+                count > 9 -> "9+"
+                count > 0 -> count.toString()
+                else -> ""
+            }
             binding.viewNexiStatusDot.visibility = View.VISIBLE
             binding.viewNexiStatusDot.scaleX = 0f
             binding.viewNexiStatusDot.scaleY = 0f
@@ -795,8 +895,17 @@ class NexiHotelCompanionView @JvmOverloads constructor(
                 .scaleY(1f)
                 .setDuration(240)
                 .setInterpolator(OvershootInterpolator(1.4f))
+                .withEndAction {
+                    if (severity == NexiHotelBrain.AlertSeverity.URGENT) {
+                        startBadgePulse()
+                    } else {
+                        stopBadgePulse()
+                    }
+                }
                 .start()
         } else {
+            stopBadgePulse()
+            binding.tvNexiStatusCount.text = ""
             binding.viewNexiStatusDot.visibility = View.GONE
         }
     }

@@ -56,7 +56,12 @@ object NexiAiAgent {
         val guestPhone: String? = null,
         val guestOrigin: String? = null,
         val amount: Double? = null,
-        val description: String? = null
+        val description: String? = null,
+        val nights: Int? = null,
+        val quantity: Int? = null,
+        val clientName: String? = null,
+        val productName: String? = null,
+        val paymentMethod: String? = null
     )
 
     data class AgentStructuredOutput(
@@ -127,8 +132,13 @@ object NexiAiAgent {
         var structured = callFirebaseAiSdk(context, businessType, userMessage, snapshot, history, diagnostics)
         var source = "FirebaseAI"
 
+        val rejectedByAppCheck = diagnostics.any {
+            it.contains("App Check", ignoreCase = true) || it.contains("AppCheck", ignoreCase = true)
+        }
         // Canal 2 (Respaldo automático autenticado — Cloud Function `nexiAiProxy` vía Vertex AI):
-        if (structured == null) {
+        // En builds release, si Firebase AI Logic rechazó por App Check inválido, NO saltar
+        // silenciosamente al proxy para evitar evadir la verificación de integridad.
+        if (structured == null && (BuildConfig.DEBUG || !rejectedByAppCheck)) {
             structured = callNexiCloudProxyFallback(context, businessType, userMessage, snapshot, history, diagnostics)
             source = "NexiCloudProxy"
         }
@@ -305,9 +315,9 @@ object NexiAiAgent {
                 "Reservadas=${rooms.count { it.status == "RESERVED" }}"
         )
         sb.appendLine(
-            "Caja hoy: Ingresos=$currency${String.format(Locale.US, "%.2f", todayPayments)}, " +
-                "Gastos=$currency${String.format(Locale.US, "%.2f", todayExpenses)}, " +
-                "Balance=$currency${String.format(Locale.US, "%.2f", todayPayments - todayExpenses)}"
+            "Caja hoy: Ingresos=$currency${CurrencyManager.formatNumber(todayPayments)}, " +
+                "Gastos=$currency${CurrencyManager.formatNumber(todayExpenses)}, " +
+                "Balance=$currency${CurrencyManager.formatNumber(todayPayments - todayExpenses)}"
         )
 
         if (rooms.isEmpty()) {
@@ -316,7 +326,7 @@ object NexiAiAgent {
             sb.appendLine("Habitaciones:")
             for (r in rooms.take(45)) {
                 val active = activeBookingsByRoom[r.id]
-                val baseInfo = "- Hab ${r.number} (Piso ${r.floor}, ${r.type}, $currency${String.format(Locale.US, "%.2f", r.baseRate)}/noche): ${r.status}"
+                val baseInfo = "- Hab ${r.number} (Piso ${r.floor}, ${r.type}, $currency${CurrencyManager.formatNumber(r.baseRate)}/noche): ${r.status}"
                 if (active != null) {
                     val charges = db.hotelDao().getTotalCharges(active.id) ?: 0.0
                     val payments = db.hotelDao().getTotalPayments(active.id) ?: 0.0
@@ -324,9 +334,11 @@ object NexiAiAgent {
                     val balance = (totalDue - payments).coerceAtLeast(0.0)
                     val overdueTag = if (active.checkOutDate in 1..now) " [SALIDA VENCIDA]" else ""
                     val outText = if (active.checkOutDate > 0) sdf.format(Date(active.checkOutDate)) else "Sin fecha"
+                    val maskedDoc = maskPiiTail(active.guestDoc)
+                    val maskedPhone = maskPiiTail(active.guestPhone)
                     sb.appendLine(
-                        "$baseInfo | Huésped: ${active.guestName} (Doc: ${active.guestDoc}, Tel: ${active.guestPhone.ifBlank { "-" }}) | " +
-                            "Salida: $outText$overdueTag | Saldo pendiente: $currency${String.format(Locale.US, "%.2f", balance)}"
+                        "$baseInfo | Huésped: ${active.guestName} (Doc: $maskedDoc, Tel: $maskedPhone) | " +
+                            "Salida: $outText$overdueTag | Saldo pendiente: $currency${CurrencyManager.formatNumber(balance)}"
                     )
                 } else {
                     sb.appendLine(baseInfo)
@@ -377,11 +389,11 @@ object NexiAiAgent {
         sb.appendLine("Fecha y hora actual: ${sdf.format(Date(now))}")
         sb.appendLine("Moneda: $currency")
         sb.appendLine(
-            "Caja de hoy: Ventas=$currency${String.format(Locale.US, "%.2f", todaySales)} (${todaySalesList.size} ítems vendidos), " +
-                "Utilidad=$currency${String.format(Locale.US, "%.2f", todayProfit)}, " +
-                "Gastos=$currency${String.format(Locale.US, "%.2f", todayExpenses)}, " +
-                "Balance neto=$currency${String.format(Locale.US, "%.2f", todaySales - todayExpenses)}, " +
-                "Capital=$currency${String.format(Locale.US, "%.2f", capital)}"
+            "Caja de hoy: Ventas=$currency${CurrencyManager.formatNumber(todaySales)} (${todaySalesList.size} ítems vendidos), " +
+                "Utilidad=$currency${CurrencyManager.formatNumber(todayProfit)}, " +
+                "Gastos=$currency${CurrencyManager.formatNumber(todayExpenses)}, " +
+                "Balance neto=$currency${CurrencyManager.formatNumber(todaySales - todayExpenses)}, " +
+                "Capital=$currency${CurrencyManager.formatNumber(capital)}"
         )
         sb.appendLine(
             "Inventario: Total productos=${allProducts.size}, Agotados=${outOfStock.size}, Bajo stock (1-5)=${lowStock.size}"
@@ -395,24 +407,24 @@ object NexiAiAgent {
         }
         if (debtors.isNotEmpty()) {
             val totalDebt = debtors.sumOf { it.deudaTotal }
-            sb.appendLine("Deudores activos (${debtors.size}, total $currency${String.format(Locale.US, "%.2f", totalDebt)}):")
+            sb.appendLine("Deudores activos (${debtors.size}, total $currency${CurrencyManager.formatNumber(totalDebt)}):")
             for (d in debtors.take(10)) {
-                sb.appendLine("- ${d.nombre}: $currency${String.format(Locale.US, "%.2f", d.deudaTotal)}")
+                sb.appendLine("- ${d.nombre}: $currency${CurrencyManager.formatNumber(d.deudaTotal)}")
             }
         } else {
             sb.appendLine("Deudores activos: Ninguno.")
         }
         if (commitments.isNotEmpty()) {
             val totalComm = commitments.sumOf { it.amount }
-            sb.appendLine("Compromisos pendientes (${commitments.size}, total $currency${String.format(Locale.US, "%.2f", totalComm)}):")
+            sb.appendLine("Compromisos pendientes (${commitments.size}, total $currency${CurrencyManager.formatNumber(totalComm)}):")
             for (c in commitments.take(6)) {
-                sb.appendLine("- ${c.description}: $currency${String.format(Locale.US, "%.2f", c.amount)}")
+                sb.appendLine("- ${c.description}: $currency${CurrencyManager.formatNumber(c.amount)}")
             }
         }
         if (allProducts.isNotEmpty()) {
             sb.appendLine("Muestra de catálogo (primeros 15):")
             for (p in allProducts.take(15)) {
-                sb.appendLine("- ${p.nombre} (${p.categoria}): stock=${p.stock}, precio=$currency${String.format(Locale.US, "%.2f", p.precioVenta)}")
+                sb.appendLine("- ${p.nombre} (${p.categoria}): stock=${p.stock}, precio=$currency${CurrencyManager.formatNumber(p.precioVenta)}")
             }
         }
 
@@ -476,8 +488,8 @@ object NexiAiAgent {
             val overdueCount = loanInsts.count { it.status != "PAID" && it.dueDate in 1 until calStartToday }
             val tag = if (overdueCount > 0) " [ATRASADO: $overdueCount cuotas]" else ""
             activeLoanSummaries.add(
-                "- $clientName: prestado=$currency${String.format(Locale.US, "%.2f", loan.amount)}, " +
-                    "saldo pendiente=$currency${String.format(Locale.US, "%.2f", remTotal)}, freq=${loan.frequency}$tag"
+                "- $clientName: prestado=$currency${CurrencyManager.formatNumber(loan.amount)}, " +
+                    "saldo pendiente=$currency${CurrencyManager.formatNumber(remTotal)}, freq=${loan.frequency}$tag"
             )
         }
 
@@ -492,15 +504,15 @@ object NexiAiAgent {
         sb.appendLine("Moneda: $currency")
         sb.appendLine(
             "Resumen Cartera: Clientes=${clients.size}, Préstamos activos=${activeLoans.size}, " +
-                "Capital prestado negocio=$currency${String.format(Locale.US, "%.2f", capitalLentBusiness)}, " +
-                "Capital personal=$currency${String.format(Locale.US, "%.2f", capitalLentPersonal)}, " +
-                "Saldo total por cobrar=$currency${String.format(Locale.US, "%.2f", outstandingBalance)}, " +
-                "Ganancia estimada=$currency${String.format(Locale.US, "%.2f", estimatedProfit)}, " +
-                "Ganancia neta obtenida=$currency${String.format(Locale.US, "%.2f", netProfit)}, " +
-                "Gastos negocio=$currency${String.format(Locale.US, "%.2f", businessExpenses)}"
+                "Capital prestado negocio=$currency${CurrencyManager.formatNumber(capitalLentBusiness)}, " +
+                "Capital personal=$currency${CurrencyManager.formatNumber(capitalLentPersonal)}, " +
+                "Saldo total por cobrar=$currency${CurrencyManager.formatNumber(outstandingBalance)}, " +
+                "Ganancia estimada=$currency${CurrencyManager.formatNumber(estimatedProfit)}, " +
+                "Ganancia neta obtenida=$currency${CurrencyManager.formatNumber(netProfit)}, " +
+                "Gastos negocio=$currency${CurrencyManager.formatNumber(businessExpenses)}"
         )
         if (budget != null) {
-            sb.appendLine("Presupuesto (${budget.period}): Base=$currency${String.format(Locale.US, "%.2f", budget.amount)}")
+            sb.appendLine("Presupuesto (${budget.period}): Base=$currency${CurrencyManager.formatNumber(budget.amount)}")
         }
         val monthlyExpenseInfo = buildMonthlyExpensesContext(context, com.gomezmart.app.expenses.ExpenseSystemFilter.LOANS)
         if (monthlyExpenseInfo.isNotBlank()) {
@@ -513,7 +525,7 @@ object NexiAiAgent {
             for (inst in todayDueInsts.take(10)) {
                 val clientName = loansById[inst.loanId]?.let { clientsMap[it.clientId]?.name } ?: "Cliente"
                 val rem = (inst.amount - inst.amountPaid).coerceAtLeast(0.0)
-                sb.appendLine("- $clientName: cuota #${inst.installmentNumber} por $currency${String.format(Locale.US, "%.2f", rem)}")
+                sb.appendLine("- $clientName: cuota #${inst.installmentNumber} por $currency${CurrencyManager.formatNumber(rem)}")
             }
         }
         if (overdueInsts.isNotEmpty()) {
@@ -521,7 +533,7 @@ object NexiAiAgent {
             for (inst in overdueInsts.take(10)) {
                 val clientName = loansById[inst.loanId]?.let { clientsMap[it.clientId]?.name } ?: "Cliente"
                 val rem = (inst.amount - inst.amountPaid).coerceAtLeast(0.0)
-                sb.appendLine("- $clientName: cuota #${inst.installmentNumber} venció ${sdf.format(Date(inst.dueDate))} ($currency${String.format(Locale.US, "%.2f", rem)})")
+                sb.appendLine("- $clientName: cuota #${inst.installmentNumber} venció ${sdf.format(Date(inst.dueDate))} ($currency${CurrencyManager.formatNumber(rem)})")
             }
         }
         if (activeLoanSummaries.isNotEmpty()) {
@@ -571,25 +583,25 @@ object NexiAiAgent {
 
             val sb = StringBuilder()
             sb.append(
-                "Gastos del mes actual (${systemFilter.label}): Total=$currency${String.format(Locale.US, "%.2f", snap.totalSpent)} " +
-                    "(Negocio=$currency${String.format(Locale.US, "%.2f", snap.businessSpent)}, " +
-                    "Personal=$currency${String.format(Locale.US, "%.2f", snap.personalSpent)}, " +
+                "Gastos del mes actual (${systemFilter.label}): Total=$currency${CurrencyManager.formatNumber(snap.totalSpent)} " +
+                    "(Negocio=$currency${CurrencyManager.formatNumber(snap.businessSpent)}, " +
+                    "Personal=$currency${CurrencyManager.formatNumber(snap.personalSpent)}, " +
                     "Pendientes=${snap.pendingCount})"
             )
             if (snap.globalBudgetStatus.limit > 0.0) {
                 val rem = snap.globalBudgetStatus.remaining
                 sb.append(
-                    " | Presupuesto mensual=$currency${String.format(Locale.US, "%.2f", snap.globalBudgetStatus.limit)} " +
+                    " | Presupuesto mensual=$currency${CurrencyManager.formatNumber(snap.globalBudgetStatus.limit)} " +
                         "(usado=${snap.globalBudgetStatus.percentUsed.toInt()}%, " +
-                        "restante=$currency${String.format(Locale.US, "%.2f", rem)})"
+                        "restante=$currency${CurrencyManager.formatNumber(rem)})"
                 )
             }
             if (mixedSnap.totalSpent > snap.totalSpent + 0.01) {
-                sb.append(" | Total mezclado todos los sistemas=$currency${String.format(Locale.US, "%.2f", mixedSnap.totalSpent)}")
+                sb.append(" | Total mezclado todos los sistemas=$currency${CurrencyManager.formatNumber(mixedSnap.totalSpent)}")
             }
             if (snap.categorySummaries.isNotEmpty()) {
                 val topCats = snap.categorySummaries.take(5).joinToString(", ") { c ->
-                    "${c.category}=$currency${String.format(Locale.US, "%.2f", c.totalAmount)} (${c.percentage.toInt()}%)"
+                    "${c.category}=$currency${CurrencyManager.formatNumber(c.totalAmount)} (${c.percentage.toInt()}%)"
                 }
                 sb.append("\nTop categorías de gasto del mes: $topCats")
             }
@@ -662,7 +674,8 @@ object NexiAiAgent {
                     val entry = "FirebaseAI [$backendName/$modelName]: ${rawMsg.take(220)}"
                     Log.w(TAG, entry)
                     diagnostics.add(entry)
-                    // Si falla por App Check inválido, saltar inmediatamente al respaldo autenticado Cloud Proxy
+                    // Solo en debug se permite retornar temprano para intentar proxy de desarrollo;
+                    // en release el fallo de App Check se propaga sin saltar silenciosamente al proxy.
                     if (rawMsg.contains("App Check", ignoreCase = true) ||
                         rawMsg.contains("AppCheck", ignoreCase = true)
                     ) {
@@ -726,6 +739,7 @@ object NexiAiAgent {
                 setRequestProperty("Accept", "application/json")
                 setRequestProperty("Authorization", "Bearer $idToken")
             }
+            AppCheckHeaderHelper.attachHeader(connection)
 
             val payload = JSONObject().apply {
                 put("prompt", prompt)
@@ -823,7 +837,8 @@ CONOCIMIENTO OFICIAL SOBRE ROLES Y PUBLICACIÓN EN GOMEZMART (úsalos si el usua
 
         if (businessType == "PRODUCTS") {
             return """
-Eres Nexi, asistente rápido de ventas, inventario y finanzas de tienda/negocio en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de ventas, inventario y finanzas de tienda/negocio en Nexur / GoMezMart.
+RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para lectura rápida en mostrador.
@@ -839,22 +854,24 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
     "amount": null,
-    "description": null
+    "description": null,
+    "productName": null,
+    "clientName": null,
+    "quantity": null,
+    "paymentMethod": null
   }
 }
 
-Reglas de acciones:
+Reglas de acciones (prioriza las acciones INLINE antes que OPEN_*):
 - "NONE": consultas de ventas, utilidad, stock, deudores, análisis o redacción.
+- "QUICK_SALE": registrar venta rápida inline (productName, quantity >= 1, paymentMethod opcional: EFECTIVO/DIGITAL/TARJETA).
+- "PAY_DEBTOR": registrar abono o pago de un deudor inline (clientName y amount opcional; si falta amount se cobra el total o se pide confirmación).
+- "RESTOCK_PRODUCT": sumar unidades al stock de un producto inline (productName y quantity > 0).
+- "PAY_COMMITMENT": marcar pagado un compromiso pendiente (description).
 - "REGISTER_EXPENSE": anotar un gasto del negocio (requiere amount > 0 y description).
-- "OPEN_SALES": abrir pantalla para realizar venta.
-- "OPEN_CASHBOX": abrir Caja / arqueo.
-- "OPEN_EXPENSES": abrir pantalla de Gastos.
-- "OPEN_DEBTORS": abrir pantalla de Deudores / fiados.
-- "OPEN_DELIVERIES": abrir pantalla de Delivery / pedidos.
-- "OPEN_HISTORY": abrir Historial de ventas.
-- "OPEN_COMMITMENTS": abrir Compromisos y pagos.
+- "OPEN_SALES" / "OPEN_CASHBOX" / "OPEN_EXPENSES" / "OPEN_DEBTORS" / "OPEN_DELIVERIES" / "OPEN_HISTORY" / "OPEN_COMMITMENTS": SOLO si el usuario pide explícitamente abrir esa pantalla.
 
 HISTORIAL RECIENTE:
 $historyBlock
@@ -869,7 +886,8 @@ $userMessage
 
         if (businessType == "LOANS") {
             return """
-Eres Nexi, asistente rápido de gestión de préstamos, cobranzas y finanzas en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de gestión de préstamos, cobranzas y finanzas en Nexur / GoMezMart.
+RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para consulta rápida.
@@ -885,22 +903,22 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
+    "type": "NONE | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
     "amount": null,
-    "description": null
+    "description": null,
+    "clientName": null,
+    "nights": null,
+    "paymentMethod": null
   }
 }
 
-Reglas de acciones:
+Reglas de acciones (prioriza acciones INLINE antes que OPEN_*):
 - "NONE": consultas de cartera, saldo por cobrar, ganancias, clientes atrasados, cobros de hoy o redacción de recordatorios.
+- "COLLECT_INSTALLMENT": cobrar cuota pendiente/vencida de un cliente inline (requiere clientName; amount opcional, paymentMethod opcional).
+- "POSTPONE_INSTALLMENT": prorrogar la cuota pendiente de un cliente (requiere clientName; nights = cantidad de días extra, por defecto 1).
+- "WHATSAPP_CLIENT": abrir WhatsApp con recordatorio de cobro para un cliente (requiere clientName).
 - "REGISTER_LOAN_EXPENSE": anotar un gasto operativo del negocio de préstamos (requiere amount > 0 y description).
-- "OPEN_COLLECTIONS": abrir lista de Cobros de hoy ("¿A quién cobramos hoy?").
-- "OPEN_NEW_LOAN": abrir registro de nuevo préstamo.
-- "OPEN_LOAN_EXPENSES": abrir historial de gastos de préstamos.
-- "OPEN_ACCOUNTS": abrir Mis Cuentas / bancos.
-- "OPEN_REORGANIZATION": abrir Reorganizar cuotas y mora.
-- "OPEN_MOVEMENTS": abrir Historial de movimientos.
-- "OPEN_COMMITMENTS": abrir Fechas y compromisos.
+- "OPEN_COLLECTIONS" / "OPEN_NEW_LOAN" / "OPEN_LOAN_EXPENSES" / "OPEN_ACCOUNTS" / "OPEN_REORGANIZATION" / "OPEN_MOVEMENTS" / "OPEN_COMMITMENTS": SOLO si el usuario pide explícitamente abrir esa pantalla.
 
 HISTORIAL RECIENTE:
 $historyBlock
@@ -914,7 +932,8 @@ $userMessage
         }
 
         return """
-Eres Nexi, asistente rápido de recepción hotelera en Nexur / GoMezMart.
+Eres Nexi, agente operativo rápido de recepción hotelera en Nexur / GoMezMart.
+RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANTALLA.
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para lectura rápida en mostrador.
@@ -930,7 +949,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | OPEN_ROOM | START_CHECK_IN | UPDATE_ROOM_STATUS | ADD_CHARGE | REGISTER_EXPENSE | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
+    "type": "NONE | CHECK_OUT_ROOM | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -938,20 +957,25 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
     "guestPhone": null,
     "guestOrigin": null,
     "amount": null,
-    "description": null
+    "description": null,
+    "nights": null,
+    "paymentMethod": null
   }
 }
 
-Reglas de acciones:
+Reglas de acciones (prioriza resolver INLINE antes que abrir otras pantallas):
 - "NONE": consultas, análisis, redacción o cuando falte algún dato obligatorio.
-- "OPEN_ROOM": abrir la cuenta/gestión de una habitación ocupada (requiere roomNumber).
-- "START_CHECK_IN": abrir el check-in de una habitación libre (roomNumber y opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
+- "CHECK_OUT_ROOM": hacer salida/check-out inline de una habitación ocupada (requiere roomNumber; amount y paymentMethod opcionales).
+- "EXTEND_STAY": extender estadía inline de una habitación ocupada (requiere roomNumber y nights >= 1).
+- "REGISTER_ROOM_PAYMENT": registrar pago/abono inline en una habitación ocupada (requiere roomNumber; amount opcional si quiere cobrar el saldo).
 - "UPDATE_ROOM_STATUS": cambiar estado a "FREE", "DIRTY" o "MAINTENANCE" (requiere roomNumber y status).
 - "ADD_CHARGE": cargar consumo extra a habitación ocupada (requiere roomNumber, amount > 0, description).
+- "RESOLVE_MAINTENANCE": marcar avería como reparada inline (requiere roomNumber).
+- "WHATSAPP_GUEST": abrir WhatsApp con el huésped de esa habitación (requiere roomNumber).
 - "REGISTER_EXPENSE": anotar gasto de caja (requiere amount > 0, description).
-- "OPEN_EXPENSES": abrir Centro de Gastos del hotel.
 - "REPORT_MAINTENANCE": reportar avería (requiere roomNumber, description).
-- "OPEN_BOOKINGS" / "OPEN_MAINTENANCE": abrir esa pantalla.
+- "START_CHECK_IN": hospedar cliente en una habitación libre (roomNumber y opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
+- "OPEN_ROOM" / "OPEN_EXPENSES" / "OPEN_BOOKINGS" / "OPEN_MAINTENANCE": abrir esa pantalla o mostrar ficha de la habitación.
 
 HISTORIAL RECIENTE:
 $historyBlock
@@ -995,7 +1019,12 @@ $userMessage
                     guestPhone = actionObj.optStringOrNull("guestPhone"),
                     guestOrigin = actionObj.optStringOrNull("guestOrigin"),
                     amount = if (actionObj.has("amount") && !actionObj.isNull("amount")) actionObj.optDouble("amount").takeIf { !it.isNaN() } else null,
-                    description = actionObj.optStringOrNull("description")
+                    description = actionObj.optStringOrNull("description"),
+                    nights = if (actionObj.has("nights") && !actionObj.isNull("nights")) actionObj.optInt("nights", 0).takeIf { it > 0 } else null,
+                    quantity = if (actionObj.has("quantity") && !actionObj.isNull("quantity")) actionObj.optInt("quantity", 0).takeIf { it > 0 } else null,
+                    clientName = actionObj.optStringOrNull("clientName"),
+                    productName = actionObj.optStringOrNull("productName"),
+                    paymentMethod = actionObj.optStringOrNull("paymentMethod")?.uppercase(Locale.ROOT)
                 )
             } else {
                 AgentAction()
@@ -1030,25 +1059,150 @@ $userMessage
 
         if (businessType == "PRODUCTS") {
             return when (action.type) {
+                "QUICK_SALE" -> {
+                    val queryName = action.productName ?: action.description
+                    val qty = (action.quantity ?: 1).coerceAtLeast(1)
+                    val matched = if (!queryName.isNullOrBlank()) {
+                        db.productDao().allProducts.firstOrNull {
+                            it.nombre.contains(queryName, ignoreCase = true)
+                        }
+                    } else null
+                    if (matched != null) {
+                        val total = matched.precioVenta * qty
+                        val saleAction = NexiInlineAction(
+                            label = "✅ Confirmar Venta ($qty × ${matched.nombre})",
+                            type = NexiInlineActionType.PRODUCTS_QUICK_SALE,
+                            style = NexiActionStyle.SUCCESS,
+                            entityId = matched.id,
+                            entityName = matched.nombre,
+                            quantity = qty,
+                            amount = total,
+                            paymentMethod = action.paymentMethod ?: "EFECTIVO",
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma la venta de **$qty × ${matched.nombre}** (${CurrencyManager.format(total, context)}) aquí mismo:",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = saleAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
+                "PAY_DEBTOR" -> {
+                    val name = action.clientName ?: action.description
+                    val debtor = if (!name.isNullOrBlank()) {
+                        db.debtorDao().getAllDebtors().firstOrNull {
+                            it.nombre.contains(name, ignoreCase = true) && it.deudaTotal > 0.01
+                        }
+                    } else null
+                    if (debtor != null) {
+                        val payAmt = action.amount?.takeIf { it > 0.0 } ?: debtor.deudaTotal
+                        val payAction = NexiInlineAction(
+                            label = "💰 Registrar Abono",
+                            type = NexiInlineActionType.PRODUCTS_PAY_DEBTOR,
+                            style = NexiActionStyle.SUCCESS,
+                            entityId = debtor.id,
+                            entityName = debtor.nombre,
+                            phone = debtor.telefono,
+                            amount = payAmt,
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma el abono de **${debtor.nombre}** (${CurrencyManager.format(payAmt, context)}):",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = payAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
+                "RESTOCK_PRODUCT" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para modificar el inventario en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val queryName = action.productName ?: action.description
+                    val qty = action.quantity ?: 0
+                    val matched = if (!queryName.isNullOrBlank()) {
+                        db.productDao().allProducts.firstOrNull {
+                            it.nombre.contains(queryName, ignoreCase = true)
+                        }
+                    } else null
+                    if (matched != null && qty > 0) {
+                        val restockAction = NexiInlineAction(
+                            label = "📦 Confirmar Reposición",
+                            type = NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT,
+                            style = NexiActionStyle.PRIMARY,
+                            entityId = matched.id,
+                            entityName = matched.nombre,
+                            quantity = qty,
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma la reposición de **+$qty** unidad(es) para **${matched.nombre}**:",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = restockAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
+                "PAY_COMMITMENT" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para pagar compromisos en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val q = action.description.orEmpty()
+                    val match = db.commitmentDao().getActiveCommitmentsOnce().firstOrNull {
+                        q.isBlank() || it.description.contains(q, ignoreCase = true)
+                    }
+                    if (match != null) {
+                        val payCommitAction = NexiInlineAction(
+                            label = "✅ Confirmar Pago",
+                            type = NexiInlineActionType.PRODUCTS_PAY_COMMITMENT,
+                            style = NexiActionStyle.SUCCESS,
+                            entityId = match.id,
+                            entityName = match.description,
+                            amount = match.amount,
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma marcar como pagado **${match.description}** (${CurrencyManager.format(match.amount, context)}):",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = payCommitAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
                 "REGISTER_EXPENSE" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para registrar gastos en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
                     val amount = action.amount ?: 0.0
                     val desc = action.description ?: "Gasto operativo"
                     if (amount > 0.0) {
-                        val exec = NexiHotelBrain.registerExpense(
-                            context = context,
-                            amount = amount,
+                        val expenseAction = NexiInlineAction(
+                            label = "💸 Confirmar Gasto",
+                            type = NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE,
+                            style = NexiActionStyle.PRIMARY,
                             concept = desc,
-                            category = "Negocio",
-                            businessSystem = "PRODUCTS"
+                            amount = amount,
+                            requiresInlineForm = true
                         )
-                        if (exec.actionCompleted) {
-                            NexiHotelBrain.NexiResponse(
-                                message = output.reply,
-                                soundType = NexiHotelBrain.SoundType.SUCCESS,
-                                actionCompleted = true,
-                                reactionType = NexiHotelBrain.ReactionType.MONEY
-                            )
-                        } else exec
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma registrar el gasto **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = expenseAction
+                        )
                     } else {
                         NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
                     }
@@ -1118,38 +1272,139 @@ $userMessage
 
         if (businessType == "LOANS") {
             return when (action.type) {
+                "COLLECT_INSTALLMENT" -> {
+                    val cName = action.clientName ?: action.description.orEmpty()
+                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
+                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
+                    }
+                    val loan = client?.let { c ->
+                        db.loanDao().getLoansByClientSync(c.id).firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
+                    }
+                    val nextInst = loan?.let { l ->
+                        db.loanDao().getInstallmentsByLoanSync(l.id)
+                            .filter { it.status != "PAID" }
+                            .minByOrNull { it.dueDate }
+                    }
+                    if (client != null && nextInst != null) {
+                        val remaining = (nextInst.amount - nextInst.amountPaid).coerceAtLeast(0.0)
+                        val payAmt = action.amount?.takeIf { it > 0.0 } ?: remaining
+                        val collectAction = NexiInlineAction(
+                            label = "💰 Confirmar Cobro",
+                            type = NexiInlineActionType.LOANS_COLLECT_INSTALLMENT,
+                            style = NexiActionStyle.SUCCESS,
+                            entityId = nextInst.id,
+                            entityName = client.name,
+                            phone = client.phone,
+                            amount = payAmt,
+                            concept = "Cuota #${nextInst.installmentNumber}",
+                            paymentMethod = action.paymentMethod ?: "Efectivo",
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma el cobro de **Cuota #${nextInst.installmentNumber}** de **${client.name}** (${CurrencyManager.format(payAmt, context)}):",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = collectAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
+                "POSTPONE_INSTALLMENT" -> {
+                    val canPostpone = com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_COLLECT) ||
+                        com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)
+                    if (!canPostpone) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para prorrogar cuotas en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val cName = action.clientName ?: action.description.orEmpty()
+                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
+                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
+                    }
+                    val loan = client?.let { c ->
+                        db.loanDao().getLoansByClientSync(c.id).firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
+                    }
+                    val nextInst = loan?.let { l ->
+                        db.loanDao().getInstallmentsByLoanSync(l.id)
+                            .filter { it.status != "PAID" }
+                            .minByOrNull { it.dueDate }
+                    }
+                    if (nextInst != null) {
+                        val extraDays = (action.nights ?: 1).coerceAtLeast(1)
+                        val postponeAction = NexiInlineAction(
+                            label = "📅 Confirmar Prórroga",
+                            type = NexiInlineActionType.LOANS_POSTPONE_INSTALLMENT,
+                            style = NexiActionStyle.PRIMARY,
+                            entityId = nextInst.id,
+                            entityName = client?.name,
+                            extraDays = extraDays,
+                            requiresInlineForm = true
+                        )
+                        NexiHotelBrain.NexiResponse(
+                            message = "${output.reply}\n\nConfirma prorrogar **+$extraDays día(s)** la cuota de **${client?.name ?: "este cliente"}**:",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = postponeAction
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
+                "WHATSAPP_CLIENT" -> {
+                    val cName = action.clientName ?: action.description.orEmpty()
+                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
+                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
+                    }
+                    if (client != null) {
+                        val loan = db.loanDao().getLoansByClientSync(client.id)
+                            .firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
+                        val nextInst = loan?.let { l ->
+                            db.loanDao().getInstallmentsByLoanSync(l.id)
+                                .filter { it.status != "PAID" }
+                                .minByOrNull { it.dueDate }
+                        }
+                        val rem = nextInst?.let { (it.amount - it.amountPaid).coerceAtLeast(0.0) } ?: 0.0
+                        NexiHotelBrain.NexiResponse(
+                            message = output.reply,
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            inlineActions = listOf(
+                                NexiInlineAction(
+                                    label = "💬 Enviar WhatsApp a ${client.name.substringBefore(" ")}",
+                                    type = NexiInlineActionType.LOANS_WHATSAPP_CLIENT,
+                                    style = NexiActionStyle.WHATSAPP,
+                                    entityName = client.name,
+                                    phone = client.phone,
+                                    amount = rem,
+                                    concept = nextInst?.let { "Cuota #${it.installmentNumber}" }
+                                )
+                            )
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
+                }
                 "REGISTER_LOAN_EXPENSE" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_EXPENSES)) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "No tienes permiso para registrar gastos de préstamos en este negocio.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
                     val amount = action.amount ?: 0.0
                     val desc = action.description?.trim().takeUnless { it.isNullOrEmpty() } ?: "Gasto operativo"
                     if (amount > 0.0) {
-                        val expense = com.gomezmart.app.data.LoanExpenseEntity(
+                        val loanExpenseAction = NexiInlineAction(
+                            label = "💸 Confirmar Gasto",
+                            type = NexiInlineActionType.LOANS_REGISTER_EXPENSE,
+                            style = NexiActionStyle.PRIMARY,
                             concept = desc,
-                            category = "Operativo",
                             amount = amount,
-                            timestamp = System.currentTimeMillis(),
-                            isPersonal = false
+                            requiresInlineForm = true
                         )
-                        db.loanDao().insertExpense(expense)
-                        try {
-                            val sm = com.gomezmart.app.SyncManager(context.applicationContext)
-                            val log = com.gomezmart.app.data.MovementLogEntity(
-                                type = "EXPENSE_QUICK",
-                                title = "Gasto Registrado por Nexi",
-                                description = "Operativo: $desc",
-                                value = "${CurrencyManager.getPrefix(context)}${String.format(Locale.US, "%.2f", amount)}",
-                                colorHex = "#DC2626",
-                                iconRes = android.R.drawable.ic_menu_send
-                            )
-                            db.movementLogDao().insert(log)
-                            sm.syncLogToCloud(log)
-                            sm.syncLoanExpenseToCloud(expense)
-                            sm.scheduleOfflineSync()
-                        } catch (_: Exception) {}
                         NexiHotelBrain.NexiResponse(
-                            message = output.reply,
-                            soundType = NexiHotelBrain.SoundType.SUCCESS,
-                            actionCompleted = true,
-                            reactionType = NexiHotelBrain.ReactionType.MONEY
+                            message = "${output.reply}\n\nConfirma registrar el gasto **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                            soundType = NexiHotelBrain.SoundType.POP,
+                            pendingInlineForm = loanExpenseAction
                         )
                     } else {
                         NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
@@ -1219,22 +1474,234 @@ $userMessage
         }
 
         return when (action.type) {
-            "OPEN_ROOM" -> {
+            "CHECK_OUT_ROOM" -> {
                 val roomNum = action.roomNumber
-                val room = if (!roomNum.isNullOrBlank()) db.hotelDao().getRoomByNumber(roomNum) else null
-                if (room != null) {
-                    val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity").apply {
-                        putExtra("ROOM_ID", room.id)
-                        putExtra("ROOM_NUMBER", room.number)
-                    }
+                val summary = if (!roomNum.isNullOrBlank()) {
+                    NexiBusinessOperations.getHotelAccountSummary(context, roomNumber = roomNum)
+                } else null
+                if (summary != null) {
+                    val checkOutAction = NexiInlineAction(
+                        label = "✅ Confirmar Check-Out",
+                        type = NexiInlineActionType.HOTEL_CHECK_OUT,
+                        style = NexiActionStyle.DANGER,
+                        roomId = summary.room.id,
+                        roomNumber = summary.room.number,
+                        bookingId = summary.booking.id,
+                        entityName = summary.booking.guestName,
+                        phone = summary.booking.guestPhone,
+                        amount = action.amount ?: summary.balance,
+                        baseRate = summary.room.baseRate,
+                        paymentMethod = action.paymentMethod ?: "EFECTIVO",
+                        requiresInlineForm = true
+                    )
                     NexiHotelBrain.NexiResponse(
                         message = output.reply,
-                        soundType = NexiHotelBrain.SoundType.SUCCESS,
-                        navigationIntent = intent,
-                        actionCompleted = true
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = checkOutAction
                     )
                 } else {
                     NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                }
+            }
+
+            "EXTEND_STAY" -> {
+                val roomNum = action.roomNumber
+                val summary = if (!roomNum.isNullOrBlank()) {
+                    NexiBusinessOperations.getHotelAccountSummary(context, roomNumber = roomNum)
+                } else null
+                if (summary != null) {
+                    val nights = (action.nights ?: 1).coerceAtLeast(1)
+                    val outcome = NexiActionExecutor.execute(
+                        context,
+                        NexiInlineAction(
+                            label = "Extender",
+                            type = NexiInlineActionType.HOTEL_EXTEND_STAY,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            bookingId = summary.booking.id,
+                            entityName = summary.booking.guestName,
+                            extraDays = nights,
+                            baseRate = summary.room.baseRate
+                        )
+                    )
+                    NexiHotelBrain.NexiResponse(
+                        message = outcome.message,
+                        soundType = outcome.soundType,
+                        actionCompleted = outcome.dataChanged,
+                        reactionType = outcome.reactionType,
+                        inlineActions = outcome.followUpActions,
+                        undoToken = outcome.undoToken
+                    )
+                } else {
+                    NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                }
+            }
+
+            "REGISTER_ROOM_PAYMENT" -> {
+                val roomNum = action.roomNumber
+                val summary = if (!roomNum.isNullOrBlank()) {
+                    NexiBusinessOperations.getHotelAccountSummary(context, roomNumber = roomNum)
+                } else null
+                if (summary != null) {
+                    val payAmt = action.amount?.takeIf { it > 0.0 } ?: summary.balance
+                    val payAction = NexiInlineAction(
+                        label = "💰 Confirmar Pago",
+                        type = NexiInlineActionType.HOTEL_REGISTER_PAYMENT,
+                        style = NexiActionStyle.SUCCESS,
+                        roomId = summary.room.id,
+                        roomNumber = summary.room.number,
+                        bookingId = summary.booking.id,
+                        entityName = summary.booking.guestName,
+                        phone = summary.booking.guestPhone,
+                        amount = payAmt,
+                        paymentMethod = action.paymentMethod ?: "EFECTIVO",
+                        requiresInlineForm = true
+                    )
+                    NexiHotelBrain.NexiResponse(
+                        message = output.reply,
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = payAction
+                    )
+                } else {
+                    NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                }
+            }
+
+            "RESOLVE_MAINTENANCE" -> {
+                val roomNum = action.roomNumber
+                val room = if (!roomNum.isNullOrBlank()) db.hotelDao().getRoomByNumber(roomNum) else null
+                val pending = db.hotelDao().getAllMaintenanceReports().first()
+                    .firstOrNull { it.status == "PENDING" && (room == null || it.roomId == room.id) }
+                if (pending != null) {
+                    val outcome = NexiActionExecutor.execute(
+                        context,
+                        NexiInlineAction(
+                            label = "Marcar Reparada",
+                            type = NexiInlineActionType.HOTEL_RESOLVE_MAINTENANCE,
+                            entityId = pending.id,
+                            roomId = pending.roomId,
+                            roomNumber = room?.number
+                        )
+                    )
+                    NexiHotelBrain.NexiResponse(
+                        message = outcome.message,
+                        soundType = outcome.soundType,
+                        actionCompleted = outcome.dataChanged,
+                        reactionType = outcome.reactionType,
+                        undoToken = outcome.undoToken
+                    )
+                } else {
+                    NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                }
+            }
+
+            "WHATSAPP_GUEST" -> {
+                val roomNum = action.roomNumber
+                val summary = if (!roomNum.isNullOrBlank()) {
+                    NexiBusinessOperations.getHotelAccountSummary(context, roomNumber = roomNum)
+                } else null
+                if (summary != null) {
+                    NexiHotelBrain.NexiResponse(
+                        message = output.reply,
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        inlineActions = listOf(
+                            NexiInlineAction(
+                                label = "💬 Abrir WhatsApp (${summary.booking.guestName.substringBefore(" ")})",
+                                type = NexiInlineActionType.HOTEL_WHATSAPP_GUEST,
+                                style = NexiActionStyle.WHATSAPP,
+                                roomId = summary.room.id,
+                                roomNumber = summary.room.number,
+                                bookingId = summary.booking.id,
+                                entityName = summary.booking.guestName,
+                                phone = summary.booking.guestPhone,
+                                amount = summary.balance
+                            )
+                        )
+                    )
+                } else {
+                    NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                }
+            }
+
+            "OPEN_ROOM" -> {
+                val roomNum = action.roomNumber
+                val summary = if (!roomNum.isNullOrBlank()) {
+                    NexiBusinessOperations.getHotelAccountSummary(context, roomNumber = roomNum)
+                } else null
+                if (summary != null) {
+                    // En lugar de expulsar al usuario a otra pantalla, mostramos controles inline completos
+                    val balFmt = CurrencyManager.format(summary.balance, context)
+                    val inlineOps = mutableListOf(
+                        NexiInlineAction(
+                            label = "✅ Check-Out",
+                            type = NexiInlineActionType.HOTEL_CHECK_OUT,
+                            style = NexiActionStyle.DANGER,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            bookingId = summary.booking.id,
+                            entityName = summary.booking.guestName,
+                            phone = summary.booking.guestPhone,
+                            amount = summary.balance,
+                            baseRate = summary.room.baseRate,
+                            requiresInlineForm = true
+                        ),
+                        NexiInlineAction(
+                            label = "🌙 +1 Noche",
+                            type = NexiInlineActionType.HOTEL_EXTEND_STAY,
+                            style = NexiActionStyle.PRIMARY,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number,
+                            bookingId = summary.booking.id,
+                            entityName = summary.booking.guestName,
+                            extraDays = 1,
+                            baseRate = summary.room.baseRate
+                        )
+                    )
+                    if (summary.balance > 0.01) {
+                        inlineOps.add(
+                            NexiInlineAction(
+                                label = "💰 Cobrar $balFmt",
+                                type = NexiInlineActionType.HOTEL_REGISTER_PAYMENT,
+                                style = NexiActionStyle.SUCCESS,
+                                roomId = summary.room.id,
+                                roomNumber = summary.room.number,
+                                bookingId = summary.booking.id,
+                                entityName = summary.booking.guestName,
+                                amount = summary.balance,
+                                requiresInlineForm = true
+                            )
+                        )
+                    }
+                    inlineOps.add(
+                        NexiInlineAction(
+                            label = "↗️ Ver ficha completa",
+                            type = NexiInlineActionType.HOTEL_OPEN_ROOM,
+                            style = NexiActionStyle.LINK,
+                            roomId = summary.room.id,
+                            roomNumber = summary.room.number
+                        )
+                    )
+                    NexiHotelBrain.NexiResponse(
+                        message = "${output.reply}\n\n**Hab. ${summary.room.number} · ${summary.booking.guestName}** · Saldo: **$balFmt**",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        inlineActions = inlineOps
+                    )
+                } else {
+                    val room = if (!roomNum.isNullOrBlank()) db.hotelDao().getRoomByNumber(roomNum) else null
+                    if (room != null) {
+                        val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelManageRoomActivity").apply {
+                            putExtra("ROOM_ID", room.id)
+                            putExtra("ROOM_NUMBER", room.number)
+                        }
+                        NexiHotelBrain.NexiResponse(
+                            message = output.reply,
+                            soundType = NexiHotelBrain.SoundType.SUCCESS,
+                            navigationIntent = intent,
+                            actionCompleted = true
+                        )
+                    } else {
+                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    }
                 }
             }
 
@@ -1242,24 +1709,30 @@ $userMessage
                 val room = if (!action.roomNumber.isNullOrBlank()) {
                     db.hotelDao().getRoomByNumber(action.roomNumber)
                 } else {
-                    db.hotelDao().getAllRoomsOnce().firstOrNull { it.status == "FREE" }
+                    db.hotelDao().getAllRoomsOnce().firstOrNull {
+                        HotelRoomMarketplaceReadiness.isRoomFree(it.status)
+                    }
                 }
                 if (room != null && room.status != "OCCUPIED") {
-                    val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelCheckInActivity").apply {
-                        putExtra("ROOM_ID", room.id)
-                        putExtra("ROOM_NUMBER", room.number)
-                        putExtra("BASE_RATE", room.baseRate)
-                        action.guestName?.let { putExtra("GUEST_NAME", it) }
-                        action.guestDoc?.let { putExtra("GUEST_DOC", it) }
-                        action.guestPhone?.let { putExtra("GUEST_PHONE", it) }
-                        action.guestOrigin?.let { putExtra("GUEST_ORIGIN", it) }
-                    }
+                    // Ofrecemos Check-In inline dentro de Nexi para no cambiar de pantalla
+                    val quickCheckIn = NexiInlineAction(
+                        label = "🔑 Check-In Hab. ${room.number}",
+                        type = NexiInlineActionType.HOTEL_QUICK_CHECK_IN,
+                        style = NexiActionStyle.PRIMARY,
+                        roomId = room.id,
+                        roomNumber = room.number,
+                        entityName = action.guestName,
+                        concept = action.guestDoc,
+                        phone = action.guestPhone,
+                        baseRate = room.baseRate,
+                        extraDays = (action.nights ?: 1).coerceAtLeast(1),
+                        amount = action.amount ?: 0.0,
+                        requiresInlineForm = true
+                    )
                     NexiHotelBrain.NexiResponse(
                         message = output.reply,
-                        soundType = NexiHotelBrain.SoundType.SUCCESS,
-                        navigationIntent = intent,
-                        actionCompleted = true,
-                        reactionType = NexiHotelBrain.ReactionType.MONEY
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = quickCheckIn
                     )
                 } else {
                     NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
@@ -1308,26 +1781,28 @@ $userMessage
             }
 
             "REGISTER_EXPENSE" -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
+                    return NexiHotelBrain.NexiResponse(
+                        message = "No tienes permiso para registrar gastos en este negocio.",
+                        soundType = NexiHotelBrain.SoundType.ALERT
+                    )
+                }
                 val amount = action.amount ?: 0.0
                 val desc = action.description ?: "Gasto operativo de hotel"
                 if (amount > 0.0) {
-                    val exec = NexiHotelBrain.registerExpense(
-                        context = context,
-                        amount = amount,
+                    val hotelExpenseAction = NexiInlineAction(
+                        label = "💸 Confirmar Gasto",
+                        type = NexiInlineActionType.HOTEL_REGISTER_EXPENSE,
+                        style = NexiActionStyle.PRIMARY,
                         concept = desc,
-                        category = "Hotel",
-                        businessSystem = "HOTEL"
+                        amount = amount,
+                        requiresInlineForm = true
                     )
-                    if (exec.actionCompleted) {
-                        NexiHotelBrain.NexiResponse(
-                            message = output.reply,
-                            soundType = NexiHotelBrain.SoundType.SUCCESS,
-                            actionCompleted = true,
-                            reactionType = NexiHotelBrain.ReactionType.MONEY
-                        )
-                    } else {
-                        exec
-                    }
+                    NexiHotelBrain.NexiResponse(
+                        message = "${output.reply}\n\nConfirma registrar el gasto de hotel **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = hotelExpenseAction
+                    )
                 } else {
                     NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
                 }
@@ -1403,5 +1878,13 @@ $userMessage
                 )
             }
         }
+    }
+
+    /** Enmascara DNI/teléfono antes de incluirlos en el prompt enviado a la IA (deja solo los últimos 3 dígitos). */
+    internal fun maskPiiTail(raw: String?): String {
+        val cleaned = raw?.trim().orEmpty()
+        if (cleaned.isBlank()) return "-"
+        if (cleaned.length <= 3) return "***"
+        return "***${cleaned.takeLast(3)}"
     }
 }

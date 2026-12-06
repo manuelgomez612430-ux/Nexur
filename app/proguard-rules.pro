@@ -16,7 +16,22 @@
 # --- FIREBASE ---
 # Firebase Auth / Firestore / Messaging ya traen consumer rules.
 # Solo se conserva lo que la app usa por reflexión (modelos de chat, etc.).
--keep class com.gomezmart.app.network.** { *; }
+-keep interface com.gomezmart.app.network.PeruConsultasApi { *; }
+-keep interface com.gomezmart.app.network.PeruConsultasApiInternal { *; }
+-keep class com.gomezmart.app.network.DniResponse { *; }
+-keep class com.gomezmart.app.network.DniData { *; }
+-keep class com.gomezmart.app.network.RucResponse { *; }
+-keep class com.gomezmart.app.network.RucData { *; }
+-keep class com.gomezmart.app.network.BootReceiver { *; }
+-keep class com.gomezmart.app.network.MyFirebaseMessagingService { *; }
+-keep class com.gomezmart.app.network.ChatBackupWorker { *; }
+-keep class com.gomezmart.app.network.ChatOutboxWorker { *; }
+-keep class com.gomezmart.app.network.ChatRelayPullWorker { *; }
+-assumenosideeffects class android.util.Log {
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
 -dontwarn com.google.firebase.**
 -dontwarn com.google.android.gms.**
 

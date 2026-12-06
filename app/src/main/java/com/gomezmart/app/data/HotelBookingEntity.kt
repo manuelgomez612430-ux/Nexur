@@ -25,6 +25,7 @@ data class HotelBookingEntity(
     var status: String = "CONFIRMED", // CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED
     val notes: String? = null,
     var timestamp: Long = System.currentTimeMillis(),
+    var updatedAt: Long = 0L,
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 )

@@ -13,23 +13,33 @@ class Updater(private val context: Context) {
         const val UPDATE_REQUEST_CODE = 999
 
         /**
+         * Valida que una URL de actualización remota apunte únicamente a la ficha oficial de
+         * GoMezMart / Nexur en Google Play (lista blanca estricta contra phishing/redirección).
+         */
+        fun resolveSafePlayStoreUrl(context: Context, rawUrl: String?): String {
+            val defaultUrl = "https://play.google.com/store/apps/details?id=com.naxor.app"
+            val cleaned = rawUrl?.trim().orEmpty()
+            if (cleaned.isEmpty()) return defaultUrl
+            val allowedPackages = setOf("com.naxor.app", context.packageName)
+            val allowedExact = allowedPackages.flatMap { pkg ->
+                listOf(
+                    "https://play.google.com/store/apps/details?id=$pkg",
+                    "market://details?id=$pkg"
+                )
+            }.toSet()
+            return if (cleaned in allowedExact) cleaned else defaultUrl
+        }
+
+        /**
          * Abre la página de la aplicación directamente en la app de Google Play Store.
          * Si no tiene la app de Play Store instalada, abre el navegador web.
          */
         @JvmOverloads
         fun openPlayStore(context: Context, customUrl: String? = null) {
             val packageName = context.packageName
-            val cleanedUrl = customUrl?.trim().orEmpty()
-
-            if (cleanedUrl.isNotEmpty() && !cleanedUrl.contains("play.google.com/store/apps/details?id=$packageName")) {
-                try {
-                    val customIntent = Intent(Intent.ACTION_VIEW, Uri.parse(cleanedUrl)).apply {
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(customIntent)
-                    return
-                } catch (_: Exception) {}
-            }
+            val safeWebUrl = resolveSafePlayStoreUrl(context, customUrl)
+                .takeIf { it.startsWith("https://") }
+                ?: "https://play.google.com/store/apps/details?id=$packageName"
 
             val marketIntent = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$packageName")).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -39,7 +49,7 @@ class Updater(private val context: Context) {
             } catch (_: Exception) {
                 val webIntent = Intent(
                     Intent.ACTION_VIEW,
-                    Uri.parse(cleanedUrl.ifBlank { "https://play.google.com/store/apps/details?id=$packageName" })
+                    Uri.parse(safeWebUrl)
                 ).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }

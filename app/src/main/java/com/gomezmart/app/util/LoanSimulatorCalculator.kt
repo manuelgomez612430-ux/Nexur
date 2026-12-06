@@ -131,15 +131,15 @@ object LoanSimulatorCalculator {
 
         val example = String.format(
             Locale.US,
-            "Ejemplo representativo: Por %s %,.2f a %d %s (tasa ref. %.1f%%/%s · ~%.0f%% anual, %s), pagarías %d %s aprox. de %s %,.2f (interés aprox. %s %,.2f; total a pagar %s %,.2f).%s Sujeto a evaluación.",
-            currencySymbol, safePrincipal,
+            "Ejemplo representativo: Por %s %s a %d %s (tasa ref. %.1f%%/%s · ~%.0f%% anual, %s), pagarías %d %s aprox. de %s %s (interés aprox. %s %s; total a pagar %s %s).%s Sujeto a evaluación.",
+            currencySymbol, CurrencyManager.formatNumberGrouped(safePrincipal),
             safeTerm, unitText,
             interestRatePercent, periodShort,
             annualRatePercent, modeLabel,
             installments, freqText,
-            currencySymbol, installmentAmount,
-            currencySymbol, totalInterest,
-            currencySymbol, totalPayable,
+            currencySymbol, CurrencyManager.formatNumberGrouped(installmentAmount),
+            currencySymbol, CurrencyManager.formatNumberGrouped(totalInterest),
+            currencySymbol, CurrencyManager.formatNumberGrouped(totalPayable),
             feesClause
         )
 

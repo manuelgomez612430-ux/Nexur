@@ -53,6 +53,7 @@ const LEDGER_TYPES = Object.freeze({
   MONTHLY_PLAN_GRANT: "MONTHLY_PLAN_GRANT",
   PACK_PURCHASE: "PACK_PURCHASE",
   PACK_VOIDED: "PACK_VOIDED",
+  SUB_VOIDED: "SUB_VOIDED",
   STUDIO_SPEND: "STUDIO_SPEND",
   STUDIO_REFUND: "STUDIO_REFUND",
   ADMIN_ADJUST: "ADMIN_ADJUST",
@@ -94,6 +95,25 @@ function isTestPurchase(purchase) {
   const raw = purchase?.purchaseType;
   if (raw === undefined || raw === null || raw === "") return false;
   return Number(raw) === 0;
+}
+
+/** ¿Suscripción de prueba (license testing en subscriptionsv2)? */
+function isTestSubscription(sub) {
+  return Boolean(sub && sub.testPurchase != null && typeof sub.testPurchase === "object");
+}
+
+function isUserBlockedFromPlan(userData) {
+  if (!userData || typeof userData !== "object") return false;
+  const banned =
+    userData.is_banned === true ||
+    String(userData.is_banned || "").toLowerCase() === "true" ||
+    userData.isBanned === true ||
+    String(userData.isBanned || "").toLowerCase() === "true";
+  const revoked =
+    userData.verification_revoked === true ||
+    String(userData.verification_revoked || "").toLowerCase() === "true";
+  const status = String(userData.accountStatus || "ACTIVE").trim().toUpperCase();
+  return banned || revoked || ["DELETED", "MERGED", "SUSPENDED"].includes(status);
 }
 
 function toInt(value) {
@@ -263,6 +283,7 @@ function parseSubscription(sub, nowMs) {
     expiresAt: best ? best.expiresAt : 0,
     orderId: String(sub?.latestOrderId || ""),
     obfuscatedAccountId: String(sub?.externalAccountIdentifiers?.obfuscatedExternalAccountId || ""),
+    isTestPurchase: isTestSubscription(sub),
   };
 }
 
@@ -556,6 +577,16 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     const ts = now();
     const token = String(purchaseToken || "").trim();
     const userRef = db.collection("users").doc(uid);
+    let data = userData;
+    if (!data) {
+      const snap = await userRef.get();
+      data = snap.exists ? snap.data() || {} : {};
+    }
+    if (isUserBlockedFromPlan(data)) {
+      const w = await walletRef(uid).get();
+      return { granted: false, tier: "FREE", source: null, blocked: true, wallet: walletView(w.exists ? w.data() : {}) };
+    }
+
     let play = null;
 
     if (token.length >= 10) {
@@ -567,6 +598,15 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         throw mapPlayError(err);
       }
       play = parseSubscription(sub, ts);
+      if (play.isTestPurchase) {
+        const adminSnap = await db.collection("admins").doc(uid).get();
+        if (!adminSnap.exists) {
+          throw new AiCreditsError(
+            "TEST_PURCHASE_NOT_ALLOWED",
+            "Esta es una suscripción de prueba de Google Play y no entrega créditos."
+          );
+        }
+      }
       if (play.obfuscatedAccountId && play.obfuscatedAccountId !== sha256(uid)) {
         throw new AiCreditsError("ACCOUNT_MISMATCH", "Esta suscripción pertenece a otra cuenta.");
       }
@@ -582,7 +622,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
           // Solo se acepta si la migración o un SuperAdmin la vinculó antes a esta cuenta.
           throw new AiCreditsError("ACCOUNT_MISMATCH", SUB_NOT_LINKED_MESSAGE);
         }
-        if (!snap.exists) tx.set(claimRef, { uid, createdAt: ts, source: "PLAY_OBFUSCATED_ID" });
+        if (!snap.exists) tx.set(claimRef, { uid, createdAt: ts, source: "PLAY_OBFUSCATED_ID", testPurchase: play.isTestPurchase });
       });
       if (play.tier) {
         await userRef.set(
@@ -605,11 +645,6 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       }
     }
 
-    let data = userData;
-    if (!data) {
-      const snap = await userRef.get();
-      data = snap.exists ? snap.data() || {} : {};
-    }
     const courtesyTier = String(data.courtesy_plan_tier || "").trim().toUpperCase();
     const courtesyExpires = toInt(data.courtesy_expires_at);
     if (PLAN_GIFTS[courtesyTier] && courtesyExpires > ts && data.verification_revoked !== true) {
@@ -658,27 +693,88 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     });
   }
 
+  /** Revoca suscripciones anuladas/reembolsadas por Google Play (`type: 1`). Idempotente. */
+  async function applyVoidedSubscription(voided) {
+    const token = String(voided?.purchaseToken || "").trim();
+    if (!token) return { applied: false };
+    const tokenHash = sha256(token);
+    const subRef = db.collection("ai_sub_tokens").doc(tokenHash);
+    const ts = now();
+    return db.runTransaction(async (tx) => {
+      const sSnap = await tx.get(subRef);
+      if (!sSnap.exists) return { applied: false };
+      const data = sSnap.data() || {};
+      if (data.voided === true) return { applied: false };
+      const uid = data.uid;
+      if (!uid) return { applied: false };
+      const userRef = db.collection("users").doc(uid);
+      const [uSnap, wSnap] = await Promise.all([tx.get(userRef), tx.get(walletRef(uid))]);
+      const userData = uSnap.exists ? uSnap.data() || {} : {};
+      const wallet = wSnap.exists ? wSnap.data() || {} : {};
+      const before = walletView(wallet);
+      const revokePlanCredits = wallet.planSource === "PLAY" ? before.planCredits : 0;
+      const next = {
+        planCredits: before.planCredits - revokePlanCredits,
+        rewardCredits: before.rewardCredits,
+        purchasedCredits: before.purchasedCredits,
+      };
+      const after = walletView(next);
+      tx.set(
+        userRef,
+        {
+          verified_plan_expires_at: Math.min(toInt(userData.verified_plan_expires_at) || ts, ts),
+          verified_plan_voided_at: ts,
+        },
+        { merge: true }
+      );
+      if (revokePlanCredits > 0) {
+        tx.set(walletRef(uid), { uid, ...next, updatedAt: ts }, { merge: true });
+      }
+      tx.set(subRef, { voided: true, voidedAt: ts, voidedOrderId: String(voided?.orderId || "") }, { merge: true });
+      tx.set(
+        ledgerRef(`void_sub_${tokenHash}`),
+        ledgerEntry(uid, LEDGER_TYPES.SUB_VOIDED, revokePlanCredits, -revokePlanCredits, 0, after, {
+          orderId: String(voided?.orderId || ""),
+        })
+      );
+      return { applied: true, uid, credits: revokePlanCredits, kind: "SUBSCRIPTION" };
+    });
+  }
+
   async function reconcileVoidedPurchases({ lookbackDays = 30 } = {}) {
     if (!playClient?.listVoidedPurchases) throw new AiCreditsError("PLAY_API_NOT_CONFIGURED", "Google Play no está configurado.");
     const startTime = now() - lookbackDays * 24 * 60 * 60 * 1000;
-    let pageToken;
+    const seenTokens = new Set();
     let applied = 0;
-    let seen = 0;
-    do {
-      let page;
-      try {
-        page = await playClient.listVoidedPurchases(PACKAGE_NAME, { startTime, pageToken });
-      } catch (err) {
-        throw mapPlayError(err);
-      }
-      for (const v of page?.voidedPurchases || []) {
-        seen += 1;
-        const r = await applyVoidedPurchase(v);
-        if (r.applied) applied += 1;
-      }
-      pageToken = page?.tokenPagination?.nextPageToken;
-    } while (pageToken);
-    return { seen, applied };
+    let appliedSubscriptions = 0;
+
+    for (const type of [0, 1]) {
+      let pageToken;
+      do {
+        let page;
+        try {
+          page = await playClient.listVoidedPurchases(PACKAGE_NAME, { startTime, pageToken, type });
+        } catch (err) {
+          throw mapPlayError(err);
+        }
+        for (const v of page?.voidedPurchases || []) {
+          const tok = String(v?.purchaseToken || "").trim();
+          if (tok) seenTokens.add(sha256(tok));
+          if (type === 0) {
+            const r = await applyVoidedPurchase(v);
+            if (r.applied) applied += 1;
+          } else {
+            const r = await applyVoidedSubscription(v);
+            if (r.applied) {
+              applied += 1;
+              appliedSubscriptions += 1;
+            }
+          }
+        }
+        pageToken = page?.tokenPagination?.nextPageToken;
+      } while (pageToken);
+    }
+    return { seen: seenTokens.size, applied, appliedSubscriptions };
   }
 
   /** Panel admin: billetera completa + últimos movimientos del usuario. */
@@ -723,10 +819,15 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     }
     if (why.length < 5) throw new AiCreditsError("INVALID_ARGUMENT", "Escribe un motivo de al menos 5 caracteres.");
     const ts = now();
-    const txId = `admin_${requestId || crypto.randomUUID()}`;
+    const cleanReqId = requestId ? String(requestId).trim().slice(0, 128) : "";
+    const txId = `admin_${cleanReqId || crypto.randomUUID()}`;
+    const lRef = ledgerRef(txId);
     return db.runTransaction(async (tx) => {
-      const wSnap = await tx.get(walletRef(target));
+      const [wSnap, lSnap] = await Promise.all([tx.get(walletRef(target)), tx.get(lRef)]);
       const before = walletView(wSnap.exists ? wSnap.data() : {});
+      if (cleanReqId && lSnap.exists) {
+        return { ok: true, alreadyApplied: true, txId, uid: target, bucket, amount: delta, wallet: before };
+      }
       const next = { planCredits: before.planCredits, rewardCredits: before.rewardCredits, purchasedCredits: before.purchasedCredits };
       if (bucket === "plan") {
         if (before.planCredits + delta < 0) {
@@ -739,12 +840,12 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       const after = walletView(next);
       tx.set(walletRef(target), { uid: target, ...next, updatedAt: ts }, { merge: true });
       tx.set(
-        ledgerRef(txId),
+        lRef,
         ledgerEntry(target, LEDGER_TYPES.ADMIN_ADJUST, delta,
           bucket === "plan" ? delta : 0, bucket === "purchased" ? delta : 0, after,
           { adminUid, reason: why, bucket })
       );
-      return { ok: true, txId, uid: target, bucket, amount: delta, wallet: after };
+      return { ok: true, alreadyApplied: false, txId, uid: target, bucket, amount: delta, wallet: after };
     });
   }
 
@@ -842,6 +943,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     redeemPack,
     syncPlanCredits,
     applyVoidedPurchase,
+    applyVoidedSubscription,
     reconcileVoidedPurchases,
   };
 }
@@ -881,9 +983,9 @@ function createPlayClient() {
       call("POST", `${base}/${enc(pkg)}/purchases/products/${enc(productId)}/tokens/${enc(token)}:acknowledge`),
     getSubscriptionV2: (pkg, token) =>
       call("GET", `${base}/${enc(pkg)}/purchases/subscriptionsv2/tokens/${enc(token)}`),
-    listVoidedPurchases: (pkg, { startTime, pageToken } = {}) =>
+    listVoidedPurchases: (pkg, { startTime, pageToken, type = 0 } = {}) =>
       call("GET", `${base}/${enc(pkg)}/purchases/voidedpurchases`, {
-        type: 0,
+        type: type === 1 ? 1 : 0,
         maxResults: 1000,
         ...(startTime ? { startTime } : {}),
         ...(pageToken ? { token: pageToken } : {}),
@@ -909,6 +1011,8 @@ module.exports = {
   mapPlayError,
   sha256,
   isTestPurchase,
+  isTestSubscription,
+  isUserBlockedFromPlan,
   walletView,
   computeSpend,
   resolveTrustedActiveTier,

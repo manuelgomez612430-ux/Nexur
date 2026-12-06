@@ -8,18 +8,18 @@ data class LoanStoreConfig(
     val entityRegistrationId: String = "",
     val entityRegistrationLabel: String = "RUC",
     val availabilityStatus: String = AVAILABILITY_AVAILABLE, // AVAILABLE, APPOINTMENT_ONLY, PAUSED
-    val responseTimeLabel: String = "En el mismo día",
+    val responseTimeLabel: String = "",
     val currencyCode: String = "PEN",
     val minAmount: Double = 0.0,
     val maxAmount: Double = 0.0,
-    val minTermCount: Int = 2,
-    val maxTermCount: Int = 6,
+    val minTermCount: Int = 0,
+    val maxTermCount: Int = 0,
     val termUnit: String = UNIT_MONTHS, // DAYS, WEEKS, MONTHS
-    val allowedFrequencies: List<String> = listOf(FREQ_MONTHLY, FREQ_BIWEEKLY, FREQ_WEEKLY),
+    val allowedFrequencies: List<String> = emptyList(),
     val interestRatePercent: Double = 0.0,
     val interestPeriod: String = PERIOD_MONTHLY, // WEEKLY, BIWEEKLY, MONTHLY, ANNUAL
     val interestCalculationMode: String = MODE_SIMPLE_FLAT, // SIMPLE_FLAT, AMORTIZED_FRENCH
-    val feesNote: String = "Sin comisiones ocultas ni pagos por adelantado",
+    val feesNote: String = "",
     val requirementChips: List<String> = emptyList(),
     val requirementsExtraNote: String = "",
     val hideExactAddress: Boolean = false,
@@ -155,8 +155,7 @@ data class LoanStoreConfig(
             }
             val rawFreqs = (map["allowed_frequencies"] as? List<*>)
                 ?.mapNotNull { it?.toString()?.takeIf { s -> s.isNotBlank() } }
-                ?.takeIf { it.isNotEmpty() }
-                ?: listOf(FREQ_MONTHLY, FREQ_BIWEEKLY, FREQ_WEEKLY)
+                ?: emptyList()
 
             val rawReqs = (map["requirement_chips"] as? List<*>)
                 ?.mapNotNull { it?.toString()?.takeIf { s -> s.isNotBlank() } }
@@ -172,19 +171,18 @@ data class LoanStoreConfig(
                 entityRegistrationId = (map["entity_registration_id"] as? String)?.trim().orEmpty(),
                 entityRegistrationLabel = (map["entity_registration_label"] as? String)?.ifBlank { "RUC" } ?: "RUC",
                 availabilityStatus = (map["availability_status"] as? String)?.ifBlank { AVAILABILITY_AVAILABLE } ?: AVAILABILITY_AVAILABLE,
-                responseTimeLabel = (map["response_time_label"] as? String)?.ifBlank { "En el mismo día" } ?: "En el mismo día",
+                responseTimeLabel = (map["response_time_label"] as? String)?.trim().orEmpty(),
                 currencyCode = (map["currency_code"] as? String)?.ifBlank { defaultCurrencyCode } ?: defaultCurrencyCode,
                 minAmount = (map["min_amount"] as? Number)?.toDouble() ?: 0.0,
                 maxAmount = (map["max_amount"] as? Number)?.toDouble() ?: 0.0,
-                minTermCount = (map["min_term_count"] as? Number)?.toInt() ?: 2,
-                maxTermCount = (map["max_term_count"] as? Number)?.toInt() ?: 6,
+                minTermCount = (map["min_term_count"] as? Number)?.toInt() ?: 0,
+                maxTermCount = (map["max_term_count"] as? Number)?.toInt() ?: 0,
                 termUnit = (map["term_unit"] as? String)?.ifBlank { UNIT_MONTHS } ?: UNIT_MONTHS,
                 allowedFrequencies = rawFreqs,
                 interestRatePercent = (map["interest_rate_percent"] as? Number)?.toDouble() ?: 0.0,
                 interestPeriod = (map["interest_period"] as? String)?.ifBlank { PERIOD_MONTHLY } ?: PERIOD_MONTHLY,
                 interestCalculationMode = (map["interest_calculation_mode"] as? String)?.ifBlank { MODE_SIMPLE_FLAT } ?: MODE_SIMPLE_FLAT,
-                feesNote = (map["fees_note"] as? String)?.trim().orEmpty()
-                    .ifEmpty { "Sin comisiones ocultas ni pagos por adelantado" },
+                feesNote = (map["fees_note"] as? String)?.trim().orEmpty(),
                 requirementChips = rawReqs,
                 requirementsExtraNote = extraNote,
                 hideExactAddress = map["hide_exact_address"] as? Boolean ?: false,
@@ -202,12 +200,12 @@ data class LoanPlan(
     val category: String = CATEGORY_PERSONAL, // PERSONAL, BUSINESS, COLLATERAL, MICROCREDIT, EMERGENCY
     val title: String = "",
     val subtitle: String = "",
-    val minAmount: Double = 300.0,
-    val maxAmount: Double = 2000.0,
-    val minTermCount: Int = 2,
-    val maxTermCount: Int = 6,
+    val minAmount: Double = 0.0,
+    val maxAmount: Double = 0.0,
+    val minTermCount: Int = 0,
+    val maxTermCount: Int = 0,
     val termUnit: String = LoanStoreConfig.UNIT_MONTHS,
-    val interestRatePercent: Double = 6.0,
+    val interestRatePercent: Double = 0.0,
     val interestPeriod: String = LoanStoreConfig.PERIOD_MONTHLY,
     val highlightTag: String = ""
 ) {
@@ -249,12 +247,12 @@ data class LoanPlan(
                 category = (map["category"] as? String)?.ifBlank { CATEGORY_PERSONAL } ?: CATEGORY_PERSONAL,
                 title = title,
                 subtitle = (map["subtitle"] as? String)?.trim().orEmpty(),
-                minAmount = (map["min_amount"] as? Number)?.toDouble() ?: 300.0,
-                maxAmount = (map["max_amount"] as? Number)?.toDouble() ?: 2000.0,
-                minTermCount = (map["min_term_count"] as? Number)?.toInt() ?: 2,
-                maxTermCount = (map["max_term_count"] as? Number)?.toInt() ?: 6,
+                minAmount = (map["min_amount"] as? Number)?.toDouble() ?: 0.0,
+                maxAmount = (map["max_amount"] as? Number)?.toDouble() ?: 0.0,
+                minTermCount = (map["min_term_count"] as? Number)?.toInt() ?: 0,
+                maxTermCount = (map["max_term_count"] as? Number)?.toInt() ?: 0,
                 termUnit = (map["term_unit"] as? String)?.ifBlank { LoanStoreConfig.UNIT_MONTHS } ?: LoanStoreConfig.UNIT_MONTHS,
-                interestRatePercent = (map["interest_rate_percent"] as? Number)?.toDouble() ?: 6.0,
+                interestRatePercent = (map["interest_rate_percent"] as? Number)?.toDouble() ?: 0.0,
                 interestPeriod = (map["interest_period"] as? String)?.ifBlank { LoanStoreConfig.PERIOD_MONTHLY } ?: LoanStoreConfig.PERIOD_MONTHLY,
                 highlightTag = (map["highlight_tag"] as? String)?.trim().orEmpty()
             )

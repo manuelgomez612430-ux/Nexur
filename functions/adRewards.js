@@ -159,13 +159,8 @@ function createAdRewards({ db, keyStore, now = () => Date.now() }) {
 
   async function getConfig() {
     if (cachedConfig && now() - configAt < CONFIG_CACHE_MS) return cachedConfig;
-    let raw = {};
-    try {
-      const snap = await db.collection("app_config").doc("ai_ad_rewards").get();
-      raw = snap.exists ? snap.data() || {} : {};
-    } catch (_) {
-      raw = {};
-    }
+    const snap = await db.collection("app_config").doc("ai_ad_rewards").get();
+    const raw = snap.exists ? snap.data() || {} : {};
     cachedConfig = normalizeConfig(raw);
     configAt = now();
     return cachedConfig;
@@ -194,6 +189,16 @@ function createAdRewards({ db, keyStore, now = () => Date.now() }) {
       ]);
       if (vSnap.exists) return { status: "DUPLICATE" };
       if (!userSnap.exists) return { status: "UNKNOWN_USER" };
+      const userData = userSnap.data() || {};
+      const isBanned =
+        userData.is_banned === true ||
+        String(userData.is_banned || "").toLowerCase() === "true" ||
+        userData.isBanned === true ||
+        String(userData.isBanned || "").toLowerCase() === "true";
+      const accountStatus = String(userData.accountStatus || "ACTIVE").trim().toUpperCase();
+      if (isBanned || ["SUSPENDED", "DELETED", "MERGED"].includes(accountStatus)) {
+        return { status: "USER_INACTIVE" };
+      }
       const usedToday = uSnap.exists ? Math.max(0, Math.trunc(Number((uSnap.data() || {}).count) || 0)) : 0;
       const wallet = wSnap.exists ? wSnap.data() || {} : {};
       const viewDoc = { uid, adUnit: String(adUnit).slice(0, 120), adTimestamp: timestampMs || null, createdAt: ts };
@@ -275,23 +280,41 @@ function createAdRewards({ db, keyStore, now = () => Date.now() }) {
     if (!pem || !verifySignature(parsed.message, parsed.signature, pem)) {
       return { httpStatus: 403, body: { ok: false, error: "BAD_SIGNATURE" } };
     }
-    const cfg = await getConfig();
-    const unitNumber = parsed.adUnit.split("/").pop();
-    if (cfg.adUnitIds.length > 0 && !cfg.adUnitIds.includes(unitNumber)) {
-      return { httpStatus: 200, body: { ok: true, status: "OTHER_AD_UNIT" } };
-    }
     if (!parsed.userId || !parsed.transactionId) {
       // La prueba "Verificar URL" de la consola de AdMob no trae usuario.
       return { httpStatus: 200, body: { ok: true, status: "VERIFIED_NO_USER" } };
     }
-    if (parsed.customData && parsed.customData !== CUSTOM_DATA_TAG) {
+    let cfg;
+    try {
+      cfg = await getConfig();
+    } catch (_) {
+      // Fail-closed: si falla leer app_config/ai_ad_rewards no se usa respaldo vacío.
+      return { httpStatus: 503, body: { ok: false, error: "CONFIG_UNAVAILABLE" } };
+    }
+    if (!cfg.enabled) {
+      return { httpStatus: 200, body: { ok: true, status: "DISABLED" } };
+    }
+    // Fail-closed: las claves públicas de AdMob son globales para todos los editores.
+    // Sin adUnitIds configurados explícitamente, nunca acreditar.
+    if (cfg.adUnitIds.length === 0) {
+      return { httpStatus: 403, body: { ok: false, error: "AD_UNITS_NOT_CONFIGURED" } };
+    }
+    const unitNumber = parsed.adUnit.split("/").pop();
+    if (!unitNumber || !cfg.adUnitIds.includes(unitNumber)) {
+      return { httpStatus: 200, body: { ok: true, status: "OTHER_AD_UNIT" } };
+    }
+    if (parsed.customData !== CUSTOM_DATA_TAG) {
       return { httpStatus: 200, body: { ok: true, status: "OTHER_REWARD" } };
     }
     if (!/^[A-Za-z0-9]{10,128}$/.test(parsed.userId)) {
       return { httpStatus: 200, body: { ok: true, status: "INVALID_USER" } };
     }
     const maxAgeMs = cfg.maxCallbackAgeHours * 60 * 60 * 1000;
-    if (parsed.timestamp > 0 && now() - parsed.timestamp > maxAgeMs) {
+    const nowMs = now();
+    if (!Number.isFinite(parsed.timestamp) || parsed.timestamp <= 0 || parsed.timestamp > nowMs + 5 * 60 * 1000) {
+      return { httpStatus: 200, body: { ok: true, status: "INVALID_TIMESTAMP" } };
+    }
+    if (nowMs - parsed.timestamp > maxAgeMs) {
       return { httpStatus: 200, body: { ok: true, status: "TOO_OLD" } };
     }
     const result = await grantAdView(parsed.userId, {

@@ -326,6 +326,30 @@ interface ChatDao {
         now: Long = System.currentTimeMillis()
     )
 
+    @Query(
+        "UPDATE local_chat_messages SET reactionsJson = :reactionsJson " +
+        "WHERE ownerUid = :ownerUid AND id = :messageId"
+    )
+    suspend fun updateMessageReactions(ownerUid: String, messageId: String, reactionsJson: String)
+
+    @Query(
+        "UPDATE local_chat_messages SET messageText = :newText, isEdited = 1, editedAt = :editedAt " +
+        "WHERE ownerUid = :ownerUid AND id = :messageId"
+    )
+    suspend fun updateMessageEditedText(ownerUid: String, messageId: String, newText: String, editedAt: Long)
+
+    @Query(
+        "UPDATE local_chats SET lastMessageText = :newText, updatedAt = :now " +
+        "WHERE ownerUid = :ownerUid AND chatId = :chatId AND lastMessageTime = :targetTimestamp"
+    )
+    suspend fun updateChatLastMessageTextIfMatches(
+        ownerUid: String,
+        chatId: String,
+        targetTimestamp: Long,
+        newText: String,
+        now: Long = System.currentTimeMillis()
+    )
+
     @Query("DELETE FROM local_chat_messages WHERE ownerUid = :ownerUid AND chatId = :chatId")
     suspend fun deleteMessagesForChat(ownerUid: String, chatId: String)
 

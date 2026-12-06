@@ -12,7 +12,8 @@
 # descargando desde Google Play como siempre.
 
 param(
-    [switch]$SinCompilar
+    [switch]$SinCompilar,
+    [string]$Dispositivo
 )
 
 $ErrorActionPreference = 'Stop'
@@ -42,10 +43,23 @@ $modules = @(
 if (-not $base) { throw 'No se encontró el APK base. Compila primero (sin -SinCompilar).' }
 foreach ($m in $modules) { if (-not (Test-Path $m)) { throw "Falta $m. Compila primero (sin -SinCompilar)." } }
 
-Write-Host "Instalando $($base.Name) + Hotel + Préstamos + Productos..." -ForegroundColor Cyan
-& $adb install-multiple -r $base.FullName @modules
-if ($LASTEXITCODE -ne 0) { throw 'La instalación falló. ¿Está abierto el emulador? (adb devices)' }
+$targets = @()
+if ($Dispositivo) {
+    $targets = @($Dispositivo)
+} else {
+    $targets = (& $adb devices | Select-String -Pattern '^(\S+)\s+device$' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+}
+if (-not $targets -or $targets.Count -eq 0) {
+    throw 'No se encontró ningún emulador o dispositivo conectado. Abre el emulador y verifica con "adb devices".'
+}
 
-$ErrorActionPreference = 'Continue'
-try { & $adb shell am start -n com.naxor.app/com.gomezmart.app.SplashActivity 2>&1 | Out-Null } catch { }
-Write-Host 'Listo: app abierta con todos los sistemas y tu sesión intacta.' -ForegroundColor Green
+foreach ($dev in $targets) {
+    Write-Host "Instalando $($base.Name) + Hotel + Préstamos + Productos en $dev..." -ForegroundColor Cyan
+    & $adb -s $dev install-multiple -r $base.FullName @modules
+    if ($LASTEXITCODE -ne 0) { throw "La instalación falló en $dev." }
+
+    $ErrorActionPreference = 'Continue'
+    try { & $adb -s $dev shell am start -n com.naxor.app/com.gomezmart.app.SplashActivity 2>&1 | Out-Null } catch { }
+    $ErrorActionPreference = 'Stop'
+}
+Write-Host "Listo: app abierta en $($targets -join ', ') con todos los sistemas y tu sesión intacta." -ForegroundColor Green

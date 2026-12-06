@@ -3,11 +3,26 @@ package com.gomezmart.app
 import android.Manifest
 import android.app.Dialog
 import android.app.NotificationManager
+import android.animation.Animator
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.HapticFeedbackConstants
+import android.view.animation.AccelerateDecelerateInterpolator
+import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.ItemTouchHelper
+import com.gomezmart.app.util.ChatMessageReactionsHelper
+import com.gomezmart.app.util.ChatTypingHelper
 import com.gomezmart.app.util.NotificationHelper
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -132,6 +147,21 @@ class ChatActivity : BaseActivity() {
     private val orderLiveListeners = mutableMapOf<String, com.google.firebase.firestore.ListenerRegistration>()
     private val orderUpdatingIds = mutableSetOf<String>()
 
+    // Estado estilo WhatsApp: Selección en sitio, Responder, Editar, resaltar cita y "escribiendo..."
+    private var selectedMessageId: String? = null
+    private var selectedMessage: ChatMessage? = null
+    private lateinit var selectionBackCallback: androidx.activity.OnBackPressedCallback
+    private var replyingToMessage: ChatMessage? = null
+    private var editingMessage: ChatMessage? = null
+    private var highlightedMessageId: String? = null
+    private var normalHeaderSubtitle: String = ""
+    private var normalHeaderRoleKey: String = ""
+    private var isOtherUserTyping: Boolean = false
+    private var amITypingSent: Boolean = false
+    private var lastTypingHeartbeatMs: Long = 0L
+    private var typingIdleStopJob: Job? = null
+    private var remoteTypingObserveJob: Job? = null
+
     private val galleryLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         if (uri != null) {
             val file = copyUriToFile(uri)
@@ -181,6 +211,7 @@ class ChatActivity : BaseActivity() {
 
         binding.etChatMessage.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) {
+                clearMessageSelection()
                 binding.rvChatMessages.postDelayed({
                     if (::adapter.isInitialized && adapter.itemCount > 0) {
                         binding.rvChatMessages.smoothScrollToPosition(adapter.itemCount - 1)
@@ -232,6 +263,8 @@ class ChatActivity : BaseActivity() {
             otherTitle.isNotEmpty() -> otherTitle
             else -> "Usuario"
         }
+        normalHeaderSubtitle = initialSubtitle
+        normalHeaderRoleKey = initialSubtitle
         binding.tvChatHeaderRole.text = initialSubtitle
         binding.tvChatHeaderInitial.text = if (otherUserName.isNotEmpty()) otherUserName[0].uppercaseChar().toString() else "?"
         updateRoleColor(binding.tvChatHeaderRole.text.toString())
@@ -320,6 +353,7 @@ class ChatActivity : BaseActivity() {
 
         binding.toolbarChat.setNavigationOnClickListener { finish() }
 
+        setupMessageSelectionControls()
         clearNotificationsFromThisUser()
         checkUserRoleForSharing()
         setupRecyclerView()
@@ -398,10 +432,10 @@ class ChatActivity : BaseActivity() {
 
             resetUnreadCount()
 
-            // 3) En segundo plano (sin bloquear renderizado), drenar posibles mensajes en buzón
+            // 3) En segundo plano (sin bloquear renderizado), drenar buzón solo si el listener global no está activo
             launch(Dispatchers.IO) {
                 try {
-                    ChatRelayManager.pullPendingInboxNow(this@ChatActivity)
+                    ChatRelayManager.pullPendingInboxIfListenerInactive(this@ChatActivity)
                 } catch (_: Exception) {}
             }
         }
@@ -551,8 +585,9 @@ class ChatActivity : BaseActivity() {
                 otherAccountStatusCurrent = "ACTIVE"
                 applyOtherHeaderPlanVisuals()
                 val subtitle = if (shownHandle != null) "$oTitle · @$shownHandle" else oTitle
-                binding.tvChatHeaderRole.text = subtitle
-                updateRoleColor(oTitle)
+                normalHeaderSubtitle = subtitle
+                normalHeaderRoleKey = oTitle
+                applyHeaderTypingState()
             }
 
             if (oPhoto.isNotBlank()) {
@@ -647,15 +682,168 @@ class ChatActivity : BaseActivity() {
                 }
             }
         })
+
+        // Deslizar hacia la derecha para responder (estilo WhatsApp)
+        attachSwipeToReplyHelper()
+
+        // Si el usuario desplaza el chat con un mensaje seleccionado, la píldora flotante sigue el scroll suavemente
+        binding.rvChatMessages.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                if (selectedMessageId != null && binding.cardFloatingReactionBar.visibility == View.VISIBLE && dy != 0) {
+                    val nextY = binding.cardFloatingReactionBar.translationY - dy
+                    val minY = binding.appBarChat.bottom.toFloat() + (4f * resources.displayMetrics.density)
+                    val maxY = (binding.layoutChatInput.top - binding.cardFloatingReactionBar.height).toFloat()
+                    if (nextY < minY || nextY > maxY) {
+                        binding.cardFloatingReactionBar.visibility = View.GONE
+                    } else {
+                        binding.cardFloatingReactionBar.translationY = nextY
+                    }
+                }
+            }
+        })
+
+        // Tocar espacio vacío del chat cancela la selección activa
+        val emptyTapDetector = android.view.GestureDetector(
+            this,
+            object : android.view.GestureDetector.SimpleOnGestureListener() {
+                override fun onSingleTapUp(e: android.view.MotionEvent): Boolean {
+                    if (selectedMessageId != null && binding.rvChatMessages.findChildViewUnder(e.x, e.y) == null) {
+                        clearMessageSelection()
+                        return true
+                    }
+                    return false
+                }
+            }
+        )
+        binding.rvChatMessages.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: android.view.MotionEvent): Boolean {
+                if (selectedMessageId != null) {
+                    emptyTapDetector.onTouchEvent(e)
+                }
+                return false
+            }
+        })
+    }
+
+    private fun attachSwipeToReplyHelper() {
+        val density = resources.displayMetrics.density
+        val maxSwipePx = 72f * density
+        val triggerPx = 54f * density
+        val circleRadius = 18f * density
+        val iconSize = (20f * density).toInt()
+        val circlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#EDE9FE")
+        }
+        val replyDrawable = ContextCompat.getDrawable(this, R.drawable.ic_reply_24)?.mutate()?.apply {
+            setTint(ContextCompat.getColor(this@ChatActivity, R.color.purple_600))
+        }
+
+        val callback = object : ItemTouchHelper.Callback() {
+            private var swipeTriggered = false
+            private var activeSwipeMsg: ChatMessage? = null
+
+            override fun getMovementFlags(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder): Int {
+                if (!canSendInThisChat()) return 0
+                val pos = viewHolder.adapterPosition
+                val msg = adapter.getMessageAt(pos) ?: return 0
+                if (msg.deliveryStatus == "FAILED") return 0
+                return makeMovementFlags(0, ItemTouchHelper.RIGHT)
+            }
+
+            override fun onMove(
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ) = false
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // Nunca se descarta el mensaje; se responde al soltar
+            }
+
+            override fun getSwipeThreshold(viewHolder: RecyclerView.ViewHolder): Float = 10f
+
+            override fun getSwipeEscapeVelocity(defaultValue: Float): Float = Float.MAX_VALUE
+
+            override fun onChildDraw(
+                c: Canvas,
+                recyclerView: RecyclerView,
+                viewHolder: RecyclerView.ViewHolder,
+                dX: Float,
+                dY: Float,
+                actionState: Int,
+                isCurrentlyActive: Boolean
+            ) {
+                val clampedDx = dX.coerceIn(0f, maxSwipePx)
+                viewHolder.itemView.translationX = clampedDx
+
+                val progress = (clampedDx / triggerPx).coerceIn(0f, 1f)
+                if (progress > 0.08f) {
+                    val itemView = viewHolder.itemView
+                    val centerX = itemView.left + (clampedDx * 0.5f).coerceAtLeast(circleRadius + 8f * density)
+                    val centerY = itemView.top + itemView.height / 2f
+                    val alpha = (progress * 255).toInt().coerceIn(0, 255)
+                    circlePaint.alpha = alpha
+                    val scale = 0.72f + 0.28f * progress
+                    c.drawCircle(centerX, centerY, circleRadius * scale, circlePaint)
+                    replyDrawable?.let { icon ->
+                        icon.alpha = alpha
+                        val half = ((iconSize * scale) / 2f).toInt()
+                        icon.setBounds(
+                            (centerX - half).toInt(),
+                            (centerY - half).toInt(),
+                            (centerX + half).toInt(),
+                            (centerY + half).toInt()
+                        )
+                        icon.draw(c)
+                    }
+                }
+
+                if (isCurrentlyActive) {
+                    if (clampedDx >= triggerPx && !swipeTriggered) {
+                        swipeTriggered = true
+                        activeSwipeMsg = adapter.getMessageAt(viewHolder.adapterPosition)
+                        viewHolder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    } else if (clampedDx < triggerPx * 0.5f && swipeTriggered) {
+                        swipeTriggered = false
+                        activeSwipeMsg = null
+                    }
+                } else if (swipeTriggered) {
+                    val targetMsg = activeSwipeMsg
+                    swipeTriggered = false
+                    activeSwipeMsg = null
+                    if (targetMsg != null) {
+                        binding.rvChatMessages.post { startReplyTo(targetMsg) }
+                    }
+                }
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                viewHolder.itemView.translationX = 0f
+                swipeTriggered = false
+                activeSwipeMsg = null
+            }
+        }
+        ItemTouchHelper(callback).attachToRecyclerView(binding.rvChatMessages)
     }
 
     private fun setupListeners() {
         binding.btnSendMessage.setOnClickListener {
             sendMessage()
         }
+        binding.btnCancelComposeContext.setOnClickListener {
+            clearComposeContext()
+        }
         binding.btnShareOptions.setOnClickListener {
             showShareOptions()
         }
+        binding.etChatMessage.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                onMessageInputChanged(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
         binding.btnAcceptMessageRequest.setOnClickListener {
             acceptMessageRequest()
         }
@@ -793,7 +981,7 @@ class ChatActivity : BaseActivity() {
 
     private fun launchCamera() {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        photoFile = File(getExternalFilesDir(null), "chat_photo_${System.currentTimeMillis()}.jpg")
+        photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "chat_photo_${System.currentTimeMillis()}.jpg")
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
         intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -841,6 +1029,14 @@ class ChatActivity : BaseActivity() {
         if (requireLoginForGuest("enviar imágenes")) return
         val myUid = auth.currentUser?.uid ?: return
         val messageId = UUID.randomUUID().toString()
+        val replyTarget = replyingToMessage
+        if (replyTarget != null) {
+            clearComposeContext()
+        }
+        val replySenderName = replyTarget?.let { resolveSenderDisplayName(it) }.orEmpty()
+        val replySnippet = replyTarget?.let {
+            ChatMessageReactionsHelper.buildMessageSnippet(it.type, it.message)
+        }.orEmpty()
         
         lifecycleScope.launch {
             val compressedFile = withContext(Dispatchers.IO) { compressImageFile(file) }
@@ -855,13 +1051,18 @@ class ChatActivity : BaseActivity() {
                         otherUid = otherUserId,
                         otherName = otherUserName,
                         otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: "",
-                        otherTitle = binding.tvChatHeaderRole.text.toString(),
+                        otherTitle = normalHeaderRoleKey.ifBlank { binding.tvChatHeaderRole.text.toString() },
                         otherBizLogo = intent.getStringExtra("OTHER_USER_BIZ_LOGO") ?: "",
                         messageText = "📷 Imagen",
                         messageType = "IMAGE",
                         imageFile = compressedFile,
                         isMessageRequest = (isMessageRequestIntent || chatRequestStatus == "PENDING"),
-                        customPushBody = "Te ha enviado una foto 📸"
+                        customPushBody = "Te ha enviado una foto 📸",
+                        replyToMessageId = replyTarget?.id.orEmpty(),
+                        replyToSenderId = replyTarget?.senderId.orEmpty(),
+                        replyToSenderName = replySenderName,
+                        replyToMessageText = replySnippet,
+                        replyToMessageType = replyTarget?.type.orEmpty()
                     )
                 }
                 if (res.isFailure) {
@@ -882,7 +1083,12 @@ class ChatActivity : BaseActivity() {
                 timestamp = Date(),
                 type = "IMAGE",
                 localPath = compressedFile.absolutePath,
-                isUploading = true
+                isUploading = true,
+                replyToMessageId = replyTarget?.id.orEmpty(),
+                replyToSenderId = replyTarget?.senderId.orEmpty(),
+                replyToSenderName = replySenderName,
+                replyToMessageText = replySnippet,
+                replyToMessageType = replyTarget?.type.orEmpty()
             )
 
             adapter.addTempMessage(localMessage)
@@ -935,7 +1141,7 @@ class ChatActivity : BaseActivity() {
                     otherUid = otherUserId,
                     otherName = otherUserName,
                     otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: "",
-                    otherTitle = binding.tvChatHeaderRole.text.toString(),
+                    otherTitle = normalHeaderRoleKey.ifBlank { binding.tvChatHeaderRole.text.toString() },
                     otherBizLogo = intent.getStringExtra("OTHER_USER_BIZ_LOGO") ?: "",
                     messageText = p.nombre ?: "",
                     messageType = "PRODUCT_CARD",
@@ -1041,6 +1247,30 @@ class ChatActivity : BaseActivity() {
                     chatDao.observeMessages(myUid, orderId).collectLatest { localMsgs ->
                         lastMessagesSnapshot = localMsgs.map { it.toChatMessage() }
                         refreshMessagesWithCurrentFilter()
+                    }
+                }
+            }
+
+            // Observar indicador en tiempo real de "escribiendo..." estilo WhatsApp
+            remoteTypingObserveJob?.cancel()
+            remoteTypingObserveJob = lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    ChatRelayManager.typingChatIds.collectLatest { typingIds ->
+                        val nowTyping = orderId in typingIds && canInteractWithMessages()
+                        if (nowTyping != isOtherUserTyping) {
+                            isOtherUserTyping = nowTyping
+                            applyHeaderTypingState()
+                            if (::adapter.isInitialized) {
+                                val lm = binding.rvChatMessages.layoutManager as? LinearLayoutManager
+                                val nearBottom = lm == null ||
+                                    adapter.itemCount == 0 ||
+                                    lm.findLastVisibleItemPosition() >= adapter.itemCount - 2
+                                adapter.setOtherTyping(nowTyping)
+                                if (nowTyping && nearBottom && adapter.itemCount > 0) {
+                                    binding.rvChatMessages.smoothScrollToPosition(adapter.itemCount - 1)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1365,6 +1595,52 @@ class ChatActivity : BaseActivity() {
         if (text.isEmpty() || orderId.isEmpty()) return
 
         val user = auth.currentUser ?: return
+
+        // Modo edición de mensaje existente
+        val targetToEdit = editingMessage
+        if (targetToEdit != null) {
+            if (text == targetToEdit.message.trim()) {
+                clearComposeContext()
+                return
+            }
+            clearComposeContext()
+            if (isDirectChat) {
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val res = ChatRelayManager.sendMessageEdit(
+                        context = this@ChatActivity,
+                        chatId = orderId,
+                        otherUid = otherUserId,
+                        targetMessageId = targetToEdit.id,
+                        newText = text
+                    )
+                    withContext(Dispatchers.Main) {
+                        if (res.isFailure) {
+                            Toast.makeText(
+                                this@ChatActivity,
+                                "Editado localmente. Se sincronizará al volver la conexión.",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+            } else {
+                val now = System.currentTimeMillis()
+                db.collection("orders").document(orderId).collection("messages")
+                    .document(targetToEdit.id)
+                    .update(
+                        mapOf(
+                            "message" to text,
+                            "isEdited" to true,
+                            "editedAt" to now
+                        )
+                    )
+                    .addOnFailureListener {
+                        Toast.makeText(this, "No se pudo editar el mensaje", Toast.LENGTH_SHORT).show()
+                    }
+            }
+            return
+        }
+
         if (isDirectChat) {
             if (chatRequestStatus == "REJECTED") {
                 Toast.makeText(this, "Esta solicitud fue rechazada", Toast.LENGTH_SHORT).show()
@@ -1381,6 +1657,17 @@ class ChatActivity : BaseActivity() {
                 }
             }
         }
+
+        val replyTarget = replyingToMessage
+        if (replyTarget != null) {
+            clearComposeContext()
+        }
+        val replySenderName = replyTarget?.let { resolveSenderDisplayName(it) }.orEmpty()
+        val replySnippet = replyTarget?.let {
+            ChatMessageReactionsHelper.buildMessageSnippet(it.type, it.message)
+        }.orEmpty()
+
+        stopMyTypingImmediately()
         binding.etChatMessage.setText("")
         initialUnreadCount = 0
         unreadSeparatorBoundaryTs = -1L
@@ -1393,11 +1680,16 @@ class ChatActivity : BaseActivity() {
                     otherUid = otherUserId,
                     otherName = otherUserName,
                     otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: "",
-                    otherTitle = binding.tvChatHeaderRole.text.toString(),
+                    otherTitle = normalHeaderRoleKey.ifBlank { binding.tvChatHeaderRole.text.toString() },
                     otherBizLogo = intent.getStringExtra("OTHER_USER_BIZ_LOGO") ?: "",
                     messageText = text,
                     messageType = "TEXT",
-                    isMessageRequest = (isMessageRequestIntent || chatRequestStatus == "PENDING")
+                    isMessageRequest = (isMessageRequestIntent || chatRequestStatus == "PENDING"),
+                    replyToMessageId = replyTarget?.id.orEmpty(),
+                    replyToSenderId = replyTarget?.senderId.orEmpty(),
+                    replyToSenderName = replySenderName,
+                    replyToMessageText = replySnippet,
+                    replyToMessageType = replyTarget?.type.orEmpty()
                 )
                 if (res.isFailure) {
                     withContext(Dispatchers.Main) {
@@ -1417,7 +1709,12 @@ class ChatActivity : BaseActivity() {
             id = messageId,
             senderId = user.uid,
             message = text,
-            timestamp = FieldValue.serverTimestamp()
+            timestamp = FieldValue.serverTimestamp(),
+            replyToMessageId = replyTarget?.id.orEmpty(),
+            replyToSenderId = replyTarget?.senderId.orEmpty(),
+            replyToSenderName = replySenderName,
+            replyToMessageText = replySnippet,
+            replyToMessageType = replyTarget?.type.orEmpty()
         )
         refreshMessagesWithCurrentFilter()
 
@@ -1746,7 +2043,7 @@ class ChatActivity : BaseActivity() {
                     otherUid = otherUserId,
                     otherName = otherUserName,
                     otherPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: "",
-                    otherTitle = binding.tvChatHeaderRole.text.toString(),
+                    otherTitle = normalHeaderRoleKey.ifBlank { binding.tvChatHeaderRole.text.toString() },
                     otherBizLogo = intent.getStringExtra("OTHER_USER_BIZ_LOGO") ?: "",
                     messageText = text,
                     messageType = "TEXT",
@@ -1797,6 +2094,7 @@ class ChatActivity : BaseActivity() {
 
     override fun onPause() {
         super.onPause()
+        stopMyTypingImmediately()
         // commit: que la marca de "chat abierto" se borre ya, aunque el sistema cierre la app enseguida
         getSharedPreferences("AppPrefs", MODE_PRIVATE).edit()
             .remove("current_chat_id")
@@ -1817,6 +2115,9 @@ class ChatActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        stopMyTypingImmediately()
+        typingIdleStopJob?.cancel()
+        remoteTypingObserveJob?.cancel()
         chatRegistration?.remove()
         chatMetadataRegistration?.remove()
         inboxRelayRegistration?.remove()
@@ -1833,14 +2134,33 @@ class ChatActivity : BaseActivity() {
     }
 
     data class DateHeader(val title: String)
+    private object TypingIndicatorItem
 
     inner class ChatAdapter(private val currentUserId: String) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         
         private var messages = listOf<ChatMessage>()
-        private var displayItems = mutableListOf<Any>() 
+        private var displayItems = mutableListOf<Any>()
+        private var showTypingBubble: Boolean = false
 
         /** Mensajes temporales que agregó la pantalla (fotos de chats de pedidos mientras se suben). */
         private val screenTemps = mutableListOf<ChatMessage>()
+
+        fun setOtherTyping(isTyping: Boolean) {
+            if (showTypingBubble == isTyping) return
+            showTypingBubble = isTyping
+            if (isTyping) {
+                if (displayItems.lastOrNull() !== TypingIndicatorItem) {
+                    displayItems.add(TypingIndicatorItem)
+                    notifyItemInserted(displayItems.size - 1)
+                }
+            } else {
+                val idx = displayItems.indexOfFirst { it === TypingIndicatorItem }
+                if (idx != -1) {
+                    displayItems.removeAt(idx)
+                    notifyItemRemoved(idx)
+                }
+            }
+        }
 
         fun submitList(newList: List<ChatMessage>) {
             // La lista nueva manda: cada mensaje con su estado actual y en su orden (ver ChatListMerge).
@@ -1876,6 +2196,16 @@ class ChatActivity : BaseActivity() {
                 screenTemps.replaceAll { if (it.id == id) it.copy(isUploading = false, imageUrl = url, localPath = null) else it }
                 notifyItemChanged(idx)
             }
+        }
+
+        fun getMessageAt(position: Int): ChatMessage? {
+            if (position < 0 || position >= displayItems.size) return null
+            return displayItems[position] as? ChatMessage
+        }
+
+        fun findAdapterPositionByMessageId(messageId: String): Int {
+            if (messageId.isBlank()) return -1
+            return displayItems.indexOfFirst { it is ChatMessage && it.id == messageId }
         }
 
         private fun formatDateHeader(timestamp: Any?): String {
@@ -1939,10 +2269,15 @@ class ChatActivity : BaseActivity() {
                     displayItems.add(up)
                 }
             }
+
+            if (showTypingBubble) {
+                displayItems.add(TypingIndicatorItem)
+            }
         }
 
         override fun getItemViewType(position: Int): Int {
             val item = displayItems[position]
+            if (item === TypingIndicatorItem) return 10
             if (item is DateHeader) return 9
             if (item is String) return 2 // Separator
             val msg = item as ChatMessage
@@ -1968,7 +2303,15 @@ class ChatActivity : BaseActivity() {
                 7 -> OrderAlertViewHolder(ItemChatMessageOrderAlertMeBinding.inflate(inflater, parent, false).root)
                 8 -> OrderAlertViewHolder(ItemChatMessageOrderAlertOtherBinding.inflate(inflater, parent, false).root)
                 9 -> DateHeaderViewHolder(inflater.inflate(R.layout.item_date_header, parent, false))
+                10 -> TypingIndicatorViewHolder(inflater.inflate(R.layout.item_chat_typing_indicator, parent, false))
                 else -> SeparatorViewHolder(inflater.inflate(R.layout.item_chat_separator, parent, false))
+            }
+        }
+
+        override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            super.onViewRecycled(holder)
+            if (holder is TypingIndicatorViewHolder) {
+                holder.stopAnimation()
             }
         }
 
@@ -1986,6 +2329,10 @@ class ChatActivity : BaseActivity() {
 
         override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
             val item = displayItems[position]
+            if (item === TypingIndicatorItem && holder is TypingIndicatorViewHolder) {
+                holder.startAnimation()
+                return
+            }
             if (item is DateHeader) {
                 val tv = holder.itemView.findViewById<TextView>(R.id.tvDateHeader)
                 tv?.text = item.title
@@ -1996,6 +2343,8 @@ class ChatActivity : BaseActivity() {
                 if (tvTime != null) {
                     tvTime.text = formatTime(item.timestamp)
                 }
+
+                bindCommonMessageEnhancements(holder, item)
 
                 when (holder) {
                     is MessageViewHolder -> {
@@ -2012,16 +2361,26 @@ class ChatActivity : BaseActivity() {
                                     surface = com.gomezmart.app.util.MessageStatusViewHelper.Surface.DARK_BUBBLE
                                 )
                                 if (isDirectChat && status == "FAILED") {
-                                    val retryClick = View.OnClickListener { promptRetryFailedMessage(item) }
+                                    val retryClick = View.OnClickListener {
+                                        if (selectedMessageId != null) {
+                                            clearMessageSelection()
+                                        } else {
+                                            promptRetryFailedMessage(item)
+                                        }
+                                    }
                                     holder.itemView.setOnClickListener(retryClick)
                                     ivStatus.setOnClickListener(retryClick)
                                 } else {
-                                    holder.itemView.setOnClickListener(null)
+                                    holder.itemView.setOnClickListener {
+                                        if (selectedMessageId != null) clearMessageSelection()
+                                    }
                                     ivStatus.setOnClickListener(null)
                                 }
                             } else {
                                 ivStatus.visibility = View.GONE
-                                holder.itemView.setOnClickListener(null)
+                                holder.itemView.setOnClickListener {
+                                    if (selectedMessageId != null) clearMessageSelection()
+                                }
                             }
                         }
                     }
@@ -2064,15 +2423,126 @@ class ChatActivity : BaseActivity() {
 
                             val clickSource = localFile?.absolutePath ?: item.imageUrl
                             iv.setOnClickListener {
-                                if (isDirectChat && item.senderId == currentUserId && item.deliveryStatus == "FAILED") {
+                                if (selectedMessageId != null) {
+                                    clearMessageSelection()
+                                } else if (isDirectChat && item.senderId == currentUserId && item.deliveryStatus == "FAILED") {
                                     promptRetryFailedMessage(item)
                                 } else if (!isUploadingNow && clickSource.isNotBlank()) {
                                     showFullScreenImageDialog(clickSource)
                                 }
                             }
+                            iv.setOnLongClickListener {
+                                it.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                selectMessageForActions(item, it)
+                                true
+                            }
                         }
                     }
                 }
+            }
+        }
+
+        private fun bindCommonMessageEnhancements(holder: RecyclerView.ViewHolder, item: ChatMessage) {
+            // 1. Etiqueta de Reenviado
+            val forwardedView = holder.itemView.findViewById<View>(R.id.layoutForwardedTag)
+            forwardedView?.visibility = if (item.isForwarded) View.VISIBLE else View.GONE
+
+            // 2. Bloque de cita (Respuesta a otro mensaje)
+            val replyQuoteCard = holder.itemView.findViewById<View>(R.id.layoutReplyQuote)
+            if (replyQuoteCard != null) {
+                if (item.replyToMessageId.isNotBlank()) {
+                    replyQuoteCard.visibility = View.VISIBLE
+                    val tvReplySender = holder.itemView.findViewById<TextView>(R.id.tvReplySender)
+                    val tvReplyPreview = holder.itemView.findViewById<TextView>(R.id.tvReplyPreview)
+                    val senderLabel = when {
+                        item.replyToSenderId == currentUserId -> "Tú"
+                        item.replyToSenderName.isNotBlank() -> item.replyToSenderName
+                        else -> otherUserName.ifBlank { "Usuario" }
+                    }
+                    tvReplySender?.text = senderLabel
+                    tvReplyPreview?.text = item.replyToMessageText.ifBlank {
+                        ChatMessageReactionsHelper.buildMessageSnippet(item.replyToMessageType, "")
+                    }
+                    replyQuoteCard.setOnClickListener {
+                        scrollToAndHighlightMessage(item.replyToMessageId)
+                    }
+                } else {
+                    replyQuoteCard.visibility = View.GONE
+                    replyQuoteCard.setOnClickListener(null)
+                }
+            }
+
+            // 3. Etiqueta de Editado
+            val tvEdited = holder.itemView.findViewById<TextView>(R.id.tvEditedLabel)
+            tvEdited?.visibility = if (item.isEdited) View.VISIBLE else View.GONE
+
+            // 4. Píldora flotante de reacciones estilo WhatsApp
+            val cardReaction = holder.itemView.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cardReactionBadge)
+            val tvReaction = holder.itemView.findViewById<TextView>(R.id.tvReactionBadge)
+            if (cardReaction != null && tvReaction != null) {
+                val pillText = ChatMessageReactionsHelper.formatReactionPill(item.reactions)
+                if (pillText.isNotBlank()) {
+                    cardReaction.visibility = View.VISIBLE
+                    tvReaction.text = pillText
+                    val iReacted = item.reactions.containsKey(currentUserId)
+                    cardReaction.setCardBackgroundColor(
+                        if (iReacted) Color.parseColor("#FAF5FF") else Color.WHITE
+                    )
+                    cardReaction.strokeColor = if (iReacted) {
+                        Color.parseColor("#C4B5FD")
+                    } else {
+                        ContextCompat.getColor(holder.itemView.context, R.color.slate_200)
+                    }
+                    cardReaction.setOnClickListener {
+                        showReactionDetailsSheet(item)
+                    }
+                } else {
+                    cardReaction.visibility = View.GONE
+                    cardReaction.setOnClickListener(null)
+                }
+            }
+
+            // 5. Resaltado de selección en sitio + pulsación prolongada estilo WhatsApp (sin ventana modal)
+            val isSelected = selectedMessageId != null && selectedMessageId == item.id
+            if (isSelected) {
+                holder.itemView.setBackgroundResource(R.drawable.bg_chat_message_selected)
+            } else {
+                holder.itemView.background = null
+            }
+
+            val bubbleView = holder.itemView.findViewById<View>(R.id.cardMessageBubble)
+            val longClickListener = View.OnLongClickListener { v ->
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                selectMessageForActions(item, bubbleView ?: holder.itemView)
+                true
+            }
+            holder.itemView.setOnLongClickListener(longClickListener)
+            bubbleView?.setOnLongClickListener(longClickListener)
+            bubbleView?.setOnClickListener {
+                if (selectedMessageId != null) {
+                    clearMessageSelection()
+                }
+            }
+
+            // 6. Pulso visual si se saltó a este mensaje desde una cita
+            if (highlightedMessageId != null && highlightedMessageId == item.id) {
+                highlightedMessageId = null
+                val targetView = holder.itemView.findViewById<View>(R.id.cardMessageBubble) ?: holder.itemView
+                targetView.animate().cancel()
+                targetView.scaleX = 1f
+                targetView.scaleY = 1f
+                targetView.animate()
+                    .scaleX(1.04f)
+                    .scaleY(1.04f)
+                    .setDuration(150L)
+                    .withEndAction {
+                        targetView.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(220L)
+                            .start()
+                    }
+                    .start()
             }
         }
 
@@ -2605,6 +3075,55 @@ class ChatActivity : BaseActivity() {
         inner class DateHeaderViewHolder(v: View) : RecyclerView.ViewHolder(v)
 
         inner class SeparatorViewHolder(v: View) : RecyclerView.ViewHolder(v)
+
+        inner class TypingIndicatorViewHolder(v: View) : RecyclerView.ViewHolder(v) {
+            private val dot1: View = v.findViewById(R.id.viewTypingDot1)
+            private val dot2: View = v.findViewById(R.id.viewTypingDot2)
+            private val dot3: View = v.findViewById(R.id.viewTypingDot3)
+            private var animators: List<Animator> = emptyList()
+
+            fun startAnimation() {
+                stopAnimation()
+                val bouncePx = -5.5f * itemView.resources.displayMetrics.density
+                val dots = listOf(dot1, dot2, dot3)
+                val running = mutableListOf<Animator>()
+                dots.forEachIndexed { index, dot ->
+                    dot.translationY = 0f
+                    dot.alpha = 0.45f
+                    val moveAnim = ObjectAnimator.ofFloat(dot, View.TRANSLATION_Y, 0f, bouncePx, 0f).apply {
+                        duration = 620L
+                        startDelay = index * 150L
+                        repeatCount = ObjectAnimator.INFINITE
+                        repeatMode = ObjectAnimator.RESTART
+                        interpolator = AccelerateDecelerateInterpolator()
+                    }
+                    val alphaAnim = ObjectAnimator.ofFloat(dot, View.ALPHA, 0.4f, 1.0f, 0.4f).apply {
+                        duration = 620L
+                        startDelay = index * 150L
+                        repeatCount = ObjectAnimator.INFINITE
+                        repeatMode = ObjectAnimator.RESTART
+                        interpolator = AccelerateDecelerateInterpolator()
+                    }
+                    val set = AnimatorSet().apply {
+                        playTogether(moveAnim, alphaAnim)
+                        start()
+                    }
+                    running.add(set)
+                }
+                animators = running
+            }
+
+            fun stopAnimation() {
+                animators.forEach { it.cancel() }
+                animators = emptyList()
+                dot1.translationY = 0f
+                dot2.translationY = 0f
+                dot3.translationY = 0f
+                dot1.alpha = 0.6f
+                dot2.alpha = 0.6f
+                dot3.alpha = 0.6f
+            }
+        }
     }
 
     private fun startProductOrderFlow(msg: ChatMessage) {
@@ -3033,5 +3552,726 @@ class ChatActivity : BaseActivity() {
         }
 
         override fun getItemCount() = urls.size
+    }
+
+    // ==================== FUNCIONES ESTILO WHATSAPP ====================
+    // Reaccionar, Responder, Editar y Reenviar mensajes
+
+    private fun canInteractWithMessages(): Boolean {
+        return !isSystemChat &&
+            otherUserId != "AI_ASSISTANT" &&
+            otherUserId != "SYSTEM_NOTIFICATIONS" &&
+            otherAccountStatusCurrent != "DELETED" &&
+            otherAccountStatusCurrent != "MERGED"
+    }
+
+    private fun canSendInThisChat(): Boolean {
+        return canInteractWithMessages() && chatRequestStatus != "REJECTED"
+    }
+
+    private fun resolveSenderDisplayName(msg: ChatMessage): String {
+        val myUid = auth.currentUser?.uid.orEmpty()
+        return if (msg.senderId == myUid) "Tú" else otherUserName.ifBlank { "Usuario" }
+    }
+
+    private fun startReplyTo(msg: ChatMessage) {
+        if (!canSendInThisChat()) return
+        editingMessage = null
+        replyingToMessage = msg
+
+        binding.layoutComposeContextBar.visibility = View.VISIBLE
+        binding.viewComposeContextDivider.visibility = View.VISIBLE
+        binding.viewComposeContextAccent.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
+        binding.tvComposeContextTitle.text = "Respondiendo a ${resolveSenderDisplayName(msg)}"
+        binding.tvComposeContextTitle.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
+        binding.tvComposeContextSnippet.text = ChatMessageReactionsHelper.buildMessageSnippet(msg.type, msg.message)
+
+        binding.btnSendMessage.setImageResource(android.R.drawable.ic_menu_send)
+        binding.btnSendMessage.imageTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
+        checkUserRoleForSharing()
+
+        focusMessageInput()
+    }
+
+    private fun startEditMessage(msg: ChatMessage) {
+        if (!canSendInThisChat()) return
+        val myUid = auth.currentUser?.uid.orEmpty()
+        if (msg.senderId != myUid || msg.type != "TEXT") return
+
+        replyingToMessage = null
+        editingMessage = msg
+
+        binding.layoutComposeContextBar.visibility = View.VISIBLE
+        binding.viewComposeContextDivider.visibility = View.VISIBLE
+        binding.viewComposeContextAccent.backgroundTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_600))
+        binding.tvComposeContextTitle.text = "Editando mensaje"
+        binding.tvComposeContextTitle.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
+        binding.tvComposeContextSnippet.text = msg.message
+
+        binding.etChatMessage.setText(msg.message)
+        binding.etChatMessage.setSelection(msg.message.length)
+        binding.btnSendMessage.setImageResource(R.drawable.ic_check_circle_24)
+        binding.btnSendMessage.imageTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_600))
+        binding.btnShareOptions.visibility = View.GONE
+
+        focusMessageInput()
+    }
+
+    private fun clearComposeContext() {
+        val wasEditing = editingMessage != null
+        replyingToMessage = null
+        editingMessage = null
+        binding.layoutComposeContextBar.visibility = View.GONE
+        binding.viewComposeContextDivider.visibility = View.GONE
+        binding.btnSendMessage.setImageResource(android.R.drawable.ic_menu_send)
+        binding.btnSendMessage.imageTintList =
+            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
+        checkUserRoleForSharing()
+        if (wasEditing) {
+            binding.etChatMessage.setText("")
+        }
+    }
+
+    private fun focusMessageInput() {
+        binding.etChatMessage.requestFocus()
+        binding.etChatMessage.post {
+            try {
+                val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.etChatMessage, InputMethodManager.SHOW_IMPLICIT)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun scrollToAndHighlightMessage(targetMessageId: String) {
+        if (!::adapter.isInitialized || targetMessageId.isBlank()) return
+        val pos = adapter.findAdapterPositionByMessageId(targetMessageId)
+        if (pos == -1) {
+            Toast.makeText(this, "El mensaje original ya no está en este historial", Toast.LENGTH_SHORT).show()
+            return
+        }
+        highlightedMessageId = targetMessageId
+        binding.rvChatMessages.smoothScrollToPosition(pos)
+        binding.rvChatMessages.postDelayed({
+            if (!isFinishing && !isDestroyed && ::adapter.isInitialized) {
+                adapter.notifyItemChanged(pos)
+            }
+        }, 260L)
+    }
+
+    private fun setupMessageSelectionControls() {
+        selectionBackCallback = object : androidx.activity.OnBackPressedCallback(false) {
+            override fun handleOnBackPressed() {
+                clearMessageSelection()
+            }
+        }
+        onBackPressedDispatcher.addCallback(this, selectionBackCallback)
+
+        binding.btnSelectionClose.setOnClickListener {
+            clearMessageSelection()
+        }
+
+        binding.btnSelectionReply.setOnClickListener {
+            val msg = selectedMessage ?: return@setOnClickListener
+            clearMessageSelection()
+            startReplyTo(msg)
+        }
+
+        binding.btnSelectionEdit.setOnClickListener {
+            val msg = selectedMessage ?: return@setOnClickListener
+            clearMessageSelection()
+            startEditMessage(msg)
+        }
+
+        binding.btnSelectionCopy.setOnClickListener {
+            val msg = selectedMessage ?: return@setOnClickListener
+            clearMessageSelection()
+            val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+            clipboard?.setPrimaryClip(ClipData.newPlainText("Mensaje", msg.message))
+            Toast.makeText(this, "Texto copiado", Toast.LENGTH_SHORT).show()
+        }
+
+        binding.btnSelectionForward.setOnClickListener {
+            val msg = selectedMessage ?: return@setOnClickListener
+            clearMessageSelection()
+            showForwardMessageSheet(msg)
+        }
+    }
+
+    private fun selectMessageForActions(msg: ChatMessage, anchorView: View) {
+        val myUid = auth.currentUser?.uid.orEmpty()
+        val canReactOrReply = canSendInThisChat() && msg.deliveryStatus != "FAILED"
+        val canEdit = canReactOrReply && msg.senderId == myUid && msg.type == "TEXT"
+        val canCopy = msg.type != "IMAGE" && msg.message.isNotBlank()
+        val canForward = !isSystemChat && msg.deliveryStatus != "UPLOADING" && msg.deliveryStatus != "FAILED"
+
+        if (!canReactOrReply && !canCopy && !canForward) return
+
+        // Si se mantiene presionado el mismo mensaje ya seleccionado, deseleccionar
+        if (selectedMessageId == msg.id) {
+            clearMessageSelection()
+            return
+        }
+
+        selectedMessageId = msg.id
+        selectedMessage = msg
+        selectionBackCallback.isEnabled = true
+
+        // 1. Mostrar barra contextual superior estilo WhatsApp
+        binding.tvSelectionCount.text = "1"
+        binding.btnSelectionReply.visibility = if (canReactOrReply) View.VISIBLE else View.GONE
+        binding.btnSelectionEdit.visibility = if (canEdit) View.VISIBLE else View.GONE
+        binding.btnSelectionCopy.visibility = if (canCopy) View.VISIBLE else View.GONE
+        binding.btnSelectionForward.visibility = if (canForward) View.VISIBLE else View.GONE
+
+        if (binding.layoutChatSelectionBar.visibility != View.VISIBLE) {
+            binding.layoutChatSelectionBar.alpha = 0f
+            binding.layoutChatSelectionBar.visibility = View.VISIBLE
+            binding.layoutChatSelectionBar.animate()
+                .alpha(1f)
+                .setDuration(150L)
+                .start()
+        }
+
+        // 2. Resaltar el mensaje seleccionado en sitio
+        adapter.notifyDataSetChanged()
+
+        // 3. Mostrar píldora flotante de reacciones rápidas sobre el mensaje seleccionado
+        if (canReactOrReply) {
+            showFloatingReactionBar(msg, anchorView)
+        } else {
+            binding.cardFloatingReactionBar.visibility = View.GONE
+        }
+    }
+
+    private fun showFloatingReactionBar(msg: ChatMessage, anchorView: View) {
+        val myUid = auth.currentUser?.uid.orEmpty()
+        val myReaction = msg.reactions[myUid].orEmpty()
+        val density = resources.displayMetrics.density
+        val emojiSizePx = (40 * density).toInt()
+
+        fun createEmojiButton(emoji: String, weighted: Boolean = false): TextView {
+            val isSelected = emoji == myReaction
+            return TextView(this).apply {
+                text = emoji
+                textSize = 22f
+                gravity = android.view.Gravity.CENTER
+                layoutParams = if (weighted) {
+                    LinearLayout.LayoutParams(0, emojiSizePx, 1f)
+                } else {
+                    LinearLayout.LayoutParams(emojiSizePx, emojiSizePx)
+                }
+                if (isSelected) {
+                    setBackgroundResource(R.drawable.bg_circle_surface)
+                    backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#DDD6FE"))
+                } else {
+                    val typed = android.util.TypedValue()
+                    context.theme.resolveAttribute(android.R.attr.selectableItemBackgroundBorderless, typed, true)
+                    setBackgroundResource(typed.resourceId)
+                }
+                setOnClickListener {
+                    clearMessageSelection()
+                    toggleReactionOnMessage(msg, emoji)
+                }
+            }
+        }
+
+        binding.layoutFloatingQuickEmojis.removeAllViews()
+        binding.layoutFloatingExtraEmojis.removeAllViews()
+        binding.layoutFloatingExtraEmojis.visibility = View.GONE
+
+        ChatMessageReactionsHelper.QUICK_REACTIONS.forEach { emoji ->
+            binding.layoutFloatingQuickEmojis.addView(createEmojiButton(emoji, weighted = false))
+        }
+
+        // Botón "+" para expandir más emojis directamente en la píldora flotante
+        val btnExpand = ImageView(this).apply {
+            setImageResource(R.drawable.ic_add_rounded_24)
+            imageTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#6D28D9"))
+            setBackgroundResource(R.drawable.bg_circle_surface)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#EDE9FE"))
+            val pad = (7 * density).toInt()
+            setPadding(pad, pad, pad, pad)
+            val size = (32 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                marginStart = (4 * density).toInt()
+            }
+            contentDescription = "Más reacciones"
+            setOnClickListener {
+                val isVisible = binding.layoutFloatingExtraEmojis.visibility == View.VISIBLE
+                binding.layoutFloatingExtraEmojis.visibility = if (isVisible) View.GONE else View.VISIBLE
+                animate().rotation(if (isVisible) 0f else 45f).setDuration(150L).start()
+                binding.cardFloatingReactionBar.post {
+                    positionFloatingReactionBar(anchorView)
+                }
+            }
+        }
+        binding.layoutFloatingQuickEmojis.addView(btnExpand)
+
+        ChatMessageReactionsHelper.EXTRA_REACTIONS.chunked(6).forEach { rowEmojis ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = (3 * density).toInt() }
+            }
+            rowEmojis.forEach { emoji ->
+                row.addView(createEmojiButton(emoji, weighted = true))
+            }
+            binding.layoutFloatingExtraEmojis.addView(row)
+        }
+
+        val bar = binding.cardFloatingReactionBar
+        bar.animate().cancel()
+        bar.alpha = 0f
+        bar.scaleX = 0.88f
+        bar.scaleY = 0.88f
+        bar.visibility = View.VISIBLE
+        bar.post {
+            positionFloatingReactionBar(anchorView)
+            bar.animate()
+                .alpha(1f)
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(160L)
+                .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
+                .start()
+        }
+    }
+
+    private fun positionFloatingReactionBar(anchorView: View) {
+        val bar = binding.cardFloatingReactionBar
+        if (bar.visibility != View.VISIBLE) return
+
+        val density = resources.displayMetrics.density
+        val gapPx = 10f * density
+        val minTop = binding.appBarChat.bottom.toFloat() + (8f * density)
+
+        bar.measure(
+            View.MeasureSpec.makeMeasureSpec(binding.root.width, View.MeasureSpec.AT_MOST),
+            View.MeasureSpec.makeMeasureSpec(binding.root.height, View.MeasureSpec.AT_MOST)
+        )
+        val barHeight = if (bar.height > 0) bar.height.toFloat() else bar.measuredHeight.toFloat()
+        val maxTop = (binding.layoutChatInput.top.toFloat() - barHeight - (8f * density)).coerceAtLeast(minTop)
+
+        if (!anchorView.isAttachedToWindow) {
+            bar.translationY = minTop
+            return
+        }
+
+        val rootLoc = IntArray(2)
+        val anchorLoc = IntArray(2)
+        binding.root.getLocationInWindow(rootLoc)
+        anchorView.getLocationInWindow(anchorLoc)
+
+        val anchorTop = (anchorLoc[1] - rootLoc[1]).toFloat()
+        val anchorBottom = anchorTop + anchorView.height.toFloat()
+
+        val preferredAbove = anchorTop - barHeight - gapPx
+        val preferredBelow = anchorBottom + gapPx
+        val targetY = when {
+            preferredAbove >= minTop -> preferredAbove.coerceAtMost(maxTop)
+            preferredBelow <= maxTop -> preferredBelow.coerceAtLeast(minTop)
+            else -> minTop
+        }
+        bar.translationY = targetY
+    }
+
+    private fun clearMessageSelection() {
+        if (selectedMessageId == null && binding.layoutChatSelectionBar.visibility != View.VISIBLE) return
+        selectedMessageId = null
+        selectedMessage = null
+        if (this::selectionBackCallback.isInitialized) {
+            selectionBackCallback.isEnabled = false
+        }
+
+        binding.layoutChatSelectionBar.animate().cancel()
+        binding.layoutChatSelectionBar.visibility = View.GONE
+
+        binding.cardFloatingReactionBar.animate().cancel()
+        binding.cardFloatingReactionBar.visibility = View.GONE
+        binding.layoutFloatingExtraEmojis.visibility = View.GONE
+
+        if (this::adapter.isInitialized) {
+            adapter.notifyDataSetChanged()
+        }
+    }
+
+    private fun toggleReactionOnMessage(msg: ChatMessage, emoji: String) {
+        if (requireLoginForGuest("reaccionar a mensajes")) return
+        val myUid = auth.currentUser?.uid ?: return
+
+        if (isDirectChat) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                ChatRelayManager.sendMessageReaction(
+                    context = this@ChatActivity,
+                    chatId = orderId,
+                    otherUid = otherUserId,
+                    targetMessageId = msg.id,
+                    emoji = emoji
+                )
+            }
+            return
+        }
+
+        // Reacciones en chats vinculados a pedidos
+        val existing = msg.reactions[myUid].orEmpty()
+        val updateValue: Any = if (existing == emoji) FieldValue.delete() else emoji
+        db.collection("orders").document(orderId).collection("messages").document(msg.id)
+            .update("reactions.$myUid", updateValue)
+            .addOnFailureListener {
+                Toast.makeText(this, "No se pudo actualizar la reacción", Toast.LENGTH_SHORT).show()
+            }
+    }
+
+    private fun showReactionDetailsSheet(msg: ChatMessage) {
+        if (msg.reactions.isEmpty()) return
+        val myUid = auth.currentUser?.uid.orEmpty()
+        val density = resources.displayMetrics.density
+
+        val dialog = BottomSheetDialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.bg_top_rounded_white)
+            setPadding(0, (10 * density).toInt(), 0, (20 * density).toInt())
+        }
+
+        val handle = View(this).apply {
+            setBackgroundResource(R.drawable.bg_bottom_sheet_handle)
+            layoutParams = LinearLayout.LayoutParams((40 * density).toInt(), (4 * density).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * density).toInt()
+            }
+        }
+        root.addView(handle)
+
+        val countLabel = if (msg.reactions.size == 1) "1 reacción" else "${msg.reactions.size} reacciones"
+        val tvTitle = TextView(this).apply {
+            text = countLabel
+            textSize = 17f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(Color.parseColor("#0F172A"))
+            setPadding((20 * density).toInt(), 0, (20 * density).toInt(), (12 * density).toInt())
+        }
+        root.addView(tvTitle)
+
+        // Mostrar primero la propia reacción si existe
+        val sortedEntries = msg.reactions.entries.sortedByDescending { it.key == myUid }
+        sortedEntries.forEach { (uid, emoji) ->
+            val isMine = uid == myUid
+            val card = com.google.android.material.card.MaterialCardView(this).apply {
+                radius = 14 * density
+                cardElevation = 0f
+                setCardBackgroundColor(if (isMine) Color.parseColor("#FAF5FF") else Color.parseColor("#F8FAFC"))
+                strokeWidth = (1 * density).toInt()
+                strokeColor = if (isMine) Color.parseColor("#E9D5FF") else Color.parseColor("#E2E8F0")
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginStart = (16 * density).toInt()
+                    marginEnd = (16 * density).toInt()
+                    bottomMargin = (8 * density).toInt()
+                }
+                if (isMine && canSendInThisChat()) {
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        dialog.dismiss()
+                        toggleReactionOnMessage(msg, emoji)
+                    }
+                }
+            }
+
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
+            }
+
+            val textCol = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            val tvName = TextView(this).apply {
+                text = if (isMine) "Tú" else otherUserName.ifBlank { "Usuario" }
+                textSize = 14.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(Color.parseColor("#0F172A"))
+            }
+            textCol.addView(tvName)
+
+            if (isMine && canSendInThisChat()) {
+                val tvHint = TextView(this).apply {
+                    text = "Toca para quitar tu reacción"
+                    textSize = 12f
+                    setTextColor(Color.parseColor("#64748B"))
+                }
+                textCol.addView(tvHint)
+            }
+
+            val tvEmoji = TextView(this).apply {
+                text = emoji
+                textSize = 24f
+            }
+
+            row.addView(textCol)
+            row.addView(tvEmoji)
+            card.addView(row)
+            root.addView(card)
+        }
+
+        dialog.setContentView(root)
+        dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(Color.TRANSPARENT)
+        dialog.show()
+    }
+
+    private fun showForwardMessageSheet(msg: ChatMessage) {
+        if (requireLoginForGuest("reenviar mensajes")) return
+        val myUid = auth.currentUser?.uid ?: return
+
+        val dialog = BottomSheetDialog(this)
+        val sheetBinding = BottomSheetForwardChatPickerBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+        dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundColor(Color.TRANSPARENT)
+
+        sheetBinding.tvForwardPreview.text =
+            ChatMessageReactionsHelper.buildMessageSnippet(msg.type, msg.message)
+        sheetBinding.btnCloseForwardSheet.setOnClickListener { dialog.dismiss() }
+
+        val selectedChatIds = LinkedHashSet<String>()
+        var allTargets = listOf<LocalChatEntity>()
+
+        fun updateSelectionUi() {
+            val count = selectedChatIds.size
+            sheetBinding.btnConfirmForward.isEnabled = count > 0
+            sheetBinding.tvForwardSelectedSummary.text = when (count) {
+                0 -> "Selecciona uno o más chats"
+                1 -> "1 chat seleccionado"
+                else -> "$count chats seleccionados"
+            }
+            sheetBinding.btnConfirmForward.text = if (count > 1) "Reenviar ($count)" else "Reenviar"
+        }
+
+        val forwardAdapter = ForwardTargetAdapter(selectedChatIds) { chat ->
+            if (!selectedChatIds.add(chat.chatId)) {
+                selectedChatIds.remove(chat.chatId)
+            }
+            updateSelectionUi()
+        }
+
+        sheetBinding.rvForwardTargets.layoutManager = LinearLayoutManager(this)
+        sheetBinding.rvForwardTargets.adapter = forwardAdapter
+
+        fun applyFilter(query: String) {
+            val q = query.trim().lowercase(Locale.getDefault())
+            val filtered = if (q.isEmpty()) {
+                allTargets
+            } else {
+                allTargets.filter { chat ->
+                    chat.otherName.lowercase(Locale.getDefault()).contains(q) ||
+                        chat.otherTitle.lowercase(Locale.getDefault()).contains(q) ||
+                        chat.otherUsername.lowercase(Locale.getDefault()).contains(q)
+                }
+            }
+            forwardAdapter.submitList(filtered)
+            val isEmpty = filtered.isEmpty()
+            sheetBinding.rvForwardTargets.visibility = if (isEmpty) View.GONE else View.VISIBLE
+            sheetBinding.tvForwardEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            if (isEmpty && allTargets.isNotEmpty()) {
+                sheetBinding.tvForwardEmpty.text = "No se encontraron chats con \"$query\"."
+            } else if (isEmpty) {
+                sheetBinding.tvForwardEmpty.text = "No hay chats disponibles para reenviar."
+            }
+        }
+
+        sheetBinding.etForwardSearch.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                applyFilter(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        })
+
+        lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                try {
+                    com.gomezmart.app.data.ChatDatabase.getInstance(this@ChatActivity)
+                        .chatDao()
+                        .getAllActiveChats(myUid)
+                        .filter { chat ->
+                            chat.chatId != "SYSTEM_ANNOUNCEMENTS_CHAT" &&
+                                chat.chatId != "AI_ASSISTANT_CHAT" &&
+                                chat.otherUid.isNotBlank() &&
+                                chat.otherUid != "SYSTEM_NOTIFICATIONS" &&
+                                chat.otherUid != "AI_ASSISTANT" &&
+                                chat.otherAccountStatus != "DELETED" &&
+                                chat.otherAccountStatus != "MERGED"
+                        }
+                } catch (_: Exception) {
+                    emptyList()
+                }
+            }
+            allTargets = loaded
+            applyFilter(sheetBinding.etForwardSearch.text?.toString().orEmpty())
+        }
+
+        sheetBinding.btnConfirmForward.setOnClickListener {
+            val chosenChats = allTargets.filter { it.chatId in selectedChatIds }
+            if (chosenChats.isEmpty()) return@setOnClickListener
+            sheetBinding.btnConfirmForward.isEnabled = false
+            sheetBinding.btnConfirmForward.text = "Enviando..."
+
+            lifecycleScope.launch {
+                var sentCount = 0
+                withContext(Dispatchers.IO) {
+                    chosenChats.forEach { targetChat ->
+                        val result = ChatRelayManager.forwardDirectMessage(
+                            context = this@ChatActivity,
+                            targetChat = targetChat,
+                            sourceMessage = msg
+                        )
+                        if (result.isSuccess) sentCount++
+                    }
+                }
+                dialog.dismiss()
+                if (sentCount > 0) {
+                    val toastText = if (sentCount == 1) {
+                        "Mensaje reenviado a ${chosenChats.first().otherName}"
+                    } else {
+                        "Mensaje reenviado a $sentCount chats"
+                    }
+                    Toast.makeText(this@ChatActivity, toastText, Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this@ChatActivity, "No se pudo reenviar el mensaje", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
+        dialog.show()
+    }
+
+    private inner class ForwardTargetAdapter(
+        private val selectedIds: Set<String>,
+        private val onToggle: (LocalChatEntity) -> Unit
+    ) : RecyclerView.Adapter<ForwardTargetAdapter.TargetViewHolder>() {
+
+        private var items = listOf<LocalChatEntity>()
+
+        fun submitList(newItems: List<LocalChatEntity>) {
+            items = newItems
+            notifyDataSetChanged()
+        }
+
+        inner class TargetViewHolder(val itemBinding: ItemForwardChatTargetBinding) :
+            RecyclerView.ViewHolder(itemBinding.root)
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): TargetViewHolder {
+            val b = ItemForwardChatTargetBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+            return TargetViewHolder(b)
+        }
+
+        override fun onBindViewHolder(holder: TargetViewHolder, position: Int) {
+            val chat = items[position]
+            val b = holder.itemBinding
+            val isSelected = chat.chatId in selectedIds
+            val displayName = chat.otherName.ifBlank { "Usuario" }
+
+            b.tvForwardName.text = displayName
+            b.tvForwardSubtitle.text = when {
+                chat.chatId == orderId -> "Este chat"
+                chat.otherTitle.isNotBlank() -> chat.otherTitle
+                else -> "Chat directo"
+            }
+            b.tvForwardInitial.text = displayName.first().uppercaseChar().toString()
+
+            if (chat.otherPhotoUrl.isNotBlank()) {
+                b.ivForwardAvatar.visibility = View.VISIBLE
+                Glide.with(b.ivForwardAvatar.context)
+                    .load(chat.otherPhotoUrl)
+                    .circleCrop()
+                    .into(b.ivForwardAvatar)
+            } else {
+                b.ivForwardAvatar.visibility = View.GONE
+            }
+
+            b.ivForwardCheck.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
+            b.cardForwardTarget.setCardBackgroundColor(
+                if (isSelected) Color.parseColor("#FAF5FF") else Color.parseColor("#F8FAFC")
+            )
+            b.cardForwardTarget.strokeColor = if (isSelected) {
+                ContextCompat.getColor(this@ChatActivity, R.color.purple_600)
+            } else {
+                Color.parseColor("#E2E8F0")
+            }
+
+            b.cardForwardTarget.setOnClickListener {
+                onToggle(chat)
+                val pos = holder.adapterPosition
+                if (pos != RecyclerView.NO_POSITION) {
+                    notifyItemChanged(pos)
+                }
+            }
+        }
+
+        override fun getItemCount() = items.size
+    }
+
+    // ==================== INDICADOR "ESCRIBIENDO..." ESTILO WHATSAPP ====================
+
+    private fun applyHeaderTypingState() {
+        if (isOtherUserTyping && canInteractWithMessages()) {
+            binding.tvChatHeaderRole.text = "escribiendo..."
+            binding.tvChatHeaderRole.setTextColor(Color.parseColor("#059669"))
+            binding.tvChatHeaderRole.setTypeface(null, android.graphics.Typeface.BOLD)
+        } else {
+            val fallback = normalHeaderSubtitle.ifBlank { "Usuario" }
+            binding.tvChatHeaderRole.text = fallback
+            binding.tvChatHeaderRole.setTypeface(null, android.graphics.Typeface.NORMAL)
+            updateRoleColor(normalHeaderRoleKey.ifBlank { fallback })
+        }
+    }
+
+    private fun onMessageInputChanged(text: String) {
+        if (!isDirectChat || !canSendInThisChat() || editingMessage != null) {
+            stopMyTypingImmediately()
+            return
+        }
+        val clean = text.trim()
+        if (clean.isEmpty()) {
+            stopMyTypingImmediately()
+            return
+        }
+        val now = System.currentTimeMillis()
+        if (ChatTypingHelper.shouldSendHeartbeat(amITypingSent, lastTypingHeartbeatMs, now)) {
+            amITypingSent = true
+            lastTypingHeartbeatMs = now
+            ChatRelayManager.setTypingStatus(this, orderId, otherUserId, isTyping = true)
+        }
+        typingIdleStopJob?.cancel()
+        typingIdleStopJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(ChatTypingHelper.IDLE_STOP_DELAY_MS)
+            stopMyTypingImmediately()
+        }
+    }
+
+    private fun stopMyTypingImmediately() {
+        typingIdleStopJob?.cancel()
+        typingIdleStopJob = null
+        if (amITypingSent) {
+            amITypingSent = false
+            lastTypingHeartbeatMs = 0L
+            if (isDirectChat && orderId.isNotBlank() && otherUserId.isNotBlank()) {
+                ChatRelayManager.setTypingStatus(this, orderId, otherUserId, isTyping = false)
+            }
+        }
     }
 }

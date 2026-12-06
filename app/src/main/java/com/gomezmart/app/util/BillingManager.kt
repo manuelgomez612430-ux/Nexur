@@ -224,6 +224,8 @@ class BillingManager(
                         is String -> raw.toLongOrNull() ?: 0L
                         else -> 0L
                     }
+                    editor.putString("verified_plan_tier", verifiedTier)
+                    editor.putLong("verified_plan_expires_at", verifiedExpiresAt)
                     val hasPlaySub = prefs.getBoolean("has_play_subscription", false)
 
                     val resolvedTier = resolveEffectiveTier(
@@ -327,6 +329,18 @@ class BillingManager(
             val dialog = BottomSheetDialog(activity)
             val sheetView = activity.layoutInflater.inflate(R.layout.dialog_store_verification_subscription, null)
             dialog.setContentView(sheetView)
+            dialog.setOnShowListener {
+                val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                if (bottomSheet != null) {
+                    bottomSheet.setBackgroundColor(Color.TRANSPARENT)
+                    val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottomSheet)
+                    behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+                    behavior.skipCollapsed = true
+                }
+            }
+
+            val btnClose = sheetView.findViewById<View>(R.id.btnCloseSubscriptionSheet)
+            btnClose?.setOnClickListener { dialog.dismiss() }
 
             val cardPlan15 = sheetView.findViewById<MaterialCardView>(R.id.cardSelectPlan15)
             val cardPlan30 = sheetView.findViewById<MaterialCardView>(R.id.cardSelectPlan30)
@@ -334,6 +348,8 @@ class BillingManager(
             val tvCardPlan30Price = sheetView.findViewById<TextView>(R.id.tvCardPlan30Price)
             val tvCardPlan15Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan15Daily)
             val tvCardPlan30Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan30Daily)
+            val tvPlan15Check = sheetView.findViewById<TextView>(R.id.tvPlan15Check)
+            val tvPlan30Check = sheetView.findViewById<TextView>(R.id.tvPlan30Check)
 
             val tvCloudUsageTitle = sheetView.findViewById<TextView>(R.id.tvCloudUsageTitle)
             val tvCloudUsageBadge = sheetView.findViewById<TextView>(R.id.tvCloudUsageBadge)
@@ -341,22 +357,49 @@ class BillingManager(
             val tvCloudUsageSub = sheetView.findViewById<TextView>(R.id.tvCloudUsageSub)
 
             val tvSelectedPlanHeader = sheetView.findViewById<TextView>(R.id.tvSelectedPlanHeader)
+            val cardAiGiftStrip = sheetView.findViewById<MaterialCardView>(R.id.cardAiGiftStrip)
             val tvPlanAiCreditsGift = sheetView.findViewById<TextView>(R.id.tvPlanAiCreditsGift)
+
             val tvBenefit1Icon = sheetView.findViewById<TextView>(R.id.tvBenefit1Icon)
+            val tvBenefit1Title = sheetView.findViewById<TextView>(R.id.tvBenefit1Title)
             val tvBenefit1Text = sheetView.findViewById<TextView>(R.id.tvBenefit1Text)
             val tvBenefit2Icon = sheetView.findViewById<TextView>(R.id.tvBenefit2Icon)
+            val tvBenefit2Title = sheetView.findViewById<TextView>(R.id.tvBenefit2Title)
             val tvBenefit2Text = sheetView.findViewById<TextView>(R.id.tvBenefit2Text)
             val tvBenefit3Icon = sheetView.findViewById<TextView>(R.id.tvBenefit3Icon)
+            val tvBenefit3Title = sheetView.findViewById<TextView>(R.id.tvBenefit3Title)
             val tvBenefit3Text = sheetView.findViewById<TextView>(R.id.tvBenefit3Text)
             val tvBenefit4Icon = sheetView.findViewById<TextView>(R.id.tvBenefit4Icon)
+            val tvBenefit4Title = sheetView.findViewById<TextView>(R.id.tvBenefit4Title)
             val tvBenefit4Text = sheetView.findViewById<TextView>(R.id.tvBenefit4Text)
             val tvBenefit5Icon = sheetView.findViewById<TextView>(R.id.tvBenefit5Icon)
+            val tvBenefit5Title = sheetView.findViewById<TextView>(R.id.tvBenefit5Title)
             val tvBenefit5Text = sheetView.findViewById<TextView>(R.id.tvBenefit5Text)
 
-            val tvPrice = sheetView.findViewById<TextView>(R.id.tvSubscriptionPrice)
+            val tvPriceFooter = sheetView.findViewById<TextView>(R.id.tvSubscriptionPrice)
             val btnSubscribe = sheetView.findViewById<MaterialButton>(R.id.btnSubscribeWithGooglePlay)
 
-            // 1. Poblar barra de almacenamiento en la nube desde preferencias y Firestore
+            // Helper visual para el chip circular de check y los iconos de beneficios
+            fun makeCircleBadge(bgColor: Int): android.graphics.drawable.GradientDrawable {
+                return android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.OVAL
+                    setColor(bgColor)
+                }
+            }
+
+            fun makeRoundedIconBg(bgColor: Int): android.graphics.drawable.GradientDrawable {
+                val density = activity.resources.displayMetrics.density
+                return android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = 9f * density
+                    setColor(bgColor)
+                }
+            }
+
+            tvPlan15Check?.background = makeCircleBadge(0xFF2563EB.toInt())
+            tvPlan30Check?.background = makeCircleBadge(0xFFD97706.toInt())
+
+            // 1. Poblar barra discreta de almacenamiento en la nube
             fun renderCloudQuota(usedBytes: Long, tier: String) {
                 val limitMb = getCloudLimitMb(tier)
                 val usedMb = (usedBytes.toDouble() / (1024.0 * 1024.0)).coerceAtLeast(1.2)
@@ -364,21 +407,23 @@ class BillingManager(
 
                 val isCourtesy = hasActiveCourtesyPlan(activity)
                 val planLabel = when (tier) {
-                    TIER_VIP_30 -> if (isCourtesy) "Empresarial · Cortesía" else "Plan Empresarial"
-                    TIER_PRO_15 -> if (isCourtesy) "Profesional · Cortesía" else "Plan Profesional"
-                    else -> "Plan Básico Gratis"
+                    TIER_VIP_30 -> if (isCourtesy) "Empresarial · Cortesía" else "Empresarial"
+                    TIER_PRO_15 -> if (isCourtesy) "Profesional · Cortesía" else "Profesional"
+                    else -> "Plan Básico"
                 }
-                tvCloudUsageTitle?.text = "☁️ Tu Nube Actual ($planLabel)"
+                tvCloudUsageTitle?.text = "☁️ Tu nube ($planLabel)"
                 val limitText = if (limitMb >= 1000) "1.5 GB" else "$limitMb MB"
                 tvCloudUsageBadge?.text = String.format(Locale.US, "%.1f MB / %s", usedMb, limitText)
                 pbCloudStorageUsage?.progress = percent
 
                 if (percent >= 80 && tier == TIER_FREE) {
-                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.amber_600))
-                    tvCloudUsageSub?.text = "⚠️ Tu nube gratuita está casi llena. Amplía a 250 MB o 1.5 GB para subir más fotos."
+                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(0xFFD97706.toInt())
+                    tvCloudUsageSub?.visibility = View.VISIBLE
+                    tvCloudUsageSub?.text = "⚠️ Tu nube gratuita está casi llena. Amplía a 250 MB o 1.5 GB."
                 } else {
-                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.purple_600))
-                    tvCloudUsageSub?.text = "Fotos de catálogo, habitaciones, galerías y respaldo seguro en línea."
+                    val barColor = if (tier == TIER_VIP_30) 0xFFD97706.toInt() else 0xFF2563EB.toInt()
+                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(barColor)
+                    tvCloudUsageSub?.visibility = View.GONE
                 }
             }
 
@@ -411,87 +456,138 @@ class BillingManager(
             fun updateSelectedPlanUI(tier: String) {
                 selectedTier = tier
                 val isVip = tier == TIER_VIP_30
+                val density = activity.resources.displayMetrics.density
 
-                val proBlue = Color.parseColor("#2563EB")
-                val proBlueDark = Color.parseColor("#1D4ED8")
-                val proBlueBg = Color.parseColor("#EFF6FF")
-                val goldDark = Color.parseColor("#B45309")
-                val goldStroke = Color.parseColor("#D97706")
-                val goldBg = Color.parseColor("#FFFBEB")
+                val proBlue = 0xFF2563EB.toInt()
+                val proBlueDark = 0xFF1D4ED8.toInt()
+                val proBlueBg = 0xFFF0F7FF.toInt()
+                val proBlueIconBg = 0xFFDBEAFE.toInt()
+                val proBlueBorder = 0xFFBFDBFE.toInt()
+
+                val goldDark = 0xFFB45309.toInt()
+                val goldStroke = 0xFFD97706.toInt()
+                val goldBg = 0xFFFFFBEB.toInt()
+                val goldIconBg = 0xFFFEF3C7.toInt()
+                val goldBorder = 0xFFFDE68A.toInt()
+
                 val white = ContextCompat.getColor(activity, R.color.white)
                 val slate200 = ContextCompat.getColor(activity, R.color.slate_200)
                 val slate500 = ContextCompat.getColor(activity, R.color.slate_500)
-                val slate800 = ContextCompat.getColor(activity, R.color.slate_800)
+                val slate900 = ContextCompat.getColor(activity, R.color.slate_900)
 
                 val showSolesDaily15 = formattedPrice15.contains("S/")
                 val showSolesDaily30 = formattedPrice30.contains("S/")
                 tvCardPlan15Daily?.visibility = if (showSolesDaily15) View.VISIBLE else View.GONE
                 tvCardPlan30Daily?.visibility = if (showSolesDaily30) View.VISIBLE else View.GONE
 
+                val iconViews = listOf(tvBenefit1Icon, tvBenefit2Icon, tvBenefit3Icon, tvBenefit4Icon, tvBenefit5Icon)
+
                 if (!isVip) {
                     cardPlan15?.strokeColor = proBlue
-                    cardPlan15?.strokeWidth = (2.2f * activity.resources.displayMetrics.density).toInt()
+                    cardPlan15?.strokeWidth = (2.0f * density).toInt()
                     cardPlan15?.setCardBackgroundColor(proBlueBg)
+                    tvPlan15Check?.visibility = View.VISIBLE
 
                     cardPlan30?.strokeColor = slate200
-                    cardPlan30?.strokeWidth = (1.2f * activity.resources.displayMetrics.density).toInt()
+                    cardPlan30?.strokeWidth = (1.2f * density).toInt()
                     cardPlan30?.setCardBackgroundColor(white)
+                    tvPlan30Check?.visibility = View.INVISIBLE
+
                     tvCardPlan15Price?.setTextColor(proBlueDark)
                     tvCardPlan15Daily?.setTextColor(proBlueDark)
-                    tvCardPlan30Price?.setTextColor(slate800)
+                    tvCardPlan30Price?.setTextColor(slate900)
                     tvCardPlan30Daily?.setTextColor(slate500)
 
-                    tvSelectedPlanHeader?.text = "Beneficios del Plan Profesional ($formattedPrice15/mes):"
+                    tvSelectedPlanHeader?.text = "Incluido en Plan Profesional"
                     tvSelectedPlanHeader?.setTextColor(proBlueDark)
-                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 18 créditos de bienvenida (valor S/ 6 · 6 productos) + 6/mes y +10% extra en recargas."
+
+                    cardAiGiftStrip?.setCardBackgroundColor(proBlueBg)
+                    cardAiGiftStrip?.strokeColor = proBlueBorder
+                    tvPlanAiCreditsGift?.setTextColor(proBlueDark)
+                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 18 créditos de bienvenida + 6 cada mes (+10% extra en recargas)"
+
+                    iconViews.forEach { it?.background = makeRoundedIconBg(proBlueIconBg) }
 
                     tvBenefit1Icon?.text = "📸"
-                    tvBenefit1Text?.text = "Estudio Fotográfico IA + Redacción con Nexi: fotos profesionales y descripciones de venta en 1 toque."
-                    tvBenefit2Icon?.text = "🛡️"
-                    tvBenefit2Text?.text = "Aro azul Profesional, etiqueta oficial y derecho a solicitar Verificación Oficial (✓)."
-                    tvBenefit3Icon?.text = "🤖"
-                    tvBenefit3Text?.text = "Copiloto Nexi IA (10 consultas/día) para gestionar ventas, stock, hotel o préstamos por voz."
-                    tvBenefit4Icon?.text = "📄"
-                    tvBenefit4Text?.text = "Comprobantes digitales con el logo de tu empresa, tienda personalizada, ofertas y métricas de visitas."
-                    tvBenefit5Icon?.text = "☁️"
-                    tvBenefit5Text?.text = "250 MB de Almacenamiento en la Nube (~350 fotos de catálogo) y respaldo seguro en línea."
+                    tvBenefit1Title?.text = "Estudio Fotográfico y Redacción IA"
+                    tvBenefit1Text?.text = "Fotos profesionales y descripciones de venta en 1 toque."
 
-                    tvPrice?.text = if (showSolesDaily15) "$formattedPrice15 / mes · Solo S/ 0.50/día" else "$formattedPrice15 / mes"
-                    tvPrice?.setTextColor(proBlueDark)
-                    btnSubscribe?.text = "Activar Plan Profesional ($formattedPrice15/mes)"
+                    tvBenefit2Icon?.text = "🎨"
+                    tvBenefit2Title?.text = "15 marcos sólidos para tu logo"
+                    tvBenefit2Text?.text = "Personaliza tu aro Profesional + derecho a Verificación (✓)."
+
+                    tvBenefit3Icon?.text = "🤖"
+                    tvBenefit3Title?.text = "Copiloto Nexi IA (10 consultas/día)"
+                    tvBenefit3Text?.text = "Gestiona ventas, stock, hotel o préstamos por voz."
+
+                    tvBenefit4Icon?.text = "📄"
+                    tvBenefit4Title?.text = "Comprobantes y tienda personalizada"
+                    tvBenefit4Text?.text = "Recibos con tu marca, ofertas y métricas de visitas."
+
+                    tvBenefit5Icon?.text = "☁️"
+                    tvBenefit5Title?.text = "250 MB de Almacenamiento en la Nube"
+                    tvBenefit5Text?.text = "Hasta ~350 fotos de catálogo y respaldo seguro en línea."
+
+                    btnSubscribe?.text = "Activar Plan Profesional · $formattedPrice15/mes"
                     btnSubscribe?.backgroundTintList = ColorStateList.valueOf(proBlue)
+                    tvPriceFooter?.text = if (showSolesDaily15) {
+                        "Solo S/ 0.50 al día · Facturación segura por Google Play · Cancela cuando quieras"
+                    } else {
+                        "Facturación mensual segura por Google Play · Cancela cuando quieras"
+                    }
                 } else {
                     cardPlan30?.strokeColor = goldStroke
-                    cardPlan30?.strokeWidth = (2.2f * activity.resources.displayMetrics.density).toInt()
+                    cardPlan30?.strokeWidth = (2.0f * density).toInt()
                     cardPlan30?.setCardBackgroundColor(goldBg)
+                    tvPlan30Check?.visibility = View.VISIBLE
 
                     cardPlan15?.strokeColor = slate200
-                    cardPlan15?.strokeWidth = (1.2f * activity.resources.displayMetrics.density).toInt()
+                    cardPlan15?.strokeWidth = (1.2f * density).toInt()
                     cardPlan15?.setCardBackgroundColor(white)
+                    tvPlan15Check?.visibility = View.INVISIBLE
+
                     tvCardPlan30Price?.setTextColor(goldDark)
                     tvCardPlan30Daily?.setTextColor(goldDark)
-                    tvCardPlan15Price?.setTextColor(slate800)
+                    tvCardPlan15Price?.setTextColor(slate900)
                     tvCardPlan15Daily?.setTextColor(slate500)
 
-                    tvSelectedPlanHeader?.text = "Todo lo de Profesional + beneficios Empresarial ($formattedPrice30/mes):"
+                    tvSelectedPlanHeader?.text = "Todo lo de Profesional + exclusivo Empresarial"
                     tvSelectedPlanHeader?.setTextColor(goldDark)
-                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 45 créditos de bienvenida (valor S/ 15 · ¡recuperas la mitad del 1er mes!) + 15/mes y +20% extra al recargar."
+
+                    cardAiGiftStrip?.setCardBackgroundColor(goldBg)
+                    cardAiGiftStrip?.strokeColor = goldBorder
+                    tvPlanAiCreditsGift?.setTextColor(0xFF92400E.toInt())
+                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 45 créditos de bienvenida + 15 cada mes (+20% extra en recargas)"
+
+                    iconViews.forEach { it?.background = makeRoundedIconBg(goldIconBg) }
 
                     tvBenefit1Icon?.text = "🚀"
-                    tvBenefit1Text?.text = "Top Mercado + etiquetas de urgencia ('🔥 Oferta', '⚡ Últimas unidades') y aro dorado 👑 Empresarial."
-                    tvBenefit2Icon?.text = "🤖"
-                    tvBenefit2Text?.text = "Nexi IA Empresarial (50 consultas/día — 5x más) para voz, reportes y redacción automática."
-                    tvBenefit3Icon?.text = "📊"
-                    tvBenefit3Text?.text = "Panel completo de conversión (clics a WhatsApp y visitas) + Comprobantes con tu marca."
-                    tvBenefit4Icon?.text = "☁️"
-                    tvBenefit4Text?.text = "1.5 GB de Nube (6x más espacio) para miles de fotos, galerías y respaldo prioritario."
-                    tvBenefit5Icon?.text = "🛡️"
-                    tvBenefit5Text?.text = "Derecho a Verificación Oficial (✓) y soporte prioritario para tu negocio."
+                    tvBenefit1Title?.text = "Top Mercado + etiquetas de urgencia"
+                    tvBenefit1Text?.text = "Prioridad de visibilidad, '🔥 Oferta' y '⚡ Últimas unidades'."
 
-                    tvPrice?.text = if (showSolesDaily30) "$formattedPrice30 / mes · Solo S/ 1.00/día" else "$formattedPrice30 / mes"
-                    tvPrice?.setTextColor(goldDark)
-                    btnSubscribe?.text = "Activar Plan Empresarial ($formattedPrice30/mes)"
+                    tvBenefit2Icon?.text = "✨"
+                    tvBenefit2Title?.text = "45 marcos exclusivos (20 animados)"
+                    tvBenefit2Text?.text = "Desbloquea los 15 sólidos, 10 degradados y 20 marcos animados."
+
+                    tvBenefit3Icon?.text = "🤖"
+                    tvBenefit3Title?.text = "Nexi IA Empresarial (50 consultas/día)"
+                    tvBenefit3Text?.text = "5x más capacidad para voz, reportes y redacción automática."
+
+                    tvBenefit4Icon?.text = "📊"
+                    tvBenefit4Title?.text = "Panel de conversión y comprobantes"
+                    tvBenefit4Text?.text = "Clics a WhatsApp, visitas y recibos digitales con tu marca."
+
+                    tvBenefit5Icon?.text = "☁️"
+                    tvBenefit5Title?.text = "1.5 GB en la Nube + soporte prioritario"
+                    tvBenefit5Text?.text = "6x más espacio para miles de fotos y Verificación Oficial (✓)."
+
+                    btnSubscribe?.text = "👑 Activar Plan Empresarial · $formattedPrice30/mes"
                     btnSubscribe?.backgroundTintList = ColorStateList.valueOf(goldStroke)
+                    tvPriceFooter?.text = if (showSolesDaily30) {
+                        "Solo S/ 1.00 al día · Facturación segura por Google Play · Cancela cuando quieras"
+                    } else {
+                        "Facturación mensual segura por Google Play · Cancela cuando quieras"
+                    }
                 }
             }
 
@@ -757,9 +853,30 @@ class BillingManager(
                 if (activePurchase != null) {
                     handlePurchase(activePurchase)
                 } else {
-                    // Sin suscripción de Play: el servidor revisa si hay cortesía del Super Admin.
+                    // Sin suscripción activa en Google Play: limpiar has_play_subscription y recalcular
+                    // el tier efectivo contra verified_plan_* y cortesía para que no quede pegado.
+                    val prefs = appContext.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+                    val effectiveTier = resolveEffectiveTier(
+                        revoked = isVerificationRevoked(appContext),
+                        courtesyTier = prefs.getString("courtesy_plan_tier", null),
+                        courtesyExpiresAt = prefs.getLong("courtesy_expires_at", 0L),
+                        verifiedTier = prefs.getString("verified_plan_tier", null),
+                        verifiedExpiresAt = prefs.getLong("verified_plan_expires_at", 0L),
+                        hasPlaySub = false,
+                        localSubTier = TIER_FREE
+                    )
+                    prefs.edit()
+                        .putBoolean("has_play_subscription", false)
+                        .putString("subscription_tier", effectiveTier)
+                        .putInt("cloud_limit_mb", getCloudLimitMb(effectiveTier))
+                        .apply()
+
+                    // El servidor revisa si hay cortesía del Super Admin o plan verificado vigente.
                     syncAiPlanCredits(appContext, null)
-                    notifySubscriptionStatusChanged(false, null)
+                    notifySubscriptionStatusChanged(
+                        effectiveTier != TIER_FREE,
+                        effectiveTier.takeIf { it != TIER_FREE }
+                    )
                 }
             }
         }

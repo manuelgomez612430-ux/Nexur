@@ -9,4 +9,5 @@
     <item name="tag_initial_padding_left" type="id" />
     <item name="tag_initial_padding_right" type="id" />
     <item name="tag_initial_height" type="id" />
+    <item name="tag_avatar_frame_controller" type="id" />
 </resources>

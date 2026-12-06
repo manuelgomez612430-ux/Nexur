@@ -1,23 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <data-extraction-rules>
     <cloud-backup>
-        <!-- Excluir datos sensibles de sesión, credenciales, tokens y PINs de la copia en la nube -->
-        <exclude domain="sharedpref" path="AppPrefs.xml" />
-        <exclude domain="sharedpref" path="BusinessPrefs.xml" />
-        <exclude domain="sharedpref" path="CollabPermissions.xml" />
-        <exclude domain="sharedpref" path="SessionPrefs.xml" />
-        <exclude domain="sharedpref" path="DocumentPrefs.xml" />
-        <exclude domain="sharedpref" path="AiChatPrefs.xml" />
-        <exclude domain="sharedpref" path="DynamicModulesPrefs.xml" />
+        <!-- Excluir completamente bases de datos, archivos locales y preferencias de copias en la nube -->
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </cloud-backup>
     <device-transfer>
-        <!-- Excluir credenciales y claves de transferencias no autorizadas por cable/USB -->
-        <exclude domain="sharedpref" path="AppPrefs.xml" />
-        <exclude domain="sharedpref" path="BusinessPrefs.xml" />
-        <exclude domain="sharedpref" path="CollabPermissions.xml" />
-        <exclude domain="sharedpref" path="SessionPrefs.xml" />
-        <exclude domain="sharedpref" path="DocumentPrefs.xml" />
-        <exclude domain="sharedpref" path="AiChatPrefs.xml" />
-        <exclude domain="sharedpref" path="DynamicModulesPrefs.xml" />
+        <!-- Excluir completamente credenciales, bases de datos y archivos locales en transferencias por cable/USB -->
+        <exclude domain="database" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
     </device-transfer>
 </data-extraction-rules>

@@ -819,7 +819,7 @@ object ProductAiPhotoStudioSheet {
 
                 if (info.hasPrice) {
                     layoutConfigPriceRow.visibility = View.VISIBLE
-                    tvConfigPrice.text = "Ref: S/ ${"%.2f".format(java.util.Locale.US, info.priceSuggestedPen)}"
+                    tvConfigPrice.text = "Ref: ${com.gomezmart.app.util.CurrencyManager.format(info.priceSuggestedPen, "S/")}"
                     if (info.priceMinPen > 0 && info.priceMaxPen > 0) {
                         tvConfigPriceRange.visibility = View.VISIBLE
                         tvConfigPriceRange.text = "Rango: S/ ${"%.0f".format(java.util.Locale.US, info.priceMinPen)} – S/ ${"%.0f".format(java.util.Locale.US, info.priceMaxPen)}"

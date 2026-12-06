@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Soft ambient ground shadow -->
+    <path android:pathData="M9,54.5 C9,51.8 19.3,49.5 32,49.5 C44.7,49.5 55,51.8 55,54.5 C55,57.2 44.7,59.5 32,59.5 C19.3,59.5 9,57.2 9,54.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="54.5"
+                android:gradientRadius="23">
+                <item android:offset="0.0" android:color="#30064E3B" />
+                <item android:offset="1.0" android:color="#00064E3B" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Extruded Depth Rim of Room Keycard -->
+    <path
+        android:fillColor="#047857"
+        android:pathData="M9,20 C9,15.6 12.6,12 17,12 L48,12 C52.4,12 56,15.6 56,20 L56,45 C56,49.4 52.4,53 48,53 L17,53 C12.6,53 9,49.4 9,45 Z" />
+
+    <!-- Main Puffy 3D Emerald Keycard Body -->
+    <path android:pathData="M7,18 C7,13.6 10.6,10 15,10 L46,10 C50.4,10 54,13.6 54,18 L54,43 C54,47.4 50.4,51 46,51 L15,51 C10.6,51 7,47.4 7,43 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="8"
+                android:startY="10"
+                android:endX="52"
+                android:endY="51">
+                <item android:offset="0.0" android:color="#6EE7B7" />
+                <item android:offset="0.48" android:color="#10B981" />
+                <item android:offset="1.0" android:color="#059669" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Glossy Magnetic Band (Deep GM Purple-Teal) -->
+    <path android:pathData="M7,19 L54,19 L54,26 L7,26 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="7"
+                android:startY="22"
+                android:endX="54"
+                android:endY="22">
+                <item android:offset="0.0" android:color="#7C3AED" />
+                <item android:offset="1.0" android:color="#4C1D95" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Card Top Specular Shine -->
+    <path
+        android:fillColor="#66FFFFFF"
+        android:pathData="M13,13.2 L44,13.2 C45.2,13.2 45.2,15.2 44,15.2 L13,15.2 C11.8,15.2 11.8,13.2 13,13.2 Z" />
+
+    <!-- Puffy 3D Golden Key Chip -->
+    <path android:pathData="M14,33 C14,31.3 15.3,30 17,30 L26,30 C27.7,30 29,31.3 29,33 L29,40 C29,41.7 27.7,43 26,43 L17,43 C15.3,43 14,41.7 14,40 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="14"
+                android:startY="30"
+                android:endX="29"
+                android:endY="43">
+                <item android:offset="0.0" android:color="#FEF08A" />
+                <item android:offset="0.55" android:color="#FBBF24" />
+                <item android:offset="1.0" android:color="#D97706" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Floating White Halo + Plus Badge (Bottom-Right) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,33 C54.6,33 60,38.4 60,45 C60,51.6 54.6,57 48,57 C41.4,57 36,51.6 36,45 C36,38.4 41.4,33 48,33 Z" />
+    <path android:pathData="M48,35.2 C53.4,35.2 57.8,39.6 57.8,45 C57.8,50.4 53.4,54.8 48,54.8 C42.6,54.8 38.2,50.4 38.2,45 C38.2,39.6 42.6,35.2 48,35.2 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="39"
+                android:startY="36"
+                android:endX="57"
+                android:endY="54">
+                <item android:offset="0.0" android:color="#34D399" />
+                <item android:offset="1.0" android:color="#047857" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="3.2"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M48,40 L48,50 M43,45 L53,45" />
+
+</vector>

@@ -230,7 +230,7 @@ class CommitmentsActivity : BaseActivity() {
                     type = "COMMITMENT_CREATED",
                     title = "Compromiso Anotado",
                     description = commitment.description,
-                    value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(this@CommitmentsActivity)}${String.format(Locale.US, "%.2f", commitment.amount)}",
+                    value = com.gomezmart.app.util.CurrencyManager.format(commitment.amount, this@CommitmentsActivity),
                     colorHex = "#F59E0B",
                     iconRes = android.R.drawable.ic_menu_agenda
                 )
@@ -266,7 +266,7 @@ class CommitmentsActivity : BaseActivity() {
             
             with(holder.b) {
                 tvCommitmentDesc.text = item.description
-                tvCommitmentAmount.text = "$currency ${String.format(Locale.US, "%.2f", item.amount)}"
+                tvCommitmentAmount.text = com.gomezmart.app.util.CurrencyManager.format(item.amount, currency ?: "S/")
                 
                 val info = when(item.frequency) {
                     "DAILY" -> "Pago diario"

@@ -24,6 +24,11 @@ object ChatBackupKeyStore {
 
     private val cache = ConcurrentHashMap<String, ByteArray>()
 
+    /** Limpia el caché en memoria de claves de respaldo al cerrar sesión. */
+    fun clearCache() {
+        cache.clear()
+    }
+
     private fun docRef(uid: String) = FirebaseFirestore.getInstance()
         .collection("users").document(uid)
         .collection("private").document(DOC_ID)

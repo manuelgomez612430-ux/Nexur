@@ -79,6 +79,7 @@ class BuyerBookingsActivity : BaseActivity() {
                 val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                 tvBookingDate.text = "Fecha: ${sdf.format(Date(item.bookingDate))}"
 
+                tvBookingStatusNote.visibility = View.GONE
                 when (item.status) {
                     "PENDING" -> {
                         chipBookingStatus.text = "PENDIENTE"
@@ -94,6 +95,17 @@ class BuyerBookingsActivity : BaseActivity() {
                         chipBookingStatus.text = "RECHAZADA ❌"
                         chipBookingStatus.setChipBackgroundColorResource(R.color.red_50)
                         chipBookingStatus.setTextColor(root.context.getColor(R.color.red_600))
+                    }
+                    "CANCELLED" -> {
+                        chipBookingStatus.text = "CANCELADA ❌"
+                        chipBookingStatus.setChipBackgroundColorResource(R.color.red_50)
+                        chipBookingStatus.setTextColor(root.context.getColor(R.color.red_600))
+                        tvBookingStatusNote.visibility = View.VISIBLE
+                        tvBookingStatusNote.text = if (item.cancellationReason.isNotBlank()) {
+                            "Motivo: ${item.cancellationReason}"
+                        } else {
+                            "Esta reserva fue cancelada por el alojamiento."
+                        }
                     }
                 }
             }

@@ -83,6 +83,8 @@ class BuyerChatsFragment : Fragment() {
     private val profileRegistrations = mutableMapOf<String, ListenerRegistration>()
     private var roomObserveJob: Job? = null
     private var directoryObserveJob: Job? = null
+    private var typingObserveJob: Job? = null
+    private var activeTypingChatIds: Set<String> = emptySet()
     private var isReceiverRegistered = false
 
     private val newChatMessageReceiver = object : android.content.BroadcastReceiver() {
@@ -925,6 +927,7 @@ class BuyerChatsFragment : Fragment() {
         registrations.clear()
         roomObserveJob?.cancel()
         directoryObserveJob?.cancel()
+        typingObserveJob?.cancel()
         unregisterSystemReadCallback?.invoke()
         unregisterSystemReadCallback = SyncManager.registerSystemReadCallback {
             activity?.runOnUiThread {
@@ -1081,6 +1084,19 @@ class BuyerChatsFragment : Fragment() {
                     dao.observeActiveChats(myUid).collectLatest { entities ->
                         if (_binding == null) return@collectLatest
                         processLocalRoomChats(myUid, entities)
+                    }
+                }
+            }
+
+            // Observar estado en vivo de "escribiendo..." para mostrarlo en la bandeja estilo WhatsApp
+            typingObserveJob = viewLifecycleOwner.lifecycleScope.launch {
+                viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    ChatRelayManager.typingChatIds.collectLatest { typingIds ->
+                        if (_binding == null) return@collectLatest
+                        if (activeTypingChatIds != typingIds) {
+                            activeTypingChatIds = typingIds
+                            activeChatsAdapter.notifyDataSetChanged()
+                        }
                     }
                 }
             }
@@ -1271,6 +1287,7 @@ class BuyerChatsFragment : Fragment() {
         super.onDestroyView()
         roomObserveJob?.cancel()
         directoryObserveJob?.cancel()
+        typingObserveJob?.cancel()
         unregisterSystemReadCallback?.invoke()
         unregisterSystemReadCallback = null
         registrations.forEach { it.remove() }
@@ -1730,7 +1747,14 @@ class BuyerChatsFragment : Fragment() {
                 }
             }
 
+            val isOtherTyping = chat.id in activeTypingChatIds &&
+                !isDeletedAccount &&
+                !isMergedAccount &&
+                otherUid != "SYSTEM_NOTIFICATIONS" &&
+                otherUid != "AI_ASSISTANT"
+
             val previewBody = when {
+                isOtherTyping -> "escribiendo..."
                 chat.requestStatus == "PENDING" && chat.requestedBy == myUid -> "⏳ Solicitud enviada: ${chat.lastMessage}"
                 chat.requestStatus == "PENDING" -> "📩 Solicitud: ${chat.lastMessage}"
                 row.lastMessageSenderId == myUid && chat.lastMessage.isNotBlank() -> "Tú: ${chat.lastMessage}"
@@ -1738,8 +1762,13 @@ class BuyerChatsFragment : Fragment() {
             }
             holder.tvLastMsg.text = previewBody
 
-            // Tipografía y fondo sutil según estado (no leído / fijado)
-            if (unread > 0) {
+            // Tipografía y fondo sutil según estado (escribiendo / no leído / fijado)
+            if (isOtherTyping) {
+                holder.tvLastMsg.setTypeface(null, Typeface.BOLD)
+                holder.tvLastMsg.setTextColor(Color.parseColor("#059669"))
+                holder.tvTime.setTextColor(if (unread > 0) Color.parseColor("#7C3AED") else Color.parseColor("#059669"))
+                holder.tvTime.setTypeface(null, Typeface.BOLD)
+            } else if (unread > 0) {
                 holder.tvLastMsg.setTypeface(null, Typeface.BOLD)
                 holder.tvLastMsg.setTextColor(Color.parseColor("#0F172A"))
                 holder.tvTime.setTextColor(Color.parseColor("#7C3AED"))
@@ -1775,7 +1804,7 @@ class BuyerChatsFragment : Fragment() {
             // Ticks vectoriales de entrega/lectura en fila cuando el último mensaje es mío
             val tickIv = holder.ivTick
             if (tickIv != null) {
-                if (row.lastMessageSenderId == myUid && otherUid != "SYSTEM_NOTIFICATIONS") {
+                if (!isOtherTyping && row.lastMessageSenderId == myUid && otherUid != "SYSTEM_NOTIFICATIONS") {
                     com.gomezmart.app.util.MessageStatusViewHelper.bind(
                         iconView = tickIv,
                         rawStatus = row.lastMessageStatus,

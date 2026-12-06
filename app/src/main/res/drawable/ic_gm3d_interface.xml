@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Ambient ground shadow -->
+    <path android:pathData="M14,56.5a18,3.2 0,1 0,36 0a18,3.2 0,1 0,-36 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="32"
+                android:centerY="56.5"
+                android:gradientRadius="18"
+                android:type="radial">
+                <item android:color="#2E0369A1" android:offset="0" />
+                <item android:color="#000369A1" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Back orbital ring arc -->
+    <group
+        android:pivotX="32"
+        android:pivotY="32"
+        android:rotation="-24">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M6,32 A26,10 0 0,1 58,32"
+            android:strokeColor="#C084FC"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.2" />
+    </group>
+
+    <!-- 3D Globe deep underside rim -->
+    <path android:pathData="M11.5,33.5a20.5,20.5 0,1 0,41 0a20.5,20.5 0,1 0,-41 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="52"
+                android:endY="54"
+                android:startX="12"
+                android:startY="14"
+                android:type="linear">
+                <item android:color="#0369A1" android:offset="0" />
+                <item android:color="#1E3A8A" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- 3D Globe vibrant sky-to-indigo sphere -->
+    <path android:pathData="M11.5,31.5a20.5,20.5 0,1 0,41 0a20.5,20.5 0,1 0,-41 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:centerX="24"
+                android:centerY="23"
+                android:gradientRadius="32"
+                android:type="radial">
+                <item android:color="#7DD3FC" android:offset="0" />
+                <item android:color="#0EA5E9" android:offset="0.45" />
+                <item android:color="#2563EB" android:offset="0.82" />
+                <item android:color="#4F46E5" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp globe latitude & meridian lines -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M13,31.5 L51,31.5"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="2.1" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.5,22 C24,25.5 40,25.5 47.5,22"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.9" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M16.5,41 C24,37.5 40,37.5 47.5,41"
+        android:strokeColor="#66FFFFFF"
+        android:strokeWidth="1.9" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,11.5 C23.5,19 23.5,44 32,51.5"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="2.1" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M32,11.5 C40.5,19 40.5,44 32,51.5"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="2.1" />
+
+    <!-- Specular sphere gloss -->
+    <path
+        android:fillColor="#59FFFFFF"
+        android:pathData="M19,20.5a5.5,3.2 -35,1 0,9.5 -4.2a5.5,3.2 -35,1 0,-9.5 4.2z" />
+
+    <!-- Front glowing GM golden-violet orbital ring -->
+    <group
+        android:pivotX="32"
+        android:pivotY="32"
+        android:rotation="-24">
+        <path
+            android:fillColor="#00000000"
+            android:pathData="M58,32 A26,10 0 0,1 6,32"
+            android:strokeLineCap="round"
+            android:strokeWidth="3.8">
+            <aapt:attr name="android:strokeColor">
+                <gradient
+                    android:endX="58"
+                    android:endY="38"
+                    android:startX="6"
+                    android:startY="32"
+                    android:type="linear">
+                    <item android:color="#FDE047" android:offset="0" />
+                    <item android:color="#FB923C" android:offset="0.5" />
+                    <item android:color="#A855F7" android:offset="1" />
+                </gradient>
+            </aapt:attr>
+        </path>
+    </group>
+
+    <!-- Orbiting golden satellite dot -->
+    <path android:pathData="M49.5,20.5a4.2,4.2 0,1 0,8.4 0a4.2,4.2 0,1 0,-8.4 0z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="57.9"
+                android:endY="24.7"
+                android:startX="49.5"
+                android:startY="16.3"
+                android:type="linear">
+                <item android:color="#FEF08A" android:offset="0" />
+                <item android:color="#F59E0B" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

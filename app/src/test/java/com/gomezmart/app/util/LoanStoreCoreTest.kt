@@ -28,7 +28,9 @@ class LoanStoreCoreTest {
         assertEquals(433.33, result.installmentAmount, 0.01)
         assertEquals(120.0, result.nominalAnnualRatePercent, 0.01)
         assertTrue(result.representativeExample.contains("Ejemplo representativo"))
-        assertTrue(result.representativeExample.contains("S/ 1,000.00"))
+        assertTrue(result.representativeExample.contains("S/ 1,000"))
+        assertFalse(result.representativeExample.contains("S/ 1,000.00"))
+        assertTrue(result.representativeExample.contains("S/ 433.33"))
         assertTrue(result.representativeExample.contains("Sin comisiones ocultas"))
     }
 
@@ -95,6 +97,7 @@ class LoanStoreCoreTest {
             minTermCount = 2,
             maxTermCount = 12,
             termUnit = LoanStoreConfig.UNIT_MONTHS,
+            allowedFrequencies = listOf(LoanStoreConfig.FREQ_MONTHLY),
             interestRatePercent = 6.0,
             interestPeriod = LoanStoreConfig.PERIOD_MONTHLY,
             requirementChips = listOf("ID_DOC", "ADULT_18"),
@@ -102,15 +105,70 @@ class LoanStoreCoreTest {
             ethicalTermsAccepted = true
         )
 
-        val summary = LoanComplianceValidator.evaluatePublishReadiness(
+        val withoutMedia = LoanComplianceValidator.evaluatePublishReadiness(
             storeName = "Créditos Confianza",
             storeDescription = "Financiamiento responsable para emprendedores.",
             storePhone = "987654321",
             storeAddress = "Requena, Perú",
             config = validConfig
         )
+        assertFalse(withoutMedia.isReadyToPublish)
+        assertEquals(5, withoutMedia.completedCount)
+        assertEquals(7, withoutMedia.totalCount)
+
+        val onlyLogo = LoanComplianceValidator.evaluatePublishReadiness(
+            storeName = "Créditos Confianza",
+            storeDescription = "Financiamiento responsable para emprendedores.",
+            storePhone = "987654321",
+            storeAddress = "Requena, Perú",
+            config = validConfig,
+            storeLogoUrl = "https://example.com/logo.png",
+            storeCoverUrl = null
+        )
+        assertFalse(onlyLogo.isReadyToPublish)
+        assertEquals(6, onlyLogo.completedCount)
+        assertEquals(7, onlyLogo.totalCount)
+        assertTrue(onlyLogo.items.first { it.id == "LOGO" }.completed)
+        assertFalse(onlyLogo.items.first { it.id == "COVER" }.completed)
+
+        val summary = LoanComplianceValidator.evaluatePublishReadiness(
+            storeName = "Créditos Confianza",
+            storeDescription = "Financiamiento responsable para emprendedores.",
+            storePhone = "987654321",
+            storeAddress = "Requena, Perú",
+            config = validConfig,
+            storeLogoUrl = "https://example.com/logo.png",
+            storeCoverUrl = "https://example.com/cover.png"
+        )
 
         assertTrue(summary.isReadyToPublish)
-        assertEquals(5, summary.completedCount)
+        assertEquals(7, summary.completedCount)
+    }
+
+    @Test
+    fun defaultLoanStoreConfig_startsCompletelyBlankWithZeroCompletedItems() {
+        val blankConfig = LoanStoreConfig()
+        assertFalse(blankConfig.isConditionsConfigured)
+        assertEquals(0.0, blankConfig.minAmount, 0.001)
+        assertEquals(0.0, blankConfig.maxAmount, 0.001)
+        assertEquals(0, blankConfig.minTermCount)
+        assertEquals(0, blankConfig.maxTermCount)
+        assertEquals(0.0, blankConfig.interestRatePercent, 0.001)
+        assertTrue(blankConfig.allowedFrequencies.isEmpty())
+        assertTrue(blankConfig.responseTimeLabel.isEmpty())
+        assertTrue(blankConfig.feesNote.isEmpty())
+
+        val summary = LoanComplianceValidator.evaluatePublishReadiness(
+            storeName = "",
+            storeDescription = "",
+            storePhone = "",
+            storeAddress = "",
+            config = blankConfig,
+            storeLogoUrl = null,
+            storeCoverUrl = null
+        )
+        assertFalse(summary.isReadyToPublish)
+        assertEquals(0, summary.completedCount)
+        assertEquals(7, summary.totalCount)
     }
 }

@@ -378,21 +378,21 @@ class MetricasFragment : Fragment() {
     }
 
     private fun updateUI(ventas: Double, bruta: Double, gastos: Double, neta: Double, inversion: Double, valorInv: Double, top: List<Pair<String, Int>>, ticket: Double, cogs: Double, deudores: Double, deudas: Double) {
-        val currency = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("currency_symbol", "S/")
+        val currency = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("currency_symbol", "S/") ?: "S/"
         
-        binding.tvVentasTotalesResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", ventas)}"
-        binding.tvUtilidadNeta.text = "$currency ${String.format(Locale.getDefault(), "%.2f", neta)}"
-        binding.tvGastosTotalesResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", gastos)}"
+        binding.tvVentasTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(ventas, currency)
+        binding.tvUtilidadNeta.text = com.gomezmart.app.util.CurrencyManager.format(neta, currency)
+        binding.tvGastosTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(gastos, currency)
         
-        binding.tvInversionResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", inversion)}"
-        binding.tvValorInventarioResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", valorInv)}"
-        binding.tvGananciaResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", bruta)}"
+        binding.tvInversionResumen.text = com.gomezmart.app.util.CurrencyManager.format(inversion, currency)
+        binding.tvValorInventarioResumen.text = com.gomezmart.app.util.CurrencyManager.format(valorInv, currency)
+        binding.tvGananciaResumen.text = com.gomezmart.app.util.CurrencyManager.format(bruta, currency)
         
-        binding.tvTicketPromedio.text = "$currency ${String.format(Locale.getDefault(), "%.2f", ticket)}"
-        binding.tvCostoVentas.text = "$currency ${String.format(Locale.getDefault(), "%.2f", cogs)}"
+        binding.tvTicketPromedio.text = com.gomezmart.app.util.CurrencyManager.format(ticket, currency)
+        binding.tvCostoVentas.text = com.gomezmart.app.util.CurrencyManager.format(cogs, currency)
 
-        binding.tvTotalDeudoresResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", deudores)}"
-        binding.tvTotalDeudasPropiasResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", deudas)}"
+        binding.tvTotalDeudoresResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudores, currency)
+        binding.tvTotalDeudasPropiasResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudas, currency)
         
         binding.tvUtilidadNeta.setTextColor(if(neta >= 0) resources.getColor(R.color.emerald_700, null) else resources.getColor(R.color.red_700, null))
 

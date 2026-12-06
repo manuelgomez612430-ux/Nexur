@@ -49,15 +49,15 @@ class BusinessDebtPdfGenerator(private val context: Context) {
         canvas.drawText("MONTO PENDIENTE", 70f, 250f, boldPaint)
         
         boldPaint.textSize = 24f; boldPaint.color = Color.parseColor("#475569")
-        val currency = prefs.getString("currency_symbol", "S/")
-        canvas.drawText("$currency ${String.format(Locale.getDefault(), "%.2f", debt.montoTotal - debt.montoPagado)}", 70f, 280f, boldPaint)
+        val currency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        canvas.drawText(CurrencyManager.format(debt.montoTotal - debt.montoPagado, currency), 70f, 280f, boldPaint)
 
         // 4. Footer
         paint.textSize = 10f; paint.color = Color.GRAY
         canvas.drawText("Documento de control interno generado por GoMezMart", 50f, 800f, paint)
 
         doc.finishPage(page)
-        val file = File(context.getExternalFilesDir(null), "Compromiso_Pago_${debt.acreedor.replace(" ", "_")}.pdf")
+        val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Compromiso_Pago_${debt.acreedor.replace(" ", "_")}.pdf")
         return try {
             doc.writeTo(file.outputStream())
             doc.close()

@@ -211,7 +211,8 @@ class SearchBusinessActivity : BaseActivity() {
                             isVerified = resolved.isOfficiallyVerified,
                             ownerPlanTier = resolved.planTier.rawCode,
                             ownerPlanExpiresAt = resolved.planExpiresAt,
-                            verificationStatus = resolved.verificationStatus.rawCode
+                            verificationStatus = resolved.verificationStatus.rawCode,
+                            logoFrameId = mainDoc.getString("business_logo_frame").orEmpty()
                         )
                     )
                 }
@@ -329,10 +330,12 @@ class SearchBusinessActivity : BaseActivity() {
                         avatarCard = cardStoreLogo,
                         planTier = identity.planTier,
                         size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                        outerGoldRingView = viewStoreLogoOuterRing
+                        outerGoldRingView = viewStoreLogoOuterRing,
+                        customFrameId = s.logoFrameId
                     )
                 } else {
                     val density = root.resources.displayMetrics.density
+                    com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(viewStoreLogoOuterRing)
                     viewStoreLogoOuterRing.visibility = View.GONE
                     cardStoreLogo.strokeColor = androidx.core.content.ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogo.strokeWidth = (1f * density).toInt()

@@ -91,8 +91,8 @@ async function sendFriendPush(admin, evt) {
   const message = buildFriendPushMessage(evt);
 
   if (tokens.length === 0) {
-    await admin.messaging().send({ ...message, topic: `user_${evt.recipientUid}` });
-    return { mode: "topic", sent: 1, failed: 0, removed: 0 };
+    // Seguridad: nunca emitir avisos de amistad a tópicos FCM públicos (`user_{uid}`).
+    return { mode: "skipped", reason: "no_tokens", sent: 0, failed: 0, removed: 0 };
   }
 
   const batch = await admin.messaging().sendEachForMulticast({ ...message, tokens });

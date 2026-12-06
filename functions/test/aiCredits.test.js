@@ -472,3 +472,88 @@ test("compra de prueba de Play (purchaseType 0): sin créditos salvo SuperAdmin"
   assert.equal(r.wallet.purchasedCredits, 30);
   assert.equal(adm.db.read(`ai_purchase_tokens/${sha256("token-testbuy22")}`).testPurchase, true);
 });
+
+test("suscripción de prueba (testPurchase) rechazada para no-admin; aceptada para SuperAdmin", async () => {
+  const testSub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    latestOrderId: "GPA.TEST..0",
+    lineItems: [{ productId: "business_vip_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+    externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
+    testPurchase: {},
+  };
+  const normal = setup({ play: { sub: testSub } });
+  await assert.rejects(
+    normal.credits.syncPlanCredits(UID, { purchaseToken: "subtoken-test-0001" }),
+    (e) => e.code === "TEST_PURCHASE_NOT_ALLOWED"
+  );
+  assert.equal(normal.db.read(`ai_wallets/${UID}`), undefined);
+
+  const adm = setup({ play: { sub: testSub } });
+  await adm.db.collection("admins").doc(UID).set({ role: "SUPER" });
+  const ok = await adm.credits.syncPlanCredits(UID, { purchaseToken: "subtoken-test-0002" });
+  assert.equal(ok.tier, "VIP_30");
+  assert.equal(ok.wallet.planCredits, 45);
+});
+
+test("syncPlanCredits bloquea usuarios baneados o con verificación revocada (incluso con token Play)", async () => {
+  const sub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    latestOrderId: "GPA.BAN..0",
+    lineItems: [{ productId: "business_vip_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+    externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
+  };
+  const banned = setup({ play: { sub } });
+  banned.db.store.set(`users/${UID}`, { is_banned: true });
+  const r1 = await banned.credits.syncPlanCredits(UID, { purchaseToken: "subtoken-ban-0001" });
+  assert.equal(r1.granted, false);
+  assert.equal(r1.blocked, true);
+  assert.equal(banned.db.read(`users/${UID}`).verified_plan_tier, undefined);
+
+  const revoked = setup({ play: { sub } });
+  revoked.db.store.set(`users/${UID}`, { verification_revoked: true });
+  const r2 = await revoked.credits.syncPlanCredits(UID, { purchaseToken: "subtoken-ban-0002" });
+  assert.equal(r2.granted, false);
+  assert.equal(r2.blocked, true);
+});
+
+test("reconcileVoidedPurchases revoca suscripciones anuladas (type: 1) y descuenta planCredits de Play", async () => {
+  const sub = {
+    subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+    latestOrderId: "GPA.SUBVOID..0",
+    lineItems: [{ productId: "business_vip_monthly", expiryTime: "2026-12-31T00:00:00Z" }],
+    externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
+  };
+  const subToken = "subtoken-void-9999";
+  const { db, credits } = setup({ play: { sub, voided: [{ purchaseToken: subToken, orderId: "GPA.SUBVOID..0" }] } });
+  await credits.syncPlanCredits(UID, { purchaseToken: subToken });
+  assert.equal(db.read(`ai_wallets/${UID}`).planCredits, 45);
+  assert.ok(db.read(`users/${UID}`).verified_plan_expires_at > T0);
+
+  const rec = await credits.reconcileVoidedPurchases();
+  assert.equal(rec.applied, 1);
+  assert.equal(rec.appliedSubscriptions, 1);
+  assert.equal(db.read(`ai_wallets/${UID}`).planCredits, 0);
+  assert.ok(db.read(`users/${UID}`).verified_plan_expires_at <= T0);
+  assert.equal(db.read(`ai_sub_tokens/${sha256(subToken)}`).voided, true);
+  assert.equal(db.read(`ai_ledger/void_sub_${sha256(subToken)}`).type, "SUB_VOIDED");
+
+  // Idempotente en segunda ejecución.
+  const rec2 = await credits.reconcileVoidedPurchases();
+  assert.equal(rec2.applied, 0);
+});
+
+test("adminAdjustCredits es idempotente cuando se repite requestId", async () => {
+  const { db, credits } = setup();
+  db.store.set(`ai_wallets/${UID}`, { planCredits: 0, purchasedCredits: 10 });
+  const first = await credits.adminAdjustCredits("jefe", {
+    uid: UID, amount: 20, bucket: "purchased", reason: "Compensación duplicada", requestId: "req-dup-1",
+  });
+  assert.equal(first.alreadyApplied, false);
+  assert.equal(first.wallet.purchasedCredits, 30);
+  const second = await credits.adminAdjustCredits("jefe", {
+    uid: UID, amount: 20, bucket: "purchased", reason: "Compensación duplicada", requestId: "req-dup-1",
+  });
+  assert.equal(second.alreadyApplied, true);
+  assert.equal(second.wallet.purchasedCredits, 30);
+  assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 30);
+});

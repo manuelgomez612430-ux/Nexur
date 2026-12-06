@@ -91,7 +91,7 @@ class ProductStoreCoreTest {
     }
 
     @Test
-    fun `publish readiness passes 5 of 5 when all commercial requirements are complete`() {
+    fun `publish readiness passes 7 of 7 when all commercial requirements including separate logo and cover are complete`() {
         val config = ProductStoreConfig(
             businessCategory = ProductStoreConfig.CATEGORY_BEAUTY,
             businessCategoryLabel = "Perfumería y Belleza",
@@ -108,7 +108,7 @@ class ProductStoreCoreTest {
             StorePromoBanner(title = "Envío gratis desde S/ 80", badgeText = "ENVÍO GRATIS")
         )
 
-        val summary = ProductStoreComplianceValidator.evaluatePublishReadiness(
+        val missingMedia = ProductStoreComplianceValidator.evaluatePublishReadiness(
             storeName = "Comercial Gomez",
             storeDescription = "Perfumes originales, cosméticos y regalos con entrega rápida.",
             storePhone = "987654321",
@@ -117,8 +117,57 @@ class ProductStoreCoreTest {
             config = config,
             promos = promos
         )
-        assertEquals(5, summary.completedCount)
+        assertEquals(5, missingMedia.completedCount)
+        assertEquals(7, missingMedia.totalCount)
+        assertFalse(missingMedia.isReadyToPublish)
+
+        val onlyCover = ProductStoreComplianceValidator.evaluatePublishReadiness(
+            storeName = "Comercial Gomez",
+            storeDescription = "Perfumes originales, cosméticos y regalos con entrega rápida.",
+            storePhone = "987654321",
+            storeAddress = "Av. Principal 123",
+            activeProductsCount = 11,
+            config = config,
+            promos = promos,
+            storeLogoUrl = null,
+            storeCoverUrl = "https://example.com/cover.png"
+        )
+        assertEquals(6, onlyCover.completedCount)
+        assertFalse(onlyCover.items.first { it.id == "LOGO" }.completed)
+        assertTrue(onlyCover.items.first { it.id == "COVER" }.completed)
+        assertFalse(onlyCover.isReadyToPublish)
+
+        val summary = ProductStoreComplianceValidator.evaluatePublishReadiness(
+            storeName = "Comercial Gomez",
+            storeDescription = "Perfumes originales, cosméticos y regalos con entrega rápida.",
+            storePhone = "987654321",
+            storeAddress = "Av. Principal 123",
+            activeProductsCount = 11,
+            config = config,
+            promos = promos,
+            storeLogoUrl = "https://example.com/logo.png",
+            storeCoverUrl = "https://example.com/cover.png"
+        )
+        assertEquals(7, summary.completedCount)
         assertTrue(summary.isReadyToPublish)
         assertTrue(summary.blockingErrors.isEmpty())
+    }
+
+    @Test
+    fun `default product store config starts blank with zero completed items`() {
+        val blankConfig = ProductStoreConfig()
+        val summary = ProductStoreComplianceValidator.evaluatePublishReadiness(
+            storeName = "",
+            storeDescription = "",
+            storePhone = "",
+            storeAddress = "",
+            activeProductsCount = 0,
+            config = blankConfig,
+            storeLogoUrl = null,
+            storeCoverUrl = null
+        )
+        assertEquals(0, summary.completedCount)
+        assertEquals(7, summary.totalCount)
+        assertFalse(summary.isReadyToPublish)
     }
 }

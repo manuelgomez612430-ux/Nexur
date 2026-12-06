@@ -55,7 +55,8 @@ class MetricsDetailActivity : BaseActivity() {
 
     private lateinit var binding: ActivityMetricsDetailBinding
     private val database by lazy { AppDatabase.getDatabase(applicationContext) }
-    private val nf: NumberFormat = DecimalFormat("#,##0.00")
+    private fun fmtAmount(value: Double): String =
+        com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(value)
 
     // Datos cacheados para el análisis con IA
     private var lastTotalLent = 0.0
@@ -223,7 +224,7 @@ class MetricsDetailActivity : BaseActivity() {
                     val bizExpensesInPeriod = expensesList
                         .filter { e -> !e.isDeleted && e.timestamp >= startTime && !e.isPersonal }
                         .sumOf { e -> e.amount }
-                    val bizCollectedProfit = payments.filter { !it.isDeleted && it.type == 0 }.sumOf { p ->
+                    val bizCollectedProfit = payments.filter { !it.isDeleted && it.type == 0 && (startTime == 0L || it.timestamp >= startTime) }.sumOf { p ->
                         val loan = loans.find { l -> l.id == p.loanId && !l.isDeleted }
                         val isLoanPersonal = loan?.let { l -> fundingMap[l.id]?.isPersonal ?: l.isPersonal } ?: false
                         if (loan != null && !isLoanPersonal && loan.totalToPay > 0.0) {
@@ -246,14 +247,14 @@ class MetricsDetailActivity : BaseActivity() {
                 lastCommitments = commitments
                 val now = System.currentTimeMillis()
                 val overdueLoanIds = allInstallments
-                    .filter { it.status != "PAID" && it.dueDate < now }
+                    .filter { it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }
                     .map { it.loanId }.distinct()
                 lastOverdueCount = loans.filter { overdueLoanIds.contains(it.id) }
                     .map { it.clientId }.distinct().size
 
                 withContext(Dispatchers.Main) {
-                    binding.tvDetailTotalCollected.text = nf.format(totalCollected)
-                    binding.tvDetailNetProfit.text = nf.format(netProfit)
+                    binding.tvDetailTotalCollected.text = fmtAmount(totalCollected)
+                    binding.tvDetailNetProfit.text = fmtAmount(netProfit)
 
                     renderDonut(
                         capitalInStreet, pendingProfit, collectedProfit,
@@ -342,7 +343,7 @@ class MetricsDetailActivity : BaseActivity() {
         items.forEach { (name, amount, color) ->
             val pct = if (totalGeneral > 0) amount / totalGeneral * 100 else 0.0
             val row = addBreakdownRow(breakdown, name, color)
-            row.amount.text = nf.format(amount)
+            row.amount.text = fmtAmount(amount)
             row.percent.text = "${oneDecimal(pct)} %"
         }
     }
@@ -488,7 +489,7 @@ class MetricsDetailActivity : BaseActivity() {
             val g = dailyGasto[i]
             val dayTotal = c + g
             val row = addWeeklyRow(breakdown, days[i], c, g)
-            row.amount.text = nf.format(dayTotal)
+            row.amount.text = fmtAmount(dayTotal)
             row.percent.text =
                 if (granTotal > 0) "${oneDecimal(dayTotal / granTotal * 100)} %" else "0 %"
         }
@@ -500,8 +501,8 @@ class MetricsDetailActivity : BaseActivity() {
             .setBackgroundColor(ContextCompat.getColor(this, R.color.slate_500))
         summary.findViewById<TextView>(R.id.tvRowTitle).text = "Semana completa"
         summary.findViewById<TextView>(R.id.tvRowSubtitle).text =
-            "Cobro ${nf.format(totalCobro)} / Gasto ${nf.format(totalGasto)}"
-        summary.findViewById<TextView>(R.id.tvRowAmount).text = nf.format(granTotal)
+            "Cobro ${fmtAmount(totalCobro)} / Gasto ${fmtAmount(totalGasto)}"
+        summary.findViewById<TextView>(R.id.tvRowAmount).text = fmtAmount(granTotal)
         summary.findViewById<TextView>(R.id.tvRowPercent).text = "100 %"
         summary.setPadding(14, 14, 14, 0)
         summary.setBackgroundColor(ContextCompat.getColor(this, R.color.slate_100))
@@ -514,7 +515,7 @@ class MetricsDetailActivity : BaseActivity() {
             .setBackgroundColor(ContextCompat.getColor(this, R.color.emerald_600))
         row.findViewById<TextView>(R.id.tvRowTitle).text = day
         row.findViewById<TextView>(R.id.tvRowSubtitle).text =
-            "Cobro ${nf.format(cobro)}  ·  Gasto ${nf.format(gasto)}"
+            "Cobro ${fmtAmount(cobro)}  ·  Gasto ${fmtAmount(gasto)}"
         parent.addView(row)
         return RowRefs(
             row.findViewById(R.id.tvRowAmount),

@@ -127,10 +127,12 @@ test("chat no silenciado mantiene prioridad alta", async () => {
   assert.equal(calls.multicast[0].android.priority, "high");
 });
 
-test("sin tokens usa el tópico personal", async () => {
+test("sin tokens NO envía a tópico público user_{uid}", async () => {
   const { admin, calls } = fakeAdmin({});
-  const res = await sendChatPush(admin, { recipientUid: "u2", messageId: "m1", data: {} });
-  assert.equal(res.mode, "topic");
-  assert.equal(calls.send[0].topic, "user_u2");
-  assert.equal(calls.send[0].notification, undefined);
+  const res = await sendChatPush(admin, { recipientUid: "u2", messageId: "m1", data: { message: "secreto" } });
+  assert.equal(res.mode, "skipped");
+  assert.equal(res.reason, "no_tokens");
+  assert.equal(res.sent, 0);
+  assert.equal(calls.send.length, 0);
+  assert.equal(calls.multicast.length, 0);
 });

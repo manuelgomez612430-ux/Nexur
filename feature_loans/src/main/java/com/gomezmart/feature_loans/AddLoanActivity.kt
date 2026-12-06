@@ -444,7 +444,7 @@ class AddLoanActivity : BaseActivity() {
     private fun launchCamera(type: String) {
         activeCaptureType = type
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        val photoFile = File(getExternalFilesDir(null), "loan_${type}_${System.currentTimeMillis()}.jpg")
+        val photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "loan_${type}_${System.currentTimeMillis()}.jpg")
         when(type) {
             "CLIENT" -> clientPhotoPath = photoFile.absolutePath
             "DOC" -> docPhotoPath = photoFile.absolutePath
@@ -878,7 +878,7 @@ class AddLoanActivity : BaseActivity() {
                 type = "LOAN_CREATED",
                 title = "Nuevo Préstamo",
                 description = "Préstamo a $clientName • Capital: ${CurrencyManager.format(amount, this@AddLoanActivity)} • Total: ${CurrencyManager.format(total, this@AddLoanActivity)}",
-                value = "${CurrencyManager.getPrefix(this@AddLoanActivity)}${String.format(Locale.US, "%.2f", amount)}",
+                value = CurrencyManager.format(amount, this@AddLoanActivity),
                 colorHex = "#2563EB",
                 iconRes = android.R.drawable.ic_menu_send
             )

@@ -48,7 +48,7 @@
 
     <application
         android:name=".GomezmartApplication"
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
@@ -165,14 +165,12 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:label="Detalle del Producto">
-            <intent-filter android:autoVerify="false">
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="gomezmart.app" android:pathPrefix="/producto" />
-                <data android:scheme="http" android:host="gomezmart.app" android:pathPrefix="/producto" />
                 <data android:scheme="https" android:host="www.gomezmart.app" android:pathPrefix="/producto" />
-                <data android:scheme="http" android:host="www.gomezmart.app" android:pathPrefix="/producto" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -186,14 +184,12 @@
             android:exported="true"
             android:launchMode="singleTop"
             android:label="Perfil del Negocio">
-            <intent-filter android:autoVerify="false">
+            <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="gomezmart.app" android:pathPrefix="/tienda" />
-                <data android:scheme="http" android:host="gomezmart.app" android:pathPrefix="/tienda" />
                 <data android:scheme="https" android:host="www.gomezmart.app" android:pathPrefix="/tienda" />
-                <data android:scheme="http" android:host="www.gomezmart.app" android:pathPrefix="/tienda" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -213,6 +209,7 @@
         <activity android:name=".BusinessMapSelectorActivity" android:exported="false" android:label="Seleccionar Ubicación del Negocio" />
         <activity android:name=".CollabAccountActivity" android:exported="false" android:label="Mi Cuenta" />
         <activity android:name=".team.TeamManageActivity" android:exported="false" android:label="Equipo" />
+        <activity android:name=".team.TeamWorkActivity" android:exported="false" android:label="Tareas y pagos del equipo" />
         <activity android:name=".ViewedHistoryActivity" android:exported="false" android:label="Historial de navegación" />
         <activity android:name=".DeliveriesActivity" android:exported="false" android:label="Gestión de Entregas" />
         <activity android:name=".BuyerOrdersActivity" android:exported="false" android:label="Mis Pedidos" />
@@ -280,7 +277,8 @@
         <receiver
             android:name=".network.BootReceiver"
             android:enabled="true"
-            android:exported="true">
+            android:exported="true"
+            android:permission="android.permission.RECEIVE_BOOT_COMPLETED">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />

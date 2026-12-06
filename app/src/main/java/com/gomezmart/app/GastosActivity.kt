@@ -104,7 +104,7 @@ class GastosActivity : BaseActivity() {
     private var lastUnsyncedCount: Int = 0
     private var currentIsSyncing: Boolean = false
     private var syncStatusText: String = "Sincronizado"
-    private var expensesRegistration: ListenerRegistration? = null
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -437,14 +437,32 @@ class GastosActivity : BaseActivity() {
     }
 
     private fun startRealtimeListeners() {
-        expensesRegistration = SyncManager(this).startRealtimeExpensesSync {
-            refreshAllData()
-        }
         lifecycleScope.launch {
             database.loanDao().getAllExpenses().collectLatest {
                 refreshAllData()
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.EXPENSES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.LOANS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    refreshAllData()
+                }
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     private fun refreshAllData() {
@@ -746,7 +764,8 @@ class GastosActivity : BaseActivity() {
     }
 
     override fun onDestroy() {
-        expensesRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
         super.onDestroy()
     }
 

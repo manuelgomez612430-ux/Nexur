@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { signOut } from "firebase/auth";
-import { auth } from "../lib/firebase";
+import { signOutClean } from "../lib/firebase";
 import { useApp } from "../lib/app";
 import { useLive } from "../lib/useLive";
 import { storeOrdersQuery } from "../lib/db";
@@ -123,7 +122,7 @@ export default function Shell() {
                 <b>{app.user.displayName || "Mi cuenta"}</b>
                 <span className="muted tiny">{app.user.email}</span>
                 <button className="btn ghost sm" onClick={() => go("ajustes")}>⚙ Ajustes del negocio</button>
-                <button className="btn danger ghost sm" onClick={() => signOut(auth)}>⎋ Cerrar sesión</button>
+                <button className="btn danger ghost sm" onClick={() => void signOutClean()}>⎋ Cerrar sesión</button>
               </div>
             </div>
           </div>

@@ -11,6 +11,7 @@ data class HotelPaymentEntity(
     val amount: Double = 0.0,
     val nightsPaid: Int = 0, // Cuántas noches cubre este pago
     val timestamp: Long = System.currentTimeMillis(),
+    var updatedAt: Long = 0L,
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 )

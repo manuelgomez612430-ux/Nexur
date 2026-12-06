@@ -69,6 +69,25 @@ function parseValue(raw) {
   return raw;
 }
 
+async function writeAuditLog(action, targetPath, extra = {}) {
+  try {
+    let operator = 'cli';
+    try {
+      operator = `${os.userInfo().username}@${os.hostname()}`;
+    } catch (_) {}
+    await db.collection('admin_audit_logs').add({
+      action,
+      source: 'tools/firestore-admin.js',
+      actorAdminUid: `cli:${operator}`,
+      targetPath: String(targetPath || ''),
+      ...extra,
+      timestamp: Date.now(),
+    });
+  } catch (err) {
+    console.warn('Advertencia: no se pudo registrar en admin_audit_logs:', err?.message || err);
+  }
+}
+
 async function main() {
   switch (cmd) {
     case 'get':
@@ -107,14 +126,18 @@ async function main() {
       return;
     }
 
-    case 'set':
+    case 'set': {
       requireWrite();
-      await db.doc(rest[0]).set(JSON.parse(rest[1]), { merge: true });
+      const payload = JSON.parse(rest[1]);
+      await db.doc(rest[0]).set(payload, { merge: true });
+      await writeAuditLog('CLI_ADMIN_SET', rest[0], { keys: Object.keys(payload || {}).slice(0, 50) });
       return console.log('Guardado (merge):', rest[0]);
+    }
 
     case 'delete':
       requireWrite();
       await db.doc(rest[0]).delete();
+      await writeAuditLog('CLI_ADMIN_DELETE', rest[0]);
       return console.log('Eliminado:', rest[0]);
 
     default:

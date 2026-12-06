@@ -1,10 +1,8 @@
 package com.gomezmart.app.view
 
 import android.content.Context
-import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
@@ -14,6 +12,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.google.android.material.slider.Slider
 import com.gomezmart.app.R
 import com.gomezmart.app.adapter.LoanPlansAdapter
@@ -47,14 +46,19 @@ class LoanStoreSectionController(
         fun onReportLoanStore()
         fun onEditStoreNameRequested()
         fun onEditContactOrAddressRequested()
+        fun onEditLogoRequested()
+        fun onEditCoverRequested()
     }
 
     private val layoutRoot: View = rootView
 
     // Compliance progress (editor)
     private val cardCompliance: MaterialCardView = rootView.findViewById(R.id.cardLoanComplianceProgress)
+    private val cardComplianceIcon: MaterialCardView? = rootView.findViewById(R.id.cardLoanComplianceIcon)
+    private val tvComplianceSubtitle: TextView? = rootView.findViewById(R.id.tvLoanComplianceSubtitle)
+    private val cardComplianceBadge: MaterialCardView? = rootView.findViewById(R.id.cardLoanComplianceBadge)
     private val tvComplianceBadge: TextView = rootView.findViewById(R.id.tvLoanComplianceBadge)
-    private val progressCompliance: ProgressBar = rootView.findViewById(R.id.progressLoanCompliance)
+    private val progressCompliance: LinearProgressIndicator = rootView.findViewById(R.id.progressLoanCompliance)
     private val layoutComplianceItems: LinearLayout = rootView.findViewById(R.id.layoutLoanComplianceItems)
 
     // Transparency grid
@@ -115,6 +119,8 @@ class LoanStoreSectionController(
     private var currentStoreDesc: String = ""
     private var currentStorePhone: String = ""
     private var currentStoreAddress: String = ""
+    private var currentStoreLogoUrl: String? = null
+    private var currentStoreCoverUrl: String? = null
 
     // Simulator state
     private var simAmount: Double = 1000.0
@@ -198,7 +204,9 @@ class LoanStoreSectionController(
         storeName: String,
         storeDesc: String,
         storePhone: String,
-        storeAddress: String
+        storeAddress: String,
+        storeLogoUrl: String? = null,
+        storeCoverUrl: String? = null
     ) {
         val conditionsChanged = config.minAmount != newConfig.minAmount ||
             config.maxAmount != newConfig.maxAmount ||
@@ -222,6 +230,8 @@ class LoanStoreSectionController(
         currentStoreDesc = storeDesc
         currentStorePhone = storePhone
         currentStoreAddress = storeAddress
+        currentStoreLogoUrl = storeLogoUrl
+        currentStoreCoverUrl = storeCoverUrl
 
         if (!isVisibleForRubro) return
         renderAll(rebuildSimulator = conditionsChanged || lastSimulation == null)
@@ -293,21 +303,21 @@ class LoanStoreSectionController(
 
         // 2. Transparency KPIs
         btnEditConditions.visibility = editVis
-        tvEntitySubtitle.text = config.getEntityBadgeLabel()
+        tvEntitySubtitle.text = if (config.isConditionsConfigured) config.getEntityBadgeLabel() else "Sin configurar"
 
         if (config.isConditionsConfigured) {
             layoutConditionsEmpty.visibility = View.GONE
             layoutKpiGrid.visibility = View.VISIBLE
             val sym = config.getCurrencySymbol()
-            tvKpiAmount.text = String.format(Locale.US, "%s %,.0f – %s %,.0f", sym, config.minAmount, sym, config.maxAmount)
+            tvKpiAmount.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(config.minAmount)} – $sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(config.maxAmount)}"
             val unitLabel = LoanStoreConfig.formatUnitLabel(config.termUnit, config.maxTermCount != 1)
             tvKpiTerm.text = "${config.minTermCount} a ${config.maxTermCount} $unitLabel"
             val periodShort = LoanStoreConfig.formatInterestPeriodShort(config.interestPeriod)
-            tvKpiRate.text = String.format(Locale.US, "%.1f%% / %s", config.interestRatePercent, periodShort)
+            tvKpiRate.text = "${com.gomezmart.app.util.CurrencyManager.formatNumber(config.interestRatePercent)}% / $periodShort"
             val annualRef = LoanSimulatorCalculator.toNominalAnnualRatePercent(config.interestRatePercent, config.interestPeriod)
-            tvKpiAnnualRef.text = String.format(Locale.US, "~%.0f%% anual ref.", annualRef)
-            tvKpiResponse.text = config.responseTimeLabel.ifBlank { "En el mismo día" }
-            tvKpiFees.text = config.feesNote.ifBlank { "Sin cobro previo" }
+            tvKpiAnnualRef.text = "~${com.gomezmart.app.util.CurrencyManager.formatNumber(annualRef)}% anual ref."
+            tvKpiResponse.text = config.responseTimeLabel.ifBlank { "—" }
+            tvKpiFees.text = config.feesNote.ifBlank { "—" }
         } else {
             layoutConditionsEmpty.visibility = View.VISIBLE
             layoutKpiGrid.visibility = View.GONE
@@ -352,39 +362,39 @@ class LoanStoreSectionController(
             storeDescription = currentStoreDesc,
             storePhone = currentStorePhone,
             storeAddress = currentStoreAddress,
-            config = config
+            config = config,
+            storeLogoUrl = currentStoreLogoUrl,
+            storeCoverUrl = currentStoreCoverUrl
         )
-        tvComplianceBadge.text = "${summary.completedCount}/${summary.totalCount} listos"
-        progressCompliance.max = summary.totalCount
-        progressCompliance.progress = summary.completedCount
-
-        layoutComplianceItems.removeAllViews()
-        val d = context.resources.displayMetrics.density
-        summary.items.forEach { item ->
-            val tv = TextView(context).apply {
-                text = if (item.completed) "✅  ${item.label}" else "○  ${item.label} (toca para completar)"
-                textSize = 12f
-                setTypeface(null, if (item.completed) Typeface.NORMAL else Typeface.BOLD)
-                setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (item.completed) R.color.emerald_800 else R.color.slate_700
-                    )
+        PublishChecklistUiHelper.render(
+            context = context,
+            cardRoot = cardCompliance,
+            cardIconBadge = cardComplianceIcon,
+            tvSubtitle = tvComplianceSubtitle,
+            cardCounterBadge = cardComplianceBadge,
+            tvCounterBadge = tvComplianceBadge,
+            progressIndicator = progressCompliance,
+            itemsContainer = layoutComplianceItems,
+            rows = summary.items.map { item ->
+                PublishChecklistUiHelper.ChecklistRow(
+                    id = item.id,
+                    title = item.label,
+                    subtitle = item.subtitle,
+                    actionLabel = item.actionLabel,
+                    completed = item.completed
                 )
-                setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
-                if (!item.completed) {
-                    setOnClickListener {
-                        when (item.id) {
-                            "NAME" -> callbacks.onEditStoreNameRequested()
-                            "CONDITIONS" -> openConditionsEditor()
-                            "REQUIREMENTS" -> openRequirementsEditor()
-                            "CONTACT" -> callbacks.onEditContactOrAddressRequested()
-                            "ETHICS" -> openEthicalTermsDialog {}
-                        }
-                    }
-                }
+            },
+            style = PublishChecklistUiHelper.LOANS_STYLE
+        ) { itemId ->
+            when (itemId) {
+                "NAME" -> callbacks.onEditStoreNameRequested()
+                "LOGO" -> callbacks.onEditLogoRequested()
+                "COVER" -> callbacks.onEditCoverRequested()
+                "CONDITIONS" -> openConditionsEditor()
+                "REQUIREMENTS" -> openRequirementsEditor()
+                "CONTACT" -> callbacks.onEditContactOrAddressRequested()
+                "ETHICS" -> openEthicalTermsDialog {}
             }
-            layoutComplianceItems.addView(tv)
         }
     }
 
@@ -563,10 +573,10 @@ class LoanStoreSectionController(
         }
         val cuotaLabel = if (res.installmentCount == 1) "1 cuota" else "${res.installmentCount} cuotas ($freqShort)"
         tvSimInstallmentTitle.text = "Cuota estimada · $cuotaLabel"
-        tvSimInstallmentAmount.text = String.format(Locale.US, "%s %,.2f", sym, res.installmentAmount)
-        tvSimCapital.text = String.format(Locale.US, "%s %,.2f", sym, res.principal)
-        tvSimInterest.text = String.format(Locale.US, "%s %,.2f", sym, res.totalInterest)
-        tvSimTotal.text = String.format(Locale.US, "%s %,.2f", sym, res.totalPayable)
+        tvSimInstallmentAmount.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.installmentAmount)}"
+        tvSimCapital.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.principal)}"
+        tvSimInterest.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.totalInterest)}"
+        tvSimTotal.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.totalPayable)}"
         tvSimExample.text = res.representativeExample
     }
 

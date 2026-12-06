@@ -3,13 +3,20 @@ package com.gomezmart.feature_hotel
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.view.View
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.core.view.isVisible
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.gomezmart.app.BaseActivity
@@ -21,8 +28,12 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.HotelBookingEntity
 import com.gomezmart.app.data.HotelChargeEntity
 import com.gomezmart.app.data.HotelPaymentEntity
+import com.gomezmart.app.util.PaymentGuard
 import com.gomezmart.app.databinding.ActivityHotelManageRoomBinding
+import com.gomezmart.app.databinding.DialogRegisterHotelPaymentBinding
 import com.gomezmart.app.util.CurrencyManager
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -39,6 +50,7 @@ class HotelManageRoomActivity : BaseActivity() {
     
     private var roomId: String? = null
     private var activeBooking: HotelBookingEntity? = null
+    private var currentPendingBalance: Double = 0.0
     private var pendingReceiptRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -147,24 +159,8 @@ class HotelManageRoomActivity : BaseActivity() {
                 return@launch
             }
             activeBooking = booking
-            
-            binding.tvAvatarInitial.text = booking.guestName.trim().firstOrNull()?.uppercase() ?: "H"
-            binding.tvGuestName.text = booking.guestName
-            binding.tvGuestDoc.text = "Doc: ${booking.guestDoc}"
-            
-            val phone = if (booking.guestPhone.isNotEmpty()) booking.guestPhone else "-"
-            val origin = if (!booking.guestOrigin.isNullOrEmpty()) " • ${booking.guestOrigin}" else ""
-            val nationality = if (booking.guestNationality == "FOREIGNER") " • Extranjero" else " • Nacional"
-            
-            binding.tvGuestNationality.text = nationality
-            binding.tvGuestOrigin.text = origin
-            binding.tvGuestPhone.text = if (phone != "-") phone else "Sin celular registrado"
-
-            val inSdf = SimpleDateFormat("d 'de' MMMM, hh:mm a", Locale("es", "PE"))
-            val outSdf = SimpleDateFormat("d 'de' MMMM, hh:mm a", Locale("es", "PE"))
-            val inStr = inSdf.format(Date(booking.checkInDate)).replaceFirstChar { it.uppercase() }
-            val outStr = if (booking.checkOutDate > 0) outSdf.format(Date(booking.checkOutDate)).replaceFirstChar { it.uppercase() } else "Por definir"
-            binding.tvStayDates.text = "Entrada: $inStr • Entrega: $outStr"
+            bindGuestInfo(booking)
+            bindStayDates(booking)
 
             combine(
                 database.hotelDao().getChargesForBooking(booking.id),
@@ -175,6 +171,50 @@ class HotelManageRoomActivity : BaseActivity() {
                 updateUI(activeBooking ?: booking, charges, payments)
             }
         }
+    }
+
+    private fun bindGuestInfo(booking: HotelBookingEntity) {
+        binding.tvAvatarInitial.text = booking.guestName.trim().firstOrNull()?.uppercase() ?: "H"
+        binding.tvGuestName.text = booking.guestName
+        binding.tvGuestDoc.text = if (booking.guestDoc.isNotBlank()) "Doc: ${booking.guestDoc}" else "Sin documento"
+
+        val nationality = if (booking.guestNationality == "FOREIGNER") "Extranjero" else "Nacional"
+        binding.tvGuestNationality.text = nationality
+
+        val origin = booking.guestOrigin?.trim().orEmpty()
+        binding.tvGuestOrigin.isVisible = origin.isNotEmpty()
+        binding.tvGuestOrigin.text = if (origin.isNotEmpty()) "📍 $origin" else ""
+
+        val phone = booking.guestPhone.trim()
+        binding.tvGuestPhone.text = if (phone.isNotEmpty() && phone != "-") phone else "Sin celular registrado"
+    }
+
+    private fun bindStayDates(booking: HotelBookingEntity) {
+        val localePe = Locale("es", "PE")
+        val dateSdf = SimpleDateFormat("d MMM", localePe)
+        val timeSdf = SimpleDateFormat("hh:mm a", localePe)
+        val fullSdf = SimpleDateFormat("d 'de' MMMM, hh:mm a", localePe)
+
+        val checkInDate = Date(booking.checkInDate)
+        binding.tvCheckInDate.text = dateSdf.format(checkInDate).replace(".", "").replaceFirstChar { it.uppercase() }
+        binding.tvCheckInTime.text = timeSdf.format(checkInDate)
+
+        if (booking.checkOutDate > 0) {
+            val checkOutDate = Date(booking.checkOutDate)
+            binding.tvCheckOutDate.text = dateSdf.format(checkOutDate).replace(".", "").replaceFirstChar { it.uppercase() }
+            binding.tvCheckOutTime.text = timeSdf.format(checkOutDate)
+            val diff = booking.checkOutDate - booking.checkInDate
+            val totalNights = java.util.concurrent.TimeUnit.MILLISECONDS.toDays(diff).toInt().coerceAtLeast(1)
+            binding.tvStayNightsBadge.text = "$totalNights ${if (totalNights == 1) "noche" else "noches"}"
+        } else {
+            binding.tvCheckOutDate.text = "Por definir"
+            binding.tvCheckOutTime.text = ""
+            binding.tvStayNightsBadge.text = "Activa"
+        }
+
+        val inStr = fullSdf.format(checkInDate).replaceFirstChar { it.uppercase() }
+        val outStr = if (booking.checkOutDate > 0) fullSdf.format(Date(booking.checkOutDate)).replaceFirstChar { it.uppercase() } else "Por definir"
+        binding.tvStayDates.text = "Entrada: $inStr • Entrega: $outStr"
     }
 
     private fun updateUI(booking: HotelBookingEntity, charges: List<HotelChargeEntity>, payments: List<HotelPaymentEntity>) {
@@ -189,6 +229,7 @@ class HotelManageRoomActivity : BaseActivity() {
         val totalPayments = payments.sumOf { it.amount } + effectiveDeposit
         val totalAccount = totalStay + totalExtraCharges
         val pendingBalance = (totalAccount - totalPayments).coerceAtLeast(0.0)
+        currentPendingBalance = pendingBalance
 
         binding.tvTotalAccount.text = CurrencyManager.format(totalAccount, this)
 
@@ -224,7 +265,7 @@ class HotelManageRoomActivity : BaseActivity() {
             binding.tvBalanceBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF2F2"))
 
             // Footer adaptativo para huésped con saldo pendiente
-            binding.btnPrimaryAction.text = "COBRAR SALDO (${CurrencyManager.format(pendingBalance, this)})"
+            binding.btnPrimaryAction.text = "REGISTRAR PAGO"
             binding.btnPrimaryAction.setIconResource(android.R.drawable.ic_menu_send)
             binding.btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
             binding.btnPrimaryAction.setOnClickListener { showAddPaymentDialog() }
@@ -234,12 +275,11 @@ class HotelManageRoomActivity : BaseActivity() {
             binding.btnSecondaryAction.setOnClickListener { performCheckOut() }
         }
 
-        val diff = booking.checkOutDate - booking.checkInDate
-        val totalNights = java.util.concurrent.TimeUnit.MILLISECONDS.toDays(diff).toInt().coerceAtLeast(1)
-        val nightsFromPayments = payments.sumOf { it.nightsPaid }
-        val paidNights = nightsFromPayments + effectiveInitialNights
-        
-        binding.tvPaidNights.text = "$paidNights de $totalNights ${if (paidNights == 1) "noche" else "noches"}"
+        binding.tvPaidNights.text = if (totalPayments > 0.01) {
+            "Pagado: ${CurrencyManager.format(totalPayments, this)}"
+        } else {
+            "Sin abonos aún"
+        }
 
         val items = mutableListOf<HotelMovementItem>()
         if (effectiveDeposit > 0.0 || effectiveInitialNights > 0) {
@@ -247,7 +287,19 @@ class HotelManageRoomActivity : BaseActivity() {
             items.add(HotelMovementItem("initial", "PAYMENT", initialConcept, effectiveDeposit, booking.timestamp))
         }
         
-        charges.forEach { items.add(HotelMovementItem(it.id, "CHARGE", it.concept, it.amount, it.timestamp)) }
+        charges.forEach {
+            items.add(
+                HotelMovementItem(
+                    id = it.id,
+                    type = "CHARGE",
+                    concept = it.concept,
+                    amount = it.amount,
+                    timestamp = it.timestamp,
+                    photoUrl = it.photoUrl,
+                    photoPath = it.photoPath
+                )
+            )
+        }
         payments.forEach { 
             val pConcept = if (it.nightsPaid > 0) "Pago (${it.nightsPaid} noches)" else "Abono / Pago"
             items.add(HotelMovementItem(it.id, "PAYMENT", pConcept, it.amount, it.timestamp)) 
@@ -257,6 +309,11 @@ class HotelManageRoomActivity : BaseActivity() {
         adapter.submitList(sortedItems)
         binding.rvMovements.isVisible = sortedItems.isNotEmpty()
         binding.tvEmptyMovements.isVisible = sortedItems.isEmpty()
+        binding.tvMovementsCount.text = when (sortedItems.size) {
+            0 -> ""
+            1 -> "1 registro"
+            else -> "${sortedItems.size} registros"
+        }
     }
 
     private fun setupListeners() {
@@ -446,8 +503,7 @@ class HotelManageRoomActivity : BaseActivity() {
                         database.hotelDao().updateBooking(updatedBooking)
                         SyncManager(this@HotelManageRoomActivity).syncHotelBookingToCloud(updatedBooking)
                         activeBooking = updatedBooking
-                        binding.tvGuestName.text = newName
-                        binding.tvGuestDoc.text = "Doc: $newDoc"
+                        bindGuestInfo(updatedBooking)
                         val natLabel = if (newNat == "FOREIGNER") "Extranjero" else "Nacional"
                         binding.tvGuestDetails.text = "Cel: ${if(newPhone.isEmpty()) "-" else newPhone} | Orig: ${if(newOrigin.isEmpty()) "-" else newOrigin} | $natLabel"
                         Toast.makeText(this@HotelManageRoomActivity, "Datos actualizados", Toast.LENGTH_SHORT).show()
@@ -494,44 +550,210 @@ class HotelManageRoomActivity : BaseActivity() {
             SyncManager(this@HotelManageRoomActivity).syncHotelBookingToCloud(updatedBooking)
             
             activeBooking = updatedBooking
+            bindStayDates(updatedBooking)
             Toast.makeText(this@HotelManageRoomActivity, "Estancia extendida correctamente", Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showAddChargeDialog() {
         val booking = activeBooking ?: return
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(60, 20, 60, 20) }
-        val etConcept = EditText(this).apply { hint = "Concepto (Ej: Gaseosa, Desayuno)" }
-        val etAmount = EditText(this).apply { hint = "Monto (${CurrencyManager.getSymbol(this@HotelManageRoomActivity)})"; inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL }
-        layout.addView(etConcept); layout.addView(etAmount)
-        AlertDialog.Builder(this).setTitle("Añadir Consumo").setView(layout).setPositiveButton("Añadir") { _, _ ->
-            val concept = etConcept.text.toString(); val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
-            if (concept.isNotEmpty() && amount > 0) { 
-                lifecycleScope.launch { 
-                    val charge = HotelChargeEntity(bookingId = booking.id, concept = concept, amount = amount)
-                    database.hotelDao().insertCharge(charge)
-                    SyncManager(this@HotelManageRoomActivity).syncHotelChargeToCloud(charge)
-                } 
-            }
-        }.setNegativeButton("Cancelar", null).show()
+        lifecycleScope.launch {
+            val room = database.hotelDao().getRoomById(booking.roomId)
+            com.gomezmart.app.dialog.HotelExtraSaleSheet.showChargeSheet(
+                context = this@HotelManageRoomActivity,
+                lifecycleScope = lifecycleScope,
+                fixedBooking = booking,
+                fixedRoom = room,
+                allowManualCharge = true,
+                onOpenCatalog = {
+                    startActivity(Intent(this@HotelManageRoomActivity, HotelExtraProductsActivity::class.java))
+                },
+                onOpenAddProductWithCode = { code ->
+                    startActivity(
+                        Intent(this@HotelManageRoomActivity, HotelExtraProductsActivity::class.java)
+                            .putExtra(HotelExtraProductsActivity.EXTRA_PREFILL_BARCODE, code)
+                    )
+                }
+            )
+        }
     }
 
     private fun showAddPaymentDialog() {
         val booking = activeBooking ?: return
-        val layout = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(60, 20, 60, 20) }
-        val etAmount = EditText(this).apply { hint = "Monto del Pago (${CurrencyManager.getSymbol(this@HotelManageRoomActivity)})"; inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL }
-        val etNights = EditText(this).apply { hint = "Noches que cubre (Opcional)"; inputType = android.text.InputType.TYPE_CLASS_NUMBER }
-        layout.addView(etAmount); layout.addView(etNights)
-        AlertDialog.Builder(this).setTitle("Registrar Pago").setView(layout).setPositiveButton("Pagar") { _, _ ->
-            val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0; val nights = etNights.text.toString().toIntOrNull() ?: 0
-            if (amount > 0) { 
-                lifecycleScope.launch { 
-                    val payment = HotelPaymentEntity(bookingId = booking.id, amount = amount, nightsPaid = nights)
-                    database.hotelDao().insertPayment(payment)
-                    SyncManager(this@HotelManageRoomActivity).syncHotelPaymentToCloud(payment)
-                } 
+        if (PaymentGuard.isSettled(currentPendingBalance)) {
+            AlertDialog.Builder(this)
+                .setTitle("Cuenta al día")
+                .setMessage("Este huésped no tiene saldo pendiente, así que no se puede registrar otro pago.\n\nSi va a pagar noches o consumos adicionales, agrégalos primero con \"+ Noches\" o \"+ Consumo\".")
+                .setPositiveButton("Entendido", null)
+                .show()
+            return
+        }
+        val dialog = BottomSheetDialog(this)
+        val sheetBinding = DialogRegisterHotelPaymentBinding.inflate(layoutInflater)
+        dialog.setContentView(sheetBinding.root)
+
+        dialog.window?.setSoftInputMode(
+            WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE or
+                WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE
+        )
+
+        val density = resources.displayMetrics.density
+        val symbol = CurrencyManager.getSymbol(this)
+        sheetBinding.tvCurrencySymbol.text = symbol
+
+        fun makePillBackground(fillColor: Int, strokeColor: Int, radiusDp: Float = 12f): GradientDrawable {
+            return GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = radiusDp * density
+                setColor(fillColor)
+                setStroke((1f * density).toInt().coerceAtLeast(1), strokeColor)
             }
-        }.setNegativeButton("Cancelar", null).show()
+        }
+
+        val quickPillBg = makePillBackground(
+            ContextCompat.getColor(this, R.color.slate_50),
+            ContextCompat.getColor(this, R.color.slate_200),
+            12f
+        )
+        sheetBinding.btnQuickAmount20.apply {
+            text = "+ $symbol 20"
+            background = quickPillBg.constantState?.newDrawable()?.mutate()
+        }
+        sheetBinding.btnQuickAmount50.apply {
+            text = "+ $symbol 50"
+            background = quickPillBg.constantState?.newDrawable()?.mutate()
+        }
+        sheetBinding.btnQuickAmount100.apply {
+            text = "+ $symbol 100"
+            background = quickPillBg.constantState?.newDrawable()?.mutate()
+        }
+
+        sheetBinding.btnPayFullBalance.background = makePillBackground(
+            ContextCompat.getColor(this, R.color.emerald_50),
+            ContextCompat.getColor(this, R.color.emerald_200),
+            999f
+        )
+
+        sheetBinding.btnClearAmount.background = makePillBackground(
+            ContextCompat.getColor(this, R.color.slate_200),
+            Color.TRANSPARENT,
+            999f
+        )
+
+        if (currentPendingBalance > 0.01) {
+            sheetBinding.cardPendingBalanceBar.isVisible = true
+            sheetBinding.tvPendingBalanceHint.text = CurrencyManager.format(currentPendingBalance, this)
+            sheetBinding.btnPayFullBalance.setOnClickListener {
+                val formatted = CurrencyManager.formatNumber(currentPendingBalance)
+                sheetBinding.etPaymentAmount.setText(formatted)
+                sheetBinding.etPaymentAmount.setSelection(formatted.length)
+            }
+        } else {
+            sheetBinding.cardPendingBalanceBar.isVisible = false
+        }
+
+        fun parseAmount(): Double {
+            return sheetBinding.etPaymentAmount.text.toString()
+                .replace(",", ".")
+                .trim()
+                .toDoubleOrNull() ?: 0.0
+        }
+
+        fun addQuickAmount(delta: Double) {
+            val next = parseAmount() + delta
+            val formatted = CurrencyManager.formatNumber(next)
+            sheetBinding.etPaymentAmount.setText(formatted)
+            sheetBinding.etPaymentAmount.setSelection(formatted.length)
+        }
+
+        sheetBinding.btnQuickAmount20.setOnClickListener { addQuickAmount(20.0) }
+        sheetBinding.btnQuickAmount50.setOnClickListener { addQuickAmount(50.0) }
+        sheetBinding.btnQuickAmount100.setOnClickListener { addQuickAmount(100.0) }
+
+        sheetBinding.btnClearAmount.setOnClickListener {
+            sheetBinding.etPaymentAmount.text?.clear()
+            sheetBinding.etPaymentAmount.requestFocus()
+        }
+
+        sheetBinding.etPaymentAmount.doAfterTextChanged { editable ->
+            val raw = editable?.toString().orEmpty()
+            sheetBinding.btnClearAmount.isVisible = raw.isNotEmpty()
+            sheetBinding.tvPaymentError.isVisible = false
+            sheetBinding.cardAmountInput.strokeColor = ContextCompat.getColor(this, R.color.emerald_500)
+
+            val amount = parseAmount()
+            sheetBinding.btnConfirmPayment.text = if (amount > 0.0) {
+                "Registrar pago · ${CurrencyManager.format(amount, this)}"
+            } else {
+                "Registrar pago"
+            }
+        }
+
+        fun submitPayment() {
+            val amount = parseAmount()
+            if (amount <= 0.0) {
+                sheetBinding.tvPaymentError.text = "Ingresa un monto mayor a 0"
+                sheetBinding.tvPaymentError.isVisible = true
+                sheetBinding.cardAmountInput.strokeColor = ContextCompat.getColor(this, R.color.red_500)
+                sheetBinding.etPaymentAmount.requestFocus()
+                return
+            }
+            sheetBinding.btnConfirmPayment.isEnabled = false
+            lifecycleScope.launch {
+                // Se recalcula el saldo con los datos guardados para no aceptar un pago mayor a la deuda.
+                val freshCharges = database.hotelDao().getChargesForBooking(booking.id).first()
+                val freshPayments = database.hotelDao().getPaymentsForBooking(booking.id).first()
+                val pending = PaymentGuard.hotelPendingBalance(booking, freshCharges, freshPayments)
+                if (PaymentGuard.exceedsPending(amount, pending)) {
+                    if (!isFinishing && !isDestroyed && dialog.isShowing) {
+                        sheetBinding.tvPaymentError.text = PaymentGuard.overpaymentMessage(this@HotelManageRoomActivity, pending)
+                        sheetBinding.tvPaymentError.isVisible = true
+                        sheetBinding.cardAmountInput.strokeColor = ContextCompat.getColor(this@HotelManageRoomActivity, R.color.red_500)
+                        sheetBinding.btnConfirmPayment.isEnabled = true
+                        sheetBinding.etPaymentAmount.requestFocus()
+                    }
+                    return@launch
+                }
+                val payment = HotelPaymentEntity(bookingId = booking.id, amount = amount, nightsPaid = 0)
+                database.hotelDao().insertPayment(payment)
+                SyncManager(this@HotelManageRoomActivity).syncHotelPaymentToCloud(payment)
+                if (!isFinishing && !isDestroyed) {
+                    Toast.makeText(
+                        this@HotelManageRoomActivity,
+                        "Pago de ${CurrencyManager.format(amount, this@HotelManageRoomActivity)} registrado ✅",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+                dialog.dismiss()
+            }
+        }
+
+        sheetBinding.btnConfirmPayment.setOnClickListener { submitPayment() }
+        sheetBinding.btnCancelPayment.setOnClickListener { dialog.dismiss() }
+        sheetBinding.btnClosePaymentSheet.setOnClickListener { dialog.dismiss() }
+        sheetBinding.etPaymentAmount.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                submitPayment()
+                true
+            } else {
+                false
+            }
+        }
+
+        dialog.setOnShowListener {
+            dialog.window?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+            dialog.behavior.state = BottomSheetBehavior.STATE_EXPANDED
+            dialog.behavior.skipCollapsed = true
+
+            sheetBinding.etPaymentAmount.requestFocus()
+            sheetBinding.etPaymentAmount.post {
+                val imm = getSystemService(INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(sheetBinding.etPaymentAmount, InputMethodManager.SHOW_IMPLICIT)
+            }
+        }
+
+        dialog.show()
     }
 
     private fun performCheckOut() {

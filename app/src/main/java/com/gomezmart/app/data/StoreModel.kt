@@ -29,7 +29,8 @@ data class StoreModel(
     val isVerified: Boolean = false,
     val ownerPlanTier: String = "FREE",
     val ownerPlanExpiresAt: Long = 0L,
-    val verificationStatus: String = "NONE"
+    val verificationStatus: String = "NONE",
+    val logoFrameId: String = ""
 )
 
 data class PaymentMethod(

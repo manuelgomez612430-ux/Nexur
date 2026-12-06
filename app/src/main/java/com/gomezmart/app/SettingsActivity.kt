@@ -123,7 +123,9 @@ class SettingsActivity : BaseActivity() {
         // Cargar moneda con CurrencyManager
         val currentCurrency = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
         binding.etCurrencySymbol.setText(currentCurrency.symbol)
-        binding.etSecurityPin.setText(prefs.getString("user_pin", ""))
+        com.gomezmart.app.util.SecurityPinStore.migrateLegacyIfNeeded(this)
+        binding.etSecurityPin.setText("")
+        refreshPinRemoveOption()
         binding.switchPublishStore.isChecked = prefs.getBoolean("${businessType}_is_published", false)
 
         val logoPath = prefs.getString("${businessType}_logo_local", null)
@@ -134,6 +136,44 @@ class SettingsActivity : BaseActivity() {
         } else {
             showPlaceholderLogo()
         }
+    }
+
+    /** Si hay PIN, muestra un botón en el campo para quitarlo (pidiendo el PIN actual). */
+    private fun refreshPinRemoveOption() {
+        val til = binding.tilSecurityPin
+        if (com.gomezmart.app.util.SecurityPinStore.hasPin(this)) {
+            binding.etSecurityPin.hint = "PIN activo (vacío = mantener)"
+            til.endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CUSTOM
+            til.setEndIconDrawable(R.drawable.ic_delete_outline_24)
+            til.endIconContentDescription = "Quitar PIN"
+            til.setEndIconOnClickListener { askRemovePin() }
+        } else {
+            binding.etSecurityPin.hint = null
+            til.endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_NONE
+        }
+    }
+
+    private fun askRemovePin() {
+        val etPin = android.widget.EditText(this).apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
+            hint = "PIN actual"
+        }
+        androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("Quitar PIN")
+            .setMessage("Escribe tu PIN actual para quitarlo.")
+            .setView(etPin)
+            .setPositiveButton("Quitar") { _, _ ->
+                if (com.gomezmart.app.util.SecurityPinStore.verifyPin(this, etPin.text.toString())) {
+                    com.gomezmart.app.util.SecurityPinStore.clearPin(this)
+                    binding.etSecurityPin.setText("")
+                    refreshPinRemoveOption()
+                    Toast.makeText(this, "PIN quitado", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(this, "PIN incorrecto", Toast.LENGTH_SHORT).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun saveSettings() {
@@ -180,9 +220,11 @@ class SettingsActivity : BaseActivity() {
                 putString("business_ruc", ruc)
                 putString("currency_symbol", currency)
                 putBoolean("is_online_store", isPublished)
-                putString("user_pin", pin)
                 
                 apply()
+            }
+            if (pin.isNotEmpty()) {
+                com.gomezmart.app.util.SecurityPinStore.savePin(this, pin)
             }
 
             com.gomezmart.app.util.CurrencyManager.setCurrency(

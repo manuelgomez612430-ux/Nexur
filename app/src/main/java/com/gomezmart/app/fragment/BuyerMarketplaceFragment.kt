@@ -1316,7 +1316,7 @@ class BuyerMarketplaceFragment : Fragment() {
             holder.tvDetails.text = if (com.gomezmart.app.util.HotelMarketplaceHelper.isHotelStoreCard(item)) {
                 "Hospedaje • ${if (item.isAvailable) "Disponible" else "Sin disponibilidad"}$ratingText"
             } else {
-                "${item.storeName} • S/ ${String.format(Locale.US, "%.2f", item.price)}$ratingText"
+                "${item.storeName} • ${com.gomezmart.app.util.CurrencyManager.format(item.price, "S/")}$ratingText"
             }
             holder.itemView.setOnClickListener { onClick(item) }
         }
@@ -1811,7 +1811,9 @@ class BuyerMarketplaceFragment : Fragment() {
                         isVerified = resolvedIdentity.isOfficiallyVerified,
                         ownerPlanTier = resolvedIdentity.planTier.rawCode,
                         ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
-                        verificationStatus = resolvedIdentity.verificationStatus.rawCode
+                        verificationStatus = resolvedIdentity.verificationStatus.rawCode,
+                        logoFrameId = doc.getString("logoFrameId")
+                            ?: doc.getString("business_logo_frame").orEmpty()
                     )
                 )
             }
@@ -1984,7 +1986,9 @@ class BuyerMarketplaceFragment : Fragment() {
                         isVerified = resolvedIdentity.isOfficiallyVerified,
                         ownerPlanTier = resolvedIdentity.planTier.rawCode,
                         ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
-                        verificationStatus = resolvedIdentity.verificationStatus.rawCode
+                        verificationStatus = resolvedIdentity.verificationStatus.rawCode,
+                        logoFrameId = mainDoc.getString("business_logo_frame").orEmpty()
+                            .ifBlank { docs.firstNotNullOfOrNull { it.getString("business_logo_frame")?.takeIf { f -> f.isNotBlank() } }.orEmpty() }
                     ))
                 }
             }
@@ -2320,7 +2324,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     isVerified = existing.isVerified || store.isVerified,
                     ownerPlanTier = bestPlan.ownerPlanTier,
                     ownerPlanExpiresAt = bestPlan.ownerPlanExpiresAt,
-                    verificationStatus = if (existing.isVerified || store.isVerified) "APPROVED" else preferred.verificationStatus
+                    verificationStatus = if (existing.isVerified || store.isVerified) "APPROVED" else preferred.verificationStatus,
+                    logoFrameId = preferred.logoFrameId.ifBlank { existing.logoFrameId.ifBlank { store.logoFrameId } }
                 )
             } else {
                 result.add(store)
@@ -2716,10 +2721,12 @@ class BuyerMarketplaceFragment : Fragment() {
                         avatarCard = cardStoreLogo,
                         planTier = identity.planTier,
                         size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                        outerGoldRingView = viewStoreLogoOuterRing
+                        outerGoldRingView = viewStoreLogoOuterRing,
+                        customFrameId = s.logoFrameId
                     )
                 } else {
                     val density = root.resources.displayMetrics.density
+                    com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(viewStoreLogoOuterRing)
                     viewStoreLogoOuterRing.visibility = View.GONE
                     cardStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogo.strokeWidth = (1f * density).toInt()
@@ -2813,10 +2820,12 @@ class BuyerMarketplaceFragment : Fragment() {
                         avatarCard = cardStoreLogoSmall,
                         planTier = identity.planTier,
                         size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                        outerGoldRingView = viewStoreLogoSmallOuterRing
+                        outerGoldRingView = viewStoreLogoSmallOuterRing,
+                        customFrameId = s.logoFrameId
                     )
                 } else {
                     val density = root.resources.displayMetrics.density
+                    com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(viewStoreLogoSmallOuterRing)
                     viewStoreLogoSmallOuterRing.visibility = View.GONE
                     cardStoreLogoSmall.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                     cardStoreLogoSmall.strokeWidth = (1f * density).toInt()

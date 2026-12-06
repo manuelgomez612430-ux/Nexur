@@ -47,8 +47,22 @@ class ChatBackupAndRelayTest {
         assertTrue(!encrypted.copyOfRange(16, encrypted.size).contentEquals(photo))
         assertTrue(ChatBackupManager.decryptMedia(uid, encrypted, secret).contentEquals(photo))
 
-        // Foto antigua subida sin cifrar: se restaura tal cual.
-        assertTrue(ChatBackupManager.decryptMedia(uid, photo, null).contentEquals(photo))
+        // Por defecto se rechazan payloads sin cabecera cifrada GMM2 (previene degradación a texto plano).
+        var rejectedPlain = false
+        try { ChatBackupManager.decryptMedia(uid, photo, secret) } catch (_: IllegalArgumentException) { rejectedPlain = true }
+        assertTrue(rejectedPlain)
+
+        // Foto antigua sin cifrar solo se acepta con bandera explícita de migración heredada.
+        assertTrue(ChatBackupManager.decryptMedia(uid, photo, null, allowLegacyPlaintext = true).contentEquals(photo))
+
+        // Respaldo de texto sin cabecera cifrada GMB1/GMB2 también se rechaza.
+        var rejectedPlainText = false
+        try {
+            ChatBackupManager.decryptAndDecompress(uid, "texto sin cifrar".toByteArray(Charsets.UTF_8), secret)
+        } catch (_: IllegalArgumentException) {
+            rejectedPlainText = true
+        }
+        assertTrue(rejectedPlainText)
 
         // Sin secreto o con otro uid/secreto no se abre.
         var noSecret = false

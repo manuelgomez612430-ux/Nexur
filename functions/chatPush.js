@@ -22,6 +22,8 @@ function buildChatPreview(messageType, rawText) {
   if (type === "IMAGE") return "📷 Foto";
   if (type === "PRODUCT_CARD") return text ? `🛍️ ${text}` : "🛍️ Producto";
   if (type === "ORDER_ALERT") return text ? `📦 ${text}` : "📦 Pedido";
+  if (type === "REACTION") return text;
+  if (type === "MESSAGE_EDIT") return "";
   return text || "Tienes un nuevo mensaje";
 }
 
@@ -59,16 +61,21 @@ function buildChatPushMessage({ recipientUid, messageId, data, muted = false }) 
   const senderName = String(data.senderName || "Alguien").trim() || "Alguien";
   const requestStatus = String(data.requestStatus || "ACCEPTED").toUpperCase();
   const messageType = String(data.messageType || "TEXT").toUpperCase();
+  const preview = buildChatPreview(messageType, data.message);
+  const effectiveMuted =
+    muted || messageType === "MESSAGE_EDIT" || (messageType === "REACTION" && !preview);
   const title =
     requestStatus === "PENDING"
       ? `📩 Solicitud de mensaje de ${senderName}`
-      : `Nuevo mensaje de ${senderName} 💬`;
+      : messageType === "REACTION"
+        ? senderName
+        : `Nuevo mensaje de ${senderName} 💬`;
 
   return {
     data: {
       type: "chat",
       title,
-      message: buildChatPreview(messageType, data.message),
+      message: preview,
       chatId: String(data.chatId || "").trim(),
       senderId: String(data.senderId || "").trim(),
       senderName,
@@ -76,10 +83,10 @@ function buildChatPushMessage({ recipientUid, messageId, data, muted = false }) 
       messageId: String(messageId || ""),
       messageType,
       recipientUid: String(recipientUid || ""),
-      muted: muted ? "1" : "0",
+      muted: effectiveMuted ? "1" : "0",
     },
     android: {
-      priority: muted ? "normal" : "high",
+      priority: effectiveMuted ? "normal" : "high",
       ttl: 24 * 60 * 60 * 1000,
     },
   };
@@ -114,8 +121,9 @@ async function sendChatPush(admin, { recipientUid, messageId, data }) {
   const message = buildChatPushMessage({ recipientUid, messageId, data, muted });
 
   if (tokens.length === 0) {
-    await admin.messaging().send({ ...message, topic: `user_${recipientUid}` });
-    return { mode: "topic", sent: 1, failed: 0, removed: 0 };
+    // Seguridad: nunca enviar contenido privado de chat a tópicos FCM públicos (`user_{uid}`),
+    // ya que cualquier cliente puede suscribirse a un tópico sin autenticarse como ese usuario.
+    return { mode: "skipped", reason: "no_tokens", muted, sent: 0, failed: 0, removed: 0 };
   }
 
   const batch = await admin.messaging().sendEachForMulticast({ ...message, tokens });

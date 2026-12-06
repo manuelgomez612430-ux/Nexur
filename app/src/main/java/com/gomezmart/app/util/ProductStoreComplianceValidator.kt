@@ -14,7 +14,9 @@ object ProductStoreComplianceValidator {
     data class ChecklistItem(
         val id: String,
         val label: String,
-        val completed: Boolean
+        val completed: Boolean,
+        val subtitle: String = "",
+        val actionLabel: String = "Completar"
     )
 
     data class ReadinessSummary(
@@ -63,7 +65,9 @@ object ProductStoreComplianceValidator {
         storeAddress: String,
         activeProductsCount: Int,
         config: ProductStoreConfig,
-        promos: List<StorePromoBanner> = emptyList()
+        promos: List<StorePromoBanner> = emptyList(),
+        storeLogoUrl: String? = null,
+        storeCoverUrl: String? = null
     ): ReadinessSummary {
         val errors = mutableListOf<String>()
 
@@ -75,6 +79,15 @@ object ProductStoreComplianceValidator {
         val hasIdentity = validName && config.businessCategoryLabel.isNotBlank()
         if (!hasIdentity) {
             errors.add("Define el nombre comercial y la categoría de tu tienda.")
+        }
+
+        val hasLogo = !storeLogoUrl.isNullOrBlank()
+        val hasCover = !storeCoverUrl.isNullOrBlank()
+        if (!hasLogo) {
+            errors.add("Sube el logo de tu tienda.")
+        }
+        if (!hasCover) {
+            errors.add("Sube una foto de portada para tu tienda.")
         }
 
         val hasCatalog = activeProductsCount >= 1
@@ -116,11 +129,55 @@ object ProductStoreComplianceValidator {
         }
 
         val items = listOf(
-            ChecklistItem("IDENTITY", "Nombre comercial y rubro de tienda", hasIdentity),
-            ChecklistItem("CATALOG", "Al menos 1 producto publicado ($activeProductsCount en catálogo)", hasCatalog),
-            ChecklistItem("LOGISTICS", "Envíos, retiro en tienda y horarios", hasLogistics),
-            ChecklistItem("POLICY", "Política de cambios/garantía y contacto", hasPolicyAndContact),
-            ChecklistItem("TERMS", "Compromiso de comercio responsable", hasCommerceTerms)
+            ChecklistItem(
+                id = "IDENTITY",
+                label = "Nombre comercial y rubro",
+                completed = hasIdentity,
+                subtitle = "Identidad visible de tu tienda",
+                actionLabel = "Editar"
+            ),
+            ChecklistItem(
+                id = "LOGO",
+                label = "Logo de la tienda",
+                completed = hasLogo,
+                subtitle = "Imagen de perfil visible en el Mercado",
+                actionLabel = "Subir"
+            ),
+            ChecklistItem(
+                id = "COVER",
+                label = "Foto de portada",
+                completed = hasCover,
+                subtitle = "Banner principal de tu tienda",
+                actionLabel = "Subir"
+            ),
+            ChecklistItem(
+                id = "CATALOG",
+                label = "Catálogo de productos",
+                completed = hasCatalog,
+                subtitle = "Al menos 1 producto publicado ($activeProductsCount en catálogo)",
+                actionLabel = "Agregar"
+            ),
+            ChecklistItem(
+                id = "LOGISTICS",
+                label = "Envíos, retiro y horarios",
+                completed = hasLogistics,
+                subtitle = "Cómo entregas y en qué horario atiendes",
+                actionLabel = "Configurar"
+            ),
+            ChecklistItem(
+                id = "POLICY",
+                label = "Política de cambios y contacto",
+                completed = hasPolicyAndContact,
+                subtitle = "Garantía y canal de atención al cliente",
+                actionLabel = "Editar"
+            ),
+            ChecklistItem(
+                id = "TERMS",
+                label = "Compromiso de comercio responsable",
+                completed = hasCommerceTerms,
+                subtitle = "Reglas de venta transparente",
+                actionLabel = "Aceptar"
+            )
         )
 
         return ReadinessSummary(items = items, blockingErrors = errors)

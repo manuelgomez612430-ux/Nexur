@@ -13,6 +13,7 @@ data class HotelMaintenanceEntity(
     val status: String = "PENDING", // PENDING, FIXED
     val reportedBy: String? = "Personal de Limpieza",
     val timestamp: Long = System.currentTimeMillis(),
+    var updatedAt: Long = 0L,
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 )

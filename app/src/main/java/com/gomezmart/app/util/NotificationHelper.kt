@@ -279,13 +279,14 @@ object NotificationHelper {
 
         if (trimmedMsg.isEmpty()) return
 
-        Log.d("NotificationHelper", "Mostrando notificación de chat para $cleanName (key=$senderKey): $trimmedMsg")
+        // No registrar contenido privado del mensaje en Logcat.
+        Log.d("NotificationHelper", "Mostrando notificación de chat (key=$senderKey)")
 
         // 1. Deduplicación inteligente contra entregas duplicadas (Firestore Sync + FCM Push + Cloud Functions)
         val dedupKey = "${senderKey}:::${trimmedMsg}"
         val lastSeen = recentMessagesMap[dedupKey] ?: 0L
         if (now - lastSeen < 60_000L) {
-            Log.d("NotificationHelper", "Mensaje duplicado descartado para $senderKey dentro de 60s: '$trimmedMsg'")
+            Log.d("NotificationHelper", "Mensaje duplicado descartado para $senderKey dentro de 60s")
             return
         }
         recentMessagesMap[dedupKey] = now
@@ -456,6 +457,7 @@ object NotificationHelper {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             if (chatId != null) putExtra("OPEN_CHAT_ID", chatId)
             if (senderId != null) putExtra("OPEN_SENDER_ID", senderId)
+            com.gomezmart.app.GomezmartApplication.attachInternalIntentToken(context, this)
         }
         val openPendingIntent = PendingIntent.getActivity(
             context, notificationId, openIntent,
@@ -656,6 +658,7 @@ object NotificationHelper {
         val intent = Intent(context, SplashActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             putExtra("START_UPDATE", true)
+            com.gomezmart.app.GomezmartApplication.attachInternalIntentToken(context, this)
         }
         
         val pendingIntent = PendingIntent.getActivity(
@@ -665,7 +668,7 @@ object NotificationHelper {
 
         val builder = NotificationCompat.Builder(context, CHANNEL_SYSTEM_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
-            .setContentTitle("¡Nueva Versión $latestVersionName! 🚀")
+            .setContentTitle("¡Nueva actualización disponible! 🚀")
             .setContentText("Toca para descargar y actualizar ahora.")
             .setStyle(NotificationCompat.BigTextStyle().bigText("Novedades:\n$releaseNotes"))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
@@ -763,6 +766,7 @@ object NotificationHelper {
         val intent = Intent(context, SplashActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             putExtra("OPEN_COURTESY_CELEBRATION", true)
+            com.gomezmart.app.GomezmartApplication.attachInternalIntentToken(context, this)
         }
 
         val notifId = (key.hashCode() and 0x7FFFFFFF).coerceAtLeast(5001)

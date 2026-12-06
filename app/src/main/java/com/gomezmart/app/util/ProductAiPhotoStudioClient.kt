@@ -288,7 +288,7 @@ object ProductAiPhotoStudioClient {
         }
     }
 
-    private fun postJson(
+    private suspend fun postJson(
         idToken: String,
         payload: JSONObject,
         url: String = ENDPOINT_URL,
@@ -302,6 +302,7 @@ object ProductAiPhotoStudioClient {
             setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             setRequestProperty("Authorization", "Bearer $idToken")
         }
+        AppCheckHeaderHelper.attachHeader(conn)
         try {
             conn.outputStream.use { os -> os.write(payload.toString().toByteArray(Charsets.UTF_8)) }
             val code = conn.responseCode

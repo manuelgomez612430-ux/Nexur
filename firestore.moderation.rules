@@ -3,7 +3,73 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     // =======================================================================
-    // FUNCIONES BASE
+    // ASSUMED DATA MODEL & SECURITY NOTES
+    // =======================================================================
+    //
+    // Collection: admins/{adminId}
+    //   - role: string (server/console managed; NO client writes, not even SuperAdmin)
+    //
+    // Collection: admin_audit_logs/{logId}
+    //   - Audit trail written exclusively by Cloud Functions (Admin SDK).
+    //   - Read-only for verified SuperAdmin; NO client writes/deletes.
+    //
+    // Collection: ai_wallets/{uid}, ai_ledger/{txId}, ai_purchase_tokens/{tokenHash},
+    //             ai_sub_tokens/{tokenHash}, ai_usage/{usageId}, order_price_checks/{orderId}
+    //   - Financial / anti-fraud server-only collections. NO client writes (not even SuperAdmin).
+    //
+    // Collection: users/{userId}
+    //   - Public profile doc (allow get: if true for guest/legacy compatibility until
+    //     `moveUserPiiToPrivate` finishes migrating PII to `users/{userId}/private/contact`).
+    //   - Reserved authority fields (bans, verification, verified/courtesy plans, purchase_token)
+    //     blocked on client create/update.
+    //   - NOTE: `accountRole` / `primaryBusinessOwnerUid` are still written by Android
+    //     `AccountRoleResolver.kt`; keep writable until migrated to Cloud Functions.
+    //   Subcollections:
+    //     - profile/{docId}: public get, no list; delete blocked when banned/revoked.
+    //     - private/{docId}: owner-only PII vault (contact, chat_backup_key, chat_prefs).
+    //     - devices/{deviceId}: owner push tokens (non-anonymous, strict schema).
+    //     - settings/{settingId}: business pages; drafts (is_online != true) private to owner,
+    //       active team, and SuperAdmin; delete blocked when banned/revoked.
+    //     - inventory/{item}, products/{item}, hotel_rooms/{item}: public catalog;
+    //       delete blocked when hidden/banned by admin.
+    //     - reviews/{reviewId} (store & item subcollections): reviewId == auth.uid, rating int 1..5,
+    //       strict schema + size limits; update/delete blocked when hidden/banned by admin.
+    //     - followers/{followerId}: public read; self/owner write with strict schema + size limits.
+    //     - messages/{msgId}: user inbox; peer creates require senderId == auth.uid (except active
+    //       team maintenance alert without type), block-list enforcement, strict schema & limits.
+    //     - blocked_users/{blockedId}: owner-only block list (checked on peer messages & chat_inbox).
+    //     - nexi_usage/{dayId}: still written by Android `NexiQuotaManager.kt` as backup;
+    //       restricted to non-anonymous owner with strict schema until server-only migration.
+    //     - booking_requests/{item}: created PENDING by buyer, managed by hotel staff, strict schema.
+    //     - team*, memberships, sync_deletions: written exclusively by Cloud Functions.
+    //
+    // Collection: orders/{orderId} & orders/{orderId}/messages/{msgId}
+    //   - Participant-only read/update; client delete forbidden (SuperAdmin only).
+    //   - Create validates totalAmount >= 0, deliveryFee >= 0, forbids client `priceCheck`.
+    //   - Buyer can only cancel (status == 'CANCELLED') while current status == 'PENDING'.
+    //   - Subcollection messages require existing parent order (no orphan exposure),
+    //     senderId == auth.uid on create, author-only update/delete, bounded lengths.
+    //
+    // Collection: direct_chats/{chatId} & direct_chats/{chatId}/messages/{msgId}
+    //   - Participant-only; SYSTEM_ANNOUNCEMENTS_CHAT read-only for clients.
+    //   - Subcollection messages split into create (senderId == auth.uid + schema/bounds)
+    //     and update/delete (author-only).
+    //
+    // Collection: chat_inbox/{userId}/pending/{msgId} & chat_status/{chatId}
+    //   - Store-and-forward relay + delivery/read/typing status with strict key whitelists,
+    //     size limits, and block-list enforcement on inbox create.
+    //
+    // Collection: friend_requests/{reqId}
+    //   - Strict schema + size limits; create requires reqId == fromUid + '_' + toUid and PENDING;
+    //     sender cannot flip REJECTED back to PENDING.
+    //
+    // Collection: verification_requests/{uid}
+    //   - Non-anonymous owner reads/creates/updates own request (PENDING or cancel PENDING -> CANCELLED);
+    //     cannot self-approve or bypass REVOKED; SuperAdmin reads/updates/deletes.
+    // =======================================================================
+
+    // =======================================================================
+    // FUNCIONES BASE Y VALIDACIÓN
     // =======================================================================
     function isSignedIn() {
       return request.auth != null;
@@ -22,15 +88,48 @@ service cloud.firestore {
       return val is string && val.size() <= maxLen;
     }
 
-    // Verifica si el usuario actual está en la lista de Super Admins
+    // Acepta campo ausente, null (p. ej. propiedades Kotlin nullable) o string acotado
+    function isValidOptionalShortString(data, field, maxLen) {
+      return !(field in data)
+        || data[field] == null
+        || isValidShortString(data[field], maxLen);
+    }
+
+    function isNonNegativeNumber(val) {
+      return (val is int || val is float) && val >= 0;
+    }
+
+    // Verifica si el usuario actual es SuperAdmin (cuenta no anónima + correo verificado + doc en /admins)
     function isSuperAdmin() {
-      return isSignedIn()
+      return isNonAnonymousUser()
+        && request.auth.token.get('email_verified', false) == true
         && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Email del token en minúsculas ('' si la cuenta no tiene email, p. ej. anónima o solo teléfono)
+    // Email verificado del token en minúsculas ('' si no tiene email o no está verificado)
     function myEmail() {
-      return isSignedIn() ? request.auth.token.get('email', '').lower() : '';
+      return isSignedIn()
+        && request.auth.token.get('email_verified', false) == true
+        ? request.auth.token.get('email', '').lower()
+        : '';
+    }
+
+    // ---- Bloqueos de moderación (anti-bypass DELETE + CREATE) ---------------------------
+    function isModeratedAccountOrStore(data) {
+      return data.get('is_banned', false) == true
+        || data.get('isBanned', false) == true
+        || data.get('verification_revoked', false) == true;
+    }
+
+    function isModeratedContent(data) {
+      return data.get('is_hidden_by_admin', false) == true
+        || data.get('is_banned', false) == true
+        || data.get('isBanned', false) == true;
+    }
+
+    // Verifica que el usuario destino NO haya bloqueado al emisor actual
+    function isNotBlockedBy(targetUserId) {
+      return !exists(/databases/$(database)/documents/users/$(targetUserId)/blocked_users/$(request.auth.uid));
     }
 
     // ---- Equipo (colaboradores por CUENTA, no por correo) -------------------------------
@@ -78,63 +177,25 @@ service cloud.firestore {
     // La escritura solo cambia esos campos (más los de sincronización que agrega la app)
     function onlyChanges(fields) {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields.concat([
-        'syncUpdatedAt', 'syncServerAt', 'syncSchemaVersion', 'syncAppVersion', 'syncDeviceId', 'isSynced'
+        'syncUpdatedAt', 'syncServerAt', 'syncSchemaVersion', 'syncAppVersion', 'syncDeviceId', 'syncActorUid', 'isSynced'
       ]));
     }
 
-    // Campos de autoridad que solo pueden escribir SuperAdmin o Cloud Functions (Admin SDK)
+    // Campos de autoridad que solo pueden escribir SuperAdmin o Cloud Functions (Admin SDK).
+    // Nota: `accountRole` y `primaryBusinessOwnerUid` aún los escribe `AccountRoleResolver.kt` en cliente;
+    // añadirlos aquí cuando su cálculo pase 100% a Cloud Functions.
     function reservedAuthorityFields() {
       return [
-        'is_banned', 'ban_reason', 'banned_at',
+        'is_banned', 'isBanned', 'ban_reason', 'banned_at',
         'verification_revoked', 'courtesy_plan_tier', 'courtesy_expires_at',
         'courtesy_message', 'courtesy_reason', 'courtesy_granted_at', 'courtesy_granted_by',
         'verificationStatus', 'verification_status', 'isVerifiedOfficial', 'is_verified_official', 'isVerified',
+        'verifiedScope', 'verificationRejectionReason',
         'verified_plan_tier', 'verified_plan_expires_at', 'courtesy_ai_welcome',
+        'publicPlanTier', 'publicPlanExpiresAt',
         // El token de Google Play ya no se guarda en documentos legibles por terceros.
         'purchase_token'
       ];
-    }
-
-    // Reseñas: `rating` (si viene) es un entero de 1 a 5.
-    function isValidReviewRating() {
-      return !('rating' in request.resource.data)
-        || (request.resource.data.rating is int
-            && request.resource.data.rating >= 1
-            && request.resource.data.rating <= 5);
-    }
-
-    // Tipos de aviso que un usuario puede dejar en el buzón de OTRO usuario (lista blanca):
-    // CHAT (ChatActivity), ORDER (FcmHelper: pedidos), SYSTEM (avisos de pedido de la tienda:
-    // DeliveriesActivity y escritorio) y sin tipo (reservas de hotel, averías del colaborador).
-    // friend_requests/{fromUid}_{toUid} aceptada (estado tras la escritura en curso, para que el
-    // lote de la app anterior que acepta y crea las fichas a la vez pase).
-    function isAcceptedFriendRequest(fromUid, toUid) {
-      let path = /databases/$(database)/documents/friend_requests/$(fromUid + '_' + toUid);
-      return existsAfter(path)
-        && getAfter(path).data.get('status', '') == 'ACCEPTED'
-        && getAfter(path).data.get('fromUid', '') == fromUid
-        && getAfter(path).data.get('toUid', '') == toUid;
-    }
-
-    function isAllowedPeerMessage() {
-      let data = request.resource.data;
-      return data.keys().hasOnly([
-          'title', 'content', 'message', 'timestamp', 'createdAt', 'type',
-          'senderId', 'senderName', 'senderPhoto', 'chatId', 'orderId', 'roomId',
-          'storeId', 'storeName'
-        ])
-        && data.get('type', '').upper() in ['', 'CHAT', 'ORDER', 'SYSTEM']
-        && data.get('senderId', request.auth.uid) == request.auth.uid
-        && isValidShortString(data.get('title', ''), 200)
-        && isValidShortString(data.get('content', ''), 4000)
-        && isValidShortString(data.get('message', ''), 4000)
-        && isValidShortString(data.get('senderName', ''), 120)
-        && isValidShortString(data.get('senderPhoto', ''), 1000)
-        && isValidShortString(data.get('chatId', ''), 200)
-        && isValidShortString(data.get('orderId', ''), 200)
-        && isValidShortString(data.get('roomId', ''), 200)
-        && isValidShortString(data.get('storeId', ''), 128)
-        && isValidShortString(data.get('storeName', ''), 200);
     }
 
     // `is_verified` solo puede ponerse en false desde el cliente (nunca autootorgarse true)
@@ -151,6 +212,348 @@ service cloud.firestore {
         || request.auth.uid == order.get('deliveryPersonId', '')
         || (order.get('storeId', '') != '' && teamCan(order.get('storeId', ''), 'products.sell'))
       );
+    }
+
+    // =======================================================================
+    // VALIDADORES DE DOMINIO (USADOS EN CREATE Y UPDATE)
+    // =======================================================================
+
+    // Reseñas: `rating` (si viene) es un entero de 1 a 5 + esquema y tamaños acotados.
+    function isValidReviewRating() {
+      return !('rating' in request.resource.data)
+        || (request.resource.data.rating is int
+            && request.resource.data.rating >= 1
+            && request.resource.data.rating <= 5);
+    }
+
+    function isValidReviewPayload(reviewId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'id', 'userId', 'userName', 'userPhotoUrl', 'comment', 'rating', 'timestamp',
+          'is_hidden_by_admin', 'is_banned', 'isBanned'
+        ])
+        && data.get('userId', '') == request.auth.uid
+        && reviewId == request.auth.uid
+        && isValidReviewRating()
+        && isValidOptionalShortString(data, 'id', 128)
+        && isValidOptionalShortString(data, 'userName', 120)
+        && isValidOptionalShortString(data, 'userPhotoUrl', 1000)
+        && isValidOptionalShortString(data, 'comment', 2000)
+        && (!('timestamp' in data) || data.timestamp is int || data.timestamp is timestamp);
+    }
+
+    // Seguidores de tienda (`users/{userId}/followers/{followerId}`)
+    function isValidFollowerPayload(followerId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'uid', 'name', 'photoUrl', 'storeName', 'businessType',
+          'followedAt', 'notifyUpdates', 'since'
+        ])
+        && data.get('uid', followerId) == followerId
+        && isValidOptionalShortString(data, 'name', 120)
+        && isValidOptionalShortString(data, 'photoUrl', 1000)
+        && isValidOptionalShortString(data, 'storeName', 200)
+        && isValidOptionalShortString(data, 'businessType', 40)
+        && (!('followedAt' in data) || data.followedAt is int)
+        && (!('since' in data) || data.since is int)
+        && (!('notifyUpdates' in data) || data.notifyUpdates is bool);
+    }
+
+    // Solicitudes de reserva de hotel (`users/{userId}/booking_requests/{item}`)
+    function isValidBookingRequestPayload(data) {
+      return data.keys().hasOnly([
+          'id', 'roomId', 'roomName', 'guestName', 'guestDoc', 'guestPhone',
+          'guestOrigin', 'guestNationality', 'stayNights', 'bookingDate',
+          'status', 'buyerId', 'timestamp', 'roomTypeId', 'roomTypeName',
+          'cancellationReason', 'cancelledAt'
+        ])
+        && data.get('status', 'PENDING') in ['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELLED']
+        && isValidOptionalShortString(data, 'id', 128)
+        && isValidOptionalShortString(data, 'roomId', 128)
+        && isValidOptionalShortString(data, 'roomName', 120)
+        && isValidOptionalShortString(data, 'guestName', 120)
+        && isValidOptionalShortString(data, 'guestDoc', 40)
+        && isValidOptionalShortString(data, 'guestPhone', 40)
+        && isValidOptionalShortString(data, 'guestOrigin', 120)
+        && isValidOptionalShortString(data, 'guestNationality', 40)
+        && (!('stayNights' in data) || (data.stayNights is int && data.stayNights >= 1 && data.stayNights <= 365))
+        && (!('bookingDate' in data) || data.bookingDate is int)
+        && isValidOptionalShortString(data, 'buyerId', 128)
+        && isValidOptionalShortString(data, 'roomTypeId', 128)
+        && isValidOptionalShortString(data, 'roomTypeName', 120)
+        && isValidOptionalShortString(data, 'cancellationReason', 300);
+    }
+
+    // Respaldo de uso diario de Nexi IA (`users/{userId}/nexi_usage/{dayId}`)
+    // Aún lo escribe `NexiQuotaManager.kt` en Android; restringir a write: false al migrar 100% a servidor.
+    function isValidNexiUsagePayload(userId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'uid', 'date', 'usedToday', 'limit', 'tier', 'isFreeTrial',
+          'lastBusinessType', 'bySystem', 'userName', 'userEmail', 'updatedAt'
+        ])
+        && data.get('uid', userId) == userId
+        && isValidOptionalShortString(data, 'date', 16)
+        && (!('usedToday' in data) || (data.usedToday is int && data.usedToday >= 0 && data.usedToday <= 10000))
+        && (!('limit' in data) || (data.limit is int && data.limit >= 0 && data.limit <= 10000))
+        && isValidOptionalShortString(data, 'tier', 32)
+        && (!('isFreeTrial' in data) || data.isFreeTrial is bool)
+        && isValidOptionalShortString(data, 'lastBusinessType', 32)
+        && (!('bySystem' in data) || (data.bySystem is map && data.bySystem.size() <= 5))
+        && isValidOptionalShortString(data, 'userName', 120)
+        && isValidOptionalShortString(data, 'userEmail', 160)
+        && (!('updatedAt' in data) || data.updatedAt is int);
+    }
+
+    // friend_requests/{fromUid}_{toUid} aceptada (estado tras la escritura en curso, para que el
+    // lote de la app anterior que acepta y crea las fichas a la vez pase).
+    function isAcceptedFriendRequest(fromUid, toUid) {
+      let path = /databases/$(database)/documents/friend_requests/$(fromUid + '_' + toUid);
+      return existsAfter(path)
+        && getAfter(path).data.get('status', '') == 'ACCEPTED'
+        && getAfter(path).data.get('fromUid', '') == fromUid
+        && getAfter(path).data.get('toUid', '') == toUid;
+    }
+
+    // Validación de esquema para `friend_requests/{reqId}`
+    function isValidFriendRequestPayload(data) {
+      return data.keys().hasOnly([
+          'id', 'fromUid', 'toUid', 'fromName', 'fromPhoto', 'fromTitle',
+          'toName', 'toPhoto', 'toTitle', 'note', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.get('fromUid', '') is string
+        && data.get('fromUid', '').size() >= 1 && data.get('fromUid', '').size() <= 128
+        && data.get('toUid', '') is string
+        && data.get('toUid', '').size() >= 1 && data.get('toUid', '').size() <= 128
+        && data.fromUid != data.toUid
+        && data.get('status', '') in ['PENDING', 'ACCEPTED', 'REJECTED', 'CANCELED', 'CANCELLED']
+        && isValidOptionalShortString(data, 'id', 260)
+        && isValidOptionalShortString(data, 'fromName', 120)
+        && isValidOptionalShortString(data, 'fromPhoto', 1000)
+        && isValidOptionalShortString(data, 'fromTitle', 120)
+        && isValidOptionalShortString(data, 'toName', 120)
+        && isValidOptionalShortString(data, 'toPhoto', 1000)
+        && isValidOptionalShortString(data, 'toTitle', 120)
+        && isValidOptionalShortString(data, 'note', 400)
+        && (!('createdAt' in data) || data.createdAt is int)
+        && (!('updatedAt' in data) || data.updatedAt is int);
+    }
+
+    // Avisos `SYSTEM` en buzón de terceros: exige `senderId == auth.uid` y valida
+    // `orderId` (participante del pedido) y `storeId` (dueño/equipo) si vienen informados.
+    // Nota: `DeliveriesActivity.kt` y `escritorio` aún envían `SYSTEM` sin `orderId`;
+    // mantener compatibilidad y exigir `orderId` obligatorio tras actualizar esos clientes.
+    function isValidSystemPeerNotice(data) {
+      return ('senderId' in data && data.senderId == request.auth.uid)
+        && (data.get('orderId', '') == ''
+            || (exists(/databases/$(database)/documents/orders/$(data.orderId))
+                && orderParticipant(get(/databases/$(database)/documents/orders/$(data.orderId)).data)))
+        && (data.get('storeId', '') == '' || canAccessBusiness(data.storeId));
+    }
+
+    // Tipos de aviso que un usuario puede dejar en el buzón de OTRO usuario (lista blanca):
+    // CHAT (ChatActivity), ORDER (FcmHelper: pedidos), SYSTEM (avisos de pedido/reserva:
+    // DeliveriesActivity, HotelBookingsActivity y escritorio) y sin tipo (averías del colaborador).
+    function isAllowedPeerMessage(targetUserId) {
+      let data = request.resource.data;
+      let msgType = data.get('type', '').upper();
+      return isNotBlockedBy(targetUserId)
+        && data.keys().hasOnly([
+          'title', 'content', 'message', 'timestamp', 'createdAt', 'type',
+          'senderId', 'senderName', 'senderPhoto', 'chatId', 'orderId', 'roomId',
+          'storeId', 'storeName'
+        ])
+        && msgType in ['', 'CHAT', 'ORDER', 'SYSTEM']
+        // `senderId == request.auth.uid` obligatorio; única excepción controlada para
+        // `HotelMaintenanceActivity` (colaborador activo enviando reporte de avería sin tipo al dueño).
+        && (
+          ('senderId' in data && data.senderId == request.auth.uid)
+          || (msgType == '' && !('senderId' in data) && isTeamMember(targetUserId))
+        )
+        && (msgType != 'SYSTEM' || isValidSystemPeerNotice(data))
+        && (msgType != 'ORDER' || data.get('orderId', '') == ''
+            || (exists(/databases/$(database)/documents/orders/$(data.orderId))
+                && orderParticipant(get(/databases/$(database)/documents/orders/$(data.orderId)).data)))
+        && isValidOptionalShortString(data, 'title', 200)
+        && isValidOptionalShortString(data, 'content', 4000)
+        && isValidOptionalShortString(data, 'message', 4000)
+        && isValidOptionalShortString(data, 'senderName', 120)
+        && isValidOptionalShortString(data, 'senderPhoto', 1000)
+        && isValidOptionalShortString(data, 'chatId', 200)
+        && isValidOptionalShortString(data, 'orderId', 200)
+        && isValidOptionalShortString(data, 'roomId', 200)
+        && isValidOptionalShortString(data, 'storeId', 128)
+        && isValidOptionalShortString(data, 'storeName', 200);
+    }
+
+    // Validación de mensajes en `orders/{orderId}/messages` y `direct_chats/{chatId}/messages`
+    function isValidChatMessagePayload(data) {
+      return data.keys().hasOnly([
+          'id', 'senderId', 'senderName', 'senderPhoto', 'message', 'timestamp',
+          'isRead', 'type', 'productId', 'productPhoto', 'productPrice',
+          'productCategory', 'productStoreId', 'productStoreName', 'productStoreType',
+          'imageUrl', 'linkedOrderId', 'deliveryLat', 'deliveryLng', 'deliveryAddress',
+          'replyToMessageId', 'replyToSenderId', 'replyToSenderName',
+          'replyToMessageText', 'replyToMessageType',
+          'isForwarded', 'isEdited', 'editedAt', 'reactions'
+        ])
+        && isValidOptionalShortString(data, 'id', 128)
+        && isValidOptionalShortString(data, 'senderId', 128)
+        && isValidOptionalShortString(data, 'senderName', 120)
+        && isValidOptionalShortString(data, 'senderPhoto', 1000)
+        && isValidOptionalShortString(data, 'message', 4000)
+        && (!('isRead' in data) || data.isRead is bool)
+        && isValidOptionalShortString(data, 'type', 40)
+        && isValidOptionalShortString(data, 'productId', 128)
+        && isValidOptionalShortString(data, 'productPhoto', 1000)
+        && (!('productPrice' in data) || isNonNegativeNumber(data.productPrice))
+        && isValidOptionalShortString(data, 'productCategory', 120)
+        && isValidOptionalShortString(data, 'productStoreId', 128)
+        && isValidOptionalShortString(data, 'productStoreName', 200)
+        && isValidOptionalShortString(data, 'productStoreType', 40)
+        && isValidOptionalShortString(data, 'imageUrl', 1000)
+        && isValidOptionalShortString(data, 'linkedOrderId', 128)
+        && isValidOptionalShortString(data, 'deliveryAddress', 400)
+        && isValidOptionalShortString(data, 'replyToMessageId', 128)
+        && isValidOptionalShortString(data, 'replyToSenderId', 128)
+        && isValidOptionalShortString(data, 'replyToSenderName', 120)
+        && isValidOptionalShortString(data, 'replyToMessageText', 1000)
+        && isValidOptionalShortString(data, 'replyToMessageType', 40)
+        && (!('isForwarded' in data) || data.isForwarded is bool)
+        && (!('isEdited' in data) || data.isEdited is bool)
+        && (!('editedAt' in data) || data.editedAt is int)
+        && (!('reactions' in data) || (data.reactions is map && data.reactions.size() <= 50));
+    }
+
+    // Validación de pedidos (`orders/{orderId}`) — tipos y cotas básicas
+    function isValidOrderCommon(data) {
+      return isValidOptionalShortString(data, 'id', 128)
+        && isValidOptionalShortString(data, 'buyerName', 120)
+        && isValidOptionalShortString(data, 'buyerPhone', 40)
+        && isValidOptionalShortString(data, 'storeName', 200)
+        && isValidOptionalShortString(data, 'deliveryAddress', 400)
+        && isValidOptionalShortString(data, 'deliveryReference', 300)
+        && isValidOptionalShortString(data, 'deliveryPersonId', 128)
+        && isValidOptionalShortString(data, 'cancellationReason', 300)
+        && isValidOptionalShortString(data, 'cancelledBy', 40)
+        && isValidOptionalShortString(data, 'lastMessage', 4000)
+        && (!('items' in data) || (data.items is list && data.items.size() <= 100));
+    }
+
+    function isValidOrderCreate(data) {
+      return data.get('buyerId', '') == request.auth.uid
+        && data.get('storeId', '') is string
+        && data.get('storeId', '').size() >= 1
+        && data.get('storeId', '').size() <= 128
+        && data.get('status', 'PENDING') == 'PENDING'
+        && !('priceCheck' in data)
+        && ('totalAmount' in data && isNonNegativeNumber(data.totalAmount))
+        && (!('deliveryFee' in data) || isNonNegativeNumber(data.deliveryFee))
+        && isValidOrderCommon(data);
+    }
+
+    function isValidOrderUpdate(data) {
+      return data.get('status', '') in ['PENDING', 'ACCEPTED', 'READY_FOR_PICKUP', 'EN_ROUTE', 'DELIVERED', 'CANCELLED', 'REJECTED']
+        && (!('totalAmount' in data) || isNonNegativeNumber(data.totalAmount))
+        && (!('deliveryFee' in data) || isNonNegativeNumber(data.deliveryFee))
+        && isValidOrderCommon(data);
+    }
+
+    // Validación del buzón temporal store-and-forward (`chat_inbox/{userId}/pending/{msgId}`)
+    function isValidChatInboxPendingPayload(msgId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'id', 'chatId', 'senderId', 'senderName', 'senderPhoto', 'senderTitle', 'senderBizLogo',
+          'message', 'messageType', 'type', 'timestamp', 'expiresAt', 'requestStatus', 'requestedBy',
+          'tempMediaUrl', 'imageUrl', 'tempMediaPath',
+          'productId', 'productPhoto', 'productPrice', 'productCategory',
+          'productStoreId', 'productStoreName', 'productStoreType',
+          'linkedOrderId', 'deliveryLat', 'deliveryLng', 'deliveryAddress',
+          'replyToMessageId', 'replyToSenderId', 'replyToSenderName',
+          'replyToMessageText', 'replyToMessageType',
+          'isForwarded', 'isEdited', 'editedAt', 'targetMessageId', 'reactionEmoji'
+        ])
+        && data.senderId == request.auth.uid
+        && data.id == msgId
+        && data.message is string && data.message.size() <= 4000
+        && isValidOptionalShortString(data, 'chatId', 200)
+        && isValidOptionalShortString(data, 'senderName', 120)
+        && isValidOptionalShortString(data, 'senderPhoto', 1000)
+        && isValidOptionalShortString(data, 'senderTitle', 120)
+        && isValidOptionalShortString(data, 'senderBizLogo', 1000)
+        && isValidOptionalShortString(data, 'messageType', 40)
+        && isValidOptionalShortString(data, 'type', 40)
+        && isValidOptionalShortString(data, 'requestStatus', 20)
+        && isValidOptionalShortString(data, 'requestedBy', 128)
+        && isValidOptionalShortString(data, 'tempMediaUrl', 1000)
+        && isValidOptionalShortString(data, 'imageUrl', 1000)
+        && isValidOptionalShortString(data, 'tempMediaPath', 400)
+        && isValidOptionalShortString(data, 'productId', 128)
+        && isValidOptionalShortString(data, 'productPhoto', 1000)
+        && (!('productPrice' in data) || isNonNegativeNumber(data.productPrice))
+        && isValidOptionalShortString(data, 'productCategory', 120)
+        && isValidOptionalShortString(data, 'productStoreId', 128)
+        && isValidOptionalShortString(data, 'productStoreName', 200)
+        && isValidOptionalShortString(data, 'productStoreType', 40)
+        && isValidOptionalShortString(data, 'linkedOrderId', 128)
+        && isValidOptionalShortString(data, 'deliveryAddress', 400)
+        && isValidOptionalShortString(data, 'replyToMessageId', 128)
+        && isValidOptionalShortString(data, 'replyToSenderId', 128)
+        && isValidOptionalShortString(data, 'replyToSenderName', 120)
+        && isValidOptionalShortString(data, 'replyToMessageText', 1000)
+        && isValidOptionalShortString(data, 'replyToMessageType', 40)
+        && isValidOptionalShortString(data, 'targetMessageId', 128)
+        && isValidOptionalShortString(data, 'reactionEmoji', 32)
+        && (!('isForwarded' in data) || data.isForwarded is bool)
+        && (!('isEdited' in data) || data.isEdited is bool)
+        && (!('editedAt' in data) || data.editedAt is int)
+        && (!('expiresAt' in data) || data.expiresAt is int);
+    }
+
+    // Validación de estado ligero de conversación (`chat_status/{chatId}`)
+    function isValidChatStatusPayload(data) {
+      return data.keys().hasOnly([
+          'participants', 'lastDeliveredAt', 'lastReadAt', 'requestStatus', 'requestedBy',
+          'lastMessageAt', 'typingAt', 'participantNames', 'participantTitles',
+          'participantPhotos', 'participantBusinessLogos', 'deletedParticipants'
+        ])
+        && data.participants is list
+        && data.participants.size() >= 1
+        && data.participants.size() <= 2
+        && (!('requestStatus' in data) || data.requestStatus in ['', 'PENDING', 'ACCEPTED', 'REJECTED'])
+        && isValidOptionalShortString(data, 'requestedBy', 128)
+        && (!('lastMessageAt' in data) || data.lastMessageAt is int)
+        && (!('lastDeliveredAt' in data) || (data.lastDeliveredAt is map && data.lastDeliveredAt.size() <= 4))
+        && (!('lastReadAt' in data) || (data.lastReadAt is map && data.lastReadAt.size() <= 4))
+        && (!('typingAt' in data) || (data.typingAt is map && data.typingAt.size() <= 4))
+        && (!('participantNames' in data) || (data.participantNames is map && data.participantNames.size() <= 4))
+        && (!('participantTitles' in data) || (data.participantTitles is map && data.participantTitles.size() <= 4))
+        && (!('participantPhotos' in data) || (data.participantPhotos is map && data.participantPhotos.size() <= 4))
+        && (!('participantBusinessLogos' in data) || (data.participantBusinessLogos is map && data.participantBusinessLogos.size() <= 4))
+        && (!('deletedParticipants' in data) || (data.deletedParticipants is map && data.deletedParticipants.size() <= 4));
+    }
+
+    // Validación de solicitudes de verificación oficial (`verification_requests/{uid}`)
+    function isValidVerificationRequestPayload(uid) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'uid', 'userName', 'userEmail', 'userPhotoUrl', 'planTier',
+          'requestScope', 'businessType', 'businessName', 'documentId',
+          'notes', 'status', 'rejectionReason', 'createdAt', 'updatedAt'
+        ])
+        && data.get('uid', '') == uid
+        && isValidOptionalShortString(data, 'userName', 120)
+        && isValidOptionalShortString(data, 'userEmail', 160)
+        && isValidOptionalShortString(data, 'userPhotoUrl', 1000)
+        && data.get('planTier', '') in ['', 'FREE', 'NORMAL', 'PRO_15', 'VIP_30']
+        && data.get('requestScope', '') in ['ACCOUNT', 'STORE']
+        && data.get('businessType', '') in ['', 'PRODUCTS', 'HOTEL', 'LOANS']
+        && isValidOptionalShortString(data, 'businessName', 160)
+        && isValidOptionalShortString(data, 'documentId', 60)
+        && isValidOptionalShortString(data, 'notes', 1000)
+        && data.get('rejectionReason', '') == ''
+        && (!('createdAt' in data) || data.createdAt is int)
+        && (!('updatedAt' in data) || data.updatedAt is int);
     }
 
     // Valida el esquema estricto de una denuncia en moderation_reports
@@ -230,30 +633,34 @@ service cloud.firestore {
     }
 
     // =======================================================================
-    // 🛡️ REGLA MAESTRA PARA EL PANEL WEB (SUPER ADMIN)
+    // 🛡️ COLECCIONES DE SEGURIDAD CRÍTICA (SIN WILDCARD GLOBAL /{document=**})
     // =======================================================================
-    match /{document=**} {
-      allow read, write: if isSuperAdmin();
+    // Bloqueo estricto de la colección admins: nadie desde el cliente (ni SuperAdmin)
+    // puede agregarse, modificarse o eliminarse como SuperAdmin.
+    match /admins/{adminId} {
+      allow read: if isOwner(adminId) || isSuperAdmin();
+      allow write: if false;
     }
 
-    // Bloqueo estricto de la colección admins: nadie desde el cliente puede
-    // agregarse o modificarse como SuperAdmin.
-    match /admins/{adminId} {
-      allow read: if isOwner(adminId);
+    // Bitácora de auditoría del Panel Admin: inmutable desde cliente (solo Admin SDK escribe).
+    match /admin_audit_logs/{logId} {
+      allow read: if isSuperAdmin();
       allow write: if false;
     }
 
     // =======================================================================
     // CATÁLOGO PÚBLICO Y COLLECTION GROUPS (MODO INVITADO + BUSCADORES)
     // =======================================================================
+    // Páginas de negocio: público e invitados solo listan tiendas en línea (`where is_online == true`).
+    // Los borradores quedan privados para dueño, equipo activo y SuperAdmin.
     match /{path=**}/settings/{settingId} {
-      allow read: if true;
+      allow list: if resource.data.is_online == true || isSuperAdmin();
     }
 
-    // Lectura individual pública (perfil de un uid conocido); enumerar todos los perfiles, no.
+    // Lectura individual pública (perfil de un uid conocido); enumerar todos los perfiles, solo SuperAdmin.
     match /{path=**}/profile/{docId} {
       allow get: if true;
-      allow list: if false;
+      allow list: if isSuperAdmin();
     }
 
     match /{path=**}/inventory/{item} {
@@ -274,58 +681,66 @@ service cloud.firestore {
 
     // El comprador ve sus propias solicitudes (BuyerBookingsActivity: where buyerId == uid)
     match /{path=**}/booking_requests/{reqId} {
-      allow read: if isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid) || isSuperAdmin();
     }
 
     // =======================================================================
-    // REGLAS POR USUARIO Y TIENDAS (APP MÓVIL)
+    // REGLAS POR USUARIO Y TIENDAS (APP MÓVIL + PANEL WEB SUPERADMIN)
     // =======================================================================
     match /users/{userId} {
       // Lectura individual pública (modo invitado y validaciones).
-      // ⚠️ El documento aún contiene PII (email/teléfono/DNI): FASE 2 = moverla a users/{uid}/private/*.
-      // El listado masivo (enumerar toda la colección) queda solo para SuperAdmin (regla maestra).
+      // ⚠️ Paso pendiente tras ejecutar `moveUserPiiToPrivate` en producción:
+      //    restringir `allow get` cuando la app ya no lea PII desde `users/{userId}`.
       allow get: if true;
-      allow list: if false;
+      allow list: if isSuperAdmin();
 
       // Impide que un usuario suspendido se auto-reactive o se auto-otorgue cortesías/verificaciones
-      allow create: if isOwner(userId)
+      allow create: if (
+        isOwner(userId)
         && !request.resource.data.keys().hasAny(reservedAuthorityFields())
         && !request.resource.data.keys().hasAny(['accountStatus', 'mergedIntoUid'])
-        && request.resource.data.get('is_verified', false) == false;
+        && request.resource.data.get('is_verified', false) == false
+      ) || isSuperAdmin();
 
-      allow update: if isOwner(userId)
+      allow update: if (
+        isOwner(userId)
         && !(resource.data.get('accountStatus', 'ACTIVE') in ['MERGED', 'DELETED'])
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reservedAuthorityFields())
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountStatus', 'mergedIntoUid'])
-        && notSelfVerifying();
+        && notSelfVerifying()
+      ) || isSuperAdmin();
 
-      allow delete: if false;
+      allow delete: if isSuperAdmin();
 
-      // Perfil y favoritos (protege también campos de suspensión)
+      // Perfil y favoritos (protege campos de suspensión y evita bypass DELETE + CREATE)
       match /profile/{docId} {
         allow get: if true;
-        allow list: if false;
+        allow list: if isSuperAdmin();
 
-        allow create: if isOwner(userId)
-          && !request.resource.data.keys().hasAny(['is_banned', 'ban_reason', 'banned_at']);
+        allow create: if (
+          isOwner(userId)
+          && !request.resource.data.keys().hasAny(['is_banned', 'isBanned', 'ban_reason', 'banned_at', 'verification_revoked'])
+        ) || isSuperAdmin();
 
-        allow update: if isOwner(userId)
+        allow update: if (
+          isOwner(userId)
           && !request.resource.data.diff(resource.data).affectedKeys()
-              .hasAny(['is_banned', 'ban_reason', 'banned_at']);
+              .hasAny(['is_banned', 'isBanned', 'ban_reason', 'banned_at', 'verification_revoked'])
+        ) || isSuperAdmin();
 
-        allow delete: if isOwner(userId);
+        allow delete: if (isOwner(userId) && !isModeratedAccountOrStore(resource.data)) || isSuperAdmin();
       }
 
       // Bóveda privada de contacto/PII: correo, teléfono, DNI y dirección viven en private/contact
-      // (solo propietario autenticado y el servidor; nunca lectura pública)
+      // (solo propietario autenticado, SuperAdmin y el servidor; nunca lectura pública)
       match /private/{docId} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isSuperAdmin();
       }
 
       // Dispositivos de la cuenta para avisos push (un documento por instalación de la app).
       // Solo el dueño los registra o borra; la Cloud Function del chat los lee con Admin SDK.
       match /devices/{deviceId} {
-        allow read, delete: if isOwner(userId);
+        allow read, delete: if isOwner(userId) || isSuperAdmin();
         allow create, update: if isNonAnonymousUser() && isOwner(userId)
           && deviceId.size() <= 64
           && request.resource.data.keys().hasOnly(['token', 'platform', 'appVersion', 'updatedAt'])
@@ -337,220 +752,351 @@ service cloud.firestore {
       }
 
       // Configuración de tiendas (HOTEL, PRODUCTS, LOANS, business, etc.)
-      // Protege is_banned, ban_reason, banned_at y verification_revoked.
-      // Permite que BillingManager sincronice suscripciones de Google Play mientras
-      // el SuperAdmin NO haya marcado verification_revoked == true.
+      // Borradores (is_online != true): solo dueño, equipo activo y SuperAdmin.
+      // Bloquea delete si la tienda está suspendida o con verificación revocada (anti-bypass).
       match /settings/{settingId} {
-        allow read: if true;
+        allow get: if resource == null
+          || resource.data.get('is_online', false) == true
+          || canAccessBusiness(userId)
+          || isSuperAdmin();
+        allow list: if resource.data.is_online == true
+          || canAccessBusiness(userId)
+          || isSuperAdmin();
 
-        allow create: if isOwner(userId)
+        allow create: if (
+          isOwner(userId)
           && !request.resource.data.keys().hasAny(reservedAuthorityFields())
-          && request.resource.data.get('is_verified', false) == false;
+          && request.resource.data.get('is_verified', false) == false
+        ) || isSuperAdmin();
 
-        allow update: if isOwner(userId)
+        allow update: if (
+          isOwner(userId)
           && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reservedAuthorityFields())
-          && notSelfVerifying();
+          && notSelfVerifying()
+        ) || isSuperAdmin();
 
-        allow delete: if isOwner(userId);
+        allow delete: if (isOwner(userId) && !isModeratedAccountOrStore(resource.data)) || isSuperAdmin();
       }
 
-      // Catálogo público (protege is_hidden_by_admin contra cambios desde cliente)
+      // Catálogo público (protege is_hidden_by_admin / is_banned / isBanned contra edición y borrado)
       match /inventory/{item} {
         allow read: if true;
-        allow create: if can(userId, 'products.catalog') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if can(userId, 'products.catalog');
+        allow create: if (
+          can(userId, 'products.catalog')
+          && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow update: if (
+          (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp'])))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow delete: if (can(userId, 'products.catalog') && !isModeratedContent(resource.data)) || isSuperAdmin();
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
-            && reviewId == request.auth.uid && isValidReviewRating();
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
-            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
-          allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+          allow create: if (
+            isNonAnonymousUser()
+            && request.auth.uid != userId
+            && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow update: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow delete: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+          ) || isSuperAdmin();
         }
       }
 
       match /products/{item} {
         allow read: if true;
-        allow create: if can(userId, 'products.catalog') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if can(userId, 'products.catalog');
+        allow create: if (
+          can(userId, 'products.catalog')
+          && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow update: if (
+          (can(userId, 'products.catalog') || (teamCan(userId, 'products.sell') && onlyChanges(['stock', 'timestamp'])))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow delete: if (can(userId, 'products.catalog') && !isModeratedContent(resource.data)) || isSuperAdmin();
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
-            && reviewId == request.auth.uid && isValidReviewRating();
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
-            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
-          allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+          allow create: if (
+            isNonAnonymousUser()
+            && request.auth.uid != userId
+            && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow update: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow delete: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+          ) || isSuperAdmin();
         }
       }
 
       match /hotel_rooms/{item} {
         allow read: if true;
-        allow create: if can(userId, 'hotel.rooms.edit') && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow update: if (can(userId, 'hotel.rooms.edit') || ((teamCan(userId, 'hotel.housekeeping') || teamCan(userId, 'hotel.frontdesk')) && onlyChanges(['status', 'lastCleaned']))) && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned']);
-        allow delete: if can(userId, 'hotel.rooms.edit');
+        allow create: if (
+          can(userId, 'hotel.rooms.edit')
+          && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow update: if (
+          (can(userId, 'hotel.rooms.edit')
+            || ((teamCan(userId, 'hotel.housekeeping') || teamCan(userId, 'hotel.frontdesk')) && onlyChanges(['status', 'lastCleaned'])))
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+        ) || isSuperAdmin();
+        allow delete: if (can(userId, 'hotel.rooms.edit') && !isModeratedContent(resource.data)) || isSuperAdmin();
 
         match /reviews/{reviewId} {
           allow read: if true;
-          allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
-            && reviewId == request.auth.uid && isValidReviewRating();
-          allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
-            && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
-          allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+          allow create: if (
+            isNonAnonymousUser()
+            && request.auth.uid != userId
+            && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow update: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+            && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+            && isValidReviewPayload(reviewId)
+          ) || isSuperAdmin();
+          allow delete: if (
+            isSignedIn()
+            && resource.data.userId == request.auth.uid
+            && !isModeratedContent(resource.data)
+          ) || isSuperAdmin();
         }
       }
 
       // Reseñas de tienda
       match /reviews/{reviewId} {
         allow read: if true;
-        allow create: if isNonAnonymousUser() && request.resource.data.userId == request.auth.uid && request.auth.uid != userId && !request.resource.data.keys().hasAny(['is_hidden_by_admin'])
-          && reviewId == request.auth.uid && isValidReviewRating();
-        allow update: if isSignedIn() && resource.data.userId == request.auth.uid && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin'])
-          && request.resource.data.get('userId', '') == request.auth.uid && isValidReviewRating();
-        allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+        allow create: if (
+          isNonAnonymousUser()
+          && request.auth.uid != userId
+          && !request.resource.data.keys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+          && isValidReviewPayload(reviewId)
+        ) || isSuperAdmin();
+        allow update: if (
+          isSignedIn()
+          && resource.data.userId == request.auth.uid
+          && !isModeratedContent(resource.data)
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['is_hidden_by_admin', 'is_banned', 'isBanned'])
+          && isValidReviewPayload(reviewId)
+        ) || isSuperAdmin();
+        allow delete: if (
+          isSignedIn()
+          && resource.data.userId == request.auth.uid
+          && !isModeratedContent(resource.data)
+        ) || isSuperAdmin();
       }
 
       // Social: seguidores, tiendas seguidas, novedades y amigos
       // Cada quien solo se agrega/quita a sí mismo como seguidor; el dueño puede limpiar su lista
       match /followers/{followerId} {
         allow read: if true;
-        allow write: if isOwner(userId) || (isNonAnonymousUser() && followerId == request.auth.uid);
+        allow create, update: if (
+          (isOwner(userId) || (isNonAnonymousUser() && followerId == request.auth.uid))
+          && isValidFollowerPayload(followerId)
+        ) || isSuperAdmin();
+        allow delete: if isOwner(userId) || (isNonAnonymousUser() && followerId == request.auth.uid) || isSuperAdmin();
       }
       match /followed_stores/{storeId} {
         allow read: if true;
-        allow write: if isOwner(userId);
+        allow write: if isOwner(userId) || isSuperAdmin();
       }
       // Novedades de la tienda: solo la publica el negocio
       match /updates/{updateId} {
         allow read: if true;
-        allow write: if isOwner(userId);
+        allow write: if isOwner(userId) || isSuperAdmin();
       }
       // Amigos: las fichas las crea el servidor (onFriendRequestWritten, al aceptar una
       // solicitud). Compatibilidad con la app anterior, que las escribe ella misma en el mismo
       // lote en que acepta: un cliente solo puede escribirlas si una de las dos partes es él y
-      // existe (tras el lote) friend_requests/{a}_{b} ACCEPTED entre ambos. El dueño puede leerlas
-      // y borrarlas (quitar amigo); el amigo puede borrar la ficha que lo nombra a él. El servidor
-      // borra la ficha espejo.
+      // existe (tras el lote) friend_requests/{a}_{b} ACCEPTED entre ambos.
       match /friends/{friendId} {
-        allow read: if isOwner(userId) || (isSignedIn() && friendId == request.auth.uid);
+        allow read: if isOwner(userId) || (isSignedIn() && friendId == request.auth.uid) || isSuperAdmin();
         allow create, update: if isNonAnonymousUser()
           && (request.auth.uid == userId || request.auth.uid == friendId)
           && userId != friendId
           && (isAcceptedFriendRequest(friendId, userId) || isAcceptedFriendRequest(userId, friendId))
           && request.resource.data.keys().hasOnly(['uid', 'name', 'photoUrl', 'businessTitle', 'since'])
           && request.resource.data.get('uid', friendId) == friendId
-          && isValidShortString(request.resource.data.get('name', ''), 120)
-          && isValidShortString(request.resource.data.get('photoUrl', ''), 1000)
-          && isValidShortString(request.resource.data.get('businessTitle', ''), 120);
-        allow delete: if isOwner(userId) || (isNonAnonymousUser() && friendId == request.auth.uid);
+          && isValidOptionalShortString(request.resource.data, 'name', 120)
+          && isValidOptionalShortString(request.resource.data, 'photoUrl', 1000)
+          && isValidOptionalShortString(request.resource.data, 'businessTitle', 120);
+        allow delete: if isOwner(userId) || (isNonAnonymousUser() && friendId == request.auth.uid) || isSuperAdmin();
       }
 
       // Buzón personal del usuario (notificaciones de chat, pedidos, soporte y moderación)
-      // Los avisos de otros usuarios no pueden suplantar al remitente; solo tipos de la lista blanca,
-      // claves conocidas y textos acotados (isAllowedPeerMessage).
+      // Los avisos de terceros exigen senderId == auth.uid, no estar bloqueado, lista blanca de tipos
+      // y textos acotados (`isAllowedPeerMessage`).
       match /messages/{msgId} {
-        allow read: if isOwner(userId);
-        allow create: if isOwner(userId) || (isNonAnonymousUser() && isAllowedPeerMessage());
-        allow update, delete: if isOwner(userId);
+        allow read: if isOwner(userId) || isSuperAdmin();
+        allow create: if isOwner(userId) || (isNonAnonymousUser() && isAllowedPeerMessage(userId)) || isSuperAdmin();
+        allow update, delete: if isOwner(userId) || isSuperAdmin();
       }
 
       // Datos estrictamente personales del usuario
-      match /locations/{locId} { allow read, write: if isOwner(userId); }
-      match /blocked_users/{blockedId} { allow read, write: if isOwner(userId); }
-      match /nexi_usage/{dayId} { allow read, write: if isOwner(userId); } // TODO fase 2: cuota en servidor
+      match /locations/{locId} { allow read, write: if isOwner(userId) || isSuperAdmin(); }
+      match /blocked_users/{blockedId} { allow read, write: if isOwner(userId) || isSuperAdmin(); }
+      // `NexiQuotaManager.kt` aún sincroniza métricas de uso aquí; restringido a esquema estricto.
+      match /nexi_usage/{dayId} {
+        allow read: if isOwner(userId) || isSuperAdmin();
+        allow create, update: if (
+          isNonAnonymousUser()
+          && isOwner(userId)
+          && dayId.size() <= 16
+          && isValidNexiUsagePayload(userId)
+        ) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+      }
 
-      // Operación del negocio (dueño + colaboradores). Antes: cualquier usuario autenticado (incluidos invitados anónimos).
-      match /sales/{item} { allow read, write: if can(userId, 'products.sell'); }
-      match /expenses/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /expense_categories/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /expense_settings/{item} { allow read, write: if can(userId, 'expenses'); }
+      // Operación del negocio (dueño + colaboradores + SuperAdmin para soporte/limpieza).
+      match /sales/{item} { allow read, write: if can(userId, 'products.sell') || isSuperAdmin(); }
+      match /expenses/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /expense_categories/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /expense_settings/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
       // Historial: todos los miembros registran movimientos; solo con 'history' se leen o se corrigen
       match /movement_logs/{item} {
-        allow read: if can(userId, 'history');
-        allow create: if canAccessBusiness(userId);
-        allow update: if can(userId, 'history') || (canAccessBusiness(userId) && onlyChanges([]));
-        allow delete: if can(userId, 'history');
+        allow read: if can(userId, 'history') || isSuperAdmin();
+        allow create: if canAccessBusiness(userId) || isSuperAdmin();
+        allow update: if can(userId, 'history') || (canAccessBusiness(userId) && onlyChanges([])) || isSuperAdmin();
+        allow delete: if can(userId, 'history') || isSuperAdmin();
       }
-      match /cash_sessions/{item} { allow read, write: if can(userId, 'cash'); }
-      match /providers/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /debtors/{item} { allow read, write: if can(userId, 'credit'); }
-      match /debt_details/{item} { allow read, write: if can(userId, 'credit'); }
-      match /business_debts/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /customers/{item} { allow read, write: if can(userId, 'products.sell'); }
-      match /accounts/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /commitments/{item} { allow read, write: if can(userId, 'expenses'); }
-      match /loan_budgets/{item} { allow read, write: if can(userId, 'loans.expenses'); }
-      match /loan_expenses/{item} { allow read, write: if can(userId, 'loans.expenses'); }
-      match /loan_expenses_system/{item} { allow read, write: if can(userId, 'loans.expenses'); }
+      match /cash_sessions/{item} { allow read, write: if can(userId, 'cash') || isSuperAdmin(); }
+      match /providers/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /debtors/{item} { allow read, write: if can(userId, 'credit') || isSuperAdmin(); }
+      match /debt_details/{item} { allow read, write: if can(userId, 'credit') || isSuperAdmin(); }
+      match /business_debts/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /customers/{item} { allow read, write: if can(userId, 'products.sell') || isSuperAdmin(); }
+      match /accounts/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /commitments/{item} { allow read, write: if can(userId, 'expenses') || isSuperAdmin(); }
+      match /loan_budgets/{item} { allow read, write: if can(userId, 'loans.expenses') || isSuperAdmin(); }
+      match /loan_expenses/{item} { allow read, write: if can(userId, 'loans.expenses') || isSuperAdmin(); }
+      match /loan_expenses_system/{item} { allow read, write: if can(userId, 'loans.expenses') || isSuperAdmin(); }
       match /loan_clients/{item} {
-        allow read: if canEither(userId, 'loans.manage', 'loans.collect');
-        allow write: if can(userId, 'loans.manage');
+        allow read: if canEither(userId, 'loans.manage', 'loans.collect') || isSuperAdmin();
+        allow write: if can(userId, 'loans.manage') || isSuperAdmin();
       }
       match /loans/{item} {
-        allow read: if canEither(userId, 'loans.manage', 'loans.collect');
-        allow write: if can(userId, 'loans.manage');
+        allow read: if canEither(userId, 'loans.manage', 'loans.collect') || isSuperAdmin();
+        allow write: if can(userId, 'loans.manage') || isSuperAdmin();
       }
-      match /loan_installments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage'); }
-      match /loan_payments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage'); }
-      match /hotel_bookings/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings'); }
-      match /hotel_clients/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.guests'); }
-      match /hotel_maintenance/{item} { allow read, write: if can(userId, 'hotel.maintenance'); }
-      match /hotel_charges/{item} { allow read, write: if can(userId, 'hotel.frontdesk'); }
-      match /hotel_payments/{item} { allow read, write: if can(userId, 'hotel.frontdesk'); }
+      match /loan_installments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage') || isSuperAdmin(); }
+      match /loan_payments/{item} { allow read, write: if canEither(userId, 'loans.collect', 'loans.manage') || isSuperAdmin(); }
+      match /hotel_bookings/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings') || isSuperAdmin(); }
+      match /hotel_clients/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.guests') || isSuperAdmin(); }
+      match /hotel_maintenance/{item} { allow read, write: if can(userId, 'hotel.maintenance') || isSuperAdmin(); }
+      match /hotel_charges/{item} { allow read, write: if can(userId, 'hotel.frontdesk') || isSuperAdmin(); }
+      match /hotel_payments/{item} { allow read, write: if can(userId, 'hotel.frontdesk') || isSuperAdmin(); }
       // Plano: lo ve todo el equipo del hotel; lo edita quien tiene 'hotel.map'
       match /hotel_layouts/{item} {
-        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL');
-        allow write: if can(userId, 'hotel.map');
+        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL') || isSuperAdmin();
+        allow write: if can(userId, 'hotel.map') || isSuperAdmin();
       }
       match /hotel_room_layouts/{item} {
-        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL');
-        allow write: if can(userId, 'hotel.map');
+        allow read: if isOwner(userId) || teamWorksIn(userId, 'HOTEL') || isSuperAdmin();
+        allow write: if can(userId, 'hotel.map') || isSuperAdmin();
       }
-      match /hotel_tools/{item} { allow read, write: if can(userId, 'hotel.tools'); }
+      match /hotel_tools/{item} { allow read, write: if can(userId, 'hotel.tools') || isSuperAdmin(); }
+      match /hotel_extra_products/{item} { allow read, write: if canEither(userId, 'hotel.frontdesk', 'hotel.tools') || isSuperAdmin(); }
 
       // Registro de borrados para la sincronización por cambios (lo escribe solo la función onBusinessDocWritten)
       match /sync_deletions/{item} {
-        allow read: if canAccessBusiness(userId);
-        allow write: if false;
+        allow read: if canAccessBusiness(userId) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
       }
 
       // Solicitudes de reserva de hotel: las crea el comprador para sí mismo; las gestiona el negocio
       match /booking_requests/{item} {
         allow read: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings')
-          || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid);
+          || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid)
+          || isSuperAdmin();
         allow create: if isNonAnonymousUser()
           && request.resource.data.get('buyerId', '') == request.auth.uid
-          && request.resource.data.get('status', 'PENDING') == 'PENDING';
-        allow update: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings');
+          && request.resource.data.get('status', 'PENDING') == 'PENDING'
+          && isValidBookingRequestPayload(request.resource.data);
+        allow update: if (
+          canEither(userId, 'hotel.frontdesk', 'hotel.bookings')
+          && request.resource.data.get('buyerId', '') == resource.data.get('buyerId', '')
+          && isValidBookingRequestPayload(request.resource.data)
+        ) || isSuperAdmin();
         allow delete: if canEither(userId, 'hotel.frontdesk', 'hotel.bookings')
-          || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid);
+          || (isSignedIn() && resource.data.get('buyerId', '') == request.auth.uid)
+          || isSuperAdmin();
       }
 
       // Equipo: lo escriben solo las Cloud Functions. El dueño ve a todos; cada miembro solo su ficha.
       match /team/{memberUid} {
-        allow read: if isOwner(userId) || (isNonAnonymousUser() && memberUid == request.auth.uid);
-        allow write: if false;
+        allow read: if isOwner(userId) || (isNonAnonymousUser() && memberUid == request.auth.uid) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
       }
       match /team_log/{logId} {
-        allow read: if isOwner(userId);
-        allow write: if false;
+        allow read: if isOwner(userId) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
+      }
+      // Trabajo en equipo (functions/teamWork.js): todo lo escriben las Cloud Functions.
+      match /team_tasks/{taskId} {
+        allow read: if can(userId, 'team.tasks')
+          || (isTeamMember(userId) && request.auth.uid in resource.data.get('audience', []))
+          || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
+      }
+      match /team_activity/{entryId} {
+        allow read: if can(userId, 'team.activity') || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
+      }
+      match /team_payroll/{memberUid} {
+        allow read: if can(userId, 'team.payroll')
+          || (isTeamMember(userId) && memberUid == request.auth.uid)
+          || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
+      }
+      match /team_payments/{paymentId} {
+        allow read: if can(userId, 'team.payroll')
+          || (isTeamMember(userId) && resource.data.get('memberUid', '') == request.auth.uid)
+          || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
       }
       // Negocios donde esta cuenta es miembro (espejo escrito por las Cloud Functions)
       match /memberships/{ownerUid} {
-        allow read: if isOwner(userId);
-        allow write: if false;
+        allow read: if isOwner(userId) || isSuperAdmin();
+        allow delete: if isSuperAdmin();
+        allow create, update: if false;
       }
 
       // Sistema anterior (por correo): ya NO da acceso a nada. Se conserva para que el dueño
       // vea y borre lo viejo; las versiones anteriores de la app pueden seguir escribiéndolo sin efecto.
       match /collaborators/{collabEmail} {
-        allow read, write: if isOwner(userId);
+        allow read, write: if isOwner(userId) || isSuperAdmin();
       }
       match /collaborator_requests/{requesterId} {
-        allow read, delete: if isOwner(userId) || isOwner(requesterId);
+        allow read, delete: if isOwner(userId) || isOwner(requesterId) || isSuperAdmin();
         allow create, update: if false;
       }
     }
@@ -558,44 +1104,68 @@ service cloud.firestore {
     // =======================================================================
     // COLECCIONES GLOBALES DE LA APP
     // =======================================================================
-    // Pedidos: solo comprador, tienda (y sus colaboradores) y repartidor asignado.
+    // Pedidos: solo comprador, tienda (y sus colaboradores), repartidor asignado y SuperAdmin.
     // `get` sobre un pedido inexistente se permite porque ChatActivity escucha orders/{id} también en chats directos.
+    // `priceCheck` es reservado al servidor (`onOrderWrittenCheckPrices`). Borrado prohibido desde cliente.
     match /orders/{orderId} {
-      allow get: if resource == null || orderParticipant(resource.data);
-      allow list: if orderParticipant(resource.data);
+      allow get: if resource == null || orderParticipant(resource.data) || isSuperAdmin();
+      allow list: if orderParticipant(resource.data) || isSuperAdmin();
 
-      allow create: if isNonAnonymousUser()
-        && request.resource.data.get('buyerId', '') == request.auth.uid
-        && request.resource.data.get('storeId', '') is string
-        && request.resource.data.get('storeId', '') != ''
-        && request.resource.data.get('status', 'PENDING') == 'PENDING';
+      allow create: if isNonAnonymousUser() && isValidOrderCreate(request.resource.data);
 
-      // Nadie cambia comprador, tienda, productos ni total una vez creado.
-      // El comprador solo puede cancelar; el resto de estados los pone la tienda/repartidor.
-      allow update: if orderParticipant(resource.data)
+      // Nadie cambia comprador, tienda, productos, totales ni `priceCheck` una vez creado.
+      // El comprador solo puede cancelar (`CANCELLED`) mientras el pedido siga en `PENDING`.
+      allow update: if (
+        orderParticipant(resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['buyerId', 'storeId', 'items', 'totalAmount', 'deliveryFee'])
+            .hasAny(['buyerId', 'storeId', 'items', 'totalAmount', 'deliveryFee', 'priceCheck'])
+        && isValidOrderUpdate(request.resource.data)
         && (
           request.auth.uid != resource.data.get('buyerId', '')
           || request.auth.uid == resource.data.get('storeId', '')
+          || (resource.data.get('storeId', '') != '' && teamCan(resource.data.get('storeId', ''), 'products.sell'))
           || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'deliveryPersonId'])
-          || (request.resource.data.get('status', '') == 'CANCELLED'
+          || (resource.data.get('status', '') == 'PENDING'
+              && request.resource.data.get('status', '') == 'CANCELLED'
               && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deliveryPersonId']))
-        );
+        )
+      ) || isSuperAdmin();
 
-      allow delete: if isSignedIn()
-        && (request.auth.uid == resource.data.get('buyerId', '') || request.auth.uid == resource.data.get('storeId', ''));
+      allow delete: if isSuperAdmin();
 
+      // Mensajes del pedido: el pedido padre DEBE existir (cero exposición de mensajes huérfanos).
       match /messages/{msgId} {
-        allow read: if !exists(/databases/$(database)/documents/orders/$(orderId))
-          || orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data);
+        allow read: if (
+          exists(/databases/$(database)/documents/orders/$(orderId))
+          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data)
+        ) || isSuperAdmin();
         allow create: if isNonAnonymousUser()
-          && request.resource.data.get('senderId', '') == request.auth.uid
           && exists(/databases/$(database)/documents/orders/$(orderId))
-          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data);
-        allow update, delete: if exists(/databases/$(database)/documents/orders/$(orderId))
-          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data);
+          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data)
+          && 'senderId' in request.resource.data
+          && request.resource.data.senderId == request.auth.uid
+          && isValidChatMessagePayload(request.resource.data);
+        allow update: if (
+          isNonAnonymousUser()
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data)
+          && resource.data.get('senderId', '') == request.auth.uid
+          && request.resource.data.get('senderId', '') == resource.data.get('senderId', '')
+          && isValidChatMessagePayload(request.resource.data)
+        ) || isSuperAdmin();
+        allow delete: if (
+          isNonAnonymousUser()
+          && exists(/databases/$(database)/documents/orders/$(orderId))
+          && orderParticipant(get(/databases/$(database)/documents/orders/$(orderId)).data)
+          && resource.data.get('senderId', '') == request.auth.uid
+        ) || isSuperAdmin();
       }
+    }
+
+    // Respaldo servidor de control de precios (solo Cloud Functions escribe; lectura solo SuperAdmin)
+    match /order_price_checks/{orderId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
     }
 
     // Chats directos: solo sus participantes (lista `participants`). El canal de anuncios es de solo lectura.
@@ -603,98 +1173,145 @@ service cloud.firestore {
       allow read: if chatId == 'SYSTEM_ANNOUNCEMENTS_CHAT'
         || resource == null
         || (isSignedIn() && (request.auth.uid in resource.data.get('participants', [])
-                             || request.auth.uid == resource.data.get('storeId', '')));
-      allow create: if chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+                             || request.auth.uid == resource.data.get('storeId', '')))
+        || isSuperAdmin();
+      allow create: if (
+        chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
         && isNonAnonymousUser()
-        && request.auth.uid in request.resource.data.get('participants', []);
-      allow update: if chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+        && request.auth.uid in request.resource.data.get('participants', [])
+      ) || isSuperAdmin();
+      allow update: if (
+        chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
         && isNonAnonymousUser()
         && request.auth.uid in resource.data.get('participants', [])
-        && request.resource.data.get('participants', []) == resource.data.get('participants', []);
-      allow delete: if chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+        && request.resource.data.get('participants', []) == resource.data.get('participants', [])
+      ) || isSuperAdmin();
+      allow delete: if (
+        chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
         && isSignedIn()
         && (request.auth.uid in resource.data.get('participants', [])
-            || request.auth.uid == resource.data.get('storeId', ''));
+            || request.auth.uid == resource.data.get('storeId', ''))
+      ) || isSuperAdmin();
 
       match /messages/{msgId} {
         allow read: if chatId == 'SYSTEM_ANNOUNCEMENTS_CHAT'
-          || (isSignedIn() && request.auth.uid in
-              get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', []));
-        allow write: if chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+          || (isSignedIn()
+              && exists(/databases/$(database)/documents/direct_chats/$(chatId))
+              && request.auth.uid in
+                  get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', []))
+          || isSuperAdmin();
+        allow create: if (
+          chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
           && isNonAnonymousUser()
+          && exists(/databases/$(database)/documents/direct_chats/$(chatId))
           && request.auth.uid in
-              get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', []);
+              get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', [])
+          && 'senderId' in request.resource.data
+          && request.resource.data.senderId == request.auth.uid
+          && isValidChatMessagePayload(request.resource.data)
+        ) || isSuperAdmin();
+        allow update: if (
+          chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+          && isNonAnonymousUser()
+          && exists(/databases/$(database)/documents/direct_chats/$(chatId))
+          && request.auth.uid in
+              get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', [])
+          && resource.data.get('senderId', '') == request.auth.uid
+          && request.resource.data.get('senderId', '') == resource.data.get('senderId', '')
+          && isValidChatMessagePayload(request.resource.data)
+        ) || isSuperAdmin();
+        allow delete: if (
+          chatId != 'SYSTEM_ANNOUNCEMENTS_CHAT'
+          && isNonAnonymousUser()
+          && exists(/databases/$(database)/documents/direct_chats/$(chatId))
+          && request.auth.uid in
+              get(/databases/$(database)/documents/direct_chats/$(chatId)).data.get('participants', [])
+          && resource.data.get('senderId', '') == request.auth.uid
+        ) || isSuperAdmin();
       }
     }
 
     // Buzón temporal "Store-and-Forward" de mensajería local-first (se elimina al confirmar ACK en Room)
     match /chat_inbox/{userId}/pending/{msgId} {
-      allow read, delete: if isOwner(userId);
+      allow read, delete: if isOwner(userId) || isSuperAdmin();
       allow create: if isNonAnonymousUser()
         && userId != request.auth.uid
-        && request.resource.data.senderId == request.auth.uid
-        && request.resource.data.id == msgId
-        && request.resource.data.message is string
-        && request.resource.data.message.size() <= 4000;
+        && isNotBlockedBy(userId)
+        && isValidChatInboxPendingPayload(msgId);
       allow update: if false;
     }
 
     // Estado ligero de entrega/lectura y solicitudes de mensaje (sin guardar historial de texto)
     match /chat_status/{chatId} {
-      allow read: if isSignedIn()
-        && (resource == null || request.auth.uid in resource.data.participants);
+      allow read: if (
+        isSignedIn()
+        && (resource == null || request.auth.uid in resource.data.participants)
+      ) || isSuperAdmin();
       allow create: if isNonAnonymousUser()
-        && request.resource.data.participants is list
-        && request.resource.data.participants.size() <= 2
-        && request.auth.uid in request.resource.data.participants;
+        && request.auth.uid in request.resource.data.get('participants', [])
+        && !('deletedParticipants' in request.resource.data)
+        && isValidChatStatusPayload(request.resource.data);
       allow update: if isNonAnonymousUser()
         && request.auth.uid in resource.data.participants
-        && request.resource.data.participants == resource.data.participants;
-      allow delete: if false;
+        && request.resource.data.participants == resource.data.participants
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deletedParticipants'])
+        && isValidChatStatusPayload(request.resource.data);
+      allow delete: if isSuperAdmin();
     }
 
     // Solicitudes de amistad: las ve y gestiona solo el emisor o el destinatario
     match /friend_requests/{reqId} {
-      allow read: if isSignedIn() && (
+      allow read: if (isSignedIn() && (
         resource == null
         || request.auth.uid == resource.data.get('fromUid', '')
-        || request.auth.uid == resource.data.get('toUid', ''));
+        || request.auth.uid == resource.data.get('toUid', ''))) || isSuperAdmin();
       allow create: if isNonAnonymousUser()
         && request.resource.data.get('fromUid', '') == request.auth.uid
         && request.resource.data.get('toUid', '') != request.auth.uid
+        && reqId == request.resource.data.fromUid + '_' + request.resource.data.toUid
         // Toda solicitud nace PENDING: solo el destinatario puede aceptarla después.
-        && request.resource.data.get('status', '') == 'PENDING';
+        && request.resource.data.get('status', '') == 'PENDING'
+        && isNotBlockedBy(request.resource.data.toUid)
+        && isValidFriendRequestPayload(request.resource.data);
       allow update: if isNonAnonymousUser()
         && (request.auth.uid == resource.data.get('fromUid', '') || request.auth.uid == resource.data.get('toUid', ''))
         && request.resource.data.get('fromUid', '') == resource.data.get('fromUid', '')
         && request.resource.data.get('toUid', '') == resource.data.get('toUid', '')
-        // solo el destinatario puede aceptar
-        && (request.resource.data.get('status', '') != 'ACCEPTED' || request.auth.uid == resource.data.get('toUid', ''));
-      allow delete: if isSignedIn()
-        && (request.auth.uid == resource.data.get('fromUid', '') || request.auth.uid == resource.data.get('toUid', ''));
+        // Solo el destinatario puede aceptar o rechazar
+        && (!(request.resource.data.get('status', '') in ['ACCEPTED', 'REJECTED'])
+            || request.auth.uid == resource.data.get('toUid', ''))
+        // Impide que el emisor revierta un REJECTED a PENDING
+        && !(resource.data.get('status', '') == 'REJECTED'
+             && request.resource.data.get('status', '') == 'PENDING'
+             && request.auth.uid == resource.data.get('fromUid', ''))
+        && isValidFriendRequestPayload(request.resource.data);
+      allow delete: if (isSignedIn()
+        && (request.auth.uid == resource.data.get('fromUid', '') || request.auth.uid == resource.data.get('toUid', '')))
+        || isSuperAdmin();
     }
 
     // Directorio público de usuarios para búsqueda rápida sin PII (email/teléfono/DNI)
-    // Leer una ficha por uid: cualquier sesión. Recorrer/consultar el directorio: solo cuentas
-    // registradas (los invitados anónimos no pueden copiarlo). Escritura solo del propietario,
-    // sin campos de autoridad y nunca con allowDirectorySearch == false (quien se oculta no aparece).
     match /user_directory/{userId} {
       allow get: if isSignedIn();
       allow list: if isNonAnonymousUser();
 
-      allow create: if isNonAnonymousUser()
+      allow create: if (
+        isNonAnonymousUser()
         && isOwner(userId)
         && !request.resource.data.keys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
         && request.resource.data.get('allowDirectorySearch', true) == true
-        && isValidUserDirectoryPayload(userId);
+        && isValidUserDirectoryPayload(userId)
+      ) || isSuperAdmin();
 
-      allow update: if isNonAnonymousUser()
+      allow update: if (
+        isNonAnonymousUser()
         && isOwner(userId)
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['isBanned', 'isVerified', 'accountStatus', 'username', 'uid', 'publicPlanTier', 'publicPlanExpiresAt', 'verificationStatus'])
         && request.resource.data.get('allowDirectorySearch', true) == true
-        && isValidUserDirectoryPayload(userId);
+        && isValidUserDirectoryPayload(userId)
+      ) || isSuperAdmin();
 
-      allow delete: if false;
+      allow delete: if isSuperAdmin();
     }
 
     // Registro global de @usernames únicos (lectura para verificar disponibilidad; escritura 100% vía Cloud Function transaccional)
@@ -706,13 +1323,15 @@ service cloud.firestore {
     // Índice público del Mercado (solo tiendas publicadas y no suspendidas; 100% mantenido por Cloud Functions)
     match /marketplace_stores/{storeKey} {
       allow read: if true;
-      allow write: if false;
+      allow delete: if isSuperAdmin();
+      allow create, update: if false;
     }
 
     // Índice público de productos del Mercado (copia de tarjetas publicables; 100% mantenido por Cloud Functions)
     match /marketplace_products/{productKey} {
       allow read: if true;
-      allow write: if false;
+      allow delete: if isSuperAdmin();
+      allow create, update: if false;
     }
 
     // Índice hash de unicidad de identidad (Email / Phone E.164) — 100% server-side Admin SDK (cero enumeración/PII)
@@ -720,46 +1339,79 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Reporte de clusters duplicados para SuperAdmin
+    // Reporte de clusters duplicados para SuperAdmin (solo Cloud Functions escribe)
     match /admin_duplicate_clusters/{clusterId} {
-      allow read, write: if false;
+      allow read: if isSuperAdmin();
+      allow write: if false;
     }
 
-    // Invitaciones de colaborador (id = email del colaborador). Solo el dueño las crea/borra;
-    // el colaborador solo puede leer las suyas (query where email == su email).
-    // Invitaciones al equipo por código (functions/teamAccess.js). El código nunca se guarda en
-    // claro (id = sha256): el dueño puede listar las suyas; nadie escribe desde la app.
+    // Invitaciones al equipo por código (functions/teamAccess.js). El código nunca se guarda en claro.
     match /team_invites/{inviteId} {
-      allow read: if isNonAnonymousUser() && resource.data.get('ownerUid', '') == request.auth.uid;
+      allow read: if (isNonAnonymousUser() && resource.data.get('ownerUid', '') == request.auth.uid) || isSuperAdmin();
       allow write: if false;
     }
     match /team_invite_attempts/{uid} {
       allow read, write: if false;
     }
+    // Avisos programados del trabajo en equipo (solo Cloud Functions).
+    match /team_timers/{timerId} {
+      allow read, write: if false;
+    }
 
+    // Sistema legacy de access_keys: lectura/borrado por dueño o por correo VERIFICADO (`myEmail()`).
     match /access_keys/{docId} {
-      allow read: if isSignedIn() && (
+      allow read: if (isSignedIn() && (
         resource == null
         || request.auth.uid == resource.data.get('ownerId', '')
         || request.auth.uid == resource.data.get('ownerUid', '')
         || request.auth.uid == resource.data.get('uid', '')
-        || (myEmail() != '' && myEmail() == resource.data.get('email', '').lower()));
+        || (myEmail() != '' && myEmail() == resource.data.get('email', '').lower())))
+        || isSuperAdmin();
       // Sistema anterior: ya no se crean ni cambian (la invitación es por código)
       allow create, update: if false;
-      allow delete: if isSignedIn() && (
+      allow delete: if (isSignedIn() && (
         request.auth.uid == resource.data.get('ownerId', '')
         || request.auth.uid == resource.data.get('ownerUid', '')
-        || (myEmail() != '' && myEmail() == resource.data.get('email', '').lower()));
+        || (myEmail() != '' && myEmail() == resource.data.get('email', '').lower())))
+        || isSuperAdmin();
     }
 
     match /app_messages/{msgId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isSuperAdmin();
     }
 
     match /app_config/{docId} {
       allow read: if true;
-      allow write: if false;
+      allow write: if isSuperAdmin();
+    }
+
+    // =======================================================================
+    // ✅ SOLICITUDES DE VERIFICACIÓN OFICIAL (`verification_requests/{uid}`)
+    // =======================================================================
+    match /verification_requests/{uid} {
+      allow read: if (isNonAnonymousUser() && isOwner(uid)) || isSuperAdmin();
+
+      allow create: if isNonAnonymousUser()
+        && isOwner(uid)
+        && request.resource.data.get('status', '') == 'PENDING'
+        && isValidVerificationRequestPayload(uid);
+
+      allow update: if (
+        isNonAnonymousUser()
+        && isOwner(uid)
+        && !(resource.data.get('status', '') in ['APPROVED', 'REVOKED'])
+        && (
+          (request.resource.data.get('status', '') == 'PENDING'
+            && isValidVerificationRequestPayload(uid))
+          || (resource.data.get('status', '') == 'PENDING'
+              && request.resource.data.get('status', '') == 'CANCELLED'
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'updatedAt'])
+              && request.resource.data.get('updatedAt', 0) is int)
+        )
+      ) || isSuperAdmin();
+
+      allow delete: if isSuperAdmin();
     }
 
     // =======================================================================
@@ -768,7 +1420,7 @@ service cloud.firestore {
 
     // 1) Reportes técnicos y sugerencias (cualquier usuario autenticado o invitado puede crear)
     match /error_reports/{reportId} {
-      allow read, update, delete: if false;
+      allow read, update, delete: if isSuperAdmin();
 
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly([
@@ -802,30 +1454,34 @@ service cloud.firestore {
 
     // 2) Denuncias a tiendas, usuarios, productos y reseñas (solo cuentas registradas)
     match /moderation_reports/{reportId} {
-      allow get: if isNonAnonymousUser()
+      allow get: if (
+        isNonAnonymousUser()
         && (
           (resource == null && reportId.matches('^(STORE|USER|PRODUCT|REVIEW)_' + request.auth.uid + '_.*')) ||
           (resource != null && resource.data.reporterUid == request.auth.uid)
-        );
+        )
+      ) || isSuperAdmin();
 
-      allow list, delete: if false;
+      allow list, delete: if isSuperAdmin();
 
       allow create: if isNonAnonymousUser() && isValidModerationPayload(reportId);
 
-      // Solo permite reenviar sobre el mismo ID si el Admin ya cerró el caso anterior
-      allow update: if isNonAnonymousUser()
+      // SuperAdmin gestiona casos; el denunciante solo reenvía si el Admin cerró el caso anterior
+      allow update: if (
+        isNonAnonymousUser()
         && resource.data.reporterUid == request.auth.uid
         && !(resource.data.status in ['OPEN', 'IN_REVIEW'])
-        && isValidModerationPayload(reportId);
+        && isValidModerationPayload(reportId)
+      ) || isSuperAdmin();
     }
 
-    // 4) Créditos IA: solo el servidor (Cloud Functions) escribe. El dueño lee su billetera y su historial.
+    // 3) Créditos IA y cuotas servidor: estrictamente inmutables desde cliente (ni SuperAdmin escribe).
     match /ai_wallets/{uid} {
-      allow read: if isSignedIn() && request.auth.uid == uid;
+      allow read: if (isSignedIn() && request.auth.uid == uid) || isSuperAdmin();
       allow write: if false;
     }
     match /ai_ledger/{txId} {
-      allow read: if isSignedIn() && resource.data.uid == request.auth.uid;
+      allow read: if (isSignedIn() && resource.data.uid == request.auth.uid) || isSuperAdmin();
       allow write: if false;
     }
     match /ai_purchase_tokens/{tokenHash} {
@@ -834,10 +1490,9 @@ service cloud.firestore {
     match /ai_sub_tokens/{tokenHash} {
       allow read, write: if false;
     }
-
-    // 3) Bitácora de auditoría del Panel Admin (solo accesible por isSuperAdmin arriba)
-    match /admin_audit_logs/{logId} {
-      allow read, write: if false;
+    match /ai_usage/{usageId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
     }
   }
 }

@@ -131,16 +131,17 @@ class ResumenActivity : BaseActivity() {
             val brut = sales.sumOf { it.total - (it.costoUnitario * it.cantidad) }
             val gast = expenses.sumOf { it.monto }
             
-            canvas.drawText("Ventas Totales: $currency ${String.format("%.2f", sales.sumOf { it.total })}", 50f, y, paint)
+            val sym = currency ?: "S/"
+            canvas.drawText("Ventas Totales: ${com.gomezmart.app.util.CurrencyManager.format(sales.sumOf { it.total }, sym)}", 50f, y, paint)
             y += 20f
-            canvas.drawText("Ganancia Bruta: $currency ${String.format("%.2f", brut)}", 50f, y, paint)
+            canvas.drawText("Ganancia Bruta: ${com.gomezmart.app.util.CurrencyManager.format(brut, sym)}", 50f, y, paint)
             y += 20f
-            canvas.drawText("Gastos Totales: $currency ${String.format("%.2f", gast)}", 50f, y, paint)
+            canvas.drawText("Gastos Totales: ${com.gomezmart.app.util.CurrencyManager.format(gast, sym)}", 50f, y, paint)
             y += 30f
             
             paint.isFakeBoldText = true
             paint.textSize = 16f
-            canvas.drawText("UTILIDAD NETA: $currency ${String.format("%.2f", brut - gast)}", 50f, y, paint)
+            canvas.drawText("UTILIDAD NETA: ${com.gomezmart.app.util.CurrencyManager.format(brut - gast, sym)}", 50f, y, paint)
             
             // Listado de Ventas Recientes
             y += 60f
@@ -151,14 +152,14 @@ class ResumenActivity : BaseActivity() {
             
             for (sale in sales.take(15)) {
                 canvas.drawText("${sale.nombreProducto} (x${sale.cantidad})", 50f, y, paint)
-                canvas.drawText("$currency ${String.format("%.2f", sale.total)}", 450f, y, paint)
+                canvas.drawText(com.gomezmart.app.util.CurrencyManager.format(sale.total, sym), 450f, y, paint)
                 y += 20f
                 if (y > 800) break
             }
 
             pdfDocument.finishPage(page)
 
-            val file = java.io.File(getExternalFilesDir(null), "Reporte_Negocio.pdf")
+            val file = java.io.File(getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Reporte_Negocio.pdf")
             try {
                 pdfDocument.writeTo(file.outputStream())
                 pdfDocument.close()
@@ -288,22 +289,22 @@ class ResumenActivity : BaseActivity() {
     }
 
     private fun updateUI(ventas: Double, bruta: Double, gastos: Double, neta: Double, inversion: Double, valorInv: Double, top: List<Pair<String, Int>>, ticket: Double, cogs: Double, deudores: Double, deudas: Double) {
-        val currency = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("currency_symbol", "S/")
+        val currency = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("currency_symbol", "S/") ?: "S/"
         
-        binding.tvVentasTotalesResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", ventas)}"
-        binding.tvUtilidadNeta.text = "$currency ${String.format(Locale.getDefault(), "%.2f", neta)}"
-        binding.tvGastosTotalesResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", gastos)}"
+        binding.tvVentasTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(ventas, currency)
+        binding.tvUtilidadNeta.text = com.gomezmart.app.util.CurrencyManager.format(neta, currency)
+        binding.tvGastosTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(gastos, currency)
         
-        binding.tvInversionResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", inversion)}"
-        binding.tvValorInventarioResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", valorInv)}"
-        binding.tvGananciaResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", bruta)}"
+        binding.tvInversionResumen.text = com.gomezmart.app.util.CurrencyManager.format(inversion, currency)
+        binding.tvValorInventarioResumen.text = com.gomezmart.app.util.CurrencyManager.format(valorInv, currency)
+        binding.tvGananciaResumen.text = com.gomezmart.app.util.CurrencyManager.format(bruta, currency)
         
         // Nuevas métricas de la guía
-        binding.tvTicketPromedio.text = "$currency ${String.format(Locale.getDefault(), "%.2f", ticket)}"
-        binding.tvCostoVentas.text = "$currency ${String.format(Locale.getDefault(), "%.2f", cogs)}"
+        binding.tvTicketPromedio.text = com.gomezmart.app.util.CurrencyManager.format(ticket, currency)
+        binding.tvCostoVentas.text = com.gomezmart.app.util.CurrencyManager.format(cogs, currency)
         
-        binding.tvTotalDeudoresResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", deudores)}"
-        binding.tvTotalDeudasPropiasResumen.text = "$currency ${String.format(Locale.getDefault(), "%.2f", deudas)}"
+        binding.tvTotalDeudoresResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudores, currency)
+        binding.tvTotalDeudasPropiasResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudas, currency)
         
         binding.tvUtilidadNeta.setTextColor(if(neta >= 0) resources.getColor(R.color.emerald_700, theme) else resources.getColor(R.color.red_700, theme))
 

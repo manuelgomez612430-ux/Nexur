@@ -172,6 +172,32 @@
                             </com.google.android.material.card.MaterialCardView>
 
                             <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/btnOwnerMoreOptions"
+                                android:layout_width="40dp"
+                                android:layout_height="40dp"
+                                android:layout_toStartOf="@id/btnShareStoreProfile"
+                                android:layout_marginEnd="10dp"
+                                android:visibility="gone"
+                                app:cardCornerRadius="20dp"
+                                app:cardElevation="4dp"
+                                app:cardBackgroundColor="#E6FFFFFF"
+                                app:strokeWidth="0dp"
+                                android:clickable="true"
+                                android:focusable="true"
+                                android:contentDescription="Más opciones de la página"
+                                android:foreground="?attr/selectableItemBackground">
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="match_parent"
+                                    android:gravity="center"
+                                    android:text="⋮"
+                                    android:textColor="@color/slate_600"
+                                    android:textSize="20sp"
+                                    android:textStyle="bold"
+                                    android:includeFontPadding="false" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/btnShareStoreProfile"
                                 android:layout_width="40dp"
                                 android:layout_height="40dp"

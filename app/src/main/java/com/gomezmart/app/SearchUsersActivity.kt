@@ -1705,7 +1705,7 @@ class SearchUsersActivity : BaseActivity() {
                     if (u.productPrice > 0.0) {
                         h.b.tvFeedPrice.visibility = View.VISIBLE
                         h.b.viewFeedFooterSpacer.visibility = View.GONE
-                        h.b.tvFeedPrice.text = String.format(Locale.US, "S/ %.2f", u.productPrice)
+                        h.b.tvFeedPrice.text = com.gomezmart.app.util.CurrencyManager.format(u.productPrice, "S/")
                     } else {
                         h.b.tvFeedPrice.visibility = View.GONE
                         h.b.viewFeedFooterSpacer.visibility = View.VISIBLE

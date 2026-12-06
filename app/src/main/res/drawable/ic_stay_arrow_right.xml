@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="16dp"
+    android:viewportWidth="56"
+    android:viewportHeight="16">
+
+    <!-- Punto de origen -->
+    <path
+        android:fillColor="#6366F1"
+        android:pathData="M4,8m-2.5,0a2.5,2.5 0,1 1,5 0a2.5,2.5 0,1 1,-5 0" />
+
+    <!-- Línea conectora -->
+    <path
+        android:pathData="M8,8 L51,8"
+        android:strokeWidth="2.2"
+        android:strokeColor="#6366F1"
+        android:strokeLineCap="round" />
+
+    <!-- Punta de flecha bien definida -->
+    <path
+        android:pathData="M45,3 L52,8 L45,13"
+        android:strokeWidth="2.2"
+        android:strokeColor="#6366F1"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

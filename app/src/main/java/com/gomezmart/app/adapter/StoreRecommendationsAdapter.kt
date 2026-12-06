@@ -72,10 +72,12 @@ class StoreRecommendationsAdapter(
                     avatarCard = cardStoreLogoSmall,
                     planTier = identity.planTier,
                     size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.LIST_COMPACT,
-                    outerGoldRingView = viewStoreLogoSmallOuterRing
+                    outerGoldRingView = viewStoreLogoSmallOuterRing,
+                    customFrameId = s.logoFrameId
                 )
             } else {
                 val density = root.resources.displayMetrics.density
+                com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(viewStoreLogoSmallOuterRing)
                 viewStoreLogoSmallOuterRing.visibility = View.GONE
                 cardStoreLogoSmall.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
                 cardStoreLogoSmall.strokeWidth = (1f * density).toInt()

@@ -59,7 +59,22 @@ class DownloadedModulesActivity : BaseActivity() {
             }
         })
 
+        setupComingSoonModules()
         refreshModulesUI()
+    }
+
+    private fun setupComingSoonModules() {
+        val showComingSoon: (String) -> Unit = { moduleName ->
+            Toast.makeText(
+                this,
+                "🚧 $moduleName estará disponible próximamente.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        binding.cardComingSoonVet.setOnClickListener { showComingSoon("Sistema de Veterinaria") }
+        binding.cardComingSoonGym.setOnClickListener { showComingSoon("Sistema de Gyms") }
+        binding.cardComingSoonRestaurant.setOnClickListener { showComingSoon("Sistema de Restaurante") }
+        binding.cardComingSoonTaxi.setOnClickListener { showComingSoon("Uber / Taxi") }
     }
 
     private fun handleCloseNavigation() {

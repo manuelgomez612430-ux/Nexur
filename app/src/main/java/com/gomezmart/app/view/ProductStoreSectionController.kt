@@ -1,20 +1,17 @@
 package com.gomezmart.app.view
 
 import android.content.Context
-import android.graphics.Typeface
 import android.view.View
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
-import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.gomezmart.app.R
 import com.gomezmart.app.adapter.StorePromoBannersAdapter
 import com.gomezmart.app.adapter.StorefrontShowcaseAdapter
@@ -50,14 +47,19 @@ class ProductStoreSectionController(
         fun onAddNewProductRequested()
         fun onReportProductStore()
         fun onEditStoreNameRequested()
+        fun onEditLogoRequested()
+        fun onEditCoverRequested()
     }
 
     private val layoutRoot: View = rootView
 
     // 1. Compliance checklist (solo editor)
     private val cardCompliance: MaterialCardView = rootView.findViewById(R.id.cardProductComplianceProgress)
+    private val cardComplianceIcon: MaterialCardView? = rootView.findViewById(R.id.cardProductComplianceIcon)
+    private val tvComplianceSubtitle: TextView? = rootView.findViewById(R.id.tvProductComplianceSubtitle)
+    private val cardComplianceBadge: MaterialCardView? = rootView.findViewById(R.id.cardProductComplianceBadge)
     private val tvComplianceBadge: TextView = rootView.findViewById(R.id.tvProductComplianceBadge)
-    private val progressCompliance: ProgressBar = rootView.findViewById(R.id.progressProductCompliance)
+    private val progressCompliance: LinearProgressIndicator = rootView.findViewById(R.id.progressProductCompliance)
     private val layoutComplianceItems: LinearLayout = rootView.findViewById(R.id.layoutProductComplianceItems)
 
     // 2. Logistics / Trust Grid
@@ -112,6 +114,8 @@ class ProductStoreSectionController(
     private var currentStoreDesc: String = ""
     private var currentStorePhone: String = ""
     private var currentStoreAddress: String = ""
+    private var currentStoreLogoUrl: String? = null
+    private var currentStoreCoverUrl: String? = null
     private var selectedCategoryFilter: String = FILTER_FEATURED
 
     private val promosAdapter = StorePromoBannersAdapter(
@@ -193,7 +197,9 @@ class ProductStoreSectionController(
         storeName: String,
         storeDesc: String,
         storePhone: String,
-        storeAddress: String
+        storeAddress: String,
+        storeLogoUrl: String? = null,
+        storeCoverUrl: String? = null
     ) {
         currentStoreId = storeId
         config = newConfig
@@ -205,6 +211,8 @@ class ProductStoreSectionController(
         currentStoreDesc = storeDesc
         currentStorePhone = storePhone
         currentStoreAddress = storeAddress
+        currentStoreLogoUrl = storeLogoUrl
+        currentStoreCoverUrl = storeCoverUrl
 
         if (isVisibleForRubro) {
             renderAll()
@@ -362,47 +370,44 @@ class ProductStoreSectionController(
             storeAddress = currentStoreAddress,
             activeProductsCount = products.count { it.price > 0.0 },
             config = config,
-            promos = promos
+            promos = promos,
+            storeLogoUrl = currentStoreLogoUrl,
+            storeCoverUrl = currentStoreCoverUrl
         )
-        tvComplianceBadge.text = "${summary.completedCount}/${summary.totalCount} listos"
-        progressCompliance.max = summary.totalCount
-        progressCompliance.progress = summary.completedCount
-
-        layoutComplianceItems.removeAllViews()
-        val d = context.resources.displayMetrics.density
-        summary.items.forEach { item ->
-            val tv = TextView(context).apply {
-                val icon = if (item.completed) "✅" else "○"
-                text = if (item.completed) "$icon  ${item.label}" else "$icon  ${item.label} (toca para completar)"
-                textSize = 12.5f
-                setTextColor(
-                    ContextCompat.getColor(
-                        context,
-                        if (item.completed) R.color.emerald_800 else R.color.slate_700
-                    )
+        PublishChecklistUiHelper.render(
+            context = context,
+            cardRoot = cardCompliance,
+            cardIconBadge = cardComplianceIcon,
+            tvSubtitle = tvComplianceSubtitle,
+            cardCounterBadge = cardComplianceBadge,
+            tvCounterBadge = tvComplianceBadge,
+            progressIndicator = progressCompliance,
+            itemsContainer = layoutComplianceItems,
+            rows = summary.items.map { item ->
+                PublishChecklistUiHelper.ChecklistRow(
+                    id = item.id,
+                    title = item.label,
+                    subtitle = item.subtitle,
+                    actionLabel = item.actionLabel,
+                    completed = item.completed
                 )
-                if (!item.completed) setTypeface(null, Typeface.BOLD)
-                setPadding(0, (4 * d).toInt(), 0, (4 * d).toInt())
-                if (!item.completed) {
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        when (item.id) {
-                            "IDENTITY" -> callbacks.onEditStoreNameRequested()
-                            "CATALOG" -> callbacks.onAddNewProductRequested()
-                            "LOGISTICS" -> openLogisticsEditor()
-                            "POLICY" -> openPoliciesEditor()
-                            "TERMS" -> openCommerceTermsDialog {}
-                        }
-                    }
-                }
+            },
+            style = PublishChecklistUiHelper.PRODUCTS_STYLE
+        ) { itemId ->
+            when (itemId) {
+                "IDENTITY" -> callbacks.onEditStoreNameRequested()
+                "LOGO" -> callbacks.onEditLogoRequested()
+                "COVER" -> callbacks.onEditCoverRequested()
+                "CATALOG" -> callbacks.onAddNewProductRequested()
+                "LOGISTICS" -> openLogisticsEditor()
+                "POLICY" -> openPoliciesEditor()
+                "TERMS" -> openCommerceTermsDialog {}
             }
-            layoutComplianceItems.addView(tv)
         }
     }
 
     private fun renderLogisticsGrid() {
-        tvEntitySubtitle.text = config.getEntityBadgeLabel()
+        tvEntitySubtitle.text = if (config.isConfigured) config.getEntityBadgeLabel() else "Sin configurar"
         btnEditLogistics.visibility = if (isEditMode) View.VISIBLE else View.GONE
 
         if (!config.isConfigured && isEditMode) {
@@ -600,9 +605,16 @@ class ProductStoreSectionController(
 
     private fun renderPoliciesCard() {
         btnEditPolicies.visibility = if (isEditMode) View.VISIBLE else View.GONE
-        val scheduleText = ProductStoreScheduleHelper.formatWeeklyScheduleSummary(config.weeklySchedule)
-        tvScheduleSummary.text = "📅 $scheduleText"
-        tvReturnPolicyFull.text = "🔄 ${config.returnPolicyDetail}"
+        tvScheduleSummary.text = if (config.weeklySchedule.isEmpty()) {
+            "📅 Horario de atención sin configurar"
+        } else {
+            "📅 ${ProductStoreScheduleHelper.formatWeeklyScheduleSummary(config.weeklySchedule)}"
+        }
+        tvReturnPolicyFull.text = if (config.returnPolicyDetail.isBlank()) {
+            "🔄 Política de cambios y devoluciones sin configurar"
+        } else {
+            "🔄 ${config.returnPolicyDetail}"
+        }
         tvWarrantySummary.text = "🛡️ ${config.warrantySummary}"
         tvWarrantySummary.visibility = if (config.warrantySummary.isBlank()) View.GONE else View.VISIBLE
     }

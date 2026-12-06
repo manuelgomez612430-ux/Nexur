@@ -37,7 +37,7 @@ class LoansClientsFragment : Fragment() {
         get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
     private lateinit var adapter: ClientsAdapter
     private var currentFilter = "ACTIVE"
-    private val registrations = mutableListOf<ListenerRegistration>()
+    private var syncEventsJob: Job? = null
     private var searchJob: Job? = null
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
@@ -74,12 +74,15 @@ class LoansClientsFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        if (registrations.isEmpty()) {
-            val sm = com.gomezmart.app.SyncManager(requireContext())
-            sm.startRealtimeLoanClientsSync { if (_binding != null) loadClients(binding.etSearchClientsFrag.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeLoansSync { if (_binding != null) loadClients(binding.etSearchClientsFrag.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeInstallmentsSync { if (_binding != null) loadClients(binding.etSearchClientsFrag.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeLoanPaymentsSync { if (_binding != null) loadClients(binding.etSearchClientsFrag.text.toString()) }?.let { registrations.add(it) }
+        syncEventsJob?.cancel()
+        syncEventsJob = viewLifecycleOwner.lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.LOANS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (_binding != null) loadClients(binding.etSearchClientsFrag.text.toString())
+                }
+            }
         }
     }
 
@@ -260,7 +263,18 @@ class LoansClientsFragment : Fragment() {
                 }
 
                 tvClientRating.text = stars
-                tvClientInfo.text = "DNI: ${item.doc} | 📱 ${item.phone}"
+                val cleanDoc = item.doc.trim().takeUnless { it == "-" }
+                val cleanPhone = item.phone.trim().takeUnless { it == "-" }
+                val infoParts = buildList {
+                    if (!cleanDoc.isNullOrEmpty()) add("DNI: $cleanDoc")
+                    if (!cleanPhone.isNullOrEmpty()) add("📱 $cleanPhone")
+                }
+                if (infoParts.isEmpty()) {
+                    tvClientInfo.visibility = View.GONE
+                } else {
+                    tvClientInfo.text = infoParts.joinToString(" | ")
+                    tvClientInfo.visibility = View.VISIBLE
+                }
                 val sym = currencySymbol ?: com.gomezmart.app.util.CurrencyManager.getSymbol(root.context).also { currencySymbol = it }
                 tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, sym)}"
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
@@ -310,8 +324,8 @@ class LoansClientsFragment : Fragment() {
 
     override fun onStop() {
         super.onStop()
-        registrations.forEach { it.remove() }
-        registrations.clear()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     override fun onDestroyView() {

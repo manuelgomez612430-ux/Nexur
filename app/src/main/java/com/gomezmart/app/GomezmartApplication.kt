@@ -19,6 +19,63 @@ import java.io.File
 
 class GomezmartApplication : Application() {
     companion object {
+        private const val INTERNAL_INTENT_PREFS = "InternalIntentPrefs"
+        private const val KEY_INTERNAL_INTENT_TOKEN = "internal_launch_token"
+        const val EXTRA_INTERNAL_LAUNCH_TOKEN = "INTERNAL_LAUNCH_TOKEN"
+
+        @Volatile
+        private var cachedInternalIntentToken: String? = null
+        private val tokenLock = Any()
+
+        /**
+         * Secreto privado por instalación para autenticar PendingIntents internos (p. ej. notificaciones
+         * de chat que reenvían hacia ChatActivity vía SplashActivity). Sobrevive a cold starts y se
+         * rota al cerrar sesión para invalidar notificaciones previas.
+         */
+        fun getInternalIntentToken(context: Context): String {
+            cachedInternalIntentToken?.let { return it }
+            synchronized(tokenLock) {
+                cachedInternalIntentToken?.let { return it }
+                val prefs = context.applicationContext.getSharedPreferences(INTERNAL_INTENT_PREFS, Context.MODE_PRIVATE)
+                val existing = prefs.getString(KEY_INTERNAL_INTENT_TOKEN, null)?.takeIf { it.length >= 32 }
+                if (existing != null) {
+                    cachedInternalIntentToken = existing
+                    return existing
+                }
+                val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+                val created = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                prefs.edit().putString(KEY_INTERNAL_INTENT_TOKEN, created).commit()
+                cachedInternalIntentToken = created
+                return created
+            }
+        }
+
+        fun rotateInternalIntentToken(context: Context) {
+            synchronized(tokenLock) {
+                val bytes = ByteArray(32).also { java.security.SecureRandom().nextBytes(it) }
+                val created = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                context.applicationContext.getSharedPreferences(INTERNAL_INTENT_PREFS, Context.MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_INTERNAL_INTENT_TOKEN, created)
+                    .commit()
+                cachedInternalIntentToken = created
+            }
+        }
+
+        fun attachInternalIntentToken(context: Context, intent: android.content.Intent): android.content.Intent {
+            intent.putExtra(EXTRA_INTERNAL_LAUNCH_TOKEN, getInternalIntentToken(context))
+            return intent
+        }
+
+        fun hasValidInternalIntentToken(context: Context, intent: android.content.Intent?): Boolean {
+            val provided = intent?.getStringExtra(EXTRA_INTERNAL_LAUNCH_TOKEN)?.takeIf { it.isNotBlank() } ?: return false
+            val expected = getInternalIntentToken(context)
+            return java.security.MessageDigest.isEqual(
+                provided.toByteArray(Charsets.UTF_8),
+                expected.toByteArray(Charsets.UTF_8)
+            )
+        }
+
         @Volatile
         private var isOsmConfigured = false
         private val osmLock = Any()

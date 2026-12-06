@@ -13,7 +13,8 @@
 --      Aplicar cuando la versión mínima en el panel sea 86 (1.5.73) o mayor.
 --   4. Colaboradores (equipo por cuenta, functions/teamAccess.js): la función onTeamMembershipWritten
 --      pone en el token del miembro el claim `stores` con los uid de los dueños donde es miembro
---      ACTIVO, y lo quita al suspenderlo o quitarlo. Sin eso, solo los dueños suben fotos.
+--      ACTIVO con permiso de catálogo/habitaciones (`products.catalog` o `hotel.rooms.edit`), y lo
+--      quita (+ revoca refresh tokens) al suspenderlo o quitarlo. Sin eso, solo los dueños suben fotos.
 --
 -- Esquema de rutas: el SEGUNDO segmento es siempre el uid del dueño de la carpeta
 --   profiles/{uid}/..., logos/{uid}/..., covers/{uid}/..., sections/{uid}/...,
@@ -67,20 +68,19 @@ as $$
      and (storage.foldername(object_name))[2] = auth.jwt() ->> 'sub';
 $$;
 
--- Colaboradores (ver nota al final): el token trae el claim `stores` con los uid
--- de los negocios donde colabora; puede escribir en las carpetas de negocio de ese dueño.
+-- Colaboradores (ver nota al final): el token trae el claim `stores` solo para miembros
+-- ACTIVOS con permiso de catálogo (`products.catalog`) o habitaciones (`hotel.rooms.edit`).
+-- Seguridad: un colaborador solo puede operar en `users/{dueño}/products/...` y
+-- `users/{dueño}/hotel_rooms/...` y `users/{dueño}/hotel_extras/...` (fotos del minibar); nunca en logos, portadas, secciones ni configuración visual
+-- de la tienda (exclusivo del dueño según teamCatalog.js).
 create or replace function public.gm_collaborates_in_folder(object_name text)
 returns boolean
 language sql stable
 as $$
   select public.gm_is_firebase_user()
-     and (storage.foldername(object_name))[1] = any (array[
-           'logos', 'covers', 'sections', 'header_bg', 'desc_bg', 'misc', 'users'
-         ])
+     and (storage.foldername(object_name))[1] = 'users'
      and coalesce(auth.jwt() -> 'stores', '[]'::jsonb) ? (storage.foldername(object_name))[2]
-     -- dentro de users/{dueño}/ solo productos y habitaciones
-     and ((storage.foldername(object_name))[1] <> 'users'
-          or (storage.foldername(object_name))[3] = any (array['products', 'hotel_rooms']));
+     and (storage.foldername(object_name))[3] = any (array['products', 'hotel_rooms', 'hotel_extras']);
 $$;
 
 -- 2) Políticas -------------------------------------------------------------------------
@@ -134,12 +134,78 @@ using (
 );
 
 -- =====================================================================================
+-- 3) Bucket PRIVADO recomendado para datos sensibles (`gomezmart-privado`)
+--    Migrar `chat_backups`, `chat_images`, `temp_chat_media` y `reports` fuera del bucket
+--    público `gomezmart-imagenes-usuarios` para que nunca sean descargables por URL pública
+--    sin sesión (servir mediante `createSignedUrl` o `downloadAuthenticated`).
+--
+--    Crear primero el bucket en Supabase Storage como PRIVATE (`public = false`):
+--      insert into storage.buckets (id, name, public)
+--      values ('gomezmart-privado', 'gomezmart-privado', false)
+--      on conflict (id) do nothing;
+--
+--    Prefijos permitidos en el bucket privado:
+create or replace function public.gm_owns_private_folder(object_name text)
+returns boolean
+language sql stable
+as $$
+  select public.gm_is_firebase_user()
+     and (storage.foldername(object_name))[1] = any (array[
+           'chat_backups', 'chat_images', 'temp_chat_media', 'reports'
+         ])
+     and (storage.foldername(object_name))[2] = auth.jwt() ->> 'sub';
+$$;
+
+--    Políticas RLS para `gomezmart-privado` (aplicar tras crear el bucket privado):
+--    create policy "gm_private_select"
+--    on storage.objects for select to authenticated
+--    using (
+--      bucket_id = 'gomezmart-privado'
+--      and (
+--        public.gm_owns_private_folder(name)
+--        or (
+--          public.gm_is_firebase_user()
+--          and (storage.foldername(name))[1] = 'temp_chat_media'
+--          and (storage.foldername(name))[3] = auth.jwt() ->> 'sub'
+--        )
+--      )
+--    );
+--
+--    create policy "gm_private_insert"
+--    on storage.objects for insert to authenticated
+--    with check (
+--      bucket_id = 'gomezmart-privado'
+--      and public.gm_owns_private_folder(name)
+--    );
+--
+--    create policy "gm_private_update"
+--    on storage.objects for update to authenticated
+--    using (bucket_id = 'gomezmart-privado' and public.gm_owns_private_folder(name))
+--    with check (bucket_id = 'gomezmart-privado' and public.gm_owns_private_folder(name));
+--
+--    create policy "gm_private_delete"
+--    on storage.objects for delete to authenticated
+--    using (
+--      bucket_id = 'gomezmart-privado'
+--      and (
+--        public.gm_owns_private_folder(name)
+--        or (
+--          public.gm_is_firebase_user()
+--          and (storage.foldername(name))[1] = 'temp_chat_media'
+--          and (storage.foldername(name))[3] = auth.jwt() ->> 'sub'
+--        )
+--      )
+--    );
+-- =====================================================================================
+
+-- =====================================================================================
 -- Colaboradores
--- Un colaborador sube a la carpeta del DUEÑO (SyncManager.getEffectiveUserId devuelve
--- collaborator_owner_id). gm_collaborates_in_folder lo permite con el claim `stores` que mantiene
--- onCollaboratorWrittenSyncStores (trigger sobre users/{dueño}/collaborators/{email}); conserva
--- `role: 'authenticated'` y los demás claims.
--- Al revocar, el claim se quita al instante, pero el token ya emitido sigue valiendo hasta
--- 1 hora (vida del ID token). Si eso no basta: tabla `store_collaborators` en Supabase escrita por
--- la función con la service key y consultada aquí en lugar del claim.
+-- Un colaborador con permiso `products.catalog` o `hotel.rooms.edit` sube fotos de productos
+-- o habitaciones a la carpeta del DUEÑO (`users/{dueño}/products/...` o `hotel_rooms/...`).
+-- gm_collaborates_in_folder lo permite con el claim `stores` que mantiene onTeamMembershipWritten
+-- (functions/teamAccess.js); conserva `role: 'authenticated'` y los demás claims.
+-- Al suspender o quitar al miembro, el claim se quita al instante y se invoca
+-- `revokeRefreshTokens(memberUid)` en Firebase Auth. Para revocación inmediata en Supabase
+-- sin esperar la caducidad del JWT (hasta 1 hora), usar además una tabla `store_collaborators`
+-- sincronizada por el servidor con la service key.
 -- =====================================================================================

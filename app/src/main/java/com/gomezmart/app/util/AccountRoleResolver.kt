@@ -633,7 +633,7 @@ object AccountRoleResolver {
             "HOTEL" -> listOf(
                 "hotel_bookings", "hotel_rooms", "hotel_clients", "hotel_maintenance",
                 "hotel_charges", "hotel_payments", "hotel_room_layouts",
-                "hotel_tools", "hotel_layouts", "booking_requests"
+                "hotel_tools", "hotel_layouts", "hotel_extra_products", "booking_requests"
             )
             "LOANS" -> listOf(
                 "loan_clients", "loans", "loan_installments",
@@ -643,6 +643,10 @@ object AccountRoleResolver {
                 "inventory", "products", "sales", "expenses", "logs",
                 "movement_logs", "debtors", "providers", "cash_sessions"
             )
+        }
+        if (normType == "HOTEL") {
+            // Las fotos del minibar se ubican leyendo la colección: borrarlas antes que ella.
+            syncManager.deleteHotelExtraPhotosFromCloud(uid)
         }
         collectionsToDelete.forEach { col ->
             try {
@@ -722,6 +726,10 @@ object AccountRoleResolver {
         try {
             AppDatabase.getDatabase(context).systemMaintenanceDao().clearSingleBusinessTables(normType)
         } catch (_: Exception) {}
+        if (normType == "HOTEL") {
+            // Fotos locales del minibar (HotelExtraProductsActivity las guarda en files/hotel_extras).
+            runCatching { java.io.File(context.filesDir, "hotel_extras").deleteRecursively() }
+        }
 
         AuthBootstrapRepository.clearCache()
 

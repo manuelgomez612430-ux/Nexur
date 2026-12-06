@@ -33,6 +33,12 @@ object ApiTokenStore {
 
     @Volatile private var cached: String? = null
 
+    /** Limpia el caché en memoria al cerrar sesión o cambiar de cuenta. */
+    @Synchronized
+    fun clearCache() {
+        cached = null
+    }
+
     /** Token guardado, o "" si no hay. Migra (cifra y borra) el valor antiguo en texto plano. */
     @Synchronized
     fun get(context: Context): String {

@@ -14,10 +14,10 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingEnd="20dp"
+    android:paddingStart="18dp"
+    android:paddingEnd="18dp"
     android:paddingTop="12dp"
-    android:paddingBottom="22dp">
+    android:paddingBottom="20dp">
 
     <!-- TIRADOR SUPERIOR MINIMALISTA -->
     <View
@@ -25,15 +25,51 @@
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:background="@drawable/bg_bottom_sheet_handle"
-        android:layout_marginBottom="12dp" />
+        android:layout_marginBottom="10dp" />
 
-    <!-- BARRA SUPERIOR LIMPIA Y SIN CONFUSIONES -->
+    <!-- BARRA SUPERIOR LIMPIA -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:layout_marginBottom="14dp">
+        android:layout_marginBottom="10dp">
+
+        <!-- AVATAR COMPACTO DE NEXI EN CABECERA -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardNexiHeaderAvatar"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:layout_marginEnd="10dp"
+            android:outlineAmbientShadowColor="#336D28D9"
+            android:outlineSpotShadowColor="#446D28D9"
+            app:cardCornerRadius="23dp"
+            app:cardElevation="2dp"
+            app:strokeColor="#DDD6FE"
+            app:strokeWidth="1.8dp"
+            app:cardBackgroundColor="#FAF5FF">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent">
+
+                <View
+                    android:id="@+id/viewNexiShadowCenter"
+                    android:layout_width="22dp"
+                    android:layout_height="5dp"
+                    android:layout_gravity="bottom|center_horizontal"
+                    android:layout_marginBottom="5dp"
+                    android:visibility="gone"
+                    android:background="@drawable/shape_nexi_floor_shadow" />
+
+                <com.gomezmart.app.util.NexiAvatarView
+                    android:id="@+id/ivNexiAvatarCenter"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Nexi" />
+            </FrameLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:layout_width="0dp"
@@ -41,32 +77,59 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <TextView
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Nexi"
-                android:textColor="#5B21B6"
-                android:textSize="17sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Nexi"
+                    android:textColor="#5B21B6"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvNexiAgentBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_bottom_sheet_handle"
+                    android:backgroundTint="#EDE9FE"
+                    android:paddingStart="7dp"
+                    android:paddingEnd="7dp"
+                    android:paddingTop="1.5dp"
+                    android:paddingBottom="1.5dp"
+                    android:text="AGENTE"
+                    android:textColor="#6D28D9"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.06"
+                    android:visibility="gone" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvNexiPlanSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Asistente por voz"
+                android:text="Asistente operativo"
                 android:textColor="#64748B"
-                android:textSize="12sp" />
+                android:textSize="11.5sp"
+                android:maxLines="1"
+                android:ellipsize="end" />
         </LinearLayout>
 
-        <!-- PILL DE AUDIO CON ESTADO CLARO -->
+        <!-- PILL DE AUDIO -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardToggleNexiSound"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="17dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="#F3E8FF"
             app:strokeColor="#DDD6FE"
@@ -77,13 +140,13 @@
                 android:layout_height="match_parent"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingStart="10dp"
-                android:paddingEnd="12dp">
+                android:paddingStart="9dp"
+                android:paddingEnd="10dp">
 
                 <ImageView
                     android:id="@+id/btnToggleNexiSound"
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
                     android:src="@android:drawable/ic_lock_silent_mode_off"
                     app:tint="#6D28D9"
                     android:contentDescription="Alternar audio" />
@@ -92,23 +155,23 @@
                     android:id="@+id/tvToggleNexiSoundLabel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
-                    android:text="Voz ON"
+                    android:layout_marginStart="4dp"
+                    android:text="Voz"
                     android:textColor="#6D28D9"
-                    android:textSize="11.5sp"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- MENÚ OPCIONES (OCULTAR BURBUJA) -->
+        <!-- MENÚ OPCIONES -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnHideNexiCompanion"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
-            android:layout_marginEnd="8dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="17dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="#F1F5F9"
             app:strokeWidth="0dp">
@@ -119,7 +182,7 @@
                 android:gravity="center"
                 android:text="⋮"
                 android:textColor="#475569"
-                android:textSize="18sp"
+                android:textSize="17sp"
                 android:textStyle="bold"
                 android:contentDescription="Más opciones" />
         </com.google.android.material.card.MaterialCardView>
@@ -127,18 +190,18 @@
         <!-- CERRAR DIÁLOGO -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btnCloseNexiSheet"
-            android:layout_width="34dp"
-            android:layout_height="34dp"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
             android:clickable="true"
             android:focusable="true"
-            app:cardCornerRadius="17dp"
+            app:cardCornerRadius="16dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="#F1F5F9"
             app:strokeWidth="0dp">
 
             <ImageView
-                android:layout_width="18dp"
-                android:layout_height="18dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
                 android:layout_gravity="center"
                 android:src="@android:drawable/ic_menu_close_clear_cancel"
                 app:tint="#475569"
@@ -146,259 +209,511 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <!-- ZONA CENTRAL (AVATAR + TARJETA DE MENSAJE / ALERTA ESTRUCTURADA) -->
-    <LinearLayout
+    <!-- ======================================================================= -->
+    <!-- FRANJA FIJA DE EMERGENCIAS PERSISTENTES (NO SE BORRA HASTA RESOLVERSE)  -->
+    <!-- ======================================================================= -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardNexiPinnedEmergency"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:layout_marginBottom="18dp">
+        android:layout_marginBottom="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:cardBackgroundColor="#FEF2F2"
+        app:strokeColor="#FECACA"
+        app:strokeWidth="1dp"
+        android:visibility="gone"
+        tools:visibility="visible">
 
-        <!-- AVATAR DE NEXI -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardNexiHeaderAvatar"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:outlineAmbientShadowColor="#336D28D9"
-            android:outlineSpotShadowColor="#446D28D9"
-            app:cardCornerRadius="34dp"
-            app:cardElevation="2.5dp"
-            app:strokeColor="#DDD6FE"
-            app:strokeWidth="2dp"
-            app:cardBackgroundColor="#FAF5FF">
-
-            <FrameLayout
-                android:layout_width="match_parent"
-                android:layout_height="match_parent">
-
-                <View
-                    android:id="@+id/viewNexiShadowCenter"
-                    android:layout_width="32dp"
-                    android:layout_height="7dp"
-                    android:layout_gravity="bottom|center_horizontal"
-                    android:layout_marginBottom="8dp"
-                    android:visibility="gone"
-                    android:background="@drawable/shape_nexi_floor_shadow" />
-
-                <com.gomezmart.app.util.NexiAvatarView
-                    android:id="@+id/ivNexiAvatarCenter"
-                    android:layout_width="60dp"
-                    android:layout_height="60dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="Nexi" />
-            </FrameLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- TARJETA ESTRUCTURADA DE MENSAJE / ALERTA -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardNexiResponseContainer"
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            app:cardCornerRadius="18dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="#F8FAFC"
-            app:strokeColor="#E2E8F0"
-            app:strokeWidth="1.2dp">
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
 
+            <!-- CABECERA: SEVERIDAD + PAGINADOR SI HAY VARIAS EMERGENCIAS -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:paddingStart="16dp"
-                android:paddingEnd="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:layout_marginBottom="6dp">
 
-                <!-- BADGE DE SEVERIDAD (SOLO EN ALERTAS PROACTIVAS) -->
                 <TextView
-                    android:id="@+id/tvNexiAlertBadge"
+                    android:id="@+id/tvPinnedAlertBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="8dp"
                     android:background="@drawable/bg_bottom_sheet_handle"
                     android:backgroundTint="#FEE2E2"
-                    android:paddingStart="10dp"
-                    android:paddingEnd="10dp"
-                    android:paddingTop="3dp"
-                    android:paddingBottom="3dp"
+                    android:paddingStart="9dp"
+                    android:paddingEnd="9dp"
+                    android:paddingTop="2.5dp"
+                    android:paddingBottom="2.5dp"
                     android:text="SALIDA VENCIDA"
                     android:textAllCaps="true"
                     android:textColor="#B91C1C"
                     android:textSize="10.5sp"
                     android:textStyle="bold"
-                    android:letterSpacing="0.06"
-                    android:visibility="gone"
-                    tools:visibility="visible" />
+                    android:letterSpacing="0.05" />
 
-                <!-- MENSAJE CON FORMATO NEGRITA REAL -->
-                <TextView
-                    android:id="@+id/tvNexiDialogResponse"
-                    android:layout_width="match_parent"
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <!-- PAGINADOR MULTI-ALERTA -->
+                <LinearLayout
+                    android:id="@+id/layoutPinnedAlertPager"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:text="Te escucho... ¿Qué deseas hacer en el hotel?"
-                    android:textColor="#1E293B"
-                    android:textSize="14.5sp"
-                    android:lineSpacingExtra="4dp" />
-
-                <!-- BARRA DE PROCESAMIENTO -->
-                <ProgressBar
-                    android:id="@+id/progressNexiThinking"
-                    style="?android:attr/progressBarStyleSmall"
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_marginTop="10dp"
-                    android:indeterminateTint="#7C3AED"
-                    android:visibility="gone" />
-
-                <!-- BOTÓN PRINCIPAL DE ACCIÓN DE ALERTA -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardNexiAlertAction"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="14dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="2dp"
-                    app:cardBackgroundColor="#DC2626"
-                    app:strokeWidth="0dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
                     android:visibility="gone"
                     tools:visibility="visible">
 
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
+                    <TextView
+                        android:id="@+id/btnPinnedAlertPrev"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:gravity="center"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp">
+                        android:text="◀"
+                        android:textColor="#B91C1C"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true" />
 
-                        <ImageView
-                            android:id="@+id/ivNexiAlertActionIcon"
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginEnd="8dp"
-                            android:src="@drawable/ic_door_exit_24"
-                            app:tint="@color/white"
-                            android:contentDescription="@null" />
+                    <TextView
+                        android:id="@+id/tvPinnedAlertCounter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="4dp"
+                        android:paddingEnd="4dp"
+                        android:text="1 / 2"
+                        android:textColor="#991B1B"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
 
-                        <TextView
-                            android:id="@+id/tvNexiAlertAction"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Gestionar Habitación"
-                            android:textColor="@color/white"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginStart="6dp"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/white"
-                            android:contentDescription="@null" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- BOTÓN DE SUSCRIPCIÓN DIRECTO EN TARJETA (PARA PLAN GRATUITO O CUOTA LLENA) -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardNexiQuotaUpgrade"
-                    android:layout_width="match_parent"
-                    android:layout_height="44dp"
-                    android:layout_marginTop="12dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="12dp"
-                    app:cardElevation="1dp"
-                    app:cardBackgroundColor="@color/purple_600"
-                    app:strokeWidth="0dp"
-                    android:visibility="gone"
-                    tools:visibility="visible">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="horizontal"
+                    <TextView
+                        android:id="@+id/btnPinnedAlertNext"
+                        android:layout_width="26dp"
+                        android:layout_height="26dp"
                         android:gravity="center"
-                        android:paddingStart="16dp"
-                        android:paddingEnd="16dp">
-
-                        <TextView
-                            android:id="@+id/tvNexiQuotaUpgradeLabel"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="⭐ Activar Plan para usar a Nexi"
-                            android:textColor="@color/white"
-                            android:textSize="13.5sp"
-                            android:textStyle="bold" />
-
-                        <ImageView
-                            android:layout_width="18dp"
-                            android:layout_height="18dp"
-                            android:layout_marginStart="6dp"
-                            android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/white"
-                            android:contentDescription="@null" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
+                        android:text="▶"
+                        android:textColor="#B91C1C"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:clickable="true"
+                        android:focusable="true" />
+                </LinearLayout>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-    </LinearLayout>
 
-    <!-- BOTÓN DE MICRÓFONO PRINCIPAL CON ANILLOS DE PULSO -->
+            <TextView
+                android:id="@+id/tvPinnedAlertTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Habitación 1 · Manuel Gomez Flores"
+                android:textColor="#0F172A"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPinnedAlertMeta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Vencida hace 2h · Total S/ 160 · Pendiente: S/ 80"
+                android:textColor="#7F1D1D"
+                android:textSize="12sp"
+                android:lineSpacingExtra="2dp" />
+
+            <!-- BANDEJA MULTI-ACCIÓN INLINE (SIN SALIR DE NEXI, 0 CUOTA IA) -->
+            <LinearLayout
+                android:id="@+id/layoutPinnedAlertActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- ======================================================================= -->
+    <!-- TARJETA DE MINI-FORMULARIO / CONFIRMACIÓN INLINE (1 TOQUE SIN SALIR)    -->
+    <!-- ======================================================================= -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardNexiInlineForm"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="2dp"
+        app:cardBackgroundColor="#FFFFFF"
+        app:strokeColor="#7C3AED"
+        app:strokeWidth="1.5dp"
+        android:visibility="gone"
+        tools:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvInlineFormTitle"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Confirmar salida"
+                    android:textColor="#4C1D95"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnCloseInlineForm"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:gravity="center"
+                    android:text="✕"
+                    android:textColor="#64748B"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvInlineFormSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:textColor="#334155"
+                android:textSize="12.5sp"
+                android:lineSpacingExtra="3dp" />
+
+            <LinearLayout
+                android:id="@+id/layoutInlineFormBody"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnInlineFormSecondary"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:layout_marginEnd="6dp"
+                    android:text="Cancelar"
+                    android:textAllCaps="false"
+                    android:textSize="12.5sp"
+                    app:cornerRadius="12dp"
+                    app:strokeColor="#CBD5E1"
+                    android:textColor="#475569" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnInlineFormConfirm"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1.35"
+                    android:text="Confirmar"
+                    android:textAllCaps="false"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="12dp"
+                    app:backgroundTint="#7C3AED"
+                    android:textColor="@color/white" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- ======================================================================= -->
+    <!-- ZONA DE RESPUESTA CONTINUA + HILO + FOLLOW-UPS + DESHACER               -->
+    <!-- ======================================================================= -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cardNexiResponseContainer"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        app:cardCornerRadius="16dp"
+        app:cardElevation="0dp"
+        app:cardBackgroundColor="#F8FAFC"
+        app:strokeColor="#E2E8F0"
+        app:strokeWidth="1.2dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:paddingTop="12dp"
+            android:paddingBottom="12dp">
+
+            <!-- HISTORIAL COMPACTO DE LA SESIÓN CONTINUA -->
+            <LinearLayout
+                android:id="@+id/layoutNexiHistoryFeed"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:layout_marginBottom="8dp"
+                android:visibility="gone" />
+
+            <!-- BADGE DE SEVERIDAD / ESTADO DE RESPUESTA -->
+            <TextView
+                android:id="@+id/tvNexiAlertBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginBottom="6dp"
+                android:background="@drawable/bg_bottom_sheet_handle"
+                android:backgroundTint="#FEE2E2"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:paddingTop="2.5dp"
+                android:paddingBottom="2.5dp"
+                android:text="AVISO"
+                android:textAllCaps="true"
+                android:textColor="#B91C1C"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:letterSpacing="0.06"
+                android:visibility="gone" />
+
+            <!-- MENSAJE ACTUAL DE NEXI -->
+            <TextView
+                android:id="@+id/tvNexiDialogResponse"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="start"
+                android:text="Te escucho... ¿Qué deseas hacer hoy?"
+                android:textColor="#1E293B"
+                android:textSize="14sp"
+                android:lineSpacingExtra="4dp" />
+
+            <!-- BARRA DE PROCESAMIENTO -->
+            <ProgressBar
+                android:id="@+id/progressNexiThinking"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="8dp"
+                android:indeterminateTint="#7C3AED"
+                android:visibility="gone" />
+
+            <!-- ACCIONES DE SEGUIMIENTO INLINE + BOTÓN DESHACER -->
+            <LinearLayout
+                android:id="@+id/layoutResponseFollowUpActions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="vertical"
+                android:visibility="gone" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardNexiUndoAction"
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="#FFFBEB"
+                app:strokeColor="#FCD34D"
+                app:strokeWidth="1dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvNexiUndoLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:gravity="center"
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp"
+                    android:text="↩️ Deshacer última acción"
+                    android:textColor="#B45309"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- BOTÓN LEGACY DE ACCIÓN (MANTENIDO POR COMPATIBILIDAD) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardNexiAlertAction"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="#DC2626"
+                app:strokeWidth="0dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp">
+
+                    <ImageView
+                        android:id="@+id/ivNexiAlertActionIcon"
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginEnd="8dp"
+                        android:src="@drawable/ic_door_exit_24"
+                        app:tint="@color/white"
+                        android:contentDescription="@null" />
+
+                    <TextView
+                        android:id="@+id/tvNexiAlertAction"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Gestionar"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="6dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/white"
+                        android:contentDescription="@null" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- BOTÓN DE SUSCRIPCIÓN -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardNexiQuotaUpgrade"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="1dp"
+                app:cardBackgroundColor="@color/purple_600"
+                app:strokeWidth="0dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal"
+                    android:gravity="center"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="14dp">
+
+                    <TextView
+                        android:id="@+id/tvNexiQuotaUpgradeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="⭐ Activar Plan para usar a Nexi"
+                        android:textColor="@color/white"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="6dp"
+                        android:src="@drawable/ic_chevron_right"
+                        app:tint="@color/white"
+                        android:contentDescription="@null" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- ATAJOS OPERATIVOS RÁPIDOS (0 CUOTA IA, EJECUCIÓN INSTANTÁNEA) -->
+    <HorizontalScrollView
+        android:id="@+id/hsvQuickShortcuts"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:scrollbars="none"
+        android:overScrollMode="never">
+
+        <LinearLayout
+            android:id="@+id/layoutQuickShortcuts"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- FILA UNIFICADA: MICRÓFONO + CÁPSULA DE ENTRADA DE TEXTO -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:layout_marginBottom="18dp">
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
 
+        <!-- BOTÓN DE MICRÓFONO CON PULSO -->
         <FrameLayout
-            android:layout_width="104dp"
-            android:layout_height="104dp">
+            android:layout_width="60dp"
+            android:layout_height="60dp"
+            android:layout_marginEnd="8dp">
 
-            <!-- ANILLO PULSANTE EXTERNO (VISIBLE AL ESCUCHAR) -->
             <View
                 android:id="@+id/viewMicPulseRing"
-                android:layout_width="96dp"
-                android:layout_height="96dp"
+                android:layout_width="58dp"
+                android:layout_height="58dp"
                 android:layout_gravity="center"
                 android:background="@drawable/badge_dot"
                 android:backgroundTint="#FECACA"
                 android:alpha="0" />
 
-            <!-- AURA DEL MICRÓFONO -->
             <View
                 android:id="@+id/viewMicAura"
-                android:layout_width="82dp"
-                android:layout_height="82dp"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
                 android:layout_gravity="center"
                 android:background="@drawable/badge_dot"
                 android:backgroundTint="#EDE9FE"
                 android:alpha="0.85" />
 
-            <!-- BOTÓN CIRCULAR HERO DE MICRÓFONO -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardVoiceButton"
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
                 android:layout_gravity="center"
-                app:cardCornerRadius="32dp"
-                app:cardElevation="6dp"
+                app:cardCornerRadius="23dp"
+                app:cardElevation="3dp"
                 app:cardBackgroundColor="#7C3AED"
                 app:strokeColor="#6D28D9"
-                app:strokeWidth="1.5dp"
+                app:strokeWidth="1.2dp"
                 android:clickable="true"
                 android:focusable="true">
 
                 <ImageView
                     android:id="@+id/btnMicNexiHotel"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
                     android:layout_gravity="center"
                     android:src="@android:drawable/ic_btn_speak_now"
                     app:tint="@color/white"
@@ -406,74 +721,76 @@
             </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
-        <TextView
-            android:id="@+id/tvVoiceStateHint"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:text="Toca para hablar"
-            android:textColor="#475569"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <!-- CÁPSULA UNIFICADA DE ENTRADA DE TEXTO -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardNexiInputContainer"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#CBD5E1"
+            app:strokeWidth="1.2dp"
+            app:cardBackgroundColor="#F8FAFC">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="14dp"
+                android:paddingEnd="5dp">
+
+                <EditText
+                    android:id="@+id/etNexiHotelInput"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:hint="Pide o escribe tu orden..."
+                    android:textColor="#0F172A"
+                    android:textColorHint="#64748B"
+                    android:textSize="13.5sp"
+                    android:singleLine="true"
+                    android:inputType="textCapSentences"
+                    android:imeOptions="actionSend" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardSendNexiHotel"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="4dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:alpha="0.45"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="#7C3AED"
+                    app:strokeWidth="0dp">
+
+                    <ImageView
+                        android:id="@+id/btnSendNexiHotel"
+                        android:layout_width="17dp"
+                        android:layout_height="17dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_send_24"
+                        app:tint="@color/white"
+                        android:contentDescription="Enviar texto" />
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <!-- CÁPSULA UNIFICADA DE ENTRADA DE TEXTO CON ALTO CONTRASTE -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardNexiInputContainer"
-        android:layout_width="match_parent"
-        android:layout_height="50dp"
-        app:cardCornerRadius="25dp"
-        app:cardElevation="0dp"
-        app:strokeColor="#CBD5E1"
-        app:strokeWidth="1.2dp"
-        app:cardBackgroundColor="#F8FAFC">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="16dp"
-            android:paddingEnd="6dp">
-
-            <EditText
-                android:id="@+id/etNexiHotelInput"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:background="@null"
-                android:hint="O escribe aquí tu orden..."
-                android:textColor="#0F172A"
-                android:textColorHint="#64748B"
-                android:textSize="14sp"
-                android:singleLine="true"
-                android:inputType="textCapSentences"
-                android:imeOptions="actionSend" />
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSendNexiHotel"
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginStart="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:alpha="0.45"
-                app:cardCornerRadius="19dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="#7C3AED"
-                app:strokeWidth="0dp">
-
-                <ImageView
-                    android:id="@+id/btnSendNexiHotel"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    android:layout_gravity="center"
-                    android:src="@drawable/ic_send_24"
-                    app:tint="@color/white"
-                    android:contentDescription="Enviar texto" />
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
+    <TextView
+        android:id="@+id/tvVoiceStateHint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:layout_marginStart="4dp"
+        android:text="Toca el micrófono para hablar"
+        android:textColor="#64748B"
+        android:textSize="11.5sp"
+        android:visibility="gone" />
 
 </LinearLayout>
 </androidx.core.widget.NestedScrollView>

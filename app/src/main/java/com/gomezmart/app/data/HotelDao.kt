@@ -13,16 +13,45 @@ interface HotelDao {
     suspend fun getAllRoomsOnce(): List<HotelRoomEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertRoom(room: HotelRoomEntity)
+    suspend fun insertRoomRaw(room: HotelRoomEntity)
 
     @Update
-    suspend fun updateRoom(room: HotelRoomEntity)
+    suspend fun updateRoomRaw(room: HotelRoomEntity)
 
     @Update
-    suspend fun updateRooms(rooms: List<HotelRoomEntity>)
+    suspend fun updateRoomsRaw(rooms: List<HotelRoomEntity>)
 
-    @Query("UPDATE hotel_rooms SET status = :status WHERE id = :roomId")
-    suspend fun updateRoomStatus(roomId: String, status: String)
+    @Query("UPDATE hotel_rooms SET status = :status, isSynced = 0, updatedAt = :updatedAt WHERE id = :roomId")
+    suspend fun updateRoomStatusRaw(roomId: String, status: String, updatedAt: Long)
+
+    suspend fun insertRoom(room: HotelRoomEntity) {
+        val toSave = if (room.isSynced) room else room.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(room.updatedAt)
+        )
+        insertRoomRaw(toSave)
+    }
+
+    suspend fun updateRoom(room: HotelRoomEntity) {
+        val toSave = if (room.isSynced) room else room.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(room.updatedAt)
+        )
+        updateRoomRaw(toSave)
+    }
+
+    suspend fun updateRooms(rooms: List<HotelRoomEntity>) {
+        if (rooms.isEmpty()) return
+        val toSave = rooms.map { room ->
+            if (room.isSynced) room else room.copy(
+                updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(room.updatedAt)
+            )
+        }
+        updateRoomsRaw(toSave)
+    }
+
+    suspend fun updateRoomStatus(roomId: String, status: String) {
+        val prev = getRoomById(roomId)?.updatedAt ?: 0L
+        updateRoomStatusRaw(roomId, status, com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(prev))
+    }
 
     @Query("SELECT * FROM hotel_rooms WHERE id = :id")
     suspend fun getRoomById(id: String): HotelRoomEntity?
@@ -58,10 +87,24 @@ interface HotelDao {
     suspend fun getAllBookingsOnce(): List<HotelBookingEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertBooking(booking: HotelBookingEntity)
+    suspend fun insertBookingRaw(booking: HotelBookingEntity)
 
     @Update
-    suspend fun updateBooking(booking: HotelBookingEntity)
+    suspend fun updateBookingRaw(booking: HotelBookingEntity)
+
+    suspend fun insertBooking(booking: HotelBookingEntity) {
+        val toSave = if (booking.isSynced) booking else booking.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(booking.updatedAt)
+        )
+        insertBookingRaw(toSave)
+    }
+
+    suspend fun updateBooking(booking: HotelBookingEntity) {
+        val toSave = if (booking.isSynced) booking else booking.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(booking.updatedAt)
+        )
+        updateBookingRaw(toSave)
+    }
 
     @Query("SELECT * FROM hotel_bookings WHERE roomId = :roomId AND status = 'CHECKED_IN' AND isDeleted = 0 LIMIT 1")
     suspend fun getActiveBookingForRoom(roomId: String): HotelBookingEntity?
@@ -98,26 +141,54 @@ interface HotelDao {
     suspend fun searchClientsByName(query: String): List<HotelClientEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertClient(client: HotelClientEntity)
+    suspend fun insertClientRaw(client: HotelClientEntity)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertClients(clients: List<HotelClientEntity>)
 
     @Update
-    suspend fun updateClient(client: HotelClientEntity)
+    suspend fun updateClientRaw(client: HotelClientEntity)
+
+    suspend fun insertClient(client: HotelClientEntity) {
+        val toSave = if (client.isSynced) client else client.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(client.updatedAt)
+        )
+        insertClientRaw(toSave)
+    }
+
+    suspend fun updateClient(client: HotelClientEntity) {
+        val toSave = if (client.isSynced) client else client.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(client.updatedAt)
+        )
+        updateClientRaw(toSave)
+    }
 
     @Delete
     suspend fun deleteClient(client: HotelClientEntity)
 
     // --- CHARGES & PAYMENTS ---
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertCharge(charge: HotelChargeEntity)
+    suspend fun insertChargeRaw(charge: HotelChargeEntity)
+
+    suspend fun insertCharge(charge: HotelChargeEntity) {
+        val toSave = if (charge.isSynced) charge else charge.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(charge.updatedAt)
+        )
+        insertChargeRaw(toSave)
+    }
 
     @Query("SELECT * FROM hotel_charges WHERE bookingId = :bookingId AND isDeleted = 0")
     fun getChargesForBooking(bookingId: String): Flow<List<HotelChargeEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertPayment(payment: HotelPaymentEntity)
+    suspend fun insertPaymentRaw(payment: HotelPaymentEntity)
+
+    suspend fun insertPayment(payment: HotelPaymentEntity) {
+        val toSave = if (payment.isSynced) payment else payment.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(payment.updatedAt)
+        )
+        insertPaymentRaw(toSave)
+    }
 
     @Query("SELECT * FROM hotel_payments WHERE bookingId = :bookingId AND isDeleted = 0")
     fun getPaymentsForBooking(bookingId: String): Flow<List<HotelPaymentEntity>>
@@ -142,13 +213,31 @@ interface HotelDao {
     fun getPendingMaintenanceForRoom(roomId: String): Flow<List<HotelMaintenanceEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertMaintenanceReport(report: HotelMaintenanceEntity)
+    suspend fun insertMaintenanceReportRaw(report: HotelMaintenanceEntity)
 
     @Update
-    suspend fun updateMaintenanceReport(report: HotelMaintenanceEntity)
+    suspend fun updateMaintenanceReportRaw(report: HotelMaintenanceEntity)
 
-    @Query("UPDATE hotel_maintenance SET isDeleted = 1")
-    suspend fun deleteAllMaintenanceReports()
+    @Query("UPDATE hotel_maintenance SET isDeleted = 1, isSynced = 0, updatedAt = :updatedAt")
+    suspend fun deleteAllMaintenanceReportsRaw(updatedAt: Long)
+
+    suspend fun insertMaintenanceReport(report: HotelMaintenanceEntity) {
+        val toSave = if (report.isSynced) report else report.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(report.updatedAt)
+        )
+        insertMaintenanceReportRaw(toSave)
+    }
+
+    suspend fun updateMaintenanceReport(report: HotelMaintenanceEntity) {
+        val toSave = if (report.isSynced) report else report.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(report.updatedAt)
+        )
+        updateMaintenanceReportRaw(toSave)
+    }
+
+    suspend fun deleteAllMaintenanceReports() {
+        deleteAllMaintenanceReportsRaw(System.currentTimeMillis())
+    }
 
     // --- LAYOUTS ---
     @Query("SELECT * FROM hotel_room_layouts WHERE isDeleted = 0")
@@ -161,10 +250,24 @@ interface HotelDao {
     fun getAvailableFloors(): Flow<List<Int>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertLayout(layout: HotelRoomLayoutEntity)
+    suspend fun insertLayoutRaw(layout: HotelRoomLayoutEntity)
 
     @Update
-    suspend fun updateLayout(layout: HotelRoomLayoutEntity)
+    suspend fun updateLayoutRaw(layout: HotelRoomLayoutEntity)
+
+    suspend fun insertLayout(layout: HotelRoomLayoutEntity) {
+        val toSave = if (layout.isSynced) layout else layout.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(layout.updatedAt)
+        )
+        insertLayoutRaw(toSave)
+    }
+
+    suspend fun updateLayout(layout: HotelRoomLayoutEntity) {
+        val toSave = if (layout.isSynced) layout else layout.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(layout.updatedAt)
+        )
+        updateLayoutRaw(toSave)
+    }
 
     @Delete
     suspend fun deleteLayout(layout: HotelRoomLayoutEntity)
@@ -194,23 +297,53 @@ interface HotelDao {
     @Query("UPDATE hotel_rooms SET isSynced = 1 WHERE id = :id")
     suspend fun markRoomSynced(id: String)
 
+    @Query("UPDATE hotel_rooms SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markRoomSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
+
+    @Query("UPDATE hotel_rooms SET photoUrl = :photoUrl, extraPhotoUrls = :extraPhotoUrls, isSynced = :isSynced WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markRoomSyncedWithPhotosIfUnchanged(
+        id: String,
+        photoUrl: String?,
+        extraPhotoUrls: String,
+        isSynced: Boolean,
+        sentUpdatedAt: Long
+    ): Int
+
     @Query("UPDATE hotel_bookings SET isSynced = 1 WHERE id = :id")
     suspend fun markBookingSynced(id: String)
+
+    @Query("UPDATE hotel_bookings SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markBookingSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
 
     @Query("UPDATE hotel_charges SET isSynced = 1 WHERE id = :id")
     suspend fun markChargeSynced(id: String)
 
+    @Query("UPDATE hotel_charges SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markChargeSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
+
     @Query("UPDATE hotel_payments SET isSynced = 1 WHERE id = :id")
     suspend fun markPaymentSynced(id: String)
+
+    @Query("UPDATE hotel_payments SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markPaymentSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
 
     @Query("UPDATE hotel_maintenance SET isSynced = 1 WHERE id = :id")
     suspend fun markMaintenanceSynced(id: String)
 
+    @Query("UPDATE hotel_maintenance SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markMaintenanceSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
+
     @Query("UPDATE hotel_room_layouts SET isSynced = 1 WHERE id = :id")
     suspend fun markLayoutSynced(id: String)
 
+    @Query("UPDATE hotel_room_layouts SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markLayoutSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
+
     @Query("UPDATE hotel_clients SET isSynced = 1 WHERE id = :id")
     suspend fun markClientSynced(id: String)
+
+    @Query("UPDATE hotel_clients SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markClientSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
 
     @Delete
     suspend fun deleteRoom(room: HotelRoomEntity)
@@ -304,4 +437,58 @@ interface HotelDao {
 
     @Query("SELECT * FROM hotel_room_layouts WHERE id = :id LIMIT 1")
     suspend fun getLayoutById(id: String): HotelRoomLayoutEntity?
+
+    // --- PRODUCTOS ADICIONALES (MINIBAR / TIENDA DEL HOTEL) ---
+    @Query("SELECT * FROM hotel_extra_products WHERE isDeleted = 0 ORDER BY name COLLATE NOCASE ASC")
+    fun getAllExtraProducts(): Flow<List<HotelExtraProductEntity>>
+
+    @Query("SELECT * FROM hotel_extra_products WHERE isDeleted = 0 ORDER BY name COLLATE NOCASE ASC")
+    suspend fun getAllExtraProductsOnce(): List<HotelExtraProductEntity>
+
+    @Query("SELECT * FROM hotel_extra_products WHERE id = :id LIMIT 1")
+    suspend fun getExtraProductById(id: String): HotelExtraProductEntity?
+
+    @Query("SELECT * FROM hotel_extra_products WHERE LOWER(TRIM(barcode)) = LOWER(TRIM(:barcode)) AND TRIM(barcode) != '' AND isDeleted = 0 LIMIT 1")
+    suspend fun getExtraProductByBarcode(barcode: String): HotelExtraProductEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertExtraProductRaw(product: HotelExtraProductEntity)
+
+    @Update
+    suspend fun updateExtraProductRaw(product: HotelExtraProductEntity)
+
+    suspend fun insertExtraProduct(product: HotelExtraProductEntity) {
+        val toSave = if (product.isSynced) product else product.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(product.updatedAt)
+        )
+        insertExtraProductRaw(toSave)
+    }
+
+    suspend fun updateExtraProduct(product: HotelExtraProductEntity) {
+        val toSave = if (product.isSynced) product else product.copy(
+            updatedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.nextLocalUpdatedAt(product.updatedAt)
+        )
+        updateExtraProductRaw(toSave)
+    }
+
+    @Query("SELECT * FROM hotel_extra_products WHERE isSynced = 0")
+    suspend fun getUnsyncedExtraProducts(): List<HotelExtraProductEntity>
+
+    @Query("SELECT * FROM hotel_extra_products WHERE isDeleted = 1")
+    suspend fun getDeletedExtraProducts(): List<HotelExtraProductEntity>
+
+    @Query("UPDATE hotel_extra_products SET isSynced = 1 WHERE id = :id")
+    suspend fun markExtraProductSynced(id: String)
+
+    @Query("UPDATE hotel_extra_products SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markExtraProductSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
+
+    @Query("UPDATE hotel_extra_products SET photoUrl = :photoUrl, isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
+    suspend fun markExtraProductSyncedWithPhotoIfUnchanged(id: String, photoUrl: String, sentUpdatedAt: Long): Int
+
+    @Query("DELETE FROM hotel_extra_products WHERE id = :id")
+    suspend fun deleteExtraProductHard(id: String)
+
+    @Query("DELETE FROM hotel_extra_products")
+    suspend fun clearAllExtraProducts()
 }

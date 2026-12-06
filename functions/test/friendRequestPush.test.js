@@ -1,7 +1,7 @@
 // Ejecutar: node --test functions/test/friendRequestPush.test.js
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { resolveFriendRequestPush, buildFriendPushMessage } = require("../friendRequestPush");
+const { resolveFriendRequestPush, buildFriendPushMessage, sendFriendRequestPush } = require("../friendRequestPush");
 
 const base = { fromUid: "ana", toUid: "beto", fromName: "Ana", toName: "Beto" };
 
@@ -86,4 +86,24 @@ test("applyFriendshipWrites escribe en users/{a}/friends/{b} con merge", async (
   assert.equal(n, 2);
   assert.deepEqual(writes.map((w) => w[0]), ["users/ana/friends/beto", "users/beto/friends/ana"]);
   assert.equal(writes[0][2].merge, true);
+});
+
+test("sendFriendRequestPush sin tokens omite envío y nunca usa tópico público", async () => {
+  const sent = [];
+  const userRef = {
+    get: async () => ({ exists: true, get: () => "" }),
+    collection: () => ({ get: async () => ({ docs: [] }) }),
+  };
+  const fakeAdmin = {
+    firestore: () => ({ collection: () => ({ doc: () => userRef }) }),
+    messaging: () => ({
+      send: async (m) => { sent.push(m); return "id"; },
+      sendEachForMulticast: async () => ({ successCount: 0, failureCount: 0, responses: [] }),
+    }),
+  };
+  const p = resolveFriendRequestPush(null, { ...base, status: "PENDING" });
+  const res = await sendFriendRequestPush(fakeAdmin, p, "ana_beto");
+  assert.equal(res.mode, "skipped");
+  assert.equal(res.sent, 0);
+  assert.equal(sent.length, 0);
 });

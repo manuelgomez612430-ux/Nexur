@@ -385,7 +385,7 @@ class VentasActivity : BaseActivity() {
                     type = "SALE",
                     title = "Venta Realizada",
                     description = if(finalItems.size == 1) finalItems[0].nombreProducto else "${finalItems.size} productos",
-                    value = "+ ${CurrencyManager.getPrefix(this@VentasActivity)}${String.format(Locale.getDefault(), "%.2f", totalVenta)}",
+                    value = "+ ${CurrencyManager.format(totalVenta, this@VentasActivity)}",
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_add
                 )
@@ -580,13 +580,14 @@ class VentasActivity : BaseActivity() {
         sb.append("$name\n")
         if (phone?.isNotEmpty() == true) sb.append("Tel: $phone\n")
         sb.append("--------------------------------\n")
+        val sym = currency ?: "S/"
         items.forEach { 
             sb.append("${it.nombreProducto}\n")
-            sb.append("${it.cantidad} x $currency${String.format("%.2f", it.precioVenta)} = $currency${String.format("%.2f", it.total)}\n")
+            sb.append("${it.cantidad} x ${CurrencyManager.format(it.precioVenta, sym)} = ${CurrencyManager.format(it.total, sym)}\n")
         }
         sb.append("--------------------------------\n")
         val total = items.sumOf { it.total }
-        sb.append("TOTAL: $currency${String.format("%.2f", total)}\n\n")
+        sb.append("TOTAL: ${CurrencyManager.format(total, sym)}\n\n")
         sb.append("¡Gracias por su compra!\n\n\n")
         return sb.toString()
     }

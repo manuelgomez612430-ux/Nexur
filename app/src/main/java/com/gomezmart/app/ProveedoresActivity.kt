@@ -35,7 +35,7 @@ class ProveedoresActivity : BaseActivity() {
     private var lastUnsyncedCount = 0
     private var currentIsSyncing = false
     private var syncStatusText = "Conectado"
-    private var providersRegistration: ListenerRegistration? = null
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -51,13 +51,26 @@ class ProveedoresActivity : BaseActivity() {
         setupNetworkMonitoring()
         setupSyncIndicator()
         loadProviders()
-        
-        providersRegistration = SyncManager(this).startRealtimeProvidersSync { loadProviders() }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.PROVIDERS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    loadProviders()
+                }
+            }
+        }
     }
 
     override fun onStop() {
         super.onStop()
-        providersRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     private fun setupNetworkMonitoring() {

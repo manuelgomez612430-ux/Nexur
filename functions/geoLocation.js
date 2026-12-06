@@ -9,9 +9,9 @@
  * 1. Caché en memoria por IP (TTL 30 min, máx 2000 entradas) -> < 15 ms.
  * 2. Headers nativos de Google Cloud (`x-appengine-country`, `x-appengine-region`, `x-appengine-city`).
  * 3. Proveedor GeoIP HTTPS sin API key (`https://ipwho.is/<ip>`, timeout 2.5s).
- * 4. Proveedor de respaldo (`http://ip-api.com/json/<ip>`, timeout 2.5s).
  */
 
+const net = require("net");
 const marketplaceIndex = require("./marketplaceIndex");
 
 const IP_CACHE = new Map();
@@ -57,38 +57,54 @@ function resolveCountryNameSpanish(countryCode, fallbackName = "") {
 
 function isPrivateOrLoopbackIp(ip) {
   if (!ip) return true;
-  const clean = ip.trim().toLowerCase();
+  const clean = String(ip).replace(/^::ffff:/i, "").trim().toLowerCase();
+  const family = net.isIP(clean);
+  if (family === 0) return true;
+  if (family === 4) {
+    const parts = clean.split(".").map(Number);
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return true;
+    if (a === 169 && b === 254) return true;
+    if (a === 172 && b >= 16 && b <= 31) return true;
+    if (a === 192 && b === 168) return true;
+    if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT
+    if (a >= 224) return true; // Multicast / reservado
+    return false;
+  }
+  // IPv6
   if (
     clean === "::1" ||
-    clean === "127.0.0.1" ||
-    clean === "localhost" ||
-    clean.startsWith("10.") ||
-    clean.startsWith("192.168.") ||
+    clean === "::" ||
     clean.startsWith("fc") ||
     clean.startsWith("fd") ||
-    clean.startsWith("fe80:")
+    clean.startsWith("fe8") ||
+    clean.startsWith("fe9") ||
+    clean.startsWith("fea") ||
+    clean.startsWith("feb")
   ) {
     return true;
-  }
-  const m172 = /^172\.(\d+)\./.exec(clean);
-  if (m172) {
-    const second = Number(m172[1]);
-    if (second >= 16 && second <= 31) return true;
   }
   return false;
 }
 
+/**
+ * Extrae el IP público real del cliente.
+ * Detrás de Google Cloud Load Balancer / Cloud Functions, el proxy de borde añade el IP real al
+ * FINAL de `X-Forwarded-For`, mientras el cliente puede inyectar IPs falsos al PRINCIPIO.
+ * Por ello recorremos `X-Forwarded-For` de derecha a izquierda (o usamos `req.ip`) validando
+ * formato estricto IPv4/IPv6.
+ */
 function extractClientIp(req) {
-  const xff = req.headers["x-forwarded-for"];
+  const xff = req?.headers?.["x-forwarded-for"];
   if (typeof xff === "string" && xff.trim().length > 0) {
-    const candidates = xff.split(",").map((s) => s.trim()).filter(Boolean);
-    for (const candidate of candidates) {
-      if (!isPrivateOrLoopbackIp(candidate)) {
-        return candidate;
+    const candidates = xff.split(",").map((s) => s.replace(/^::ffff:/i, "").trim()).filter(Boolean);
+    for (let i = candidates.length - 1; i >= 0; i -= 1) {
+      if (!isPrivateOrLoopbackIp(candidates[i])) {
+        return candidates[i];
       }
     }
   }
-  const direct = String(req.ip || req.socket?.remoteAddress || "").replace(/^::ffff:/, "").trim();
+  const direct = String(req?.ip || req?.socket?.remoteAddress || "").replace(/^::ffff:/i, "").trim();
   if (direct && !isPrivateOrLoopbackIp(direct)) {
     return direct;
   }
@@ -194,26 +210,6 @@ async function lookupIpWhoIs(ip) {
     country: resolveCountryNameSpanish(countryCode, json.country || ""),
     lat: Number.isFinite(Number(json.latitude)) ? Number(json.latitude) : 0,
     lng: Number.isFinite(Number(json.longitude)) ? Number(json.longitude) : 0,
-    source: "NETWORK_IP",
-  };
-}
-
-async function lookupIpApiCom(ip) {
-  if (!ip) return null;
-  const url = `http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,countryCode,regionName,city,lat,lon&lang=es`;
-  const json = await fetchJsonWithTimeout(url, 2500);
-  if (!json || json.status !== "success") return null;
-
-  const countryCode = String(json.countryCode || "").trim().toUpperCase();
-  if (!/^[A-Z]{2}$/.test(countryCode)) return null;
-
-  return {
-    city: marketplaceIndex.cleanCityLabel(json.city || ""),
-    region: String(json.regionName || "").trim(),
-    countryCode,
-    country: resolveCountryNameSpanish(countryCode, json.country || ""),
-    lat: Number.isFinite(Number(json.lat)) ? Number(json.lat) : 0,
-    lng: Number.isFinite(Number(json.lon)) ? Number(json.lon) : 0,
     source: "NETWORK_IP",
   };
 }
@@ -359,13 +355,10 @@ async function resolveApproximateLocationForRequest(req) {
     return { ok: true, ...fromHeaders, accuracyMode: "APPROXIMATE", cached: false };
   }
 
-  // 3. Proveedor GeoIP mundial por IP (ipwho.is -> fallback ip-api.com)
+  // 3. Proveedor GeoIP mundial por IP (solo HTTPS: ipwho.is)
   let resolved = null;
   if (clientIp) {
     resolved = await lookupIpWhoIs(clientIp);
-    if (!resolved) {
-      resolved = await lookupIpApiCom(clientIp);
-    }
   }
 
   // 4. Si los headers al menos traían país, combinarlos como respaldo seguro

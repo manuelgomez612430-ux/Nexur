@@ -16,6 +16,11 @@ object TeamPermissions {
     const val HISTORY = "history"
     const val METRICS = "metrics"
 
+    // Trabajo en equipo (functions/teamWork.js)
+    const val TEAM_TASKS = "team.tasks"
+    const val TEAM_ACTIVITY = "team.activity"
+    const val TEAM_PAYROLL = "team.payroll"
+
     // Hotel
     const val HOTEL_FRONTDESK = "hotel.frontdesk"
     const val HOTEL_BOOKINGS = "hotel.bookings"
@@ -78,6 +83,9 @@ object TeamPermissions {
         "collaborator_requests" to null,
         "team" to null,
         "team_log" to null,
+        "team_activity" to listOf(TEAM_ACTIVITY),
+        "team_payroll" to listOf(TEAM_PAYROLL),
+        "team_payments" to listOf(TEAM_PAYROLL),
         "private" to null,
     )
 

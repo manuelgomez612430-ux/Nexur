@@ -15,11 +15,11 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/purple_50"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/purple_200"
-        app:strokeWidth="1.2dp">
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="1dp"
+        app:strokeColor="@color/marketplace_card_stroke"
+        app:strokeWidth="1dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -33,20 +33,56 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvProductComplianceTitle"
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardProductComplianceIcon"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    app:cardBackgroundColor="@color/purple_50"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/purple_200"
+                    app:strokeWidth="1dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="🛍️"
+                        android:textSize="17sp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:text="🛍️ Requisitos para tu tienda"
-                    android:textColor="@color/purple_800"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvProductComplianceTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Requisitos para tu tienda"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvProductComplianceSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Completa los pasos para abrir tu tienda"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardProductComplianceBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/white"
+                    app:cardBackgroundColor="@color/purple_50"
                     app:cardCornerRadius="999dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/purple_200"
@@ -57,29 +93,31 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="0/5 listos"
+                        android:paddingVertical="4dp"
+                        android:text="0 / 7"
                         android:textColor="@color/purple_700"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <ProgressBar
+            <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progressProductCompliance"
-                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="10dp"
-                android:max="5"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:max="7"
                 android:progress="0"
-                android:progressTint="@color/purple_600" />
+                app:indicatorColor="@color/purple_600"
+                app:trackColor="@color/slate_100"
+                app:trackCornerRadius="999dp"
+                app:trackThickness="8dp" />
 
             <LinearLayout
                 android:id="@+id/layoutProductComplianceItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

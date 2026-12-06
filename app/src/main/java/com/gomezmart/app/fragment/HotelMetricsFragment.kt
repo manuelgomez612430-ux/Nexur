@@ -181,10 +181,10 @@ class HotelMetricsFragment : Fragment() {
         val input = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             if (currentGoal > 0) {
-                setText(String.format(Locale.US, "%.2f", currentGoal))
+                setText(com.gomezmart.app.util.CurrencyManager.formatNumber(currentGoal))
             }
             setPadding(50, 40, 50, 40)
-            hint = "Ej: 3000.00"
+            hint = "Ej: 3000"
         }
 
         val builder = AlertDialog.Builder(ctx)

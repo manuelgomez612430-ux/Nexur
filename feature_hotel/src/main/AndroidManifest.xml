@@ -43,6 +43,10 @@
         <activity
             android:name=".HotelMapEditorActivity"
             android:exported="false" />
+        <activity
+            android:name=".HotelExtraProductsActivity"
+            android:exported="false"
+            android:label="Tienda y Productos Extras" />
     </application>
 
 </manifest>

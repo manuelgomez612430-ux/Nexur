@@ -52,6 +52,7 @@ class HomeFragment : Fragment() {
     private var activityFilters = mutableSetOf<String>()
     private lateinit var quickActionsAdapter: QuickActionsAdapter
     private val registrations = mutableListOf<ListenerRegistration>()
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
     private var billingManager: com.gomezmart.app.util.BillingManager? = null
     private var isStoreVerified: Boolean = false
 
@@ -64,14 +65,25 @@ class HomeFragment : Fragment() {
         super.onStart()
         listenForNewMessages()
         attachPlanProListener()
-        val ctx = context ?: return
-        val sm = SyncManager(ctx)
-        sm.startRealtimeSalesSync { loadDashboardData() }?.let { registrations.add(it) }
+        syncEventsJob?.cancel()
+        syncEventsJob = viewLifecycleOwner.lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.SALES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.INVENTORY ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.EXPENSES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (_binding != null) loadDashboardData()
+                }
+            }
+        }
     }
 
     override fun onStop() {
         super.onStop()
         // Limpieza agresiva de escuchadores para evitar calentamiento en segundo plano
+        syncEventsJob?.cancel()
+        syncEventsJob = null
         registrations.forEach { it.remove() }
         registrations.clear()
     }
@@ -429,33 +441,35 @@ class HomeFragment : Fragment() {
         val cloudLogo = prefs.getString("${businessType}_logo_url", null)
         val localPath = prefs.getString("business_logo_local", null)
         
+        val defaultLogo = when (businessType.uppercase()) {
+            "HOTEL" -> R.drawable.logo_sistema_hoteles
+            "LOANS" -> R.drawable.logo_sistema_prestamos
+            else -> R.drawable.logo_sistema_productos
+        }
+        val localFile = localPath?.takeIf { it.isNotBlank() }?.let { File(it) }?.takeIf { it.exists() }
         val glide = Glide.with(this)
-        
+
         when {
             // 1. Prioridad: Logo en la nube
-            !cloudLogo.isNullOrEmpty() -> {
-                glide.load(cloudLogo)
+            !cloudLogo.isNullOrBlank() -> {
+                glide.load(cloudLogo.trim())
                     .diskCacheStrategy(DiskCacheStrategy.ALL)
                     .circleCrop()
+                    .placeholder(defaultLogo)
+                    .error(defaultLogo)
                     .into(homeBinding.ivLogoHome)
             }
             // 2. Respaldo: Logo local
-            !localPath.isNullOrEmpty() -> {
-                val file = File(localPath)
-                if (file.exists()) {
-                    glide.load(file)
-                        .diskCacheStrategy(DiskCacheStrategy.ALL)
-                        .circleCrop()
-                        .into(homeBinding.ivLogoHome)
-                }
+            localFile != null -> {
+                glide.load(localFile)
+                    .diskCacheStrategy(DiskCacheStrategy.ALL)
+                    .circleCrop()
+                    .placeholder(defaultLogo)
+                    .error(defaultLogo)
+                    .into(homeBinding.ivLogoHome)
             }
             // 3. Fallback: Logo oficial por defecto según el sistema
             else -> {
-                val defaultLogo = when (businessType) {
-                    "HOTEL" -> R.drawable.logo_sistema_hoteles
-                    "LOANS" -> R.drawable.logo_sistema_prestamos
-                    else -> R.drawable.logo_sistema_productos
-                }
                 glide.load(defaultLogo)
                     .circleCrop()
                     .into(homeBinding.ivLogoHome)
@@ -486,12 +500,7 @@ class HomeFragment : Fragment() {
 
         val todayFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-PE"))
         homeBinding.tvHeaderTodayPill.text = todayFmt.format(Date()).replaceFirstChar { it.uppercase() }
-        val appVer = runCatching {
-            requireContext().packageManager.getPackageInfo(requireContext().packageName, 0).versionName
-        }.getOrNull()
-        if (!appVer.isNullOrBlank()) {
-            homeBinding.tvVersionFooterMain.text = "GoMezMart POS · v$appVer"
-        }
+        homeBinding.tvVersionFooterMain.text = "GoMezMart POS · Acceso anticipado"
 
         if (isCollab) {
             val collabName = collabPrefs.getString("collab_name", "Colaborador")
@@ -522,10 +531,10 @@ class HomeFragment : Fragment() {
                 val totalExpenses = withContext(Dispatchers.IO) { dbInstance.expenseDao().getExpensesAmountFrom(startOfToday) ?: 0.0 }
 
                 if (_binding != null) {
-                    homeBinding.tvVentasHoyMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", totalSales)}"
-                    homeBinding.tvUtilidadHoyMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", totalProfit)}"
-                    homeBinding.tvGastosHoyMain.text = "- $currency ${String.format(Locale.getDefault(), "%.2f", totalExpenses)}"
-                    homeBinding.tvCapitalMain.text = "$currency ${String.format(Locale.getDefault(), "%.2f", capital)}"
+                    homeBinding.tvVentasHoyMain.text = com.gomezmart.app.util.CurrencyManager.format(totalSales, currency)
+                    homeBinding.tvUtilidadHoyMain.text = com.gomezmart.app.util.CurrencyManager.format(totalProfit, currency)
+                    homeBinding.tvGastosHoyMain.text = "- ${com.gomezmart.app.util.CurrencyManager.format(totalExpenses, currency)}"
+                    homeBinding.tvCapitalMain.text = com.gomezmart.app.util.CurrencyManager.format(capital.toDouble(), currency)
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
@@ -546,9 +555,7 @@ class HomeFragment : Fragment() {
     }
 
     fun checkPinAndNavigate(onSuccess: () -> Unit) {
-        val prefs = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val savedPin = prefs.getString("user_pin", "") ?: ""
-        if (savedPin.isEmpty()) { onSuccess(); return }
+        if (!com.gomezmart.app.util.SecurityPinStore.hasPin(requireContext())) { onSuccess(); return }
         val etPin = android.widget.EditText(requireContext()).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
             hint = "Escribe el PIN"
@@ -558,7 +565,7 @@ class HomeFragment : Fragment() {
             .setMessage("Para ver esta sección, ingresa tu PIN de seguridad:")
             .setView(etPin)
             .setPositiveButton("Entrar") { _, _ ->
-                if (etPin.text.toString() == savedPin) onSuccess()
+                if (com.gomezmart.app.util.SecurityPinStore.verifyPin(requireContext(), etPin.text.toString())) onSuccess()
                 else Toast.makeText(requireContext(), "PIN Incorrecto", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancelar", null).show()

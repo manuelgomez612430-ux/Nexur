@@ -280,7 +280,12 @@ class AccountSettingsActivity : BaseActivity() {
                     else -> "Tienda de Productos"
                 }
             val activeLogo = bizPrefs.getString("${activeType}_logo_url", "")
-                ?: bizPrefs.getString("business_logo_url", "")
+                ?.takeIf { it.isNotBlank() }
+                ?: if (activeType.equals("PRODUCTS", ignoreCase = true)) {
+                    bizPrefs.getString("business_logo_url", "")?.takeIf { it.isNotBlank() }
+                } else {
+                    null
+                }
             val isOnline = if (isGuest) false else bizPrefs.getBoolean("is_online_store", false)
 
             binding.rvSavedSystems.visibility = View.VISIBLE
@@ -782,7 +787,12 @@ class AccountSettingsActivity : BaseActivity() {
                         ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
                     if (dynamicManager.isModuleInstalled(module) && !configuredName.isNullOrBlank()) {
                         val activeLogo = bizPrefs.getString("${activeType}_logo_url", "")
-                            ?: bizPrefs.getString("business_logo_url", "")
+                            ?.takeIf { it.isNotBlank() }
+                            ?: if (activeType.equals("PRODUCTS", ignoreCase = true)) {
+                                bizPrefs.getString("business_logo_url", "")?.takeIf { it.isNotBlank() }
+                            } else {
+                                null
+                            }
                         val isOnline = if (isGuest) false else bizPrefs.getBoolean("is_online_store", false)
 
                         items.add(
@@ -811,11 +821,13 @@ class AccountSettingsActivity : BaseActivity() {
                             ?: doc.getString("${doc.id}_name") 
                             ?: doc.getString("${doc.getString("business_type")}_name") 
                             ?: ""
-                        val type = doc.getString("business_type") ?: doc.id
-                        val logo = doc.getString("business_logo_url")
+                        val type = (doc.getString("business_type") ?: doc.id).uppercase()
+                        val logo = doc.getString("business_logo_url")?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("${doc.id}_logo_url")?.takeIf { it.isNotBlank() }
+                            ?: doc.getString("${type}_logo_url")?.takeIf { it.isNotBlank() }
                         val isOnlineStore = doc.getBoolean("is_online") ?: doc.getBoolean("is_online_store") ?: false
 
-                        val module = when(type.uppercase()) {
+                        val module = when(type) {
                             "HOTEL" -> com.gomezmart.app.utils.DynamicFeatureModule.HOTEL
                             "LOANS" -> com.gomezmart.app.utils.DynamicFeatureModule.LOANS
                             else -> com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS
@@ -827,7 +839,7 @@ class AccountSettingsActivity : BaseActivity() {
                                 StoreModel(
                                     id = userId,
                                     name = name,
-                                    businessType = type.uppercase(),
+                                    businessType = type,
                                     logoUrl = logo,
                                     address = doc.getString("business_address") ?: "",
                                     phone = if (isOnlineStore) "ONLINE" else "OFFLINE"
@@ -847,7 +859,7 @@ class AccountSettingsActivity : BaseActivity() {
                             StoreModel(
                                 id = m.ownerUid,
                                 name = m.businessName,
-                                businessType = m.businessType,
+                                businessType = m.businessType.uppercase(),
                                 phone = "COLLAB",
                                 description = m.roleLabel,
                                 logoUrl = m.logoUrl.ifBlank { null }
@@ -862,20 +874,22 @@ class AccountSettingsActivity : BaseActivity() {
                 if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) {
                     val loansCount = roomDb.loanDao().getAllLoansOnce().size
                     val clientsCount = roomDb.loanDao().getAllClientsOnce().size
-                    if ((loansCount > 0 || clientsCount > 0) && items.none { it.businessType == "LOANS" }) {
+                    if ((loansCount > 0 || clientsCount > 0) && items.none { it.businessType.equals("LOANS", ignoreCase = true) }) {
                         val name = bizPrefs.getString("LOANS_name", "")?.takeIf { it.isNotBlank() } ?: "Sistema de Préstamos"
-                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "LOANS", phone = "OFFLINE"))
+                        val logo = bizPrefs.getString("LOANS_logo_url", "")?.takeIf { it.isNotBlank() }
+                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "LOANS", logoUrl = logo, phone = "OFFLINE"))
                     }
                 }
 
                 if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)) {
                     val roomsCount = roomDb.hotelDao().getAllRoomsOnce().size
                     val bookingsCount = roomDb.hotelDao().getAllBookingsOnce().size
-                    if ((roomsCount > 0 || bookingsCount > 0) && items.none { it.businessType == "HOTEL" }) {
+                    if ((roomsCount > 0 || bookingsCount > 0) && items.none { it.businessType.equals("HOTEL", ignoreCase = true) }) {
                         val name = bizPrefs.getString("HOTEL_name", "")
                             ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
                             ?: "Hospedaje y Hotel"
-                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "HOTEL", phone = "OFFLINE"))
+                        val logo = bizPrefs.getString("HOTEL_logo_url", "")?.takeIf { it.isNotBlank() }
+                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "HOTEL", logoUrl = logo, phone = "OFFLINE"))
                     }
                 }
 
@@ -883,16 +897,39 @@ class AccountSettingsActivity : BaseActivity() {
                     val productsCount = roomDb.productDao().allProducts.size
                     val salesCount = roomDb.saleDao().allSales.size
                     val debtorsCount = roomDb.debtorDao().getAllDebtors().size
-                    if ((productsCount > 0 || salesCount > 0 || debtorsCount > 0) && items.none { it.businessType == "PRODUCTS" }) {
+                    if ((productsCount > 0 || salesCount > 0 || debtorsCount > 0) && items.none { it.businessType.equals("PRODUCTS", ignoreCase = true) }) {
                         val name = bizPrefs.getString("PRODUCTS_name", "")
                             ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
                             ?: "Tienda de Productos"
-                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "PRODUCTS", phone = "OFFLINE"))
+                        val logo = bizPrefs.getString("PRODUCTS_logo_url", "")?.takeIf { it.isNotBlank() }
+                            ?: bizPrefs.getString("business_logo_url", "")?.takeIf { it.isNotBlank() }
+                        items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "PRODUCTS", logoUrl = logo, phone = "OFFLINE"))
                     }
                 }
             } catch (e: Exception) { }
 
-            val fullList = items.distinctBy { "${it.businessType}_${it.id}" }
+            val mergedByKey = LinkedHashMap<String, StoreModel>()
+            items.forEach { candidate ->
+                val key = "${candidate.businessType.uppercase()}_${candidate.id}"
+                val existing = mergedByKey[key]
+                if (existing == null) {
+                    mergedByKey[key] = candidate
+                } else {
+                    mergedByKey[key] = existing.copy(
+                        name = candidate.name.takeIf { it.isNotBlank() } ?: existing.name,
+                        logoUrl = candidate.logoUrl?.takeIf { it.isNotBlank() } ?: existing.logoUrl,
+                        address = candidate.address.takeIf { it.isNotBlank() } ?: existing.address,
+                        phone = if (existing.phone == "COLLAB" || candidate.phone == "COLLAB") {
+                            "COLLAB"
+                        } else if (candidate.phone == "ONLINE" || existing.phone == "ONLINE") {
+                            "ONLINE"
+                        } else {
+                            candidate.phone
+                        }
+                    )
+                }
+            }
+            val fullList = mergedByKey.values.toList()
             withContext(Dispatchers.Main) {
                 if (isFinishing || isDestroyed) return@withContext
                 if (fullList.isEmpty()) {
@@ -1127,7 +1164,7 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun launchCamera() {
         val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        photoFile = File(getExternalFilesDir(null), "profile_edit_${System.currentTimeMillis()}.jpg")
+        photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "profile_edit_${System.currentTimeMillis()}.jpg")
         val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
         intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -1605,15 +1642,31 @@ class AccountSettingsActivity : BaseActivity() {
                     }
                 }
 
-                if (!item.logoUrl.isNullOrEmpty()) {
-                    Glide.with(ivBusinessLogo.context).load(item.logoUrl).into(ivBusinessLogo)
+                val defaultSystemLogo = defaultSystemLogoFor(item.businessType)
+                val logoUrl = item.logoUrl?.trim().orEmpty()
+                if (logoUrl.isNotEmpty()) {
+                    Glide.with(ivBusinessLogo.context)
+                        .load(logoUrl)
+                        .circleCrop()
+                        .placeholder(defaultSystemLogo)
+                        .error(defaultSystemLogo)
+                        .into(ivBusinessLogo)
                 } else {
-                    ivBusinessLogo.setImageResource(R.drawable.logotipo_de_gomezmart)
+                    Glide.with(ivBusinessLogo.context)
+                        .load(defaultSystemLogo)
+                        .circleCrop()
+                        .into(ivBusinessLogo)
                 }
 
                 root.setOnClickListener { onClick(item) }
             }
         }
         override fun getItemCount() = items.size
+    }
+
+    private fun defaultSystemLogoFor(businessType: String?): Int = when (businessType?.uppercase()) {
+        "HOTEL" -> R.drawable.logo_sistema_hoteles
+        "LOANS" -> R.drawable.logo_sistema_prestamos
+        else -> R.drawable.logo_sistema_productos
     }
 }

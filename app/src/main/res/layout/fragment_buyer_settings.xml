@@ -228,7 +228,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                tools:text="GoMezMart v1.5.66"
+                tools:text="GoMezMart · Acceso anticipado"
                 android:textAlignment="center"
                 android:textColor="@color/slate_400"
                 android:textSize="12sp"

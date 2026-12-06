@@ -309,37 +309,47 @@ object UserPlanVisualHelper {
     }
 
     /**
-     * Aplica el marco circular del avatar según el nivel de plan:
+     * Aplica el marco circular del avatar según el nivel de plan y el marco personalizado opcional:
      * - Normal: borde morado (#7C3AED)
-     * - Pro: aro azul exterior ancho (#2563EB) sin ocupar espacio dentro del círculo de la foto
-     * - Premium / Empresarial: aro dorado exterior ancho (#D97706) sin ocupar espacio dentro del círculo
+     * - Pro: aro azul exterior ancho (#2563EB) o cualquiera de los 10 colores sólidos elegidos
+     * - Premium / Empresarial: aro dorado exterior ancho (#D97706) o cualquiera de los 10 sólidos /
+     *   20 marcos degradados animados elegidos
      */
     fun applyAvatarRing(
         avatarCard: MaterialCardView?,
         planTier: PlanTier,
         size: AvatarSize = AvatarSize.LIST_COMPACT,
         isInactiveAccount: Boolean = false,
-        outerGoldRingView: View? = null
+        outerGoldRingView: View? = null,
+        customFrameId: String? = null
     ) {
         if (avatarCard == null) return
         val density = avatarCard.resources.displayMetrics.density
 
         if (isInactiveAccount) {
+            AvatarFrameViewHelper.clearFrame(outerGoldRingView)
             outerGoldRingView?.visibility = View.GONE
             avatarCard.strokeColor = COLOR_MUTED_SLATE_STROKE
             avatarCard.strokeWidth = (1.5f * density).toInt()
             return
         }
 
+        val effectiveCustomFrame = AvatarFrameCatalog.resolveEffectiveFrame(customFrameId, planTier)
+
         when (planTier) {
             PlanTier.PREMIUM -> {
                 if (outerGoldRingView != null) {
                     outerGoldRingView.visibility = View.VISIBLE
-                    outerGoldRingView.setBackgroundResource(R.drawable.bg_avatar_ring_premium_gold)
+                    if (effectiveCustomFrame != null) {
+                        AvatarFrameViewHelper.applyFrame(outerGoldRingView, effectiveCustomFrame)
+                    } else {
+                        AvatarFrameViewHelper.clearFrame(outerGoldRingView)
+                        outerGoldRingView.setBackgroundResource(R.drawable.bg_avatar_ring_premium_gold)
+                    }
                     avatarCard.strokeColor = Color.TRANSPARENT
                     avatarCard.strokeWidth = 0
                 } else {
-                    avatarCard.strokeColor = COLOR_PREMIUM_GOLD_STROKE
+                    avatarCard.strokeColor = effectiveCustomFrame?.primaryColor ?: COLOR_PREMIUM_GOLD_STROKE
                     val dp = if (size == AvatarSize.PROFILE_HERO) 4.5f else 3.5f
                     avatarCard.strokeWidth = (dp * density).toInt()
                 }
@@ -347,16 +357,22 @@ object UserPlanVisualHelper {
             PlanTier.PRO -> {
                 if (outerGoldRingView != null) {
                     outerGoldRingView.visibility = View.VISIBLE
-                    outerGoldRingView.setBackgroundResource(R.drawable.bg_avatar_ring_pro_blue)
+                    if (effectiveCustomFrame != null) {
+                        AvatarFrameViewHelper.applyFrame(outerGoldRingView, effectiveCustomFrame)
+                    } else {
+                        AvatarFrameViewHelper.clearFrame(outerGoldRingView)
+                        outerGoldRingView.setBackgroundResource(R.drawable.bg_avatar_ring_pro_blue)
+                    }
                     avatarCard.strokeColor = Color.TRANSPARENT
                     avatarCard.strokeWidth = 0
                 } else {
-                    avatarCard.strokeColor = COLOR_PRO_BLUE_STROKE
+                    avatarCard.strokeColor = effectiveCustomFrame?.primaryColor ?: COLOR_PRO_BLUE_STROKE
                     val dp = if (size == AvatarSize.PROFILE_HERO) 4.5f else 3.5f
                     avatarCard.strokeWidth = (dp * density).toInt()
                 }
             }
             PlanTier.NORMAL -> {
+                AvatarFrameViewHelper.clearFrame(outerGoldRingView)
                 outerGoldRingView?.visibility = View.GONE
                 avatarCard.strokeColor = COLOR_NORMAL_PURPLE_STROKE
                 val dp = if (size == AvatarSize.PROFILE_HERO) 2.0f else 1.5f

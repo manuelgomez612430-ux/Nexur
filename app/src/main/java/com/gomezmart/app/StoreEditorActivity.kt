@@ -207,8 +207,8 @@ class StoreEditorActivity : BaseActivity() {
         }
 
         try {
-            val photoFile = File(filesDir, "camera_capture_${System.currentTimeMillis()}.jpg")
-            if (photoFile.parentFile?.exists() == false) photoFile.parentFile?.mkdirs()
+            val captureDir = File(filesDir, "camera_captures").apply { mkdirs() }
+            val photoFile = File(captureDir, "camera_capture_${System.currentTimeMillis()}.jpg")
             
             cameraImageUri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             takePhotoLauncher.launch(cameraImageUri!!)

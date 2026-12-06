@@ -97,13 +97,15 @@
                 <FrameLayout
                     android:layout_width="0dp"
                     android:layout_height="60dp"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintBottom_toBottomOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintWidth_max="620dp">
 
-                    <!-- BLOQUE INDICADOR DINÁMICO RECTANGULAR CUADRADO -->
+                    <!-- INDICADOR FLOTANTE GM REDONDEADO -->
                     <View
                         android:id="@+id/navIndicatorCustom"
                         android:layout_width="0dp"
@@ -128,24 +130,28 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless">
-                        <TextView
+                        <ImageView
                             android:id="@+id/tvIconInicio"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🏠"
-                            android:textSize="22sp" />
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_gm3d_home"
+                            android:contentDescription="Inicio" />
                         <TextView
                             android:id="@+id/tvLabelInicio"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Inicio"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
-                            android:textColor="@color/white" />
+                            android:textColor="@color/purple_700" />
                     </LinearLayout>
 
                     <!-- MENSAJES (POSICIÓN 2 - COINCIDE CON MERCADO) -->
@@ -163,25 +169,27 @@
                         android:background="?attr/selectableItemBackgroundBorderless">
 
                         <FrameLayout
-                            android:layout_width="48dp"
-                            android:layout_height="34dp"
+                            android:layout_width="44dp"
+                            android:layout_height="24dp"
                             android:clipChildren="false"
                             android:clipToPadding="false">
 
-                            <TextView
+                            <ImageView
                                 android:id="@+id/tvIconMensajes"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
+                                android:layout_width="24dp"
+                                android:layout_height="24dp"
                                 android:layout_gravity="center"
-                                android:text="📬"
-                                android:textSize="22sp" />
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_gm3d_messages"
+                                android:contentDescription="Mensajes" />
 
                             <TextView
                                 android:id="@+id/tvUnreadBadgeMensajes"
                                 android:layout_width="wrap_content"
-                                android:layout_height="20dp"
-                                android:minWidth="20dp"
+                                android:layout_height="17dp"
+                                android:minWidth="17dp"
                                 android:layout_gravity="top|end"
+                                android:layout_marginTop="-4dp"
                                 android:paddingStart="4dp"
                                 android:paddingEnd="4dp"
                                 android:background="@drawable/bg_circle_red"
@@ -189,7 +197,7 @@
                                 android:includeFontPadding="false"
                                 android:text="1"
                                 android:textColor="@color/white"
-                                android:textSize="11sp"
+                                android:textSize="9.5sp"
                                 android:textStyle="bold"
                                 android:visibility="gone" />
                         </FrameLayout>
@@ -198,35 +206,40 @@
                             android:id="@+id/tvLabelMensajes"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Mensajes"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
 
-                    <!-- STOCK / HABITACIONES -->
+                    <!-- STOCK / HABITACIONES / CLIENTES -->
                     <LinearLayout
                         android:id="@+id/btnNavStock"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless">
-                        <TextView
+                        <ImageView
                             android:id="@+id/tvIconStock"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🏨"
-                            android:textSize="22sp" />
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_gm3d_hotel_map"
+                            android:contentDescription="Hotel" />
                         <TextView
                             android:id="@+id/tvLabelStock"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Hotel"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -238,22 +251,26 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless">
-                        <TextView
+                        <ImageView
                             android:id="@+id/tvIconMetricas"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="📊"
-                            android:textSize="22sp" />
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_gm3d_metrics"
+                            android:contentDescription="Rendimiento" />
                         <TextView
                             android:id="@+id/tvLabelMetricas"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Rendimiento"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
@@ -265,51 +282,59 @@
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:visibility="gone">
-                        <TextView
+                        <ImageView
                             android:id="@+id/tvIconConfig"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="⚙️"
-                            android:textSize="22sp" />
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_gm3d_reorganize"
+                            android:contentDescription="Ajustes" />
                         <TextView
                             android:id="@+id/tvLabelConfig"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Ajustes"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>
 
-                    <!-- IR AL MERCADO (DINÁMICO) -->
+                    <!-- IR AL MERCADO / INTERFAZ (DINÁMICO) -->
                     <LinearLayout
                         android:id="@+id/btnNavMarket"
                         android:layout_width="0dp"
                         android:layout_height="match_parent"
                         android:layout_weight="1"
                         android:gravity="center"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
                         android:orientation="vertical"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackgroundBorderless"
                         android:visibility="gone">
-                        <TextView
+                        <ImageView
                             android:id="@+id/tvIconMarket"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="🌐"
-                            android:textSize="22sp" />
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_gm3d_interface"
+                            android:contentDescription="Interfaz" />
                         <TextView
                             android:id="@+id/tvLabelMarket"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
                             android:text="Interfaz"
-                            android:textSize="10sp"
+                            android:textSize="10.5sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_500" />
                     </LinearLayout>

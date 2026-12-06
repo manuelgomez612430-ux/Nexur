@@ -3,97 +3,606 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bg_bottom_sheet_rounded"
-    android:fillViewport="true">
+    android:background="@drawable/bg_top_rounded_white"
+    android:fillViewport="true"
+    android:overScrollMode="ifContentScrolls">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="22dp"
-        android:paddingTop="14dp"
-        android:paddingBottom="26dp">
+        android:paddingHorizontal="18dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="22dp">
 
-        <!-- Indicador superior de arrastre -->
+        <!-- Indicador de arrastre -->
         <View
-            android:layout_width="40dp"
+            android:layout_width="38dp"
             android:layout_height="4dp"
             android:layout_gravity="center_horizontal"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_bottom_sheet_handle" />
 
-        <!-- Sello Oficial Grande -->
-        <ImageView
-            android:id="@+id/ivSubscriptionHeaderBadge"
-            android:layout_width="68dp"
-            android:layout_height="68dp"
-            android:layout_gravity="center_horizontal"
-            android:src="@drawable/ic_verified_official"
-            android:contentDescription="Insignia Oficial" />
-
-        <TextView
-            android:id="@+id/tvSubscriptionDialogTitle"
+        <!-- Cabecera limpia y compacta -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:gravity="center"
-            android:text="Vende más y automatiza tu negocio"
-            android:textColor="@color/slate_900"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/tvSubscriptionDialogDesc"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:gravity="center"
-            android:text="Los sistemas son gratis. Elige un plan para destacar en el Mercado, crear fotos y textos con IA y multiplicar tu nube."
-            android:textColor="@color/slate_600"
-            android:textSize="12.5sp"
-            android:lineSpacingExtra="2dp" />
+            <ImageView
+                android:id="@+id/ivSubscriptionHeaderBadge"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="Insignia Oficial"
+                android:src="@drawable/ic_verified_official" />
 
-        <!-- BARRA DE ALMACENAMIENTO EN LA NUBE -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardCloudQuotaBanner"
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvSubscriptionDialogTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Elige tu plan GoMezMart"
+                    android:textColor="@color/slate_900"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSubscriptionDialogDesc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Los sistemas base son gratis. Mejora para destacar, usar IA y ampliar tu nube."
+                    android:textColor="@color/slate_500"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <ImageButton
+                android:id="@+id/btnCloseSubscriptionSheet"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginStart="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Cerrar"
+                android:src="@drawable/ic_close_rounded_24"
+                app:tint="@color/slate_400" />
+        </LinearLayout>
+
+        <!-- SELECTOR DE 2 PLANES (Profesional vs Empresarial) -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            app:cardCornerRadius="14dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <!-- PLAN PROFESIONAL -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSelectPlan15"
+                style="@style/Widget.MaterialComponents.CardView"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/slate_200"
+                app:strokeWidth="1.2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvPlan15Badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_pro_blue"
+                            android:includeFontPadding="false"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="3dp"
+                            android:text="ESENCIAL"
+                            android:textColor="#1D4ED8"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvPlan15Check"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="✓"
+                            android:textColor="@color/white"
+                            android:textSize="11sp"
+                            android:textStyle="bold"
+                            android:visibility="invisible" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Profesional"
+                        android:textColor="@color/slate_900"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan15Price"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="S/ 15 / mes"
+                        android:textColor="@color/slate_900"
+                        android:textSize="16.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan15Daily"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Solo S/ 0.50 al día"
+                        android:textColor="@color/slate_500"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="18 créd. IA · 250 MB"
+                        android:textColor="@color/slate_600"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- PLAN EMPRESARIAL -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSelectPlan30"
+                style="@style/Widget.MaterialComponents.CardView"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/amber_50"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/amber_600"
+                app:strokeWidth="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="12dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvPlan30Badge"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_pill_premium_gold"
+                            android:includeFontPadding="false"
+                            android:paddingHorizontal="7dp"
+                            android:paddingVertical="3dp"
+                            android:text="RECOMENDADO"
+                            android:textColor="#92400E"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="0dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvPlan30Check"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:gravity="center"
+                            android:text="✓"
+                            android:textColor="@color/white"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="👑 Empresarial"
+                        android:textColor="@color/slate_900"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan30Price"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="S/ 30 / mes"
+                        android:textColor="@color/amber_700"
+                        android:textSize="16.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvCardPlan30Daily"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Solo S/ 1 al día"
+                        android:textColor="@color/amber_700"
+                        android:textSize="10.5sp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="45 créd. IA · 1.5 GB"
+                        android:textColor="@color/slate_700"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <!-- TARJETA DE BENEFICIOS LIMPIA Y ESTRUCTURADA -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardBenefitsContainer"
+            style="@style/Widget.MaterialComponents.CardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="#F8FAFC"
+            app:cardCornerRadius="18dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/purple_50"
-            app:strokeColor="@color/purple_200"
+            app:strokeColor="#E2E8F0"
             app:strokeWidth="1dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="10dp">
+                android:padding="14dp">
+
+                <TextView
+                    android:id="@+id/tvSelectedPlanHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Incluido en Plan Empresarial"
+                    android:textColor="@color/slate_900"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <!-- Franja destacada de regalo IA -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardAiGiftStrip"
+                    style="@style/Widget.MaterialComponents.CardView"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="9dp"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="#FFFBEB"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="#FDE68A"
+                    app:strokeWidth="1dp">
+
+                    <TextView
+                        android:id="@+id/tvPlanAiCreditsGift"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:lineSpacingExtra="2dp"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="8dp"
+                        android:text="🎁 Regalo IA: 45 créditos de bienvenida + 15/mes y +20% extra en recargas"
+                        android:textColor="#92400E"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Beneficio 1 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBenefit1Icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:gravity="center"
+                        android:text="🚀"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBenefit1Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Posicionamiento Top en el Mercado"
+                            android:textColor="@color/slate_900"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBenefit1Text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Prioridad de visibilidad y etiquetas de oferta y urgencia."
+                            android:textColor="@color/slate_600"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Beneficio 2 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBenefit2Icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:gravity="center"
+                        android:text="✨"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBenefit2Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="45 marcos para tu logo (20 animados)"
+                            android:textColor="@color/slate_900"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBenefit2Text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="15 colores sólidos, 10 degradados y 20 marcos animados."
+                            android:textColor="@color/slate_600"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Beneficio 3 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBenefit3Icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:gravity="center"
+                        android:text="🤖"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBenefit3Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Nexi IA Empresarial (50 consultas/día)"
+                            android:textColor="@color/slate_900"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBenefit3Text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="5x más capacidad para voz, reportes y redacción automática."
+                            android:textColor="@color/slate_600"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Beneficio 4 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBenefit4Icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:gravity="center"
+                        android:text="📊"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBenefit4Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Conversión y comprobantes con tu marca"
+                            android:textColor="@color/slate_900"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBenefit4Text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="Métricas de clics a WhatsApp, visitas y recibos con tu logo."
+                            android:textColor="@color/slate_600"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Beneficio 5 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="top"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBenefit5Icon"
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:gravity="center"
+                        android:text="☁️"
+                        android:textSize="15sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvBenefit5Title"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="1.5 GB en la Nube + Verificación Oficial (✓)"
+                            android:textColor="@color/slate_900"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvBenefit5Text"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:text="6x más espacio para fotos, respaldo y soporte prioritario."
+                            android:textColor="@color/slate_600"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- BARRA COMPACTA DE NUBE ACTUAL (DISCRETA) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardCloudQuotaBanner"
+            style="@style/Widget.MaterialComponents.CardView"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            app:cardBackgroundColor="#F8FAFC"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="#E2E8F0"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="9dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
                         android:id="@+id/tvCloudUsageTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="☁️ Tu Nube Actual (Plan Básico)"
-                        android:textColor="@color/purple_700"
-                        android:textSize="12sp"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:text="☁️ Tu nube actual (Plan Básico)"
+                        android:textColor="@color/slate_700"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:id="@+id/tvCloudUsageBadge"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="2.4 MB / 15 MB"
-                        android:textColor="@color/slate_800"
+                        android:layout_marginStart="8dp"
+                        android:text="1.2 MB / 15 MB"
+                        android:textColor="@color/slate_900"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
@@ -102,394 +611,57 @@
                     android:id="@+id/pbCloudStorageUsage"
                     style="?android:attr/progressBarStyleHorizontal"
                     android:layout_width="match_parent"
-                    android:layout_height="7dp"
+                    android:layout_height="5dp"
                     android:layout_marginTop="6dp"
                     android:max="100"
-                    android:progress="18"
-                    android:progressTint="@color/purple_600"
-                    android:progressBackgroundTint="@color/purple_200" />
+                    android:progress="12"
+                    android:progressBackgroundTint="#E2E8F0"
+                    android:progressTint="#2563EB" />
 
                 <TextView
                     android:id="@+id/tvCloudUsageSub"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Fotos de catálogo, habitaciones, secciones y respaldo en línea."
-                    android:textColor="@color/slate_600"
-                    android:textSize="11sp" />
+                    android:text="Espacio usado por tu catálogo, galerías y respaldo en línea."
+                    android:textColor="@color/slate_500"
+                    android:textSize="10.5sp"
+                    android:visibility="gone" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- SELECTOR DE 2 PLANES (S/ 15 vs S/ 30) -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:orientation="horizontal"
-            android:baselineAligned="false">
-
-            <!-- OPCIÓN 1: PLAN PROFESIONAL (S/ 15) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSelectPlan15"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@color/white"
-                app:strokeColor="@color/slate_200"
-                app:strokeWidth="1.5dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_purple_light"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="ESENCIAL"
-                        android:textColor="@color/purple_700"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="🛡️ Profesional"
-                        android:textColor="@color/slate_900"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardPlan15Price"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="S/ 15 / mes"
-                        android:textColor="@color/slate_800"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardPlan15Daily"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="Solo S/ 0.50 / día"
-                        android:textColor="@color/slate_500"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="18 créd. IA + 250 MB + 10% extra"
-                        android:textColor="@color/slate_600"
-                        android:textSize="10.5sp"
-                        android:gravity="center" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- OPCIÓN 2: PLAN EMPRESARIAL (S/ 30) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSelectPlan30"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@color/amber_50"
-                app:strokeColor="@color/amber_600"
-                app:strokeWidth="2.2dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:padding="12dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_pill_amber_light"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="2dp"
-                        android:text="RECOMENDADO 🔥"
-                        android:textColor="@color/amber_700"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="👑 Empresarial"
-                        android:textColor="@color/slate_900"
-                        android:textSize="14sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardPlan30Price"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="S/ 30 / mes"
-                        android:textColor="@color/amber_700"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCardPlan30Daily"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="Solo S/ 1.00 / día"
-                        android:textColor="@color/amber_700"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="45 créd. IA + Top Mercado + 1.5 GB"
-                        android:textColor="@color/slate_600"
-                        android:textSize="10.5sp"
-                        android:gravity="center" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </LinearLayout>
-
-        <!-- Tarjeta de Beneficios Dinámica -->
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/slate_50"
-            app:strokeColor="@color/slate_200"
-            app:strokeWidth="1dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="15dp">
-
-                <TextView
-                    android:id="@+id/tvSelectedPlanHeader"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:text="Beneficios del Plan Profesional (S/ 15):"
-                    android:textColor="@color/purple_700"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-
-                <!-- Regalo de créditos IA del plan seleccionado (texto según plan en BillingManager) -->
-                <TextView
-                    android:id="@+id/tvPlanAiCreditsGift"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="10dp"
-                    android:background="@drawable/bg_pill_amber_light"
-                    android:paddingHorizontal="12dp"
-                    android:paddingVertical="8dp"
-                    android:text="✨ Regalo: 18 créditos IA de bienvenida + 6 cada mes para el Estudio de fotos"
-                    android:textColor="@color/amber_700"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <!-- Beneficio 1 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical">
-                    <TextView
-                        android:id="@+id/tvBenefit1Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🛡️"
-                        android:textSize="17sp" />
-                    <TextView
-                        android:id="@+id/tvBenefit1Text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="Insignia Oficial de Verificación en tu tienda, catálogo y chats."
-                        android:textColor="@color/slate_800"
-                        android:textSize="12.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <!-- Beneficio 2 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-                    <TextView
-                        android:id="@+id/tvBenefit2Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="☁️"
-                        android:textSize="17sp" />
-                    <TextView
-                        android:id="@+id/tvBenefit2Text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="250 MB de Almacenamiento en la Nube (~350 fotos de catálogo y respaldo)."
-                        android:textColor="@color/slate_700"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <!-- Beneficio 3 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-                    <TextView
-                        android:id="@+id/tvBenefit3Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="🎨"
-                        android:textSize="17sp" />
-                    <TextView
-                        android:id="@+id/tvBenefit3Text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="Personalización completa de tienda, publicación de ofertas y novedades."
-                        android:textColor="@color/slate_700"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <!-- Beneficio 4 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-                    <TextView
-                        android:id="@+id/tvBenefit4Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="📄"
-                        android:textSize="17sp" />
-                    <TextView
-                        android:id="@+id/tvBenefit4Text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="Comprobantes digitales 100% con el logo de tu empresa y estadísticas de visitas."
-                        android:textColor="@color/slate_700"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-                <!-- Beneficio 5 -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginTop="10dp">
-                    <TextView
-                        android:id="@+id/tvBenefit5Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="✨"
-                        android:textSize="17sp" />
-                    <TextView
-                        android:id="@+id/tvBenefit5Text"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:layout_marginStart="10dp"
-                        android:text="Copiloto Nexi IA: 10 peticiones diarias para gestionar tu hotel y negocio."
-                        android:textColor="@color/slate_700"
-                        android:textSize="12.5sp" />
-                </LinearLayout>
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
-
-        <!-- Tarjeta de Precio Seleccionado -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:gravity="center"
-            android:orientation="vertical">
-
-            <TextView
-                android:id="@+id/tvSubscriptionPrice"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="S/ 15.00 / mes"
-                android:textColor="@color/purple_700"
-                android:textSize="21sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvSubscriptionSub"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Suscripción mensual • Facturada de forma segura por Google Play"
-                android:textColor="@color/slate_500"
-                android:textSize="11.5sp" />
-        </LinearLayout>
-
-        <!-- Botón de Suscripción -->
+        <!-- BOTÓN PRINCIPAL DE SUSCRIPCIÓN -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSubscribeWithGooglePlay"
             android:layout_width="match_parent"
-            android:layout_height="54dp"
+            android:layout_height="52dp"
             android:layout_marginTop="14dp"
-            android:text="Activar Plan Profesional (S/ 15/mes)"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:text="👑 Activar Plan Empresarial · S/ 30/mes"
+            android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="14sp"
+            android:textSize="14.5sp"
             android:textStyle="bold"
-            app:backgroundTint="@color/purple_600"
-            app:cornerRadius="16dp"
-            app:icon="@android:drawable/ic_menu_agenda"
-            app:iconGravity="textStart"
-            app:iconTint="@color/white" />
+            app:backgroundTint="#D97706"
+            app:cornerRadius="14dp" />
 
+        <!-- Nota legal / Google Play discreta -->
         <TextView
+            android:id="@+id/tvSubscriptionPrice"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:gravity="center"
-            android:text="Los sistemas de gestión siguen siendo 100% libres. Cancela cuando quieras en Google Play."
-            android:textColor="@color/slate_400"
+            android:text="Facturación mensual segura con Google Play · Cancela cuando quieras"
+            android:textColor="@color/slate_500"
             android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/tvSubscriptionSub"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
 
     </LinearLayout>
 </androidx.core.widget.NestedScrollView>

@@ -21,7 +21,6 @@ import com.gomezmart.app.data.LoanPlan
 import com.gomezmart.app.data.LoanStoreConfig
 import com.gomezmart.app.util.LoanComplianceValidator
 import com.gomezmart.app.util.LoanSimulatorCalculator
-import java.util.Locale
 
 /**
  * BottomSheet para crear o editar una Modalidad / Plan de Préstamo.
@@ -130,13 +129,13 @@ object LoanPlanEditorDialog {
         // Montos
         val amtRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilMinAmt, etMinAmt) = makeInput(
-            "Monto mín.",
-            String.format(Locale.US, "%.0f", base.minAmount),
+            "Monto mín. (ej. 300)",
+            if (existingPlan != null && base.minAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(base.minAmount) else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         val (tilMaxAmt, etMaxAmt) = makeInput(
-            "Monto máx.",
-            String.format(Locale.US, "%.0f", base.maxAmount),
+            "Monto máx. (ej. 2000)",
+            if (existingPlan != null && base.maxAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(base.maxAmount) else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         (tilMinAmt.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
@@ -147,8 +146,16 @@ object LoanPlanEditorDialog {
 
         // Plazos
         val termRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
-        val (tilMinT, etMinT) = makeInput("Plazo mín.", base.minTermCount.toString(), InputType.TYPE_CLASS_NUMBER)
-        val (tilMaxT, etMaxT) = makeInput("Plazo máx.", base.maxTermCount.toString(), InputType.TYPE_CLASS_NUMBER)
+        val (tilMinT, etMinT) = makeInput(
+            "Plazo mín. (ej. 2)",
+            if (existingPlan != null && base.minTermCount > 0) base.minTermCount.toString() else "",
+            InputType.TYPE_CLASS_NUMBER
+        )
+        val (tilMaxT, etMaxT) = makeInput(
+            "Plazo máx. (ej. 6)",
+            if (existingPlan != null && base.maxTermCount > 0) base.maxTermCount.toString() else "",
+            InputType.TYPE_CLASS_NUMBER
+        )
         (tilMinT.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginEnd = dp(6) }
         (tilMaxT.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f; marginStart = dp(6) }
         termRow.addView(tilMinT)
@@ -173,8 +180,8 @@ object LoanPlanEditorDialog {
 
         // Tasa
         val (tilRate, etRate) = makeInput(
-            "Tasa referencial (%)",
-            String.format(Locale.US, "%.1f", base.interestRatePercent),
+            "Tasa referencial % (ej. 6)",
+            if (existingPlan != null && base.interestRatePercent > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(base.interestRatePercent) else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         (tilRate.layoutParams as LinearLayout.LayoutParams).topMargin = dp(8)

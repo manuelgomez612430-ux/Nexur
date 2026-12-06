@@ -223,16 +223,9 @@ object ProductStoreScheduleHelper {
 
         val remaining = if (freeMin > 0.0) max(0.0, freeMin - safeSubtotal) else 0.0
         val label = if (remaining > 0.0) {
-            String.format(
-                Locale.US,
-                "Envío %s %.2f · Te faltan %s %.2f para envío gratis",
-                currencySymbol,
-                baseFee,
-                currencySymbol,
-                remaining
-            )
+            "Envío ${CurrencyManager.format(baseFee, currencySymbol)} · Te faltan ${CurrencyManager.format(remaining, currencySymbol)} para envío gratis"
         } else {
-            String.format(Locale.US, "Costo de envío: %s %.2f", currencySymbol, baseFee)
+            "Costo de envío: ${CurrencyManager.format(baseFee, currencySymbol)}"
         }
 
         return ShippingQuote(

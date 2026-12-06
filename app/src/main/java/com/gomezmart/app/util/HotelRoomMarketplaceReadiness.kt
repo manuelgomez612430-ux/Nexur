@@ -39,6 +39,18 @@ object HotelRoomAmenities {
 object HotelRoomMarketplaceReadiness {
 
     /**
+     * Normaliza estados heredados o aliases (p. ej. "AVAILABLE" o vacío) al estado canónico "FREE"
+     * usado en Room, el panel del hotel, Nexi, la página pública y Firestore.
+     */
+    fun normalizeRoomStatus(status: String?): String {
+        val clean = status?.trim()?.uppercase().orEmpty()
+        return when (clean) {
+            "", "AVAILABLE", "LIBRE", "DISPONIBLE" -> "FREE"
+            else -> clean
+        }
+    }
+
+    /**
      * Regla única de "habitación libre" para toda la app (panel, Nexi, página del negocio) y el servidor:
      * libre = estado FREE. De aquí sale "Disponible"/"Lleno". Las fotos y características NO cuentan aquí:
      * solo deciden qué se muestra en el Mercado y qué habitaciones se listan con detalle al cliente.

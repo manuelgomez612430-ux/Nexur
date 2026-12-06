@@ -263,7 +263,7 @@ class LoansCollectionsActivity : BaseActivity() {
                 type = "PAYMENT_REGISTERED",
                 title = "Abono Registrado",
                 description = "Abono de ${client.name} • Cuota #${installment.installmentNumber}",
-                value = "${CurrencyManager.getPrefix(this@LoansCollectionsActivity)}${String.format(Locale.US, "%.2f", amount)}",
+                value = CurrencyManager.format(amount, this@LoansCollectionsActivity),
                 colorHex = "#059669",
                 iconRes = android.R.drawable.ic_menu_agenda,
                 referenceId = newPayment.id

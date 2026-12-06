@@ -4,22 +4,33 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:gravity="top"
-    android:paddingVertical="6dp">
+    android:gravity="center_vertical"
+    android:paddingVertical="7dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cardMiniIcon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        app:cardCornerRadius="16dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        app:cardCornerRadius="12dp"
         app:cardElevation="0dp"
-        app:strokeWidth="0dp">
-        <ImageView
-            android:id="@+id/ivMiniIcon"
-            android:layout_width="16dp"
-            android:layout_height="16dp"
-            android:layout_gravity="center"
-            app:tint="@android:color/white" />
+        app:strokeWidth="1dp"
+        app:strokeColor="@color/slate_200">
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+            <ImageView
+                android:id="@+id/ivMiniIcon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                app:tint="@android:color/white" />
+            <ImageView
+                android:id="@+id/ivMiniPhoto"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </FrameLayout>
     </com.google.android.material.card.MaterialCardView>
 
     <LinearLayout
@@ -27,21 +38,23 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:layout_marginStart="10dp">
+        android:layout_marginStart="11dp">
 
         <TextView
             android:id="@+id/tvMiniTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold"
+            android:maxLines="2"
+            android:ellipsize="end"
             android:textColor="?attr/colorOnSurface" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="horizontal"
-            android:gravity="bottom"
+            android:gravity="center_vertical"
             android:layout_marginTop="2dp">
 
             <TextView
@@ -49,17 +62,17 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:textSize="10sp"
+                android:textSize="11sp"
                 android:textColor="?attr/colorOnSurfaceVariant"
-                android:alpha="0.6" />
+                android:alpha="0.78" />
 
             <TextView
                 android:id="@+id/tvMiniValue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="12sp"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                android:layout_marginStart="4dp" />
+                android:layout_marginStart="6dp" />
         </LinearLayout>
     </LinearLayout>
 

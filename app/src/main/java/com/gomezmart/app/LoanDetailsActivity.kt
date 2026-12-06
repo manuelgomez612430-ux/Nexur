@@ -170,6 +170,9 @@ class LoanDetailsActivity : BaseActivity() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 database.loanDao().sanitizeAllLoans()
+                if (database.loanDao().getDeletedInstallments().isNotEmpty()) {
+                    SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
+                }
             } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
         }
         loadLoanData(clientId)
@@ -653,7 +656,7 @@ class LoanDetailsActivity : BaseActivity() {
         val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDialogCancelTerms)
         val btnSave = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDialogSaveTerms)
 
-        etAmount.setText(String.format(Locale.US, "%.2f", loan.amount))
+        etAmount.setText(CurrencyManager.formatNumber(loan.amount))
         etInterest.setText(String.format(Locale.US, "%.1f", loan.interestRate))
 
         if (loan.installmentsCount <= 1 || loan.frequency == "NONE") {
@@ -739,7 +742,15 @@ class LoanDetailsActivity : BaseActivity() {
             }
         }
 
-        val financialWatcher = object : TextWatcher {
+        val summaryWatcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                recalculateSummary()
+            }
+            override fun afterTextChanged(s: Editable?) {}
+        }
+
+        val installmentsWatcher = object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val inputCount = s.toString().toIntOrNull() ?: 0
@@ -753,9 +764,9 @@ class LoanDetailsActivity : BaseActivity() {
             override fun afterTextChanged(s: Editable?) {}
         }
 
-        etAmount.addTextChangedListener(financialWatcher)
-        etInterest.addTextChangedListener(financialWatcher)
-        etInstallments.addTextChangedListener(financialWatcher)
+        etAmount.addTextChangedListener(summaryWatcher)
+        etInterest.addTextChangedListener(summaryWatcher)
+        etInstallments.addTextChangedListener(installmentsWatcher)
         recalculateSummary()
 
         btnRemoveDueDate.setOnClickListener {
@@ -775,14 +786,14 @@ class LoanDetailsActivity : BaseActivity() {
         } else {
             etLateFeePercent.setText("")
         }
-        etLateFeeAmountAuto.setText(String.format(Locale.US, "%.2f", loan.lateFeeAmount))
+        etLateFeeAmountAuto.setText(CurrencyManager.formatNumber(loan.lateFeeAmount))
 
         etLateFeePercent.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val percent = s.toString().toDoubleOrNull() ?: 0.0
                 val calculatedAmount = quotaBase * (percent / 100)
-                etLateFeeAmountAuto.setText(String.format(Locale.US, "%.2f", calculatedAmount))
+                etLateFeeAmountAuto.setText(CurrencyManager.formatNumber(calculatedAmount))
             }
             override fun afterTextChanged(s: Editable?) {}
         })
@@ -838,70 +849,106 @@ class LoanDetailsActivity : BaseActivity() {
 
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
-                    val updatedLoan = loan.copy(
-                        amount = newAmount,
-                        interestRate = newInterestRate,
-                        totalToPay = newTotalToPay,
-                        installmentsCount = newInstallmentsCount,
-                        frequency = newFreq,
-                        startDate = if (hasStartDateSet) tempStartDate else loan.startDate,
-                        lateFeeAmount = newLateFee,
-                        graceDays = newGraceDays,
-                        isSynced = false
-                    )
-
                     database.runInTransaction {
-                        database.loanDao().updateLoanTransaction(updatedLoan)
+                        val payments = database.loanDao().getPaymentsByLoanTransaction(loan.id)
+                            .filter { !it.isDeleted && it.type != 1 }
+                        val totalPaid = payments.sumOf { it.amount }
 
-                        val allInsts = database.loanDao().getInstallmentsByLoanTransaction(loan.id)
-                        val paidInsts = allInsts.filter { it.status == "PAID" && !it.isDeleted }
-                        val paidAmountTotal = paidInsts.sumOf { it.amountPaid }
+                        // Marcar como eliminadas (soft-delete) todas las cuotas anteriores para que
+                        // también se eliminen en Firestore y no reaparezcan al sincronizar.
+                        database.loanDao().softDeleteAllInstallmentsTransaction(loan.id)
 
-                        database.loanDao().deleteUnpaidInstallmentsTransaction(loan.id)
-
-                        val remainingTotal = (newTotalToPay - paidAmountTotal).coerceAtLeast(0.0)
+                        val newSchedule = mutableListOf<LoanInstallmentEntity>()
+                        val effectiveDueDate = if (hasDueDateSet && tempDueDate > 0L) tempDueDate else 0L
 
                         if (isSinglePayment) {
-                            val singleInst = LoanInstallmentEntity(
-                                loanId = loan.id,
-                                installmentNumber = paidInsts.size + 1,
-                                amount = remainingTotal,
-                                dueDate = if (hasDueDateSet && tempDueDate > 0L) tempDueDate else 0L
+                            val paidClamped = totalPaid.coerceIn(0.0, newTotalToPay)
+                            val singleStatus = when {
+                                paidClamped >= newTotalToPay - 0.01 -> "PAID"
+                                paidClamped > 0.0 -> "PARTIAL"
+                                else -> "PENDING"
+                            }
+                            newSchedule.add(
+                                LoanInstallmentEntity(
+                                    loanId = loan.id,
+                                    installmentNumber = 1,
+                                    amount = newTotalToPay,
+                                    amountPaid = paidClamped,
+                                    status = singleStatus,
+                                    dueDate = effectiveDueDate,
+                                    isSynced = false
+                                )
                             )
-                            database.loanDao().insertInstallmentsTransaction(listOf(singleInst))
                         } else {
-                            val remainingCount = (newInstallmentsCount - paidInsts.size).coerceAtLeast(1)
-                            val quotaAmount = remainingTotal / remainingCount
-
+                            val totalCount = newInstallmentsCount.coerceAtLeast(2)
+                            val baseQuota = newTotalToPay / totalCount
                             val cal = Calendar.getInstance().apply {
-                                timeInMillis = if (hasDueDateSet && tempDueDate > 0L) tempDueDate else (if (hasStartDateSet) tempStartDate else System.currentTimeMillis())
+                                timeInMillis = if (effectiveDueDate > 0L) effectiveDueDate else (if (hasStartDateSet) tempStartDate else System.currentTimeMillis())
                             }
                             cal.set(Calendar.HOUR_OF_DAY, 23)
                             cal.set(Calendar.MINUTE, 59)
                             cal.set(Calendar.SECOND, 59)
                             cal.set(Calendar.MILLISECOND, 999)
 
-                            val newSchedule = mutableListOf<LoanInstallmentEntity>()
-                            for (i in 1..remainingCount) {
+                            var remainingPaidToDistribute = totalPaid
+                            for (i in 1..totalCount) {
                                 if (i > 1) {
-                                    when(newFreq) {
+                                    when (newFreq) {
                                         "DAILY" -> cal.add(Calendar.DAY_OF_YEAR, 1)
                                         "WEEKLY" -> cal.add(Calendar.WEEK_OF_YEAR, 1)
                                         "MONTHLY" -> cal.add(Calendar.MONTH, 1)
                                     }
                                 }
+                                val quotaAmount = if (i == totalCount) {
+                                    newTotalToPay - baseQuota * (totalCount - 1)
+                                } else {
+                                    baseQuota
+                                }
+                                val paidForInst = Math.min(quotaAmount, remainingPaidToDistribute.coerceAtLeast(0.0))
+                                remainingPaidToDistribute -= paidForInst
+                                val instStatus = when {
+                                    paidForInst >= quotaAmount - 0.01 -> "PAID"
+                                    paidForInst > 0.0 -> "PARTIAL"
+                                    else -> "PENDING"
+                                }
                                 newSchedule.add(
                                     LoanInstallmentEntity(
                                         loanId = loan.id,
-                                        installmentNumber = paidInsts.size + i,
+                                        installmentNumber = i,
                                         amount = quotaAmount,
-                                        dueDate = if (hasDueDateSet && tempDueDate > 0L) cal.timeInMillis else 0L
+                                        amountPaid = paidForInst,
+                                        status = instStatus,
+                                        dueDate = if (effectiveDueDate > 0L) cal.timeInMillis else 0L,
+                                        isSynced = false
                                     )
                                 )
                             }
-                            if (newSchedule.isNotEmpty()) {
-                                database.loanDao().insertInstallmentsTransaction(newSchedule)
-                            }
+                        }
+
+                        val now = System.currentTimeMillis()
+                        val hasOverdue = newSchedule.any { it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }
+                        val updatedStatus = when {
+                            totalPaid >= newTotalToPay - 0.01 -> "PAID"
+                            hasOverdue -> "OVERDUE"
+                            else -> "ACTIVE"
+                        }
+
+                        val updatedLoan = loan.copy(
+                            amount = newAmount,
+                            interestRate = newInterestRate,
+                            totalToPay = newTotalToPay,
+                            installmentsCount = newInstallmentsCount,
+                            frequency = newFreq,
+                            status = updatedStatus,
+                            startDate = if (hasStartDateSet) tempStartDate else loan.startDate,
+                            lateFeeAmount = newLateFee,
+                            graceDays = newGraceDays,
+                            isSynced = false
+                        )
+
+                        database.loanDao().updateLoanTransaction(updatedLoan)
+                        if (newSchedule.isNotEmpty()) {
+                            database.loanDao().insertInstallmentsTransaction(newSchedule)
                         }
                     }
 
@@ -1017,7 +1064,7 @@ class LoanDetailsActivity : BaseActivity() {
                     val loanPayments = if (loan != null) database.loanDao().getPaymentsByLoanSync(loan.id) else emptyList()
                     val totalAumentos = loanPayments.filter { !it.isDeleted && it.type == 1 }.sumOf { it.amount }
                     
-                    if (installments.any { it.status != "PAID" && it.dueDate < now }) {
+                    if (installments.any { it.status != "PAID" && it.dueDate > 0L && it.dueDate < now }) {
                         hasAnyOverdue = true
                     }
                     
@@ -1305,7 +1352,7 @@ class LoanDetailsActivity : BaseActivity() {
             else -> "hace ${daysOld / 365} año(s)"
         }
         val startDateStr = if (startDate > 0L) sdf.format(Date(startDate)) else "Reciente"
-        val montoStr = String.format(Locale.US, "%.2f", totalPendingDebt)
+        val montoStr = CurrencyManager.format(totalPendingDebt, this)
 
         val firstUnpaid = pendingInstallments.minByOrNull { it.dueDate }
         val dueDate = firstUnpaid?.dueDate ?: 0L
@@ -1584,7 +1631,7 @@ class LoanDetailsActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     if (accountList.isNotEmpty()) {
-                        val names = accountList.map { "${it.name} (${it.bankName}) - S/ ${String.format(Locale.US, "%.2f", it.balance)}" }
+                        val names = accountList.map { "${it.name} (${it.bankName}) - ${CurrencyManager.format(it.balance, this@LoanDetailsActivity)}" }
                         autoAccount?.setAdapter(ArrayAdapter(this@LoanDetailsActivity, android.R.layout.simple_dropdown_item_1line, names))
                         autoAccount?.setText(names[0], false)
                         selectedAccountId = accountList[0].id
@@ -1618,7 +1665,7 @@ class LoanDetailsActivity : BaseActivity() {
                             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.CAMERA), 108)
                         } else {
                             val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-                            paymentReceiptFile = File(getExternalFilesDir(null), "receipt_${System.currentTimeMillis()}.jpg")
+                            paymentReceiptFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "receipt_${System.currentTimeMillis()}.jpg")
                             val uri = FileProvider.getUriForFile(this, "$packageName.provider", paymentReceiptFile!!)
                             intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
                             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
@@ -1750,8 +1797,8 @@ class LoanDetailsActivity : BaseActivity() {
                 val log = MovementLogEntity(
                     type = "PAYMENT_REGISTERED",
                     title = "Abono Registrado",
-                    description = "Abono de ${client.name}$accSuffix • ${String.format(Locale.US, "%.2f", amount)}",
-                    value = "${CurrencyManager.getPrefix(this@LoanDetailsActivity)}${String.format(Locale.US, "%.2f", amount)}",
+                    description = "Abono de ${client.name}$accSuffix • ${CurrencyManager.formatNumber(amount)}",
+                    value = CurrencyManager.format(amount, this@LoanDetailsActivity),
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_agenda
                 )
@@ -2081,8 +2128,8 @@ class LoanDetailsActivity : BaseActivity() {
                     type = "PAYMENT_REVERSED",
                     title = "Cobro Deshecho",
                     description = "Se anuló el cobro de ${client?.name ?: CurrencyManager.format(total, this@LoanDetailsActivity)}" +
-                            " • ${String.format(Locale.US, "%.2f", total)}",
-                    value = "${CurrencyManager.getPrefix(this@LoanDetailsActivity)}${String.format(Locale.US, "%.2f", total)}",
+                            " • ${CurrencyManager.formatNumber(total)}",
+                    value = CurrencyManager.format(total, this@LoanDetailsActivity),
                     colorHex = "#DC2626",
                     iconRes = android.R.drawable.ic_menu_revert
                 )

@@ -21,7 +21,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase;
  */
 @Database(
         entities = {LocalChatEntity.class, LocalChatMessageEntity.class},
-        version = 2,
+        version = 3,
         exportSchema = true
 )
 public abstract class ChatDatabase extends RoomDatabase {
@@ -39,6 +39,21 @@ public abstract class ChatDatabase extends RoomDatabase {
         }
     };
 
+    public static final Migration MIGRATION_2_3 = new Migration(2, 3) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `replyToMessageId` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `replyToSenderId` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `replyToSenderName` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `replyToMessageText` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `replyToMessageType` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `isForwarded` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `isEdited` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `editedAt` INTEGER NOT NULL DEFAULT 0"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `local_chat_messages` ADD COLUMN `reactionsJson` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+        }
+    };
+
     public static ChatDatabase getInstance(final Context context) {
         if (INSTANCE == null) {
             synchronized (ChatDatabase.class) {
@@ -48,7 +63,7 @@ public abstract class ChatDatabase extends RoomDatabase {
                                     ChatDatabase.class,
                                     DB_NAME
                             )
-                            .addMigrations(MIGRATION_1_2)
+                            .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                             .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                             .build();
                 }

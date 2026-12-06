@@ -35,7 +35,7 @@ class MovementsActivity : BaseActivity() {
     private var lastUnsyncedCount = 0
     private var currentIsSyncing = false
     private var syncStatusText = "Conectado"
-    private var logsRegistration: ListenerRegistration? = null
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     data class UnifiedMovement(
         val id: String,
@@ -62,8 +62,6 @@ class MovementsActivity : BaseActivity() {
             setupNetworkMonitoring()
             setupSyncIndicator()
             loadMovements()
-            
-            logsRegistration = SyncManager(this).startRealtimeLogsSync { loadMovements() }
         } catch (e: Exception) {
             e.printStackTrace()
             setContentView(R.layout.activity_movements)
@@ -74,9 +72,27 @@ class MovementsActivity : BaseActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.MOVEMENTS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.SALES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.EXPENSES ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.INVENTORY ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    loadMovements()
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
-        logsRegistration?.remove()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     /**
@@ -422,7 +438,7 @@ class MovementsActivity : BaseActivity() {
                         type = "SALE",
                         title = "Venta Realizada",
                         description = "${s.cantidad} x ${s.nombreProducto}",
-                        value = "+ ${com.gomezmart.app.util.CurrencyManager.getPrefix(this@MovementsActivity)}${String.format(Locale.getDefault(), "%.2f", s.total)}",
+                        value = "+ ${com.gomezmart.app.util.CurrencyManager.format(s.total, this@MovementsActivity)}",
                         timestamp = s.timestamp,
                         colorHex = "#059669",
                         iconRes = android.R.drawable.ic_menu_add
@@ -438,7 +454,7 @@ class MovementsActivity : BaseActivity() {
                         type = "EXPENSE",
                         title = "Gasto Registrado",
                         description = "${e.categoria}: ${e.concepto}",
-                        value = "- ${com.gomezmart.app.util.CurrencyManager.getPrefix(this@MovementsActivity)}${String.format(Locale.getDefault(), "%.2f", e.monto)}",
+                        value = "- ${com.gomezmart.app.util.CurrencyManager.format(e.monto, this@MovementsActivity)}",
                         timestamp = e.fecha,
                         colorHex = "#DC2626",
                         iconRes = android.R.drawable.ic_menu_send

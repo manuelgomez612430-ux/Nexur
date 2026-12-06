@@ -226,7 +226,8 @@ object HotelClientRegistryPdfGenerator {
 
         val prefix = if (isStayBookMode) "Libro_Clientes" else "Registro_Clientes"
         val stamp = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).format(Date())
-        val outFile = File(context.cacheDir, "${prefix}_$stamp.pdf")
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val outFile = File(exportDir, "${prefix}_$stamp.pdf")
         FileOutputStream(outFile).use { doc.writeTo(it) }
         doc.close()
         return outFile
@@ -353,7 +354,8 @@ object HotelClientRegistryPdfGenerator {
         doc.finishPage(page)
 
         val safeName = client.name.replace(Regex("[^a-zA-Z0-9_]"), "_").take(24)
-        val outFile = File(context.cacheDir, "Ficha_Cliente_${safeName}_${System.currentTimeMillis()}.pdf")
+        val exportDir = File(context.cacheDir, "exports").apply { mkdirs() }
+        val outFile = File(exportDir, "Ficha_Cliente_${safeName}_${System.currentTimeMillis()}.pdf")
         FileOutputStream(outFile).use { doc.writeTo(it) }
         doc.close()
         return outFile

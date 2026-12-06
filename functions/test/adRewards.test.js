@@ -61,7 +61,7 @@ function signedQuery({ uid = UID, tx = "tx-1", ts = T0, unit = "ca-app-pub-1/222
   return `${message}&signature=${sig}&key_id=${KEY_ID}`;
 }
 
-function setup({ config = null, now = () => T0, keys = { keys: [{ keyId: Number(KEY_ID), pem: PEM }] } } = {}) {
+function setup({ config = { adUnitIds: ["222"] }, now = () => T0, keys = { keys: [{ keyId: Number(KEY_ID), pem: PEM }] } } = {}) {
   const db = fakeDb();
   db.store.set(`users/${UID}`, { name: "Ana" });
   if (config) db.store.set("app_config/ai_ad_rewards", config);
@@ -138,7 +138,7 @@ test("14 anuncios verificados = 1 crédito; el progreso se guarda en la billeter
 });
 
 test("el mismo transaction_id nunca suma dos veces", async () => {
-  const { db, ads } = setup({ config: { viewsPerCredit: 2 } });
+  const { db, ads } = setup({ config: { adUnitIds: ["222"], viewsPerCredit: 2 } });
   await ads.handleCallback(signedQuery({ tx: "dup" }));
   const again = await ads.handleCallback(signedQuery({ tx: "dup" }));
   assert.equal(again.body.status, "DUPLICATE");
@@ -171,7 +171,7 @@ test("sin claves de AdMob responde 503 para que Google reintente", async () => {
 });
 
 test("tope diario: pasado el límite el anuncio no suma", async () => {
-  const { db, ads } = setup({ config: { dailyViewCap: 2, viewsPerCredit: 10 } });
+  const { db, ads } = setup({ config: { adUnitIds: ["222"], dailyViewCap: 2, viewsPerCredit: 10 } });
   await ads.handleCallback(signedQuery({ tx: "a" }));
   await ads.handleCallback(signedQuery({ tx: "b" }));
   const r = await ads.handleCallback(signedQuery({ tx: "c" }));
@@ -183,16 +183,69 @@ test("filtros: usuario inexistente, otra recompensa, otra unidad, callback viejo
   const { db, ads } = setup({ config: { adUnitIds: ["222"] } });
   assert.equal((await ads.handleCallback(signedQuery({ uid: "NoExiste0123456789" }))).body.status, "UNKNOWN_USER");
   assert.equal((await ads.handleCallback(signedQuery({ custom: "otra_cosa", tx: "x1" }))).body.status, "OTHER_REWARD");
+  assert.equal((await ads.handleCallback(signedQuery({ custom: "", tx: "x1b" }))).body.status, "OTHER_REWARD");
   assert.equal((await ads.handleCallback(signedQuery({ unit: "ca-app-pub-1/999", tx: "x2" }))).body.status, "OTHER_AD_UNIT");
   assert.equal((await ads.handleCallback(signedQuery({ ts: T0 - 5 * 24 * 3600 * 1000, tx: "x3" }))).body.status, "TOO_OLD");
+  assert.equal((await ads.handleCallback(signedQuery({ ts: 0, tx: "x3b" }))).body.status, "INVALID_TIMESTAMP");
   assert.equal((await ads.handleCallback(signedQuery({ uid: "", tx: "x4" }))).body.status, "VERIFIED_NO_USER");
   assert.equal(db.read(`ai_wallets/${UID}`), undefined);
-  const off = setup({ config: { enabled: false } });
+  const off = setup({ config: { enabled: false, adUnitIds: ["222"] } });
   assert.equal((await off.ads.handleCallback(signedQuery())).body.status, "DISABLED");
 });
 
+test("fail-closed: adUnitIds vacío rechaza 403, error de config responde 503 sin cachear y usuarios baneados/inactivos no cobran", async () => {
+  const noUnits = setup({ config: null });
+  const rEmpty = await noUnits.ads.handleCallback(signedQuery({ tx: "u1" }));
+  assert.equal(rEmpty.httpStatus, 403);
+  assert.equal(rEmpty.body.error, "AD_UNITS_NOT_CONFIGURED");
+  assert.equal(noUnits.db.read(`ai_wallets/${UID}`), undefined);
+
+  // Error temporal leyendo app_config/ai_ad_rewards → 503 y no se cachea respaldo permisivo.
+  let failReads = true;
+  const baseDb = fakeDb();
+  baseDb.store.set(`users/${UID}`, { name: "Ana" });
+  baseDb.store.set("app_config/ai_ad_rewards", { adUnitIds: ["222"] });
+  const flakyDb = {
+    ...baseDb,
+    collection: (c) => ({
+      doc: (id) => {
+        const d = baseDb.collection(c).doc(id);
+        if (c === "app_config" && id === "ai_ad_rewards") {
+          return {
+            ...d,
+            get: async () => {
+              if (failReads) throw new Error("firestore down");
+              return d.get();
+            },
+          };
+        }
+        return d;
+      },
+    }),
+  };
+  const keyStore = createKeyStore({ fetchKeys: async () => ({ keys: [{ keyId: Number(KEY_ID), pem: PEM }] }), now: () => T0 });
+  const flakyAds = createAdRewards({ db: flakyDb, keyStore, now: () => T0 });
+  const r503 = await flakyAds.handleCallback(signedQuery({ tx: "f1" }));
+  assert.equal(r503.httpStatus, 503);
+  assert.equal(r503.body.error, "CONFIG_UNAVAILABLE");
+  failReads = false;
+  const rOk = await flakyAds.handleCallback(signedQuery({ tx: "f2" }));
+  assert.equal(rOk.httpStatus, 200);
+  assert.equal(rOk.body.status, "PROGRESS");
+
+  // Usuarios baneados o con accountStatus inactivo no acreditan.
+  const banned = setup({ config: { adUnitIds: ["222"], viewsPerCredit: 2 } });
+  banned.db.store.set(`users/${UID}`, { name: "Ana", is_banned: true });
+  assert.equal((await banned.ads.handleCallback(signedQuery({ tx: "b1" }))).body.status, "USER_INACTIVE");
+  banned.db.store.set(`users/${UID}`, { name: "Ana", accountStatus: "SUSPENDED" });
+  assert.equal((await banned.ads.handleCallback(signedQuery({ tx: "b2" }))).body.status, "USER_INACTIVE");
+  banned.db.store.set(`users/${UID}`, { name: "Ana", accountStatus: "DELETED" });
+  assert.equal((await banned.ads.handleCallback(signedQuery({ tx: "b3" }))).body.status, "USER_INACTIVE");
+  assert.equal(banned.db.read(`ai_wallets/${UID}`), undefined);
+});
+
 test("los créditos de anuncios se gastan antes que los comprados y se devuelven si la foto falla", async () => {
-  const { db, ads } = setup({ config: { viewsPerCredit: 2 } });
+  const { db, ads } = setup({ config: { adUnitIds: ["222"], viewsPerCredit: 2 } });
   for (const t of ["a", "b", "c", "d"]) await ads.handleCallback(signedQuery({ tx: t }));
   db.store.set(`ai_wallets/${UID}`, { ...db.read(`ai_wallets/${UID}`), planCredits: 1, purchasedCredits: 5 });
   const credits = createAiCredits({ db, now: () => T0 });

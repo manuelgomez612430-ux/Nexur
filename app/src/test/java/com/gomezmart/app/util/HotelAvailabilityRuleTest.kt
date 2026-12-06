@@ -31,4 +31,15 @@ class HotelAvailabilityRuleTest {
     fun sinLibres_lleno() {
         assertEquals(PublicAvailability.FULL, HotelRoomMarketplaceReadiness.publicAvailability(freeRooms = 0, freeReadyRooms = 0))
     }
+
+    @Test
+    fun normalizeRoomStatus_convierteAvailableYAliasesAFree() {
+        assertEquals("FREE", HotelRoomMarketplaceReadiness.normalizeRoomStatus("AVAILABLE"))
+        assertEquals("FREE", HotelRoomMarketplaceReadiness.normalizeRoomStatus("available"))
+        assertEquals("FREE", HotelRoomMarketplaceReadiness.normalizeRoomStatus(""))
+        assertEquals("FREE", HotelRoomMarketplaceReadiness.normalizeRoomStatus(null))
+        assertEquals("OCCUPIED", HotelRoomMarketplaceReadiness.normalizeRoomStatus("OCCUPIED"))
+        assertEquals("DIRTY", HotelRoomMarketplaceReadiness.normalizeRoomStatus("DIRTY"))
+        assertEquals("RESERVED", HotelRoomMarketplaceReadiness.normalizeRoomStatus("RESERVED"))
+    }
 }

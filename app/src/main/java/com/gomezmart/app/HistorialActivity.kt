@@ -75,7 +75,7 @@ class HistorialActivity : BaseActivity() {
         ticketBody.append("📂 Categoría: ${item.categoria}\n")
         ticketBody.append("🔢 Cantidad: ${item.unidades} uds\n")
         ticketBody.append("----------------------------\n")
-        ticketBody.append("💰 *TOTAL: $currency ${String.format(Locale.getDefault(), "%.2f", item.precioSugerido)}*\n")
+        ticketBody.append("💰 *TOTAL: ${com.gomezmart.app.util.CurrencyManager.format(item.precioSugerido, currency ?: "S/")}*\n")
         ticketBody.append("----------------------------\n")
         ticketBody.append("¡Gracias por su compra!")
 

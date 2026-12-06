@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="64dp"
+    android:height="64dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Soft ambient ground shadow -->
+    <path android:pathData="M10,52 C10,49 19.8,46.5 32,46.5 C44.2,46.5 54,49 54,52 C54,55 44.2,57.5 32,57.5 C19.8,57.5 10,55 10,52 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="32"
+                android:centerY="52"
+                android:gradientRadius="22">
+                <item android:offset="0.0" android:color="#300C4A6E" />
+                <item android:offset="1.0" android:color="#000C4A6E" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bell Top Button Stem -->
+    <path
+        android:fillColor="#D97706"
+        android:pathData="M29.5,15 L34.5,15 L34.5,21 L29.5,21 Z" />
+    <!-- Bell Top Button Cap (3D Glossy Knob) -->
+    <path android:pathData="M25,13.5 C25,11.6 26.6,10 28.5,10 L35.5,10 C37.4,10 39,11.6 39,13.5 C39,15.4 37.4,17 35.5,17 L28.5,17 C26.6,17 25,15.4 25,13.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="25"
+                android:startY="10"
+                android:endX="39"
+                android:endY="17">
+                <item android:offset="0.0" android:color="#FEF08A" />
+                <item android:offset="0.55" android:color="#FBBF24" />
+                <item android:offset="1.0" android:color="#D97706" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bell Main Puffy Golden Dome -->
+    <path android:pathData="M12,43 C12,29.5 20.5,19 32,19 C43.5,19 52,29.5 52,43 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="radial"
+                android:centerX="25"
+                android:centerY="27"
+                android:gradientRadius="28">
+                <item android:offset="0.0" android:color="#FEF9C3" />
+                <item android:offset="0.4" android:color="#FACC15" />
+                <item android:offset="0.82" android:color="#F59E0B" />
+                <item android:offset="1.0" android:color="#B45309" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Dome Specular Clay Shine -->
+    <path
+        android:fillColor="#88FFFFFF"
+        android:pathData="M18.5,35 C19.4,28.5 23.5,23.8 28.5,22.4 C29.8,22.1 30.6,23.6 29.4,24.4 C25.6,26.6 22.8,30.6 21.8,35.6 C21.5,37.1 18.3,36.6 18.5,35 Z" />
+
+    <!-- Bell Lower Rim Lip -->
+    <path android:pathData="M9.5,43.5 C9.5,41.6 11.1,40 13,40 L51,40 C52.9,40 54.5,41.6 54.5,43.5 C54.5,45.4 52.9,47 51,47 L13,47 C11.1,47 9.5,45.4 9.5,43.5 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="10"
+                android:startY="40"
+                android:endX="54"
+                android:endY="47">
+                <item android:offset="0.0" android:color="#FDE047" />
+                <item android:offset="0.6" android:color="#F59E0B" />
+                <item android:offset="1.0" android:color="#B45309" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Bell Rich 3D Base Cushion -->
+    <path android:pathData="M8,49 C8,46.8 9.8,45 12,45 L52,45 C54.2,45 56,46.8 56,49 C56,51.2 54.2,53 52,53 L12,53 C9.8,53 8,51.2 8,49 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="8"
+                android:startY="45"
+                android:endX="56"
+                android:endY="53">
+                <item android:offset="0.0" android:color="#7C3AED" />
+                <item android:offset="0.6" android:color="#5B21B6" />
+                <item android:offset="1.0" android:color="#3B0764" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Base top sheen -->
+    <path
+        android:fillColor="#44FFFFFF"
+        android:pathData="M13,46.6 L48,46.6 C49,46.6 49,47.8 48,47.8 L13,47.8 C12,47.8 12,46.6 13,46.6 Z" />
+
+    <!-- Floating Live Sky-Blue Check Badge (Top-Right) -->
+    <path android:pathData="M48,11 C53,11 57,15 57,20 C57,25 53,29 48,29 C43,29 39,25 39,20 C39,15 43,11 48,11 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="40"
+                android:startY="11"
+                android:endX="56"
+                android:endY="29">
+                <item android:offset="0.0" android:color="#38BDF8" />
+                <item android:offset="1.0" android:color="#0284C7" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:fillColor="#00000000"
+        android:pathData="M44.2,20.2 L46.8,22.8 L52,17.4" />
+
+    <!-- Playful Sparkle Left -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M13,16 L14.2,19 L17.2,20.2 L14.2,21.4 L13,24.4 L11.8,21.4 L8.8,20.2 L11.8,19 Z" />
+
+</vector>

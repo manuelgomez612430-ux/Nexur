@@ -354,9 +354,18 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_bookings").document(booking.id), booking)
-                booking.isSynced = true
-                localDb?.hotelDao()?.updateBooking(booking)
+                val latest = localDb?.hotelDao()?.getBookingById(booking.id) ?: booking
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_bookings").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteBookingHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_bookings").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelDao()?.markBookingSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
                 markOwnModuleActive(firestore, userId, "HOTEL")
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error hotel booking: ${e.message}")
@@ -370,13 +379,18 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                if (client.isDeleted) {
-                    firestore.collection("users").document(userId).collection("hotel_clients").document(client.id).delete().await()
-                    localDb?.hotelDao()?.deleteClientHard(client.id)
+                val latest = localDb?.hotelDao()?.getClientById(client.id) ?: client
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_clients").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteClientHard(latest.id)
                 } else {
-                    val toUpload = client.copy(isSynced = true)
-                    writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_clients").document(client.id), toUpload)
-                    localDb?.hotelDao()?.markClientSynced(client.id)
+                    val sentUpdatedAt = latest.updatedAt
+                    val toUpload = latest.copy(isSynced = true)
+                    writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_clients").document(latest.id), toUpload)
+                    val updated = localDb?.hotelDao()?.markClientSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                    if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                        scheduleOfflineSync()
+                    }
                 }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error hotel client: ${e.message}")
@@ -454,14 +468,31 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, room)
-                val syncedRoom = room.copy(
-                    photoUrl = resolvedPhotoUrl ?: room.photoUrl,
-                    extraPhotoUrls = resolveAndUploadRoomExtraPhotoUrls(userId, room),
+                val latest = localDb?.hotelDao()?.getRoomById(room.id) ?: room
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_rooms").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteRoomHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, latest)
+                val resolvedExtraUrls = resolveAndUploadRoomExtraPhotoUrls(userId, latest)
+                val syncedRoom = latest.copy(
+                    photoUrl = resolvedPhotoUrl ?: latest.photoUrl,
+                    extraPhotoUrls = resolvedExtraUrls,
                     isSynced = true
                 )
                 writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_rooms").document(syncedRoom.id), syncedRoom)
-                localDb?.hotelDao()?.updateRoom(syncedRoom)
+                val updated = localDb?.hotelDao()?.markRoomSyncedWithPhotosIfUnchanged(
+                    id = syncedRoom.id,
+                    photoUrl = syncedRoom.photoUrl,
+                    extraPhotoUrls = syncedRoom.extraPhotoUrls,
+                    isSynced = true,
+                    sentUpdatedAt = sentUpdatedAt
+                ) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
                 markOwnModuleActive(firestore, userId, "HOTEL")
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error hotel room: ${e.message}")
@@ -479,14 +510,32 @@ class SyncManager(private val context: Context) {
             var failedAny = false
             rooms.forEach { room ->
                 try {
-                    val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, room)
-                    val syncedRoom = room.copy(
-                        photoUrl = resolvedPhotoUrl ?: room.photoUrl,
-                        extraPhotoUrls = resolveAndUploadRoomExtraPhotoUrls(userId, room),
+                    val latest = localDb?.hotelDao()?.getRoomById(room.id) ?: room
+                    if (latest.isDeleted) {
+                        firestore.collection("users").document(userId).collection("hotel_rooms").document(latest.id).delete().await()
+                        localDb?.hotelDao()?.deleteRoomHard(latest.id)
+                        syncedAny = true
+                        return@forEach
+                    }
+                    val sentUpdatedAt = latest.updatedAt
+                    val resolvedPhotoUrl = resolveAndUploadRoomPhotoUrl(userId, latest)
+                    val resolvedExtraUrls = resolveAndUploadRoomExtraPhotoUrls(userId, latest)
+                    val syncedRoom = latest.copy(
+                        photoUrl = resolvedPhotoUrl ?: latest.photoUrl,
+                        extraPhotoUrls = resolvedExtraUrls,
                         isSynced = true
                     )
                     writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_rooms").document(syncedRoom.id), syncedRoom)
-                    localDb?.hotelDao()?.updateRoom(syncedRoom)
+                    val updated = localDb?.hotelDao()?.markRoomSyncedWithPhotosIfUnchanged(
+                        id = syncedRoom.id,
+                        photoUrl = syncedRoom.photoUrl,
+                        extraPhotoUrls = syncedRoom.extraPhotoUrls,
+                        isSynced = true,
+                        sentUpdatedAt = sentUpdatedAt
+                    ) ?: 1
+                    if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                        failedAny = true
+                    }
                     syncedAny = true
                 } catch (e: Exception) {
                     failedAny = true
@@ -507,9 +556,18 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_maintenance").document(report.id), report)
-                report.isSynced = true
-                localDb?.hotelDao()?.updateMaintenanceReport(report)
+                val latest = localDb?.hotelDao()?.getMaintenanceById(report.id) ?: report
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_maintenance").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteMaintenanceHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_maintenance").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelDao()?.markMaintenanceSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error maintenance: ${e.message}")
                 scheduleOfflineSync()
@@ -522,9 +580,18 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_charges").document(charge.id), charge)
-                charge.isSynced = true
-                localDb?.hotelDao()?.insertCharge(charge)
+                val latest = localDb?.hotelDao()?.getChargeById(charge.id) ?: charge
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_charges").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteChargeHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_charges").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelDao()?.markChargeSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error charge: ${e.message}")
                 scheduleOfflineSync()
@@ -537,9 +604,18 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_payments").document(payment.id), payment)
-                payment.isSynced = true
-                localDb?.hotelDao()?.insertPayment(payment)
+                val latest = localDb?.hotelDao()?.getPaymentById(payment.id) ?: payment
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_payments").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deletePaymentHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_payments").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelDao()?.markPaymentSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error payment: ${e.message}")
                 scheduleOfflineSync()
@@ -552,9 +628,19 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_layouts").document(layout.id), layout)
-                layout.isSynced = true
-                localDb?.hotelDao()?.updateLayout(layout)
+                val latest = localDb?.hotelDao()?.getLayoutById(layout.id) ?: layout
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_layouts").document(latest.id).delete().await()
+                    firestore.collection("users").document(userId).collection("hotel_room_layouts").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteLayoutHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_layouts").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelDao()?.markLayoutSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error layout: ${e.message}")
                 scheduleOfflineSync()
@@ -567,11 +653,70 @@ class SyncManager(private val context: Context) {
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_tools").document(tool.id), tool)
-                tool.isSynced = true
-                localDb?.hotelToolDao()?.updateTool(tool)
+                val latest = localDb?.hotelToolDao()?.getToolById(tool.id) ?: tool
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_tools").document(latest.id).delete().await()
+                    localDb?.hotelToolDao()?.deleteToolHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("hotel_tools").document(latest.id), latest.copy(isSynced = true))
+                val updated = localDb?.hotelToolDao()?.markToolSyncedIfUnchanged(latest.id, sentUpdatedAt) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error tool: ${e.message}")
+                scheduleOfflineSync()
+            }
+        }
+    }
+
+    fun syncHotelExtraProductToCloud(product: HotelExtraProductEntity) {
+        val userId = getEffectiveUserId() ?: return
+        val firestore = db ?: return
+        syncScope.launch {
+            try {
+                val latest = localDb?.hotelDao()?.getExtraProductById(product.id) ?: product
+                if (latest.isDeleted) {
+                    firestore.collection("users").document(userId).collection("hotel_extra_products").document(latest.id).delete().await()
+                    localDb?.hotelDao()?.deleteExtraProductHard(latest.id)
+                    return@launch
+                }
+                val sentUpdatedAt = latest.updatedAt
+                var resolvedPhotoUrl = latest.photoUrl
+                val localPath = latest.photoPath.trim()
+                if (resolvedPhotoUrl.isBlank() && localPath.isNotEmpty() && !latest.isDeleted) {
+                    val file = File(localPath)
+                    if (file.exists() && BillingManager.hasCloudSpaceAvailable(context)) {
+                        val storagePath = "users/$userId/hotel_extras/${latest.id}_${System.currentTimeMillis()}.jpg"
+                        val uploaded = runCatching {
+                            SupabaseManager.uploadImage(SupabaseManager.USER_IMAGES_BUCKET, storagePath, file)
+                        }.getOrNull()
+                        if (!uploaded.isNullOrBlank()) {
+                            resolvedPhotoUrl = uploaded
+                        }
+                    }
+                }
+                val syncedProduct = latest.copy(
+                    photoUrl = resolvedPhotoUrl,
+                    isSynced = true
+                )
+                writeEntityAdditive(
+                    firestore,
+                    firestore.collection("users").document(userId).collection("hotel_extra_products").document(syncedProduct.id),
+                    syncedProduct
+                )
+                val updated = localDb?.hotelDao()?.markExtraProductSyncedWithPhotoIfUnchanged(
+                    id = syncedProduct.id,
+                    photoUrl = syncedProduct.photoUrl,
+                    sentUpdatedAt = sentUpdatedAt
+                ) ?: 1
+                if (com.gomezmart.app.sync.HotelSyncConflictHelper.shouldScheduleRetryAfterConditionalMark(updated)) {
+                    scheduleOfflineSync()
+                }
+            } catch (e: Exception) {
+                Log.e("SyncManager", "Error hotel extra product: ${e.message}")
                 scheduleOfflineSync()
             }
         }
@@ -611,7 +756,9 @@ class SyncManager(private val context: Context) {
             moduleSettings["${businessType}_owner_name"] = it
             moduleSettings["business_owner_name"] = it
         }
-        prefs.getString("${businessType}_owner_dni", null)?.let { moduleSettings["${businessType}_owner_dni"] = it }
+        // El DNI personal del dueño es PII privada: jamás se publica en `settings/{businessType}`,
+        // se sincroniza únicamente en `users/{uid}/private/contact`.
+        val privateOwnerDni = prefs.getString("${businessType}_owner_dni", null)?.trim().orEmpty()
         moduleSettings["${businessType}_is_published"] = prefs.getBoolean("${businessType}_is_published", false)
 
         val summarySettings = mapOf<String, Any>(
@@ -635,6 +782,15 @@ class SyncManager(private val context: Context) {
                 batch.set(settingsCol.document(businessType), meta, SetOptions.merge())
                 batch.set(settingsCol.document("business_info"), summarySettings, SetOptions.merge())
                 batch.set(settingsCol.document("business_info"), meta, SetOptions.merge())
+                if (privateOwnerDni.isNotEmpty()) {
+                    val privateContactRef = firestore.collection("users").document(userId)
+                        .collection("private").document("contact")
+                    batch.set(
+                        privateContactRef,
+                        mapOf("${businessType}_owner_dni" to privateOwnerDni, "owner_dni_updated_at" to System.currentTimeMillis()),
+                        SetOptions.merge()
+                    )
+                }
                 batch.commit().await()
                 PendingSettingsSyncStore.markSynced(context, businessType)
                 PendingSettingsSyncStore.markSynced(context, "business_info")
@@ -790,215 +946,16 @@ class SyncManager(private val context: Context) {
                 }
 
                 // 1. Descargar Inventario, Ventas y Gastos
-                // IMPORTANTE: Los registros que el usuario creó/editó SIN conexión (isSynced = 0)
-                // NUNCA deben ser sobrescritos por la versión de la nube.
-                val inventory = ownerDocs(firestore, userId, "inventory")
-                val pendingProductIds = localDb?.productDao()?.allUnsyncedProducts?.map { it.id }?.toSet() ?: emptySet()
-                val productList = inventory.documents
-                    .mapNotNull { it.toObject(ProductEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingProductIds }
-                if (productList.isNotEmpty()) localDb?.productDao()?.insertAll(productList)
+                downloadCoreCommerceFromCloud(firestore, userId)
 
-                val sales = ownerDocs(firestore, userId, "sales")
-                val pendingSaleIds = localDb?.saleDao()?.allUnsyncedSales?.map { it.id }?.toSet() ?: emptySet()
-                val saleList = sales.documents
-                    .mapNotNull { it.toObject(SaleEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingSaleIds }
-                if (saleList.isNotEmpty()) localDb?.saleDao()?.insertAll(saleList)
-
-                val expenses = ownerDocs(firestore, userId, "expenses")
-                val pendingExpenseIds = localDb?.expenseDao()?.getAllUnsyncedExpenses()?.map { it.id }?.toSet() ?: emptySet()
-                val expenseList = expenses.documents
-                    .mapNotNull { it.toObject(ExpenseEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingExpenseIds }
-                if (expenseList.isNotEmpty()) localDb?.expenseDao()?.insertAll(expenseList)
-
-                try {
-                    val catSnap = ownerDocs(firestore, userId, "expense_categories")
-                    val pendingCatIds = localDb?.expenseCategoryDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
-                    val catList = catSnap.documents
-                        .mapNotNull { it.toObject(com.gomezmart.app.data.ExpenseCategoryEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingCatIds }
-                    if (catList.isNotEmpty()) localDb?.expenseCategoryDao()?.insertAll(catList)
-                } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SyncManager", e, "No se guardaron categorías de gastos descargadas") }
-
-                // 2. Descargar Deudores (Fiados), Clientes, Proveedores, Caja, Deudas de Negocio e Historial
-                try {
-                    val debtorsSnap = ownerDocs(firestore, userId, "debtors")
-                    val pendingDebtorIds = localDb?.debtorDao()?.getAllUnsyncedDebtors()?.map { it.id }?.toSet() ?: emptySet()
-                    debtorsSnap.documents
-                        .mapNotNull { it.toObject(DebtorEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingDebtorIds }
-                        .forEach { localDb?.debtorDao()?.insertDebtor(it) }
-
-                    val debtDetailsSnap = ownerDocs(firestore, userId, "debt_details")
-                    val pendingDebtDetailIds = localDb?.debtorDao()?.getAllUnsyncedDebtDetails()?.map { it.id }?.toSet() ?: emptySet()
-                    debtDetailsSnap.documents
-                        .mapNotNull { it.toObject(DebtDetailEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingDebtDetailIds }
-                        .forEach { localDb?.debtorDao()?.insertDebtDetail(it) }
-
-                    val customersSnap = ownerDocs(firestore, userId, "customers")
-                    val pendingCustomerIds = localDb?.customerDao()?.getAllUnsyncedCustomers()?.map { it.id }?.toSet() ?: emptySet()
-                    customersSnap.documents
-                        .mapNotNull { it.toObject(CustomerEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingCustomerIds }
-                        .forEach { localDb?.customerDao()?.insert(it) }
-
-                    val providersSnap = ownerDocs(firestore, userId, "providers")
-                    val pendingProviderIds = localDb?.providerDao()?.getAllUnsyncedProviders()?.map { it.id }?.toSet() ?: emptySet()
-                    providersSnap.documents
-                        .mapNotNull { it.toObject(ProviderEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingProviderIds }
-                        .forEach { localDb?.providerDao()?.insert(it) }
-
-                    val cashSnap = ownerDocs(firestore, userId, "cash_sessions")
-                    val pendingCashIds = localDb?.cashDao()?.getAllUnsyncedSessions()?.map { it.id }?.toSet() ?: emptySet()
-                    cashSnap.documents
-                        .mapNotNull { it.toObject(CashSessionEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingCashIds }
-                        .forEach { localDb?.cashDao()?.insert(it) }
-
-                    val bizDebtsSnap = ownerDocs(firestore, userId, "business_debts")
-                    val pendingBizDebtIds = localDb?.businessDebtDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
-                    bizDebtsSnap.documents
-                        .mapNotNull { it.toObject(BusinessDebtEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingBizDebtIds }
-                        .forEach { localDb?.businessDebtDao()?.insert(it) }
-
-                    val logsSnap = ownerDocs(firestore, userId, "movement_logs")
-                    val pendingLogIds = localDb?.movementLogDao()?.getUnsyncedLogs()?.map { it.id }?.toSet() ?: emptySet()
-                    val logsList = logsSnap.documents
-                        .mapNotNull { it.toObject(MovementLogEntity::class.java)?.apply { isSynced = true } }
-                        .filter { it.id !in pendingLogIds }
-                    if (logsList.isNotEmpty()) localDb?.movementLogDao()?.insertAll(logsList)
-                } catch (e: Exception) {
-                    Log.e("SyncManager", "Error downloading secondary collections: ${e.message}")
-                }
-
-                // 3. Descargar Cuentas Bancarias / Billeteras y Compromisos
-                try {
-                    val accountsSnap = ownerDocs(firestore, userId, "accounts")
-                    val pendingAccountIds = localDb?.accountDao()?.getUnsyncedAccounts()?.map { it.id }?.toSet() ?: emptySet()
-                    accountsSnap.documents
-                        .mapNotNull { it.toObject(AccountEntity::class.java)?.copy(isSynced = true) }
-                        .filter { it.id !in pendingAccountIds }
-                        .forEach { localDb?.accountDao()?.insert(it) }
-
-                    val commitmentsSnap = ownerDocs(firestore, userId, "commitments")
-                    val pendingCommitmentIds = localDb?.commitmentDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
-                    commitmentsSnap.documents
-                        .mapNotNull { it.toObject(CommitmentEntity::class.java)?.copy(isSynced = true) }
-                        .filter { it.id !in pendingCommitmentIds }
-                        .forEach { localDb?.commitmentDao()?.insertCommitment(it) }
-                } catch (e: Exception) {
-                    Log.e("SyncManager", "Error downloading accounts/commitments: ${e.message}")
-                }
+                // 2 y 3. Descargar Deudores, Clientes, Proveedores, Caja, Cuentas y Compromisos
+                downloadSecondaryAndAccountsFromCloud(firestore, userId)
 
                 // 4. Descargar Préstamos, Presupuestos y Gastos de Préstamos
-                val loanBudgetsSnap = ownerDocs(firestore, userId, "loan_budgets")
-                val pendingBudgetIds = localDb?.loanDao()?.getUnsyncedBudgets()?.map { it.id }?.toSet() ?: emptySet()
-                val loanBudgetsList = loanBudgetsSnap.documents
-                    .mapNotNull { it.toObject(LoanBudgetEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingBudgetIds }
-                loanBudgetsList.forEach { localDb?.loanDao()?.insertBudget(it) }
+                downloadLoansFromCloud(firestore, userId)
 
-                val pendingLoanExpenseIds = localDb?.loanDao()?.getUnsyncedLoanExpenses()?.map { it.id }?.toSet() ?: emptySet()
-                val loanExpensesSnap = ownerDocs(firestore, userId, "loan_expenses")
-                val loanExpensesSysSnap = ownerDocs(firestore, userId, "loan_expenses_system")
-                val allLoanExpenseDocs = (loanExpensesSnap.documents + loanExpensesSysSnap.documents).distinctBy { it.id }
-                val loanExpensesList = allLoanExpenseDocs
-                    .mapNotNull { it.toObject(LoanExpenseEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingLoanExpenseIds }
-                loanExpensesList.forEach { localDb?.loanDao()?.insertExpense(it) }
-
-                val loanClientsSnap = ownerDocs(firestore, userId, "loan_clients")
-                val pendingClientIds = localDb?.loanDao()?.getUnsyncedClients()?.map { it.id }?.toSet() ?: emptySet()
-                val loanClientsList = loanClientsSnap.documents
-                    .mapNotNull { it.toObject(LoanClientEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingClientIds }
-                loanClientsList.forEach { localDb?.loanDao()?.insertClient(it) }
-
-                val loansSnap = ownerDocs(firestore, userId, "loans")
-                val pendingLoanIds = localDb?.loanDao()?.getUnsyncedLoans()?.map { it.id }?.toSet() ?: emptySet()
-                val loansList = loansSnap.documents
-                    .mapNotNull { it.toObject(LoanEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingLoanIds }
-                mergeLoansFromCloud(loansList)
-
-                val loanInstallmentsSnap = ownerDocs(firestore, userId, "loan_installments")
-                val pendingInstallmentIds = localDb?.loanDao()?.getUnsyncedInstallments()?.map { it.id }?.toSet() ?: emptySet()
-                val loanInstallmentsList = loanInstallmentsSnap.documents
-                    .mapNotNull { it.toObject(LoanInstallmentEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingInstallmentIds }
-                if (loanInstallmentsList.isNotEmpty()) localDb?.loanDao()?.insertInstallments(loanInstallmentsList)
-
-                val loanPaymentsSnap = ownerDocs(firestore, userId, "loan_payments")
-                val pendingPaymentIds = localDb?.loanDao()?.getUnsyncedPayments()?.map { it.id }?.toSet() ?: emptySet()
-                val loanPaymentsList = loanPaymentsSnap.documents
-                    .mapNotNull { it.toObject(LoanPaymentEntity::class.java)?.apply { isSynced = true } }
-                    .filter { it.id !in pendingPaymentIds }
-                loanPaymentsList.forEach { localDb?.loanDao()?.insertPayment(it) }
-
-                // 5. Descargar Sistema de Hotelería (Habitaciones, Reservas, Cargos, Pagos, Mantenimiento, Planos y Herramientas)
-                try {
-                    val hotelDao = localDb?.hotelDao()
-                    val hotelToolDao = localDb?.hotelToolDao()
-                    if (hotelDao != null) {
-                        val pendingRoomIds = hotelDao.getUnsyncedRooms().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_rooms").documents
-                            .mapNotNull { it.toObject(HotelRoomEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingRoomIds }
-                            .forEach { hotelDao.insertRoom(it) }
-
-                        val pendingBookingIds = hotelDao.getUnsyncedBookings().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_bookings").documents
-                            .mapNotNull { it.toObject(HotelBookingEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingBookingIds }
-                            .forEach { hotelDao.insertBooking(it) }
-
-                        val pendingChargeIds = hotelDao.getUnsyncedCharges().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_charges").documents
-                            .mapNotNull { it.toObject(HotelChargeEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingChargeIds }
-                            .forEach { hotelDao.insertCharge(it) }
-
-                        val pendingHotelPaymentIds = hotelDao.getUnsyncedPayments().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_payments").documents
-                            .mapNotNull { it.toObject(HotelPaymentEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingHotelPaymentIds }
-                            .forEach { hotelDao.insertPayment(it) }
-
-                        val pendingMaintIds = hotelDao.getUnsyncedMaintenance().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_maintenance").documents
-                            .mapNotNull { it.toObject(HotelMaintenanceEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingMaintIds }
-                            .forEach { hotelDao.insertMaintenanceReport(it) }
-
-                        val pendingLayoutIds = hotelDao.getUnsyncedLayouts().map { it.id }.toSet()
-                        val layouts1 = ownerDocs(firestore, userId, "hotel_room_layouts").documents
-                        val layouts2 = ownerDocs(firestore, userId, "hotel_layouts").documents
-                        (layouts1 + layouts2).distinctBy { it.id }
-                            .mapNotNull { it.toObject(HotelRoomLayoutEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingLayoutIds }
-                            .forEach { hotelDao.insertLayout(it) }
-
-                        val pendingClientIds = hotelDao.getUnsyncedClients().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_clients").documents
-                            .mapNotNull { it.toObject(HotelClientEntity::class.java)?.apply { isSynced = true } }
-                            .filter { !it.isDeleted && it.id !in pendingClientIds }
-                            .forEach { hotelDao.insertClient(it) }
-                    }
-                    if (hotelToolDao != null) {
-                        val pendingToolIds = hotelToolDao.getUnsyncedTools().map { it.id }.toSet()
-                        ownerDocs(firestore, userId, "hotel_tools").documents
-                            .mapNotNull { it.toObject(HotelToolEntity::class.java)?.apply { isSynced = true } }
-                            .filter { it.id !in pendingToolIds }
-                            .forEach { hotelToolDao.insertTool(it) }
-                    }
-                } catch (e: Exception) {
-                    Log.e("SyncManager", "Error downloading hotel data: ${e.message}")
-                }
+                // 5. Descargar Sistema de Hotelería (Habitaciones, Reservas, Cargos, Pagos, Mantenimiento, Planos, Productos Extras y Herramientas)
+                downloadHotelDataFromCloud(firestore, userId)
 
                 // Sanitizar localmente y subir estado limpio a la nube
                 localDb?.loanDao()?.sanitizeAllLoans()
@@ -1012,717 +969,325 @@ class SyncManager(private val context: Context) {
         }
     }
 
-    // --- REALTIME LISTENERS (CON GUARDIA ANTI-PISADO OFFLINE) ---
+    private suspend fun downloadCoreCommerceFromCloud(firestore: FirebaseFirestore, userId: String) {
+        // IMPORTANTE: Los registros que el usuario creó/editó SIN conexión (isSynced = 0)
+        // NUNCA deben ser sobrescritos por la versión de la nube.
+        val inventory = ownerDocs(firestore, userId, "inventory")
+        val pendingProductIds = localDb?.productDao()?.allUnsyncedProducts?.map { it.id }?.toSet() ?: emptySet()
+        val productList = inventory.documents
+            .mapNotNull { it.toObject(ProductEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingProductIds }
+        if (productList.isNotEmpty()) localDb?.productDao()?.insertAll(productList)
 
-    fun startRealtimeSalesSync(onNewSale: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("sales")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var changed = false
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val remote = runCatching { doc.toObject(SaleEntity::class.java) }.getOrNull()
-                        val local = localDb?.saleDao()?.getSaleById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (remote?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (remote != null) {
-                                remote.isSynced = true
-                                localDb?.saleDao()?.insert(remote)
-                                changed = true
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
-                                localDb?.saleDao()?.deleteById(docId)
-                                changed = true
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    if (changed) withContext(Dispatchers.Main) { onNewSale() }
-                }
-            }
+        val sales = ownerDocs(firestore, userId, "sales")
+        val pendingSaleIds = localDb?.saleDao()?.allUnsyncedSales?.map { it.id }?.toSet() ?: emptySet()
+        val saleList = sales.documents
+            .mapNotNull { it.toObject(SaleEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingSaleIds }
+        if (saleList.isNotEmpty()) localDb?.saleDao()?.insertAll(saleList)
+
+        val expenses = ownerDocs(firestore, userId, "expenses")
+        val pendingExpenseIds = localDb?.expenseDao()?.getAllUnsyncedExpenses()?.map { it.id }?.toSet() ?: emptySet()
+        val expenseList = expenses.documents
+            .mapNotNull { it.toObject(ExpenseEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingExpenseIds }
+        if (expenseList.isNotEmpty()) localDb?.expenseDao()?.insertAll(expenseList)
+
+        try {
+            val catSnap = ownerDocs(firestore, userId, "expense_categories")
+            val pendingCatIds = localDb?.expenseCategoryDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
+            val catList = catSnap.documents
+                .mapNotNull { it.toObject(com.gomezmart.app.data.ExpenseCategoryEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingCatIds }
+            if (catList.isNotEmpty()) localDb?.expenseCategoryDao()?.insertAll(catList)
+        } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("SyncManager", e, "No se guardaron categorías de gastos descargadas") }
     }
 
-    fun startRealtimeInventorySync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("inventory")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val product = runCatching { doc.toObject(ProductEntity::class.java) }.getOrNull()
-                        val local = localDb?.productDao()?.getProductById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (product?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (product != null) {
-                                product.isSynced = true
-                                localDb?.productDao()?.insert(product)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> {
-                                localDb?.productDao()?.deleteById(docId)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
+    private suspend fun downloadSecondaryAndAccountsFromCloud(firestore: FirebaseFirestore, userId: String) {
+        try {
+            val debtorsSnap = ownerDocs(firestore, userId, "debtors")
+            val pendingDebtorIds = localDb?.debtorDao()?.getAllUnsyncedDebtors()?.map { it.id }?.toSet() ?: emptySet()
+            debtorsSnap.documents
+                .mapNotNull { it.toObject(DebtorEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingDebtorIds }
+                .forEach { localDb?.debtorDao()?.insertDebtor(it) }
+
+            val debtDetailsSnap = ownerDocs(firestore, userId, "debt_details")
+            val pendingDebtDetailIds = localDb?.debtorDao()?.getAllUnsyncedDebtDetails()?.map { it.id }?.toSet() ?: emptySet()
+            debtDetailsSnap.documents
+                .mapNotNull { it.toObject(DebtDetailEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingDebtDetailIds }
+                .forEach { localDb?.debtorDao()?.insertDebtDetail(it) }
+
+            val customersSnap = ownerDocs(firestore, userId, "customers")
+            val pendingCustomerIds = localDb?.customerDao()?.getAllUnsyncedCustomers()?.map { it.id }?.toSet() ?: emptySet()
+            customersSnap.documents
+                .mapNotNull { it.toObject(CustomerEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingCustomerIds }
+                .forEach { localDb?.customerDao()?.insert(it) }
+
+            val providersSnap = ownerDocs(firestore, userId, "providers")
+            val pendingProviderIds = localDb?.providerDao()?.getAllUnsyncedProviders()?.map { it.id }?.toSet() ?: emptySet()
+            providersSnap.documents
+                .mapNotNull { it.toObject(ProviderEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingProviderIds }
+                .forEach { localDb?.providerDao()?.insert(it) }
+
+            val cashSnap = ownerDocs(firestore, userId, "cash_sessions")
+            val pendingCashIds = localDb?.cashDao()?.getAllUnsyncedSessions()?.map { it.id }?.toSet() ?: emptySet()
+            cashSnap.documents
+                .mapNotNull { it.toObject(CashSessionEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingCashIds }
+                .forEach { localDb?.cashDao()?.insert(it) }
+
+            val bizDebtsSnap = ownerDocs(firestore, userId, "business_debts")
+            val pendingBizDebtIds = localDb?.businessDebtDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
+            bizDebtsSnap.documents
+                .mapNotNull { it.toObject(BusinessDebtEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingBizDebtIds }
+                .forEach { localDb?.businessDebtDao()?.insert(it) }
+
+            val logsSnap = ownerDocs(firestore, userId, "movement_logs")
+            val pendingLogIds = localDb?.movementLogDao()?.getUnsyncedLogs()?.map { it.id }?.toSet() ?: emptySet()
+            val logsList = logsSnap.documents
+                .mapNotNull { it.toObject(MovementLogEntity::class.java)?.apply { isSynced = true } }
+                .filter { it.id !in pendingLogIds }
+            if (logsList.isNotEmpty()) localDb?.movementLogDao()?.insertAll(logsList)
+        } catch (e: Exception) {
+            Log.e("SyncManager", "Error downloading secondary collections: ${e.message}")
+        }
+
+        try {
+            val accountsSnap = ownerDocs(firestore, userId, "accounts")
+            val pendingAccountIds = localDb?.accountDao()?.getUnsyncedAccounts()?.map { it.id }?.toSet() ?: emptySet()
+            accountsSnap.documents
+                .mapNotNull { it.toObject(AccountEntity::class.java)?.copy(isSynced = true) }
+                .filter { it.id !in pendingAccountIds }
+                .forEach { localDb?.accountDao()?.insert(it) }
+
+            val commitmentsSnap = ownerDocs(firestore, userId, "commitments")
+            val pendingCommitmentIds = localDb?.commitmentDao()?.getUnsynced()?.map { it.id }?.toSet() ?: emptySet()
+            commitmentsSnap.documents
+                .mapNotNull { it.toObject(CommitmentEntity::class.java)?.copy(isSynced = true) }
+                .filter { it.id !in pendingCommitmentIds }
+                .forEach { localDb?.commitmentDao()?.insertCommitment(it) }
+        } catch (e: Exception) {
+            Log.e("SyncManager", "Error downloading accounts/commitments: ${e.message}")
+        }
     }
 
-    fun startRealtimeLogsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("movement_logs")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val log = runCatching { doc.toObject(MovementLogEntity::class.java) }.getOrNull()
-                        val local = localDb?.movementLogDao()?.getLogById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (log?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (log?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (log != null) {
-                                log.isSynced = true
-                                localDb?.movementLogDao()?.insert(log)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.movementLogDao()?.deleteById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
+    private suspend fun downloadLoansFromCloud(firestore: FirebaseFirestore, userId: String) {
+        val loanBudgetsSnap = ownerDocs(firestore, userId, "loan_budgets")
+        val pendingBudgetIds = (
+            (localDb?.loanDao()?.getUnsyncedBudgets()?.map { it.id } ?: emptyList()) +
+            (localDb?.loanDao()?.getDeletedBudgets()?.map { it.id } ?: emptyList())
+        ).toSet()
+        val loanBudgetsList = loanBudgetsSnap.documents
+            .mapNotNull { it.toObject(LoanBudgetEntity::class.java)?.apply { isSynced = true } }
+            .filter { !it.isDeleted && it.id !in pendingBudgetIds }
+        loanBudgetsList.forEach { localDb?.loanDao()?.insertBudget(it) }
+
+        val pendingLoanExpenseIds = localDb?.loanDao()?.getUnsyncedLoanExpenses()?.map { it.id }?.toSet() ?: emptySet()
+        val loanExpensesSnap = ownerDocs(firestore, userId, "loan_expenses")
+        val loanExpensesSysSnap = ownerDocs(firestore, userId, "loan_expenses_system")
+        val allLoanExpenseDocs = (loanExpensesSnap.documents + loanExpensesSysSnap.documents).distinctBy { it.id }
+        val loanExpensesList = allLoanExpenseDocs
+            .mapNotNull { it.toObject(LoanExpenseEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingLoanExpenseIds }
+        loanExpensesList.forEach { localDb?.loanDao()?.insertExpense(it) }
+
+        val loanClientsSnap = ownerDocs(firestore, userId, "loan_clients")
+        val pendingClientIds = (
+            (localDb?.loanDao()?.getUnsyncedClients()?.map { it.id } ?: emptyList()) +
+            (localDb?.loanDao()?.getDeletedClients()?.map { it.id } ?: emptyList())
+        ).toSet()
+        val loanClientsList = loanClientsSnap.documents
+            .mapNotNull { it.toObject(LoanClientEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingClientIds }
+        loanClientsList.forEach { localDb?.loanDao()?.insertClient(it) }
+
+        val loansSnap = ownerDocs(firestore, userId, "loans")
+        val pendingLoanIds = (
+            (localDb?.loanDao()?.getUnsyncedLoans()?.map { it.id } ?: emptyList()) +
+            (localDb?.loanDao()?.getDeletedLoans()?.map { it.id } ?: emptyList())
+        ).toSet()
+        val loansList = loansSnap.documents
+            .mapNotNull { it.toObject(LoanEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingLoanIds }
+        mergeLoansFromCloud(loansList)
+
+        val loanInstallmentsSnap = ownerDocs(firestore, userId, "loan_installments")
+        val pendingInstallmentIds = (
+            (localDb?.loanDao()?.getUnsyncedInstallments()?.map { it.id } ?: emptyList()) +
+            (localDb?.loanDao()?.getDeletedInstallments()?.map { it.id } ?: emptyList())
+        ).toSet()
+        val loanInstallmentsList = loanInstallmentsSnap.documents
+            .mapNotNull { it.toObject(LoanInstallmentEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingInstallmentIds }
+        if (loanInstallmentsList.isNotEmpty()) localDb?.loanDao()?.insertInstallments(loanInstallmentsList)
+
+        val loanPaymentsSnap = ownerDocs(firestore, userId, "loan_payments")
+        val pendingPaymentIds = (
+            (localDb?.loanDao()?.getUnsyncedPayments()?.map { it.id } ?: emptyList()) +
+            (localDb?.loanDao()?.getDeletedPayments()?.map { it.id } ?: emptyList())
+        ).toSet()
+        val loanPaymentsList = loanPaymentsSnap.documents
+            .mapNotNull { it.toObject(LoanPaymentEntity::class.java)?.apply { isSynced = true } }
+            .filter { it.id !in pendingPaymentIds }
+        loanPaymentsList.forEach { localDb?.loanDao()?.insertPayment(it) }
     }
 
-    fun startRealtimeExpensesSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("expenses")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val expense = runCatching { doc.toObject(ExpenseEntity::class.java) }.getOrNull()
-                        val local = localDb?.expenseDao()?.getExpenseById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.fecha ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (expense?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (expense?.fecha ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (expense != null) {
-                                expense.isSynced = true
-                                localDb?.expenseDao()?.insert(expense)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.expenseDao()?.deleteById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeDebtorsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("debtors")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val debtor = runCatching { doc.toObject(DebtorEntity::class.java) }.getOrNull()
-                        val local = localDb?.debtorDao()?.getDebtorById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.ultimaActualizacion ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (debtor?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (debtor?.ultimaActualizacion ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (debtor != null) {
-                                debtor.isSynced = true
-                                localDb?.debtorDao()?.insertDebtor(debtor)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.debtorDao()?.deleteDebtorById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeProvidersSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("providers")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val provider = runCatching { doc.toObject(ProviderEntity::class.java) }.getOrNull()
-                        val local = localDb?.providerDao()?.getProviderById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (provider?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (provider != null) {
-                                provider.isSynced = true
-                                localDb?.providerDao()?.insert(provider)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.providerDao()?.deleteById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeCashSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("cash_sessions")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val session = runCatching { doc.toObject(CashSessionEntity::class.java) }.getOrNull()
-                        val sessionId = session?.id ?: doc.id.toIntOrNull() ?: return@forEach
-                        val local = localDb?.cashDao()?.getSessionById(sessionId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.endTime ?: local?.startTime ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (session?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (session?.endTime ?: session?.startTime ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (session != null) {
-                                session.isSynced = true
-                                localDb?.cashDao()?.insert(session)
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.cashDao()?.deleteById(sessionId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeHotelSync(onUpdate: () -> Unit): List<ListenerRegistration> {
-        val userId = getEffectiveUserId() ?: return emptyList()
-        val firestore = db ?: return emptyList()
-        val regs = mutableListOf<ListenerRegistration>()
-
-        val r1 = firestore.collection("users").document(userId).collection("hotel_bookings")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val booking = runCatching { doc.toObject(HotelBookingEntity::class.java) }.getOrNull()
-                        val local = localDb?.hotelDao()?.getBookingById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (booking?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (booking?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (booking != null) {
-                                localDb?.hotelDao()?.insertBooking(booking.copy(isSynced = true))
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.hotelDao()?.deleteBookingHard(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-        regs.add(r1)
-
-        val r2 = firestore.collection("users").document(userId).collection("hotel_rooms")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val room = runCatching { doc.toObject(HotelRoomEntity::class.java) }.getOrNull()
-                        val local = localDb?.hotelDao()?.getRoomById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.lastCleaned ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (room?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (room?.lastCleaned ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (room != null) {
-                                localDb?.hotelDao()?.insertRoom(room.copy(isSynced = true))
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.hotelDao()?.deleteRoomHard(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-        regs.add(r2)
-
-        val r3 = firestore.collection("users").document(userId).collection("hotel_clients")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val client = runCatching { doc.toObject(HotelClientEntity::class.java) }.getOrNull()
-                        val local = localDb?.hotelDao()?.getClientById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.updatedAt ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (client?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (client?.updatedAt ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (client != null) {
-                                localDb?.hotelDao()?.insertClient(client.copy(isSynced = true))
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.hotelDao()?.deleteClientHard(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-        regs.add(r3)
-
-        return regs
-    }
-
-    fun startRealtimeLoanClientsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("loan_clients")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    val toUpsert = mutableListOf<LoanClientEntity>()
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val client = runCatching { doc.toObject(LoanClientEntity::class.java) }.getOrNull()
-                        val local = localDb?.loanDao()?.getClientById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (client?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (client != null) toUpsert.add(client.copy(isSynced = true))
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deleteClientById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (toUpsert.isNotEmpty()) {
-                        localDb?.loanDao()?.insertClients(toUpsert)
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeLoansSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("loans")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    val toUpsert = mutableListOf<LoanEntity>()
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val loan = runCatching { doc.toObject(LoanEntity::class.java) }.getOrNull()
-                        val local = localDb?.loanDao()?.getLoanById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.createdAt ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (loan?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (loan?.createdAt ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (loan != null) toUpsert.add(loan)
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deleteLoanById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (toUpsert.isNotEmpty()) {
-                        mergeLoansFromCloud(toUpsert)
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeInstallmentsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("loan_installments")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    val toUpsert = mutableListOf<LoanInstallmentEntity>()
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val installment = runCatching { doc.toObject(LoanInstallmentEntity::class.java) }.getOrNull()
-                        val local = localDb?.loanDao()?.getInstallmentById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (installment?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (installment != null) toUpsert.add(installment.copy(isSynced = true))
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deleteInstallmentById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (toUpsert.isNotEmpty()) {
-                        localDb?.loanDao()?.insertInstallments(toUpsert)
-                        localDb?.loanDao()?.sanitizeAllLoans()
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeLoanPaymentsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("loan_payments")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    val toUpsert = mutableListOf<LoanPaymentEntity>()
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val payment = runCatching { doc.toObject(LoanPaymentEntity::class.java) }.getOrNull()
-                        val local = localDb?.loanDao()?.getPaymentById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (payment?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (payment?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (payment != null) toUpsert.add(payment.copy(isSynced = true))
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deletePaymentById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (toUpsert.isNotEmpty()) {
-                        localDb?.loanDao()?.insertPayments(toUpsert)
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeLoanExpensesSystemSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        val regs = listOf("loan_expenses", "loan_expenses_system").map { collName ->
-            firestore.collection("users").document(userId).collection(collName)
-                .addSnapshotListener { snapshot, e ->
-                    if (e != null || snapshot == null) return@addSnapshotListener
-                    syncScope.launch {
-                        var dirtyDetected = false
-                        snapshot.documentChanges.forEach { change ->
-                            val doc = change.document
-                            val docId = doc.id
-                            val expense = runCatching { doc.toObject(LoanExpenseEntity::class.java) }.getOrNull()
-                            val local = localDb?.loanDao()?.getExpenseById(docId)
-                            val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                                localExists = local != null,
-                                localIsSynced = local?.isSynced ?: true,
-                                localIsDeleted = local?.isDeleted ?: false,
-                                localUpdatedAtMs = local?.timestamp ?: 0L,
-                                remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (expense?.isDeleted == true),
-                                remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                    .takeIf { it > 0L } ?: (expense?.timestamp ?: 0L)
+    private suspend fun downloadHotelDataFromCloud(firestore: FirebaseFirestore, userId: String) {
+        try {
+            val hotelDao = localDb?.hotelDao()
+            val hotelToolDao = localDb?.hotelToolDao()
+            if (hotelDao != null) {
+                val pendingRoomIds = hotelDao.getUnsyncedRooms().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_rooms").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelRoomEntity::class.java)?.let { r ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                r.updatedAt,
+                                r.lastCleaned
                             )
-                            when (decision) {
-                                SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (expense != null) {
-                                    localDb?.loanDao()?.insertExpense(expense.copy(isSynced = true))
-                                }
-                                SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deleteExpenseById(docId)
-                                SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                                SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                            }
+                            r.copy(
+                                status = com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeRoomStatus(r.status),
+                                updatedAt = resolvedAt,
+                                isSynced = true
+                            )
                         }
-                        if (dirtyDetected) scheduleOfflineSync()
-                        withContext(Dispatchers.Main) { onUpdate() }
                     }
-                }
+                    .filter { it.id !in pendingRoomIds }
+                    .forEach { hotelDao.insertRoom(it) }
+
+                val pendingBookingIds = hotelDao.getUnsyncedBookings().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_bookings").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelBookingEntity::class.java)?.let { b ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                b.updatedAt,
+                                b.timestamp
+                            )
+                            b.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingBookingIds }
+                    .forEach { hotelDao.insertBooking(it) }
+
+                val pendingChargeIds = hotelDao.getUnsyncedCharges().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_charges").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelChargeEntity::class.java)?.let { c ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                c.updatedAt,
+                                c.timestamp
+                            )
+                            c.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingChargeIds }
+                    .forEach { hotelDao.insertCharge(it) }
+
+                val pendingHotelPaymentIds = hotelDao.getUnsyncedPayments().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_payments").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelPaymentEntity::class.java)?.let { p ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                p.updatedAt,
+                                p.timestamp
+                            )
+                            p.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingHotelPaymentIds }
+                    .forEach { hotelDao.insertPayment(it) }
+
+                val pendingMaintIds = hotelDao.getUnsyncedMaintenance().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_maintenance").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelMaintenanceEntity::class.java)?.let { m ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                m.updatedAt,
+                                m.timestamp
+                            )
+                            m.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingMaintIds }
+                    .forEach { hotelDao.insertMaintenanceReport(it) }
+
+                val pendingLayoutIds = hotelDao.getUnsyncedLayouts().map { it.id }.toSet()
+                val layouts1 = ownerDocs(firestore, userId, "hotel_room_layouts").documents
+                val layouts2 = ownerDocs(firestore, userId, "hotel_layouts").documents
+                (layouts1 + layouts2).distinctBy { it.id }
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelRoomLayoutEntity::class.java)?.let { l ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                l.updatedAt
+                            )
+                            l.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingLayoutIds }
+                    .forEach { hotelDao.insertLayout(it) }
+
+                val pendingClientIds = hotelDao.getUnsyncedClients().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_clients").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelClientEntity::class.java)?.let { c ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                c.updatedAt
+                            )
+                            c.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { !it.isDeleted && it.id !in pendingClientIds }
+                    .forEach { hotelDao.insertClient(it) }
+
+                val pendingExtraProductIds = hotelDao.getUnsyncedExtraProducts().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_extra_products").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelExtraProductEntity::class.java)?.let { ep ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                ep.updatedAt
+                            )
+                            ep.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { !it.isDeleted && it.id !in pendingExtraProductIds }
+                    .forEach { hotelDao.insertExtraProduct(it) }
+            }
+            if (hotelToolDao != null) {
+                val pendingToolIds = hotelToolDao.getUnsyncedTools().map { it.id }.toSet()
+                ownerDocs(firestore, userId, "hotel_tools").documents
+                    .mapNotNull { doc ->
+                        doc.toObject(HotelToolEntity::class.java)?.let { t ->
+                            val resolvedAt = com.gomezmart.app.sync.HotelSyncConflictHelper.resolveRemoteUpdatedAt(
+                                SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT)),
+                                t.updatedAt,
+                                t.registrationDate
+                            )
+                            t.copy(updatedAt = resolvedAt, isSynced = true)
+                        }
+                    }
+                    .filter { it.id !in pendingToolIds }
+                    .forEach { hotelToolDao.insertTool(it) }
+            }
+        } catch (e: Exception) {
+            Log.e("SyncManager", "Error downloading hotel data: ${e.message}")
         }
-        return ListenerRegistration {
-            regs.forEach { it.remove() }
-        }
     }
 
-    fun startRealtimeLoanBudgetsSync(onUpdate: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        return firestore.collection("users").document(userId).collection("loan_budgets")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    var dirtyDetected = false
-                    snapshot.documentChanges.forEach { change ->
-                        val doc = change.document
-                        val docId = doc.id
-                        val budget = runCatching { doc.toObject(LoanBudgetEntity::class.java) }.getOrNull()
-                        val local = localDb?.loanDao()?.getBudgetById(docId)
-                        val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
-                            localExists = local != null,
-                            localIsSynced = local?.isSynced ?: true,
-                            localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.timestamp ?: 0L,
-                            remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (budget?.isDeleted == true),
-                            remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
-                                .takeIf { it > 0L } ?: (budget?.timestamp ?: 0L)
-                        )
-                        when (decision) {
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_UPSERT -> if (budget != null) {
-                                localDb?.loanDao()?.insertBudget(budget.copy(isSynced = true))
-                            }
-                            SyncCompatibilityPolicy.SyncDecision.APPLY_REMOTE_DELETE -> localDb?.loanDao()?.deleteBudgetById(docId)
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_UPLOAD,
-                            SyncCompatibilityPolicy.SyncDecision.KEEP_LOCAL_PENDING_DELETE -> dirtyDetected = true
-                        }
-                    }
-                    if (dirtyDetected) scheduleOfflineSync()
-                    withContext(Dispatchers.Main) { onUpdate() }
-                }
-            }
-    }
-
-    fun startRealtimeRequestsSync(): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        val startTime = System.currentTimeMillis()
-        
-        return firestore.collection("users").document(userId).collection("booking_requests")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    snapshot.documentChanges.forEach { change ->
-                        if (change.type == DocumentChange.Type.ADDED) {
-                            val req = change.document.toObject(HotelBookingRequest::class.java)
-                            
-                            val ts = when (val t = req.timestamp) {
-                                is Timestamp -> t.toDate().time
-                                is Long -> t
-                                else -> System.currentTimeMillis()
-                            }
-
-                            if (ts >= startTime - 10000) {
-                                NotificationHelper.showRequestNotification(context, req.guestName)
-                            }
-                        }
-                    }
-                }
-            }
-    }
-
-    fun startRealtimeCollaboratorRequestsSync(): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        val startTime = System.currentTimeMillis()
-        
-        return firestore.collection("users").document(userId).collection("collaborator_requests")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    snapshot.documentChanges.forEach { change ->
-                        if (change.type == DocumentChange.Type.ADDED) {
-                            val name = change.document.getString("requesterName") ?: "Alguien"
-                            val ts = change.document.get("timestamp") as? Long ?: System.currentTimeMillis()
-
-                            if (ts >= startTime - 10000) {
-                                NotificationHelper.showRequestNotification(context, name)
-                            }
-                        }
-                    }
-                }
-            }
-    }
-
-    fun startRealtimeOrdersSync(onNewOrder: () -> Unit): ListenerRegistration? {
-        val userId = getEffectiveUserId() ?: return null
-        val firestore = db ?: return null
-        val startTime = System.currentTimeMillis()
-        
-        return firestore.collection("orders")
-            .whereEqualTo("storeId", userId)
-            .whereEqualTo("status", "PENDING")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null) {
-                    Log.e("SyncManager", "Error orders listener: ${e.message}")
-                    return@addSnapshotListener
-                }
-                if (snapshot == null) return@addSnapshotListener
-                syncScope.launch {
-                    snapshot.documentChanges.forEach { change ->
-                        if (change.type == DocumentChange.Type.ADDED) {
-                            try {
-                                val order = change.document.toObject(OrderModel::class.java)
-                                if (order != null) {
-                                    // Solo notificar si el pedido es nuevo (creado después de iniciar la escucha)
-                                    // O si no tiene timestamp (recién creado en el cliente)
-                                    val orderTime = when (val t = order.timestamp) {
-                                        is Timestamp -> t.toDate().time
-                                        is Long -> t
-                                        else -> System.currentTimeMillis()
-                                    }
-                                    
-                                    if (orderTime >= startTime - 5000) { // Margen de 5 seg
-                                        try {
-                                            NotificationHelper.showOrderNotification(context.applicationContext, order.buyerName)
-                                        } catch (err: Exception) { Log.e("SyncManager", "Error notification: ${err.message}") }
-                                    }
-                                    withContext(Dispatchers.Main) { onNewOrder() }
-                                }
-                            } catch (e: Exception) {
-                                Log.e("SyncManager", "Error deserializing order: ${e.message}")
-                            }
-                        }
-                    }
-                }
-            }
-    }
+    // --- REALTIME LISTENERS DE NEGOCIO ---
+    // Consolidados en `BusinessRealtimeSyncEngine` (delta_sync + protección offline) para evitar lecturas dobles.
 
     fun startRealtimeMessagesSync(): List<ListenerRegistration> {
         val firestore = db ?: return emptyList()
@@ -1788,6 +1353,7 @@ class SyncManager(private val context: Context) {
                             val isSystemMsg = senderId == "SYSTEM_NOTIFICATIONS" ||
                                 msgType == "SUPPORT_REPLY" ||
                                 msgType == "MODERATION" ||
+                                msgType == "SYSTEM" ||
                                 doc.getString("chatId") == "SYSTEM_ANNOUNCEMENTS_CHAT"
 
                             if (isSystemMsg) {
@@ -2040,6 +1606,31 @@ class SyncManager(private val context: Context) {
         }
     }
 
+    /**
+     * Borra de Supabase las fotos de los productos extra del hotel (minibar) del dueño [ownerUid].
+     * Se llama ANTES de borrar la colección `hotel_extra_products`, porque las rutas salen de sus fotos.
+     */
+    suspend fun deleteHotelExtraPhotosFromCloud(ownerUid: String) = withContext(Dispatchers.IO) {
+        val firestore = db ?: return@withContext
+        if (ownerUid.isBlank()) return@withContext
+        try {
+            val docs = firestore.collection("users").document(ownerUid)
+                .collection("hotel_extra_products").get().await().documents
+            val marker = "/${SupabaseManager.USER_IMAGES_BUCKET}/"
+            val paths = docs.mapNotNull { it.getString("photoUrl") }
+                .mapNotNull { url ->
+                    val idx = url.indexOf(marker)
+                    if (idx < 0) null else url.substring(idx + marker.length).substringBefore("?")
+                }
+                .filter { it.startsWith("users/$ownerUid/hotel_extras/") }
+            if (paths.isNotEmpty()) {
+                SupabaseManager.deleteFiles(SupabaseManager.USER_IMAGES_BUCKET, paths)
+            }
+        } catch (e: Exception) {
+            Log.w("SyncManager", "No se borraron las fotos del minibar: ${e.message}")
+        }
+    }
+
     fun deleteEverythingFromCloud(onComplete: () -> Unit) {
         if (isGuestUser()) {
             onComplete()
@@ -2076,6 +1667,22 @@ class SyncManager(private val context: Context) {
                 localDb?.loanDao()?.markLoanBudgetSynced(budget.id)
             } catch (e: Exception) {
                 Log.e("SyncManager", "Error loan_budget: ${e.message}")
+                scheduleOfflineSync()
+            }
+        }
+    }
+
+    fun deleteLoanBudgetFromCloud(budgetId: String) {
+        val userId = getEffectiveUserId() ?: return
+        val firestore = db ?: return
+        syncScope.launch {
+            try {
+                firestore.collection("users").document(userId)
+                    .collection("loan_budgets").document(budgetId)
+                    .delete().await()
+                localDb?.loanDao()?.deleteBudgetById(budgetId)
+            } catch (e: Exception) {
+                Log.e("SyncManager", "Error deleting loan_budget: ${e.message}")
                 scheduleOfflineSync()
             }
         }

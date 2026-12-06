@@ -41,6 +41,7 @@ const SYNC_COLLECTIONS = new Set([
   "hotel_layouts",
   "hotel_room_layouts",
   "hotel_tools",
+  "hotel_extra_products",
   "loan_clients",
   "loans",
   "loan_installments",

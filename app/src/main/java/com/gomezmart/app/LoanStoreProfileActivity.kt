@@ -162,14 +162,17 @@ class LoanStoreProfileActivity : BaseActivity() {
                         storeIdentity.planTier,
                         compact = false
                     )
+                    val logoFrameId = doc.getString("business_logo_frame").orEmpty()
                     if (storeIdentity.planTier.isPaidOrCourtesy) {
                         com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
                             avatarCard = binding.cardLoanStoreLogo,
                             planTier = storeIdentity.planTier,
                             size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.PROFILE_HERO,
-                            outerGoldRingView = binding.viewLoanLogoOuterRing
+                            outerGoldRingView = binding.viewLoanLogoOuterRing,
+                            customFrameId = logoFrameId
                         )
                     } else {
+                        com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(binding.viewLoanLogoOuterRing)
                         binding.viewLoanLogoOuterRing.visibility = View.GONE
                         binding.cardLoanStoreLogo.strokeColor = Color.WHITE
                         binding.cardLoanStoreLogo.strokeWidth = (2.5f * resources.displayMetrics.density).toInt()

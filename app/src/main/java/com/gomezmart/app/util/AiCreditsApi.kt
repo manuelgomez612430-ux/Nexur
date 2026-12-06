@@ -74,6 +74,7 @@ object AiCreditsApi {
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 setRequestProperty("Authorization", "Bearer $token")
             }
+            AppCheckHeaderHelper.attachHeader(conn)
             try {
                 conn.outputStream.use { it.write(JSONObject().put("data", data).toString().toByteArray(Charsets.UTF_8)) }
                 val code = conn.responseCode

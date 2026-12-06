@@ -304,6 +304,7 @@ object IdentityGovernanceClient {
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
                 setRequestProperty("Authorization", "Bearer $idToken")
             }
+            AppCheckHeaderHelper.attachHeader(conn)
 
             val body = JSONObject().put("data", data).toString()
             OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->

@@ -1,8 +1,37 @@
 import { useEffect, useState } from "react";
 import { onSnapshot, type DocumentData, type Query } from "firebase/firestore";
 
+interface CacheEntry {
+  data: unknown[];
+  loading: boolean;
+  error: string | null;
+  subs: Set<() => void>;
+  unsub?: () => void;
+  refs: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
 /** Escucha en tiempo real (como BusinessRealtimeSyncEngine) y comparte resultados entre pantallas. */
-const cache = new Map<string, { data: unknown[]; loading: boolean; error: string | null; subs: Set<() => void>; unsub?: () => void; refs: number }>();
+const cache = new Map<string, CacheEntry>();
+
+/** Cierra inmediatamente todos los listeners activos y vacía el caché en memoria. */
+export function clearLiveCache() {
+  for (const entry of cache.values()) {
+    if (entry.timer) {
+      clearTimeout(entry.timer);
+      entry.timer = undefined;
+    }
+    try {
+      entry.unsub?.();
+    } catch {
+      // ignorar errores al cancelar listener
+    }
+    entry.subs.clear();
+    entry.data = [];
+    entry.refs = 0;
+  }
+  cache.clear();
+}
 
 export function useLive<T>(key: string | null, makeQuery: () => Query<DocumentData>) {
   const [, force] = useState(0);
@@ -30,6 +59,10 @@ export function useLive<T>(key: string | null, makeQuery: () => Query<DocumentDa
       );
     }
     const e = entry;
+    if (e.timer) {
+      clearTimeout(e.timer);
+      e.timer = undefined;
+    }
     const rerender = () => force((n) => n + 1);
     e.subs.add(rerender);
     e.refs++;
@@ -37,13 +70,17 @@ export function useLive<T>(key: string | null, makeQuery: () => Query<DocumentDa
     return () => {
       e.subs.delete(rerender);
       e.refs--;
-      // Mantener la suscripción viva 60 s para cambios rápidos de pantalla
-      setTimeout(() => {
-        if (e.refs <= 0 && cache.get(key) === e) {
-          e.unsub?.();
-          cache.delete(key);
-        }
-      }, 60_000);
+      if (e.refs <= 0) {
+        if (e.timer) clearTimeout(e.timer);
+        // Mantener la suscripción viva 60 s para cambios rápidos de pantalla
+        e.timer = setTimeout(() => {
+          e.timer = undefined;
+          if (e.refs <= 0 && cache.get(key) === e) {
+            e.unsub?.();
+            cache.delete(key);
+          }
+        }, 60_000);
+      }
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);

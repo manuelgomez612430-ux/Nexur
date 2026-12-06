@@ -978,6 +978,7 @@ const BUSINESS_DATA_SUBCOLLECTIONS = new Set([
   "hotel_layouts",
   "hotel_room_layouts",
   "hotel_tools",
+  "hotel_extra_products",
   "orders",
   "booking_requests",
 ]);

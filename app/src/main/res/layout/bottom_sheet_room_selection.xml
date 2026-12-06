@@ -1,50 +1,63 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
     android:background="@drawable/bg_bottom_sheet_rounded"
-    android:paddingBottom="24dp">
+    android:backgroundTint="@color/white"
+    android:paddingBottom="16dp">
 
     <!-- BARRA MANIJA DE ARRASTRE -->
     <View
-        android:layout_width="40dp"
+        android:layout_width="38dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="10dp"
         android:background="@drawable/bg_bottom_sheet_handle" />
 
-    <!-- ENCABEZADO -->
+    <!-- ENCABEZADO PREMIUM -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:paddingHorizontal="20dp"
         android:paddingTop="16dp"
-        android:paddingBottom="12dp"
+        android:paddingBottom="14dp"
         android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/tvSheetHeaderIcon"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:gravity="center"
+            android:text="✓"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:textColor="@color/emerald_700" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical">
 
             <TextView
                 android:id="@+id/tvSheetTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Seleccionar Habitación"
+                android:text="Habitaciones Libres"
                 android:textSize="18sp"
                 android:textStyle="bold"
+                android:letterSpacing="-0.01"
                 android:textColor="@color/slate_900" />
 
             <TextView
                 android:id="@+id/tvSheetSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Elige un cuarto para hospedar al cliente"
+                android:text="Toca una habitación disponible para hospedar"
                 android:textSize="12sp"
                 android:textColor="@color/slate_500"
                 android:layout_marginTop="2dp" />
@@ -54,21 +67,166 @@
             android:id="@+id/tvSheetCountBadge"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="11 Libres"
+            android:text="10 Libres"
             android:textSize="12sp"
             android:textStyle="bold"
             android:textColor="@color/emerald_700"
-            android:background="@drawable/bg_photo_badge_pill"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp" />
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp" />
+    </LinearLayout>
+
+    <!-- SELECTOR SEGMENTADO DE 4 ESTADOS (siempre 100% visible, sin recortes) -->
+    <LinearLayout
+        android:id="@+id/layoutSheetStatusTabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginBottom="12dp"
+        android:padding="4dp"
+        android:orientation="horizontal"
+        android:baselineAligned="false"
+        android:weightSum="4"
+        android:visibility="gone">
+
+        <!-- Ocupadas -->
+        <LinearLayout
+            android:id="@+id/tabSheetOccupied"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="8dp"
+            android:paddingHorizontal="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tvTabOccupiedCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/red_600" />
+
+            <TextView
+                android:id="@+id/tvTabOccupiedLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ocupadas"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/slate_600" />
+        </LinearLayout>
+
+        <!-- Libres -->
+        <LinearLayout
+            android:id="@+id/tabSheetFree"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="8dp"
+            android:paddingHorizontal="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tvTabFreeCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/emerald_600" />
+
+            <TextView
+                android:id="@+id/tvTabFreeLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Libres"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/slate_600" />
+        </LinearLayout>
+
+        <!-- Reservas -->
+        <LinearLayout
+            android:id="@+id/tabSheetReserved"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="8dp"
+            android:paddingHorizontal="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tvTabReservedCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/sky_600" />
+
+            <TextView
+                android:id="@+id/tvTabReservedLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Reservas"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/slate_600" />
+        </LinearLayout>
+
+        <!-- Por Limpiar -->
+        <LinearLayout
+            android:id="@+id/tabSheetDirty"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:gravity="center"
+            android:paddingVertical="8dp"
+            android:paddingHorizontal="4dp"
+            android:clickable="true"
+            android:focusable="true">
+
+            <TextView
+                android:id="@+id/tvTabDirtyCount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="@color/orange_600" />
+
+            <TextView
+                android:id="@+id/tvTabDirtyLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Por limpiar"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:textColor="@color/slate_600" />
+        </LinearLayout>
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
-        android:layout_height="0.8dp"
+        android:layout_height="1dp"
         android:background="@color/slate_100"
-        android:layout_marginHorizontal="20dp"
-        android:layout_marginBottom="8dp" />
+        android:layout_marginHorizontal="18dp"
+        android:layout_marginBottom="6dp" />
 
     <!-- LISTA DE HABITACIONES -->
     <androidx.recyclerview.widget.RecyclerView
@@ -77,17 +235,48 @@
         android:layout_height="wrap_content"
         android:nestedScrollingEnabled="true"
         android:clipToPadding="false"
-        android:paddingBottom="8dp" />
+        android:paddingTop="4dp"
+        android:paddingBottom="28dp" />
 
-    <TextView
-        android:id="@+id/tvSheetEmpty"
+    <!-- ESTADO VACÍO -->
+    <LinearLayout
+        android:id="@+id/layoutSheetEmpty"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="No hay habitaciones disponibles en este momento."
-        android:textAlignment="center"
-        android:padding="32dp"
-        android:textColor="@color/slate_400"
-        android:textSize="14sp"
-        android:visibility="gone" />
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingHorizontal="32dp"
+        android:paddingVertical="36dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvSheetEmptyIcon"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:gravity="center"
+            android:text="✨"
+            android:textSize="26sp" />
+
+        <TextView
+            android:id="@+id/tvSheetEmpty"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="No hay habitaciones disponibles en este momento."
+            android:textAlignment="center"
+            android:textColor="@color/slate_700"
+            android:textStyle="bold"
+            android:textSize="14.5sp" />
+
+        <TextView
+            android:id="@+id/tvSheetEmptySub"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Cambia de pestaña arriba para revisar otros estados."
+            android:textAlignment="center"
+            android:textColor="@color/slate_400"
+            android:textSize="12sp" />
+    </LinearLayout>
 
 </LinearLayout>

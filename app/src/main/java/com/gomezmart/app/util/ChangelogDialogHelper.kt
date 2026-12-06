@@ -19,14 +19,8 @@ object ChangelogDialogHelper {
         val view = LayoutInflater.from(activity).inflate(R.layout.dialog_changelog, null)
         dialog.setContentView(view)
 
-        // La insignia muestra siempre la versión instalada.
-        runCatching {
-            @Suppress("DEPRECATION")
-            val versionName = activity.packageManager.getPackageInfo(activity.packageName, 0).versionName
-            if (!versionName.isNullOrBlank()) {
-                view.findViewById<android.widget.TextView>(R.id.tvChangelogVersion)?.text = "v$versionName"
-            }
-        }
+        // La insignia muestra la etiqueta de lanzamiento en lugar del número de versión.
+        view.findViewById<android.widget.TextView>(R.id.tvChangelogVersion)?.text = "Acceso anticipado"
 
         view.findViewById<Button>(R.id.btnCloseChangelog)?.setOnClickListener {
             dialog.dismiss()

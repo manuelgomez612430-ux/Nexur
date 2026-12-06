@@ -14,10 +14,10 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
         android:visibility="gone"
-        app:cardBackgroundColor="@color/emerald_50"
-        app:cardCornerRadius="18dp"
-        app:cardElevation="0dp"
-        app:strokeColor="@color/emerald_200"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="1dp"
+        app:strokeColor="@color/marketplace_card_stroke"
         app:strokeWidth="1dp">
 
         <LinearLayout
@@ -32,21 +32,57 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvLoanComplianceTitle"
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLoanComplianceIcon"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    app:cardBackgroundColor="@color/emerald_50"
+                    app:cardCornerRadius="12dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/emerald_200"
+                    app:strokeWidth="1dp">
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:gravity="center"
+                        android:text="🛡️"
+                        android:textSize="17sp" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:text="🛡️ Requisitos para publicar"
-                    android:textColor="@color/emerald_900"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvLoanComplianceTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Requisitos para publicar"
+                        android:textColor="@color/slate_900"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvLoanComplianceSubtitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="1dp"
+                        android:text="Completa los pasos para activar tu página"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardLoanComplianceBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardBackgroundColor="@color/emerald_50"
+                    app:cardCornerRadius="999dp"
                     app:cardElevation="0dp"
                     app:strokeColor="@color/emerald_200"
                     app:strokeWidth="1dp">
@@ -56,29 +92,31 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="10dp"
-                        android:paddingVertical="3dp"
-                        android:text="0/5 listos"
+                        android:paddingVertical="4dp"
+                        android:text="0 / 7"
                         android:textColor="@color/emerald_700"
-                        android:textSize="11sp"
+                        android:textSize="11.5sp"
                         android:textStyle="bold" />
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <ProgressBar
+            <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:id="@+id/progressLoanCompliance"
-                style="?android:attr/progressBarStyleHorizontal"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="10dp"
-                android:max="5"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:max="7"
                 android:progress="0"
-                android:progressTint="@color/emerald_600" />
+                app:indicatorColor="@color/emerald_600"
+                app:trackColor="@color/slate_100"
+                app:trackCornerRadius="999dp"
+                app:trackThickness="8dp" />
 
             <LinearLayout
                 android:id="@+id/layoutLoanComplianceItems"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="14dp"
                 android:orientation="vertical" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
@@ -127,7 +165,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Prestamista independiente"
+                        android:text="Sin configurar"
                         android:textColor="@color/purple_700"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -160,7 +198,7 @@
                 android:gravity="center"
                 android:orientation="vertical"
                 android:padding="16dp"
-                android:visibility="gone">
+                android:visibility="visible">
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -177,7 +215,8 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:visibility="gone">
 
                 <!-- Fila 1 -->
                 <LinearLayout
@@ -215,7 +254,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="S/ 300 – S/ 5,000"
+                                android:text=""
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -252,7 +291,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="2 a 12 meses"
+                                android:text=""
                                 android:textColor="@color/slate_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -297,7 +336,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="6.0% / mes"
+                                android:text=""
                                 android:textColor="@color/purple_800"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -307,7 +346,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="2dp"
-                                android:text="~72% anual ref."
+                                android:text=""
                                 android:textColor="@color/purple_700"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -343,7 +382,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="En el mismo día"
+                                android:text=""
                                 android:textColor="@color/emerald_900"
                                 android:textSize="13.5sp"
                                 android:textStyle="bold" />
@@ -355,7 +394,7 @@
                                 android:layout_marginTop="2dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Sin cobro previo"
+                                android:text=""
                                 android:textColor="@color/emerald_700"
                                 android:textSize="10.5sp" />
                         </LinearLayout>
@@ -371,6 +410,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
+        android:visibility="gone"
         app:cardBackgroundColor="@color/white"
         app:cardCornerRadius="20dp"
         app:cardElevation="2dp"

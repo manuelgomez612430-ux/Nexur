@@ -261,6 +261,9 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
   const logoUrl = String(
     settingsData?.business_logo_url || settingsData?.[`${type}_logo_url`] || settingsData?.logoUrl || ""
   ).trim();
+  const logoFrameId = String(
+    settingsData?.business_logo_frame || settingsData?.logoFrameId || ""
+  ).trim();
   const coverUrl = String(
     settingsData?.business_cover_url || settingsData?.coverUrl || ""
   ).trim();
@@ -351,6 +354,7 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
     phone,
     ownerName,
     logoUrl,
+    logoFrameId,
     coverUrl,
     countryCode,
     countryName,

@@ -87,7 +87,7 @@ class WelcomeRoleActivity : BaseActivity() {
         setContentView(binding.root)
 
         applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
-        binding.tvWelcomeVersion.text = "GoMezMart v${BuildConfig.VERSION_NAME}"
+        binding.tvWelcomeVersion.text = "GoMezMart · Acceso anticipado"
 
         checkExistingData()
         setupListeners()
@@ -772,112 +772,130 @@ class WelcomeRoleActivity : BaseActivity() {
         configuredOwnedCount: Int,
         collabCount: Int
     ) {
+        val friendlyName = systemFriendlyName(item.businessType)
         val dataDetails = when (item.businessType) {
-            "HOTEL" -> "habitaciones, reservas, huéspedes y configuración de hospedaje"
-            "LOANS" -> "clientes, préstamos, pagos y configuración"
-            else -> "productos, ventas, fiados, tienda online y configuración"
+            "HOTEL" -> "Habitaciones, reservas, huéspedes, configuración y colaboradores de este sistema."
+            "LOANS" -> "Clientes, préstamos, pagos, configuración y colaboradores de este sistema."
+            else -> "Productos, ventas, fiados, tienda online, configuración y colaboradores de este sistema."
         }
 
-        val density = resources.displayMetrics.density
-        val padH = (22 * density).toInt()
-        val padT = (8 * density).toInt()
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(padH, padT, padH, 0)
-        }
-
-        var checkUninstall: CheckBox? = null
-        if (item.isInstalled) {
-            checkUninstall = CheckBox(this).apply {
-                text = "También desinstalar el módulo de este teléfono para liberar espacio"
-                isChecked = true
-                setTextColor(ContextCompat.getColor(context, R.color.slate_700))
-                textSize = 13f
+        val sheetBinding = com.gomezmart.app.databinding.BottomSheetDeleteBusinessBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(this)
+        dialog.setContentView(sheetBinding.root)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<android.widget.FrameLayout>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(Color.TRANSPARENT)
+            if (sheet != null) {
+                val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
+                behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+                behavior.skipCollapsed = true
             }
-            container.addView(checkUninstall)
+        }
+        val baseBottom = sheetBinding.contentDeleteBusiness.paddingBottom
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(sheetBinding.contentDeleteBusiness) { v, insets ->
+            val bottomInset = insets.getInsets(
+                androidx.core.view.WindowInsetsCompat.Type.navigationBars() or
+                    androidx.core.view.WindowInsetsCompat.Type.ime()
+            ).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottom + bottomInset)
+            insets
+        }
+
+        sheetBinding.tvDeleteBusinessSubtitle.text = "${item.name} · $friendlyName"
+        sheetBinding.tvDeleteScopeDetails.text = dataDetails
+        sheetBinding.btnCloseDeleteSheet.setOnClickListener { dialog.dismiss() }
+        sheetBinding.btnCancelDeleteBusiness.setOnClickListener { dialog.dismiss() }
+
+        if (item.isInstalled) {
+            sheetBinding.switchAlsoUninstallModule.visibility = View.VISIBLE
+            sheetBinding.switchAlsoUninstallModule.isChecked = true
         }
 
         if (item.isConfiguredBusiness) {
-            val roleWarning = AccountRoleResolver.buildDeleteBusinessWarningMessage(
-                businessName = item.name,
-                remainingOwnedCount = (configuredOwnedCount - 1).coerceAtLeast(0),
-                activeCollabCount = collabCount,
-                isCurrentlyPublished = item.isOnline
+            val remainingOwned = (configuredOwnedCount - 1).coerceAtLeast(0)
+            val roleImpactText = when {
+                !item.isOnline ->
+                    "Sin cambios, porque este negocio estaba en modo privado (sin publicar en el Mercado)."
+                remainingOwned > 0 ->
+                    "Se actualizará automáticamente a tu otro negocio publicado."
+                collabCount > 0 ->
+                    "Dejarás el rol público de dueño de «${item.name}» y pasarás a Colaborador."
+                else ->
+                    "Dejarás el rol público de dueño de «${item.name}» y volverás a Comprador."
+            }
+            sheetBinding.tvDeleteSheetTitle.text = "Eliminar negocio"
+            sheetBinding.badgeIrreversible.visibility = View.VISIBLE
+            sheetBinding.tvDeleteRoleImpact.text = roleImpactText
+            sheetBinding.dotRoleImpact.backgroundTintList = ColorStateList.valueOf(
+                ContextCompat.getColor(
+                    this,
+                    if (item.isOnline && remainingOwned == 0) R.color.amber_600 else R.color.purple_600
+                )
             )
-            val safeHint = if (item.isInstalled) {
-                "\n\n💡 Si solo quieres liberar espacio sin perder tu negocio, elige «Solo desinstalar módulo»."
-            } else {
-                "\n\n💡 Tus otros sistemas, tu cuenta y tus chats NO se verán afectados."
-            }
-            val message = "Esta acción es IRREVERSIBLE. Se borrarán permanentemente tus $dataDetails de \"${item.name}\" tanto en Firebase como en este teléfono.\n\n$roleWarning$safeHint"
-
-            val tvConfirmPrompt = TextView(this).apply {
-                text = "Para confirmar, escribe ELIMINAR:"
-                setTextColor(Color.parseColor("#991B1B"))
-                textSize = 13f
-                setTypeface(null, Typeface.BOLD)
-                setPadding(0, (12 * density).toInt(), 0, (4 * density).toInt())
-            }
-            val etConfirm = android.widget.EditText(this).apply {
-                hint = "Escribe ELIMINAR"
-                isSingleLine = true
-                inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
-            }
-            container.addView(tvConfirmPrompt)
-            container.addView(etConfirm)
-
-            val builder = AlertDialog.Builder(this)
-                .setTitle("⚠️ ¿Eliminar negocio permanentemente?")
-                .setMessage(message)
-                .setView(container)
-                .setPositiveButton("Eliminar definitivamente") { _, _ ->
-                    executeSystemDeletion(item, user, alsoUninstall = checkUninstall?.isChecked == true)
-                }
-                .setNegativeButton("Cancelar", null)
 
             if (item.isInstalled) {
-                builder.setNeutralButton("Solo desinstalar módulo") { _, _ ->
+                sheetBinding.cardSafeUninstallOption.visibility = View.VISIBLE
+                sheetBinding.cardSafeUninstallOption.setOnClickListener {
+                    dialog.dismiss()
                     showUninstallModuleConfirmation(item)
                 }
             }
 
-            val dialog = builder.create()
-            dialog.setOnShowListener {
-                val positiveBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-                positiveBtn.isEnabled = false
-                positiveBtn.alpha = 0.4f
-                positiveBtn.setTextColor(ContextCompat.getColor(this, R.color.red_600))
+            sheetBinding.layoutTypedConfirm.visibility = View.VISIBLE
+            sheetBinding.btnConfirmDeleteBusiness.text = "Eliminar negocio"
 
-                etConfirm.addTextChangedListener(object : android.text.TextWatcher {
-                    override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-                    override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                        val matches = s?.toString()?.trim().equals("ELIMINAR", ignoreCase = true)
-                        positiveBtn.isEnabled = matches
-                        positiveBtn.alpha = if (matches) 1.0f else 0.4f
-                    }
-                    override fun afterTextChanged(s: android.text.Editable?) {}
-                })
+            fun setConfirmEnabled(enabled: Boolean) {
+                sheetBinding.btnConfirmDeleteBusiness.isEnabled = enabled
+                sheetBinding.btnConfirmDeleteBusiness.backgroundTintList = ColorStateList.valueOf(
+                    ContextCompat.getColor(this, if (enabled) R.color.red_600 else R.color.slate_200)
+                )
+                sheetBinding.btnConfirmDeleteBusiness.setTextColor(
+                    ContextCompat.getColor(this, if (enabled) R.color.white else R.color.slate_400)
+                )
             }
-            dialog.show()
-        } else {
-            val message = "Se borrarán permanentemente todos los datos guardados de ${systemFriendlyName(item.businessType)} ($dataDetails) tanto de Firebase como de este teléfono.\n\n" +
-                "• Tus otros sistemas, tu cuenta y tus chats NO se verán afectados.\n" +
-                "• Tu perfil público no cambiará."
+            setConfirmEnabled(false)
 
-            val builder = AlertDialog.Builder(this)
-                .setTitle("¿Limpiar datos de ${item.name}?")
-                .setMessage(message)
-                .setPositiveButton("Sí, limpiar datos") { _, _ ->
-                    executeSystemDeletion(item, user, alsoUninstall = checkUninstall?.isChecked == true)
+            sheetBinding.etConfirmDelete.addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                    val matches = s?.toString()?.trim().equals("ELIMINAR", ignoreCase = true)
+                    setConfirmEnabled(matches)
                 }
-                .setNegativeButton("Cancelar", null)
+                override fun afterTextChanged(s: android.text.Editable?) = Unit
+            })
 
-            if (item.isInstalled) {
-                builder.setView(container)
+            val performConfirmedDelete = {
+                if (sheetBinding.btnConfirmDeleteBusiness.isEnabled) {
+                    val uninstall = item.isInstalled && sheetBinding.switchAlsoUninstallModule.isChecked
+                    dialog.dismiss()
+                    executeSystemDeletion(item, user, alsoUninstall = uninstall)
+                }
             }
-            builder.show()
+            sheetBinding.btnConfirmDeleteBusiness.setOnClickListener { performConfirmedDelete() }
+            sheetBinding.etConfirmDelete.setOnEditorActionListener { _, actionId, _ ->
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    performConfirmedDelete()
+                    true
+                } else {
+                    false
+                }
+            }
+        } else {
+            sheetBinding.tvDeleteSheetTitle.text = "Limpiar datos"
+            sheetBinding.badgeIrreversible.visibility = View.GONE
+            sheetBinding.cardSafeUninstallOption.visibility = View.GONE
+            sheetBinding.layoutTypedConfirm.visibility = View.GONE
+            sheetBinding.tvDeleteRoleImpact.text = "Tu perfil público no cambiará."
+            sheetBinding.btnConfirmDeleteBusiness.text = "Sí, limpiar datos"
+            sheetBinding.btnConfirmDeleteBusiness.setOnClickListener {
+                val uninstall = item.isInstalled && sheetBinding.switchAlsoUninstallModule.isChecked
+                dialog.dismiss()
+                executeSystemDeletion(item, user, alsoUninstall = uninstall)
+            }
         }
+
+        dialog.show()
     }
 
     private fun executeSystemDeletion(

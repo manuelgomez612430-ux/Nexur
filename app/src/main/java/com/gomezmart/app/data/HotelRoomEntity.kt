@@ -32,5 +32,6 @@ data class HotelRoomEntity(
     val amenities: String = "",
     /** Fotos 2 y 3: rutas locales y URLs alineadas por posición (JSON). */
     val extraPhotoPaths: String = "",
-    val extraPhotoUrls: String = ""
+    val extraPhotoUrls: String = "",
+    var updatedAt: Long = 0L
 )

@@ -117,15 +117,27 @@ class PdfViewerActivity : BaseActivity() {
         }
     }
 
+    private fun resolveShareablePdfUri(file: File): android.net.Uri {
+        return try {
+            FileProvider.getUriForFile(this, "$packageName.provider", file)
+        } catch (_: IllegalArgumentException) {
+            val exportDir = File(cacheDir, "exports").apply { mkdirs() }
+            val safeCopy = File(exportDir, file.name.ifBlank { "documento_${System.currentTimeMillis()}.pdf" })
+            file.copyTo(safeCopy, overwrite = true)
+            FileProvider.getUriForFile(this, "$packageName.provider", safeCopy)
+        }
+    }
+
     private fun sendPdfByWhatsApp() {
-        if (pdfFile == null || !pdfFile!!.exists()) return
+        val currentPdf = pdfFile ?: return
+        if (!currentPdf.exists()) return
 
         val phone = guestPhone ?: ""
         val name = guestName ?: "Cliente"
         val message = "Hola *$name*, te envío el documento PDF de parte de GOMEZMART. 😊"
 
         try {
-            val uri = FileProvider.getUriForFile(this, "$packageName.provider", pdfFile!!)
+            val uri = resolveShareablePdfUri(currentPdf)
             
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
@@ -143,7 +155,7 @@ class PdfViewerActivity : BaseActivity() {
                 startActivity(Intent.createChooser(intent, "Enviar por..."))
             }
         } catch (e: Exception) {
-            val uri = FileProvider.getUriForFile(this, "$packageName.provider", pdfFile!!)
+            val uri = resolveShareablePdfUri(currentPdf)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)

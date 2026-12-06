@@ -187,12 +187,13 @@ class SplashActivity : BaseActivity() {
             val bizPrefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
             val bizType = bizPrefs.getString("business_type", null)
 
-            val startUpdate = intent.getBooleanExtra("START_UPDATE", false)
-            val openCourtesy = intent.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false)
-            val openChatId = intent.getStringExtra("OPEN_CHAT_ID")
-            val openSenderId = intent.getStringExtra("OPEN_SENDER_ID")
+            val isTrustedInternalLaunch = GomezmartApplication.hasValidInternalIntentToken(this, intent)
+            val startUpdate = isTrustedInternalLaunch && intent.getBooleanExtra("START_UPDATE", false)
+            val openCourtesy = isTrustedInternalLaunch && intent.getBooleanExtra("OPEN_COURTESY_CELEBRATION", false)
+            val openChatId = if (isTrustedInternalLaunch) intent.getStringExtra("OPEN_CHAT_ID") else null
+            val openSenderId = if (isTrustedInternalLaunch) intent.getStringExtra("OPEN_SENDER_ID") else null
 
-            if (openChatId != null) {
+            if (!openChatId.isNullOrBlank()) {
                 val chatIntent = Intent(this, ChatActivity::class.java).apply {
                     putExtra("ORDER_ID", openChatId)
                     putExtra("OTHER_USER_ID", openSenderId)

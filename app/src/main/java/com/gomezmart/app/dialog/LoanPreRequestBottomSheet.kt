@@ -93,11 +93,11 @@ object LoanPreRequestBottomSheet {
             summaryBody.addView(TextView(context).apply {
                 text = String.format(
                     Locale.US,
-                    "%sMonto consultado: %s %,.2f\nPlazo: %d %s (%s)\nCuota ref.: %d cuotas de %s %,.2f",
+                    "%sMonto consultado: %s %s\nPlazo: %d %s (%s)\nCuota ref.: %d cuotas de %s %s",
                     planLine,
-                    simulation.currencySymbol, simulation.principal,
+                    simulation.currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(simulation.principal),
                     simulation.termCount, unitText, freqText,
-                    simulation.installmentCount, simulation.currencySymbol, simulation.installmentAmount
+                    simulation.installmentCount, simulation.currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(simulation.installmentAmount)
                 )
                 textSize = 13f
                 setTypeface(null, Typeface.BOLD)
@@ -171,10 +171,10 @@ object LoanPreRequestBottomSheet {
                 sb.append(
                     String.format(
                         Locale.US,
-                        "\n• Monto simulado: %s %,.2f\n• Plazo: %d %s (pago %s)\n• Cuota referencial: %d x %s %,.2f",
-                        simulation.currencySymbol, simulation.principal,
+                        "\n• Monto simulado: %s %s\n• Plazo: %d %s (pago %s)\n• Cuota referencial: %d x %s %s",
+                        simulation.currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(simulation.principal),
                         simulation.termCount, unitText, freqText.lowercase(Locale.ROOT),
-                        simulation.installmentCount, simulation.currencySymbol, simulation.installmentAmount
+                        simulation.installmentCount, simulation.currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(simulation.installmentAmount)
                     )
                 )
             }

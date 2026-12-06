@@ -36,7 +36,7 @@ class LoansClientsActivity : BaseActivity() {
     private var lastUnsyncedCount = 0
     private var currentIsSyncing = false
     private var syncStatusText = "Sincronizado"
-    private val registrations = mutableListOf<ListenerRegistration>()
+    private var syncEventsJob: Job? = null
     private var searchJob: Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -67,12 +67,6 @@ class LoansClientsActivity : BaseActivity() {
             setupSearch()
             setupFilters()
             setupSyncIndicator()
-            
-            val sm = SyncManager(this)
-            sm.startRealtimeLoanClientsSync { loadClients(binding.etSearchClients.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeLoansSync { loadClients(binding.etSearchClients.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeInstallmentsSync { loadClients(binding.etSearchClients.text.toString()) }?.let { registrations.add(it) }
-            sm.startRealtimeLoanPaymentsSync { loadClients(binding.etSearchClients.text.toString()) }?.let { registrations.add(it) }
 
             loadClients()
         } catch (e: Exception) {
@@ -82,10 +76,24 @@ class LoansClientsActivity : BaseActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.LOANS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    if (::binding.isInitialized) loadClients(binding.etSearchClients.text.toString())
+                }
+            }
+        }
+    }
+
     override fun onStop() {
         super.onStop()
-        registrations.forEach { it.remove() }
-        registrations.clear()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     override fun onResume() {
@@ -338,7 +346,18 @@ class LoansClientsActivity : BaseActivity() {
                 }
 
                 tvClientRating.text = stars
-                tvClientInfo.text = "DNI: ${item.doc} | 📱 ${item.phone}"
+                val cleanDoc = item.doc.trim().takeUnless { it == "-" }
+                val cleanPhone = item.phone.trim().takeUnless { it == "-" }
+                val infoParts = buildList {
+                    if (!cleanDoc.isNullOrEmpty()) add("DNI: $cleanDoc")
+                    if (!cleanPhone.isNullOrEmpty()) add("📱 $cleanPhone")
+                }
+                if (infoParts.isEmpty()) {
+                    tvClientInfo.visibility = View.GONE
+                } else {
+                    tvClientInfo.text = infoParts.joinToString(" | ")
+                    tvClientInfo.visibility = View.VISIBLE
+                }
                 tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, root.context)}"
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
                 

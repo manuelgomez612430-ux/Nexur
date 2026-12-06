@@ -8,24 +8,24 @@ package com.gomezmart.app.data
  * y las promociones bajo `store_promos`. Totalmente retrocompatible con tiendas existentes.
  */
 data class ProductStoreConfig(
-    val businessCategory: String = CATEGORY_VARIETIES,
-    val businessCategoryLabel: String = "Tienda / Variedades",
+    val businessCategory: String = "",
+    val businessCategoryLabel: String = "",
     val entityType: String = ENTITY_INDEPENDENT,
     val taxId: String = "",
-    val receiptTypes: List<String> = listOf(RECEIPT_NOTA_VENTA),
+    val receiptTypes: List<String> = emptyList(),
     val availabilityMode: String = AVAILABILITY_AUTO_SCHEDULE,
-    val preparationTimeLabel: String = "Entrega en el mismo día",
-    val weeklySchedule: Map<String, String> = defaultWeeklySchedule(),
-    val offersDelivery: Boolean = true,
+    val preparationTimeLabel: String = "",
+    val weeklySchedule: Map<String, String> = emptyMap(),
+    val offersDelivery: Boolean = false,
     val deliveryFee: Double = 0.0,
     val freeDeliveryMinAmount: Double = 0.0,
     val deliveryZoneLabel: String = "",
-    val offersStorePickup: Boolean = true,
-    val pickupNote: String = "Retiro en mostrador sin costo",
+    val offersStorePickup: Boolean = false,
+    val pickupNote: String = "",
     val isOnlineOnly: Boolean = false,
-    val returnPolicyType: String = RETURN_EXCHANGE_7_DAYS,
-    val returnPolicyDetail: String = "Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto.",
-    val warrantySummary: String = "Productos verificados con garantía de tienda",
+    val returnPolicyType: String = "",
+    val returnPolicyDetail: String = "",
+    val warrantySummary: String = "",
     val featuredProductIds: List<String> = emptyList(),
     val showOutOfStock: Boolean = true,
     val isConfigured: Boolean = false,
@@ -179,8 +179,9 @@ data class ProductStoreConfig(
         fun fromFirestoreMap(map: Map<String, Any>?): ProductStoreConfig {
             if (map == null || map.isEmpty()) return ProductStoreConfig()
 
-            val catCode = (map["business_category"] as? String).orEmpty().ifBlank { CATEGORY_VARIETIES }
-            val catLabel = (map["business_category_label"] as? String).orEmpty().ifBlank { categoryLabelFor(catCode) }
+            val catCode = (map["business_category"] as? String).orEmpty()
+            val catLabel = (map["business_category_label"] as? String).orEmpty()
+                .ifBlank { if (catCode.isNotBlank()) categoryLabelFor(catCode) else "" }
             val rawReceipts = (map["receipt_types"] as? List<*>)?.mapNotNull { it as? String }?.filter { it.isNotBlank() }
             val rawSchedule = (map["weekly_schedule"] as? Map<*, *>)?.entries
                 ?.mapNotNull { (k, v) ->
@@ -200,27 +201,23 @@ data class ProductStoreConfig(
                 businessCategoryLabel = catLabel,
                 entityType = (map["entity_type"] as? String).orEmpty().ifBlank { ENTITY_INDEPENDENT },
                 taxId = (map["tax_id"] as? String).orEmpty(),
-                receiptTypes = rawReceipts ?: listOf(RECEIPT_NOTA_VENTA),
+                receiptTypes = rawReceipts ?: emptyList(),
                 availabilityMode = (map["availability_mode"] as? String).orEmpty().ifBlank { AVAILABILITY_AUTO_SCHEDULE },
-                preparationTimeLabel = (map["preparation_time_label"] as? String).orEmpty().ifBlank { "Entrega en el mismo día" },
-                weeklySchedule = if (!rawSchedule.isNullOrEmpty()) rawSchedule else defaultWeeklySchedule(),
-                offersDelivery = (map["offers_delivery"] as? Boolean) ?: true,
+                preparationTimeLabel = (map["preparation_time_label"] as? String).orEmpty(),
+                weeklySchedule = rawSchedule ?: emptyMap(),
+                offersDelivery = (map["offers_delivery"] as? Boolean) ?: false,
                 deliveryFee = (map["delivery_fee"] as? Number)?.toDouble()?.coerceAtLeast(0.0) ?: 0.0,
                 freeDeliveryMinAmount = (map["free_delivery_min_amount"] as? Number)?.toDouble()?.coerceAtLeast(0.0) ?: 0.0,
                 deliveryZoneLabel = (map["delivery_zone_label"] as? String).orEmpty(),
-                offersStorePickup = (map["offers_store_pickup"] as? Boolean) ?: true,
-                pickupNote = (map["pickup_note"] as? String).orEmpty().ifBlank { "Retiro en mostrador sin costo" },
+                offersStorePickup = (map["offers_store_pickup"] as? Boolean) ?: false,
+                pickupNote = (map["pickup_note"] as? String).orEmpty(),
                 isOnlineOnly = (map["is_online_only"] as? Boolean) ?: false,
-                returnPolicyType = (map["return_policy_type"] as? String).orEmpty().ifBlank { RETURN_EXCHANGE_7_DAYS },
-                returnPolicyDetail = (map["return_policy_detail"] as? String).orEmpty().ifBlank {
-                    "Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto."
-                },
-                warrantySummary = (map["warranty_summary"] as? String).orEmpty().ifBlank {
-                    "Productos verificados con garantía de tienda"
-                },
+                returnPolicyType = (map["return_policy_type"] as? String).orEmpty(),
+                returnPolicyDetail = (map["return_policy_detail"] as? String).orEmpty(),
+                warrantySummary = (map["warranty_summary"] as? String).orEmpty(),
                 featuredProductIds = rawFeatured,
                 showOutOfStock = (map["show_out_of_stock"] as? Boolean) ?: true,
-                isConfigured = (map["is_configured"] as? Boolean) ?: true,
+                isConfigured = (map["is_configured"] as? Boolean) ?: false,
                 commerceTermsAccepted = (map["commerce_terms_accepted"] as? Boolean) ?: false,
                 commerceTermsVersion = (map["commerce_terms_version"] as? String).orEmpty(),
                 commerceTermsAcceptedAt = (map["commerce_terms_accepted_at"] as? Number)?.toLong() ?: 0L

@@ -315,8 +315,10 @@ object AppRemoteConfigGuard {
                 ?: "Nueva versión disponible 🚀"
             val message = doc.getString("update_message")?.takeIf { it.isNotBlank() }
                 ?: "Actualiza GoMezMart para disfrutar las últimas mejoras y correcciones de seguridad."
-            val updateUrl = doc.getString("update_url")?.takeIf { it.isNotBlank() }
-                ?: DEFAULT_PLAY_STORE_URL
+            val updateUrl = com.gomezmart.app.Updater.resolveSafePlayStoreUrl(
+                activity,
+                doc.getString("update_url")
+            )
             val key = "UPDATE:$minVersionCode:$title:$message"
             if (activeBlockingDialog?.isShowing == true && activeBlockingKey == key) return
             dismissDialogs()

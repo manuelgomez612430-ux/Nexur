@@ -39,13 +39,7 @@ class BuyerSettingsFragment : Fragment() {
     }
 
     private fun setupVersionText() {
-        val versionName = try {
-            val pInfo = requireContext().packageManager.getPackageInfo(requireContext().packageName, 0)
-            pInfo.versionName
-        } catch (e: Exception) {
-            BuildConfig.VERSION_NAME
-        }
-        binding.tvAppVersion.text = "GoMezMart v$versionName"
+        binding.tvAppVersion.text = "GoMezMart · Acceso anticipado"
     }
 
     private fun setupListeners() {

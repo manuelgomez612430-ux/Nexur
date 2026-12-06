@@ -31,7 +31,7 @@ class BusinessDebtsActivity : BaseActivity() {
     private lateinit var binding: ActivityBusinessDebtsBinding
     private val database by lazy { AppDatabase.getDatabase(this) }
     private lateinit var adapter: BusinessDebtsAdapter
-    private var hotelRegistrations: List<ListenerRegistration> = emptyList()
+    private var syncEventsJob: kotlinx.coroutines.Job? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,18 +48,22 @@ class BusinessDebtsActivity : BaseActivity() {
 
     override fun onStart() {
         super.onStart()
-        // Activar sincronización en tiempo real al entrar al app
-        if (hotelRegistrations.isEmpty()) {
-            hotelRegistrations = SyncManager(this).startRealtimeHotelSync {
-                loadDebts()
+        syncEventsJob?.cancel()
+        syncEventsJob = lifecycleScope.launch {
+            com.gomezmart.app.sync.BusinessRealtimeSyncEngine.events.collect { ev ->
+                if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.BUSINESS_DEBTS ||
+                    ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
+                ) {
+                    loadDebts()
+                }
             }
         }
     }
 
     override fun onStop() {
         super.onStop()
-        hotelRegistrations.forEach { it.remove() }
-        hotelRegistrations = emptyList()
+        syncEventsJob?.cancel()
+        syncEventsJob = null
     }
 
     private fun setupRecyclerView() {
@@ -183,11 +187,12 @@ class BusinessDebtsActivity : BaseActivity() {
             
             withContext(Dispatchers.Main) {
                 adapter.submitList(debts)
-                binding.tvTotalOwed.text = String.format(Locale.getDefault(), "$currency %.2f", totalGlobal)
+                val sym = currency ?: "S/"
+                binding.tvTotalOwed.text = com.gomezmart.app.util.CurrencyManager.format(totalGlobal, sym)
                 
-                binding.tvTotalToday.text = String.format(Locale.getDefault(), "$currency %.2f", totalToday)
-                binding.tvTotalWeek.text = String.format(Locale.getDefault(), "$currency %.2f", totalWeek)
-                binding.tvTotalMonth.text = String.format(Locale.getDefault(), "$currency %.2f", totalMonth)
+                binding.tvTotalToday.text = com.gomezmart.app.util.CurrencyManager.format(totalToday, sym)
+                binding.tvTotalWeek.text = com.gomezmart.app.util.CurrencyManager.format(totalWeek, sym)
+                binding.tvTotalMonth.text = com.gomezmart.app.util.CurrencyManager.format(totalMonth, sym)
                 
                 binding.layoutEmptyDebts.visibility = if (debts.isEmpty()) View.VISIBLE else View.GONE
             }
@@ -334,7 +339,7 @@ class BusinessDebtsActivity : BaseActivity() {
                         type = "BUSINESS_DEBT_ADDED",
                         title = "Deuda Contraída",
                         description = "Acreedor: $acreedor ($concepto)",
-                        value = "${com.gomezmart.app.util.CurrencyManager.getPrefix(this@BusinessDebtsActivity)}${String.format(Locale.getDefault(), "%.2f", montoTotal)}",
+                        value = com.gomezmart.app.util.CurrencyManager.format(montoTotal, this@BusinessDebtsActivity),
                         colorHex = "#475569",
                         iconRes = android.R.drawable.ic_menu_edit
                     )
@@ -417,17 +422,18 @@ class BusinessDebtsActivity : BaseActivity() {
         // --- Información Detallada del Plan ---
         val tvInfo = android.widget.TextView(this).apply {
             val sb = StringBuilder()
+            val sym = currency ?: "S/"
             if (isService) {
                 sb.append("🔄 Servicio Recurrente: ${debt.concepto}\n")
-                sb.append("📅 Siguiente pago: $currency ${String.format(Locale.US, "%.2f", debt.montoCuota)}")
+                sb.append("📅 Siguiente pago: ${com.gomezmart.app.util.CurrencyManager.format(debt.montoCuota, sym)}")
             } else {
-                sb.append("💰 Saldo Actual: $currency ${String.format(Locale.US, "%.2f", remaining)}\n")
+                sb.append("💰 Saldo Actual: ${com.gomezmart.app.util.CurrencyManager.format(remaining, sym)}\n")
                 if (debt.recurrencia == "DAILY") {
                     sb.append("🔄 Plan: PAGO DIARIO ACTIVADO\n")
-                    sb.append("📅 Siguiente cuota: $currency ${String.format(Locale.US, "%.2f", debt.montoCuota)}\n")
-                    sb.append("🏁 Meta Total: $currency ${String.format(Locale.US, "%.2f", debt.montoTotal)}")
+                    sb.append("📅 Siguiente cuota: ${com.gomezmart.app.util.CurrencyManager.format(debt.montoCuota, sym)}\n")
+                    sb.append("🏁 Meta Total: ${com.gomezmart.app.util.CurrencyManager.format(debt.montoTotal, sym)}")
                 } else if (debt.montoCuota > 0) {
-                    sb.append("💵 Cuota sugerida: $currency ${String.format(Locale.US, "%.2f", debt.montoCuota)}")
+                    sb.append("💵 Cuota sugerida: ${com.gomezmart.app.util.CurrencyManager.format(debt.montoCuota, sym)}")
                 }
             }
             
@@ -441,7 +447,7 @@ class BusinessDebtsActivity : BaseActivity() {
             hint = "Monto a pagar ahora"
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             val suggest = if (debt.montoCuota > 0) debt.montoCuota else if (remaining > 0) remaining else 0.0
-            setText(if (suggest > 0) suggest.toString() else "")
+            setText(if (suggest > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(suggest) else "")
         }
 
         layout.addView(tvInfo)
@@ -452,7 +458,7 @@ class BusinessDebtsActivity : BaseActivity() {
             val pago = etMonto.text.toString().toDoubleOrNull() ?: 0.0
             if (pago > 0) {
                 if (!isService && pago > remaining + 0.01) {
-                    Toast.makeText(this@BusinessDebtsActivity, "⚠️ El monto excede el saldo pendiente (Máx: $currency ${String.format(Locale.US, "%.2f", remaining)})", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@BusinessDebtsActivity, "⚠️ El monto excede el saldo pendiente (Máx: ${com.gomezmart.app.util.CurrencyManager.format(remaining, currency ?: "S/")})", Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 
@@ -479,7 +485,7 @@ class BusinessDebtsActivity : BaseActivity() {
                         type = "EXPENSE",
                         title = if (isService) "Pago de Servicio" else "Pago de Deuda",
                         description = "${debt.acreedor}: ${debt.concepto}",
-                        value = "- $currency ${String.format(Locale.US, "%.2f", pago)}",
+                        value = "- ${com.gomezmart.app.util.CurrencyManager.format(pago, currency ?: "S/")}",
                         colorHex = "#F43F5E",
                         iconRes = if (isService) android.R.drawable.ic_menu_agenda else android.R.drawable.ic_menu_send
                     )
@@ -507,7 +513,7 @@ class BusinessDebtsActivity : BaseActivity() {
                         type = "EXPENSE",
                         title = "Deuda Liquidada",
                         description = "Acreedor: ${debt.acreedor}",
-                        value = "- $currency ${String.format(Locale.US, "%.2f", montoLiquidado)}",
+                        value = "- ${com.gomezmart.app.util.CurrencyManager.format(montoLiquidado, currency ?: "S/")}",
                         colorHex = "#F43F5E",
                         iconRes = android.R.drawable.checkbox_on_background
                     )
@@ -553,11 +559,12 @@ class BusinessDebtsActivity : BaseActivity() {
             holder.b.tvDebtCreditor.text = d.acreedor
             holder.b.tvDebtConcept.text = d.concepto
             
+            val sym = currency ?: "S/"
             if (d.categoria == "SERVICIOS") {
-                holder.b.tvDebtAmount.text = String.format("$currency %.2f", d.montoCuota)
+                holder.b.tvDebtAmount.text = com.gomezmart.app.util.CurrencyManager.format(d.montoCuota, sym)
                 holder.b.tvDebtAmount.setTextColor(holder.itemView.context.getColor(R.color.slate_900))
             } else {
-                holder.b.tvDebtAmount.text = String.format("$currency %.2f", d.montoTotal - d.montoPagado)
+                holder.b.tvDebtAmount.text = com.gomezmart.app.util.CurrencyManager.format(d.montoTotal - d.montoPagado, sym)
                 holder.b.tvDebtAmount.setTextColor(holder.itemView.context.getColor(R.color.red_600))
             }
             

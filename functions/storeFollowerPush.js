@@ -118,8 +118,8 @@ async function sendNewFollowerPush(admin, storeId, followerUid, followerData) {
   const message = buildNewFollowerPushMessage(push);
 
   if (tokens.length === 0) {
-    await admin.messaging().send({ ...message, topic: `user_${push.recipientUid}` });
-    return { mode: "topic", sent: 1 };
+    // Seguridad: nunca emitir avisos personales a tópicos FCM públicos (`user_{uid}`).
+    return { mode: "skipped", reason: "no_tokens", sent: 0 };
   }
 
   const batch = await admin.messaging().sendEachForMulticast({ ...message, tokens });
