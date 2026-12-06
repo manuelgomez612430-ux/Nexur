@@ -187,6 +187,9 @@ class BuyerChatsFragment : Fragment() {
         }
     }
 
+    // En modo invitado la tarjeta "Inicia sesión para chatear" va centrada; el estado vacío no se muestra encima.
+    private fun isGuestMode(): Boolean = (activity as? BaseActivity)?.isGuestUser() == true
+
     private fun refreshBackupBanner() {
         if (_binding == null) return
         val prefs = requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
@@ -756,7 +759,7 @@ class BuyerChatsFragment : Fragment() {
             unifiedRequestsAdapter.submitList(entries)
 
             val isEmpty = entries.isEmpty()
-            binding.layoutEmptyChats.visibility = if (isEmpty) View.VISIBLE else View.GONE
+            binding.layoutEmptyChats.visibility = if (isEmpty && !isGuestMode()) View.VISIBLE else View.GONE
             if (isEmpty) {
                 binding.tvEmptyChatsEmoji.text = "🤝"
                 binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else "Aún no tienes amigos"
@@ -811,7 +814,7 @@ class BuyerChatsFragment : Fragment() {
         activeChatsAdapter.submitList(filtered)
 
         val isEmpty = filtered.isEmpty()
-        binding.layoutEmptyChats.visibility = if (isEmpty) View.VISIBLE else View.GONE
+        binding.layoutEmptyChats.visibility = if (isEmpty && !isGuestMode()) View.VISIBLE else View.GONE
         if (isEmpty) {
             when (currentChatsTab) {
                 ChatsTab.UNREAD -> {

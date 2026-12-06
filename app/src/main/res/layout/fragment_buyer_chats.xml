@@ -429,7 +429,7 @@
             android:clipToPadding="false"
             android:paddingTop="2dp"
             android:paddingBottom="96dp"
-            app:layout_constraintBottom_toTopOf="@id/cardGuestInfoBanner"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toBottomOf="@id/cardCloudSyncHint" />
 
         <!-- ESTADO VACÍO DE CHATS / AMIGOS -->
@@ -503,13 +503,14 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="16dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="16dp"
             android:visibility="gone"
             app:cardBackgroundColor="@color/white"
             app:cardCornerRadius="16dp"
             app:cardElevation="2dp"
             app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
             app:strokeColor="@color/purple_100"
             app:strokeWidth="1dp">
 

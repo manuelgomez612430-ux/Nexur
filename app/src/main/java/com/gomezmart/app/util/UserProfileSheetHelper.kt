@@ -103,6 +103,8 @@ object UserProfileSheetHelper {
         callbacks: Callbacks = Callbacks()
     ) {
         if (input.uid.isBlank()) return
+        // Modo invitado = solo lectura: la tarjeta de perfil (con amistad, chat, bloqueo) no se abre.
+        if (activity.requireLoginForGuest("ver los datos de los usuarios")) return
         val auth = FirebaseAuth.getInstance()
         val myUid = auth.currentUser?.uid ?: ""
         val db = FirebaseFirestore.getInstance()
