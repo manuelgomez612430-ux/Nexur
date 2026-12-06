@@ -71,6 +71,22 @@
                         android:textStyle="bold"
                         android:letterSpacing="0.01" />
 
+                    <!-- Idioma y moneda (AppLanguage.bindLanguageCurrencyPill) -->
+                    <TextView
+                        android:id="@+id/tvLanguageCurrency"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_login_glass_pill"
+                        android:paddingHorizontal="11dp"
+                        android:paddingVertical="5dp"
+                        android:text="🌐 Español"
+                        android:textColor="#E0E7FF"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:clickable="true"
+                        android:focusable="true" />
+
                     <TextView
                         android:id="@+id/tvSecurityBadge"
                         android:layout_width="wrap_content"
@@ -78,7 +94,7 @@
                         android:background="@drawable/bg_login_glass_pill"
                         android:paddingHorizontal="11dp"
                         android:paddingVertical="5dp"
-                        android:text="🛡️ Nube Segura"
+                        android:text="@string/login_badge_secure_cloud"
                         android:textColor="#E0E7FF"
                         android:textSize="11sp"
                         android:textStyle="bold"
@@ -167,7 +183,7 @@
                             android:id="@+id/tvNexiSpeech"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="¡Hola! 👋 Soy Nexi. ¿Listo para continuar?"
+                            android:text="@string/login_nexi_greeting"
                             android:textColor="@color/slate_800"
                             android:textSize="13.5sp"
                             android:lineSpacingExtra="2dp" />
@@ -200,7 +216,7 @@
                             android:background="@drawable/bg_login_chip_idle"
                             android:paddingHorizontal="13dp"
                             android:paddingVertical="7dp"
-                            android:text="🔒 Seguridad"
+                            android:text="@string/login_chip_security"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -215,7 +231,7 @@
                             android:background="@drawable/bg_login_chip_idle"
                             android:paddingHorizontal="13dp"
                             android:paddingVertical="7dp"
-                            android:text="👤 Invitado"
+                            android:text="@string/login_chip_guest"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -230,7 +246,7 @@
                             android:background="@drawable/bg_login_chip_idle"
                             android:paddingHorizontal="13dp"
                             android:paddingVertical="7dp"
-                            android:text="✨ Qué incluye"
+                            android:text="@string/login_chip_features"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold"
@@ -273,7 +289,7 @@
                             android:id="@+id/tvLoginTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Inicia sesión"
+                            android:text="@string/login_title"
                             android:textSize="21sp"
                             android:textStyle="bold"
                             android:textColor="@color/slate_900" />
@@ -284,7 +300,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="2dp"
                             android:layout_marginBottom="16dp"
-                            android:text="Tu negocio sincronizado donde vayas"
+                            android:text="@string/login_subtitle"
                             android:textSize="13sp"
                             android:textColor="@color/slate_500" />
 
@@ -293,7 +309,7 @@
                             style="?attr/textInputOutlinedStyle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Correo electrónico"
+                            android:hint="@string/login_hint_email"
                             android:layout_marginBottom="12dp"
                             app:boxBackgroundColor="#F8FAFC"
                             app:startIconDrawable="@drawable/ic_login_email"
@@ -320,7 +336,7 @@
                             style="?attr/textInputOutlinedStyle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Contraseña"
+                            android:hint="@string/login_hint_password"
                             app:boxBackgroundColor="#F8FAFC"
                             app:endIconMode="password_toggle"
                             app:endIconTint="@color/slate_500"
@@ -351,7 +367,7 @@
                             android:layout_gravity="end"
                             android:minHeight="0dp"
                             android:paddingHorizontal="6dp"
-                            android:text="¿Olvidaste tu contraseña?"
+                            android:text="@string/login_forgot_password"
                             android:textSize="12sp"
                             android:textColor="@color/purple_700"
                             android:textAllCaps="false" />
@@ -366,7 +382,7 @@
                                 android:id="@+id/btnLoginAction"
                                 android:layout_width="match_parent"
                                 android:layout_height="54dp"
-                                android:text="Iniciar Sesión"
+                                android:text="@string/login_button"
                                 android:textSize="15.5sp"
                                 android:textStyle="bold"
                                 android:textAllCaps="false"
@@ -401,7 +417,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="O continúa con"
+                                android:text="@string/login_or_continue_with"
                                 android:textColor="@color/slate_400"
                                 android:textSize="12sp"
                                 android:paddingHorizontal="12dp" />
@@ -495,7 +511,7 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:layout_marginStart="8dp"
-                                        android:text="Invitado"
+                                        android:text="@string/login_guest"
                                         android:textColor="@color/slate_700"
                                         android:textSize="14sp"
                                         android:textStyle="bold" />
@@ -512,7 +528,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:text="¿No tienes cuenta? Regístrate gratis"
+                    android:text="@string/login_no_account"
                     android:textSize="13.5sp"
                     android:textStyle="bold"
                     android:textColor="@color/purple_700"
@@ -539,7 +555,7 @@
                         android:layout_height="wrap_content"
                         android:paddingHorizontal="14dp"
                         android:paddingVertical="7dp"
-                        android:text="🛡️ Políticas de Privacidad y Derechos del Usuario ↗"
+                        android:text="@string/login_privacy_link"
                         android:textColor="@color/purple_700"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -549,7 +565,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="🔒 Respaldo cifrado en la nube · GoMezMart"
+                    android:text="@string/login_footer_backup"
                     android:textAlignment="center"
                     android:textColor="@color/slate_400"
                     android:textSize="11sp" />

@@ -81,7 +81,7 @@ class SettingsActivity : BaseActivity() {
         val options = com.gomezmart.app.util.CurrencyManager.ALL_CURRENCIES
         val labels = options.map { "${it.flagEmoji}  ${it.displayName}" }.toTypedArray()
         val current = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
-        val currentIndex = options.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+        val currentIndex = com.gomezmart.app.util.CurrencyManager.indexOf(current)
 
         AlertDialog.Builder(this)
             .setTitle("Selecciona la moneda de tu negocio 🌎")

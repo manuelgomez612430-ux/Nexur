@@ -987,6 +987,11 @@ class AccountSettingsActivity : BaseActivity() {
         binding.layoutCurrencySelector.setOnClickListener {
             showCurrencySelectionDialog()
         }
+        binding.tvLanguageCurrentDisplay.text = com.gomezmart.app.util.AppLanguage.current(this).label
+        binding.layoutLanguageSelector.setOnClickListener {
+            // Reinicia desde la pantalla de inicio para que todas las pantallas tomen el idioma.
+            com.gomezmart.app.util.AppLanguage.showChooser(this, restartTo = SplashActivity::class.java)
+        }
     }
 
     private fun updateCurrencyUI() {
@@ -999,7 +1004,7 @@ class AccountSettingsActivity : BaseActivity() {
         val options = com.gomezmart.app.util.CurrencyManager.ALL_CURRENCIES
         val labels = options.map { "${it.flagEmoji}  ${it.displayName}" }.toTypedArray()
         val current = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
-        val currentIndex = options.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+        val currentIndex = com.gomezmart.app.util.CurrencyManager.indexOf(current)
 
         AlertDialog.Builder(this)
             .setTitle("Selecciona tu país y moneda 🌎")

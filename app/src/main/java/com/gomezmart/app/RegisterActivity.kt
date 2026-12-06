@@ -83,6 +83,7 @@ class RegisterActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityRegisterBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.gomezmart.app.util.AppLanguage.bindLanguageCurrencyPill(this, binding.tvLanguageCurrency)
 
         onBackPressedDispatcher.addCallback(this) {
             handleBackNavigation()
@@ -662,10 +663,12 @@ class RegisterActivity : BaseActivity() {
                     }
                 }
 
-                val detectedCurrency = CurrencyManager.detectDefaultCurrency(this@RegisterActivity)
+                // Lo elegido en la píldora de idioma/moneda; si no eligió nada, lo detectado del teléfono.
+                val detectedCurrency = CurrencyManager.getCurrency(this@RegisterActivity)
                 CurrencyManager.setCurrency(this@RegisterActivity, detectedCurrency, syncToCloud = false)
 
                 val extraFields = mapOf<String, Any>(
+                    "language" to com.gomezmart.app.util.AppLanguage.current(this@RegisterActivity).tag,
                     "country" to detectedCurrency.countryName,
                     "country_code" to detectedCurrency.countryCode,
                     "currency_code" to detectedCurrency.code,

@@ -138,6 +138,7 @@ class LoginActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityLoginBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        com.gomezmart.app.util.AppLanguage.bindLanguageCurrencyPill(this, binding.tvLanguageCurrency)
 
         SessionManager.setLoginInProgress(this, false)
 
@@ -1099,12 +1100,18 @@ class LoginActivity : BaseActivity() {
                 val cloudCurrencyCode = profileDoc?.getString("currency_code")
                     ?: rootDoc?.getString("currency_code")
                 if (!cloudCurrencyCode.isNullOrEmpty()) {
+                    val cloudCountryCode = profileDoc?.getString("country_code")
+                        ?: rootDoc?.getString("country_code")
                     com.gomezmart.app.util.CurrencyManager.setCurrency(
                         this@LoginActivity,
-                        com.gomezmart.app.util.CurrencyManager.getByCode(cloudCurrencyCode),
+                        com.gomezmart.app.util.CurrencyManager.findByCodeAndCountry(cloudCurrencyCode, cloudCountryCode),
                         syncToCloud = false
                     )
                 }
+                com.gomezmart.app.util.AppLanguage.applyFromCloud(
+                    this@LoginActivity,
+                    profileDoc?.getString("language") ?: rootDoc?.getString("language")
+                )
 
                 // CASO ESPECIAL: Usuario nuevo que entra por primera vez con Google
                 if (isGoogleSignIn && !hasExistingAccountInCloud) {

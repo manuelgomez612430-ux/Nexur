@@ -28,7 +28,8 @@ android {
         versionCode = 91
         versionName = "1.5.78"
 
-        resourceConfigurations += listOf("es")
+        // Idiomas incluidos en el APK (ver AppLanguage). Agregar aquí cada idioma nuevo.
+        resourceConfigurations += listOf("es", "en")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -107,6 +108,11 @@ android {
     buildFeatures {
         viewBinding = true
         buildConfig = true
+    }
+
+    // La traducción al inglés (values-en) se completa por etapas: lo que falta se ve en español.
+    lint {
+        disable += "MissingTranslation"
     }
 
     // Empaquetado de recursos: se excluyen los metadatos de Maven duplicados.

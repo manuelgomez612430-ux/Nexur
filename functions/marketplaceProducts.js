@@ -49,6 +49,7 @@ const CARD_FIELDS = [
   "logoUrl",
   "storeName",
   "number",
+  "currencyCode",
 ];
 
 function isTruthyFlag(raw) {
@@ -202,8 +203,25 @@ async function syncMarketplaceProduct(db, ownerUid, collection, productId, befor
     await ref.set({ active: false, updatedAt: now }, { merge: true });
     return { action: "TOMBSTONED" };
   }
+  if (!after.currencyCode) {
+    // Moneda original del anuncio: si el producto no la trae, la del negocio al publicarlo.
+    after.currencyCode = await resolveBusinessCurrency(db, ownerUid, collection);
+  }
   await ref.set({ ...after, active: true, updatedAt: now }, { merge: true });
   return { action: "UPSERTED" };
+}
+
+/** Moneda del negocio dueño (`settings/PRODUCTS` o `settings/HOTEL`); null si no se sabe. */
+async function resolveBusinessCurrency(db, ownerUid, collection) {
+  const type = collection === "hotel_rooms" ? "HOTEL" : "PRODUCTS";
+  try {
+    const snap = await db.collection("users").doc(ownerUid).collection("settings").doc(type).get();
+    const data = (snap && snap.exists && snap.data()) || {};
+    const code = String(data.currency_code || data.currencyCode || "").trim().toUpperCase();
+    return /^[A-Z]{3}$/.test(code) ? code : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 /**

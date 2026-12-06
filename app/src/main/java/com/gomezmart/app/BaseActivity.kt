@@ -96,13 +96,17 @@ open class BaseActivity : AppCompatActivity() {
         } catch (_: Exception) {}
     }
 
+    private var chosenLocale: Locale? = null
+
     override fun attachBaseContext(newBase: Context?) {
         if (newBase == null) {
             super.attachBaseContext(null)
             return
         }
         val contextToAttach = try {
-            val esLocale = SpanishInputHelper.getSpanishLocale()
+            // Idioma elegido por el usuario (Español por defecto). Ver AppLanguage.
+            val esLocale = com.gomezmart.app.util.AppLanguage.locale(newBase)
+            chosenLocale = esLocale
             Locale.setDefault(esLocale)
             val config = Configuration(newBase.resources.configuration)
             // Letra del sistema limitada (0.85–1.15), sin el "Tamaño de pantalla" agrandado y con el ancho
@@ -112,7 +116,7 @@ open class BaseActivity : AppCompatActivity() {
                 com.gomezmart.app.util.DisplayScaleGuard.deviceStableDensity()
             )
             config.setLocale(esLocale)
-            config.setLocales(LocaleList(esLocale, Locale.forLanguageTag("es")))
+            config.setLocales(LocaleList(esLocale, Locale.forLanguageTag(esLocale.language)))
             newBase.createConfigurationContext(config)
         } catch (e: Exception) {
             newBase
@@ -130,9 +134,10 @@ open class BaseActivity : AppCompatActivity() {
                 overrideConfiguration,
                 com.gomezmart.app.util.DisplayScaleGuard.deviceStableDensity()
             )
-            val esLocale = SpanishInputHelper.getSpanishLocale()
+            // Puede llamarse antes de tener contexto base: usar el idioma ya leído en attachBaseContext.
+            val esLocale = chosenLocale ?: SpanishInputHelper.getSpanishLocale()
             overrideConfiguration.setLocale(esLocale)
-            overrideConfiguration.setLocales(LocaleList(esLocale, Locale.forLanguageTag("es")))
+            overrideConfiguration.setLocales(LocaleList(esLocale, Locale.forLanguageTag(esLocale.language)))
         }
         super.applyOverrideConfiguration(overrideConfiguration)
     }

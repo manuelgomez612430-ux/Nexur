@@ -134,7 +134,8 @@ object HotelMarketplaceHelper {
             storePlanExpiresAt = store.ownerPlanExpiresAt,
             priceFrom = true,
             isAvailable = available,
-            hotelAvailable = available
+            hotelAvailable = available,
+            currencyCode = store.currencyCode
         )
     }
 
@@ -165,7 +166,8 @@ object HotelMarketplaceHelper {
             storePlanExpiresAt = item.storePlanExpiresAt,
             priceFrom = true,
             isAvailable = available,
-            hotelAvailable = available
+            hotelAvailable = available,
+            currencyCode = item.currencyCode
         )
     }
 

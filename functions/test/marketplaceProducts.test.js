@@ -104,3 +104,23 @@ test("estrellas: una por usuario (la más reciente), sin ocultas, redondeadas", 
   assert.deepEqual(mp.computeRatingAggregate(reviews), { averageRating: 4.7, reviewCount: 3 });
   assert.deepEqual(mp.computeRatingAggregate([]), { averageRating: 0, reviewCount: 0 });
 });
+
+test("cada anuncio del índice guarda su moneda original", async () => {
+  const writes = [];
+  const settings = { PRODUCTS: { currency_code: "mxn" } };
+  const db = {
+    collection: (name) => ({
+      doc: (id) => ({
+        set: async (data) => writes.push({ path: `${name}/${id}`, data }),
+        collection: () => ({
+          doc: (type) => ({ get: async () => ({ exists: !!settings[type], data: () => settings[type] }) }),
+        }),
+      }),
+    }),
+  };
+  await mp.syncMarketplaceProduct(db, "u1", "inventory", "p1", null, goodProduct());
+  assert.equal(writes[0].data.currencyCode, "MXN");
+  // Si el producto ya trae su moneda, se respeta.
+  await mp.syncMarketplaceProduct(db, "u1", "inventory", "p2", null, goodProduct({ currencyCode: "USD" }));
+  assert.equal(writes[1].data.currencyCode, "USD");
+});

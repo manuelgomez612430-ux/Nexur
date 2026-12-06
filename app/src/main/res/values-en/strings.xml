@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Textos en inglés. Lo que no esté aquí se muestra en español (values/strings.xml).
+  No traducir "categorias_array": las categorías se guardan como datos en Firestore.
+-->
+<resources>
+    <string name="title_feature_hotel">Hotel System</string>
+    <string name="title_feature_loans">Loans and Collections System</string>
+    <string name="title_feature_products">Products and Inventory System</string>
+
+    <string name="main_subtitle">Management and cost control system</string>
+    <string name="btn_historial_calculos">Calculation history</string>
+    <string name="desc_ver_historial">View calculation history</string>
+    <string name="btn_inventario">Product inventory</string>
+    <string name="btn_ventas">Sales log</string>
+
+    <string name="title_ventas">Sales Log</string>
+    <string name="empty_ventas">No sales recorded today</string>
+    <string name="desc_nueva_venta">New sale</string>
+    <string name="btn_resumen">Sales Summary</string>
+    <string name="title_resumen">Performance</string>
+
+    <string name="title_inventario">Inventory</string>
+    <string name="empty_inventario">No products in inventory</string>
+    <string name="desc_agregar_producto">Add product</string>
+    <string name="desc_regresar">Back</string>
+
+    <string name="title_asignador_precios">Price Planner</string>
+    <string name="subtitle_asignador_precios">Business settings</string>
+    <string name="label_detalles_producto">PRODUCT DETAILS</string>
+    <string name="hint_nombre_producto">Item name</string>
+    <string name="hint_categoria">Product category</string>
+    <string name="hint_costo_lote">Cost</string>
+    <string name="hint_unidades">Units</string>
+    <string name="hint_margen">Margin (%)</string>
+    <string name="label_incluir_transporte">Include shipping / freight cost</string>
+    <string name="hint_costo_transporte">Shipping cost</string>
+    <string name="btn_generar_analisis">Generate price analysis</string>
+    <string name="btn_nuevo_calculo">New calculation</string>
+    <string name="btn_recalculo">Recalculate</string>
+    <string name="title_resumen_analisis">Analysis Summary</string>
+    <string name="label_precio_sugerido">SUGGESTED SELLING PRICE</string>
+    <string name="label_margen_estimado">Estimated margin: %s%%</string>
+
+    <string name="tap_for_more_details">Tap for more details ›</string>
+
+    <string name="settings_language">Language</string>
+    <string name="settings_change">Change ›</string>
+    <string name="settings_region_currency_header">REGION, CURRENCY AND LANGUAGE</string>
+    <string name="settings_main_currency">Main currency</string>
+
+    <string name="login_badge_secure_cloud">🛡️ Secure Cloud</string>
+    <string name="login_nexi_greeting">Hi! 👋 I\'m Nexi. Ready to continue?</string>
+    <string name="login_chip_security">🔒 Security</string>
+    <string name="login_chip_guest">👤 Guest</string>
+    <string name="login_chip_features">✨ What\'s included</string>
+    <string name="login_title">Sign in</string>
+    <string name="login_subtitle">Your business, synced wherever you go</string>
+    <string name="login_hint_email">Email</string>
+    <string name="login_hint_password">Password</string>
+    <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_button">Sign In</string>
+    <string name="login_or_continue_with">Or continue with</string>
+    <string name="login_guest">Guest</string>
+    <string name="login_no_account">No account? Sign up for free</string>
+    <string name="login_privacy_link">🛡️ Privacy Policy and User Rights ↗</string>
+    <string name="login_footer_backup">🔒 Encrypted cloud backup · GoMezMart</string>
+    <string name="register_title">Create New Account</string>
+    <string name="register_step_1_of_4">Step 1 of 4</string>
+    <string name="register_with_google">Sign up with Google</string>
+    <string name="register_or_enter_data"> Or enter your details </string>
+    <string name="register_hint_email">Email (Required)</string>
+    <string name="register_hint_first_name">First name (Required)</string>
+    <string name="register_hint_last_name">Last name (Required)</string>
+    <string name="register_hint_phone">Mobile (Optional)</string>
+    <string name="register_phone_privacy">🔒 Your mobile number is optional and stays confidential. It is not required to sign up or sign in.</string>
+    <string name="register_hint_password">Password</string>
+    <string name="register_hint_confirm_password">Confirm password</string>
+    <string name="register_edit_personal_data">✏️ Edit my personal details</string>
+    <string name="register_keep_private_title">🛡️ Keep my sensitive data private</string>
+    <string name="register_keep_private_body">On the global network only your profile photo and name will be shown. Your confidential data (mobile number, ID and email) stays hidden and only for you.</string>
+    <string name="register_global_network_title">🌐 Appear on the Global Network</string>
+    <string name="register_next">Next</string>
+    <string name="register_intro">Let\'s create your account!\nChoose an option to get started.</string>
+    <string name="register_global_network_body">✅ Visible on the global network: anyone (friends, family or any user in the world) can easily find you, seeing only your name and profile photo.\n\nIf you turn it off, your account stays private and will be hard to find in search, but you can always use your personal QR code to be added as a friend.</string>
+</resources>

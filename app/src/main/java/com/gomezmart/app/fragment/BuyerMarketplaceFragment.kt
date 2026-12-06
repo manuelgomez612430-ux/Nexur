@@ -145,6 +145,19 @@ class BuyerMarketplaceFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // Tasas de cambio para el modo Global (caché de 12 h; sin costo si ya están en el teléfono).
+        viewLifecycleOwner.lifecycleScope.launch {
+            val hadRates = com.gomezmart.app.util.ExchangeRates.hasRates()
+            com.gomezmart.app.util.ExchangeRates.ensureLoaded(requireContext().applicationContext)
+            if (!hadRates && _binding != null && currentScope == MarketplaceGeoHelper.MarketScope.GLOBAL &&
+                com.gomezmart.app.util.ExchangeRates.hasRates()
+            ) {
+                if (::marketplaceAdapter.isInitialized) marketplaceAdapter.notifyDataSetChanged()
+                if (::recentlyViewedAdapter.isInitialized) recentlyViewedAdapter.notifyDataSetChanged()
+                updateLocationUI()
+            }
+        }
         
         // Manejar insets para la cabecera morada (Edge-to-Edge) y ajustar el scrim superior cuando la cabecera se oculta
         binding.appBarMarketplace.isLiftOnScroll = false
@@ -347,7 +360,12 @@ class BuyerMarketplaceFragment : Fragment() {
                 else -> "Negocios cerca de ti"
             }
             MarketplaceGeoHelper.MarketScope.NATIONAL -> "Negocios en $countryName"
-            MarketplaceGeoHelper.MarketScope.GLOBAL -> "Negocios en el mundo"
+            MarketplaceGeoHelper.MarketScope.GLOBAL ->
+                if (com.gomezmart.app.util.ExchangeRates.hasRates()) {
+                    "Negocios en el mundo · precios ≈ en tu moneda (${com.gomezmart.app.util.ExchangeRates.ATTRIBUTION})"
+                } else {
+                    "Negocios en el mundo"
+                }
         }
     }
 
@@ -362,6 +380,10 @@ class BuyerMarketplaceFragment : Fragment() {
         visibleStoreLimit = PAGE_SIZE
         updateLocationUI()
         applyScopeFilterToCurrentCache()
+        // Entrar o salir de Global cambia cómo se muestran los precios (conversión ≈) aunque los
+        // productos sean los mismos, y DiffUtil no los volvería a pintar.
+        if (::marketplaceAdapter.isInitialized) marketplaceAdapter.notifyDataSetChanged()
+        if (::recentlyViewedAdapter.isInitialized) recentlyViewedAdapter.notifyDataSetChanged()
     }
 
     private fun applyScopeFilterToCurrentCache() {
@@ -1038,6 +1060,7 @@ class BuyerMarketplaceFragment : Fragment() {
         val unpublishedKeysSnapshot = unpublishedStoreKeys
         val serverLoaded = hasLoadedStoresFromServer
         val truncated = storesSnapWasTruncated
+        val storeCurrencyById = allPublishedStoresGlobal.associate { it.id to it.currencyCode }
         viewLifecycleOwner.lifecycleScope.launch {
             val enrichedList = withContext(Dispatchers.IO) {
                 try {
@@ -1052,10 +1075,15 @@ class BuyerMarketplaceFragment : Fragment() {
                         true
                     }.map { recent ->
                         val live = productsSnapshot.firstOrNull { it.id == recent.id && (recent.storeId.isBlank() || it.storeId == recent.storeId) }
+                        // Los vistos antes de guardar la moneda no la traen (Gson la deja null).
+                        @Suppress("SENSELESS_COMPARISON", "UNNECESSARY_SAFE_CALL")
+                        val savedCurrency: String = recent.currencyCode?.takeIf { it.isNotBlank() }.orEmpty()
+                        val currency = live?.currencyCode?.takeIf { it.isNotBlank() }
+                            ?: savedCurrency.ifBlank { storeCurrencyById[recent.storeId].orEmpty() }
                         if (live != null) {
-                            recent.copy(averageRating = live.averageRating, reviewCount = live.reviewCount)
+                            recent.copy(averageRating = live.averageRating, reviewCount = live.reviewCount, currencyCode = currency)
                         } else {
-                            recent
+                            recent.copy(currencyCode = currency)
                         }
                     }
                 } catch (e: Exception) {
@@ -1316,7 +1344,7 @@ class BuyerMarketplaceFragment : Fragment() {
             holder.tvDetails.text = if (com.gomezmart.app.util.HotelMarketplaceHelper.isHotelStoreCard(item)) {
                 "Hospedaje • ${if (item.isAvailable) "Disponible" else "Sin disponibilidad"}$ratingText"
             } else {
-                "${item.storeName} • ${com.gomezmart.app.util.CurrencyManager.format(item.price, "S/")}$ratingText"
+                "${item.storeName} • ${com.gomezmart.app.util.CurrencyManager.format(item.price, com.gomezmart.app.util.CurrencyManager.intlSymbolFor(item.currencyCode))}$ratingText"
             }
             holder.itemView.setOnClickListener { onClick(item) }
         }
@@ -1538,9 +1566,8 @@ class BuyerMarketplaceFragment : Fragment() {
             if (ownerUid.isBlank() || productId.isBlank()) return@mapNotNull null
             val store = storesById[ownerUid]?.firstOrNull { isMatchingStoreForCollection(it, coll) }
                 ?: return@mapNotNull null
-            if (store.country.isNotEmpty() && buyerCountry.isNotEmpty() && !isSameCountry(store.country, buyerCountry)) {
-                return@mapNotNull null
-            }
+            // El país ya no se filtra aquí: lo hace el alcance (Local/Nacional/Global) en
+            // applyScopeFilterToCurrentCache, así el modo Global también muestra productos de otros países.
             // Hospedajes: solo tipos de habitación (planes). Las habitaciones sueltas ya no van al Mercado.
             if (coll == "hotel_rooms") return@mapNotNull null
             if (coll == "hotel_room_types") return@mapNotNull buildHotelRoomTypeFromIndex(pDoc, store, ownerUid, productId)
@@ -1590,7 +1617,8 @@ class BuyerMarketplaceFragment : Fragment() {
             roomTypeId = typeId,
             priceFrom = pDoc.getBoolean("hasCustomRates") == true,
             isAvailable = pDoc.getBoolean("available") != false,
-            hotelAvailable = pDoc.getBoolean("hotelAvailable") ?: (pDoc.getBoolean("available") != false)
+            hotelAvailable = pDoc.getBoolean("hotelAvailable") ?: (pDoc.getBoolean("available") != false),
+            currencyCode = listingCurrency(pDoc, store)
         )
     }.getOrNull()
 
@@ -1618,7 +1646,6 @@ class BuyerMarketplaceFragment : Fragment() {
                         val store = publishedStores.firstOrNull { it.id == sId && isMatchingStoreForCollection(it, coll) }
                             ?: return@mapNotNull null
 
-                        if (store.country.isNotEmpty() && buyerCountry.isNotEmpty() && !isSameCountry(store.country, buyerCountry)) return@mapNotNull null
 
                         val isHotel = coll == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
                         buildMarketplaceProductFromDoc(pDoc, store, sId, isHotel)
@@ -1642,6 +1669,20 @@ class BuyerMarketplaceFragment : Fragment() {
      * formato de tarjeta y banderas de publicación. Devuelve null si el producto no es elegible
      * para el Mercado público (solo inventario, sin foto, sin precio, etc.).
      */
+    /** Moneda original del anuncio: la que guardó el producto o, si no, la del negocio. */
+    private fun listingCurrency(pDoc: DocumentSnapshot, store: StoreModel): String =
+        (pDoc.getString("currencyCode") ?: pDoc.getString("currency_code"))
+            ?.trim()?.uppercase(Locale.ROOT)?.takeIf { it.length == 3 }
+            ?: store.currencyCode.trim().uppercase(Locale.ROOT).ifBlank { "PEN" }
+
+    /** Precio del anuncio: moneda original; en Global, además la conversión aproximada. */
+    private fun priceText(ctx: Context, p: MarketplaceProduct, suffix: String = ""): CharSequence =
+        com.gomezmart.app.util.ExchangeRates.listingPriceText(
+            ctx, p.price, p.currencyCode,
+            global = currentScope == MarketplaceGeoHelper.MarketScope.GLOBAL,
+            suffix = suffix
+        )
+
     private fun buildMarketplaceProductFromDoc(
         pDoc: DocumentSnapshot,
         store: StoreModel,
@@ -1691,7 +1732,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     .fromCode(pDoc.getString("cardAspectRatio")).code,
                 publishToMarketplace = publish,
                 marketplaceEligible = true,
-                aiEnhanced = pDoc.getBoolean("aiEnhanced") ?: false
+                aiEnhanced = pDoc.getBoolean("aiEnhanced") ?: false,
+                currencyCode = listingCurrency(pDoc, store)
             )
         } catch (e: Exception) {
             android.util.Log.w("BuyerMarketplace", "Producto ${pDoc.id} ignorado: ${e.message}")
@@ -2562,7 +2604,7 @@ class BuyerMarketplaceFragment : Fragment() {
             with(b) {
                 tvProductName.visibility = View.VISIBLE
                 tvProductName.text = p.name
-                tvProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
+                tvProductPrice.text = priceText(root.context, p)
 
                 if (p.reviewCount > 0) {
                     tvProductRating.visibility = View.VISIBLE
@@ -2636,11 +2678,11 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (p.storeType == "HOTEL") {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.storeName.ifEmpty { "Hospedaje" }
-                    tvRecentProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)} / noche"
+                    tvRecentProductPrice.text = priceText(root.context, p, " / noche")
                 } else {
                     tvRecentProductName.visibility = View.VISIBLE
                     tvRecentProductName.text = p.name
-                    tvRecentProductPrice.text = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
+                    tvRecentProductPrice.text = priceText(root.context, p)
                 }
                 if (p.reviewCount > 0) {
                     tvRecentProductRating.visibility = View.VISIBLE

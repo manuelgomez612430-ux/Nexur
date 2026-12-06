@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">GoMezMart</string>
+    <string name="app_name" translatable="false">GoMezMart</string>
     <string name="title_feature_hotel">Sistema de Hotel</string>
     <string name="title_feature_loans">Sistema de Préstamos y Cobranzas</string>
     <string name="title_feature_products">Sistema de Productos e Inventario</string>
@@ -42,7 +42,7 @@
     <string name="label_precio_sugerido">PRECIO SUGERIDO DE VENTA</string>
     <string name="label_margen_estimado">Margen estimado: %s%%</string> <!-- Para usar con String.format -->
 
-    <string-array name="categorias_array">
+    <string-array name="categorias_array" translatable="false">
         <item>Abarrotes</item>
         <item>Alimentos</item>
         <item>Belleza y Cosméticos</item>
@@ -62,4 +62,45 @@
 
     <!-- Aviso de vista previa (tarjetas de métricas) -->
     <string name="tap_for_more_details">Toca para ver más detalles ›</string>
+
+    <!-- Ajustes: idioma y moneda -->
+    <string name="settings_language">Idioma</string>
+    <string name="settings_change">Cambiar ›</string>
+    <string name="settings_region_currency_header">REGIÓN, MONEDA E IDIOMA</string>
+    <string name="settings_main_currency">Moneda principal</string>
+
+    <string name="login_badge_secure_cloud">🛡️ Nube Segura</string>
+    <string name="login_nexi_greeting">¡Hola! 👋 Soy Nexi. ¿Listo para continuar?</string>
+    <string name="login_chip_security">🔒 Seguridad</string>
+    <string name="login_chip_guest">👤 Invitado</string>
+    <string name="login_chip_features">✨ Qué incluye</string>
+    <string name="login_title">Inicia sesión</string>
+    <string name="login_subtitle">Tu negocio sincronizado donde vayas</string>
+    <string name="login_hint_email">Correo electrónico</string>
+    <string name="login_hint_password">Contraseña</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_button">Iniciar Sesión</string>
+    <string name="login_or_continue_with">O continúa con</string>
+    <string name="login_guest">Invitado</string>
+    <string name="login_no_account">¿No tienes cuenta? Regístrate gratis</string>
+    <string name="login_privacy_link">🛡️ Políticas de Privacidad y Derechos del Usuario ↗</string>
+    <string name="login_footer_backup">🔒 Respaldo cifrado en la nube · GoMezMart</string>
+    <string name="register_title">Crear Nueva Cuenta</string>
+    <string name="register_step_1_of_4">Paso 1 de 4</string>
+    <string name="register_with_google">Registrarse con Google</string>
+    <string name="register_or_enter_data"> O registra tus datos </string>
+    <string name="register_hint_email">Correo electrónico (Obligatorio)</string>
+    <string name="register_hint_first_name">Nombres (Obligatorio)</string>
+    <string name="register_hint_last_name">Apellidos (Obligatorio)</string>
+    <string name="register_hint_phone">Celular (Opcional)</string>
+    <string name="register_phone_privacy">🔒 Tu número de celular es opcional y se mantendrá confidencial. No es obligatorio para registrarte ni para iniciar sesión.</string>
+    <string name="register_hint_password">Contraseña</string>
+    <string name="register_hint_confirm_password">Confirmar contraseña</string>
+    <string name="register_edit_personal_data">✏️ Editar mis datos personales</string>
+    <string name="register_keep_private_title">🛡️ Mantener privados mis datos sensibles</string>
+    <string name="register_keep_private_body">En la red global lo único que se mostrará será tu foto de perfil y tu nombre. Tus datos confidenciales (número de celular, DNI y correo) se mantienen ocultos y solo para ti.</string>
+    <string name="register_global_network_title">🌐 Aparecer en la Red Global</string>
+    <string name="register_next">Siguiente</string>
+    <string name="register_intro">¡Vamos a crear tu cuenta!\nElige una opción para comenzar.</string>
+    <string name="register_global_network_body">✅ Visible en la red global: Cualquier persona (amigos, familiares o cualquier usuario del mundo) podrá encontrarte fácilmente viendo solo tu nombre y foto de perfil.\n\nSi lo desactivas, tu cuenta se mantendrá en privado y será difícil encontrarte en el buscador, pero siempre podrás usar tu código QR personal para ser agregado en la lista de amigos.</string>
 </resources>

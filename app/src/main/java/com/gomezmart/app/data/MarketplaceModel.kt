@@ -34,7 +34,9 @@ data class MarketplaceProduct(
     /** Hospedajes: hay alguna habitación libre de este tipo ("Disponible") o no ("Lleno"). */
     val isAvailable: Boolean = true,
     /** Hospedajes: el hospedaje tiene alguna habitación libre (aunque no esté publicada con fotos). */
-    val hotelAvailable: Boolean = true
+    val hotelAvailable: Boolean = true,
+    /** Moneda en que se publicó el precio (ej. "PEN"). Vacío = la del negocio / la del usuario. */
+    val currencyCode: String = ""
 ) {
     fun resolvedPhotoUrls(): List<String> {
         return ProductMarketplacePolicy.collectAllPhotoUrls(

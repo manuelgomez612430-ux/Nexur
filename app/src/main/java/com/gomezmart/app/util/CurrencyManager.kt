@@ -27,14 +27,42 @@ object CurrencyManager {
         val countryName: String,
         val flagEmoji: String,
         val displayName: String,
-        val phoneDialCode: String = "51"
+        val phoneDialCode: String = "51",
+        /** Símbolo sin ambigüedad para el Mercado Global (ej. "MX$" en vez de "$"). */
+        val intlSymbol: String = symbol
     )
 
     val CURRENCY_PEN = CurrencyConfig("PEN", "S/", "PE", "Perú", "🇵🇪", "Perú • Sol (S/)", "51")
-    val CURRENCY_MXN = CurrencyConfig("MXN", "$", "MX", "México", "🇲🇽", "México • Peso ($)", "52")
+    val CURRENCY_MXN = CurrencyConfig("MXN", "$", "MX", "México", "🇲🇽", "México • Peso ($)", "52", "MX$")
     val CURRENCY_EUR = CurrencyConfig("EUR", "€", "IT", "Italia", "🇮🇹", "Italia • Euro (€)", "39")
 
-    val ALL_CURRENCIES = listOf(CURRENCY_PEN, CURRENCY_MXN, CURRENCY_EUR)
+    /**
+     * País + moneda. Varias entradas pueden compartir moneda (Ecuador y EE. UU. usan USD),
+     * por eso la búsqueda guardada usa también el código de país.
+     */
+    val ALL_CURRENCIES = listOf(
+        CURRENCY_PEN,
+        CURRENCY_MXN,
+        CURRENCY_EUR,
+        CurrencyConfig("EUR", "€", "ES", "España", "🇪🇸", "España • Euro (€)", "34"),
+        CurrencyConfig("USD", "$", "US", "Estados Unidos", "🇺🇸", "Estados Unidos • Dólar (US$)", "1", "US$"),
+        CurrencyConfig("COP", "$", "CO", "Colombia", "🇨🇴", "Colombia • Peso (COL$)", "57", "COL$"),
+        CurrencyConfig("CLP", "$", "CL", "Chile", "🇨🇱", "Chile • Peso (CLP$)", "56", "CLP$"),
+        CurrencyConfig("ARS", "$", "AR", "Argentina", "🇦🇷", "Argentina • Peso (AR$)", "54", "AR$"),
+        CurrencyConfig("BOB", "Bs", "BO", "Bolivia", "🇧🇴", "Bolivia • Boliviano (Bs)", "591"),
+        CurrencyConfig("USD", "$", "EC", "Ecuador", "🇪🇨", "Ecuador • Dólar (US$)", "593", "US$"),
+        CurrencyConfig("BRL", "R$", "BR", "Brasil", "🇧🇷", "Brasil • Real (R$)", "55"),
+        CurrencyConfig("PYG", "₲", "PY", "Paraguay", "🇵🇾", "Paraguay • Guaraní (₲)", "595"),
+        CurrencyConfig("UYU", "$", "UY", "Uruguay", "🇺🇾", "Uruguay • Peso (\$U)", "598", "\$U"),
+        CurrencyConfig("VES", "Bs.", "VE", "Venezuela", "🇻🇪", "Venezuela • Bolívar (Bs.)", "58"),
+        CurrencyConfig("GTQ", "Q", "GT", "Guatemala", "🇬🇹", "Guatemala • Quetzal (Q)", "502"),
+        CurrencyConfig("HNL", "L", "HN", "Honduras", "🇭🇳", "Honduras • Lempira (L)", "504"),
+        CurrencyConfig("USD", "$", "SV", "El Salvador", "🇸🇻", "El Salvador • Dólar (US$)", "503", "US$"),
+        CurrencyConfig("NIO", "C$", "NI", "Nicaragua", "🇳🇮", "Nicaragua • Córdoba (C$)", "505"),
+        CurrencyConfig("CRC", "₡", "CR", "Costa Rica", "🇨🇷", "Costa Rica • Colón (₡)", "506"),
+        CurrencyConfig("USD", "$", "PA", "Panamá", "🇵🇦", "Panamá • Dólar (US$)", "507", "US$"),
+        CurrencyConfig("DOP", "RD$", "DO", "República Dominicana", "🇩🇴", "Rep. Dominicana • Peso (RD$)", "1"),
+    )
 
     private const val PREFS_APP = "AppPrefs"
     private const val PREFS_BUSINESS = "BusinessPrefs"
@@ -56,7 +84,8 @@ object CurrencyManager {
             ?: appPrefs.getString(KEY_CURRENCY_CODE, null)
 
         if (!savedCode.isNullOrBlank()) {
-            return findByCode(savedCode)
+            val savedCountry = appPrefs.getString(KEY_COUNTRY_CODE, null)
+            return findByCodeAndCountry(savedCode, savedCountry)
         }
 
         val savedSymbol = bizPrefs.getString(KEY_CURRENCY_SYMBOL, null)
@@ -64,6 +93,14 @@ object CurrencyManager {
 
         if (!savedSymbol.isNullOrBlank()) {
             return findBySymbol(savedSymbol)
+        }
+
+        // Sin moneda guardada: la del país ya registrado del negocio/usuario, antes que la red celular
+        // (así una cuenta antigua de Perú no pasa a ver dólares por un SIM o emulador de otro país).
+        val savedCountry = (bizPrefs.getString("business_country_code", null)
+            ?: appPrefs.getString(KEY_COUNTRY_CODE, null))?.trim()?.uppercase(Locale.ROOT)
+        if (!savedCountry.isNullOrBlank()) {
+            ALL_CURRENCIES.firstOrNull { it.countryCode == savedCountry }?.let { return it }
         }
 
         // Si no está guardado, detectar automáticamente
@@ -262,7 +299,7 @@ object CurrencyManager {
         val options = ALL_CURRENCIES
         val labels = options.map { "${it.flagEmoji}  ${it.displayName}" }.toTypedArray()
         val current = getCurrency(activity)
-        val currentIndex = options.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+        val currentIndex = indexOf(current)
 
         AlertDialog.Builder(activity)
             .setTitle("Selecciona tu país y moneda 🌎")
@@ -293,14 +330,41 @@ object CurrencyManager {
                 else -> "PE"
             }
 
-            return when (iso) {
-                "MX" -> CURRENCY_MXN
-                "IT" -> CURRENCY_EUR
-                else -> CURRENCY_PEN
-            }
+            return ALL_CURRENCIES.firstOrNull { it.countryCode == iso } ?: CURRENCY_PEN
         } catch (_: Exception) {
             return CURRENCY_PEN
         }
+    }
+
+    /** Moneda guardada respetando el país (USD de Ecuador ≠ USD de EE. UU.). */
+    fun findByCodeAndCountry(code: String, countryCode: String?): CurrencyConfig {
+        val cc = countryCode?.trim()?.uppercase(Locale.ROOT).orEmpty()
+        if (cc.isNotEmpty()) {
+            ALL_CURRENCIES.firstOrNull { it.code.equals(code, ignoreCase = true) && it.countryCode == cc }
+                ?.let { return it }
+        }
+        return findByCode(code)
+    }
+
+    /** Posición de [current] en [ALL_CURRENCIES] para marcarla en los selectores. */
+    fun indexOf(current: CurrencyConfig): Int {
+        val exact = ALL_CURRENCIES.indexOfFirst { it.code == current.code && it.countryCode == current.countryCode }
+        if (exact >= 0) return exact
+        return ALL_CURRENCIES.indexOfFirst { it.code == current.code }.coerceAtLeast(0)
+    }
+
+    /** Símbolo para mostrar un precio en su moneda original (ej. "MX$" en el Mercado Global). */
+    fun intlSymbolFor(code: String?): String {
+        val c = code?.trim()?.uppercase(Locale.ROOT).orEmpty()
+        if (c.isEmpty()) return CURRENCY_PEN.intlSymbol
+        return ALL_CURRENCIES.firstOrNull { it.code == c }?.intlSymbol ?: c
+    }
+
+    /** Símbolo local de una moneda (ej. "$" para MXN); si no la conocemos, su código. */
+    fun symbolFor(code: String?): String {
+        val c = code?.trim()?.uppercase(Locale.ROOT).orEmpty()
+        if (c.isEmpty()) return CURRENCY_PEN.symbol
+        return ALL_CURRENCIES.firstOrNull { it.code == c }?.symbol ?: c
     }
 
     fun findByCode(code: String): CurrencyConfig {
@@ -320,7 +384,8 @@ object CurrencyManager {
         return when {
             clean.contains("méxico") || clean.contains("mexico") -> CURRENCY_MXN
             clean.contains("italia") || clean.contains("italy") -> CURRENCY_EUR
-            else -> CURRENCY_PEN
+            else -> ALL_CURRENCIES.firstOrNull { clean.isNotEmpty() && it.countryName.lowercase(Locale.ROOT) == clean }
+                ?: CURRENCY_PEN
         }
     }
 }
