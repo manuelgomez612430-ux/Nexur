@@ -142,6 +142,28 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun appDatabase_78to79_cierresDeCajaAntiguosSeConservan() {
+        val name = "migration-test-app-79"
+        appDbHelper.createDatabase(name, 78).use { db ->
+            db.execSQL(
+                "INSERT INTO cash_sessions (id, startTime, endTime, initialAmount, totalSales, totalExpenses, actualAmount, note, isOpen, isSynced, isDeleted) " +
+                    "VALUES (7, 1700000000000, 1700030000000, 50.0, 320.0, 20.0, 348.5, NULL, 0, 1, 0)"
+            )
+        }
+
+        appDbHelper.runMigrationsAndValidate(name, 79, true, *AppDatabase.ALL_MIGRATIONS).use { db ->
+            db.query("SELECT initialAmount, actualAmount, movementsJson, expectedCash, ticketCount FROM cash_sessions WHERE id = 7").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals(50.0, c.getDouble(0), 0.001)
+                assertEquals(348.5, c.getDouble(1), 0.001)
+                assertEquals("", c.getString(2))
+                assertEquals(true, c.isNull(3))
+                assertEquals(0, c.getInt(4))
+            }
+        }
+    }
+
+    @Test
     fun chatDatabase_esquemaActualValido() {
         chatDbHelper.createDatabase("migration-test-chat", 2).close()
         chatDbHelper.runMigrationsAndValidate("migration-test-chat", 2, true, ChatDatabase.MIGRATION_1_2).close()

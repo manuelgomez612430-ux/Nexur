@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fila de conteo: billete o moneda, cantidad y subtotal. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="4dp">
+
+    <TextView
+        android:id="@+id/tvDenomLabel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/slate_900"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        tools:text="S/ 200" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDenomMinus"
+        style="@style/Widget.Material3.Button.OutlinedButton"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:contentDescription="Quitar uno"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="−"
+        android:textSize="18sp"
+        app:cornerRadius="12dp" />
+
+    <EditText
+        android:id="@+id/etDenomQty"
+        android:layout_width="56dp"
+        android:layout_height="40dp"
+        android:layout_marginHorizontal="6dp"
+        android:background="@drawable/bg_caja_qty_box"
+        android:gravity="center"
+        android:hint="0"
+        android:importantForAutofill="no"
+        android:inputType="number"
+        android:maxLength="5"
+        android:selectAllOnFocus="true"
+        android:textColor="@color/slate_900"
+        android:textSize="16sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnDenomPlus"
+        style="@style/Widget.Material3.Button.TonalButton"
+        android:minWidth="0dp"
+        android:padding="0dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:contentDescription="Agregar uno"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:text="+"
+        android:textSize="18sp"
+        app:cornerRadius="12dp" />
+
+    <TextView
+        android:id="@+id/tvDenomSubtotal"
+        android:layout_width="82dp"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:textColor="@color/slate_500"
+        android:textSize="13sp"
+        tools:text="S/ 400" />
+</LinearLayout>

@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un cierre de caja en el historial. -->
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/CajaCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:clickable="true"
+    android:focusable="true"
+    app:cardCornerRadius="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="14dp">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvHistDate"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/slate_900"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                tools:text="Lun 7 dic · 08:15 – 21:40" />
+
+            <TextView
+                android:id="@+id/tvHistDetail"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/slate_500"
+                android:textSize="12sp"
+                tools:text="Contado S/ 520 · Esperado S/ 525" />
+
+            <TextView
+                android:id="@+id/tvHistSales"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="@color/slate_500"
+                android:textSize="12sp"
+                tools:text="Ventas S/ 1,240 · 23 tickets" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvHistBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_caja_badge_red"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="5dp"
+            android:textColor="@color/red_700"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            tools:text="Faltó S/ 5" />
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

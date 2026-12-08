@@ -1036,7 +1036,12 @@ class SyncManager(private val context: Context) {
             val cashSnap = ownerDocs(firestore, userId, "cash_sessions")
             val pendingCashIds = localDb?.cashDao()?.getAllUnsyncedSessions()?.map { it.id }?.toSet() ?: emptySet()
             cashSnap.documents
-                .mapNotNull { it.toObject(CashSessionEntity::class.java)?.apply { isSynced = true } }
+                .mapNotNull { doc ->
+                    doc.toObject(CashSessionEntity::class.java)?.apply {
+                        isSynced = true
+                        if (id <= 0) id = doc.id.toIntOrNull() ?: 0
+                    }?.takeIf { it.id > 0 }
+                }
                 .filter { it.id !in pendingCashIds }
                 .forEach { localDb?.cashDao()?.insert(it) }
 

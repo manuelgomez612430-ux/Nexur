@@ -1,275 +1,521 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Control de caja: apertura, resumen en vivo, movimientos del turno, cierre con conteo e historial. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/slate_50"
+    android:orientation="vertical">
 
-    <!-- GUÍAS PORCENTUALES -->
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelineLeft"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.06" />
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelineRight"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.94" />
-
-    <!-- FONDO DE CABECERA PREMIUM -->
-    <View
-        android:id="@+id/topHeaderBackgroundCaja"
-        android:layout_width="match_parent"
-        android:layout_height="180dp"
-        android:background="@drawable/bg_header_purple_gradient"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Cabecera -->
+    <!-- ============ CABECERA CON RESUMEN ============ -->
     <LinearLayout
         android:id="@+id/headerCaja"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_purple_gradient"
         android:orientation="vertical"
-        android:paddingTop="20dp"
-        app:layout_constraintEnd_toEndOf="@id/guidelineRight"
-        app:layout_constraintStart_toStartOf="@id/guidelineLeft"
-        app:layout_constraintTop_toTopOf="parent">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="22dp">
 
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnBackCaja"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:clickable="true"
+                android:contentDescription="Volver"
                 android:focusable="true"
-                app:cardBackgroundColor="#20FFFFFF"
+                app:cardBackgroundColor="#26FFFFFF"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
 
                 <ImageView
-                    android:src="@drawable/ic_arrow_back"
-                    android:contentDescription="Volver"
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_arrow_back"
                     app:tint="@android:color/white" />
             </com.google.android.material.card.MaterialCardView>
 
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
             <ImageButton
                 android:id="@+id/btnSyncIndicator"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_toStartOf="@id/btnHelpCaja"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Estado de sincronización"
                 android:src="@android:drawable/stat_notify_sync"
                 app:tint="@android:color/white" />
 
             <ImageButton
-                android:id="@+id/btnHelpCaja"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_alignParentEnd="true"
+                android:id="@+id/btnHistoryCaja"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_help"
+                android:contentDescription="Historial de cierres"
+                android:src="@drawable/ic_pos_history_24"
                 app:tint="@android:color/white" />
-        </RelativeLayout>
+
+            <ImageButton
+                android:id="@+id/btnHelpCaja"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Ayuda"
+                android:src="@drawable/ic_help_outline_24"
+                app:tint="@android:color/white" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Control de caja"
+                android:textColor="@android:color/white"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCajaStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_caja_status_pill"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="5dp"
+                android:text="● Cerrada"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
+            android:id="@+id/tvCajaSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Abre un turno para empezar a controlar tu efectivo"
+            android:textColor="#D8CCF5"
+            android:textSize="13sp" />
+
+        <!-- Cifra principal -->
+        <TextView
+            android:id="@+id/tvHeroLabel"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Arqueo de Caja"
-            android:textColor="@android:color/white"
-            android:textSize="24sp"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.08"
+            android:text="EFECTIVO QUE DEBE HABER EN CAJA"
+            android:textColor="#C4B5FD"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/tvCajaStatus"
+            android:id="@+id/tvHeroAmount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Estado: Desconocido"
-            android:textColor="#E0E0E0"
-            android:textSize="14sp" />
+            android:layout_marginTop="2dp"
+            android:text="S/ 0"
+            android:textColor="@android:color/white"
+            android:textSize="36sp"
+            android:textStyle="bold"
+            tools:text="S/ 1,284.50" />
+
+        <!-- Tres datos rápidos -->
+        <LinearLayout
+            android:id="@+id/layoutHeroStats"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout style="@style/CajaHeroStat">
+                <TextView
+                    android:id="@+id/tvHeroStat1Value"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="S/ 980" />
+                <TextView
+                    android:id="@+id/tvHeroStat1Label"
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Ventas" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/CajaHeroStat"
+                android:layout_marginHorizontal="8dp">
+                <TextView
+                    android:id="@+id/tvHeroStat2Value"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="23" />
+                <TextView
+                    android:id="@+id/tvHeroStat2Label"
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Tickets" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/CajaHeroStat">
+                <TextView
+                    android:id="@+id/tvHeroStat3Value"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="3 h 20 min" />
+                <TextView
+                    android:id="@+id/tvHeroStat3Label"
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Turno" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <ScrollView
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollCaja"
         android:layout_width="match_parent"
         android:layout_height="0dp"
+        android:layout_weight="1"
         android:clipToPadding="false"
-        android:fillViewport="true"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/headerCaja">
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="100dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="120dp">
 
-            <!-- Contenido Dinámico (Estilo Dashboard) -->
+            <!-- Panel informativo (ocultable) -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardCajaContenido"
+                android:id="@+id/cardCajaInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                android:layout_marginTop="20dp"
-                app:cardBackgroundColor="@color/purple_600"
-                app:cardElevation="8dp"
-                app:shapeAppearance="@style/ShapeAppearance.App.Card.TopRounded"
-                app:strokeColor="#80C026D3"
-                app:strokeWidth="1.5dp">
+                android:layout_marginBottom="14dp"
+                app:cardBackgroundColor="@color/slate_900"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
-                    android:id="@+id/layoutCajaInputs"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="24dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="10dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="8dp">
 
                     <TextView
-                        android:id="@+id/tvCajaPrompt"
-                        android:layout_width="wrap_content"
+                        android:id="@+id/tvCajaInfo"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:text="Ingresa el monto inicial (base):"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:textColor="@android:color/white" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        style="@style/Widget.Material3.TextInputLayout.FilledBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="16dp"
-                        app:boxBackgroundColor="@android:color/white"
-                        app:hintEnabled="false"
-                        app:placeholderText="0.00"
-                        app:placeholderTextColor="@color/slate_400"
-                        app:helperTextEnabled="true"
-                        app:helperTextTextColor="@color/purple_100"
-                        android:id="@+id/tilCajaMonto"
-                        app:boxStrokeWidth="0dp"
-                        app:boxStrokeWidthFocused="0dp"
-                        app:prefixText="S/ "
-                        app:prefixTextColor="@color/slate_600">
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etCajaMonto"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="numberDecimal"
-                            android:textColor="@color/slate_900"
-                            android:textSize="28sp"
-                            android:textStyle="bold" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                        android:layout_weight="1"
+                        android:lineSpacingExtra="2dp"
+                        android:text="💡 Abre la caja con el sencillo que tienes. Durante el día anota cada entrada o salida de efectivo y, al cerrar, cuenta billetes y monedas: te diremos si sobra o falta."
+                        android:textColor="@android:color/white"
+                        android:textSize="12sp" />
 
                     <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnCajaAction"
-                        android:layout_width="match_parent"
-                        android:layout_height="64dp"
-                        android:layout_marginTop="24dp"
-                        android:text="Abrir Caja"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        app:backgroundTint="@android:color/white"
-                        android:textColor="@color/purple_600"
-                        app:cornerRadius="20dp" />
+                        android:id="@+id/btnHideCajaInfo"
+                        style="@style/App.InfoPanelHideButton"
+                        android:layout_width="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Ocultar ayuda de la caja" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Resumen de Movimientos (Visible solo cuando abierta) -->
+            <TextView
+                android:id="@+id/tvShowCajaInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_pill_purple_light"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="💡 Cómo funciona · Mostrar ▾"
+                android:textColor="@color/purple_700"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- ============ CAJA CERRADA ============ -->
             <LinearLayout
-                android:id="@+id/layoutCajaResumen"
+                android:id="@+id/layoutCajaCerrada"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingHorizontal="24dp"
-                android:layout_marginTop="24dp"
-                android:visibility="gone">
-
-                <!-- SECCIÓN: DINERO EN EFECTIVO -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="FLUJO DE EFECTIVO (BILLETES/MONEDAS)"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.1"
-                    android:textColor="@color/purple_600" />
+                android:orientation="vertical">
 
                 <com.google.android.material.card.MaterialCardView
+                    style="@style/CajaCard"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:layout_marginBottom="24dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant">
+                    android:layout_height="wrap_content">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
-                        android:padding="16dp">
+                        android:padding="18dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Abrir turno"
+                            android:textColor="@color/slate_900"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="¿Con cuánto efectivo empiezas? Es el sencillo para dar vuelto."
+                            android:textColor="@color/slate_500"
+                            android:textSize="13sp" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/tilCajaMonto"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:hint="Base inicial"
+                            app:boxCornerRadiusBottomEnd="14dp"
+                            app:boxCornerRadiusBottomStart="14dp"
+                            app:boxCornerRadiusTopEnd="14dp"
+                            app:boxCornerRadiusTopStart="14dp"
+                            app:boxStrokeColor="@color/purple_600"
+                            app:hintTextColor="@color/purple_600"
+                            app:prefixText="S/ ">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/etCajaMonto"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionDone"
+                                android:inputType="numberDecimal"
+                                android:textColor="@color/slate_900"
+                                android:textSize="24sp"
+                                android:textStyle="bold" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <HorizontalScrollView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:scrollbars="none">
+
+                            <com.google.android.material.chip.ChipGroup
+                                android:id="@+id/chipGroupBase"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                app:singleLine="true" />
+                        </HorizontalScrollView>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAbrirCaja"
+                            android:layout_width="match_parent"
+                            android:layout_height="58dp"
+                            android:layout_marginTop="14dp"
+                            android:text="Abrir caja"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/purple_600"
+                            app:cornerRadius="16dp"
+                            app:icon="@drawable/ic_pos_cashbox_24"
+                            app:iconGravity="textStart" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Cierres recientes -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="22dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/CajaSectionTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="CIERRES RECIENTES" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnVerHistorialCaja"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Ver todo"
+                        android:textColor="@color/purple_600" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/layoutRecentCloses"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/tvRecentEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_caja_empty"
+                    android:gravity="center"
+                    android:padding="18dp"
+                    android:text="Aún no tienes cierres. Cuando cierres tu primer turno lo verás aquí."
+                    android:textColor="@color/slate_500"
+                    android:textSize="13sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- ============ CAJA ABIERTA ============ -->
+            <LinearLayout
+                android:id="@+id/layoutCajaAbierta"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- Acciones rápidas -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnCajaIngreso"
+                        style="@style/CajaActionCard"
+                        app:cardBackgroundColor="@color/emerald_50"
+                        app:strokeColor="@color/emerald_200">
+
+                        <LinearLayout style="@style/CajaActionInner">
+                            <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_green" android:text="+" />
+                            <TextView style="@style/CajaActionLabel" android:text="Ingreso" android:textColor="@color/emerald_700" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnCajaEgreso"
+                        style="@style/CajaActionCard"
+                        android:layout_marginHorizontal="10dp"
+                        app:cardBackgroundColor="@color/red_50"
+                        app:strokeColor="@color/red_200">
+
+                        <LinearLayout style="@style/CajaActionInner">
+                            <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_red" android:text="−" />
+                            <TextView style="@style/CajaActionLabel" android:text="Egreso" android:textColor="@color/red_700" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnCajaRetiro"
+                        style="@style/CajaActionCard"
+                        app:cardBackgroundColor="@color/purple_50"
+                        app:strokeColor="@color/purple_200">
+
+                        <LinearLayout style="@style/CajaActionInner">
+                            <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_purple" android:text="↗" />
+                            <TextView style="@style/CajaActionLabel" android:text="Retiro" android:textColor="@color/purple_700" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- Cálculo del efectivo -->
+                <TextView
+                    style="@style/CajaSectionTitle"
+                    android:layout_marginTop="22dp"
+                    android:text="EFECTIVO EN EL CAJÓN" />
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/CajaCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="16dp"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="14dp">
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="💰 Base inicial (Cambio):" android:textColor="?attr/colorOnSurfaceVariant" />
-                            <TextView android:id="@+id/tvCajaBase" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S/ 0.00" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
+                            <TextView style="@style/CajaRowLabel" android:text="Base inicial" />
+                            <TextView android:id="@+id/tvCajaBase" style="@style/CajaRowValue" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="📈 Ventas en efectivo:" android:textColor="?attr/colorOnSurfaceVariant" />
-                            <TextView android:id="@+id/tvCajaVentasEfectivo" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+ S/ 0.00" android:textStyle="bold" android:textColor="#059669" />
+                            <TextView style="@style/CajaRowLabel" android:text="Ventas en efectivo" />
+                            <TextView android:id="@+id/tvCajaVentasEfectivo" style="@style/CajaRowValue" android:textColor="@color/emerald_600" />
                         </LinearLayout>
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="📉 Gastos en efectivo:" android:textColor="?attr/colorOnSurfaceVariant" />
-                            <TextView android:id="@+id/tvCajaGastos" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="- S/ 0.00" android:textStyle="bold" android:textColor="@color/red_600" />
+                            <TextView style="@style/CajaRowLabel" android:text="Ingresos manuales" />
+                            <TextView android:id="@+id/tvCajaIngresos" style="@style/CajaRowValue" android:textColor="@color/emerald_600" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <TextView android:id="@+id/tvCajaGastosLabel" style="@style/CajaRowLabel" android:text="Gastos pagados" />
+                            <TextView android:id="@+id/tvCajaGastos" style="@style/CajaRowValue" android:textColor="@color/red_600" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <TextView style="@style/CajaRowLabel" android:text="Egresos y retiros" />
+                            <TextView android:id="@+id/tvCajaEgresos" style="@style/CajaRowValue" android:textColor="@color/red_600" />
                         </LinearLayout>
 
                         <View
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
-                            android:background="?attr/colorOutlineVariant"
                             android:layout_marginTop="12dp"
-                            android:layout_marginBottom="12dp" />
+                            android:background="@color/slate_200" />
 
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="💵 DEBERÍA HABER EN CAJÓN:" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
-                            <TextView android:id="@+id/tvCajaEsperado" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S/ 0.00" android:textSize="18sp" android:textStyle="bold" android:textColor="?attr/colorPrimary" />
+                            <TextView
+                                style="@style/CajaRowLabel"
+                                android:text="Debe haber en caja"
+                                android:textColor="@color/slate_900"
+                                android:textStyle="bold" />
+                            <TextView
+                                android:id="@+id/tvCajaEsperado"
+                                style="@style/CajaRowValue"
+                                android:textColor="@color/purple_700"
+                                android:textSize="18sp" />
                         </LinearLayout>
-
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-                <!-- SECCIÓN: DINERO DIGITAL -->
+                <!-- Ventas por método -->
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="RECAUDACIÓN DIGITAL (SISTEMA)"
-                    android:textSize="11sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.1"
-                    android:textColor="#0284C7" />
+                    style="@style/CajaSectionTitle"
+                    android:layout_marginTop="22dp"
+                    android:text="VENTAS DEL TURNO" />
 
                 <com.google.android.material.card.MaterialCardView
+                    style="@style/CajaCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    app:cardBackgroundColor="?attr/colorSurfaceContainerLow"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="?attr/colorOutlineVariant">
+                    android:layout_marginTop="8dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -277,73 +523,176 @@
                         android:orientation="vertical"
                         android:padding="16dp">
 
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="bottom"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:id="@+id/tvVentasTotal"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:text="S/ 0"
+                                android:textColor="@color/slate_900"
+                                android:textSize="22sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvVentasTickets"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="0 tickets"
+                                android:textColor="@color/slate_500"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <!-- Barra proporcional por método -->
+                        <LinearLayout
+                            android:id="@+id/layoutVentasBar"
+                            android:layout_width="match_parent"
+                            android:layout_height="10dp"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_caja_bar_track"
+                            android:orientation="horizontal">
+
+                            <View android:id="@+id/barCash" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/emerald_500" />
+                            <View android:id="@+id/barDigital" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/purple_600" />
+                            <View android:id="@+id/barCard" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/sky_600" />
+                            <View android:id="@+id/barOther" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/slate_400" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="14dp">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_green" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Efectivo" />
+                            <TextView android:id="@+id/tvCajaEfectivoMetodo" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
                         <LinearLayout style="@style/FilaCajaResumen">
-                            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@android:drawable/ic_menu_send" app:tint="#7C3AED" />
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Yape / Plin / Transf.:" android:textColor="?attr/colorOnSurfaceVariant" />
-                            <TextView android:id="@+id/tvCajaDigital" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S/ 0.00" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_purple" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Yape / Plin / Transferencia" />
+                            <TextView android:id="@+id/tvCajaDigital" style="@style/CajaRowValue" />
                         </LinearLayout>
 
-                        <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="12dp">
-                            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@android:drawable/ic_menu_camera" app:tint="#0284C7" />
-                            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="8dp" android:text="Tarjetas (POS):" android:textColor="?attr/colorOnSurfaceVariant" />
-                            <TextView android:id="@+id/tvCajaTarjeta" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="S/ 0.00" android:textStyle="bold" android:textColor="?attr/colorOnSurface" />
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_sky" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Tarjeta (POS)" />
+                            <TextView android:id="@+id/tvCajaTarjeta" style="@style/CajaRowValue" />
                         </LinearLayout>
 
+                        <LinearLayout
+                            android:id="@+id/rowCajaOtros"
+                            style="@style/FilaCajaResumen"
+                            android:visibility="gone">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_slate" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Otros métodos" />
+                            <TextView android:id="@+id/tvCajaOtros" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvVentasNota"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_caja_empty"
+                            android:padding="10dp"
+                            android:text="Solo las ventas en efectivo entran al cajón. Yape, Plin y tarjeta revísalos en tu app o banco."
+                            android:textColor="@color/slate_600"
+                            android:textSize="12sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
-            </LinearLayout>
-
-            <!-- Explicación cuando la caja está cerrada (evita una pantalla en blanco) -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardCajaInfoCerrada"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="20dp"
-                app:cardBackgroundColor="@color/purple_50"
-                app:cardCornerRadius="16dp"
-                app:cardElevation="0dp"
-                app:strokeColor="@color/purple_100"
-                app:strokeWidth="1dp">
-
+                <!-- Movimientos -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_marginTop="22dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/tvMovimientosTitle"
+                        style="@style/CajaSectionTitle"
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:text="MOVIMIENTOS DEL TURNO" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnShareParcial"
+                        style="@style/Widget.Material3.Button.TextButton"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="¿Cómo funciona el arqueo?"
-                        android:textColor="@color/purple_700"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:text="Compartir"
+                        android:textColor="@color/purple_600"
+                        app:icon="@drawable/ic_share_24"
+                        app:iconTint="@color/purple_600" />
+                </LinearLayout>
 
-                    <TextView
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/CajaCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp">
+
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="1. Al empezar el día, escribe el efectivo que tienes en el cajón para dar cambio y toca «Abrir Caja».\n2. Durante el día, aquí verás las ventas y gastos en efectivo y digitales.\n3. Al terminar, cuenta el dinero, escríbelo y toca «Cerrar Caja»: la app te dirá si sobra o falta."
-                        android:textColor="@color/slate_700"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                        android:orientation="vertical"
+                        android:paddingVertical="6dp">
 
-            <!-- BOTÓN HISTORIAL (visible siempre, también con la caja cerrada) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnVerHistorialCaja"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="match_parent"
-                android:layout_height="56dp"
-                android:layout_marginHorizontal="20dp"
-                android:layout_marginTop="20dp"
-                android:text="Ver cierres anteriores"
-                app:icon="@android:drawable/ic_menu_recent_history"
-                app:cornerRadius="16dp" />
+                        <LinearLayout
+                            android:id="@+id/layoutMovimientos"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical" />
 
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnMasMovimientos"
+                            style="@style/Widget.Material3.Button.TextButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="Ver todos"
+                            android:textColor="@color/purple_600"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:text="Mantén presionado un ingreso, egreso o retiro para anularlo."
+                    android:textColor="@color/slate_400"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </LinearLayout>
-    </ScrollView>
-</androidx.constraintlayout.widget.ConstraintLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- Barra inferior (solo con la caja abierta) -->
+    <LinearLayout
+        android:id="@+id/layoutCajaBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_caja_bottom_bar"
+        android:elevation="12dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        android:visibility="gone">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCerrarCaja"
+            android:layout_width="match_parent"
+            android:layout_height="58dp"
+            android:text="Contar y cerrar caja"
+            android:textSize="16sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/slate_900"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_check_circle_24"
+            app:iconGravity="textStart" />
+    </LinearLayout>
+</LinearLayout>

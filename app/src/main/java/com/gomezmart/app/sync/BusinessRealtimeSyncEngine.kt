@@ -1045,13 +1045,14 @@ object BusinessRealtimeSyncEngine {
                     changes.forEach { change ->
                         val doc = change.document
                         val remote = runCatching { doc.toObject(CashSessionEntity::class.java) }.getOrNull()
-                        val sessionId = remote?.id ?: doc.id.toIntOrNull() ?: return@forEach
+                        val sessionId = remote?.id?.takeIf { it > 0 } ?: doc.id.toIntOrNull() ?: return@forEach
+                        if (remote != null && remote.id <= 0) remote.id = sessionId
                         val local = dao.getSessionById(sessionId)
                         val decision = SyncCompatibilityPolicy.resolveIncomingRemoteChange(
                             localExists = local != null,
                             localIsSynced = local?.isSynced ?: true,
                             localIsDeleted = local?.isDeleted ?: false,
-                            localUpdatedAtMs = local?.endTime ?: local?.startTime ?: 0L,
+                            localUpdatedAtMs = maxOf(local?.updatedAt ?: 0L, local?.endTime ?: local?.startTime ?: 0L),
                             remoteIsDeleted = change.type == DocumentChange.Type.REMOVED || (remote?.isDeleted == true),
                             remoteUpdatedAtMs = SyncCompatibilityPolicy.extractRemoteSyncUpdatedAt(doc.get(SyncCompatibilityPolicy.FIELD_SYNC_UPDATED_AT))
                                 .takeIf { it > 0L } ?: (remote?.endTime ?: remote?.startTime ?: 0L)
