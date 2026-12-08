@@ -180,7 +180,6 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     app:startIconDrawable="@android:drawable/ic_menu_search"
-                    app:endIconMode="clear_text"
                     app:cornerRadius="16dp"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintStart_toEndOf="@id/btnOpenFilters"
