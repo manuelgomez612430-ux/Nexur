@@ -994,7 +994,17 @@ class LoginActivity : BaseActivity() {
                 SessionManager.markAuthenticatedUid(this@LoginActivity, uid)
 
                 // Lectura paralela en 1 solo RTT (users/{uid}, profile/info, settings y access_keys)
-                val bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user)
+                var bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user)
+                if (!bootstrap.identityVerified) {
+                    // La red falló o tardó: reintentar una vez con más margen antes de decidir nada.
+                    setAuthLoading(true, "La conexión está lenta, verificando tu cuenta...")
+                    bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user, timeoutMs = 12_000L)
+                }
+                if (!bootstrap.identityVerified) {
+                    // Sin poder leer la cuenta NO se asume que es nueva (eso mandaba a "Registrar").
+                    showAccountCheckFailed(user, isGoogleSignIn)
+                    return@launch
+                }
                 val profileDoc = bootstrap.profileDoc
                 val rootDoc = bootstrap.rootDoc
 
@@ -1061,7 +1071,10 @@ class LoginActivity : BaseActivity() {
                 val cloudEmail = sync.contactValue(listOf("email", "user_email"), contact, profileData, rootData)
                     ?: email
 
-                val hasExistingAccountInCloud = SessionManager.isProfileComplete(cloudName, cloudEmail)
+                // Cuenta existente = perfil completo en la nube, o rastros claros de una cuenta ya usada
+                // (username, negocios, perfil) aunque le falte el nombre; en ese caso se usa el de Google.
+                val hasExistingAccountInCloud = SessionManager.isProfileComplete(cloudName, cloudEmail) ||
+                    bootstrap.hasAccountFootprint
                 val name = cloudName.ifBlank { defaultName }
 
                 val googlePhoto = user.providerData.firstOrNull { it.providerId == "google.com" }?.photoUrl?.toString()
@@ -1298,8 +1311,16 @@ class LoginActivity : BaseActivity() {
                         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
                     }
                 )
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.e("LoginActivity", "Error syncing user profile: ${e.message}")
+                // Con el nombre de Google/Firebase vacío esto mandaba a completar el perfil como si
+                // la cuenta fuera nueva: mejor pedir reintentar.
+                if (SessionManager.isPlaceholderName(defaultName)) {
+                    showAccountCheckFailed(user, isGoogleSignIn)
+                    return@launch
+                }
                 val profileComplete = SessionManager.isProfileComplete(defaultName, email)
                 SessionManager.saveProfileLocally(
                     context = this@LoginActivity,
@@ -1325,6 +1346,30 @@ class LoginActivity : BaseActivity() {
                 )
             }
         }
+    }
+
+    /**
+     * No se pudo leer la cuenta en la nube (red caída o lenta). Antes esto se tomaba como "cuenta nueva"
+     * y llevaba a Registrar; ahora se ofrece reintentar sin tocar nada.
+     */
+    private fun showAccountCheckFailed(user: FirebaseUser, isGoogleSignIn: Boolean) {
+        if (isFinishing || isDestroyed) return
+        setAuthLoading(false)
+        nexiReactOffline()
+        AlertDialog.Builder(this)
+            .setTitle("No pude verificar tu cuenta")
+            .setMessage("Tu sesión es correcta, pero la conexión falló al cargar tus datos. Revisa tu internet e inténtalo de nuevo: tu cuenta y tus datos siguen intactos.")
+            .setCancelable(false)
+            .setPositiveButton("Reintentar") { _, _ ->
+                setAuthLoading(true, "Un momento, verificando...")
+                syncUserProfileAndProceed(user, isGoogleSignIn)
+            }
+            .setNegativeButton("Cancelar") { _, _ ->
+                try { auth.signOut() } catch (_: Exception) {}
+                AuthBootstrapRepository.clearCache()
+                SessionManager.setLoginInProgress(this, false)
+            }
+            .show()
     }
 
     private suspend fun celebrateAndNavigate(welcomeText: String, intent: Intent) {

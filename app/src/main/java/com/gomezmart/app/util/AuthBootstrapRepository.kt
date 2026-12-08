@@ -39,7 +39,27 @@ object AuthBootstrapRepository {
         /** Negocios donde trabaja como miembro ACTIVO del equipo (uno por tipo de negocio). */
         val collabMemberships: List<com.gomezmart.app.team.TeamMembership>,
         val fetchedAtMs: Long = System.currentTimeMillis()
-    )
+    ) {
+        /**
+         * true si de verdad pudimos consultar la cuenta. Un documento en null significa que la lectura
+         * falló o tardó demasiado (red lenta, sin señal, token recién emitido), y uno inexistente leído
+         * de la caché local tampoco prueba nada. Sin esto, un fallo de red hacía creer que la cuenta
+         * era nueva y mandaba al usuario a "Registrar".
+         */
+        val identityVerified: Boolean
+            get() = isConclusive(rootDoc) || isConclusive(profileDoc)
+
+        /** Señales de que la cuenta ya existía aunque le falte el nombre en la nube. */
+        val hasAccountFootprint: Boolean
+            get() = profileDoc?.exists() == true ||
+                settingsDocs.isNotEmpty() ||
+                rootDoc?.getString("username")?.isNotBlank() == true ||
+                rootDoc?.get("activeModules") != null ||
+                rootDoc?.get("name") != null || rootDoc?.get("user_full_name") != null
+
+        private fun isConclusive(doc: DocumentSnapshot?): Boolean =
+            doc != null && (doc.exists() || !doc.metadata.isFromCache)
+    }
 
     data class ModuleExistenceResult(
         val hasHotel: Boolean,
@@ -205,7 +225,8 @@ object AuthBootstrapRepository {
             )
         }
 
-        cachedPayload = payload
+        // Un resultado incompleto (sin red) no se guarda: así Bienvenida y el reintento leen de nuevo.
+        cachedPayload = if (payload.identityVerified) payload else null
         payload
     }
 
