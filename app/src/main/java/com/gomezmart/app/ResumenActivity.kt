@@ -49,20 +49,6 @@ class ResumenActivity : BaseActivity() {
             applyWindowInsets(it, applyTop = true, applyBottom = true)
         }
 
-        binding.btnOpenMenuResumen.setOnClickListener {
-            binding.drawerLayoutResumen.openDrawer(GravityCompat.START)
-        }
-
-        binding.navigationViewResumen.setNavigationItemSelectedListener { menuItem ->
-            binding.drawerLayoutResumen.closeDrawer(androidx.core.view.GravityCompat.START)
-            when (menuItem.itemId) {
-                R.id.menu_financial_guide -> { showDetailedFinancialGuide(); true }
-                R.id.menu_export_pdf -> { generateBusinessReportPDF(); true }
-                R.id.menu_settings_resumen -> { startActivity(Intent(this, SettingsActivity::class.java)); true }
-                else -> false
-            }
-        }
-
         setupCharts()
         loadStatistics()
     }

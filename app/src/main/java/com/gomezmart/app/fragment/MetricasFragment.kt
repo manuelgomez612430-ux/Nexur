@@ -47,12 +47,6 @@ class MetricasFragment : Fragment() {
     private var currentDeudas = 0.0
     private var currentCompromisos = 0.0
 
-    fun openDrawer() {
-        if (_binding != null) {
-            binding.drawerLayoutResumen.openDrawer(GravityCompat.START)
-        }
-    }
-
     override fun onStart() {
         super.onStart()
         loadStatistics()
@@ -90,13 +84,6 @@ class MetricasFragment : Fragment() {
             insets
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.navigationViewResumen) { v, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
-            v.setPadding(0, statusBars.top, 0, navBars.bottom)
-            insets
-        }
-
         // Inicializar con la fecha de HOY por defecto
         val calendar = Calendar.getInstance()
         calendar.set(Calendar.HOUR_OF_DAY, 0)
@@ -114,10 +101,6 @@ class MetricasFragment : Fragment() {
 
         binding.btnFilterDateMetricas.setOnClickListener {
             showFilterOptionsDialog()
-        }
-
-        binding.btnOpenMenuResumen.setOnClickListener {
-            openDrawer()
         }
 
         setupCharts()
