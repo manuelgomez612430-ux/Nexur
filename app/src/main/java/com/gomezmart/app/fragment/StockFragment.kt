@@ -119,8 +119,8 @@ class StockFragment : Fragment() {
         // Manejar insets para que la cabecera no sea tapada por la barra de estado y el FAB
         val base = activity as? BaseActivity
         base?.applyWindowInsets(binding.layoutStockHeader, applyTop = true, applyBottom = false)
-        base?.applyWindowInsetsMargins(binding.fabAddProducto, applyTop = false, applyBottom = true)
-        
+        keepFabOutOfKeyboard()
+
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerScrollViewInventario) { v, insets ->
             val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
             val navBars = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
@@ -135,6 +135,38 @@ class StockFragment : Fragment() {
         setupSyncIndicator()
         setupRecyclerView()
         setupListeners()
+    }
+
+    /**
+     * El botón "+" no sube con el teclado (antes su margen sumaba el alto del teclado y quedaba
+     * flotando sobre la lista al usar el buscador): se oculta mientras el teclado está abierto
+     * y vuelve a su sitio al cerrarlo. Solo respeta la barra de navegación del sistema.
+     */
+    private fun keepFabOutOfKeyboard() {
+        val fab = binding.fabAddProducto
+        val params = fab.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        val initialBottom = params.bottomMargin
+        var hiddenByKeyboard = false
+        ViewCompat.setOnApplyWindowInsetsListener(fab) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val keyboardOpen = insets.isVisible(WindowInsetsCompat.Type.ime()) &&
+                insets.getInsets(WindowInsetsCompat.Type.ime()).bottom > bars.bottom
+            val lp = v.layoutParams as ViewGroup.MarginLayoutParams
+            val target = initialBottom + bars.bottom
+            if (lp.bottomMargin != target) {
+                lp.bottomMargin = target
+                if (v.isInLayout) v.post { if (v.isAttachedToWindow) v.layoutParams = lp } else v.layoutParams = lp
+            }
+            if (keyboardOpen && v.visibility == View.VISIBLE) {
+                hiddenByKeyboard = true
+                v.visibility = View.GONE
+            } else if (!keyboardOpen && hiddenByKeyboard) {
+                hiddenByKeyboard = false
+                v.visibility = View.VISIBLE
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(fab)
     }
 
     override fun onHiddenChanged(hidden: Boolean) {
