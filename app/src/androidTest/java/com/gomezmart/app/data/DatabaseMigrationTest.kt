@@ -119,6 +119,29 @@ class DatabaseMigrationTest {
     }
 
     @Test
+    fun appDatabase_77to78_productosViejosQuedanComoGenericos() {
+        val name = "migration-test-app-78"
+        appDbHelper.createDatabase(name, 77).use { db ->
+            db.execSQL(
+                "INSERT INTO products (id, codigo, nombre, categoria, stock, precioCosto, precioVenta, timestamp, expirationDate, " +
+                    "photoPath, photoUrl, extraPhotoPaths, extraPhotoUrls, cardAspectRatio, publishToMarketplace, marketplaceEligible, " +
+                    "aiEnhanced, location, descripcion, isSynced, isDeleted) " +
+                    "VALUES ('p1', '', 'Polo', 'Ropa', 5, 10.0, 25.0, 1700000000000, 0, NULL, NULL, '', '', '1:1', 1, 0, 0, '', 'Polo de algodón', 1, 0)"
+            )
+        }
+
+        appDbHelper.runMigrationsAndValidate(name, 78, true, *AppDatabase.ALL_MIGRATIONS).use { db ->
+            db.query("SELECT nombre, precioVenta, productType, productAttributes FROM products WHERE id = 'p1'").use { c ->
+                assertEquals(true, c.moveToFirst())
+                assertEquals("Polo", c.getString(0))
+                assertEquals(25.0, c.getDouble(1), 0.001)
+                assertEquals("", c.getString(2))
+                assertEquals("", c.getString(3))
+            }
+        }
+    }
+
+    @Test
     fun chatDatabase_esquemaActualValido() {
         chatDbHelper.createDatabase("migration-test-chat", 2).close()
         chatDbHelper.runMigrationsAndValidate("migration-test-chat", 2, true, ChatDatabase.MIGRATION_1_2).close()

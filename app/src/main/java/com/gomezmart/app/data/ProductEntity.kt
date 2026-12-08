@@ -39,6 +39,8 @@ data class ProductEntity(
     var aiEnhanced: Boolean = false,
     var location: String = "",       // Pasillo / Estante
     var descripcion: String = "",    // Descripción opcional
+    var productType: String = "",       // "" = General; CLOTHING, SHOES, ELECTRONICS (ver ProductTypeCatalog)
+    var productAttributes: String = "", // JSON { clave: valor } con talla, color, marca, garantía…
     var isSynced: Boolean = false,
     var isDeleted: Boolean = false
 ) {

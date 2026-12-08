@@ -388,6 +388,16 @@ class ProductDetailActivity : BaseActivity() {
                         }
                     }
 
+                    // Detalles del producto (talla, color, marca…). Productos sin tipo: sección oculta.
+                    val remoteAttrs = snapshot.getString("productAttributes").orEmpty()
+                    // El dueño ve lo de su inventario local (puede tener cambios aún sin subir).
+                    val detailRows = when {
+                        sType == "HOTEL" -> emptyList()
+                        isOwnerViewing && localProduct != null ->
+                            com.gomezmart.app.util.ProductTypeCatalog.displayRows(localProduct.productType, localProduct.productAttributes)
+                        else -> com.gomezmart.app.util.ProductTypeCatalog.displayRows(snapshot.getString("productType"), remoteAttrs)
+                    }
+
                     val desc = if (descFromDoc.isNotBlank()) {
                         descFromDoc
                     } else if (!localProduct?.descripcion.isNullOrBlank()) {
@@ -408,6 +418,7 @@ class ProductDetailActivity : BaseActivity() {
                         }
                         currentProductDesc = desc
                         binding.tvDetailDescription.text = desc
+                        com.gomezmart.app.view.ProductDetailsSectionBinder.bind(binding.tvDetailDescription, detailRows)
 
                         if (price > 0) {
                             currentProductPrice = price

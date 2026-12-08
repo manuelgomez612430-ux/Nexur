@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase;
 import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 
-@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelRoomTypeEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, HotelExtraProductEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 77, exportSchema = true)
+@Database(entities = {CalculationEntity.class, ProductEntity.class, SaleEntity.class, DebtorEntity.class, DebtDetailEntity.class, ExpenseEntity.class, ExpenseCategoryEntity.class, ProviderEntity.class, CustomerEntity.class, CashSessionEntity.class, PriceHistoryEntity.class, MovementLogEntity.class, BusinessDebtEntity.class, CommitmentEntity.class, HotelRoomEntity.class, HotelRoomTypeEntity.class, HotelBookingEntity.class, HotelClientEntity.class, HotelRoomLayoutEntity.class, HotelChargeEntity.class, HotelPaymentEntity.class, HotelMaintenanceEntity.class, HotelToolEntity.class, HotelExtraProductEntity.class, LoanClientEntity.class, LoanEntity.class, LoanInstallmentEntity.class, LoanExpenseEntity.class, LoanPaymentEntity.class, LoanBudgetEntity.class, LoanFundingSourceEntity.class, AccountEntity.class, DirectoryUserEntity.class}, version = 78, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
     public abstract CalculationDao calculationDao();
     public abstract ProductDao productDao();
@@ -470,8 +470,17 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /** Tipo de producto (prenda, zapatillas, electrónico) y sus detalles. Vacío = producto genérico. */
+    public static final Migration MIGRATION_77_78 = new Migration(77, 78) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase database) {
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `productType` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+            try { database.execSQL("ALTER TABLE `products` ADD COLUMN `productAttributes` TEXT NOT NULL DEFAULT ''"); } catch (Exception ignored) {}
+        }
+    };
+
     public static final String DB_NAME = "asistente_comercial_db";
-    public static final int DB_VERSION = 77;
+    public static final int DB_VERSION = 78;
     /** Primera versión con migraciones explícitas; desde las anteriores no hay camino posible. */
     private static final int FIRST_MIGRATABLE_VERSION = 48;
     private static final int MAX_BACKUPS = 2;
@@ -484,7 +493,7 @@ public abstract class AppDatabase extends RoomDatabase {
             MIGRATION_58_59, MIGRATION_59_60, MIGRATION_60_61, MIGRATION_61_62, MIGRATION_62_63,
             MIGRATION_63_64, MIGRATION_64_65, MIGRATION_65_66, MIGRATION_66_67, MIGRATION_67_68,
             MIGRATION_68_69, MIGRATION_69_70, MIGRATION_70_71, MIGRATION_71_72, MIGRATION_72_73,
-            MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77
+            MIGRATION_73_74, MIGRATION_74_75, MIGRATION_75_76, MIGRATION_76_77, MIGRATION_77_78
     };
 
     private static final java.util.concurrent.atomic.AtomicReference<Context> context_holder =

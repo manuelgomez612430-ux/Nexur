@@ -103,7 +103,9 @@ class AddProductActivity : BaseActivity() {
         val format: CardFormat,
         val slots: List<PhotoSlot>,
         val aiEnhanced: Boolean,
-        val notifyFollowers: Boolean
+        val notifyFollowers: Boolean,
+        val productType: String = "",
+        val productAttributes: String = ""
     )
 
     private lateinit var binding: ActivityAddProductBinding
@@ -120,6 +122,7 @@ class AddProductActivity : BaseActivity() {
     private var aiEnhanced = false
     private var savedInSessionCount = 0
     private var isSaving = false
+    private lateinit var productTypeForm: com.gomezmart.app.view.ProductTypeFormController
 
     private enum class CropSource { NONE, GALLERY, CAMERA, RECROP }
 
@@ -309,6 +312,7 @@ class AddProductActivity : BaseActivity() {
             else -> prefs.getBoolean(PREF_LAST_MODE_MARKET, false)
         }
 
+        productTypeForm = com.gomezmart.app.view.ProductTypeFormController(binding.containerProductType)
         setupListeners()
         setupCategories()
         applyFormatToggle()
@@ -347,6 +351,7 @@ class AddProductActivity : BaseActivity() {
             currentProduct = p
             binding.etProdNombre.setText(p.nombre)
             binding.etProdDescripcion.setText(p.descripcion)
+            productTypeForm.setValues(p.productType, com.gomezmart.app.util.ProductTypeCatalog.decode(p.productAttributes))
             binding.autoProdCategoria.setText(p.categoria, false)
             binding.etProdStock.setText(p.stock.toString())
             binding.etProdVenta.setText(if (p.precioVenta > 0) formatNumber(p.precioVenta) else "")
@@ -1745,7 +1750,9 @@ class AddProductActivity : BaseActivity() {
             format = cardFormat,
             slots = photoSlots.toList(),
             aiEnhanced = aiEnhanced && photoSlots.isNotEmpty(),
-            notifyFollowers = isMarketMode && binding.cbNotifyFollowers.isChecked
+            notifyFollowers = isMarketMode && binding.cbNotifyFollowers.isChecked,
+            productType = productTypeForm.typeCodeForSave(),
+            productAttributes = productTypeForm.attributesJsonForSave()
         )
     }
 
@@ -1809,6 +1816,7 @@ class AddProductActivity : BaseActivity() {
             if (editing.expirationDate != form.expiration) changes.add("Vencimiento")
             if (editing.publishToMarketplace != form.market) changes.add(if (form.market) "Mercado activado" else "Mercado desactivado")
             if (ProductMarketplacePolicy.readSlots(editing) != form.slots) changes.add("Fotos")
+            if (editing.productType != form.productType || editing.productAttributes != form.productAttributes) changes.add("Detalles del producto")
         }
         product.codigo = form.codes
         product.nombre = form.name
@@ -1818,6 +1826,8 @@ class AddProductActivity : BaseActivity() {
         product.precioVenta = form.sale
         product.location = form.location
         product.descripcion = form.description
+        product.productType = form.productType
+        product.productAttributes = form.productAttributes
         product.expirationDate = form.expiration
         product.publishToMarketplace = form.market
         product.cardAspectRatio = form.format.code
@@ -1902,6 +1912,7 @@ class AddProductActivity : BaseActivity() {
         binding.etProdVenta.setText("")
         binding.etProdStock.setText("1")
         binding.etProdCosto.setText("")
+        productTypeForm.setValues(productTypeForm.selectedType, emptyMap())
         binding.etProdDescripcion.setText("")
         binding.etProdExpiration.setText("")
         binding.etProdLocation.setText("")
@@ -1946,6 +1957,10 @@ class AddProductActivity : BaseActivity() {
                     if (form.market) target.publishToMarketplace = true
                     if (form.location.isNotBlank()) target.location = form.location
                     if (form.description.isNotBlank()) target.descripcion = form.description
+                    if (form.productAttributes.isNotBlank()) {
+                        target.productType = form.productType
+                        target.productAttributes = form.productAttributes
+                    }
                     if (form.expiration > 0) target.expirationDate = form.expiration
                     target.marketplaceEligible = ProductMarketplacePolicy.evaluateEntity(target).isPublishedInMarketplace
                     target.isSynced = false
