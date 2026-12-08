@@ -951,8 +951,17 @@ class SearchUsersActivity : BaseActivity() {
             }
         }
 
+        // Un mismo negocio puede figurar en varias cuentas (el dueño y sus colaboradores llevan el
+        // mismo primaryBusinessOwnerUid): se muestra una sola vez, preferentemente la del dueño.
         val businesses = matchingUsers
             .filter { isBusinessUser(it) }
+            .groupBy { biz ->
+                biz.primaryBusinessOwnerUid.ifBlank { biz.uid } to biz.primaryBusinessType.uppercase(java.util.Locale.ROOT)
+            }
+            .values
+            .map { group ->
+                group.firstOrNull { it.uid == it.primaryBusinessOwnerUid.ifBlank { it.uid } } ?: group.first()
+            }
             .sortedWith(
                 compareByDescending<UserSearchResult> { followedStoreIds.contains(it.primaryBusinessOwnerUid.ifBlank { it.uid }) }
                     .thenByDescending { it.isVerified }
