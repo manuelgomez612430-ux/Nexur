@@ -107,6 +107,7 @@ class MainActivity : BaseActivity() {
         // Quitamos applyTop = true porque los fragmentos manejarán su propia cabecera (Edge-to-Edge)
         applyWindowInsets(binding.mainContentRoot, applyTop = false, applyBottom = false)
         applyWindowInsets(binding.bottomNavInsetWrapper, applyTop = false, applyBottom = true, applyHorizontal = true)
+        hideBottomNavWhileKeyboardOpen()
         applyWindowInsetsMargins(binding.cardInterfaceMenuOverlay, applyTop = false, applyBottom = true, applyHorizontal = true)
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.navigationViewMain) { v, insets ->
@@ -540,6 +541,40 @@ class MainActivity : BaseActivity() {
 
     private var lastActiveNavIndex = 0
     private var pendingIndicatorRunnable: Runnable? = null
+
+    /**
+     * Con el teclado abierto (buscador de Inventario, etc.) la barra inferior no debe subir encima del
+     * teclado tapando la lista: se ocultan sus elementos y el contenedor solo reserva el alto del teclado,
+     * así el contenido de la pantalla queda justo por encima de él. Al cerrar el teclado vuelve la barra.
+     * Reemplaza el listener de applyWindowInsets para este contenedor (mismo cálculo de relleno).
+     */
+    private fun hideBottomNavWhileKeyboardOpen() {
+        val wrapper = binding.bottomNavInsetWrapper
+        val initialLeft = wrapper.paddingLeft
+        val initialRight = wrapper.paddingRight
+        val initialBottom = wrapper.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(wrapper) { v, insets ->
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            val keyboardOpen = insets.isVisible(WindowInsetsCompat.Type.ime()) && ime.bottom > bars.bottom
+            val childVisibility = if (keyboardOpen) View.GONE else View.VISIBLE
+            val group = v as android.view.ViewGroup
+            for (i in 0 until group.childCount) {
+                val child = group.getChildAt(i)
+                if (child.visibility != childVisibility) child.visibility = childVisibility
+            }
+            val left = initialLeft + bars.left
+            val right = initialRight + bars.right
+            val bottom = initialBottom + kotlin.math.max(bars.bottom, ime.bottom)
+            if (v.paddingLeft != left || v.paddingRight != right || v.paddingBottom != bottom) {
+                v.setPadding(left, v.paddingTop, right, bottom)
+            }
+            insets
+        }
+        ViewCompat.requestApplyInsets(wrapper)
+    }
 
     private fun setupCustomBottomNav() {
         binding.btnNavInicio.setOnClickListener { hideFloatingInterfaceMenu(immediate = true); lastActiveNavIndex = 0; navigateToInicio() }
