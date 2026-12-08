@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ficha del cliente: saldo, datos, acciones y historial de fiados y abonos. -->
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvDetailInitial"
+                android:layout_width="52dp"
+                android:layout_height="52dp"
+                android:background="@drawable/bg_deuda_avatar"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:textColor="@color/purple_700"
+                android:textSize="22sp"
+                android:textStyle="bold"
+                tools:text="A" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvDetailName"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/slate_900"
+                    android:textSize="19sp"
+                    android:textStyle="bold"
+                    tools:text="Ana Torres" />
+
+                <TextView
+                    android:id="@+id/tvDetailPhone"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:textColor="@color/slate_500"
+                    android:textSize="13sp"
+                    tools:text="987 654 321" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvDetailBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_caja_badge_red"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:textColor="@color/red_700"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Vencido" />
+        </LinearLayout>
+
+        <!-- Saldo -->
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            app:cardBackgroundColor="@color/slate_900"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:letterSpacing="0.08"
+                    android:text="SALDO PENDIENTE"
+                    android:textColor="#C4B5FD"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvDetailBalance"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textColor="@android:color/white"
+                    android:textSize="30sp"
+                    android:textStyle="bold"
+                    tools:text="S/ 120.50" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout style="@style/CajaHeroStat">
+                        <TextView android:id="@+id/tvDetailCharged" style="@style/CajaHeroStatValue" tools:text="S/ 300" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="Le fiaste" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/CajaHeroStat" android:layout_marginHorizontal="8dp">
+                        <TextView android:id="@+id/tvDetailPaid" style="@style/CajaHeroStatValue" tools:text="S/ 180" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="Te abonó" />
+                    </LinearLayout>
+
+                    <LinearLayout style="@style/CajaHeroStat">
+                        <TextView android:id="@+id/tvDetailAge" style="@style/CajaHeroStatValue" tools:text="45 días" />
+                        <TextView style="@style/CajaHeroStatLabel" android:text="Debe desde" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Progreso de pago -->
+                <LinearLayout
+                    android:id="@+id/layoutDetailProgress"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_caja_hero_stat"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/barDetailPaid"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="0"
+                        android:background="@color/emerald_500" />
+
+                    <View
+                        android:id="@+id/barDetailPending"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvDetailProgress"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:textColor="#C4B5FD"
+                    android:textSize="11sp"
+                    tools:text="Ha pagado el 60% de lo que le fiaste" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Fecha de cobro -->
+        <LinearLayout
+            android:id="@+id/rowDetailDue"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_caja_empty"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingVertical="4dp"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp">
+
+            <TextView
+                android:id="@+id/tvDetailDue"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textColor="@color/slate_700"
+                android:textSize="13sp"
+                tools:text="📅 Prometió pagar el 5 dic (hace 3 días)" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDetailChangeDue"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Cambiar"
+                android:textAllCaps="false"
+                android:textColor="@color/purple_600" />
+        </LinearLayout>
+
+        <!-- Acciones -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnDetailPay"
+                style="@style/CajaActionCard"
+                app:cardBackgroundColor="@color/emerald_50"
+                app:strokeColor="@color/emerald_200">
+
+                <LinearLayout style="@style/CajaActionInner">
+                    <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_green" android:text="✓" />
+                    <TextView style="@style/CajaActionLabel" android:text="Abonar" android:textColor="@color/emerald_700" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnDetailCharge"
+                style="@style/CajaActionCard"
+                android:layout_marginHorizontal="8dp"
+                app:cardBackgroundColor="@color/purple_50"
+                app:strokeColor="@color/purple_200">
+
+                <LinearLayout style="@style/CajaActionInner">
+                    <TextView style="@style/CajaActionIcon" android:background="@drawable/bg_caja_circle_purple" android:text="+" />
+                    <TextView style="@style/CajaActionLabel" android:text="Fiar más" android:textColor="@color/purple_700" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/btnDetailWhatsApp"
+                style="@style/CajaActionCard"
+                app:cardBackgroundColor="@android:color/white"
+                app:strokeColor="@color/slate_200">
+
+                <LinearLayout style="@style/CajaActionInner">
+                    <ImageView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:importantForAccessibility="no"
+                        android:padding="6dp"
+                        android:src="@drawable/ic_whatsapp_24"
+                        app:tint="@color/emerald_600" />
+                    <TextView style="@style/CajaActionLabel" android:text="Recordar" android:textColor="@color/slate_700" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDetailPdf"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Estado de cuenta"
+                android:textAllCaps="false"
+                android:textColor="@color/purple_600"
+                app:icon="@drawable/ic_share_24"
+                app:iconTint="@color/purple_600" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDetailEdit"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Editar"
+                android:textAllCaps="false"
+                android:textColor="@color/slate_700"
+                app:icon="@drawable/ic_edit_24"
+                app:iconTint="@color/slate_700" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDetailDelete"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:contentDescription="Eliminar cliente"
+                app:icon="@drawable/ic_delete_outline_24"
+                app:iconTint="@color/red_600" />
+        </LinearLayout>
+
+        <!-- Historial -->
+        <TextView
+            android:id="@+id/tvDetailHistoryTitle"
+            style="@style/CajaSectionTitle"
+            android:layout_marginTop="12dp"
+            android:text="HISTORIAL" />
+
+        <com.google.android.material.card.MaterialCardView
+            style="@style/CajaCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingVertical="6dp">
+
+                <LinearLayout
+                    android:id="@+id/layoutDetailHistory"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnDetailMoreHistory"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Ver todo"
+                    android:textColor="@color/purple_600"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/tvDetailHistoryHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Mantén presionado un fiado o abono para anularlo."
+            android:textColor="@color/slate_400"
+            android:textSize="11sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

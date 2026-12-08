@@ -700,6 +700,22 @@ class NexiHotelCompanionView @JvmOverloads constructor(
     }
 
     /**
+     * Reloj nervioso (sin sonido) para avisar algo vencido o urgente, como deudas pasadas de fecha.
+     */
+    fun playWorriedAnimation() {
+        if (isPausedForDialog) return
+        characterAnimator.playWorriedUrgent()
+    }
+
+    /**
+     * Pose pensativa mientras se prepara un archivo o reporte. Llamar con false al terminar.
+     */
+    fun setWorking(working: Boolean) {
+        if (isPausedForDialog && working) return
+        characterAnimator.setThinkingMode(working)
+    }
+
+    /**
      * Muestra una burbuja flotante de diálogo que se oculta automáticamente.
      * Si el avatar está anclado a la derecha, desplaza el contenedor hacia la izquierda
      * exactamente el ancho del texto para que el avatar circular NUNCA salga de la pantalla.

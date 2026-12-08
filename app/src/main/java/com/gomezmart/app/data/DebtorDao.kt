@@ -22,6 +22,10 @@ interface DebtorDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDebtDetail(debt: DebtDetailEntity)
 
+    /** Historial completo (fiados > 0, abonos < 0) para el control de deudas. */
+    @Query("SELECT * FROM debts WHERE isDeleted = 0 ORDER BY fecha ASC")
+    suspend fun getAllDebtDetails(): List<DebtDetailEntity>
+
     @Transaction
     suspend fun addDebtToDebtor(debtorId: String, monto: Double, concepto: String) {
         // Esta función es especial: agrega la deuda y actualiza el total automáticamente

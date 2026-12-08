@@ -1,56 +1,38 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- Control de deudas: resumen de la cartera, antigüedad, lista de clientes con filtros y acciones rápidas. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?attr/colorSurface">
+    android:background="@color/slate_50"
+    android:orientation="vertical">
 
-    <!-- GUÍAS PORCENTUALES -->
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelineLeft"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.06" />
-
-    <androidx.constraintlayout.widget.Guideline
-        android:id="@+id/guidelineRight"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        app:layout_constraintGuide_percent="0.94" />
-
-    <!-- FONDO DE CABECERA PREMIUM -->
-    <View
-        android:id="@+id/topHeaderBackgroundDeudores"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:background="@drawable/bg_header_purple_gradient"
-        app:layout_constraintBottom_toBottomOf="@id/cardTotalDeuda"
-        app:layout_constraintTop_toTopOf="parent" />
-
-    <!-- Cabecera -->
+    <!-- ============ CABECERA CON RESUMEN ============ -->
     <LinearLayout
         android:id="@+id/headerDeudores"
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:background="@drawable/bg_header_purple_gradient"
         android:orientation="vertical"
-        android:paddingTop="20dp"
-        app:layout_constraintEnd_toEndOf="@id/guidelineRight"
-        app:layout_constraintStart_toStartOf="@id/guidelineLeft"
-        app:layout_constraintTop_toTopOf="parent">
+        android:paddingHorizontal="20dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="22dp">
 
-        <RelativeLayout
+        <LinearLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/btnBackDeudores"
                 android:layout_width="40dp"
                 android:layout_height="40dp"
                 android:clickable="true"
+                android:contentDescription="Volver"
                 android:focusable="true"
-                app:cardBackgroundColor="#20FFFFFF"
+                app:cardBackgroundColor="#26FFFFFF"
                 app:cardCornerRadius="20dp"
                 app:cardElevation="0dp"
                 app:strokeWidth="0dp">
@@ -59,257 +41,556 @@
                     android:layout_width="20dp"
                     android:layout_height="20dp"
                     android:layout_gravity="center"
-                    android:src="@android:drawable/ic_menu_revert"
+                    android:importantForAccessibility="no"
+                    android:src="@drawable/ic_arrow_back"
                     app:tint="@android:color/white" />
             </com.google.android.material.card.MaterialCardView>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:text="CONTROL DE DEUDAS"
-                android:textColor="@android:color/white"
-                android:textSize="14sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <ImageButton
+                android:id="@+id/btnSyncIndicator"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Estado de sincronización"
+                android:src="@android:drawable/stat_notify_sync"
+                app:tint="@android:color/white" />
+
+            <ImageButton
+                android:id="@+id/btnExportDeudores"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="Exportar o compartir"
+                android:src="@drawable/ic_export_24"
+                app:tint="@android:color/white" />
 
             <ImageButton
                 android:id="@+id/btnHelpDeudores"
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:layout_alignParentEnd="true"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:background="?attr/selectableItemBackgroundBorderless"
-                android:src="@android:drawable/ic_menu_help"
+                android:contentDescription="Ayuda"
+                android:src="@drawable/ic_help_outline_24"
                 app:tint="@android:color/white" />
-        </RelativeLayout>
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Control de deudas"
+                android:textColor="@android:color/white"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDeudasStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_caja_status_pill"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="5dp"
+                android:text="● Al día"
+                android:textColor="@android:color/white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvDeudasSubtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Lo que tus clientes te deben, en un solo lugar"
+            android:textColor="#D8CCF5"
+            android:textSize="13sp" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:letterSpacing="0.08"
+            android:text="TOTAL POR COBRAR"
+            android:textColor="#C4B5FD"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvTotalDeudaGlobal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="S/ 0"
+            android:textColor="@android:color/white"
+            android:textSize="36sp"
+            android:textStyle="bold"
+            tools:text="S/ 2,480.50" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/statVencido"
+                style="@style/CajaHeroStat"
+                android:clickable="true"
+                android:focusable="true">
+                <TextView
+                    android:id="@+id/tvStatVencidoValue"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="S/ 380" />
+                <TextView
+                    android:id="@+id/tvStatVencidoLabel"
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Vencido" />
+            </LinearLayout>
+
+            <LinearLayout
+                style="@style/CajaHeroStat"
+                android:layout_marginHorizontal="8dp">
+                <TextView
+                    android:id="@+id/tvStatCobradoValue"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="S/ 920" />
+                <TextView
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Cobrado este mes" />
+            </LinearLayout>
+
+            <LinearLayout style="@style/CajaHeroStat">
+                <TextView
+                    android:id="@+id/tvStatClientesValue"
+                    style="@style/CajaHeroStatValue"
+                    tools:text="14" />
+                <TextView
+                    style="@style/CajaHeroStatLabel"
+                    android:text="Clientes deben" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 
-    <!-- CARD DE RESUMEN (ESTILO DASHBOARD) -->
-    <com.google.android.material.card.MaterialCardView
-        android:id="@+id/cardTotalDeuda"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
-        app:cardBackgroundColor="@color/midnight_purple"
-        app:cardElevation="8dp"
-        app:layout_constraintEnd_toEndOf="@id/guidelineRight"
-        app:layout_constraintStart_toStartOf="@id/guidelineLeft"
-        app:layout_constraintTop_toBottomOf="@id/headerDeudores"
-        app:shapeAppearance="@style/ShapeAppearance.App.Card.TopRounded"
-        app:strokeColor="@color/glass_border"
-        app:strokeWidth="1dp">
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollDeudores"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:fillViewport="true">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:paddingHorizontal="16dp"
+            android:paddingTop="16dp"
+            android:paddingBottom="120dp">
 
-            <LinearLayout
+            <!-- Panel informativo (ocultable) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardDeudasInfo"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="bottom">
+                android:layout_marginBottom="14dp"
+                app:cardBackgroundColor="@color/slate_900"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingVertical="10dp"
+                    android:paddingStart="14dp"
+                    android:paddingEnd="8dp">
+
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:alpha="0.7"
-                        android:text="TOTAL POR COBRAR"
+                        android:layout_weight="1"
+                        android:lineSpacingExtra="2dp"
+                        android:text="💡 Anota cada fiado y cada abono: verás cuánto te deben, desde cuándo y quién está vencido. Toca un cliente para ver su historial y cobrarle por WhatsApp."
                         android:textColor="@android:color/white"
-                        android:textSize="11sp"
-                        android:textStyle="bold"
-                        android:letterSpacing="0.1" />
-                    <TextView
-                        android:id="@+id/tvTotalDeudaGlobal"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnHideDeudasInfo"
+                        style="@style/App.InfoPanelHideButton"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="S/ 0.00"
-                        android:textColor="@android:color/white"
-                        android:textSize="28sp"
-                        android:textStyle="bold" />
+                        android:layout_marginStart="6dp"
+                        android:contentDescription="Ocultar ayuda de deudas" />
                 </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <TextView
+                android:id="@+id/tvShowDeudasInfo"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_pill_purple_light"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="6dp"
+                android:text="💡 Cómo funciona · Mostrar ▾"
+                android:textColor="@color/purple_700"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Alerta de vencidos con recordatorio masivo -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOverdueAlert"
+                style="@style/CajaCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/red_50"
+                app:strokeColor="@color/red_200"
+                tools:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_caja_circle_red"
+                        android:gravity="center"
+                        android:importantForAccessibility="no"
+                        android:text="!"
+                        android:textColor="@android:color/white"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginHorizontal="12dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvOverdueTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/red_700"
+                            android:textSize="14sp"
+                            android:textStyle="bold"
+                            tools:text="3 clientes vencidos" />
+
+                        <TextView
+                            android:id="@+id/tvOverdueSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:textColor="@color/slate_600"
+                            android:textSize="12sp"
+                            tools:text="Te deben S/ 380 con fecha pasada" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnMassReminder"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Avisar"
+                        android:textAllCaps="false"
+                        app:backgroundTint="@color/red_600"
+                        app:cornerRadius="12dp"
+                        app:icon="@drawable/ic_whatsapp_white_24"
+                        app:iconSize="18dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Antigüedad de la cartera -->
+            <LinearLayout
+                android:id="@+id/sectionAging"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/CajaSectionTitle"
+                    android:text="ANTIGÜEDAD DE LO QUE TE DEBEN" />
 
                 <com.google.android.material.card.MaterialCardView
-                    android:layout_width="wrap_content"
+                    style="@style/CajaCard"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:cardBackgroundColor="@color/red_700"
-                    app:cardCornerRadius="8dp"
-                    app:cardElevation="0dp">
-                    <TextView
-                        android:id="@+id/tvMontoVencidoGlobal"
-                        android:layout_width="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:paddingHorizontal="8dp"
-                        android:paddingVertical="4dp"
-                        android:text="S/ 0.00 Vencido"
-                        android:textColor="@android:color/white"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="10dp"
+                            android:background="@drawable/bg_caja_bar_track"
+                            android:orientation="horizontal">
+
+                            <View android:id="@+id/barAge1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/emerald_500" />
+                            <View android:id="@+id/barAge2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/amber_600" />
+                            <View android:id="@+id/barAge3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/orange_600" />
+                            <View android:id="@+id/barAge4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="0" android:background="@color/red_600" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen" android:layout_marginTop="14dp">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_caja_dot_green" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Hasta 30 días" />
+                            <TextView android:id="@+id/tvAge1" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_amber" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="31 a 60 días" />
+                            <TextView android:id="@+id/tvAge2" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_orange" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="61 a 90 días" />
+                            <TextView android:id="@+id/tvAge3" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
+                        <LinearLayout style="@style/FilaCajaResumen">
+                            <View style="@style/CajaLegendDot" android:background="@drawable/bg_deuda_dot_red" />
+                            <TextView style="@style/CajaRowLabel" android:layout_marginStart="8dp" android:text="Más de 90 días" />
+                            <TextView android:id="@+id/tvAge4" style="@style/CajaRowValue" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvAgingNote"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_caja_empty"
+                            android:padding="10dp"
+                            android:textColor="@color/slate_600"
+                            android:textSize="12sp"
+                            tools:text="Este mes fiaste S/ 640 y cobraste S/ 920." />
+                    </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </LinearLayout>
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="16dp"
-                android:background="@color/glass_border" />
-
+            <!-- Clientes -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="22dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/tvCountDeudores"
+                    android:id="@+id/tvListTitle"
+                    style="@style/CajaSectionTitle"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="0 deudores activos"
-                    android:textColor="@android:color/white"
-                    android:textSize="12sp"
-                    android:alpha="0.8" />
+                    android:text="CLIENTES" />
 
-                <ImageButton
-                    android:id="@+id/btnSyncIndicator"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
-                    android:background="?attr/selectableItemBackgroundBorderless"
-                    android:src="@android:drawable/stat_notify_sync"
-                    app:tint="@android:color/white"
-                    android:alpha="0.6" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSortDeudores"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Mayor deuda"
+                    android:textAllCaps="false"
+                    android:textColor="@color/purple_600"
+                    app:icon="@drawable/ic_sort_24"
+                    app:iconTint="@color/purple_600" />
             </LinearLayout>
-        </LinearLayout>
-    </com.google.android.material.card.MaterialCardView>
 
-    <!-- BARRA DE BÚSQUEDA Y FILTROS -->
-    <LinearLayout
-        android:id="@+id/layoutSearchDeudores"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:orientation="vertical"
-        app:layout_constraintEnd_toEndOf="@id/guidelineRight"
-        app:layout_constraintStart_toStartOf="@id/guidelineLeft"
-        app:layout_constraintTop_toBottomOf="@id/cardTotalDeuda">
-
-        <com.google.android.material.textfield.TextInputLayout
-            android:id="@+id/tilSearchDeudor"
-            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="Buscar cliente..."
-            app:startIconDrawable="@android:drawable/ic_menu_search"
-            app:endIconMode="clear_text"
-            app:boxCornerRadiusTopStart="16dp"
-            app:boxCornerRadiusTopEnd="16dp"
-            app:boxCornerRadiusBottomStart="16dp"
-            app:boxCornerRadiusBottomEnd="16dp">
-
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/etSearchDeudor"
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tilSearchDeudor"
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:inputType="textPersonName"
-                android:textSize="14sp" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:layout_marginTop="4dp"
+                android:hint="Buscar por nombre o teléfono"
+                app:boxBackgroundColor="@android:color/white"
+                app:boxCornerRadiusBottomEnd="14dp"
+                app:boxCornerRadiusBottomStart="14dp"
+                app:boxCornerRadiusTopEnd="14dp"
+                app:boxCornerRadiusTopStart="14dp"
+                app:boxStrokeColor="@color/purple_600"
+                app:endIconMode="clear_text"
+                app:hintTextColor="@color/purple_600"
+                app:startIconDrawable="@drawable/ic_search_24">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/etSearchDeudor"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionSearch"
+                    android:inputType="textPersonName"
+                    android:textSize="14sp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-            <com.google.android.material.chip.ChipGroup
-                android:id="@+id/chipGroupDebtorFilters"
-                android:layout_width="0dp"
+            <HorizontalScrollView
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                app:singleSelection="true"
-                app:selectionRequired="true">
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFilterAll"
-                    style="@style/Widget.Material3.Chip.Filter"
+                android:layout_marginTop="8dp"
+                android:scrollbars="none">
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/chipGroupDebtorFilters"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Todos"
-                    android:checked="true" />
-                <com.google.android.material.chip.Chip
-                    android:id="@+id/chipFilterOverdue"
-                    style="@style/Widget.Material3.Chip.Filter"
+                    app:selectionRequired="true"
+                    app:singleLine="true"
+                    app:singleSelection="true">
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterAll"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="true"
+                        android:text="Deben" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterOverdue"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Vencidos" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterSoon"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Vencen pronto" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterNoDate"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Sin fecha" />
+
+                    <com.google.android.material.chip.Chip
+                        android:id="@+id/chipFilterPaid"
+                        style="@style/Widget.Material3.Chip.Filter"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pagados" />
+                </com.google.android.material.chip.ChipGroup>
+            </HorizontalScrollView>
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvDeudores"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:nestedScrollingEnabled="false"
+                tools:itemCount="3"
+                tools:listitem="@layout/item_deudor" />
+
+            <!-- Estado vacío -->
+            <LinearLayout
+                android:id="@+id/layoutEmptyDeudores"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_caja_empty"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvEmptyEmoji"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Vencidos" />
-            </com.google.android.material.chip.ChipGroup>
+                    android:text="🎉"
+                    android:textSize="34sp" />
 
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnMassReminder"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Avisar a todos"
-                android:textSize="10sp"
-                android:visibility="gone"
-                app:icon="@android:drawable/ic_menu_send"
-                app:iconSize="14dp" />
+                <TextView
+                    android:id="@+id/tvEmptyTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:gravity="center"
+                    android:text="¡Nadie te debe!"
+                    android:textColor="@color/slate_900"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvEmptySubtitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:gravity="center"
+                    android:text="Cuando fíes a un cliente, anótalo con «Nuevo fiado»."
+                    android:textColor="@color/slate_500"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </LinearLayout>
-    </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvDeudores"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:clipToPadding="false"
-        android:paddingBottom="100dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layoutSearchDeudores" />
-
-    <com.google.android.material.floatingactionbutton.FloatingActionButton
-        android:id="@+id/fabAddDeudor"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_margin="24dp"
-        android:src="@android:drawable/ic_input_add"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:tint="@android:color/white"
-        app:backgroundTint="@color/purple_600" />
-
-    <!-- Estado vacío -->
+    <!-- Barra inferior -->
     <LinearLayout
-        android:id="@+id/layoutEmptyDeudores"
-        android:layout_width="wrap_content"
+        android:id="@+id/layoutDeudasBottomBar"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/layoutSearchDeudores">
+        android:background="@drawable/bg_caja_bottom_bar"
+        android:elevation="12dp"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
 
-        <ImageView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:src="@android:drawable/ic_menu_recent_history"
-            android:alpha="0.3" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnQuickPayment"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:text="Cobrar"
+            android:textColor="@color/emerald_700"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_check_circle_24"
+            app:iconGravity="textStart"
+            app:iconTint="@color/emerald_700"
+            app:strokeColor="@color/emerald_200" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="¡Felicidades! Nadie te debe"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/fabAddDeudor"
+            android:layout_width="0dp"
+            android:layout_height="58dp"
+            android:layout_weight="1.4"
+            android:text="Nuevo fiado"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/purple_600"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_add_rounded_24"
+            app:iconGravity="textStart" />
     </LinearLayout>
-
-</androidx.constraintlayout.widget.ConstraintLayout>
+</LinearLayout>
