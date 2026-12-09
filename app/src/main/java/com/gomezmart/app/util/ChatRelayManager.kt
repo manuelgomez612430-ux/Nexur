@@ -494,6 +494,9 @@ object ChatRelayManager {
                     removeRealtimeListenersLocked()
                     inFlightMessageIds.clear()
                     inFlightOutboxIds.clear()
+                    lastSendErrorCodes.clear()
+                    statusSweepDoneFor = null
+                    listenerAttempt = 0
                     val ctx = appContextForListeners
                     if (uid != null && ctx != null && activeInboxRefCount > 0) {
                         ensureRealtimeListenersLocked(ctx, uid)
@@ -501,7 +504,10 @@ object ChatRelayManager {
                 }
                 val ctx = appContextForListeners
                 if (uid != null && ctx != null) {
-                    scope.launch { flushPendingOutbox(ctx) }
+                    scope.launch {
+                        requeueRecentFailedMessages(ctx, uid)
+                        flushPendingOutbox(ctx)
+                    }
                 }
             }
         } catch (e: Exception) {
@@ -609,7 +615,7 @@ object ChatRelayManager {
                 }
             // Documentos sin lastMessageAt no aparecen en esa consulta (orderBy los excluye) y sus ✓✓
             // solo se actualizaban con el chat abierto: se les pone la hora del último mensaje local.
-            scope.launch { backfillMissingLastMessageAt(appCtx, myUid) }
+            sweepChatStatusOnce(appCtx, myUid)
         }
 
         // 3) Listener único del buzón de entrada `chat_inbox/{myUid}/pending`
@@ -649,7 +655,11 @@ object ChatRelayManager {
                 .limit(200)
                 .get().await()
             for (snap in snaps.documents) {
-                if (snap.contains("lastMessageAt") || snap.contains("deletedParticipants")) continue
+                if (snap.contains("deletedParticipants")) continue
+                // Al abrir la app se limpian también las claves heredadas de TODOS mis chats, no solo de
+                // los que reciben un aviso (los chats inactivos quedaban bloqueados hasta usarse).
+                healLegacyStatusKeysFromSnapshot(snap)
+                if (snap.contains("lastMessageAt")) continue
                 if (!lastMessageAtBackfilled.add(snap.id)) continue
                 val participants = (snap.get("participants") as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
                 if (participants.size != 2) continue
@@ -658,9 +668,43 @@ object ChatRelayManager {
                 writeChatStatus(snap.id, mapOf("participants" to participants.sorted(), "lastMessageAt" to lastTs), "orden")
             }
         } catch (e: Exception) {
+            // Sin red al abrir: se repite cuando el listener global se vuelva a montar.
+            statusSweepDoneFor = null
             Log.w(TAG, "No se pudo completar lastMessageAt en chat_status: ${e.message}")
         }
     }
+
+    @Volatile private var statusSweepDoneFor: String? = null
+
+    /** Barrido de saneamiento una vez por cuenta y proceso (o de nuevo si el anterior falló). */
+    private fun sweepChatStatusOnce(appCtx: Context, myUid: String) {
+        if (statusSweepDoneFor == myUid) return
+        statusSweepDoneFor = myUid
+        scope.launch { backfillMissingLastMessageAt(appCtx, myUid) }
+    }
+
+    private val requeuedFailedIds = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Mensajes FALLIDOS de los últimos días vuelven a la cola UNA vez por proceso al abrir la app o
+     * entrar a la cuenta: un fallo pasajero (pantalla cerrada, red que cambiaba) ya no deja el "!"
+     * para siempre. Si vuelven a fallar se quedan con el "!" y su motivo.
+     */
+    private suspend fun requeueRecentFailedMessages(appCtx: Context, myUid: String) {
+        try {
+            val dao = ChatDatabase.getInstance(appCtx).chatDao()
+            val since = System.currentTimeMillis() - REQUEUE_FAILED_WINDOW_MS
+            dao.getRecentFailedOutgoingMessages(myUid, since)
+                .filter { requeuedFailedIds.add(it.id) }
+                .forEach { msg ->
+                    dao.updateMessageStatus(myUid, msg.id, if (msg.messageType == "IMAGE") "UPLOADING" else "PENDING")
+                }
+        } catch (e: Exception) {
+            ErrorReporter.report(TAG, e, "No se pudieron volver a poner en cola los mensajes fallidos")
+        }
+    }
+
+    private const val REQUEUE_FAILED_WINDOW_MS = 3L * 24L * 60L * 60L * 1000L
 
     /**
      * Inicia escucha consolidada en tiempo real del buzón de entrada `chat_inbox/{myUid}/pending`,
@@ -675,11 +719,12 @@ object ChatRelayManager {
         // Lanzar migración suave de chats heredados y vaciado de Outbox pendiente
         scope.launch {
             migrateLegacyDirectChatsIfNeeded(appCtx)
-            if (isNetworkConnected(appCtx)) {
-                flushPendingOutbox(appCtx)
-                // Fotos recibidas que quedaron sin bajar (la app se cerró a mitad de la descarga).
-                downloadPendingIncomingMedia(appCtx, myUid)
-            }
+            // Sin depender de "hay red" (algunos teléfonos informan "sin red" teniéndola): los envíos
+            // tienen tiempo límite y lo que no salga queda en cola para el Worker.
+            requeueRecentFailedMessages(appCtx, myUid)
+            flushPendingOutbox(appCtx)
+            // Fotos recibidas que quedaron sin bajar (la app se cerró a mitad de la descarga).
+            downloadPendingIncomingMedia(appCtx, myUid)
         }
 
         ensureAuthWatcher()
@@ -1205,8 +1250,11 @@ object ChatRelayManager {
     /** Limpia el documento en segundo plano la primera vez que se ve con claves heredadas. */
     private fun healLegacyStatusKeysFromSnapshot(snap: DocumentSnapshot) {
         val keys = legacyFlatStatusKeys(snap.data?.keys.orEmpty())
-        if (keys.isEmpty() || !healedStatusDocs.add(snap.id)) return
-        scope.launch { removeLegacyStatusKeys(snap.id, keys) }
+        if (keys.isEmpty() || snap.contains("deletedParticipants") || !healedStatusDocs.add(snap.id)) return
+        scope.launch {
+            // Si falla (sin red), se podrá intentar de nuevo en el próximo aviso del documento.
+            if (!removeLegacyStatusKeys(snap.id, keys)) healedStatusDocs.remove(snap.id)
+        }
     }
 
     /** Lee el documento y quita sus claves heredadas. true si quitó alguna. */
@@ -1533,7 +1581,7 @@ object ChatRelayManager {
         "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
         "INVALID_ARGUMENT" -> "El mensaje no es válido (demasiado largo o con datos incorrectos)."
         "IMAGE_UPLOAD" -> "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
-        null, "" -> "No se pudo reenviar. Verifica tu conexión."
+        null, "" -> "No se pudo reenviar todavía. Queda en cola y se volverá a intentar solo."
         else -> "No se pudo reenviar (error $code). Inténtalo de nuevo."
     }
 
@@ -1842,7 +1890,9 @@ object ChatRelayManager {
      */
     suspend fun flushPendingOutbox(context: Context): Int {
         val me = getMySenderSummary(context)
-        if (me.uid.isBlank() || !isNetworkConnected(context)) return 0
+        // Antes también salía si "no había red": el Worker (que ya exige red) terminaba sin enviar nada
+        // en teléfonos que informan mal la conexión y la cola se quedaba trabada.
+        if (me.uid.isBlank()) return 0
         val appCtx = context.applicationContext
         val chatDao = ChatDatabase.getInstance(appCtx).chatDao()
         val pending = try {
@@ -1908,11 +1958,8 @@ object ChatRelayManager {
 
         val nextStatus = if (msg.messageType == "IMAGE") "UPLOADING" else "PENDING"
         chatDao.updateMessageStatus(me.uid, messageId, nextStatus)
-
-        if (!isNetworkConnected(context)) {
-            ChatOutboxWorker.enqueueNow(context)
-            return Result.success(messageId)
-        }
+        // Se intenta siempre (antes, con "sin red" falso, Reintentar no hacía nada); si no sale queda en cola.
+        if (!isNetworkConnected(context)) ChatOutboxWorker.enqueueNow(context)
 
         flushChatOutbox(context, me, effectiveChatId)
         return when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {

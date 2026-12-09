@@ -307,6 +307,15 @@ interface ChatDao {
     )
     suspend fun getPendingOutgoingMessages(ownerUid: String): List<LocalChatMessageEntity>
 
+    /** Mis mensajes FALLIDOS recientes (para volver a ponerlos en cola al abrir la app). */
+    @Query(
+        "SELECT * FROM local_chat_messages " +
+        "WHERE ownerUid = :ownerUid AND senderId = :ownerUid AND isDeletedLocally = 0 " +
+        "AND deliveryStatus = 'FAILED' AND timestamp >= :sinceTs " +
+        "ORDER BY timestamp ASC, id ASC"
+    )
+    suspend fun getRecentFailedOutgoingMessages(ownerUid: String, sinceTs: Long): List<LocalChatMessageEntity>
+
     @Query(
         "SELECT COALESCE(MAX(timestamp), 0) FROM local_chat_messages " +
         "WHERE ownerUid = :ownerUid AND chatId = :chatId AND senderId != :ownerUid AND isDeletedLocally = 0"
