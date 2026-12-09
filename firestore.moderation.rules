@@ -1396,17 +1396,30 @@ service cloud.firestore {
 
     // Métricas de Destacados (vistas y clics) aparte de la campaña: los compradores solo pueden
     // sumar +1 a impressionsCount / clicksCount de una campaña que exista. Nada más.
+    // Paso de un contador: 0 (no cambió) o +1. En el create el valor anterior es 0.
     function featuredMetricStep(key) {
       return request.resource.data.get(key, 0) is int &&
         (request.resource.data.get(key, 0) - (resource == null ? 0 : resource.data.get(key, 0))) in [0, 1];
     }
-    match /featured_metrics/{campaignId} {
-      allow read: if isSuperAdmin();
-      allow create, update: if request.auth != null &&
+    // Cada escritura suma exactamente 1 en total (una vista o un clic, nunca ambos ni nada).
+    function featuredMetricTotalStep() {
+      return (request.resource.data.get('impressionsCount', 0) + request.resource.data.get('clicksCount', 0)) -
+        (resource == null ? 0 : resource.data.get('impressionsCount', 0) + resource.data.get('clicksCount', 0)) == 1;
+    }
+    function isValidFeaturedMetricWrite(campaignId) {
+      return request.auth != null &&
         exists(/databases/$(database)/documents/featured_campaigns/$(campaignId)) &&
         request.resource.data.keys().hasOnly(['impressionsCount', 'clicksCount']) &&
         featuredMetricStep('impressionsCount') &&
-        featuredMetricStep('clicksCount');
+        featuredMetricStep('clicksCount') &&
+        featuredMetricTotalStep();
+    }
+    match /featured_metrics/{campaignId} {
+      allow read: if isSuperAdmin();
+      // create: primer +1 de una campaña nueva (impressionsCount == 1 o clicksCount == 1).
+      allow create: if isValidFeaturedMetricWrite(campaignId);
+      // update: +1 estricto en uno de los dos contadores.
+      allow update: if isValidFeaturedMetricWrite(campaignId);
       allow delete: if isSuperAdmin();
     }
 
