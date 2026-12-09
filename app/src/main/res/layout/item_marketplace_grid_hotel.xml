@@ -54,8 +54,8 @@
             <!-- Contenedor del logo centrado con aro exterior de plan + insignia oficial -->
             <FrameLayout
                 android:id="@+id/layoutHotelLogoFrame"
-                android:layout_width="82dp"
-                android:layout_height="82dp"
+                android:layout_width="86dp"
+                android:layout_height="86dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 app:layout_constraintBottom_toBottomOf="@id/ivHotelCover"
@@ -66,8 +66,8 @@
                 <!-- Aro exterior para Plan Pro (azul) / Empresarial (dorado) -->
                 <View
                     android:id="@+id/viewHotelPlanRing"
-                    android:layout_width="82dp"
-                    android:layout_height="82dp"
+                    android:layout_width="86dp"
+                    android:layout_height="86dp"
                     android:layout_gravity="center"
                     android:background="@drawable/bg_avatar_ring_pro_blue"
                     android:visibility="gone" />

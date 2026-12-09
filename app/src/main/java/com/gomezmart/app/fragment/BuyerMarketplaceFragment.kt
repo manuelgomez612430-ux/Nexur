@@ -52,6 +52,8 @@ import com.gomezmart.app.util.MarketplaceGeoHelper
 import com.google.android.gms.location.CurrentLocationRequest
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.*
@@ -83,8 +85,57 @@ class BuyerMarketplaceFragment : Fragment() {
          */
         private const val STORES_FRESH_MS = 15L * 1000
         private val sharedStoreLogoCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+        private val sharedStoreLogoFrameCache = java.util.concurrent.ConcurrentHashMap<String, String>()
+        private const val MAX_LOGO_FRAME_HYDRATION_BATCH = 24
+        private const val LOGO_FRAME_HYDRATION_CONCURRENCY = 6
+        private const val PRODUCT_PAGE_SIZE = 30
+        private const val STORE_PAGE_SIZE = 15
+        private const val PROGRESSIVE_INITIAL_BATCH = 12
+        private const val PROGRESSIVE_SECOND_BATCH = 22
+        private const val PROGRESSIVE_LOAD_MORE_STEP = 15
+        private const val PROGRESSIVE_BATCH_DELAY_MS = 90L
+
+        internal fun logoFrameCacheKey(ownerUid: String, businessType: String): String {
+            val cleanUid = ownerUid.trim()
+            val normalizedType = businessType.trim().uppercase(Locale.ROOT).let {
+                if (it.isBlank() || it == "BUSINESS") "PRODUCTS" else it
+            }
+            return "$cleanUid|$normalizedType"
+        }
+
+        fun getCachedStoreLogoFrame(ownerUid: String, businessType: String): String? {
+            if (ownerUid.isBlank()) return null
+            return sharedStoreLogoFrameCache[logoFrameCacheKey(ownerUid, businessType)]
+        }
+
+        fun updateCachedStoreLogoFrame(ownerUid: String, businessType: String, frameId: String) {
+            if (ownerUid.isBlank()) return
+            sharedStoreLogoFrameCache[logoFrameCacheKey(ownerUid, businessType)] = frameId.trim()
+        }
+
         /** id de las tarjetas de hospedaje en el Mercado. */
         private const val HOTEL_STORE_CARD_PREFIX = com.gomezmart.app.util.HotelMarketplaceHelper.HOTEL_STORE_CARD_PREFIX
+    }
+
+    private data class StoreLogisticsInfo(
+        val offersStorePickup: Boolean = false,
+        val offersDelivery: Boolean = false,
+        val offersNationalShipping: Boolean = false,
+        val hasKnownDeliveryFee: Boolean = false,
+        val deliveryFee: Double = 0.0
+    )
+
+    private data class ProductDeliveryTagUi(
+        val label: String,
+        val isNeutralStyle: Boolean
+    )
+
+    private enum class SearchSortMode {
+        RELEVANCE, PRICE_ASC, PRICE_DESC, RATING
+    }
+
+    private enum class SearchDeliveryFilter {
+        ANY, DELIVERY, NATIONAL, PICKUP, FREE_DELIVERY
     }
 
     private var allMarketplaceProducts = mutableListOf<MarketplaceProduct>()
@@ -92,6 +143,7 @@ class BuyerMarketplaceFragment : Fragment() {
     private var hotelRoomTypesByStore: Map<String, List<MarketplaceProduct>> = emptyMap()
     private var allStores = mutableListOf<StoreModel>()
     private var allPublishedStoresGlobal = mutableListOf<StoreModel>()
+    private val storeLogisticsByStoreKey = java.util.concurrent.ConcurrentHashMap<String, StoreLogisticsInfo>()
     private var lastGeoResult = MarketplaceGeoHelper.GeoFilterResult(emptyList())
     private var publishedStoreKeys = setOf<Pair<String, String>>()
     private var unpublishedStoreKeys = setOf<Pair<String, String>>()
@@ -130,10 +182,17 @@ class BuyerMarketplaceFragment : Fragment() {
     private var lastLoadTime: Long = 0
 
     // Paginación y búsqueda
-    private val PAGE_SIZE = 15
-    private var visibleProductLimit = 15
-    private var visibleStoreLimit = 15
+    private var visibleProductLimit = PRODUCT_PAGE_SIZE
+    private var visibleStoreLimit = STORE_PAGE_SIZE
+    private var progressiveGridJob: Job? = null
+    private var progressiveGridGeneration: Long = 0L
     private var searchQuery = ""
+    private var searchSortMode: SearchSortMode = SearchSortMode.RELEVANCE
+    private var searchMinPrice: Double? = null
+    private var searchMaxPrice: Double? = null
+    private var searchDeliveryFilter: SearchDeliveryFilter = SearchDeliveryFilter.ANY
+    private var searchCategoryFilter: String? = null
+    private var searchVerifiedOnly: Boolean = false
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = FragmentBuyerMarketplaceBinding.inflate(inflater, container, false)
@@ -193,6 +252,7 @@ class BuyerMarketplaceFragment : Fragment() {
         loadSavedLocation()
         setupRecyclerViews()
         setupCategoryTabs()
+        setupSearchFilterBar()
         setupListeners()
         
         // Solicitar permiso de ubicación explícito al entrar al Mercado
@@ -376,10 +436,11 @@ class BuyerMarketplaceFragment : Fragment() {
             .edit()
             .putString("buyer_market_scope", newScope.key)
             .apply()
-        visibleProductLimit = PAGE_SIZE
-        visibleStoreLimit = PAGE_SIZE
+        visibleProductLimit = PRODUCT_PAGE_SIZE
+        visibleStoreLimit = STORE_PAGE_SIZE
         updateLocationUI()
         applyScopeFilterToCurrentCache()
+        if (isNetworkAvailable()) hydrateMissingLogoFramesIfNeeded()
         // Entrar o salir de Global cambia cómo se muestran los precios (conversión ≈) aunque los
         // productos sean los mismos, y DiffUtil no los volvería a pintar.
         if (::marketplaceAdapter.isInitialized) marketplaceAdapter.notifyDataSetChanged()
@@ -646,14 +707,438 @@ class BuyerMarketplaceFragment : Fragment() {
         }
     }
 
-    private fun filterDataByMode() {
-        lifecycleScope.launch {
-            filterDataByModeAsync()
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    private fun setupSearchFilterBar() {
+        binding.hsvSearchFilterBar.setOnTouchListener { v, event ->
+            when (event.action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(true)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.parent?.requestDisallowInterceptTouchEvent(false)
+                }
+            }
+            false
+        }
+
+        binding.chipSearchFilterSort.setOnClickListener { showSearchFiltersBottomSheet() }
+        binding.chipSearchFilterPrice.setOnClickListener { showSearchFiltersBottomSheet() }
+        binding.chipSearchFilterDelivery.setOnClickListener { showSearchFiltersBottomSheet() }
+        binding.chipSearchFilterCategory.setOnClickListener { showSearchFiltersBottomSheet() }
+        binding.chipSearchFilterVerified.setOnClickListener {
+            searchVerifiedOnly = !searchVerifiedOnly
+            visibleProductLimit = PRODUCT_PAGE_SIZE
+            updateSearchFilterBarUI()
+            filterDataByMode()
+        }
+        binding.chipSearchFilterClear.setOnClickListener {
+            resetSearchFilters()
+            filterDataByMode()
+        }
+        updateSearchFilterBarUI()
+    }
+
+    private fun hasActiveSearchFilters(): Boolean {
+        return searchSortMode != SearchSortMode.RELEVANCE ||
+            searchMinPrice != null ||
+            searchMaxPrice != null ||
+            searchDeliveryFilter != SearchDeliveryFilter.ANY ||
+            !searchCategoryFilter.isNullOrBlank() ||
+            searchVerifiedOnly
+    }
+
+    private fun resetSearchFilters() {
+        searchSortMode = SearchSortMode.RELEVANCE
+        searchMinPrice = null
+        searchMaxPrice = null
+        searchDeliveryFilter = SearchDeliveryFilter.ANY
+        searchCategoryFilter = null
+        searchVerifiedOnly = false
+        visibleProductLimit = PRODUCT_PAGE_SIZE
+        updateSearchFilterBarUI()
+    }
+
+    private fun updateSearchModeBars(isSearchActive: Boolean) {
+        val b = _binding ?: return
+        val suggestionsOpen = b.layoutSearchSuggestions.visibility == View.VISIBLE
+        if (isSearchActive) {
+            b.hsvCategoryTabs.visibility = View.GONE
+            b.hsvSearchFilterBar.visibility = if (suggestionsOpen) View.GONE else View.VISIBLE
+            updateSearchFilterBarUI()
+        } else {
+            b.hsvSearchFilterBar.visibility = View.GONE
+            b.hsvCategoryTabs.visibility = if (suggestionsOpen) View.GONE else View.VISIBLE
         }
     }
 
-    private suspend fun filterDataByModeAsync() {
+    private fun applyFilterChipStyle(chip: TextView, active: Boolean) {
+        val ctx = context ?: return
+        if (active) {
+            chip.setBackgroundResource(R.drawable.bg_marketplace_chip_active)
+            chip.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            chip.setTypeface(null, Typeface.BOLD)
+        } else {
+            chip.setBackgroundResource(R.drawable.bg_marketplace_chip_idle)
+            chip.setTextColor(ContextCompat.getColor(ctx, R.color.slate_700))
+            chip.setTypeface(null, Typeface.NORMAL)
+        }
+    }
+
+    private fun formatCompactFilterPrice(value: Double): String {
+        return if (value % 1.0 == 0.0) {
+            value.toLong().toString()
+        } else {
+            String.format(Locale.US, "%.2f", value)
+        }
+    }
+
+    private fun updateSearchFilterBarUI() {
+        val b = _binding ?: return
+
+        b.chipSearchFilterSort.text = when (searchSortMode) {
+            SearchSortMode.RELEVANCE -> "Ordenar ▾"
+            SearchSortMode.PRICE_ASC -> "Menor precio ▾"
+            SearchSortMode.PRICE_DESC -> "Mayor precio ▾"
+            SearchSortMode.RATING -> "Mejor calificados ▾"
+        }
+        applyFilterChipStyle(b.chipSearchFilterSort, searchSortMode != SearchSortMode.RELEVANCE)
+
+        val minP = searchMinPrice
+        val maxP = searchMaxPrice
+        b.chipSearchFilterPrice.text = when {
+            minP != null && maxP != null -> "${formatCompactFilterPrice(minP)} - ${formatCompactFilterPrice(maxP)} ▾"
+            minP != null -> "Desde ${formatCompactFilterPrice(minP)} ▾"
+            maxP != null -> "Hasta ${formatCompactFilterPrice(maxP)} ▾"
+            else -> "Precio ▾"
+        }
+        applyFilterChipStyle(b.chipSearchFilterPrice, minP != null || maxP != null)
+
+        b.chipSearchFilterDelivery.text = when (searchDeliveryFilter) {
+            SearchDeliveryFilter.ANY -> "Entrega ▾"
+            SearchDeliveryFilter.DELIVERY -> "Delivery ▾"
+            SearchDeliveryFilter.NATIONAL -> "Envíos nac. ▾"
+            SearchDeliveryFilter.PICKUP -> "Retiro en local ▾"
+            SearchDeliveryFilter.FREE_DELIVERY -> "Envío gratis ▾"
+        }
+        applyFilterChipStyle(b.chipSearchFilterDelivery, searchDeliveryFilter != SearchDeliveryFilter.ANY)
+
+        val cat = searchCategoryFilter?.takeIf { it.isNotBlank() }
+        b.chipSearchFilterCategory.text = if (cat != null) "$cat ▾" else "Categoría ▾"
+        applyFilterChipStyle(b.chipSearchFilterCategory, cat != null)
+
+        b.chipSearchFilterVerified.text = "Verificados ✓"
+        applyFilterChipStyle(b.chipSearchFilterVerified, searchVerifiedOnly)
+
+        b.chipSearchFilterClear.visibility = if (hasActiveSearchFilters()) View.VISIBLE else View.GONE
+    }
+
+    private fun showSearchFiltersBottomSheet() {
+        if (!isAdded) return
+        val ctx = requireContext()
+        val sheetBinding = BottomSheetMarketplaceSearchFiltersBinding.inflate(layoutInflater)
+        val dialog = BottomSheetDialog(ctx)
+        dialog.setContentView(sheetBinding.root)
+
+        var draftSort = searchSortMode
+        var draftDelivery = searchDeliveryFilter
+        var draftCategory = searchCategoryFilter
+
+        val sortChips = listOf(
+            sheetBinding.chipSortRelevance to SearchSortMode.RELEVANCE,
+            sheetBinding.chipSortPriceAsc to SearchSortMode.PRICE_ASC,
+            sheetBinding.chipSortPriceDesc to SearchSortMode.PRICE_DESC,
+            sheetBinding.chipSortRating to SearchSortMode.RATING
+        )
+        fun refreshSortChips() {
+            sortChips.forEach { (chip, mode) -> applyFilterChipStyle(chip, mode == draftSort) }
+        }
+        sortChips.forEach { (chip, mode) ->
+            chip.setOnClickListener {
+                draftSort = mode
+                refreshSortChips()
+            }
+        }
+        refreshSortChips()
+
+        searchMinPrice?.let { sheetBinding.etFilterPriceMin.setText(formatCompactFilterPrice(it)) }
+        searchMaxPrice?.let { sheetBinding.etFilterPriceMax.setText(formatCompactFilterPrice(it)) }
+
+        fun parsePriceField(raw: CharSequence?): Double? =
+            raw?.toString()?.trim()?.replace(",", ".")?.toDoubleOrNull()?.takeIf { it >= 0.0 }
+
+        fun refreshQuickPriceChips() {
+            val minVal = parsePriceField(sheetBinding.etFilterPriceMin.text)
+            val maxVal = parsePriceField(sheetBinding.etFilterPriceMax.text)
+            applyFilterChipStyle(sheetBinding.chipPriceUnder50, (minVal == null || minVal == 0.0) && maxVal == 50.0)
+            applyFilterChipStyle(sheetBinding.chipPrice50To100, minVal == 50.0 && maxVal == 100.0)
+            applyFilterChipStyle(sheetBinding.chipPriceOver100, minVal == 100.0 && maxVal == null)
+        }
+        sheetBinding.etFilterPriceMin.addTextChangedListener { refreshQuickPriceChips() }
+        sheetBinding.etFilterPriceMax.addTextChangedListener { refreshQuickPriceChips() }
+        sheetBinding.chipPriceUnder50.setOnClickListener {
+            sheetBinding.etFilterPriceMin.setText("0")
+            sheetBinding.etFilterPriceMax.setText("50")
+            refreshQuickPriceChips()
+        }
+        sheetBinding.chipPrice50To100.setOnClickListener {
+            sheetBinding.etFilterPriceMin.setText("50")
+            sheetBinding.etFilterPriceMax.setText("100")
+            refreshQuickPriceChips()
+        }
+        sheetBinding.chipPriceOver100.setOnClickListener {
+            sheetBinding.etFilterPriceMin.setText("100")
+            sheetBinding.etFilterPriceMax.setText("")
+            refreshQuickPriceChips()
+        }
+        refreshQuickPriceChips()
+
+        val deliveryChips = listOf(
+            sheetBinding.chipDeliveryAny to SearchDeliveryFilter.ANY,
+            sheetBinding.chipDeliveryDelivery to SearchDeliveryFilter.DELIVERY,
+            sheetBinding.chipDeliveryNational to SearchDeliveryFilter.NATIONAL,
+            sheetBinding.chipDeliveryPickup to SearchDeliveryFilter.PICKUP,
+            sheetBinding.chipDeliveryFree to SearchDeliveryFilter.FREE_DELIVERY
+        )
+        fun refreshDeliveryChips() {
+            deliveryChips.forEach { (chip, filter) -> applyFilterChipStyle(chip, filter == draftDelivery) }
+        }
+        deliveryChips.forEach { (chip, filter) ->
+            chip.setOnClickListener {
+                draftDelivery = filter
+                refreshDeliveryChips()
+            }
+        }
+        refreshDeliveryChips()
+
+        // Categorías dinámicas según los productos que coinciden con la búsqueda actual
+        val q = searchQuery.lowercase(Locale.getDefault()).trim()
+        val matchingForCategories = if (q.isEmpty()) {
+            allMarketplaceProducts
+        } else {
+            allMarketplaceProducts.filter {
+                com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(it, q, hotelRoomTypesByStore)
+            }
+        }
+        val uniqueCategories = matchingForCategories
+            .map { it.category.trim() }
+            .filter { it.isNotBlank() }
+            .distinctBy { it.lowercase(Locale.getDefault()) }
+            .sortedBy { it.lowercase(Locale.getDefault()) }
+
+        val dynamicCategoryChips = mutableListOf<Pair<TextView, String?>>()
+        fun refreshCategoryChips() {
+            dynamicCategoryChips.forEach { (chip, catValue) ->
+                val isSelected = if (catValue == null) {
+                    draftCategory.isNullOrBlank()
+                } else {
+                    draftCategory.equals(catValue, ignoreCase = true)
+                }
+                applyFilterChipStyle(chip, isSelected)
+            }
+        }
+
+        if (uniqueCategories.size < 2) {
+            sheetBinding.layoutFilterCategoriesSection.visibility = View.GONE
+        } else {
+            sheetBinding.layoutFilterCategoriesSection.visibility = View.VISIBLE
+            sheetBinding.layoutFilterCategoriesContainer.removeAllViews()
+            val density = resources.displayMetrics.density
+            val padH = (12 * density).toInt()
+            val padV = (7 * density).toInt()
+            val marginEnd = (7 * density).toInt()
+
+            val options: List<Pair<String, String?>> = listOf("Todas" to null) + uniqueCategories.map { it to it }
+            options.forEach { (label, catValue) ->
+                val chip = TextView(ctx).apply {
+                    text = label
+                    textSize = 12.5f
+                    setPadding(padH, padV, padH, padV)
+                    isClickable = true
+                    isFocusable = true
+                    layoutParams = android.widget.LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        this.marginEnd = marginEnd
+                    }
+                    setOnClickListener {
+                        draftCategory = catValue
+                        refreshCategoryChips()
+                    }
+                }
+                dynamicCategoryChips.add(chip to catValue)
+                sheetBinding.layoutFilterCategoriesContainer.addView(chip)
+            }
+            refreshCategoryChips()
+        }
+
+        sheetBinding.switchFilterVerifiedOnly.isChecked = searchVerifiedOnly
+
+        sheetBinding.btnSheetFilterClose.setOnClickListener { dialog.dismiss() }
+
+        sheetBinding.btnSheetFilterReset.setOnClickListener {
+            draftSort = SearchSortMode.RELEVANCE
+            draftDelivery = SearchDeliveryFilter.ANY
+            draftCategory = null
+            sheetBinding.etFilterPriceMin.setText("")
+            sheetBinding.etFilterPriceMax.setText("")
+            sheetBinding.switchFilterVerifiedOnly.isChecked = false
+            refreshSortChips()
+            refreshQuickPriceChips()
+            refreshDeliveryChips()
+            refreshCategoryChips()
+        }
+
+        sheetBinding.btnSheetFilterApply.setOnClickListener {
+            var parsedMin = parsePriceField(sheetBinding.etFilterPriceMin.text)
+            var parsedMax = parsePriceField(sheetBinding.etFilterPriceMax.text)
+            if (parsedMin != null && parsedMax != null && parsedMin > parsedMax) {
+                val tmp = parsedMin
+                parsedMin = parsedMax
+                parsedMax = tmp
+            }
+            searchSortMode = draftSort
+            searchMinPrice = parsedMin
+            searchMaxPrice = parsedMax
+            searchDeliveryFilter = draftDelivery
+            searchCategoryFilter = draftCategory
+            searchVerifiedOnly = sheetBinding.switchFilterVerifiedOnly.isChecked
+            visibleProductLimit = PRODUCT_PAGE_SIZE
+            updateSearchFilterBarUI()
+            dialog.dismiss()
+            filterDataByMode()
+        }
+
+        dialog.setOnShowListener {
+            val sheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            sheet?.setBackgroundColor(android.graphics.Color.TRANSPARENT)
+        }
+        dialog.show()
+    }
+
+    private fun matchesSearchDeliveryFilter(
+        p: MarketplaceProduct,
+        filter: SearchDeliveryFilter,
+        storesDescById: Map<String, String>
+    ): Boolean {
+        if (filter == SearchDeliveryFilter.ANY) return true
+        if (p.storeId.isBlank() || p.storeType.equals("HOTEL", ignoreCase = true)) return false
+        val info = storeLogisticsByStoreKey[logoFrameCacheKey(p.storeId, p.storeType)]
+            ?: storeLogisticsByStoreKey[logoFrameCacheKey(p.storeId, "PRODUCTS")]
+        if (info != null) {
+            return when (filter) {
+                SearchDeliveryFilter.ANY -> true
+                SearchDeliveryFilter.DELIVERY -> info.offersDelivery
+                SearchDeliveryFilter.NATIONAL -> info.offersNationalShipping
+                SearchDeliveryFilter.PICKUP -> info.offersStorePickup
+                SearchDeliveryFilter.FREE_DELIVERY -> info.offersDelivery && info.hasKnownDeliveryFee && info.deliveryFee <= 0.0
+            }
+        }
+        val desc = storesDescById[p.storeId].orEmpty()
+        if (desc.isBlank()) return false
+        return when (filter) {
+            SearchDeliveryFilter.ANY -> true
+            SearchDeliveryFilter.DELIVERY -> desc.contains("Delivery", ignoreCase = true) || desc.contains("Envío gratis", ignoreCase = true)
+            SearchDeliveryFilter.NATIONAL -> desc.contains("Envíos nacionales", ignoreCase = true) || desc.contains("Envíos nac.", ignoreCase = true)
+            SearchDeliveryFilter.PICKUP -> desc.contains("Retiro en local", ignoreCase = true) ||
+                desc.contains("Retiro en tienda", ignoreCase = true) ||
+                desc.contains("Retiro gratis", ignoreCase = true) ||
+                desc.contains("Retiro y delivery", ignoreCase = true) ||
+                desc.contains("Retiro · Envíos nac.", ignoreCase = true)
+            SearchDeliveryFilter.FREE_DELIVERY -> desc.contains("Envío gratis", ignoreCase = true)
+        }
+    }
+
+    private fun filterDataByMode(isLoadMore: Boolean = false) {
         if (_binding == null) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            filterDataByModeAsync(isLoadMore = isLoadMore)
+        }
+    }
+
+    private fun cancelProgressiveGridDelivery() {
+        progressiveGridGeneration++
+        progressiveGridJob?.cancel()
+        progressiveGridJob = null
+    }
+
+    private fun deliverMarketplaceProductsProgressively(
+        targetList: List<MarketplaceProduct>,
+        isLoadMore: Boolean
+    ) {
+        cancelProgressiveGridDelivery()
+        val generation = progressiveGridGeneration
+
+        if (targetList.isEmpty()) {
+            marketplaceAdapter.updateData(emptyList())
+            return
+        }
+
+        val currentCount = marketplaceAdapter.itemCount
+
+        // Si ya está renderizado el mismo prefijo (p. ej. caché -> servidor o hidratación de ratings/marcos)
+        // sin ampliar página, actualizamos directo con DiffUtil para no colapsar altura ni mover el scroll.
+        if (!isLoadMore &&
+            currentCount >= PROGRESSIVE_INITIAL_BATCH &&
+            currentCount >= targetList.size &&
+            marketplaceAdapter.sharesLeadingItemKeys(targetList, PROGRESSIVE_INITIAL_BATCH)
+        ) {
+            marketplaceAdapter.updateData(targetList)
+            return
+        }
+
+        // Al pulsar "Cargar más": entrega +15 inmediatos y el resto en lotes de +15 cada 90ms.
+        if (isLoadMore && currentCount in 1 until targetList.size) {
+            if (targetList.size - currentCount <= PROGRESSIVE_LOAD_MORE_STEP) {
+                marketplaceAdapter.updateData(targetList)
+                return
+            }
+            val firstEnd = (currentCount + PROGRESSIVE_LOAD_MORE_STEP).coerceAtMost(targetList.size)
+            marketplaceAdapter.updateData(targetList.take(firstEnd))
+            progressiveGridJob = viewLifecycleOwner.lifecycleScope.launch {
+                var cursor = firstEnd
+                while (cursor < targetList.size) {
+                    delay(PROGRESSIVE_BATCH_DELAY_MS)
+                    if (_binding == null ||
+                        progressiveGridGeneration != generation ||
+                        binding.rvMarketplaceGrid.adapter !== marketplaceAdapter
+                    ) return@launch
+                    cursor = (cursor + PROGRESSIVE_LOAD_MORE_STEP).coerceAtMost(targetList.size)
+                    marketplaceAdapter.updateData(targetList.take(cursor))
+                }
+            }
+            return
+        }
+
+        // Entrada inicial / cambio de filtro / refresh: 12 inmediatos, luego 22 tras 90ms y 30 tras otros 90ms.
+        if (targetList.size <= PROGRESSIVE_INITIAL_BATCH) {
+            marketplaceAdapter.updateData(targetList)
+            return
+        }
+
+        marketplaceAdapter.updateData(targetList.take(PROGRESSIVE_INITIAL_BATCH))
+        progressiveGridJob = viewLifecycleOwner.lifecycleScope.launch {
+            var cursor = PROGRESSIVE_INITIAL_BATCH
+            while (cursor < targetList.size) {
+                delay(PROGRESSIVE_BATCH_DELAY_MS)
+                if (_binding == null ||
+                    progressiveGridGeneration != generation ||
+                    binding.rvMarketplaceGrid.adapter !== marketplaceAdapter
+                ) return@launch
+                cursor = when {
+                    cursor < PROGRESSIVE_SECOND_BATCH -> PROGRESSIVE_SECOND_BATCH.coerceAtMost(targetList.size)
+                    cursor < PRODUCT_PAGE_SIZE -> PRODUCT_PAGE_SIZE.coerceAtMost(targetList.size)
+                    else -> (cursor + PROGRESSIVE_LOAD_MORE_STEP).coerceAtMost(targetList.size)
+                }
+                marketplaceAdapter.updateData(targetList.take(cursor))
+            }
+        }
+    }
+
+    private suspend fun filterDataByModeAsync(isLoadMore: Boolean = false) {
+        if (_binding == null) return
+        cancelProgressiveGridDelivery()
+        val filterGeneration = progressiveGridGeneration
         
         val q = searchQuery.lowercase(Locale.getDefault()).trim()
         val currentProductsCopy = ArrayList(allMarketplaceProducts)
@@ -661,21 +1146,59 @@ class BuyerMarketplaceFragment : Fragment() {
         val currentStoresCopy = ArrayList(allStores)
         val followedIdsCopy = followedStoreIds
         val mode = currentMode
+        val sortModeCopy = searchSortMode
+        val minPriceCopy = searchMinPrice
+        val maxPriceCopy = searchMaxPrice
+        val deliveryFilterCopy = searchDeliveryFilter
+        val categoryFilterCopy = searchCategoryFilter?.trim()?.takeIf { it.isNotEmpty() }
+        val verifiedOnlyCopy = searchVerifiedOnly
+        val storesDescByIdCopy = if (q.isNotEmpty() && deliveryFilterCopy != SearchDeliveryFilter.ANY) {
+            allPublishedStoresGlobal
+                .filter { !it.businessType.equals("HOTEL", ignoreCase = true) && it.description.isNotBlank() }
+                .associate { it.id to it.description }
+        } else {
+            emptyMap()
+        }
 
         val (useProductGrid, filteredProducts, filteredStores) = withContext(Dispatchers.Default) {
+            fun applySearchFiltersAndSort(list: List<MarketplaceProduct>): List<MarketplaceProduct> {
+                if (q.isEmpty()) return list
+                val filteredList = list.filter { p ->
+                    if (minPriceCopy != null && p.price < minPriceCopy) return@filter false
+                    if (maxPriceCopy != null && p.price > maxPriceCopy) return@filter false
+                    if (verifiedOnlyCopy && !p.isStoreVerified) return@filter false
+                    if (categoryFilterCopy != null && !p.category.trim().equals(categoryFilterCopy, ignoreCase = true)) return@filter false
+                    if (!matchesSearchDeliveryFilter(p, deliveryFilterCopy, storesDescByIdCopy)) return@filter false
+                    true
+                }
+                return when (sortModeCopy) {
+                    SearchSortMode.RELEVANCE -> filteredList
+                    SearchSortMode.PRICE_ASC -> filteredList.sortedBy { it.price }
+                    SearchSortMode.PRICE_DESC -> filteredList.sortedByDescending { it.price }
+                    SearchSortMode.RATING -> filteredList.sortedByDescending { it.averageRating * 1000.0 + it.reviewCount }
+                }
+            }
+
             if (mode == "FOLLOWING") {
                 val followedProducts = currentProductsCopy.filter { it.storeId in followedIdsCopy }
                 val followedStores = currentStoresCopy.filter { it.id in followedIdsCopy }
                 if (followedProducts.isNotEmpty()) {
-                    val filtered = if (q.isEmpty()) followedProducts else followedProducts.filter {
-                        com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(it, q, hotelRoomTypesCopy)
+                    val filtered = if (q.isEmpty()) followedProducts else applySearchFiltersAndSort(
+                        followedProducts.filter {
+                            com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(it, q, hotelRoomTypesCopy)
+                        }
+                    )
+                    val arranged = com.gomezmart.app.util.MarketplaceGridOrganizer.arrange(filtered) {
+                        it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9
                     }
-                    Triple(true, filtered, emptyList<StoreModel>())
+                    Triple(true, arranged, emptyList<StoreModel>())
                 } else {
                     val filtered = if (q.isEmpty()) followedStores else followedStores.filter {
-                        it.name.lowercase(Locale.getDefault()).contains(q) ||
-                        it.address.lowercase(Locale.getDefault()).contains(q) ||
-                        it.description.lowercase(Locale.getDefault()).contains(q)
+                        (!verifiedOnlyCopy || it.isVerified) && (
+                            it.name.lowercase(Locale.getDefault()).contains(q) ||
+                            it.address.lowercase(Locale.getDefault()).contains(q) ||
+                            it.description.lowercase(Locale.getDefault()).contains(q)
+                        )
                     }
                     Triple(false, emptyList<MarketplaceProduct>(), filtered)
                 }
@@ -692,20 +1215,27 @@ class BuyerMarketplaceFragment : Fragment() {
                     val filtered = if (q.isEmpty()) {
                         modeProducts
                     } else {
-                        modeProducts.filter {
-                            com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(it, q, hotelRoomTypesCopy)
-                        }
+                        applySearchFiltersAndSort(
+                            modeProducts.filter {
+                                com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(it, q, hotelRoomTypesCopy)
+                            }
+                        )
                     }
-                    Triple(true, filtered, emptyList<StoreModel>())
+                    val arranged = com.gomezmart.app.util.MarketplaceGridOrganizer.arrange(filtered) {
+                        it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9
+                    }
+                    Triple(true, arranged, emptyList<StoreModel>())
                 } else {
                     val modeStores = currentStoresCopy.filter { it.businessType == mode }
                     val filtered = if (q.isEmpty()) {
                         modeStores
                     } else {
                         modeStores.filter {
-                            it.name.lowercase(Locale.getDefault()).contains(q) ||
-                            it.address.lowercase(Locale.getDefault()).contains(q) ||
-                            it.description.lowercase(Locale.getDefault()).contains(q)
+                            (!verifiedOnlyCopy || it.isVerified) && (
+                                it.name.lowercase(Locale.getDefault()).contains(q) ||
+                                it.address.lowercase(Locale.getDefault()).contains(q) ||
+                                it.description.lowercase(Locale.getDefault()).contains(q)
+                            )
                         }
                     }
                     Triple(false, emptyList<MarketplaceProduct>(), filtered)
@@ -713,7 +1243,9 @@ class BuyerMarketplaceFragment : Fragment() {
             }
         }
 
-        if (_binding == null) return
+        if (_binding == null || filterGeneration != progressiveGridGeneration) return
+
+        updateSearchModeBars(isSearchActive = q.isNotEmpty())
 
         val showFollowedUpdates = q.isEmpty() && (currentMode == "ALL" || currentMode == "FOLLOWING") && followedStoreUpdates.isNotEmpty()
         binding.layoutFollowedUpdatesHeader.visibility = if (showFollowedUpdates) View.VISIBLE else View.GONE
@@ -769,6 +1301,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
                 val localCity = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
                 val emptyTitle = when {
+                    q.isNotEmpty() && hasActiveSearchFilters() -> "Sin resultados con estos filtros"
                     currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_title)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
                         getString(R.string.mk_empty_no_business_in, localCity)
@@ -778,6 +1311,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     else -> getString(R.string.mk_empty_nothing)
                 }
                 val emptySub = when {
+                    q.isNotEmpty() && hasActiveSearchFilters() -> "Prueba ajustando o limpiando los filtros aplicados."
                     currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_sub)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
                         getString(R.string.mk_empty_try_wider)
@@ -794,12 +1328,9 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.rvMarketplaceGrid.visibility = View.VISIBLE
             }
             
-            // Intercala 1:1 y 16:9 y equilibra columnas de la grilla escalonada.
-            val displayedProducts = com.gomezmart.app.util.MarketplaceGridOrganizer
-                .arrange(filteredProducts) { it.storeType != "HOTEL" && it.resolvedCardFormat() == com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat.LANDSCAPE_16_9 }
-                .take(visibleProductLimit)
-            marketplaceAdapter.updateData(displayedProducts)
-            
+            val displayedProducts = filteredProducts.take(visibleProductLimit)
+            deliverMarketplaceProductsProgressively(displayedProducts, isLoadMore = isLoadMore)
+
             updatePaginationUI(filteredProducts.size, visibleProductLimit)
         } else {
             binding.layoutRecentShopsHeader.visibility = View.GONE
@@ -839,6 +1370,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.rvMarketplaceGrid.visibility = View.VISIBLE
             }
             
+            cancelProgressiveGridDelivery()
             val displayedStores = filteredStores.take(visibleStoreLimit)
             storesAdapter.setStores(displayedStores)
             
@@ -968,6 +1500,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         binding.rvMarketplaceGrid.apply {
             setHasFixedSize(false)
+            itemAnimator = null
             setItemViewCacheSize(20)
             recycledViewPool.setMaxRecycledViews(0, 30)
             adapter = marketplaceAdapter
@@ -1138,8 +1671,9 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         binding.swipeRefreshMarketplace.setOnRefreshListener {
-            visibleProductLimit = PAGE_SIZE
-            visibleStoreLimit = PAGE_SIZE
+            visibleProductLimit = PRODUCT_PAGE_SIZE
+            visibleStoreLimit = STORE_PAGE_SIZE
+            sharedStoreLogoFrameCache.clear()
             loadData(isPullToRefresh = true)
         }
         binding.btnOpenMenu.setOnClickListener { (activity as? BuyerHomeActivity)?.openDrawer() }
@@ -1174,11 +1708,16 @@ class BuyerMarketplaceFragment : Fragment() {
                     hideMainFeedViews()
                 }
             } else {
+                val wasSuggestionsOpen = binding.layoutSearchSuggestions.visibility == View.VISIBLE
                 if (searchQuery.isEmpty()) {
                     expandSearchBar(false)
                 }
                 binding.layoutSearchSuggestions.visibility = View.GONE
                 restoreMainFeedViews()
+                updateSearchModeBars(isSearchActive = searchQuery.isNotEmpty())
+                if (wasSuggestionsOpen) {
+                    filterDataByMode()
+                }
             }
         }
 
@@ -1194,17 +1733,22 @@ class BuyerMarketplaceFragment : Fragment() {
             clearSearchAndHideKeyboard()
         }
 
+        binding.btnSearchSeeAllResults.setOnClickListener {
+            performSearchSubmit()
+        }
+
         binding.etSearchMarketplace.addTextChangedListener { text ->
             onSearchInputChanged(text.toString())
         }
 
         binding.btnLoadMoreMarketplace.setOnClickListener {
-            if (currentMode == "ALL") {
-                visibleProductLimit += PAGE_SIZE
+            if (binding.rvMarketplaceGrid.adapter === marketplaceAdapter) {
+                visibleProductLimit += PRODUCT_PAGE_SIZE
+                filterDataByMode(isLoadMore = true)
             } else {
-                visibleStoreLimit += PAGE_SIZE
+                visibleStoreLimit += STORE_PAGE_SIZE
+                filterDataByMode(isLoadMore = false)
             }
-            filterDataByMode()
         }
     }
 
@@ -1227,23 +1771,38 @@ class BuyerMarketplaceFragment : Fragment() {
             searchJob?.cancel()
             searchJob = lifecycleScope.launch {
                 delay(100)
-                val q = searchQuery.lowercase(Locale.getDefault())
+                val rawQuery = searchQuery
+                val q = rawQuery.lowercase(Locale.getDefault())
                 val productsCopy = ArrayList(allMarketplaceProducts)
                 val hotelRoomTypesCopy = hotelRoomTypesByStore
-                val filtered = withContext(Dispatchers.Default) {
+                val suggestions = withContext(Dispatchers.Default) {
                     productsCopy.filter { p ->
                         com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(p, q, hotelRoomTypesCopy)
-                    }
+                    }.sortedWith(
+                        compareByDescending<MarketplaceProduct> { it.name.lowercase(Locale.getDefault()).startsWith(q) }
+                            .thenByDescending { it.name.lowercase(Locale.getDefault()).contains(q) }
+                            .thenByDescending { it.isStoreVerified }
+                            .thenByDescending { it.reviewCount }
+                    ).take(5)
                 }
                 if (!isActive || _binding == null) return@launch
-                searchSuggestionsAdapter.updateData(filtered)
-                binding.tvNoSearchResults.visibility = if (filtered.isEmpty()) View.VISIBLE else View.GONE
-                binding.rvSearchResultsList.visibility = if (filtered.isNotEmpty()) View.VISIBLE else View.GONE
+                searchSuggestionsAdapter.updateData(suggestions)
+                binding.tvNoSearchResults.visibility = if (suggestions.isEmpty()) View.VISIBLE else View.GONE
+                binding.rvSearchResultsList.visibility = if (suggestions.isNotEmpty()) View.VISIBLE else View.GONE
+                if (suggestions.isNotEmpty()) {
+                    binding.btnSearchSeeAllResults.text = "Ver todos los resultados para \"$rawQuery\""
+                    binding.btnSearchSeeAllResults.visibility = View.VISIBLE
+                } else {
+                    binding.btnSearchSeeAllResults.visibility = View.GONE
+                }
             }
         } else {
             searchJob?.cancel()
+            resetSearchFilters()
+            binding.btnSearchSeeAllResults.visibility = View.GONE
             binding.layoutSearchSuggestions.visibility = View.GONE
             restoreMainFeedViews()
+            updateSearchModeBars(isSearchActive = false)
             
             // Filtrado asincrónico fluido al borrar la última letra
             searchJob = lifecycleScope.launch {
@@ -1262,10 +1821,12 @@ class BuyerMarketplaceFragment : Fragment() {
 
     private fun performSearchSubmit() {
         searchJob?.cancel()
+        visibleProductLimit = PRODUCT_PAGE_SIZE
         hideKeyboard()
-        binding.etSearchMarketplace.clearFocus()
         binding.layoutSearchSuggestions.visibility = View.GONE
+        binding.etSearchMarketplace.clearFocus()
         restoreMainFeedViews()
+        updateSearchModeBars(isSearchActive = searchQuery.isNotEmpty())
         filterDataByMode()
         if (searchQuery.isEmpty()) {
             expandSearchBar(false)
@@ -1275,17 +1836,23 @@ class BuyerMarketplaceFragment : Fragment() {
     private fun clearSearchAndHideKeyboard() {
         searchJob?.cancel()
         searchQuery = ""
+        resetSearchFilters()
+        binding.layoutSearchSuggestions.visibility = View.GONE
         binding.etSearchMarketplace.setText("")
+        searchJob?.cancel()
         binding.etSearchMarketplace.clearFocus()
         binding.btnSearchClearMarketplace.visibility = View.GONE
-        binding.layoutSearchSuggestions.visibility = View.GONE
+        binding.btnSearchSeeAllResults.visibility = View.GONE
         expandSearchBar(false)
         hideKeyboard()
         restoreMainFeedViews()
+        updateSearchModeBars(isSearchActive = false)
         filterDataByMode()
     }
 
     private fun hideMainFeedViews() {
+        binding.hsvCategoryTabs.visibility = View.GONE
+        binding.hsvSearchFilterBar.visibility = View.GONE
         binding.layoutRecentShopsHeader.visibility = View.GONE
         binding.rvRecentShops.visibility = View.GONE
         binding.layoutFollowedUpdatesHeader.visibility = View.GONE
@@ -1294,6 +1861,7 @@ class BuyerMarketplaceFragment : Fragment() {
         binding.rvRecentlyViewed.visibility = View.GONE
         binding.layoutMainFeedHeader.visibility = View.GONE
         binding.rvMarketplaceGrid.visibility = View.GONE
+        binding.layoutEmptyMarketplace.visibility = View.GONE
         binding.btnLoadMoreMarketplace.visibility = View.GONE
         binding.tvNoMoreProductsMarketplace.visibility = View.GONE
     }
@@ -1364,8 +1932,8 @@ class BuyerMarketplaceFragment : Fragment() {
         
         isLoadingData = true
         lastLoadTime = System.currentTimeMillis()
-        visibleProductLimit = PAGE_SIZE
-        visibleStoreLimit = PAGE_SIZE
+        visibleProductLimit = PRODUCT_PAGE_SIZE
+        visibleStoreLimit = STORE_PAGE_SIZE
         loadFollowedStoresUpdates()
         
         if (isPullToRefresh) {
@@ -1411,6 +1979,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     hasLoadedStoresFromServer = true
                     storesSnapWasTruncated = marketplaceCachePrefs()?.getBoolean(KEY_STORES_TRUNCATED, false) ?: false
                     if (!usingProductIndex) enrichRatingsFromReviews(cacheOnly = true)
+                    if (isNetworkAvailable()) hydrateMissingLogoFramesIfNeeded()
                     return@launch
                 }
 
@@ -1765,6 +2334,8 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     private var enrichRatingsJob: Job? = null
+    private var hydrateLogoFramesJob: Job? = null
+    private var storesMissingRemoteLogoFrameKeys = emptySet<String>()
 
     private suspend fun processAndRenderMarketplaceIndex(
         mktSnap: QuerySnapshot,
@@ -1774,6 +2345,7 @@ class BuyerMarketplaceFragment : Fragment() {
     ) {
         val appCtx = context?.applicationContext
         val myUid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid.orEmpty()
+        val myBusinessPrefs = appCtx?.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val dirUsersByUid = withContext(Dispatchers.IO) {
             if (appCtx != null) {
                 runCatching {
@@ -1789,9 +2361,22 @@ class BuyerMarketplaceFragment : Fragment() {
         val myLocalVerifStatus = appCtx?.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
             ?.getString("user_verification_status", null)
 
-        val (globalStores, pubKeys) = withContext(Dispatchers.Default) {
+        val (globalStores, pubKeys, missingFrameKeys) = withContext(Dispatchers.Default) {
             val parsed = mutableListOf<StoreModel>()
             val keys = mutableSetOf<Pair<String, String>>()
+            val missingFrames = mutableSetOf<String>()
+
+            fun readMyLocalLogoFrame(sType: String): String? {
+                val prefs = myBusinessPrefs ?: return null
+                val typedKey = "${sType}_logo_frame"
+                if (prefs.contains(typedKey)) {
+                    return prefs.getString(typedKey, "")?.trim().orEmpty()
+                }
+                if (sType == "PRODUCTS" && prefs.contains("business_logo_frame")) {
+                    return prefs.getString("business_logo_frame", "")?.trim().orEmpty()
+                }
+                return null
+            }
 
             for (doc in mktSnap.documents) {
                 val ownerUid = doc.getString("ownerUid")?.trim().orEmpty()
@@ -1801,6 +2386,9 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 val baseDesc = doc.getString("description").orEmpty()
                 val enrichedDesc = buildEnrichedStoreDescription(doc, sType, baseDesc)
+                extractStoreLogistics(doc, sType)?.let { logistics ->
+                    storeLogisticsByStoreKey[logoFrameCacheKey(ownerUid, sType)] = logistics
+                }
                 val city = MarketplaceGeoHelper.cleanCityLabel(doc.getString("city"))
                 val region = doc.getString("region").orEmpty()
                 val countryName = doc.getString("countryName").orEmpty()
@@ -1824,6 +2412,24 @@ class BuyerMarketplaceFragment : Fragment() {
                     rawVerificationStatus = rawVerifStatus,
                     rawIsVerified = rawIsVerif
                 )
+
+                val frameCacheKey = logoFrameCacheKey(ownerUid, sType)
+                val hasRemoteLogoFrame = doc.contains("logoFrameId") || doc.contains("business_logo_frame")
+                val remoteLogoFrame = (doc.getString("logoFrameId") ?: doc.getString("business_logo_frame"))?.trim().orEmpty()
+                val resolvedLogoFrameId = if (hasRemoteLogoFrame) {
+                    sharedStoreLogoFrameCache[frameCacheKey] = remoteLogoFrame
+                    remoteLogoFrame
+                } else {
+                    val cachedFrame = sharedStoreLogoFrameCache[frameCacheKey]
+                    when {
+                        cachedFrame != null -> cachedFrame
+                        ownerUid == myUid -> readMyLocalLogoFrame(sType).orEmpty()
+                        else -> ""
+                    }
+                }
+                if (!hasRemoteLogoFrame && resolvedLogoFrameId.isBlank() && resolvedIdentity.planTier.isPaidOrCourtesy) {
+                    missingFrames.add(frameCacheKey)
+                }
 
                 keys.add(ownerUid to sType)
                 parsed.add(
@@ -1854,19 +2460,43 @@ class BuyerMarketplaceFragment : Fragment() {
                         ownerPlanTier = resolvedIdentity.planTier.rawCode,
                         ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
                         verificationStatus = resolvedIdentity.verificationStatus.rawCode,
-                        logoFrameId = doc.getString("logoFrameId")
-                            ?: doc.getString("business_logo_frame").orEmpty()
+                        logoFrameId = resolvedLogoFrameId
                     )
                 )
             }
             val deduped = deduplicateStores(parsed)
             deduped.forEach { keys.add(it.id to it.businessType.uppercase(Locale.ROOT)) }
-            deduped to keys.toSet()
+            Triple(deduped, keys.toSet(), missingFrames.toSet())
         }
 
         publishedStoreKeys = pubKeys
         unpublishedStoreKeys = emptySet()
+        storesMissingRemoteLogoFrameKeys = missingFrameKeys
         finalizeGlobalStoresAndLoadProducts(globalStores, isPullToRefresh, enrichRatings, cacheOnly)
+        if (!cacheOnly && missingFrameKeys.isNotEmpty()) {
+            hydrateMissingLogoFramesIfNeeded()
+        }
+    }
+
+    private fun extractStoreLogistics(doc: DocumentSnapshot, sType: String): StoreLogisticsInfo? {
+        val normalizedType = sType.trim().uppercase(Locale.ROOT)
+        if (normalizedType == "HOTEL" || normalizedType == "LOANS") return null
+        val rawProdCfg = doc.get("product_store_config") as? Map<*, *>
+        val offersDelivery = (rawProdCfg?.get("offers_delivery") as? Boolean)
+            ?: (doc.getBoolean("offersDelivery") ?: doc.getBoolean("offers_delivery") ?: false)
+        val offersStorePickup = (rawProdCfg?.get("offers_store_pickup") as? Boolean)
+            ?: (rawProdCfg?.get("offers_pickup") as? Boolean)
+            ?: (doc.getBoolean("offersPickup") ?: doc.getBoolean("offers_store_pickup") ?: false)
+        val offersNationalShipping = (rawProdCfg?.get("offers_national_shipping") as? Boolean)
+            ?: (doc.getBoolean("offersNationalShipping") ?: doc.getBoolean("offers_national_shipping") ?: false)
+        val rawFee = rawProdCfg?.get("delivery_fee") as? Number
+        return StoreLogisticsInfo(
+            offersStorePickup = offersStorePickup,
+            offersDelivery = offersDelivery,
+            offersNationalShipping = offersNationalShipping,
+            hasKnownDeliveryFee = rawFee != null,
+            deliveryFee = rawFee?.toDouble() ?: 0.0
+        )
     }
 
     private fun buildEnrichedStoreDescription(doc: DocumentSnapshot, sType: String, baseDesc: String): String {
@@ -1893,10 +2523,16 @@ class BuyerMarketplaceFragment : Fragment() {
                 val cfg = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(rawProdCfg)
                 val status = com.gomezmart.app.util.ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
                 val dot = if (status.isOpenForImmediateDelivery) "🟢" else "🔴"
+                val offersNationalShipping = (rawProdCfg["offers_national_shipping"] as? Boolean)
+                    ?: (doc.getBoolean("offersNationalShipping") ?: false)
                 val deliveryTag = when {
+                    cfg.offersDelivery && offersNationalShipping -> "📦 Delivery · Envíos nac."
+                    cfg.offersStorePickup && offersNationalShipping -> "📦 Retiro · Envíos nac."
+                    offersNationalShipping -> "📦 Envíos nacionales"
+                    cfg.offersStorePickup && cfg.offersDelivery -> "🛵 Retiro y delivery"
                     cfg.offersDelivery && cfg.deliveryFee <= 0.0 -> "🛵 Envío gratis"
                     cfg.offersDelivery -> "🛵 Delivery"
-                    cfg.offersStorePickup -> "🏪 Retiro en tienda"
+                    cfg.offersStorePickup -> "🏪 Retiro en local"
                     else -> ""
                 }
                 val prefix = listOf("$dot ${status.shortMarketplaceTag}", deliveryTag)
@@ -1981,6 +2617,9 @@ class BuyerMarketplaceFragment : Fragment() {
 
                     val baseDesc = mainDoc.getString("business_description") ?: ""
                     val enrichedDesc = buildEnrichedStoreDescription(mainDoc, sType, baseDesc)
+                    extractStoreLogistics(mainDoc, sType)?.let { logistics ->
+                        storeLogisticsByStoreKey[logoFrameCacheKey(sId, sType)] = logistics
+                    }
 
                     val ownerDir = dirUsersByUid[sId]
                     val rawPlan = mainDoc.getString("ownerPlanTier")?.takeIf { it.isNotBlank() }
@@ -2003,6 +2642,10 @@ class BuyerMarketplaceFragment : Fragment() {
 
                     val sCover = mainDoc.getString("business_cover_url")?.takeIf { it.isNotBlank() }
                         ?: docs.firstNotNullOfOrNull { it.getString("business_cover_url")?.takeIf { u -> u.isNotBlank() } }
+
+                    val resolvedLogoFrame = mainDoc.getString("business_logo_frame")?.trim().orEmpty()
+                        .ifBlank { docs.firstNotNullOfOrNull { it.getString("business_logo_frame")?.trim()?.takeIf { f -> f.isNotBlank() } }.orEmpty() }
+                    sharedStoreLogoFrameCache[logoFrameCacheKey(sId, sType)] = resolvedLogoFrame
 
                     filteredStores.add(StoreModel(
                         id = sId,
@@ -2029,8 +2672,7 @@ class BuyerMarketplaceFragment : Fragment() {
                         ownerPlanTier = resolvedIdentity.planTier.rawCode,
                         ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
                         verificationStatus = resolvedIdentity.verificationStatus.rawCode,
-                        logoFrameId = mainDoc.getString("business_logo_frame").orEmpty()
-                            .ifBlank { docs.firstNotNullOfOrNull { it.getString("business_logo_frame")?.takeIf { f -> f.isNotBlank() } }.orEmpty() }
+                        logoFrameId = resolvedLogoFrame
                     ))
                 }
             }
@@ -2042,7 +2684,137 @@ class BuyerMarketplaceFragment : Fragment() {
 
         publishedStoreKeys = seenPublishedKeys
         unpublishedStoreKeys = seenUnpublishedKeys
+        storesMissingRemoteLogoFrameKeys = emptySet()
         finalizeGlobalStoresAndLoadProducts(newStoresList, isPullToRefresh, enrichRatings, cacheOnly)
+    }
+
+    /**
+     * Hidratación ligera y cacheada en memoria (por sesión) para tiendas cargadas desde
+     * `marketplace_stores` que aún no incluyen `logoFrameId` (índice legacy o pendiente de sync).
+     * Prioriza tiendas visibles con plan de pago/cortesía (`PRO`/`PREMIUM`) y consulta en paralelo
+     * acotado `users/{ownerUid}/settings/{type}` (con fallback a `settings/business` para PRODUCTS).
+     */
+    private fun hydrateMissingLogoFramesIfNeeded() {
+        if (!isAdded || _binding == null) return
+        val missingKeys = storesMissingRemoteLogoFrameKeys
+        if (missingKeys.isEmpty()) return
+
+        val scopedOrder = allStores.withIndex().associate { (idx, s) ->
+            logoFrameCacheKey(s.id, s.businessType) to idx
+        }
+        val candidates = allPublishedStoresGlobal
+            .asSequence()
+            .filter { store ->
+                val key = logoFrameCacheKey(store.id, store.businessType)
+                if (key !in missingKeys) return@filter false
+                if (store.logoFrameId.isNotBlank()) return@filter false
+                if (sharedStoreLogoFrameCache.containsKey(key)) return@filter false
+                val identity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                    ownerPlanTier = store.ownerPlanTier,
+                    ownerPlanExpiresAt = store.ownerPlanExpiresAt,
+                    rawVerificationStatus = store.verificationStatus,
+                    rawIsVerified = store.isVerified
+                )
+                identity.planTier.isPaidOrCourtesy
+            }
+            .distinctBy { logoFrameCacheKey(it.id, it.businessType) }
+            .sortedWith(
+                compareBy<StoreModel> { scopedOrder[logoFrameCacheKey(it.id, it.businessType)] ?: Int.MAX_VALUE }
+                    .thenByDescending {
+                        com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.fromRaw(it.ownerPlanTier).ordinal
+                    }
+            )
+            .take(MAX_LOGO_FRAME_HYDRATION_BATCH)
+            .toList()
+
+        if (candidates.isEmpty()) return
+
+        hydrateLogoFramesJob?.cancel()
+        hydrateLogoFramesJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val semaphore = Semaphore(LOGO_FRAME_HYDRATION_CONCURRENCY)
+                val hydratedByKey = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+                coroutineScope {
+                    candidates.map { store ->
+                        async {
+                            semaphore.withPermit {
+                                val ownerUid = store.id
+                                val sType = store.businessType.trim().uppercase(Locale.ROOT).ifBlank { "PRODUCTS" }
+                                val key = logoFrameCacheKey(ownerUid, sType)
+                                val settingsRef = db.collection("users").document(ownerUid).collection("settings")
+
+                                var querySucceeded = false
+                                var foundFrame = ""
+
+                                val primaryRes = runCatching {
+                                    settingsRef.document(sType).get(Source.DEFAULT).await()
+                                }
+                                if (primaryRes.isSuccess) {
+                                    querySucceeded = true
+                                    val doc = primaryRes.getOrNull()
+                                    if (doc != null && doc.exists()) {
+                                        foundFrame = doc.getString("business_logo_frame")?.trim().orEmpty()
+                                            .ifBlank { doc.getString("logoFrameId")?.trim().orEmpty() }
+                                    }
+                                }
+
+                                if (foundFrame.isBlank() && sType == "PRODUCTS") {
+                                    val legacyRes = runCatching {
+                                        settingsRef.document("business").get(Source.DEFAULT).await()
+                                    }
+                                    if (legacyRes.isSuccess) {
+                                        querySucceeded = true
+                                        val doc = legacyRes.getOrNull()
+                                        if (doc != null && doc.exists()) {
+                                            foundFrame = doc.getString("business_logo_frame")?.trim().orEmpty()
+                                                .ifBlank { doc.getString("logoFrameId")?.trim().orEmpty() }
+                                        }
+                                    }
+                                }
+
+                                if (querySucceeded) {
+                                    sharedStoreLogoFrameCache[key] = foundFrame
+                                    if (foundFrame.isNotBlank()) {
+                                        hydratedByKey[key] = foundFrame
+                                    }
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+
+                if (hydratedByKey.isEmpty()) return@launch
+
+                withContext(Dispatchers.Main) {
+                    if (!isAdded || _binding == null) return@withContext
+                    var storesUpdated = false
+                    var hotelUpdated = false
+                    for (i in allPublishedStoresGlobal.indices) {
+                        val s = allPublishedStoresGlobal[i]
+                        val key = logoFrameCacheKey(s.id, s.businessType)
+                        val frame = hydratedByKey[key] ?: continue
+                        if (s.logoFrameId != frame) {
+                            allPublishedStoresGlobal[i] = s.copy(logoFrameId = frame)
+                            storesUpdated = true
+                            if (s.businessType.equals("HOTEL", ignoreCase = true)) {
+                                hotelUpdated = true
+                            }
+                        }
+                    }
+                    if (storesUpdated) {
+                        applyScopeFilterToCurrentCache()
+                        if (hotelUpdated && ::marketplaceAdapter.isInitialized) {
+                            marketplaceAdapter.notifyDataSetChanged()
+                        }
+                    }
+                }
+            } catch (_: CancellationException) {
+                // Cancelación normal al refrescar o destruir la vista
+            } catch (e: Exception) {
+                android.util.Log.d("BuyerMarketplace", "No se pudieron hidratar marcos de logo: ${e.message}")
+            }
+        }
     }
 
     private suspend fun finalizeGlobalStoresAndLoadProducts(
@@ -2449,9 +3221,30 @@ class BuyerMarketplaceFragment : Fragment() {
     // --- ADAPTERS ---
     inner class MarketplaceAdapter(private val onClick: (MarketplaceProduct) -> Unit) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
         private var items = listOf<MarketplaceProduct>()
+        private val stableIdMap = HashMap<String, Long>()
+        private var nextStableId = 1L
 
         private val VIEW_TYPE_PRODUCT = 0
         private val VIEW_TYPE_HOTEL = 1
+
+        init {
+            setHasStableIds(true)
+        }
+
+        override fun getItemId(position: Int): Long {
+            val item = items[position]
+            val key = "${item.storeId}|${item.id}"
+            return stableIdMap.getOrPut(key) { nextStableId++ }
+        }
+
+        fun sharesLeadingItemKeys(other: List<MarketplaceProduct>, count: Int): Boolean {
+            val checkCount = minOf(count, items.size, other.size)
+            if (checkCount <= 0) return false
+            for (i in 0 until checkCount) {
+                if (items[i].id != other[i].id || items[i].storeId != other[i].storeId) return false
+            }
+            return true
+        }
 
         fun resetAnimation() {}
 
@@ -2487,6 +3280,20 @@ class BuyerMarketplaceFragment : Fragment() {
                 HotelViewHolder(ItemMarketplaceGridHotelBinding.inflate(inflater, parent, false))
             } else {
                 ProductViewHolder(ItemMarketplaceGridProductBinding.inflate(inflater, parent, false))
+            }
+        }
+
+        override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
+            super.onViewRecycled(holder)
+            when (holder) {
+                is HotelViewHolder -> {
+                    com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(holder.b.viewHotelPlanRing)
+                    runCatching { Glide.with(holder.b.ivHotelCover).clear(holder.b.ivHotelCover) }
+                    runCatching { Glide.with(holder.b.ivHotelLogo).clear(holder.b.ivHotelLogo) }
+                }
+                is ProductViewHolder -> {
+                    runCatching { Glide.with(holder.b.ivProductImage).clear(holder.b.ivProductImage) }
+                }
             }
         }
 
@@ -2560,11 +3367,16 @@ class BuyerMarketplaceFragment : Fragment() {
                     publicPlanTier = p.storePlanTier,
                     publicPlanExpiresAt = p.storePlanExpiresAt
                 )
+                val hotelLogoFrameId = allPublishedStoresGlobal.firstOrNull {
+                    it.id == p.storeId && it.businessType.equals("HOTEL", ignoreCase = true)
+                }?.logoFrameId?.takeIf { it.isNotBlank() }
+                    ?: getCachedStoreLogoFrame(p.storeId, "HOTEL").orEmpty()
                 com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
                     avatarCard = cardHotelLogo,
                     planTier = planTier,
                     size = com.gomezmart.app.util.UserPlanVisualHelper.AvatarSize.PROFILE_HERO,
-                    outerGoldRingView = viewHotelPlanRing
+                    outerGoldRingView = viewHotelPlanRing,
+                    customFrameId = hotelLogoFrameId
                 )
                 com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(
                     ivHotelVerifiedBadge,
@@ -2600,50 +3412,146 @@ class BuyerMarketplaceFragment : Fragment() {
             }
         }
 
+        private fun formatStyledProductPrice(ctx: Context, p: MarketplaceProduct): CharSequence {
+            val raw = priceText(ctx, p)
+            val sb = android.text.SpannableStringBuilder(raw)
+            val firstLineEnd = sb.indexOf('\n').let { if (it >= 0) it else sb.length }
+            val firstDigitIdx = (0 until firstLineEnd).firstOrNull { sb[it].isDigit() } ?: -1
+            if (firstDigitIdx > 0) {
+                sb.setSpan(
+                    android.text.style.RelativeSizeSpan(0.78f),
+                    0,
+                    firstDigitIdx,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+                sb.setSpan(
+                    android.text.style.ForegroundColorSpan(ContextCompat.getColor(ctx, R.color.purple_600)),
+                    0,
+                    firstDigitIdx,
+                    android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                )
+            }
+            return sb
+        }
+
+        private fun resolveProductDeliveryTag(storeId: String, storeType: String = ""): ProductDeliveryTagUi? {
+            if (storeId.isBlank() || storeType.equals("HOTEL", ignoreCase = true)) return null
+            val info = storeLogisticsByStoreKey[logoFrameCacheKey(storeId, storeType)]
+                ?: storeLogisticsByStoreKey[logoFrameCacheKey(storeId, "PRODUCTS")]
+            if (info != null) {
+                return when {
+                    info.offersDelivery && info.offersNationalShipping ->
+                        ProductDeliveryTagUi("Delivery · Envíos nac.", isNeutralStyle = false)
+                    info.offersStorePickup && info.offersNationalShipping ->
+                        ProductDeliveryTagUi("Retiro · Envíos nac.", isNeutralStyle = false)
+                    info.offersNationalShipping ->
+                        ProductDeliveryTagUi("Envíos nacionales", isNeutralStyle = false)
+                    info.offersStorePickup && info.offersDelivery ->
+                        ProductDeliveryTagUi("Retiro y delivery", isNeutralStyle = false)
+                    info.offersDelivery && info.hasKnownDeliveryFee && info.deliveryFee <= 0.0 ->
+                        ProductDeliveryTagUi("Envío gratis", isNeutralStyle = false)
+                    info.offersDelivery ->
+                        ProductDeliveryTagUi("Delivery", isNeutralStyle = false)
+                    info.offersStorePickup ->
+                        ProductDeliveryTagUi("Retiro en local", isNeutralStyle = true)
+                    else -> null
+                }
+            }
+            val storeDesc = allPublishedStoresGlobal.firstOrNull {
+                it.id == storeId && !it.businessType.equals("HOTEL", ignoreCase = true)
+            }?.description?.takeIf { it.isNotBlank() } ?: return null
+            return when {
+                storeDesc.contains("Delivery · Envíos nac.", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Delivery · Envíos nac.", isNeutralStyle = false)
+                storeDesc.contains("Retiro · Envíos nac.", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Retiro · Envíos nac.", isNeutralStyle = false)
+                storeDesc.contains("Envíos nacionales", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Envíos nacionales", isNeutralStyle = false)
+                storeDesc.contains("Retiro y delivery", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Retiro y delivery", isNeutralStyle = false)
+                storeDesc.contains("Envío gratis", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Envío gratis", isNeutralStyle = false)
+                storeDesc.contains("Delivery", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Delivery", isNeutralStyle = false)
+                storeDesc.contains("Retiro en local", ignoreCase = true) ||
+                    storeDesc.contains("Retiro en tienda", ignoreCase = true) ||
+                    storeDesc.contains("Retiro gratis", ignoreCase = true) ->
+                    ProductDeliveryTagUi("Retiro en local", isNeutralStyle = true)
+                else -> null
+            }
+        }
+
         private fun bindProductCard(b: ItemMarketplaceGridProductBinding, p: MarketplaceProduct) {
             with(b) {
+                val ctx = root.context
                 tvProductName.visibility = View.VISIBLE
                 tvProductName.text = p.name
-                tvProductPrice.text = priceText(root.context, p)
+                tvProductPrice.text = formatStyledProductPrice(ctx, p)
 
-                if (p.reviewCount > 0) {
+                // Badge de escasez (esquina superior izquierda de la foto)
+                if (p.stock in 1..2) {
+                    tvProductHighlightBadge.visibility = View.VISIBLE
+                    tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else "Últimos ${p.stock}"
+                } else {
+                    tvProductHighlightBadge.visibility = View.GONE
+                }
+
+                // Fila de precio + etiqueta de entrega/retiro (misma fila horizontal)
+                val deliveryTag = resolveProductDeliveryTag(p.storeId, p.storeType)
+                if (deliveryTag != null) {
+                    tvProductDeliveryTag.visibility = View.VISIBLE
+                    tvProductDeliveryTag.text = deliveryTag.label
+                    if (deliveryTag.isNeutralStyle) {
+                        tvProductDeliveryTag.setBackgroundResource(R.drawable.bg_pill_slate_light)
+                        tvProductDeliveryTag.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
+                    } else {
+                        tvProductDeliveryTag.setBackgroundResource(R.drawable.bg_pill_emerald_light)
+                        tvProductDeliveryTag.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_700))
+                    }
+                } else {
+                    tvProductDeliveryTag.visibility = View.GONE
+                }
+
+                // Pie de tienda minimalista + calificación a la derecha
+                layoutProductStoreFooter.visibility = View.VISIBLE
+                tvProductStoreName.visibility = View.VISIBLE
+                tvProductStoreName.text = p.storeName
+                ivProductStoreVerified.visibility = if (p.isStoreVerified) View.VISIBLE else View.GONE
+
+                val hasRating = p.reviewCount > 0
+                if (hasRating) {
                     tvProductRating.visibility = View.VISIBLE
                     tvProductRating.text = "★ ${String.format(Locale.US, "%.1f", p.averageRating)} (${p.reviewCount})"
                     tvProductRating.setBackgroundResource(R.drawable.bg_pill_amber_light)
-                    tvProductRating.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
+                    tvProductRating.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                 } else {
                     tvProductRating.visibility = View.GONE
                 }
-                tvProductStore.text = p.storeName
-                ivProductStoreVerified.visibility = if (p.isStoreVerified) View.VISIBLE else View.GONE
                 val density = root.resources.displayMetrics.density
-                cardProductStoreLogo.strokeColor = ContextCompat.getColor(root.context, R.color.slate_200)
-                cardProductStoreLogo.strokeWidth = (0.75f * density).toInt().coerceAtLeast(1)
-                cardProductGrid.strokeColor = ContextCompat.getColor(root.context, R.color.marketplace_card_stroke)
+                cardProductGrid.strokeColor = ContextCompat.getColor(ctx, R.color.marketplace_card_stroke)
                 cardProductGrid.strokeWidth = (1f * density).toInt()
 
                 val format = p.resolvedCardFormat()
                 com.gomezmart.app.util.ProductCardVisualHelper.applyRatio(ivProductImage, format)
                 val urls = p.resolvedPhotoUrls()
-                val pill = com.gomezmart.app.util.ProductCardVisualHelper.photosAvailableBadge(urls.size)
-                tvProductPhotoCount.visibility = if (pill.isEmpty()) View.GONE else View.VISIBLE
-                tvProductPhotoCount.text = pill
+                val photoCount = urls.size
+                if (photoCount > 1) {
+                    tvProductPhotoCount.visibility = View.VISIBLE
+                    tvProductPhotoCount.text = photoCount.toString()
+                    tvProductPhotoCount.contentDescription =
+                        com.gomezmart.app.util.ProductCardVisualHelper.photoCountDescription(null, photoCount)
+                } else {
+                    tvProductPhotoCount.visibility = View.GONE
+                }
                 pbProductLoadingGrid.visibility = View.GONE
-                // fitCenter sobre #F8FAFC: las fotos legacy sin recortar se ven completas.
+                // fitCenter sobre #F3F4F8: las fotos legacy sin recortar se ven completas con contraste suave.
                 com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
                     ivProductImage,
                     com.gomezmart.app.util.ProductCardVisualHelper.resolveModel(null, urls.firstOrNull() ?: p.photoUrl),
                     preferThumbnail = true
                 )
+                ivProductImage.setBackgroundColor(android.graphics.Color.parseColor("#F3F4F8"))
 
-                val logoToLoad = p.storeLogoUrl?.takeIf { it.startsWith("http") }
-                GlideHelper.loadImageWithProgressBar(
-                    context = ivProductStoreLogo.context,
-                    url = logoToLoad,
-                    imageView = ivProductStoreLogo,
-                    progressBar = pbProductStoreLogoLoading,
-                    errorPlaceholder = R.drawable.gomezmart_icon
-                )
                 root.setOnClickListener { onClick(p) }
             }
         }
@@ -2810,6 +3718,11 @@ class BuyerMarketplaceFragment : Fragment() {
                 root.setOnClickListener { onClick(s) }
             }
         }
+        override fun onViewRecycled(holder: ViewHolder) {
+            super.onViewRecycled(holder)
+            com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(holder.b.viewStoreLogoOuterRing)
+        }
+
         override fun getItemCount() = items.size
     }
 
@@ -2907,6 +3820,11 @@ class BuyerMarketplaceFragment : Fragment() {
                 root.setOnClickListener { onClick(s) }
             }
         }
+        override fun onViewRecycled(holder: ViewHolder) {
+            super.onViewRecycled(holder)
+            com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(holder.b.viewStoreLogoSmallOuterRing)
+        }
+
         override fun getItemCount() = items.size
     }
 
@@ -3014,6 +3932,10 @@ class BuyerMarketplaceFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        cancelProgressiveGridDelivery()
+        searchJob?.cancel()
+        hydrateLogoFramesJob?.cancel()
+        enrichRatingsJob?.cancel()
         super.onDestroyView()
         _binding = null
     }

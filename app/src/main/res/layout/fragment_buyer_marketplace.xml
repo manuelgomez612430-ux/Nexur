@@ -395,6 +395,123 @@
                     </LinearLayout>
                 </HorizontalScrollView>
 
+                <!-- 3.5 BARRA HORIZONTAL DE FILTROS RÁPIDOS (MODO BÚSQUEDA) -->
+                <HorizontalScrollView
+                    android:id="@+id/hsvSearchFilterBar"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:scrollbars="none"
+                    android:overScrollMode="never"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:id="@+id/layoutSearchFilterBar"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterSort"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Ordenar ▾"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterPrice"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Precio ▾"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterDelivery"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Entrega ▾"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterCategory"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Categoría ▾"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterVerified"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="7dp"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Verificados ✓"
+                            android:textColor="@color/slate_700"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/chipSearchFilterClear"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_marketplace_chip_idle"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="sans-serif-medium"
+                            android:maxLines="1"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="7dp"
+                            android:text="Limpiar"
+                            android:textColor="@color/red_600"
+                            android:textSize="12.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
                 <!-- SEARCH SUGGESTIONS OVERLAY (LISTA TIPO GOOGLE) -->
                 <LinearLayout
                     android:id="@+id/layoutSearchSuggestions"
@@ -411,6 +528,21 @@
                         android:layout_height="wrap_content"
                         android:nestedScrollingEnabled="false"
                         tools:listitem="@layout/item_search_suggestion" />
+
+                    <TextView
+                        android:id="@+id/btnSearchSeeAllResults"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingHorizontal="16dp"
+                        android:paddingVertical="13dp"
+                        android:text="Ver todos los resultados"
+                        android:textColor="@color/purple_700"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:background="?attr/selectableItemBackground"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:visibility="gone" />
 
                     <TextView
                         android:id="@+id/tvNoSearchResults"

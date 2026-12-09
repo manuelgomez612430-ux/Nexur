@@ -7,7 +7,7 @@
     android:layout_margin="0dp"
     app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="16dp"
-    app:cardElevation="1.5dp"
+    app:cardElevation="2dp"
     app:strokeWidth="1dp"
     app:strokeColor="@color/marketplace_card_stroke"
     android:clickable="true"
@@ -24,13 +24,13 @@
             android:id="@+id/layoutProductImageHost"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="#F8FAFC">
+            android:background="#F3F4F8">
 
             <ImageView
                 android:id="@+id/ivProductImage"
                 android:layout_width="0dp"
                 android:layout_height="0dp"
-                android:background="#F8FAFC"
+                android:background="#F3F4F8"
                 android:contentDescription="Foto del producto"
                 android:scaleType="fitCenter"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -50,159 +50,172 @@
                 app:layout_constraintStart_toStartOf="@id/ivProductImage"
                 app:layout_constraintTop_toTopOf="@id/ivProductImage" />
 
-            <!-- Pill "1/3" cuando hay varias fotos -->
+            <!-- Badge opcional de escasez / destacado (esquina superior izquierda) -->
+            <TextView
+                android:id="@+id/tvProductHighlightBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_pill_amber_light"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="2dp"
+                android:text="Últimos 2"
+                android:textColor="@color/amber_700"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:visibility="gone"
+                app:layout_constraintStart_toStartOf="@id/ivProductImage"
+                app:layout_constraintTop_toTopOf="@id/ivProductImage" />
+
+            <!-- Contador vectorial de fotos (esquina inferior derecha) -->
             <TextView
                 android:id="@+id/tvProductPhotoCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_margin="7dp"
+                android:layout_margin="8dp"
                 android:background="@drawable/bg_photo_counter_pill"
+                android:drawablePadding="3dp"
+                android:gravity="center_vertical"
                 android:paddingHorizontal="7dp"
                 android:paddingVertical="2dp"
-                android:text="1/3"
+                android:text="3"
                 android:textColor="@color/white"
                 android:textSize="10sp"
                 android:textStyle="bold"
                 android:visibility="gone"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
+                app:drawableStartCompat="@drawable/ic_photo_stack_12"
+                app:layout_constraintBottom_toBottomOf="@id/ivProductImage"
+                app:layout_constraintEnd_toEndOf="@id/ivProductImage" />
         </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingHorizontal="11dp"
+            android:paddingHorizontal="12dp"
             android:paddingTop="10dp"
-            android:paddingBottom="11dp">
+            android:paddingBottom="12dp">
 
-            <!-- 1. PRECIO PROTAGONISTA -->
-            <TextView
-                android:id="@+id/tvProductPrice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="S/ 0.00"
-                android:textSize="17sp"
-                android:fontFamily="sans-serif-medium"
-                android:textStyle="bold"
-                android:letterSpacing="-0.02"
-                android:textColor="@color/slate_900"
-                android:maxLines="1"
-                android:ellipsize="end" />
-
-            <!-- 2. TÍTULO ALINEADO (2 LÍNEAS CONSISTENTES) -->
+            <!-- 1. NOMBRE DEL PRODUCTO PROTAGONISTA (2 LÍNEAS CONSISTENTES) -->
             <TextView
                 android:id="@+id/tvProductName"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
                 android:text="Nombre del Producto"
-                android:textSize="13sp"
-                android:fontFamily="sans-serif"
-                android:textColor="@color/slate_700"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="@color/slate_900"
                 android:lineSpacingMultiplier="1.15"
                 android:minLines="2"
                 android:maxLines="2"
                 android:ellipsize="end" />
 
-            <!-- 3. RATING CONDICIONAL (SOLO SI HAY RESEÑAS) -->
-            <TextView
-                android:id="@+id/tvProductRating"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:background="@drawable/bg_pill_amber_light"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
-                android:text="★ 4.9 (12)"
-                android:textColor="@color/amber_700"
-                android:textSize="10sp"
-                android:fontFamily="sans-serif-medium"
-                android:visibility="gone" />
-
-            <!-- DIVISOR SUTIL -->
-            <View
-                android:id="@+id/dividerProductStore"
+            <!-- 2. FILA HORIZONTAL: PRECIO (IZQUIERDA) + ETIQUETA DE ENTREGA/RETIRO (DERECHA) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/layoutProductPriceRow"
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="7dp"
-                android:background="@color/slate_100" />
+                android:layout_height="wrap_content"
+                android:layout_marginTop="5dp">
 
-            <!-- 4. PIE DE TIENDA DISCRETO -->
-            <LinearLayout
+                <TextView
+                    android:id="@+id/tvProductPrice"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:text="S/ 0.00"
+                    android:textSize="15sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="-0.02"
+                    android:textColor="@color/purple_600"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintHorizontal_chainStyle="spread_inside"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_goneMarginEnd="0dp"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/tvProductDeliveryTag"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <TextView
+                    android:id="@+id/tvProductDeliveryTag"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_slate_light"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:text="Retiro en local"
+                    android:textColor="@color/slate_600"
+                    android:textSize="10sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:visibility="gone"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintStart_toEndOf="@id/tvProductPrice"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- 3. PIE DE TIENDA MINIMALISTA + CALIFICACIÓN A LA DERECHA -->
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/layoutProductStoreFooter"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical">
+                android:layout_marginTop="6dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardProductStoreLogo"
-                    android:layout_width="18dp"
-                    android:layout_height="18dp"
-                    app:cardCornerRadius="9dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0.75dp"
-                    app:strokeColor="@color/slate_200"
-                    app:cardBackgroundColor="@color/slate_50">
-                    <FrameLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent">
-                        <ImageView
-                            android:id="@+id/ivProductStoreLogo"
-                            android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:scaleType="centerCrop"
-                            android:contentDescription="Logo de la tienda" />
-                        <ProgressBar
-                            android:id="@+id/pbProductStoreLogoLoading"
-                            android:layout_width="10dp"
-                            android:layout_height="10dp"
-                            android:layout_gravity="center"
-                            android:indeterminateTint="@color/purple_600"
-                            android:visibility="gone" />
-                    </FrameLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="0dp"
+                <TextView
+                    android:id="@+id/tvProductStoreName"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:layout_marginStart="6dp">
+                    android:text="Tienda"
+                    android:textSize="11sp"
+                    android:textColor="@color/slate_500"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintHorizontal_chainStyle="packed"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/ivProductStoreVerified"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
 
-                    <TextView
-                        android:id="@+id/tvProductStore"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Tienda"
-                        android:textSize="11sp"
-                        android:fontFamily="sans-serif-medium"
-                        android:textColor="@color/slate_500"
-                        android:maxLines="1"
-                        android:ellipsize="end"
-                        app:layout_constrainedWidth="true"
-                        app:layout_constraintHorizontal_chainStyle="packed"
-                        app:layout_constraintHorizontal_bias="0"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintEnd_toStartOf="@id/ivProductStoreVerified"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintBottom_toBottomOf="parent" />
+                <ImageView
+                    android:id="@+id/ivProductStoreVerified"
+                    android:layout_width="12dp"
+                    android:layout_height="12dp"
+                    android:layout_marginStart="3dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_verified_official"
+                    android:visibility="gone"
+                    android:contentDescription="Tienda Verificada"
+                    app:layout_goneMarginEnd="0dp"
+                    app:layout_constraintStart_toEndOf="@id/tvProductStoreName"
+                    app:layout_constraintEnd_toStartOf="@id/tvProductRating"
+                    app:layout_constraintTop_toTopOf="@id/tvProductStoreName"
+                    app:layout_constraintBottom_toBottomOf="@id/tvProductStoreName" />
 
-                    <ImageView
-                        android:id="@+id/ivProductStoreVerified"
-                        android:layout_width="12dp"
-                        android:layout_height="12dp"
-                        android:layout_marginStart="3dp"
-                        android:src="@drawable/ic_verified_official"
-                        android:visibility="gone"
-                        android:contentDescription="Tienda Verificada"
-                        app:layout_constraintStart_toEndOf="@id/tvProductStore"
-                        app:layout_constraintEnd_toEndOf="parent"
-                        app:layout_constraintTop_toTopOf="@id/tvProductStore"
-                        app:layout_constraintBottom_toBottomOf="@id/tvProductStore" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-            </LinearLayout>
+                <TextView
+                    android:id="@+id/tvProductRating"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_pill_amber_light"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="2dp"
+                    android:text="★ 4.9 (12)"
+                    android:textColor="@color/amber_700"
+                    android:textSize="10sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
+                    android:visibility="gone"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
         </LinearLayout>
     </LinearLayout>
