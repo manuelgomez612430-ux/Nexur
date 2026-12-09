@@ -91,33 +91,41 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Tienda + ícono azul de verificada -->
-            <LinearLayout
+            <!-- Tienda + ícono azul de verificada pegado al final del nombre (cadena empaquetada a la izquierda) -->
+            <androidx.constraintlayout.widget.ConstraintLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="2dp">
 
                 <TextView
                     android:id="@+id/tvFeaturedStore"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
                     android:ellipsize="end"
                     android:maxLines="1"
                     android:textColor="@color/slate_500"
-                    android:textSize="12sp" />
+                    android:textSize="12sp"
+                    app:layout_constrainedWidth="true"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/ivFeaturedStoreVerified"
+                    app:layout_constraintHorizontal_bias="0"
+                    app:layout_constraintHorizontal_chainStyle="packed"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
 
                 <ImageView
                     android:id="@+id/ivFeaturedStoreVerified"
                     android:layout_width="13dp"
                     android:layout_height="13dp"
-                    android:layout_marginStart="3dp"
+                    android:layout_marginStart="4dp"
                     android:contentDescription="Tienda Verificada"
                     android:src="@drawable/ic_verified_official"
-                    android:visibility="gone" />
-            </LinearLayout>
+                    android:visibility="gone"
+                    app:layout_constraintBottom_toBottomOf="@id/tvFeaturedStore"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/tvFeaturedStore"
+                    app:layout_constraintTop_toTopOf="@id/tvFeaturedStore" />
+            </androidx.constraintlayout.widget.ConstraintLayout>
 
             <TextView
                 android:layout_width="wrap_content"
