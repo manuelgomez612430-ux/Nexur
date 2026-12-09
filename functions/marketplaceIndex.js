@@ -319,6 +319,9 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
   const offersPickup = productConfig
     ? productConfig.offers_pickup !== false
     : true;
+  const offersNationalShipping = Boolean(
+    productConfig?.offers_national_shipping || settingsData?.offers_national_shipping
+  );
 
   // La app guarda estos valores en snake_case (`average_rating`, `review_count`, `followers_count`).
   const averageRating = toFiniteNumber(settingsData?.average_rating ?? settingsData?.averageRating, 0);
@@ -369,6 +372,7 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
     currencyCode,
     offersDelivery,
     offersPickup,
+    offersNationalShipping,
     averageRating,
     reviewCount,
     followersCount,

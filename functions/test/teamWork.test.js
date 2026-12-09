@@ -2,7 +2,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const catalog = require("../teamCatalog");
-const { createTeamWork, pickRecipients, advancePayDate, cleanAmount, TeamWorkError } = require("../teamWork");
+const { createTeamWork, pickRecipients, advancePayDate, cleanAmount, getMaxCollaborators, isPaidTier, TeamWorkError } = require("../teamWork");
 
 /** Firestore mínimo en memoria: docs anidados, where (==, <=), limit, update, delete. */
 function fakeDb() {
@@ -311,4 +311,37 @@ test("advancePayDate y cleanAmount", () => {
   assert.equal(advancePayDate(0, "WEEKLY"), 7 * 86400000);
   assert.equal(cleanAmount("12.345"), 12.35);
   assert.equal(cleanAmount(0), null);
+});
+
+test("5 planes: límites de colaboradores (0/0/2/5/15) y acceso a teamWork con retrocompatibilidad legacy", async () => {
+  assert.equal(getMaxCollaborators("FREE"), 0);
+  assert.equal(getMaxCollaborators("BASIC"), 0);
+  assert.equal(getMaxCollaborators("PRO"), 2);
+  assert.equal(getMaxCollaborators("PRO_15"), 2);
+  assert.equal(getMaxCollaborators("BUSINESS"), 5);
+  assert.equal(getMaxCollaborators("VIP_30"), 5);
+  assert.equal(getMaxCollaborators("PREMIUM"), 5);
+  assert.equal(getMaxCollaborators("VIP"), 15);
+
+  assert.equal(isPaidTier("FREE"), false);
+  assert.equal(isPaidTier("BASIC"), false);
+  assert.equal(isPaidTier("PRO"), true);
+  assert.equal(isPaidTier("PRO_15"), true);
+  assert.equal(isPaidTier("BUSINESS"), true);
+  assert.equal(isPaidTier("VIP_30"), true);
+  assert.equal(isPaidTier("VIP"), true);
+
+  // BASIC (0 colaboradores) no habilita tareas de equipo
+  const basic = setup({ tier: "BASIC" });
+  await assert.rejects(
+    basic.work.createTask(auth(OWNER), { ownerUid: OWNER, businessType: "HOTEL", kind: "GENERAL", title: "x" }),
+    (e) => e instanceof TeamWorkError && e.code === "failed-precondition"
+  );
+
+  // PRO, BUSINESS y VIP sí habilitan tareas de equipo
+  for (const tier of ["PRO", "BUSINESS", "VIP"]) {
+    const env = setup({ tier });
+    const r = await env.work.createTask(auth(OWNER), { ownerUid: OWNER, businessType: "HOTEL", kind: "GENERAL", title: `Tarea ${tier}`, assigneeUid: DESK });
+    assert.equal(r.ok, true);
+  }
 });

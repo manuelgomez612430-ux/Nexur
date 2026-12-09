@@ -560,3 +560,47 @@ test("adminAdjustCredits es idempotente cuando se repite requestId", async () =>
   assert.equal(second.wallet.purchasedCredits, 30);
   assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 30);
 });
+
+test("5 planes Play Billing: mapeo de productIds, créditos IA mensuales y proyección de cuotas en users/{uid}", async () => {
+  const cases = [
+    { productId: "plan_basic_monthly", tier: "BASIC", credits: 15, storage: 150, colab: 0, sunat: 250 },
+    { productId: "plan_pro_monthly", tier: "PRO", credits: 40, storage: 500, colab: 2, sunat: 500 },
+    { productId: "plan_business_monthly", tier: "BUSINESS", credits: 100, storage: 1536, colab: 5, sunat: 1500 },
+    { productId: "plan_vip_monthly", tier: "VIP", credits: 250, storage: 5120, colab: 15, sunat: 5000 },
+  ];
+  for (const c of cases) {
+    const sub = {
+      subscriptionState: "SUBSCRIPTION_STATE_ACTIVE",
+      latestOrderId: `GPA.${c.tier}..0`,
+      lineItems: [{ productId: c.productId, expiryTime: "2026-12-31T00:00:00Z" }],
+      externalAccountIdentifiers: { obfuscatedExternalAccountId: sha256(UID) },
+    };
+    const { db, credits } = setup({ play: { sub } });
+    const r = await credits.syncPlanCredits(UID, { purchaseToken: `subtoken-${c.tier}-123456` });
+    assert.equal(r.tier, c.tier);
+    assert.equal(r.wallet.planCredits, c.credits);
+    const u = db.read(`users/${UID}`);
+    assert.equal(u.verified_plan_tier, c.tier);
+    assert.equal(u.storage_limit_mb, c.storage);
+    assert.equal(u.max_collaborators, c.colab);
+    assert.equal(u.sunat_quota_monthly, c.sunat);
+  }
+});
+
+test("5 planes: subida en mismo ciclo (BASIC -> PRO -> BUSINESS -> VIP) y bonos de packs", () => {
+  let wallet = { planTier: "BASIC", planCycleKey: "GPA.UP..0", planCredits: 15, welcomeBasicClaimed: true };
+  const toPro = planCycleGrant(wallet, { tier: "PRO", cycleKey: "GPA.UP..0", allowWelcome: true });
+  assert.equal(toPro.newPlanCredits, 40);
+  wallet = { ...wallet, planTier: "PRO", planCredits: 40, welcomeProClaimed: true };
+  const toBiz = planCycleGrant(wallet, { tier: "BUSINESS", cycleKey: "GPA.UP..0", allowWelcome: true });
+  assert.equal(toBiz.newPlanCredits, 100);
+  wallet = { ...wallet, planTier: "BUSINESS", planCredits: 100, welcomeBusinessClaimed: true };
+  const toVip = planCycleGrant(wallet, { tier: "VIP", cycleKey: "GPA.UP..0", allowWelcome: true });
+  assert.equal(toVip.newPlanCredits, 250);
+
+  assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "BASIC", verified_plan_expires_at: T0 + 1000 }, T0), "BASIC");
+  assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "VIP", verified_plan_expires_at: T0 + 1000 }, T0), "VIP");
+  assert.equal(computePackCredits("ai_credits_90", 1, "PRO").bonusPercent, 10);
+  assert.equal(computePackCredits("ai_credits_90", 1, "BUSINESS").bonusPercent, 20);
+  assert.equal(computePackCredits("ai_credits_90", 1, "VIP").bonusPercent, 25);
+});

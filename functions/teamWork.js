@@ -16,8 +16,19 @@
  */
 
 const catalog = require("./teamCatalog");
+const { getPlanQuotas } = require("./identityGovernance");
 
-const PAID_TIERS = ["PRO_15", "VIP_30"];
+const PAID_TIERS = ["PRO_15", "VIP_30", "PRO", "BUSINESS", "PREMIUM", "VIP"];
+const COLLABORATOR_LIMITS = Object.freeze({
+  FREE: 0,
+  BASIC: 0,
+  PRO: 2,
+  PRO_15: 2,
+  BUSINESS: 5,
+  VIP_30: 5,
+  PREMIUM: 5,
+  VIP: 15,
+});
 const OPEN_STATUSES = ["SUGGESTED", "SCHEDULED", "PENDING", "IN_PROGRESS"];
 const TASK_STATUSES = [...OPEN_STATUSES, "DONE", "CANCELLED"];
 const REPEATS = ["NONE", "DAILY", "WEEKLY"];
@@ -120,8 +131,12 @@ function roleHolders(members, businessType, role) {
     .map((m) => m.uid);
 }
 
+function getMaxCollaborators(tier) {
+  return getPlanQuotas(tier).maxCollaborators;
+}
+
 function isPaidTier(tier) {
-  return PAID_TIERS.includes(String(tier || "").toUpperCase());
+  return getMaxCollaborators(tier) > 0;
 }
 
 function createTeamWork({ db, now = () => Date.now(), planTierOf, send = async () => {}, serverTimestamp = () => now() }) {
@@ -934,11 +949,13 @@ module.exports = {
   FREQUENCIES,
   PAY_METHODS,
   PAID_TIERS,
+  COLLABORATOR_LIMITS,
   BUSINESS_LABEL,
   pickRecipients,
   roleHolders,
   advancePayDate,
   cleanAmount,
+  getMaxCollaborators,
   isPaidTier,
   createTeamWork,
 };

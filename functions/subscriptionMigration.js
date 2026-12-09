@@ -15,9 +15,10 @@
  * Todo lo que toca Firestore o Play se inyecta (ver test/subscriptionMigration.test.js).
  */
 const { sha256, parseSubscription, mapPlayError, PACKAGE_NAME } = require("./aiCredits");
+const { PLAN_TIER_RANK, buildPlanQuotaFields } = require("./identityGovernance");
 
 const SETTINGS_RUBROS = ["HOTEL", "PRODUCTS", "LOANS"];
-const TIER_RANK = { PRO_15: 1, VIP_30: 2 };
+const TIER_RANK = PLAN_TIER_RANK;
 
 /** Prefijo corto del hash para los reportes (nunca se devuelve el token). */
 function shortHash(token) {
@@ -215,7 +216,12 @@ async function runMigrateSubscriptions({
         .collection("users")
         .doc(uid)
         .set(
-          { verified_plan_tier: plan.tier, verified_plan_expires_at: plan.expiresAt, verified_plan_migrated_at: ts },
+          {
+            verified_plan_tier: plan.tier,
+            verified_plan_expires_at: plan.expiresAt,
+            verified_plan_migrated_at: ts,
+            ...buildPlanQuotaFields(plan.active ? plan.tier : "FREE"),
+          },
           { merge: true }
         );
     }

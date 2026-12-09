@@ -14,6 +14,7 @@
  * sin emuladores (ver test/aiCredits.test.js).
  */
 const crypto = require("crypto");
+const { buildPlanQuotaFields } = require("./identityGovernance");
 
 const PACKAGE_NAME = "com.naxor.app";
 
@@ -24,26 +25,53 @@ const PACKS = Object.freeze({
   ai_credits_210: 210,
 });
 
-/** Suscripciones de Play → plan interno. */
+/** Suscripciones de Play → plan interno (nuevos 4 planes de pago + 2 legacy preservados). */
 const SUBSCRIPTION_TIERS = Object.freeze({
+  // Legacy Play Billing Product IDs
   verified_store_monthly: "PRO_15",
   business_vip_monthly: "VIP_30",
+  // Nueva estructura de 5 planes GoMezMart
+  plan_basic_monthly: "BASIC",
+  plan_pro_monthly: "PRO",
+  plan_business_monthly: "BUSINESS",
+  plan_vip_monthly: "VIP",
 });
 
 /** Regalos por plan: bienvenida (una sola vez por cuenta) y regalo de cada ciclo. */
 const PLAN_GIFTS = Object.freeze({
+  // Legacy (preservado para 100 % compatibilidad con tests y suscripciones existentes)
   PRO_15: { welcome: 18, monthly: 6 },
   VIP_30: { welcome: 45, monthly: 15 },
+  // Nueva estructura de 5 planes (FREE=0, BASIC=15, PRO=40, BUSINESS=100, VIP=250 IA/mes)
+  BASIC: { welcome: 15, monthly: 15 },
+  PRO: { welcome: 40, monthly: 40 },
+  BUSINESS: { welcome: 100, monthly: 100 },
+  PREMIUM: { welcome: 100, monthly: 100 },
+  VIP: { welcome: 250, monthly: 250 },
 });
 
 /** Porcentaje extra de créditos al comprar un pack según plan activo del usuario. */
 const PACK_BONUS_PERCENT = Object.freeze({
   FREE: 0,
+  BASIC: 5,
   PRO_15: 10,
+  PRO: 10,
   VIP_30: 20,
+  BUSINESS: 20,
+  PREMIUM: 20,
+  VIP: 25,
 });
 
-const TIER_RANK = { FREE: 0, PRO_15: 1, VIP_30: 2 };
+const TIER_RANK = Object.freeze({
+  FREE: 0,
+  BASIC: 1,
+  PRO_15: 2,
+  PRO: 2,
+  VIP_30: 3,
+  BUSINESS: 3,
+  PREMIUM: 3,
+  VIP: 4,
+});
 
 const STUDIO_COST = 3;
 const STUDIO_DAILY_GENERATIONS = 20;
@@ -214,12 +242,25 @@ function planCycleGrant(wallet, { tier, cycleKey, allowWelcome }) {
   const current = Math.max(0, toInt(wallet?.planCredits));
   const prevTier = String(wallet?.planTier || "FREE");
   const prevCycle = String(wallet?.planCycleKey || "");
+  const welcomeBasicClaimed = wallet?.welcomeBasicClaimed === true;
   const welcomeProClaimed = wallet?.welcomeProClaimed === true;
+  const welcomeBusinessClaimed = wallet?.welcomeBusinessClaimed === true;
   const welcomeVipClaimed = wallet?.welcomeVipClaimed === true;
 
-  const welcomeEligible =
-    allowWelcome &&
-    (tier === "VIP_30" ? !welcomeVipClaimed : !welcomeProClaimed && !welcomeVipClaimed);
+  const welcomeFlagForTier = (t) => {
+    if (t === "VIP_30" || t === "VIP") return "welcomeVipClaimed";
+    if (t === "BUSINESS" || t === "PREMIUM") return "welcomeBusinessClaimed";
+    if (t === "BASIC") return "welcomeBasicClaimed";
+    return "welcomeProClaimed";
+  };
+
+  const welcomeEligible = (() => {
+    if (!allowWelcome) return false;
+    if (tier === "VIP_30" || tier === "VIP") return !welcomeVipClaimed;
+    if (tier === "BUSINESS" || tier === "PREMIUM") return !welcomeBusinessClaimed && !welcomeVipClaimed;
+    if (tier === "BASIC") return !welcomeBasicClaimed && !welcomeProClaimed && !welcomeBusinessClaimed && !welcomeVipClaimed;
+    return !welcomeProClaimed && !welcomeVipClaimed;
+  })();
 
   const sameCycle = prevCycle === cycleKey;
   if (sameCycle && prevTier === tier) {
@@ -230,7 +271,7 @@ function planCycleGrant(wallet, { tier, cycleKey, allowWelcome }) {
       type: LEDGER_TYPES.WELCOME_GRANT,
       amount: gifts.welcome,
       newPlanCredits: Math.max(current, gifts.welcome),
-      welcomeFlag: tier === "VIP_30" ? "welcomeVipClaimed" : "welcomeProClaimed",
+      welcomeFlag: welcomeFlagForTier(tier),
     };
   }
 
@@ -259,12 +300,7 @@ function planCycleGrant(wallet, { tier, cycleKey, allowWelcome }) {
     amount = gifts.monthly;
     newPlanCredits = amount;
   }
-  const welcomeFlag =
-    type === LEDGER_TYPES.WELCOME_GRANT
-      ? tier === "VIP_30"
-        ? "welcomeVipClaimed"
-        : "welcomeProClaimed"
-      : null;
+  const welcomeFlag = type === LEDGER_TYPES.WELCOME_GRANT ? welcomeFlagForTier(tier) : null;
   return { type, amount, newPlanCredits, welcomeFlag };
 }
 
@@ -638,6 +674,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
             verified_plan_tier: play.tier,
             // Si Play ya no la da por vigente (pausada, en espera, revocada), no cuenta como plan.
             verified_plan_expires_at: play.active ? play.expiresAt : Math.min(play.expiresAt, ts),
+            ...buildPlanQuotaFields(play.active ? play.tier : "FREE"),
           },
           { merge: true }
         );

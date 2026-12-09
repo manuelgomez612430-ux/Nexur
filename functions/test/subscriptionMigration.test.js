@@ -301,3 +301,31 @@ test("collectTokenEntries: recorre todas las páginas, users y settings, y cuent
   // c tiene token en settings: no cuenta como "ACTIVE sin token".
   assert.deepEqual(stats.activeWithoutToken.sort(), ["b", "e"]);
 });
+
+test("migración soporta los 4 nuevos productIds y proyecta cuotas en users/{uid}", async () => {
+  const db = fakeDb();
+  const entries = seed(db, [
+    ["users/vipUser", "tok-vip-new-123456"],
+    ["users/bizUser", "tok-biz-new-123456"],
+  ]);
+  const r = await runMigrateSubscriptions({
+    db,
+    entries,
+    dryRun: false,
+    now: () => T0,
+    deleteField: () => DELETE,
+    playClient: play({
+      "tok-vip-new-123456": activeSub("plan_vip_monthly", "vipUser"),
+      "tok-biz-new-123456": activeSub("plan_business_monthly", "bizUser"),
+    }),
+  });
+  assert.equal(r.linkedCount, 2);
+  assert.equal(db.read("users/vipUser").verified_plan_tier, "VIP");
+  assert.equal(db.read("users/vipUser").storage_limit_mb, 5120);
+  assert.equal(db.read("users/vipUser").max_collaborators, 15);
+  assert.equal(db.read("users/vipUser").sunat_quota_monthly, 5000);
+  assert.equal(db.read("users/bizUser").verified_plan_tier, "BUSINESS");
+  assert.equal(db.read("users/bizUser").storage_limit_mb, 1536);
+  assert.equal(db.read("users/bizUser").max_collaborators, 5);
+  assert.equal(db.read("users/bizUser").sunat_quota_monthly, 1500);
+});

@@ -26,6 +26,7 @@ const teamWork = require("./teamWork");
 const httpGuards = require("./httpGuards");
 const orderPriceCheck = require("./orderPriceCheck");
 const exchangeRates = require("./exchangeRates");
+const playRtdn = require("./playRtdn");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -1356,7 +1357,7 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
     if (isBanned || isRevoked) return;
 
     const afterTier = String(after.courtesy_plan_tier || "").trim().toUpperCase();
-    if (afterTier !== "PRO_15" && afterTier !== "VIP_30") return;
+    if (!identityGovernance.isPaidPlanTier(afterTier)) return;
 
     const afterExpiresAt = Number(after.courtesy_expires_at || 0);
     const now = Date.now();
@@ -1367,9 +1368,9 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
     const beforeGrantedAt = Number(before.courtesy_granted_at || 0);
     const afterGrantedAt = Number(after.courtesy_granted_at || 0);
 
-    const tierRank = { FREE: 0, PRO_15: 1, VIP_30: 2 };
+    const tierRank = identityGovernance.PLAN_TIER_RANK;
     const wasActive =
-      (beforeTier === "PRO_15" || beforeTier === "VIP_30") &&
+      identityGovernance.isPaidPlanTier(beforeTier) &&
       Number.isFinite(beforeExpiresAt) &&
       beforeExpiresAt > now;
 
@@ -1382,16 +1383,21 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
     }
 
     const daysLeft = Math.max(1, Math.ceil((afterExpiresAt - now) / (24 * 60 * 60 * 1000)));
-    const isVip = afterTier === "VIP_30";
-    const planLabel = isVip ? "Plan Empresarial VIP 👑" : "Plan Profesional 🛡️";
-    const storageLabel = isVip ? "1.5 GB" : "250 MB";
-    const nexiQuota = isVip ? "50 consultas/día" : "10 consultas/día";
+    const canonicalTier = identityGovernance.normalizePlanTier(afterTier);
+    const quotas = identityGovernance.getPlanQuotas(canonicalTier);
+    const planMeta = {
+      BASIC: { label: "Plan Básico ⭐", storage: "150 MB", title: `🎁 ¡Regalo Básico activado por ${daysLeft} días!` },
+      PRO: { label: "Plan Profesional 🛡️", storage: "500 MB", title: `🎁 ¡Regalo Pro activado por ${daysLeft} días!` },
+      BUSINESS: { label: "Plan Negocio / Empresarial 👑", storage: "1.5 GB", title: `👑 ¡Regalo Negocio activado por ${daysLeft} días!` },
+      VIP: { label: "Plan VIP 💎", storage: "5 GB", title: `💎 ¡Regalo VIP activado por ${daysLeft} días!` },
+    }[canonicalTier] || { label: "Plan Profesional 🛡️", storage: `${quotas.storageLimitMb} MB`, title: `🎁 ¡Regalo activado por ${daysLeft} días!` };
+    const planLabel = planMeta.label;
+    const storageLabel = planMeta.storage;
+    const nexiQuota = `${quotas.monthlyAiCredits} créditos IA/mes`;
     const customMsg = String(after.courtesy_message || "").trim();
     const grantedBy = String(after.courtesy_granted_by || "Equipo GoMezMart").trim();
 
-    const title = isVip
-      ? `👑 ¡Regalo VIP activado por ${daysLeft} días!`
-      : `🎁 ¡Regalo Pro activado por ${daysLeft} días!`;
+    const title = planMeta.title;
 
     const lines = [];
     if (customMsg) {
@@ -3654,8 +3660,7 @@ exports.onVerificationRequestStatusChanged = onDocumentUpdated(
       { ...userData, verification_revoked: nextStatus === "REVOKED" },
       now
     );
-    const hasActivePlan =
-      planState.publicPlanTier === "PRO_15" || planState.publicPlanTier === "VIP_30";
+    const hasActivePlan = identityGovernance.isPaidPlanTier(planState.publicPlanTier);
 
     const isApproved = nextStatus === "APPROVED";
     const isRevoked = nextStatus === "REVOKED";
@@ -3730,6 +3735,8 @@ exports.onVerificationRequestStatusChanged = onDocumentUpdated(
     }
   }
 );
+
+exports.onPlayBillingRtdn = playRtdn.onPlayBillingRtdn;
 
 
 

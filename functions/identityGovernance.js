@@ -1115,9 +1115,9 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
     const trustedPlan = resolvePublicPlanAndVerification(data, now);
     const publicPlanTier = trustedPlan.publicPlanTier;
     const hasActiveCourtesy =
-      Boolean(courtesyTier && courtesyTier !== "FREE" && courtesyTier !== "NONE") &&
+      isPaidPlanTier(courtesyTier) &&
       courtesyExpiresAt > now;
-    const hasActivePlan = publicPlanTier === "PRO_15" || publicPlanTier === "VIP_30";
+    const hasActivePlan = isPaidPlanTier(publicPlanTier);
     const planLabel = hasActiveCourtesy
       ? `${courtesyTier} (Cortesía)`
       : hasActivePlan
@@ -1553,10 +1553,113 @@ async function runAuditUsersHealth(adminSdk, options = {}) {
 }
 
 /**
- * Resuelve de forma determinística el plan público (`FREE` | `PRO_15` | `VIP_30`)
- * y la Verificación Oficial (`isVerified`), completamente desacoplados:
- * - Tener Pro/Premium JAMÁS otorga `isVerified = true` por sí solo.
- * - Opción A: si un usuario aprobado deja vencer su plan Pro/Premium, `isVerified`
+ * Estructura canónica de 5 planes de GoMezMart (`FREE`, `BASIC`, `PRO`, `BUSINESS`, `VIP`)
+ * con 100 % retrocompatibilidad para códigos legacy (`PRO_15` -> `PRO`, `VIP_30` / `PREMIUM` -> `BUSINESS`).
+ */
+const CANONICAL_PLAN_TIERS = Object.freeze(["FREE", "BASIC", "PRO", "BUSINESS", "VIP"]);
+
+const PLAN_TIER_RANK = Object.freeze({
+  FREE: 0,
+  BASIC: 1,
+  PRO: 2,
+  PRO_15: 2,
+  BUSINESS: 3,
+  VIP_30: 3,
+  PREMIUM: 3,
+  VIP: 4,
+});
+
+const PLAN_QUOTAS = Object.freeze({
+  FREE: Object.freeze({
+    storageLimitMb: 20,
+    maxCollaborators: 0,
+    monthlyAiCredits: 0,
+    sunatMonthlyQuota: 25,
+    canUseCustomTicketLogo: false,
+    canUseRealtimeSync: false,
+  }),
+  BASIC: Object.freeze({
+    storageLimitMb: 150,
+    maxCollaborators: 0,
+    monthlyAiCredits: 15,
+    sunatMonthlyQuota: 250,
+    canUseCustomTicketLogo: true,
+    canUseRealtimeSync: false,
+  }),
+  PRO: Object.freeze({
+    storageLimitMb: 500,
+    maxCollaborators: 2,
+    monthlyAiCredits: 40,
+    sunatMonthlyQuota: 500,
+    canUseCustomTicketLogo: true,
+    canUseRealtimeSync: true,
+  }),
+  BUSINESS: Object.freeze({
+    storageLimitMb: 1536,
+    maxCollaborators: 5,
+    monthlyAiCredits: 100,
+    sunatMonthlyQuota: 1500,
+    canUseCustomTicketLogo: true,
+    canUseRealtimeSync: true,
+  }),
+  VIP: Object.freeze({
+    storageLimitMb: 5120,
+    maxCollaborators: 15,
+    monthlyAiCredits: 250,
+    sunatMonthlyQuota: 5000,
+    canUseCustomTicketLogo: true,
+    canUseRealtimeSync: true,
+  }),
+});
+
+/** Normaliza cualquier código de plan (nuevo o legacy) a uno de los 5 tiers canónicos. */
+function normalizePlanTier(rawTier) {
+  const clean = String(rawTier || "").trim().toUpperCase();
+  switch (clean) {
+    case "BASIC":
+      return "BASIC";
+    case "PRO":
+    case "PRO_15":
+      return "PRO";
+    case "BUSINESS":
+    case "VIP_30":
+    case "PREMIUM":
+      return "BUSINESS";
+    case "VIP":
+      return "VIP";
+    default:
+      return "FREE";
+  }
+}
+
+/** Devuelve true si el código corresponde a un plan de pago/cortesía válido (nuevo o legacy). */
+function isPaidPlanTier(rawTier) {
+  const clean = String(rawTier || "").trim().toUpperCase();
+  return (PLAN_TIER_RANK[clean] || 0) > 0;
+}
+
+/** Devuelve las cuotas oficiales del plan (acepta los 5 tiers canónicos y los alias legacy). */
+function getPlanQuotas(tier) {
+  const canonical = normalizePlanTier(tier);
+  return { ...PLAN_QUOTAS[canonical] };
+}
+
+/** Campos aditivos de cuota proyectados en `users/{uid}` al verificar un plan. */
+function buildPlanQuotaFields(tier) {
+  const q = getPlanQuotas(tier);
+  return {
+    storage_limit_mb: q.storageLimitMb,
+    max_collaborators: q.maxCollaborators,
+    sunat_quota_monthly: q.sunatMonthlyQuota,
+  };
+}
+
+/**
+ * Resuelve de forma determinística el plan público (`FREE` | `BASIC` | `PRO` | `BUSINESS` | `VIP`
+ * y códigos legacy `PRO_15` | `VIP_30` | `PREMIUM`) y la Verificación Oficial (`isVerified`),
+ * completamente desacoplados:
+ * - Tener un plan de pago JAMÁS otorga `isVerified = true` por sí solo.
+ * - Opción A: si un usuario aprobado deja vencer su plan, `isVerified`
  *   se pausa automáticamente (`false`) y se reactiva al renovar.
  */
 /**
@@ -1584,7 +1687,7 @@ function resolvePublicPlanAndVerification(
     // Solo cuentan la cortesía del SuperAdmin y el plan que el servidor verificó con Google
     // Play (verified_plan_*). `subscription_status` / `subscription_tier` los escribe el
     // cliente y se ignoran: con ellos cualquiera se daba un plan gratis.
-    const rank = { PRO_15: 1, VIP_30: 2 };
+    const rank = PLAN_TIER_RANK;
     const courtesyTier = String(data.courtesy_plan_tier || "").trim().toUpperCase();
     const courtesyExp = parseTimestampMs(data.courtesy_expires_at);
     const verifiedTier = String(data.verified_plan_tier || "").trim().toUpperCase();
@@ -1634,11 +1737,12 @@ function resolvePublicPlanAndVerification(
     verificationStatus = "APPROVED";
   }
 
-  const hasPaidOrCourtesyPlan = publicPlanTier === "PRO_15" || publicPlanTier === "VIP_30";
+  const hasPaidOrCourtesyPlan = isPaidPlanTier(publicPlanTier);
   const isVerified = !revoked && verificationStatus === "APPROVED" && hasPaidOrCourtesyPlan;
 
   return {
     publicPlanTier,
+    canonicalPlanTier: normalizePlanTier(publicPlanTier),
     publicPlanExpiresAt,
     verificationStatus,
     isVerified,
@@ -1696,12 +1800,12 @@ function resolveStorePlanAndVerification(settingsData = {}, userData = {}, now =
     verificationStatus = "APPROVED";
   }
 
-  const hasPaidOrCourtesyPlan =
-    ownerState.publicPlanTier === "PRO_15" || ownerState.publicPlanTier === "VIP_30";
+  const hasPaidOrCourtesyPlan = isPaidPlanTier(ownerState.publicPlanTier);
   const isVerified = verificationStatus === "APPROVED" && hasPaidOrCourtesyPlan;
 
   return {
     ownerPlanTier: ownerState.publicPlanTier,
+    ownerCanonicalPlanTier: ownerState.canonicalPlanTier,
     ownerPlanExpiresAt: ownerState.publicPlanExpiresAt,
     verificationStatus,
     isVerified,
@@ -1723,6 +1827,13 @@ module.exports = {
   isSafePublicHandle,
   buildDirectorySearchPrefixes,
   resolveUniqueHandleInSet,
+  CANONICAL_PLAN_TIERS,
+  PLAN_TIER_RANK,
+  PLAN_QUOTAS,
+  normalizePlanTier,
+  isPaidPlanTier,
+  getPlanQuotas,
+  buildPlanQuotaFields,
   resolvePublicPlanAndVerification,
   LEGACY_SUBSCRIPTION_FALLBACK,
   resolveStorePlanAndVerification,
