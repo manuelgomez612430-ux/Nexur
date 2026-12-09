@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.androidx.room)
     alias(libs.plugins.google.services)
     alias(libs.plugins.firebase.crashlytics)
+    alias(libs.plugins.firebase.perf)
 }
 
 room {
@@ -74,6 +75,10 @@ android {
 
             if (hasReleaseSigning) {
                 signingConfig = signingConfigs.getByName("release")
+            }
+            // Crashlytics: sube el mapping de R8 en cada release para ver stacktraces legibles.
+            configure<com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsExtension> {
+                mappingFileUploadEnabled = true
             }
             val rewardedUnit = project.findProperty("ADMOB_REWARDED_AI_UNIT")?.toString()
                 ?: "ca-app-pub-3940256099942544/5224354917"
@@ -243,6 +248,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.ai)
     implementation(libs.firebase.config)
+    implementation(libs.firebase.perf)
     implementation(libs.firebase.appcheck.playintegrity)
     debugImplementation(libs.firebase.appcheck.debug)
 

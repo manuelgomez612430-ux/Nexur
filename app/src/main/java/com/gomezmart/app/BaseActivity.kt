@@ -167,6 +167,10 @@ open class BaseActivity : AppCompatActivity() {
             val guest = isGuestUser() || user == null || user.isAnonymous
             crashlytics.setUserId(if (guest) "guest" else user.uid)
             crashlytics.setCustomKey("is_guest", guest)
+            // Tipo de cuenta (BUYER / SELLER / COLLABORATOR / GUEST): ayuda a separar fallos por módulo. Sin PII.
+            val role = if (guest) "GUEST" else
+                getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_role", null)?.takeIf { it.isNotBlank() } ?: "UNKNOWN"
+            crashlytics.setCustomKey("user_role", role)
             crashlytics.setCustomKey("current_screen", this::class.java.simpleName)
         } catch (_: Exception) {}
     }

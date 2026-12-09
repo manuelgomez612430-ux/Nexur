@@ -96,3 +96,8 @@
 -keep,allowobfuscation,allowshrinking class com.google.gson.reflect.TypeToken
 -keep,allowobfuscation,allowshrinking class * extends com.google.gson.reflect.TypeToken
 -keepattributes Signature
+
+# --- CAJA: movimientos guardados como JSON con Gson ---
+# CashRegisterMath.Movement se guarda en Room como texto JSON: si R8 renombra sus campos, una
+# actualización leería las cajas viejas con montos y conceptos vacíos.
+-keep class com.gomezmart.app.cash.CashRegisterMath$Movement { *; }
