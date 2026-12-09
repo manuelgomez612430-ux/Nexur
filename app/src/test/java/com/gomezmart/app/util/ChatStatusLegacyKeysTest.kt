@@ -29,3 +29,18 @@ class ChatStatusLegacyKeysTest {
         assertTrue(ChatRelayManager.legacyFlatStatusKeys(listOf("otro.campo", ".raro")).isEmpty())
     }
 }
+
+class ChatListenerRetryTest {
+    @Test
+    fun esperaCreceHastaUnMinuto() {
+        assertEquals(2_000L, ChatRelayManager.listenerRetryDelayMs(0))
+        assertEquals(4_000L, ChatRelayManager.listenerRetryDelayMs(1))
+        assertEquals(60_000L, ChatRelayManager.listenerRetryDelayMs(5))
+        assertEquals(60_000L, ChatRelayManager.listenerRetryDelayMs(40))
+    }
+
+    @Test
+    fun motivoDeFotoNoSubida() {
+        assertTrue(ChatRelayManager.describeSendFailure("IMAGE_UPLOAD").contains("foto"))
+    }
+}

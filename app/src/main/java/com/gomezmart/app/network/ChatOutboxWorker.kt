@@ -32,6 +32,7 @@ class ChatOutboxWorker(
                 Result.success()
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
             Log.w(TAG, "Error en ChatOutboxWorker: ${e.message}")
             if (runAttemptCount < 5) Result.retry() else Result.failure()
         }
@@ -51,7 +52,9 @@ class ChatOutboxWorker(
                     .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.SECONDS)
                     .build()
                 WorkManager.getInstance(context.applicationContext)
-                    .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.REPLACE, req)
+                    // APPEND_OR_REPLACE: antes REPLACE cancelaba el Worker que estaba enviando (cada envío
+                    // lo volvía a encolar) y ese mensaje quedaba a medias.
+                    .enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, req)
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo encolar ChatOutboxWorker: ${e.message}")
             }

@@ -467,6 +467,201 @@ object ChatRelayManager {
         val bizLogo: String
     )
 
+    @Volatile private var authWatcherInstalled = false
+    @Volatile private var lastAuthUid: String? = null
+    @Volatile private var appContextForListeners: Context? = null
+
+    /**
+     * Cambio de sesión: al cerrar sesión los listeners recibían PERMISSION_DENIED y morían, pero sus
+     * registros seguían "activos", así que al volver a entrar con la misma cuenta nunca se volvían a
+     * crear (sin mensajes nuevos, ✓✓ ni colas hasta reiniciar la app). Ahora se desmontan al salir o
+     * cambiar de cuenta y se vuelven a montar al entrar si alguna pantalla los sigue usando.
+     */
+    private fun ensureAuthWatcher() {
+        if (authWatcherInstalled) return
+        synchronized(listenerLock) {
+            if (authWatcherInstalled) return
+            authWatcherInstalled = true
+            lastAuthUid = getCurrentUid()
+        }
+        try {
+            FirebaseAuth.getInstance().addAuthStateListener { auth ->
+                val user = auth.currentUser
+                val uid = if (user == null || user.isAnonymous) null else user.uid
+                if (uid == lastAuthUid) return@addAuthStateListener
+                lastAuthUid = uid
+                synchronized(listenerLock) {
+                    removeRealtimeListenersLocked()
+                    inFlightMessageIds.clear()
+                    inFlightOutboxIds.clear()
+                    val ctx = appContextForListeners
+                    if (uid != null && ctx != null && activeInboxRefCount > 0) {
+                        ensureRealtimeListenersLocked(ctx, uid)
+                    }
+                }
+                val ctx = appContextForListeners
+                if (uid != null && ctx != null) {
+                    scope.launch { flushPendingOutbox(ctx) }
+                }
+            }
+        } catch (e: Exception) {
+            ErrorReporter.report(TAG, e, "No se pudo vigilar el cambio de sesión del chat")
+        }
+    }
+
+    private fun removeRealtimeListenersLocked() {
+        activeInboxReg?.remove()
+        activeInboxReg = null
+        globalStatusReg?.remove()
+        globalStatusReg = null
+        blockedListenerReg?.remove()
+        blockedListenerReg = null
+        blockedUidsCache.clear()
+        activeInboxUid = null
+        globalStatusUid = null
+        blockedCacheUid = null
+    }
+
+    @Volatile private var listenerRetryScheduled = false
+
+    /**
+     * Un listener de Firestore que recibe un error queda muerto para siempre. Antes el error se ignoraba
+     * y ese teléfono dejaba de recibir mensajes o ✓✓ hasta reiniciar la app: ahora se registra y se
+     * vuelve a montar con espera creciente mientras alguna pantalla lo necesite.
+     */
+    private fun onListenerFailed(which: String, error: Exception, attempt: Int) {
+        ErrorReporter.report(TAG, error, "Listener de chat detenido ($which), se vuelve a conectar")
+        synchronized(listenerLock) {
+            when (which) {
+                "buzón" -> { activeInboxReg?.remove(); activeInboxReg = null }
+                "estado" -> { globalStatusReg?.remove(); globalStatusReg = null }
+                "bloqueados" -> { blockedListenerReg?.remove(); blockedListenerReg = null }
+            }
+            if (listenerRetryScheduled) return
+            listenerRetryScheduled = true
+        }
+        scope.launch {
+            kotlinx.coroutines.delay(listenerRetryDelayMs(attempt))
+            synchronized(listenerLock) {
+                listenerRetryScheduled = false
+                val uid = getCurrentUid()
+                val ctx = appContextForListeners
+                if (uid != null && ctx != null && activeInboxRefCount > 0) {
+                    listenerAttempt = attempt + 1
+                    ensureRealtimeListenersLocked(ctx, uid)
+                }
+            }
+        }
+    }
+
+    @Volatile private var listenerAttempt = 0
+
+    /** Espera antes de volver a montar un listener caído: 2 s, 4 s, 8 s... hasta 60 s. Puro, para tests. */
+    fun listenerRetryDelayMs(attempt: Int): Long =
+        (2_000L shl attempt.coerceIn(0, 5)).coerceAtMost(60_000L)
+
+    /** Crea los listeners que falten (bloqueados, ✓✓ global y buzón). Llamar con [listenerLock]. */
+    private fun ensureRealtimeListenersLocked(appCtx: Context, myUid: String) {
+        appContextForListeners = appCtx
+        val db = FirebaseFirestore.getInstance()
+
+        // 1) Caché en vivo de bloqueados (elimina lectura de red por cada mensaje entrante)
+        if (blockedCacheUid != myUid || blockedListenerReg == null) {
+            blockedListenerReg?.remove()
+            blockedCacheUid = myUid
+            blockedUidsCache.clear()
+            blockedListenerReg = db.collection("users").document(myUid)
+                .collection("blocked_users")
+                .addSnapshotListener { snap, error ->
+                    if (error != null) {
+                        onListenerFailed("bloqueados", error, listenerAttempt)
+                        return@addSnapshotListener
+                    }
+                    if (snap == null) return@addSnapshotListener
+                    blockedUidsCache.clear()
+                    snap.documents.forEach { blockedUidsCache.add(it.id) }
+                }
+        }
+
+        // 2) Listener global de chat_status para actualizar ✓✓ y ✓✓ azules en bandeja y chat abierto
+        if (globalStatusUid != myUid || globalStatusReg == null) {
+            globalStatusReg?.remove()
+            globalStatusUid = myUid
+            globalStatusReg = db.collection("chat_status")
+                .whereArrayContains("participants", myUid)
+                .orderBy("lastMessageAt", Query.Direction.DESCENDING)
+                .limit(CHAT_STATUS_LISTEN_LIMIT)
+                .addSnapshotListener { snap, error ->
+                    if (error != null) {
+                        onListenerFailed("estado", error, listenerAttempt)
+                        return@addSnapshotListener
+                    }
+                    if (snap == null || snap.isEmpty) return@addSnapshotListener
+                    listenerAttempt = 0
+                    // Solo los chats que cambiaron (la primera vez llegan todos como ADDED).
+                    val docs = snap.documentChanges
+                        .filter { it.type != com.google.firebase.firestore.DocumentChange.Type.REMOVED }
+                        .map { it.document }
+                    if (docs.isEmpty()) return@addSnapshotListener
+                    scope.launch {
+                        applyChatStatusBatch(appCtx, myUid, docs)
+                    }
+                }
+            // Documentos sin lastMessageAt no aparecen en esa consulta (orderBy los excluye) y sus ✓✓
+            // solo se actualizaban con el chat abierto: se les pone la hora del último mensaje local.
+            scope.launch { backfillMissingLastMessageAt(appCtx, myUid) }
+        }
+
+        // 3) Listener único del buzón de entrada `chat_inbox/{myUid}/pending`
+        if (activeInboxReg == null || activeInboxUid != myUid) {
+            activeInboxReg?.remove()
+            activeInboxUid = myUid
+            // El buzón se vacía al procesar cada mensaje: la ventana de 100 avanza sola.
+            activeInboxReg = db.collection("chat_inbox").document(myUid).collection("pending")
+                .orderBy("timestamp", Query.Direction.ASCENDING)
+                .limit(100)
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        onListenerFailed("buzón", error, listenerAttempt)
+                        return@addSnapshotListener
+                    }
+                    if (snapshot == null || snapshot.isEmpty) return@addSnapshotListener
+                    listenerAttempt = 0
+                    val docs = snapshot.documents
+                    scope.launch {
+                        processPendingDocuments(appCtx, myUid, docs)
+                    }
+                }
+        }
+    }
+
+    private val lastMessageAtBackfilled = ConcurrentHashMap.newKeySet<String>()
+
+    /**
+     * Pone `lastMessageAt` (hora del último mensaje del chat local) en los documentos de estado de mis
+     * chats que no lo tienen, una vez por chat y por proceso. Sin ese campo el listener global no los ve.
+     */
+    private suspend fun backfillMissingLastMessageAt(appCtx: Context, myUid: String) {
+        try {
+            val dao = ChatDatabase.getInstance(appCtx).chatDao()
+            val snaps = FirebaseFirestore.getInstance().collection("chat_status")
+                .whereArrayContains("participants", myUid)
+                .limit(200)
+                .get().await()
+            for (snap in snaps.documents) {
+                if (snap.contains("lastMessageAt") || snap.contains("deletedParticipants")) continue
+                if (!lastMessageAtBackfilled.add(snap.id)) continue
+                val participants = (snap.get("participants") as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
+                if (participants.size != 2) continue
+                val lastTs = dao.getChat(myUid, snap.id)?.lastMessageTime ?: 0L
+                if (lastTs <= 0L) continue
+                writeChatStatus(snap.id, mapOf("participants" to participants.sorted(), "lastMessageAt" to lastTs), "orden")
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo completar lastMessageAt en chat_status: ${e.message}")
+        }
+    }
+
     /**
      * Inicia escucha consolidada en tiempo real del buzón de entrada `chat_inbox/{myUid}/pending`,
      * caché de bloqueados, listener global de `chat_status` (ticks ✓✓) y vaciado del Outbox pendiente.
@@ -487,75 +682,14 @@ object ChatRelayManager {
             }
         }
 
+        ensureAuthWatcher()
         synchronized(listenerLock) {
             // Reiniciar si cambió de cuenta
             if (activeInboxUid != null && activeInboxUid != myUid) {
-                activeInboxReg?.remove()
-                activeInboxReg = null
-                globalStatusReg?.remove()
-                globalStatusReg = null
-                blockedListenerReg?.remove()
-                blockedListenerReg = null
-                blockedUidsCache.clear()
+                removeRealtimeListenersLocked()
                 activeInboxRefCount = 0
             }
-
-            // 1) Caché en vivo de bloqueados (elimina lectura de red por cada mensaje entrante)
-            if (blockedCacheUid != myUid || blockedListenerReg == null) {
-                blockedListenerReg?.remove()
-                blockedCacheUid = myUid
-                blockedUidsCache.clear()
-                blockedListenerReg = db.collection("users").document(myUid)
-                    .collection("blocked_users")
-                    .addSnapshotListener { snap, _ ->
-                        if (snap == null) return@addSnapshotListener
-                        blockedUidsCache.clear()
-                        snap.documents.forEach { blockedUidsCache.add(it.id) }
-                    }
-            }
-
-            // 2) Listener global de chat_status para actualizar ✓✓ y ✓✓ azules en bandeja y chat abierto
-            if (globalStatusUid != myUid || globalStatusReg == null) {
-                globalStatusReg?.remove()
-                globalStatusUid = myUid
-                globalStatusReg = db.collection("chat_status")
-                    .whereArrayContains("participants", myUid)
-                    .orderBy("lastMessageAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
-                    .limit(CHAT_STATUS_LISTEN_LIMIT)
-                    .addSnapshotListener { snap, _ ->
-                        if (snap == null || snap.isEmpty) return@addSnapshotListener
-                        // Solo los chats que cambiaron (la primera vez llegan todos como ADDED).
-                        val docs = snap.documentChanges
-                            .filter { it.type != com.google.firebase.firestore.DocumentChange.Type.REMOVED }
-                            .map { it.document }
-                        if (docs.isEmpty()) return@addSnapshotListener
-                        scope.launch {
-                            applyChatStatusBatch(appCtx, myUid, docs)
-                        }
-                    }
-            }
-
-            // 3) Listener único del buzón de entrada `chat_inbox/{myUid}/pending`
-            // Cambio de cuenta: el listener anterior escuchaba el buzón de otro usuario.
-            if (activeInboxReg != null && activeInboxUid != myUid) {
-                activeInboxReg?.remove()
-                activeInboxReg = null
-                activeInboxRefCount = 0
-            }
-            if (activeInboxReg == null) {
-                activeInboxUid = myUid
-                // El buzón se vacía al procesar cada mensaje: la ventana de 100 avanza sola.
-                activeInboxReg = db.collection("chat_inbox").document(myUid).collection("pending")
-                    .orderBy("timestamp", Query.Direction.ASCENDING)
-                    .limit(100)
-                    .addSnapshotListener { snapshot, error ->
-                        if (error != null || snapshot == null || snapshot.isEmpty) return@addSnapshotListener
-                        val docs = snapshot.documents
-                        scope.launch {
-                            processPendingDocuments(appCtx, myUid, docs)
-                        }
-                    }
-            }
+            ensureRealtimeListenersLocked(appCtx, myUid)
             activeInboxRefCount++
         }
 
@@ -1354,6 +1488,12 @@ object ChatRelayManager {
                 else -> Result.success(messageId)
             }
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) {
+                // Se salió de la pantalla a mitad del envío: antes caía en el "else" y el mensaje quedaba
+                // FALLIDO (!) sin registro. Queda en cola y el Worker lo termina.
+                keepPendingAfterCancel(context, me.uid, messageId)
+                throw e
+            }
             Log.e(TAG, "Error enviando mensaje relay: ${e.message}")
             if (!isTransientNetworkError(e)) {
                 ErrorReporter.report("ChatSend", e, "Error enviando mensaje de chat (tipo=$messageType)")
@@ -1392,6 +1532,7 @@ object ChatRelayManager {
         "PERMISSION_DENIED" -> "No se pudo entregar: esta persona no puede recibir tus mensajes ahora (bloqueo o cuenta no disponible)."
         "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
         "INVALID_ARGUMENT" -> "El mensaje no es válido (demasiado largo o con datos incorrectos)."
+        "IMAGE_UPLOAD" -> "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
         null, "" -> "No se pudo reenviar. Verifica tu conexión."
         else -> "No se pudo reenviar (error $code). Inténtalo de nuevo."
     }
@@ -1453,7 +1594,8 @@ object ChatRelayManager {
                 chatDao.getPendingOutgoingMessages(me.uid)
                     .filter { it.chatId == chatId }
                     .forEach { chatDao.updateMessageStatus(me.uid, it.id, "FAILED") }
-                Log.w(TAG, "flushChatOutbox: chat $chatId sin datos locales o sin destinatario")
+                ErrorReporter.report("ChatSend", IllegalStateException("Chat local sin destinatario"),
+                    "Mensajes marcados como fallidos: chat sin datos locales")
                 return
             }
             val pending = chatDao.getPendingOutgoingMessages(me.uid)
@@ -1525,6 +1667,9 @@ object ChatRelayManager {
                             return Result.success(msg.id)
                         }
                         chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
+                        lastSendErrorCodes[msg.id] = "IMAGE_UPLOAD"
+                        ErrorReporter.report("ChatSend", IllegalStateException("Subida de foto temporal fallida"),
+                            "Foto de chat no enviada")
                         return Result.failure(IllegalStateException("No se pudo subir la imagen temporal"))
                     }
                 }
@@ -1651,6 +1796,10 @@ object ChatRelayManager {
 
             Result.success(msg.id)
         } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) {
+                keepPendingAfterCancel(context, me.uid, msg.id)
+                throw e
+            }
             Log.e(TAG, "Error en deliverMessageToRelay(${msg.id}): ${e.message}")
             if (isTransientNetworkError(e) || !isNetworkConnected(context)) {
                 try {
@@ -1669,6 +1818,20 @@ object ChatRelayManager {
             }
         } finally {
             inFlightOutboxIds.remove(msg.id)
+        }
+    }
+
+    /** Deja el mensaje en cola (reloj) tras cancelarse el envío y agenda el Worker. No suspende. */
+    private fun keepPendingAfterCancel(context: Context, myUid: String, messageId: String) {
+        val appCtx = context.applicationContext
+        scope.launch {
+            try {
+                val dao = ChatDatabase.getInstance(appCtx).chatDao()
+                if (dao.getMessageById(myUid, messageId)?.deliveryStatus in setOf("PENDING", "UPLOADING", "FAILED")) {
+                    dao.updateMessageStatus(myUid, messageId, "PENDING")
+                }
+            } catch (_: Exception) {}
+            ChatOutboxWorker.enqueueNow(appCtx)
         }
     }
 

@@ -1007,12 +1007,32 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun launchCamera() {
-        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "chat_photo_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
-        intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        startActivityForResult(intent, 301)
+        // Antes: sin carpeta externa (memoria llena o desmontada) o sin app de cámara, la app se cerraba.
+        try {
+            val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)
+                ?: throw IllegalStateException("Carpeta de fotos no disponible")
+            dir.mkdirs()
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            photoFile = File(dir, "chat_photo_${System.currentTimeMillis()}.jpg")
+            val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile!!)
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            startActivityForResult(intent, 301)
+        } catch (e: Exception) {
+            com.gomezmart.app.util.ErrorReporter.report("ChatCamera", e, "No se pudo abrir la cámara del chat")
+            Toast.makeText(this, "No se pudo abrir la cámara de este teléfono.", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != 301) return
+        // Antes, al conceder el permiso no pasaba nada y había que volver a tocar el botón.
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            launchCamera()
+        } else {
+            Toast.makeText(this, "Sin permiso de cámara no se pueden tomar fotos. Actívalo en Ajustes.", Toast.LENGTH_LONG).show()
+        }
     }
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {

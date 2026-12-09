@@ -85,3 +85,17 @@ describe('chat_status con claves heredadas', () => {
       { participants: [B, C].sort(), lastDeliveredAt: { [C]: 1796400000000 } }, { merge: true }));
   });
 });
+
+describe('chat_status: completar lastMessageAt', () => {
+  const db = (uid) => env.authenticatedContext(uid, google(`${uid}@x.com`)).firestore();
+  it('un participante añade lastMessageAt a un documento que no lo tiene', async () => {
+    const ID2 = `${A}_zzzzzzzzzzzzzzzzzzzzzzzzzzzz`;
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `chat_status/${ID2}`), {
+        participants: [A, 'zzzzzzzzzzzzzzzzzzzzzzzzzzzz'], lastDeliveredAt: { [A]: 1 }, lastReadAt: { [A]: 1 },
+      });
+    });
+    await assertSucceeds(setDoc(doc(db(A), `chat_status/${ID2}`),
+      { participants: [A, 'zzzzzzzzzzzzzzzzzzzzzzzzzzzz'], lastMessageAt: 1796836000000 }, { merge: true }));
+  });
+});
