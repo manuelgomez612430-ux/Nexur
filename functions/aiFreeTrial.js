@@ -27,7 +27,19 @@ function isInactiveUser(userData) {
   return banned || ["SUSPENDED", "DELETED", "MERGED"].includes(status);
 }
 
+/** ¿Tiene negocio? business_type en users/{uid} o algún documento en users/{uid}/settings. */
+function rootHasBusiness(userData) {
+  const d = userData || {};
+  return String(d.business_type || d.businessType || "").trim().length > 0;
+}
+
 function createAiFreeTrial({ db, now = () => Date.now() }) {
+  async function hasBusiness(uid, userData) {
+    if (rootHasBusiness(userData)) return true;
+    const snap = await db.collection("users").doc(uid).collection("settings").limit(1).get();
+    return !snap.empty;
+  }
+
   /** @returns {Promise<{status: string, credits?: number, total?: number}>} */
   async function claim(uid) {
     if (!uid) return { status: "UNAUTHENTICATED" };
@@ -35,6 +47,12 @@ function createAiFreeTrial({ db, now = () => Date.now() }) {
     const ledgerRef = db.collection("ai_ledger").doc(`trial_${uid}`);
     const userRef = db.collection("users").doc(uid);
     const ts = now();
+    // El Estudio IA es para vendedores: sin negocio creado no hay prueba (no gasta la marca).
+    const userSnap = await userRef.get();
+    if (!userSnap.exists) return { status: "UNKNOWN_USER" };
+    if (!(await hasBusiness(uid, userSnap.data()))) return { status: "NO_BUSINESS" };
+    // Todo lo que decide el regalo se relee dentro de la transacción: dos taps simultáneos
+    // compiten por crear ai_ledger/trial_{uid} y solo uno puede (tx.create).
     return db.runTransaction(async (tx) => {
       const [wSnap, lSnap, uSnap] = await Promise.all([tx.get(walletRef), tx.get(ledgerRef), tx.get(userRef)]);
       if (!uSnap.exists) return { status: "UNKNOWN_USER" };
@@ -56,6 +74,7 @@ function createAiFreeTrial({ db, now = () => Date.now() }) {
       tx.create(ledgerRef, {
         uid,
         type: "FREE_TRIAL",
+        reason: "free_trial",
         amount: FREE_TRIAL_CREDITS,
         planDelta: 0,
         purchasedDelta: 0,
@@ -70,4 +89,4 @@ function createAiFreeTrial({ db, now = () => Date.now() }) {
   return { claim };
 }
 
-module.exports = { FREE_TRIAL_CREDITS, createAiFreeTrial, isInactiveUser };
+module.exports = { FREE_TRIAL_CREDITS, createAiFreeTrial, isInactiveUser, rootHasBusiness };

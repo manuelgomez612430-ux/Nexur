@@ -2983,11 +2983,14 @@ exports.purgeMarketplaceProductTombstones = onSchedule(
  * Solo cuentas con sesión real (no invitados anónimos).
  */
 let aiFreeTrialService = null;
-exports.claimAiFreeTrial = onCall({ region: "us-central1" }, async (request) => {
+// App Check estricto (token ausente o inválido → rechazado): esta función solo la llaman versiones
+// que ya mandan la cabecera X-Firebase-AppCheck (≥ 91).
+exports.claimAiFreeTrial = onCall({ region: "us-central1", enforceAppCheck: true }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para usar la prueba gratuita.");
-  if (request.auth?.token?.firebase?.sign_in_provider === "anonymous") {
-    throw new HttpsError("permission-denied", "Crea tu cuenta para usar la prueba gratuita.");
+  const provider = String(request.auth?.token?.firebase?.sign_in_provider || "");
+  if (!provider || provider === "anonymous" || provider === "custom") {
+    throw new HttpsError("permission-denied", "Crea tu cuenta (Google o correo) para usar la prueba gratuita.");
   }
   if (isRateLimited(`aiTrial:${uid}`)) {
     throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
@@ -2995,7 +2998,11 @@ exports.claimAiFreeTrial = onCall({ region: "us-central1" }, async (request) => 
   if (!aiFreeTrialService) {
     aiFreeTrialService = require("./aiFreeTrial").createAiFreeTrial({ db: admin.firestore() });
   }
-  return aiFreeTrialService.claim(uid);
+  const result = await aiFreeTrialService.claim(uid);
+  if (result.status === "NO_BUSINESS") {
+    throw new HttpsError("failed-precondition", "La prueba del Estudio IA es para negocios: crea tu tienda primero.");
+  }
+  return result;
 });
 
 exports.redeemAiCreditPurchase = onCall({ region: "us-central1" }, async (request) => {
