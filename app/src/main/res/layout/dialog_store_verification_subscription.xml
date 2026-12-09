@@ -61,7 +61,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Sistemas base gratis. Mejora para ampliar nube, equipo, IA y SUNAT."
+                    android:text="Sistemas base gratis. Mejora para ampliar nube, equipo e IA."
                     android:textColor="@color/slate_500"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -118,7 +118,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="1dp"
-                        android:text="Local · 20 MB nube · 25 SUNAT/mes"
+                        android:text="Local · 20 MB nube · Tickets internos"
                         android:textColor="@color/slate_500"
                         android:textSize="11sp" />
                 </LinearLayout>
@@ -234,7 +234,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="150 MB · 250 SUNAT · Logo propio · 15 IA"
+                        android:text="150 MB · Logo propio · 15 IA"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -327,7 +327,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="500 MB · 500 SUNAT · 2 colab · Sync · 40 IA"
+                        android:text="500 MB · 2 colab · Sync · 40 IA"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -428,7 +428,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="1.5 GB · 1,500 SUNAT · 5 colab · 100 IA"
+                        android:text="1.5 GB · 5 colab · 100 IA"
                         android:textColor="@color/slate_700"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -521,7 +521,7 @@
                         android:layout_marginTop="5dp"
                         android:ellipsize="end"
                         android:maxLines="2"
-                        android:text="5 GB · 5,000 SUNAT · 15 colab · 250 IA"
+                        android:text="5 GB · 15 colab · 250 IA"
                         android:textColor="@color/slate_600"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -577,7 +577,7 @@
                         android:lineSpacingExtra="2dp"
                         android:paddingHorizontal="10dp"
                         android:paddingVertical="7dp"
-                        android:text="✨ 100 créditos IA/mes · 1,500 comprobantes SUNAT/mes"
+                        android:text="✨ 100 créditos IA/mes · 1.5 GB nube"
                         android:textColor="#92400E"
                         android:textSize="11.5sp"
                         android:textStyle="bold" />
@@ -609,7 +609,7 @@
                             android:id="@+id/tvBenefit1Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Facturación Electrónica SUNAT (1,500/mes)"
+                            android:text="Tickets y comprobantes internos con tu logo"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -619,7 +619,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Emite boletas y facturas electrónicas válidas para tu negocio."
+                            android:text="Tickets de venta con tu marca. Facturación electrónica SUNAT: próximamente."
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>
@@ -652,7 +652,7 @@
                             android:id="@+id/tvBenefit2Title"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="Top Mercado + Marcos Empresariales"
+                            android:text="Marcos Empresariales"
                             android:textColor="@color/slate_900"
                             android:textSize="12.5sp"
                             android:textStyle="bold" />
@@ -662,7 +662,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="1dp"
-                            android:text="Prioridad de visibilidad en el Mercado y Verificación Oficial ✓."
+                            android:text="Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
                             android:textColor="@color/slate_600"
                             android:textSize="11.5sp" />
                     </LinearLayout>

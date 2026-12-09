@@ -491,9 +491,9 @@ class AccountSettingsActivity : BaseActivity() {
                 "$remLabel · Activo hasta el ${time.formattedExpiryDate}"
             }
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_VIP ->
-                "5 GB nube · 15 colaboradores · 3,000 SUNAT/mes · 250 créditos IA/mes"
+                "5 GB nube · 15 colaboradores · 250 créditos IA/mes"
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BUSINESS ->
-                "1.5 GB nube · 5 colaboradores · 600 SUNAT/mes · 100 créditos IA/mes"
+                "1.5 GB nube · 5 colaboradores · 100 créditos IA/mes"
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_PRO ->
                 "500 MB nube · 2 colaboradores · Sync tiempo real · 40 créditos IA/mes"
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BASIC ->

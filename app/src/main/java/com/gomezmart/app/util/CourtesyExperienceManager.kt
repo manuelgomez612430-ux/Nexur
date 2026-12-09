@@ -581,7 +581,6 @@ object CourtesyExperienceManager {
         val perks = if (isVip) {
             listOf(
                 "👑 Aro dorado",
-                "🚀 Top Mercado",
                 "🔥 Etiquetas de urgencia",
                 "✓ Elegible Verificación",
                 "📊 Panel conversión",

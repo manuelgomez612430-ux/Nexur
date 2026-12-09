@@ -27,11 +27,11 @@ import kotlin.math.max
 
 /**
  * BottomSheet unificado de los 5 planes de GoMezMart (Greenter + CDT gratuito):
- * - Gratis (S/ 0 · Local · 20 MB · 25 SUNAT/mes)
- * - Básico (S/ 19.90/mes · 250 SUNAT/mes)
- * - Profesional (S/ 29.90/mes · 500 SUNAT/mes)
- * - Empresarial (S/ 89.90/mes · 1,500 SUNAT/mes · Recomendado)
- * - VIP (S/ 179.90/mes · 5,000 SUNAT/mes · Alto Volumen / Hoteles)
+ * - Gratis (S/ 0 · Local · 20 MB)
+ * - Básico (S/ 19.90/mes)
+ * - Profesional (S/ 29.90/mes)
+ * - Empresarial (S/ 89.90/mes · Recomendado)
+ * - VIP (S/ 179.90/mes · Alto Volumen / Hoteles)
  */
 object SubscriptionPlansBottomSheet {
 
@@ -344,17 +344,15 @@ object SubscriptionPlansBottomSheet {
             val storageLabel = formatStorageLimit(BillingManager.getStorageLimitMb(selectedTier))
             val aiCredits = BillingManager.getMonthlyAiCredits(selectedTier)
             val collaborators = BillingManager.getMaxCollaborators(selectedTier)
-            val sunatQuota = BillingManager.getSunatMonthlyQuota(selectedTier)
-            val sunatQuotaLabel = String.format(Locale.US, "%,d", sunatQuota)
 
             when (selectedTier) {
                 BillingManager.TIER_BASIC -> {
                     tvSelectedPlanHeader?.text = "Incluido en Plan Básico"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $sunatQuotaLabel SUNAT/mes · $storageLabel nube"
+                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · Logo propio en tickets"
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Facturación SUNAT ($sunatQuotaLabel/mes) + Logo propio"
-                    tvBenefit1Text?.text = "Emite boletas y facturas electrónicas ante SUNAT y tickets con tu propia marca."
+                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
+                    tvBenefit1Text?.text = "Imprime o comparte tickets de venta con tu marca. Facturación electrónica SUNAT: próximamente."
 
                     tvBenefit2Icon?.text = "☁️"
                     tvBenefit2Title?.text = "$storageLabel de Almacenamiento en la Nube"
@@ -371,11 +369,11 @@ object SubscriptionPlansBottomSheet {
 
                 BillingManager.TIER_PRO -> {
                     tvSelectedPlanHeader?.text = "Incluido en Plan Profesional"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits IA/mes · $sunatQuotaLabel SUNAT/mes · Sync + $collaborators colab"
+                    tvPlanAiCreditsGift?.text = "✨ $aiCredits IA/mes · Sync + $collaborators colab · $storageLabel nube"
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Facturación Electrónica SUNAT ($sunatQuotaLabel/mes)"
-                    tvBenefit1Text?.text = "Emite boletas y facturas electrónicas válidas ante SUNAT con logo propio."
+                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
+                    tvBenefit1Text?.text = "Tickets de venta con tu marca para imprimir o compartir. Facturación electrónica SUNAT: próximamente."
 
                     tvBenefit2Icon?.text = "🔄"
                     tvBenefit2Title?.text = "Sync en tiempo real + $collaborators colaboradores"
@@ -392,15 +390,15 @@ object SubscriptionPlansBottomSheet {
 
                 BillingManager.TIER_BUSINESS -> {
                     tvSelectedPlanHeader?.text = "Incluido en Plan Empresarial · Recomendado"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · Facturación SUNAT ($sunatQuotaLabel/mes)"
+                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · $collaborators colab"
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Facturación Electrónica SUNAT ($sunatQuotaLabel/mes)"
-                    tvBenefit1Text?.text = "Emite boletas y facturas electrónicas válidas ante SUNAT desde GoMezMart."
+                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
+                    tvBenefit1Text?.text = "Tickets de venta con tu marca para imprimir o compartir. Facturación electrónica SUNAT: próximamente."
 
-                    tvBenefit2Icon?.text = "🚀"
-                    tvBenefit2Title?.text = "Top Mercado + Marcos Empresariales"
-                    tvBenefit2Text?.text = "Prioridad de visibilidad en el Mercado y elegible a Verificación Oficial ✓."
+                    tvBenefit2Icon?.text = "👑"
+                    tvBenefit2Title?.text = "Marcos Empresariales"
+                    tvBenefit2Text?.text = "Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
 
                     tvBenefit3Icon?.text = "👥"
                     tvBenefit3Title?.text = "Hasta $collaborators colaboradores en tiempo real"
@@ -413,19 +411,19 @@ object SubscriptionPlansBottomSheet {
 
                 else -> {
                     tvSelectedPlanHeader?.text = "Incluido en Plan VIP · Ideal Hoteles y Alto Volumen"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · Facturación SUNAT ($sunatQuotaLabel/mes)"
+                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · $collaborators colab"
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Facturación SUNAT Alto Volumen ($sunatQuotaLabel/mes)"
-                    tvBenefit1Text?.text = "Diseñado para hoteles, distribuidoras y negocios de alta emisión diaria."
+                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
+                    tvBenefit1Text?.text = "Para negocios de alto volumen y hoteles. Facturación electrónica SUNAT: próximamente."
 
                     tvBenefit2Icon?.text = "👥"
                     tvBenefit2Title?.text = "Hasta $collaborators colaboradores + Todos los sistemas"
                     tvBenefit2Text?.text = "Operación multi-equipo en tiempo real en tienda, hotel y préstamos."
 
                     tvBenefit3Icon?.text = "👑"
-                    tvBenefit3Title?.text = "Prioridad máxima Mercado + Marcos VIP"
-                    tvBenefit3Text?.text = "Máxima exposición, marcos exclusivos y elegible a Verificación Oficial ✓."
+                    tvBenefit3Title?.text = "Marcos VIP"
+                    tvBenefit3Text?.text = "Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
 
                     tvBenefit4Icon?.text = "☁️"
                     tvBenefit4Title?.text = "$storageLabel en la Nube + Logo propio en tickets"

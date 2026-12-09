@@ -30,11 +30,11 @@ import java.util.concurrent.CopyOnWriteArraySet
 /**
  * Gestor oficial de Google Play Billing para los 5 planes de suscripción de GoMezMart
  * (modelo Greenter + CDT gratuito):
- * - Plan Gratuito (FREE - S/ 0 - 20 MB Nube · 25 SUNAT/mes · logo GoMezMart)
- * - Plan Básico (BASIC - S/ 19.90/mes - 150 MB Nube · 15 IA/mes · 250 SUNAT/mes · logo propio en Mi ticketera)
- * - Plan Profesional (PRO - S/ 29.90/mes - 500 MB Nube · 2 colab · 40 IA/mes · 500 SUNAT/mes · Sync + Marcos Pro + ✓)
- * - Plan Empresarial (BUSINESS - S/ 89.90/mes - 1.5 GB Nube · 5 colab · 100 IA/mes · 1,500 SUNAT/mes · Top Mercado)
- * - Plan VIP (VIP - S/ 179.90/mes - 5 GB Nube · 15 colab · 250 IA/mes · 5,000 SUNAT/mes · Todos los sistemas)
+ * - Plan Gratuito (FREE - S/ 0 - 20 MB Nube · logo GoMezMart)
+ * - Plan Básico (BASIC - S/ 19.90/mes - 150 MB Nube · 15 IA/mes · logo propio en Mi ticketera)
+ * - Plan Profesional (PRO - S/ 29.90/mes - 500 MB Nube · 2 colab · 40 IA/mes · Sync + Marcos Pro + ✓)
+ * - Plan Empresarial (BUSINESS - S/ 89.90/mes - 1.5 GB Nube · 5 colab · 100 IA/mes)
+ * - Plan VIP (VIP - S/ 179.90/mes - 5 GB Nube · 15 colab · 250 IA/mes · Todos los sistemas)
  *
  * Mantiene 100 % compatibilidad hacia atrás con los planes legacy `PRO_15` y `VIP_30`.
  */
