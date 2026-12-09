@@ -30,8 +30,8 @@ import kotlin.math.max
  * - Gratis (S/ 0 · Local · 20 MB · 25 SUNAT/mes)
  * - Básico (S/ 19.90/mes · 250 SUNAT/mes)
  * - Profesional (S/ 29.90/mes · 500 SUNAT/mes)
- * - Empresarial (S/ 69.90/mes · 1,500 SUNAT/mes · Recomendado)
- * - VIP (S/ 139.90/mes · 5,000 SUNAT/mes · Alto Volumen / Hoteles)
+ * - Empresarial (S/ 89.90/mes · 1,500 SUNAT/mes · Recomendado)
+ * - VIP (S/ 179.90/mes · 5,000 SUNAT/mes · Alto Volumen / Hoteles)
  */
 object SubscriptionPlansBottomSheet {
 
@@ -116,6 +116,8 @@ object SubscriptionPlansBottomSheet {
                 val behavior = BottomSheetBehavior.from(bottomSheet)
                 behavior.state = BottomSheetBehavior.STATE_EXPANDED
                 behavior.skipCollapsed = true
+                // Respaldo: si los insets no llegan al contenido, igual baja título y X bajo la barra de estado.
+                com.gomezmart.app.util.SheetStatusBarInsets.attach(dialog, bottomSheet, contentContainer ?: sheetView)
 
                 ViewCompat.setOnApplyWindowInsetsListener(sheetView) { _, insets ->
                     val topBars = insets.getInsets(
@@ -224,8 +226,8 @@ object SubscriptionPlansBottomSheet {
         val formattedPrices = mutableMapOf(
             BillingManager.TIER_BASIC to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC] ?: "S/ 19.90"),
             BillingManager.TIER_PRO to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_PRO] ?: "S/ 29.90"),
-            BillingManager.TIER_BUSINESS to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS] ?: "S/ 69.90"),
-            BillingManager.TIER_VIP to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_VIP] ?: "S/ 139.90")
+            BillingManager.TIER_BUSINESS to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS] ?: "S/ 89.90"),
+            BillingManager.TIER_VIP to (BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_VIP] ?: "S/ 179.90")
         )
         val loadedDetails = mutableMapOf<String, ProductDetails>()
 

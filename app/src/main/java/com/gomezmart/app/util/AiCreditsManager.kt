@@ -60,21 +60,13 @@ object AiCreditsManager {
         val productsEquivalent: Int get() = (totalCredits.coerceAtLeast(0)) / STUDIO_COST
     }
 
-    fun packBonusPercentForTier(tier: String): Int = when (BillingManager.normalizeTier(tier)) {
-        BillingManager.TIER_VIP -> PACK_BONUS_VIP_PERCENT
-        BillingManager.TIER_BUSINESS -> PACK_BONUS_VIP_30_PERCENT
-        BillingManager.TIER_PRO -> PACK_BONUS_PRO_15_PERCENT
-        BillingManager.TIER_BASIC -> PACK_BONUS_BASIC_PERCENT
-        else -> 0
-    }
-
-    /** Tope del bono del pack de 210 (igual que PACK_BONUS_CAP_PERCENT de functions/aiCredits.js). */
-    const val PACK_210_BONUS_CAP_PERCENT = 5
+    /** Opción A (2026-12-09): las recargas no tienen bono por plan (igual que functions/aiCredits.js). */
+    @Suppress("UNUSED_PARAMETER")
+    fun packBonusPercentForTier(tier: String): Int = 0
 
     fun packCreditsForTier(baseCredits: Int, tier: String): PackOffer {
         val base = baseCredits.coerceAtLeast(0)
-        val tierPct = packBonusPercentForTier(tier)
-        val pct = if (base == 210) minOf(tierPct, PACK_210_BONUS_CAP_PERCENT) else tierPct
+        val pct = packBonusPercentForTier(tier)
         val bonus = (base * pct) / 100
         return PackOffer(
             baseCredits = base,

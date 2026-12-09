@@ -557,11 +557,15 @@ object CourtesyExperienceManager {
         }
 
         // 5. Uso en vivo: Créditos IA (billetera en tiempo real)
-        val bonusPct = AiCreditsManager.packBonusPercentForTier(tier)
         fun renderCreditsWallet(w: AiCreditsManager.Wallet) {
             tvUsageCreditsValue.text = "${w.total} crédito${if (w.total == 1) "" else "s"}"
             val products = w.productsEquivalent
-            tvUsageCreditsSub.text = "${w.planCredits} del plan · ${w.purchasedCredits} comprados · +$bonusPct% al recargar ($products prod.)"
+            // La cortesía no incluye créditos IA mensuales (solo prueba gratis o recargas).
+            tvUsageCreditsSub.text = if (hasCourtesy) {
+                "${w.purchasedCredits} comprados · $products prod. · La cortesía no incluye IA mensual"
+            } else {
+                "${w.planCredits} del plan (${BillingManager.getMonthlyAiCredits(tier)}/mes) · ${w.purchasedCredits} comprados · $products prod."
+            }
         }
         renderCreditsWallet(AiCreditsManager.cachedWallet(activity) ?: AiCreditsManager.Wallet(0, 0))
         val walletReg = AiCreditsManager.listenWallet(activity) { w ->

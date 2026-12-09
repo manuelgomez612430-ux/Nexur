@@ -342,7 +342,7 @@
             android:baselineAligned="false"
             android:orientation="horizontal">
 
-            <!-- PLAN EMPRESARIAL (S/ 69.90) - RECOMENDADO -->
+            <!-- PLAN EMPRESARIAL (S/ 89.90) - RECOMENDADO -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSelectPlanBusiness"
                 style="@style/Widget.MaterialComponents.CardView"
@@ -416,7 +416,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 69.90 / mes"
+                        android:text="S/ 89.90 / mes"
                         android:textColor="@color/amber_700"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -434,7 +434,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- PLAN VIP (S/ 139.90) - ALTO VOLUMEN -->
+            <!-- PLAN VIP (S/ 179.90) - ALTO VOLUMEN -->
             <com.google.android.material.card.MaterialCardView
                 android:id="@+id/cardSelectPlanVip"
                 style="@style/Widget.MaterialComponents.CardView"
@@ -509,7 +509,7 @@
                         android:layout_marginTop="2dp"
                         android:ellipsize="end"
                         android:maxLines="1"
-                        android:text="S/ 139.90 / mes"
+                        android:text="S/ 179.90 / mes"
                         android:textColor="@color/slate_900"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -836,7 +836,7 @@
             android:layout_marginTop="13dp"
             android:insetTop="0dp"
             android:insetBottom="0dp"
-            android:text="👑 Activar Plan Empresarial · S/ 69.90/mes"
+            android:text="👑 Activar Plan Empresarial · S/ 89.90/mes"
             android:textAllCaps="false"
             android:textColor="@color/white"
             android:textSize="14.5sp"
