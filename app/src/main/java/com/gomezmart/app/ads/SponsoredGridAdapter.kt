@@ -4,6 +4,7 @@ import android.content.Context
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
@@ -13,6 +14,7 @@ import com.gomezmart.app.data.MarketplaceProduct
 import com.gomezmart.app.databinding.ItemMarketplaceFeaturedBinding
 import com.gomezmart.app.databinding.ItemMarketplaceNativeAdBinding
 import com.google.android.gms.ads.nativead.NativeAd
+import com.google.android.material.shape.ShapeAppearanceModel
 
 /**
  * "Espacio patrocinado" del Mercado: envuelve el adaptador de productos y mete una tarjeta a lo
@@ -35,6 +37,8 @@ class SponsoredGridAdapter(
     private val innerProductAt: (Int) -> MarketplaceProduct?,
     private val featuredPriceText: (Context, MarketplaceProduct) -> CharSequence,
     private val onFeaturedClick: (MarketplaceProduct) -> Unit,
+    /** Chip de entrega de la tienda (texto, estilo neutro) o null si no tiene; igual que la tarjeta normal. */
+    private val featuredDeliveryTag: (MarketplaceProduct) -> Pair<String, Boolean>? = { null },
     private val interval: Int = DEFAULT_INTERVAL
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -234,6 +238,28 @@ class SponsoredGridAdapter(
             b.tvFeaturedPrice.text = featuredPriceText(ctx, p)
             b.tvFeaturedStore.text = p.storeName
             b.tvFeaturedStore.visibility = if (p.storeName.isBlank()) View.GONE else View.VISIBLE
+            b.ivFeaturedStoreVerified.visibility = if (p.isStoreVerified) View.VISIBLE else View.GONE
+
+            val tag = featuredDeliveryTag(p)
+            if (tag == null) {
+                b.tvFeaturedDeliveryTag.visibility = View.GONE
+            } else {
+                val (label, neutral) = tag
+                b.tvFeaturedDeliveryTag.visibility = View.VISIBLE
+                b.tvFeaturedDeliveryTag.text = label
+                b.tvFeaturedDeliveryTag.setBackgroundResource(
+                    if (neutral) R.drawable.bg_pill_slate_light else R.drawable.bg_pill_emerald_light
+                )
+                b.tvFeaturedDeliveryTag.setTextColor(
+                    ContextCompat.getColor(ctx, if (neutral) R.color.slate_600 else R.color.emerald_700)
+                )
+            }
+
+            // Esquinas de 12dp en la foto, a juego con el borde de la tarjeta.
+            val radius = 12f * ctx.resources.displayMetrics.density
+            if (b.ivFeaturedPhoto.shapeAppearanceModel.topLeftCornerSize.getCornerSize(android.graphics.RectF()) != radius) {
+                b.ivFeaturedPhoto.shapeAppearanceModel = ShapeAppearanceModel.builder().setAllCornerSizes(radius).build()
+            }
             val photo = p.resolvedPhotoUrls().firstOrNull() ?: p.photoUrl
             Glide.with(b.ivFeaturedPhoto)
                 .load(photo)

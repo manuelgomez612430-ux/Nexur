@@ -1410,7 +1410,8 @@ class BuyerMarketplaceFragment : Fragment() {
             inner = marketplaceAdapter,
             innerProductAt = { marketplaceAdapter.itemAt(it) },
             featuredPriceText = { ctx, p -> priceText(ctx, p) },
-            onFeaturedClick = { openProductDetail(it) }
+            onFeaturedClick = { openProductDetail(it) },
+            featuredDeliveryTag = { p -> marketplaceAdapter.deliveryTagFor(p) }
         ).also { grid ->
             if (com.gomezmart.app.ads.MarketplaceNativeAdLoader.isEnabled) {
                 grid.attachAdLoader(com.gomezmart.app.ads.MarketplaceNativeAdLoader(requireContext()) { grid.onAdsChanged() })
@@ -3254,6 +3255,10 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         fun itemAt(position: Int): MarketplaceProduct? = items.getOrNull(position)
+
+        /** Chip de entrega (texto, estilo neutro) para la tarjeta Destacado del espacio patrocinado. */
+        fun deliveryTagFor(p: MarketplaceProduct): Pair<String, Boolean>? =
+            resolveProductDeliveryTag(p.storeId, p.storeType)?.let { it.label to it.isNeutralStyle }
 
         fun sharesLeadingItemKeys(other: List<MarketplaceProduct>, count: Int): Boolean {
             val checkCount = minOf(count, items.size, other.size)
