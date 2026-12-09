@@ -55,6 +55,24 @@ object NotificationHelper {
     private val avatarCache = ConcurrentHashMap<String, Bitmap>()
     private val recentMessagesMap = ConcurrentHashMap<String, Long>()
 
+    /** Ids de mensajes de chat ya avisados (el buzón y el push pueden avisar el mismo mensaje). */
+    private val notifiedChatMessageIds = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, Long>(64, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 300
+        }
+    )
+
+    /** true solo la primera vez que se pide avisar el mensaje [messageId] en este proceso. */
+    fun claimChatMessageNotification(messageId: String?): Boolean {
+        val id = messageId?.trim().orEmpty()
+        if (id.isEmpty()) return true
+        synchronized(notifiedChatMessageIds) {
+            if (notifiedChatMessageIds.containsKey(id)) return false
+            notifiedChatMessageIds[id] = System.currentTimeMillis()
+        }
+        return true
+    }
+
     fun clearChatHistory(senderKey: String) {
         if (senderKey.isNotBlank()) {
             activeChatMessagesMap.remove(senderKey)

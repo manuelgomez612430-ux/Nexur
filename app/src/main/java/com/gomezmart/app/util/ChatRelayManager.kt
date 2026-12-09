@@ -959,6 +959,25 @@ object ChatRelayManager {
                 chatDao.upsertChat(updatedChat)
                 clearRemoteTypingState(chatId)
 
+                // Aviso en cuanto el mensaje queda ENTREGADO (✓✓): antes dependía solo del push y, si este
+                // llegaba tarde, se descartaba o lo recibía otro teléfono, el emisor veía ✓✓ sin aviso aquí.
+                if (!isCurrentlyOpen && !updatedChat.isMuted && resolvedReqStatus != "REJECTED" &&
+                    NotificationHelper.claimChatMessageNotification(msgId)
+                ) {
+                    val notifTitle = if (resolvedReqStatus == "PENDING") {
+                        "📩 Solicitud de mensaje de $senderName"
+                    } else {
+                        "Nuevo mensaje de $senderName 💬"
+                    }
+                    try {
+                        NotificationHelper.showMessageNotification(
+                            context.applicationContext, notifTitle, previewText, chatId, senderId, senderPhoto
+                        )
+                    } catch (e: Exception) {
+                        ErrorReporter.report("ChatNotif", e, "No se pudo mostrar el aviso de chat")
+                    }
+                }
+
                 // ACK: borrar del buzón de Firebase. La copia temporal de la foto se conserva hasta que
                 // `downloadPendingIncomingMedia` la guarde en el teléfono.
                 acknowledgeAndDeleteRelay(myUid = myUid, messageId = msgId, tempMediaPath = "")
@@ -972,7 +991,7 @@ object ChatRelayManager {
                 touchedChats.add(chatId)
                 processedCount++
             } catch (e: Exception) {
-                Log.e(TAG, "Error procesando mensaje pendiente $msgId: ${e.message}")
+                ErrorReporter.report("ChatInbox", e, "Error procesando mensaje pendiente del buzón")
             } finally {
                 inFlightMessageIds.remove(msgId)
             }
@@ -1086,21 +1105,38 @@ object ChatRelayManager {
     ): Result<String> {
         val me = getMySenderSummary(context)
         val canonicalOtherUid = canonicalizeOtherUid(otherUid)
-        if (me.uid.isBlank() || canonicalOtherUid.isBlank()) {
+        val authUser = try { FirebaseAuth.getInstance().currentUser } catch (_: Exception) { null }
+        if (me.uid.isBlank() || canonicalOtherUid.isBlank() || authUser == null || authUser.isAnonymous) {
+            // Antes el fallo no dejaba rastro: queda registrado para ver en qué teléfonos pasa.
+            val why = when {
+                authUser == null -> "sin sesión"
+                authUser.isAnonymous -> "sesión anónima"
+                me.uid.isBlank() -> "uid vacío"
+                else -> "destinatario vacío"
+            }
+            ErrorReporter.report("ChatSend", IllegalStateException("Envío de chat bloqueado: $why"))
             return Result.failure(IllegalStateException("Usuario no autenticado"))
         }
 
         // Unificar siempre por chatId canónico (negocio + dueño = 1 sola conversación)
         val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
         val messageId = UUID.randomUUID().toString()
-        com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
-        val chatDao = ChatDatabase.getInstance(context).chatDao()
-        // Hora corregida con la del servidor y siempre posterior al último mensaje del chat:
-        // así un teléfono con la hora mal no desordena la conversación.
-        val now = nextOutgoingTimestamp(
-            serverNow = ServerClock.now(context),
-            lastMessageTime = chatDao.getChat(me.uid, resolvedChatId)?.lastMessageTime ?: 0L
-        )
+        val chatDao: com.gomezmart.app.data.ChatDao
+        val now: Long
+        try {
+            com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(context)
+            chatDao = ChatDatabase.getInstance(context).chatDao()
+            // Hora corregida con la del servidor y siempre posterior al último mensaje del chat:
+            // así un teléfono con la hora mal no desordena la conversación.
+            now = nextOutgoingTimestamp(
+                serverNow = ServerClock.now(context),
+                lastMessageTime = chatDao.getChat(me.uid, resolvedChatId)?.lastMessageTime ?: 0L
+            )
+        } catch (e: Exception) {
+            // Base local que no abre (migración, disco lleno): antes cerraba la app o no hacía nada.
+            ErrorReporter.report("ChatSend", e, "No se pudo preparar el envío en la base local")
+            return Result.failure(e)
+        }
 
         return try {
             val existingChat = chatDao.getChat(me.uid, resolvedChatId)
@@ -1212,10 +1248,9 @@ object ChatRelayManager {
             // Agendar respaldo ligero automático de texto en segundo plano
             ChatBackupWorker.enqueueDebouncedTextBackup(context)
 
-            // Si no hay conexión, conservar en PENDING (reloj) y agendar OutboxWorker automático
+            // Sin conexión aparente se agenda el OutboxWorker, pero se intenta igual (ver flushChatOutbox).
             if (!isNetworkConnected(context)) {
                 ChatOutboxWorker.enqueueNow(context)
-                return Result.success(messageId)
             }
 
             // Cola de salida del chat: se entregan los pendientes en orden, uno detrás de otro
@@ -1231,6 +1266,9 @@ object ChatRelayManager {
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error enviando mensaje relay: ${e.message}")
+            if (!isTransientNetworkError(e)) {
+                ErrorReporter.report("ChatSend", e, "Error enviando mensaje de chat (tipo=$messageType)")
+            }
             if (isTransientNetworkError(e)) {
                 // Mantener PENDING (reloj) y delegar al OutboxWorker al recuperar red
                 try {
@@ -1255,6 +1293,27 @@ object ChatRelayManager {
                 Result.failure(e)
             }
         }
+    }
+
+    private const val RELAY_WRITE_TIMEOUT_MS = 15_000L
+    private const val RELAY_ATTEMPTS_PREFS = "chat_relay_attempts"
+    private const val RELAY_ATTEMPTS_MAX = 300
+
+    /** ¿Ya se intentó escribir este mensaje en el buzón del destinatario (en esta instalación)? */
+    private fun wasRelayAttempted(context: Context, messageId: String): Boolean =
+        context.getSharedPreferences(RELAY_ATTEMPTS_PREFS, Context.MODE_PRIVATE).contains(messageId)
+
+    private fun markRelayAttempted(context: Context, messageId: String) {
+        val prefs = context.getSharedPreferences(RELAY_ATTEMPTS_PREFS, Context.MODE_PRIVATE)
+        if (prefs.contains(messageId)) return
+        val editor = prefs.edit().putLong(messageId, System.currentTimeMillis())
+        val all = prefs.all
+        if (all.size >= RELAY_ATTEMPTS_MAX) {
+            all.entries.sortedBy { (it.value as? Long) ?: 0L }
+                .take(all.size - RELAY_ATTEMPTS_MAX + 1)
+                .forEach { editor.remove(it.key) }
+        }
+        editor.commit()
     }
 
     /** Título/cuerpo/tipo de push especiales para un mensaje concreto (pedidos, solicitudes). */
@@ -1305,8 +1364,9 @@ object ChatRelayManager {
                     continue
                 }
                 if (!isNetworkConnected(context)) {
+                    // Algunos teléfonos (VPN, ahorro de datos, Android 7) informan "sin red" teniéndola: se
+                    // agenda el Worker y se intenta igual; la escritura tiene tiempo límite.
                     ChatOutboxWorker.enqueueNow(context)
-                    return
                 }
                 val override = pushOverride?.takeIf { it.messageId == msg.id }
                 deliverMessageToRelay(
@@ -1414,10 +1474,32 @@ object ChatRelayManager {
             }
 
             val firestore = FirebaseFirestore.getInstance()
-            firestore.collection("chat_inbox").document(otherUid)
-                .collection("pending").document(msg.id)
-                .set(pendingPayload)
-                .await()
+            val attemptedBefore = wasRelayAttempted(context, msg.id)
+            markRelayAttempted(context, msg.id)
+            try {
+                // Sin límite, con red inestable el await no terminaba nunca: el mensaje quedaba con el reloj,
+                // la cola del chat bloqueada y "Reintentar" no hacía nada.
+                kotlinx.coroutines.withTimeout(RELAY_WRITE_TIMEOUT_MS) {
+                    firestore.collection("chat_inbox").document(otherUid)
+                        .collection("pending").document(msg.id)
+                        .set(pendingPayload)
+                        .await()
+                }
+            } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
+                // Firestore conserva la escritura en su cola y la enviará al volver la red.
+                Log.w(TAG, "Envío ${msg.id}: sin respuesta en ${RELAY_WRITE_TIMEOUT_MS} ms, queda en cola")
+                chatDao.updateMessageStatus(me.uid, msg.id, "PENDING")
+                ChatOutboxWorker.enqueueNow(context)
+                return Result.success(msg.id)
+            } catch (e: FirebaseFirestoreException) {
+                // El buzón no admite actualizar (reglas: update = false). Si un intento anterior ya dejó el
+                // mensaje en el servidor (respuesta perdida), reescribirlo da PERMISSION_DENIED: está enviado.
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && attemptedBefore) {
+                    Log.w(TAG, "Envío ${msg.id}: ya estaba en el buzón del destinatario")
+                } else {
+                    throw e
+                }
+            }
 
             // Actualizar estado ligero de conversación con MAPAS ANIDADOS reales
             val statusPayload = buildNestedStatusPayload(
@@ -1478,6 +1560,8 @@ object ChatRelayManager {
                 ChatOutboxWorker.enqueueNow(context)
                 Result.success(msg.id)
             } else {
+                val code = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
+                ErrorReporter.report("ChatSend", e, "Mensaje de chat no enviado (code=$code, tipo=${msg.messageType})")
                 try {
                     chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
                 } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("ChatRelay", e, "No se marcó el mensaje como FAILED") }

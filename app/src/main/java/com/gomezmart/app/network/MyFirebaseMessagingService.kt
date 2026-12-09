@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gomezmart.app.util.NotificationHelper
+import kotlinx.coroutines.tasks.await
 
 class MyFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -116,14 +117,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
 
             when (type) {
                 "chat", "message" -> {
-                    // Descarga inmediata en ventana FCM para confirmar DELIVERED (✓✓) al emisor en milisegundos
-                    try {
-                        kotlinx.coroutines.runBlocking {
-                            kotlinx.coroutines.withTimeoutOrNull(4500L) {
-                                com.gomezmart.app.util.ChatRelayManager.pullPendingInboxNow(applicationContext)
-                            }
-                        }
-                    } catch (_: Exception) {}
+                    // Descarga inmediata en la ventana del push para confirmar DELIVERED (✓✓) al emisor.
+                    pullInboxAndFlushAcks()
                     // Respaldo con WorkManager por si la red falló durante la ventana FCM
                     ChatRelayPullWorker.enqueueNow(applicationContext)
                     val incomingMsgType = remoteMessage.data["messageType"].orEmpty().uppercase()
@@ -142,13 +137,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 "store_update" -> NotificationHelper.showStoreUpdateNotification(applicationContext, title, message, storeId, storeName, storeType)
                 else -> {
                     if (!chatId.isNullOrBlank()) {
-                        try {
-                            kotlinx.coroutines.runBlocking {
-                                kotlinx.coroutines.withTimeoutOrNull(4500L) {
-                                    com.gomezmart.app.util.ChatRelayManager.pullPendingInboxNow(applicationContext)
-                                }
-                            }
-                        } catch (_: Exception) {}
+                        pullInboxAndFlushAcks()
                         ChatRelayPullWorker.enqueueNow(applicationContext)
                     }
                     // La lista y el chat se actualizan solos desde la base local (sin aviso interno aparte)
@@ -171,6 +160,36 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
     }
 
     /**
+     * Descarga el buzón y ESPERA a que la confirmación (✓✓) llegue al servidor antes de devolver el control.
+     * Antes se cortaba a los 4,5 s y la escritura quedaba en la cola local de Firestore: con la app en
+     * segundo plano Android congelaba el proceso y el emisor seguía con un ✓ hasta abrir la app.
+     * FCM da ~20 s a un push de alta prioridad; se usan como máximo 9 s.
+     */
+    private fun pullInboxAndFlushAcks() {
+        val started = System.currentTimeMillis()
+        try {
+            kotlinx.coroutines.runBlocking {
+                val pulled = kotlinx.coroutines.withTimeoutOrNull(PULL_BUDGET_MS) {
+                    com.gomezmart.app.util.ChatRelayManager.pullPendingInboxNow(applicationContext)
+                }
+                if (pulled == null) {
+                    Log.w("FCM", "Buzón de chat no descargado en ${PULL_BUDGET_MS} ms; queda el Worker")
+                }
+                val remaining = TOTAL_BUDGET_MS - (System.currentTimeMillis() - started)
+                if (remaining > 500L) {
+                    kotlinx.coroutines.withTimeoutOrNull(remaining) {
+                        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                            .waitForPendingWrites()
+                            .await()
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            com.gomezmart.app.util.ErrorReporter.report("ChatPush", e, "Fallo al descargar el buzón desde el push")
+        }
+    }
+
+    /**
      * Notificación de chat solo cuando sirve: no si el chat está abierto, silenciado, el remitente bloqueado
      * o el mensaje ya se leyó (en este u otro dispositivo). Ver ChatRelayManager.shouldShowChatNotification.
      */
@@ -184,6 +203,8 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         mutedByServer: Boolean = false
     ) {
         if (mutedByServer) return
+        // El mismo mensaje pudo avisarse ya al descargarse del buzón (o llegar dos veces el push).
+        if (!NotificationHelper.claimChatMessageNotification(messageId)) return
         val show = try {
             kotlinx.coroutines.runBlocking {
                 com.gomezmart.app.util.ChatRelayManager.shouldShowChatNotification(applicationContext, senderId, messageId)
@@ -194,6 +215,11 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         if (show) {
             NotificationHelper.showMessageNotification(applicationContext, title ?: "", message ?: "", chatId, senderId, senderPhoto)
         }
+    }
+
+    private companion object {
+        const val PULL_BUDGET_MS = 7_000L
+        const val TOTAL_BUDGET_MS = 9_000L
     }
 
     override fun onNewToken(token: String) {
