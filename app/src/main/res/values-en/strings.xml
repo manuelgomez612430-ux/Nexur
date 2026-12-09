@@ -123,6 +123,8 @@
     <string name="mk_empty_soon_business">Businesses in this category will be added in your area soon.</string>
     <string name="mk_lodging">Lodging</string>
     <string name="mk_available">Available</string>
+    <string name="mk_featured_badge">★ Featured</string>
+    <string name="mk_featured_view">View product</string>
     <string name="mk_sponsored_ad">Ad</string>
     <string name="mk_unavailable">No availability</string>
     <string name="mk_per_night"> / night</string>

@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "featured_campaigns",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "isFeatured", "order": "ASCENDING" },
+        { "fieldPath": "featuredUntil", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "settings",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

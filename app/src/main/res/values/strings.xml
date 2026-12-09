@@ -143,6 +143,8 @@
     <string name="mk_empty_soon_business">Pronto se agregarán negocios de esta categoría en tu zona.</string>
     <string name="mk_lodging">Hospedaje</string>
     <string name="mk_available">Disponible</string>
+    <string name="mk_featured_badge">★ Destacado</string>
+    <string name="mk_featured_view">Ver producto</string>
     <string name="mk_sponsored_ad">Anuncio</string>
     <string name="mk_unavailable">Sin disponibilidad</string>
     <string name="mk_per_night"> / noche</string>

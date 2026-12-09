@@ -124,6 +124,8 @@
     <string name="mk_empty_soon_business">Presto ci saranno attività di questa categoria nella tua zona.</string>
     <string name="mk_lodging">Alloggio</string>
     <string name="mk_available">Disponibile</string>
+    <string name="mk_featured_badge">★ In evidenza</string>
+    <string name="mk_featured_view">Vedi prodotto</string>
     <string name="mk_sponsored_ad">Annuncio</string>
     <string name="mk_unavailable">Non disponibile</string>
     <string name="mk_per_night"> / notte</string>

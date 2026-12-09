@@ -1386,6 +1386,14 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // Destacados pagados del Mercado (fase 1: los activa el superadmin a mano).
+    // Lectura pública como marketplace_products: los invitados también navegan el Mercado.
+    // Nadie más escribe: un negocio no puede destacarse solo.
+    match /featured_campaigns/{campaignId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
     // =======================================================================
     // ✅ SOLICITUDES DE VERIFICACIÓN OFICIAL (`verification_requests/{uid}`)
     // =======================================================================
