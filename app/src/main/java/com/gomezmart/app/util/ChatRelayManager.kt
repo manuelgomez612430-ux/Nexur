@@ -88,9 +88,24 @@ object ChatRelayManager {
     val typingChatIds: StateFlow<Set<String>> = _typingChatIds.asStateFlow()
     private val typingExpiryJobs = ConcurrentHashMap<String, Job>()
 
+    // Último latido de "escribiendo" visto por chat: un valor NUEVO significa que el otro acaba de
+    // teclear, sin importar la diferencia de reloj entre teléfonos (antes, con el reloj de este
+    // teléfono adelantado o atrasado unos segundos, el indicador nunca aparecía).
+    private val lastSeenTypingTs = ConcurrentHashMap<String, Long>()
+
     private fun updateRemoteTypingState(chatId: String, typingTimestampMs: Long, serverNowMs: Long) {
         if (chatId.isBlank()) return
-        val remainingMs = ChatTypingHelper.remainingActiveMs(typingTimestampMs, serverNowMs)
+        val previous = lastSeenTypingTs.put(chatId, typingTimestampMs)
+        if (typingTimestampMs > 0L && previous != null && previous == typingTimestampMs) {
+            return // el documento cambió por otra cosa (entrega/lectura): no tocar el indicador
+        }
+        val remainingMs = when {
+            typingTimestampMs <= 0L -> 0L
+            // Latido nuevo recibido en vivo: vale el TTL completo desde que llegó.
+            previous != null -> ChatTypingHelper.TYPING_TTL_MS
+            // Primera lectura del documento: solo si el latido es reciente según el reloj.
+            else -> ChatTypingHelper.remainingActiveMs(typingTimestampMs, serverNowMs)
+        }
         typingExpiryJobs.remove(chatId)?.cancel()
         if (remainingMs > 0L) {
             if (chatId !in _typingChatIds.value) {
@@ -143,7 +158,9 @@ object ChatRelayManager {
             FirebaseFirestore.getInstance()
                 .collection("chat_status").document(canonicalChatId)
                 .set(payload, SetOptions.merge())
-        } catch (_: Exception) {
+                .addOnFailureListener { reportStatusWriteFailure("escribiendo", it) }
+        } catch (e: Exception) {
+            reportStatusWriteFailure("escribiendo", e)
         }
     }
 
@@ -812,6 +829,9 @@ object ChatRelayManager {
                 // Ya guardado en un lote anterior (el buzón aún no reflejaba el borrado): solo confirmar.
                 // Volver a guardarlo pisaría su estado (p. ej. READ -> DELIVERED) o la foto ya descargada.
                 if (chatDao.getMessageById(myUid, msgId) != null) {
+                    // Confirmar también la entrega: si el lote anterior falló a mitad, el emisor se
+                    // quedaba para siempre con un solo ✓.
+                    writeDeliveryAck(firestore, chatId, myUid, senderId, timestamp, currentChatId == chatId)
                     acknowledgeAndDeleteRelay(myUid, msgId, "")
                     continue
                 }
@@ -859,6 +879,9 @@ object ChatRelayManager {
                     editedAt = extractMillis(doc.get("editedAt"))
                 )
                 chatDao.upsertMessage(entity)
+                // Entregado (y leído si el chat está abierto) apenas el mensaje queda guardado: antes se
+                // escribía al final del lote y cualquier fallo intermedio dejaba al emisor con un ✓.
+                writeDeliveryAck(firestore, chatId, myUid, senderId, timestamp, isCurrentlyOpen)
 
                 val senderTitle = doc.getString("senderTitle")?.takeIf { it.isNotBlank() }
                     ?: existingChat?.otherTitle?.takeIf { it.isNotBlank() } ?: "Comprador"
@@ -944,14 +967,7 @@ object ChatRelayManager {
                 // y compensación anti Clock-Skew (`maxOf(now, timestamp)`).
                 // Entregado/leído hasta la hora de ESTE mensaje (la del emisor), no la hora de este teléfono:
                 // con el reloj adelantado se marcaban como entregados/leídos mensajes que aún no llegaban.
-                val ackTs = timestamp
-                val statusUpdate = buildNestedStatusPayload(
-                    participants = listOf(myUid, senderId),
-                    deliveredByUid = myUid to ackTs,
-                    readByUid = if (isCurrentlyOpen) (myUid to ackTs) else null
-                )
-                firestore.collection("chat_status").document(chatId)
-                    .set(statusUpdate, SetOptions.merge())
+                // (La confirmación de entrega/lectura ya se escribió al guardar el mensaje.)
 
                 touchedChats.add(chatId)
                 processedCount++
@@ -973,6 +989,44 @@ object ChatRelayManager {
             }
         }
         return processedCount
+    }
+
+    /**
+     * Confirma entregado (y leído si el chat está abierto) en `chat_status` hasta la hora del mensaje
+     * (reloj del emisor). Los errores se reportan: antes se perdían en silencio.
+     */
+    private fun writeDeliveryAck(
+        firestore: FirebaseFirestore,
+        chatId: String,
+        myUid: String,
+        senderId: String,
+        messageTimestamp: Long,
+        markRead: Boolean
+    ) {
+        if (chatId.isBlank() || senderId.isBlank() || messageTimestamp <= 0L) return
+        val payload = buildNestedStatusPayload(
+            participants = listOf(myUid, senderId),
+            deliveredByUid = myUid to messageTimestamp,
+            readByUid = if (markRead) (myUid to messageTimestamp) else null
+        )
+        try {
+            firestore.collection("chat_status").document(chatId)
+                .set(payload, SetOptions.merge())
+                .addOnFailureListener { reportStatusWriteFailure("entrega", it) }
+        } catch (e: Exception) {
+            reportStatusWriteFailure("entrega", e)
+        }
+    }
+
+    @Volatile private var statusFailureReported = false
+
+    /** Un solo reporte por sesión (Crashlytics) para no inundar; siempre queda en el log. */
+    private fun reportStatusWriteFailure(what: String, e: Throwable) {
+        Log.w(TAG, "chat_status ($what) rechazado: ${e.message}")
+        if (!statusFailureReported) {
+            statusFailureReported = true
+            ErrorReporter.report("ChatStatus", e, "No se pudo escribir chat_status ($what)")
+        }
     }
 
     private suspend fun acknowledgeAndDeleteRelay(myUid: String, messageId: String, tempMediaPath: String) {
@@ -1232,8 +1286,16 @@ object ChatRelayManager {
         val mutex = chatSendMutexes.getOrPut(chatId) { Mutex() }
         mutex.withLock {
             val chatDao = ChatDatabase.getInstance(context).chatDao()
-            val chat = chatDao.getChat(me.uid, chatId) ?: return
-            if (chat.otherUid.isBlank()) return
+            val chat = chatDao.getChat(me.uid, chatId)
+            if (chat == null || chat.otherUid.isBlank()) {
+                // Sin chat local (o sin destinatario) el envío nunca ocurría y el mensaje quedaba con
+                // el reloj para siempre: se marca FALLIDO para que "Reintentar" lo vuelva a intentar.
+                chatDao.getPendingOutgoingMessages(me.uid)
+                    .filter { it.chatId == chatId }
+                    .forEach { chatDao.updateMessageStatus(me.uid, it.id, "FAILED") }
+                Log.w(TAG, "flushChatOutbox: chat $chatId sin datos locales o sin destinatario")
+                return
+            }
             val pending = chatDao.getPendingOutgoingMessages(me.uid)
                 .filter { it.chatId == chatId }
                 .sortedWith(compareBy({ it.timestamp }, { it.id }))
@@ -1368,6 +1430,7 @@ object ChatRelayManager {
             )
             firestore.collection("chat_status").document(chatId)
                 .set(statusPayload, SetOptions.merge())
+                .addOnFailureListener { reportStatusWriteFailure("envío", it) }
 
             // Solo pasar a SENT si no fue ya marcado DELIVERED o READ mientras tanto
             val latestMsg = chatDao.getMessageById(me.uid, msg.id)
@@ -1470,12 +1533,31 @@ object ChatRelayManager {
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val msg = chatDao.getMessageById(me.uid, messageId)
             ?: return Result.failure(IllegalStateException("Mensaje local no encontrado"))
-        val chat = chatDao.getChat(me.uid, chatId)
-            ?: return Result.failure(IllegalStateException("Chat local no encontrado"))
-        val otherUid = chat.otherUid
-        if (otherUid.isBlank()) {
-            return Result.failure(IllegalStateException("Destinatario no encontrado"))
+        // El mensaje sabe a qué chat pertenece: usar ese id (el de la pantalla podía no coincidir).
+        val effectiveChatId = msg.chatId.ifBlank { chatId }
+        var chat = chatDao.getChat(me.uid, effectiveChatId)
+        if (chat == null || chat.otherUid.isBlank()) {
+            // Chat local ausente o sin destinatario: se reconstruye desde el id canónico "uidA_uidB".
+            val other = effectiveChatId.split("_").firstOrNull { it.isNotBlank() && it != me.uid }.orEmpty()
+            if (other.isBlank() || buildDirectChatId(me.uid, other) != effectiveChatId) {
+                return Result.failure(IllegalStateException("Destinatario no encontrado"))
+            }
+            val now = System.currentTimeMillis()
+            val rebuilt = (chat ?: LocalChatEntity(
+                ownerUid = me.uid,
+                chatId = effectiveChatId,
+                otherUid = other,
+                lastMessageText = msg.messageText,
+                lastMessageType = msg.messageType,
+                lastMessageSenderId = me.uid,
+                lastMessageStatus = "PENDING",
+                lastMessageTime = msg.timestamp,
+                updatedAt = now
+            )).copy(otherUid = other, updatedAt = now)
+            chatDao.upsertChat(rebuilt)
+            chat = rebuilt
         }
+        val otherUid = chat.otherUid
 
         val nextStatus = if (msg.messageType == "IMAGE") "UPLOADING" else "PENDING"
         chatDao.updateMessageStatus(me.uid, messageId, nextStatus)
@@ -1485,7 +1567,7 @@ object ChatRelayManager {
             return Result.success(messageId)
         }
 
-        flushChatOutbox(context, me, chatId)
+        flushChatOutbox(context, me, effectiveChatId)
         return when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {
             "FAILED" -> Result.failure(IllegalStateException("No se pudo reenviar el mensaje"))
             else -> Result.success(messageId)
@@ -1711,6 +1793,7 @@ object ChatRelayManager {
                     )
                     FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
                         .set(statusData, SetOptions.merge())
+                        .addOnFailureListener { reportStatusWriteFailure("lectura", it) }
                 }
                 // El historial antiguo `direct_chats` ya no se escribe: solo se lee como respaldo al recuperar.
             } catch (_: Exception) {}

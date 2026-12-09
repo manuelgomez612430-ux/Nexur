@@ -2200,6 +2200,10 @@ class ChatActivity : BaseActivity() {
         private var displayItems = mutableListOf<Any>()
         private var showTypingBubble: Boolean = false
 
+        /** Posición del mensaje en la lista visible, o -1 (para ubicar la barra de reacciones). */
+        fun positionOfMessage(messageId: String): Int =
+            displayItems.indexOfFirst { (it as? ChatMessage)?.id == messageId }
+
         /** Mensajes temporales que agregó la pantalla (fotos de chats de pedidos mientras se suben). */
         private val screenTemps = mutableListOf<ChatMessage>()
 
@@ -3866,7 +3870,7 @@ class ChatActivity : BaseActivity() {
                 binding.layoutFloatingExtraEmojis.visibility = if (isVisible) View.GONE else View.VISIBLE
                 animate().rotation(if (isVisible) 0f else 45f).setDuration(150L).start()
                 binding.cardFloatingReactionBar.post {
-                    positionFloatingReactionBar(anchorView)
+                    positionFloatingReactionBar(resolveCurrentBubble(msg.id) ?: anchorView)
                 }
             }
         }
@@ -3893,8 +3897,12 @@ class ChatActivity : BaseActivity() {
         bar.scaleX = 0.88f
         bar.scaleY = 0.88f
         bar.visibility = View.VISIBLE
-        bar.post {
-            positionFloatingReactionBar(anchorView)
+        // La selección re-vincula la lista (notifyDataSetChanged): la vista tocada puede haberse
+        // reciclado o movido. Se espera al siguiente layout y se busca la burbuja ACTUAL del mensaje.
+        val targetId = msg.id
+        binding.rvChatMessages.post {
+            if (selectedMessageId != targetId || bar.visibility != View.VISIBLE) return@post
+            positionFloatingReactionBar(resolveCurrentBubble(targetId) ?: anchorView)
             bar.animate()
                 .alpha(1f)
                 .scaleX(1f)
@@ -3903,6 +3911,15 @@ class ChatActivity : BaseActivity() {
                 .setInterpolator(android.view.animation.OvershootInterpolator(1.1f))
                 .start()
         }
+    }
+
+    /** Burbuja visible del mensaje [messageId] tras el último layout de la lista. */
+    private fun resolveCurrentBubble(messageId: String): View? {
+        if (!::adapter.isInitialized) return null
+        val pos = adapter.positionOfMessage(messageId)
+        if (pos < 0) return null
+        val holder = binding.rvChatMessages.findViewHolderForAdapterPosition(pos) ?: return null
+        return holder.itemView.findViewById<View>(R.id.cardMessageBubble) ?: holder.itemView
     }
 
     private fun positionFloatingReactionBar(anchorView: View) {
@@ -3917,20 +3934,25 @@ class ChatActivity : BaseActivity() {
             View.MeasureSpec.makeMeasureSpec(binding.root.width, View.MeasureSpec.AT_MOST),
             View.MeasureSpec.makeMeasureSpec(binding.root.height, View.MeasureSpec.AT_MOST)
         )
-        val barHeight = if (bar.height > 0) bar.height.toFloat() else bar.measuredHeight.toFloat()
+        // Altura medida AHORA: bar.height guarda la del último layout (p. ej. con el panel de más
+        // emojis abierto) y dejaba la barra muy por encima del mensaje.
+        val barHeight = bar.measuredHeight.toFloat()
         val maxTop = (binding.layoutChatInput.top.toFloat() - barHeight - (8f * density)).coerceAtLeast(minTop)
 
         if (!anchorView.isAttachedToWindow) {
-            bar.translationY = minTop
+            bar.translationY = minTop - bar.top
             return
         }
 
-        val rootLoc = IntArray(2)
+        // Coordenadas en el padre REAL de la barra (no en la raíz): con insets/edge-to-edge el padre
+        // puede estar desplazado y la barra quedaba muy por encima del mensaje.
+        val parentView = (bar.parent as? View) ?: binding.root
+        val parentLoc = IntArray(2)
         val anchorLoc = IntArray(2)
-        binding.root.getLocationInWindow(rootLoc)
+        parentView.getLocationInWindow(parentLoc)
         anchorView.getLocationInWindow(anchorLoc)
 
-        val anchorTop = (anchorLoc[1] - rootLoc[1]).toFloat()
+        val anchorTop = (anchorLoc[1] - parentLoc[1]).toFloat()
         val anchorBottom = anchorTop + anchorView.height.toFloat()
 
         val preferredAbove = anchorTop - barHeight - gapPx
@@ -3940,7 +3962,8 @@ class ChatActivity : BaseActivity() {
             preferredBelow <= maxTop -> preferredBelow.coerceAtLeast(minTop)
             else -> minTop
         }
-        bar.translationY = targetY
+        // translationY se suma a la posición de layout de la barra (top + margen).
+        bar.translationY = targetY - bar.top
     }
 
     private fun clearMessageSelection() {
