@@ -41,11 +41,18 @@ class BuyerBookingsActivity : BaseActivity() {
         binding.rvBuyerBookings.adapter = adapter
     }
 
+    private companion object {
+        const val BOOKINGS_LIMIT = 50L
+    }
+
     private fun loadMyBookings() {
         val userId = auth.currentUser?.uid ?: return
         
+        // Índice de grupo de colecciones buyerId + bookingDate DESC (firestore.indexes.json).
         db.collectionGroup("booking_requests")
             .whereEqualTo("buyerId", userId)
+            .orderBy("bookingDate", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(BOOKINGS_LIMIT)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
                 

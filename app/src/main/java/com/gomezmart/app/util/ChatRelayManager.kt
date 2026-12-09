@@ -56,6 +56,8 @@ object ChatRelayManager {
     private const val TAG = "ChatRelayManager"
     private const val BUCKET_USERS = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
     private const val TEMP_TTL_MS = 30L * 24L * 60L * 60L * 1000L
+    // Tope del listener global de chat_status (sin orderBy: no todos los documentos tienen lastMessageAt).
+    internal const val CHAT_STATUS_LISTEN_LIMIT = 300L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlightMessageIds: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
@@ -502,6 +504,7 @@ object ChatRelayManager {
                 globalStatusUid = myUid
                 globalStatusReg = db.collection("chat_status")
                     .whereArrayContains("participants", myUid)
+                    .limit(CHAT_STATUS_LISTEN_LIMIT)
                     .addSnapshotListener { snap, _ ->
                         if (snap == null || snap.isEmpty) return@addSnapshotListener
                         // Solo los chats que cambiaron (la primera vez llegan todos como ADDED).

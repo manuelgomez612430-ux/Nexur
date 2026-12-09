@@ -2994,7 +2994,10 @@ class BuyerMarketplaceFragment : Fragment() {
                                 async {
                                     runCatching {
                                         val snap = db.collection("users").document(store.id)
-                                            .collection("reviews").get().await()
+                                            .collection("reviews")
+                                            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+                                            .limit(30)
+                                            .get().await()
                                         if (!snap.isEmpty) {
                                             synchronized(storeRatings) {
                                                 snap.documents.forEach { doc ->

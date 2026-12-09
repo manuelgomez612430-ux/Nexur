@@ -35,7 +35,9 @@ object AiCreditsManager {
         val adViewsPerCredit: Int = 0,
         val adViewsDay: String = "",
         val adViewsToday: Int = 0,
-        val adDailyCap: Int = 0
+        val adDailyCap: Int = 0,
+        /** Prueba gratuita del Estudio IA: null = aún no se sabe (caché local), true/false del servidor. */
+        val freeTrialClaimed: Boolean? = null
     ) {
         val total: Int get() = planCredits + rewardCredits + purchasedCredits
 
@@ -62,9 +64,13 @@ object AiCreditsManager {
         else -> 0
     }
 
+    /** Tope del bono del pack de 210 (igual que PACK_BONUS_CAP_PERCENT de functions/aiCredits.js). */
+    const val PACK_210_BONUS_CAP_PERCENT = 5
+
     fun packCreditsForTier(baseCredits: Int, tier: String): PackOffer {
         val base = baseCredits.coerceAtLeast(0)
-        val pct = packBonusPercentForTier(tier)
+        val tierPct = packBonusPercentForTier(tier)
+        val pct = if (base == 210) minOf(tierPct, PACK_210_BONUS_CAP_PERCENT) else tierPct
         val bonus = (base * pct) / 100
         return PackOffer(
             baseCredits = base,
@@ -179,7 +185,8 @@ object AiCreditsManager {
             adViewsPerCredit = toInt(data?.get("adViewsPerCredit")).coerceAtLeast(0),
             adViewsDay = data?.get("adViewsDay") as? String ?: "",
             adViewsToday = toInt(data?.get("adViewsToday")).coerceAtLeast(0),
-            adDailyCap = toInt(data?.get("adDailyCap")).coerceAtLeast(0)
+            adDailyCap = toInt(data?.get("adDailyCap")).coerceAtLeast(0),
+            freeTrialClaimed = data?.get("freeTrialClaimed") == true
         )
 
     fun parseLedgerEntry(id: String, data: Map<String, Any?>?): LedgerEntry? {
@@ -206,6 +213,7 @@ object AiCreditsManager {
         "STUDIO_SPEND" -> "📸 Estudio IA"
         "STUDIO_REFUND" -> "↩️ Devolución por fotos no logradas"
         "AD_REWARD" -> "📺 Crédito por ver anuncios"
+        "FREE_TRIAL" -> "🎁 Prueba gratis del Estudio IA"
         "ADMIN_ADJUST" -> "🛠️ Ajuste de soporte"
         else -> "Movimiento"
     }

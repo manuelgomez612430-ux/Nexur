@@ -56,6 +56,9 @@ object AiCreditsApi {
             JSONObject().apply { if (!subscriptionToken.isNullOrBlank()) put("purchaseToken", subscriptionToken) }
         )
 
+    /** Prueba gratuita del Estudio IA (3 créditos, una vez por cuenta; el servidor decide). */
+    suspend fun claimFreeTrial(): CallResult = call("claimAiFreeTrial", JSONObject())
+
     /** Pide al servidor el claim `role: authenticated` para usar Supabase Storage con identidad. */
     suspend fun ensureStorageIdentity(): CallResult = call("ensureSupabaseRoleClaim", JSONObject())
 

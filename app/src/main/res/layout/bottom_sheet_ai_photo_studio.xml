@@ -94,6 +94,8 @@
         </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
+    <include layout="@layout/include_ai_free_trial_card" />
+
     <!-- Estado Cargando -->
     <LinearLayout
         android:id="@+id/layoutAiStudioLoading"

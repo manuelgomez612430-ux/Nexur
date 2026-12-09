@@ -170,4 +170,10 @@
     <string name="account_join_team_guest_msg">You need to sign in to your account to join a team.</string>
     <string name="account_join_team_guest_login">Sign in</string>
     <string name="account_join_team_guest_close">Close</string>
+    <string name="ai_free_trial_title">🎁 Free AI Studio trial</string>
+    <string name="ai_free_trial_body">Get 3 free credits (1 session of 3 photos) to see the result before buying. Once per account.</string>
+    <string name="ai_free_trial_cta">Activate free trial</string>
+    <string name="ai_free_trial_granted">Done! 3 credits were added to your balance.</string>
+    <string name="ai_free_trial_already">The free trial was already used on this account.</string>
+    <string name="ai_free_trial_error">We could not activate the trial. Try again in a moment.</string>
 </resources>

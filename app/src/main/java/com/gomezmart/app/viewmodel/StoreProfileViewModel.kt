@@ -49,6 +49,8 @@ class StoreProfileViewModel : ViewModel() {
         if (storeId.isEmpty()) return
         reviewsRegistration?.remove()
         reviewsRegistration = db.collection("users").document(storeId).collection("reviews")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(100)
             .addSnapshotListener { snapshot, _ ->
                 if (snapshot == null) return@addSnapshotListener
                 val parsed = snapshot.documents.mapNotNull { doc ->

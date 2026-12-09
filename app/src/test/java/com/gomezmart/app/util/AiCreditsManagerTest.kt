@@ -120,10 +120,11 @@ class AiCreditsManagerTest {
         assertEquals(33, pro90.productsEquivalent)
 
         val vip210 = AiCreditsManager.packCreditsForTier(210, BillingManager.TIER_VIP_30)
-        assertEquals(20, vip210.bonusPercent)
-        assertEquals(42, vip210.bonusCredits)
-        assertEquals(252, vip210.totalCredits)
-        assertEquals(84, vip210.productsEquivalent)
+        // El pack de 210 tiene el bono topado en +5 %.
+        assertEquals(5, vip210.bonusPercent)
+        assertEquals(10, vip210.bonusCredits)
+        assertEquals(220, vip210.totalCredits)
+        assertEquals(73, vip210.productsEquivalent)
     }
 
     @Test

@@ -171,4 +171,10 @@
     <string name="account_join_team_guest_msg">Per unirti a un team devi accedere al tuo account.</string>
     <string name="account_join_team_guest_login">Accedi</string>
     <string name="account_join_team_guest_close">Chiudi</string>
+    <string name="ai_free_trial_title">🎁 Prova gratuita dello Studio IA</string>
+    <string name="ai_free_trial_body">Ti regaliamo 3 crediti (1 sessione da 3 foto) per vedere il risultato prima di acquistare. Solo una volta per account.</string>
+    <string name="ai_free_trial_cta">Attiva prova gratuita</string>
+    <string name="ai_free_trial_granted">Fatto! Abbiamo aggiunto 3 crediti al tuo saldo.</string>
+    <string name="ai_free_trial_already">La prova gratuita è già stata usata su questo account.</string>
+    <string name="ai_free_trial_error">Non siamo riusciti ad attivare la prova. Riprova tra poco.</string>
 </resources>

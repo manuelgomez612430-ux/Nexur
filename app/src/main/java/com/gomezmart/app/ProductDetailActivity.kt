@@ -1265,6 +1265,8 @@ class ProductDetailActivity : BaseActivity() {
         photoUploadNoticeShown = false
         productReviewsRegistration = db.collection("users").document(sId)
             .collection(collectionName).document(prodId).collection("reviews")
+            .orderBy("timestamp", com.google.firebase.firestore.Query.Direction.DESCENDING)
+            .limit(50)
             .addSnapshotListener { snapshot, _ ->
                 if (snapshot == null) return@addSnapshotListener
                 val reviews = snapshot.documents.mapNotNull { doc ->

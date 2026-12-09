@@ -171,4 +171,10 @@
     <string name="account_join_team_guest_msg">Para entrar em uma equipe, você precisa entrar na sua conta.</string>
     <string name="account_join_team_guest_login">Entrar</string>
     <string name="account_join_team_guest_close">Fechar</string>
+    <string name="ai_free_trial_title">🎁 Teste grátis do Estúdio IA</string>
+    <string name="ai_free_trial_body">Ganhe 3 créditos (1 sessão de 3 fotos) para ver o resultado antes de comprar. Apenas uma vez por conta.</string>
+    <string name="ai_free_trial_cta">Ativar teste grátis</string>
+    <string name="ai_free_trial_granted">Pronto! Somamos 3 créditos ao seu saldo.</string>
+    <string name="ai_free_trial_already">O teste grátis já foi usado nesta conta.</string>
+    <string name="ai_free_trial_error">Não foi possível ativar o teste. Tente novamente em instantes.</string>
 </resources>

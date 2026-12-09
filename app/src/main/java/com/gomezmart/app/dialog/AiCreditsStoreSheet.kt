@@ -19,6 +19,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.gomezmart.app.R
 import com.gomezmart.app.util.AiCreditPurchaseEvent
 import com.gomezmart.app.util.AiCreditsManager
+import com.gomezmart.app.util.AiFreeTrialCard
 import com.gomezmart.app.util.BillingManager
 import com.gomezmart.app.util.RewardedAdManager
 import com.google.android.material.progressindicator.LinearProgressIndicator
@@ -34,6 +35,9 @@ import java.util.Locale
 object AiCreditsStoreSheet {
 
     private const val PREF_GIFTS_HIDDEN = "ai_credits_plan_gifts_hidden"
+
+    /** Créditos IA por anuncios: apagado (decisión de negocio). El código SSV del servidor se conserva. */
+    private const val ADS_REWARD_UI_ENABLED = false
 
     /**
      * Chip "✨ X créditos" del inicio de cada sistema (Productos, Hotel, Préstamos). Solo para el
@@ -149,7 +153,8 @@ object AiCreditsStoreSheet {
         var waitingAdCredit = false
         fun renderAd() {
             val w = lastWallet
-            val adsOn = adConfig.enabled && RewardedAdManager.isAvailable
+            // Créditos por anuncios apagados en la UI (el SSV del servidor sigue, apagado por config).
+            val adsOn = ADS_REWARD_UI_ENABLED && adConfig.enabled && RewardedAdManager.isAvailable
             cardAd.visibility = if (adsOn) View.VISIBLE else View.GONE
             if (!adsOn) return
             val perCredit = if (w.adViewsPerCredit > 0) w.adViewsPerCredit else adConfig.viewsPerCredit
@@ -205,8 +210,12 @@ object AiCreditsStoreSheet {
             renderAd()
         }
         renderWallet(lastWallet)
+        val freeTrialCard = AiFreeTrialCard(view.findViewById(R.id.cardAiFreeTrial))
         val walletRegistration = AiCreditsManager.listenWallet(activity) { w ->
-            if (dialog.isShowing) renderWallet(w)
+            if (dialog.isShowing) {
+                renderWallet(w)
+                freeTrialCard.render(w)
+            }
         }
 
         // Aviso de regalos de los planes: Ocultar visible + píldora para volver a mostrar (se recuerda).
@@ -229,7 +238,7 @@ object AiCreditsStoreSheet {
             tvStatus.visibility = if (text.isNullOrBlank()) View.GONE else View.VISIBLE
         }
 
-        FirebaseFirestore.getInstance().collection("app_config").document("ai_ad_rewards").get()
+        if (ADS_REWARD_UI_ENABLED) FirebaseFirestore.getInstance().collection("app_config").document("ai_ad_rewards").get()
             .addOnSuccessListener { snap ->
                 adConfig = AiCreditsManager.parseAdRewardConfig(snap.data)
                 if (dialog.isShowing) {

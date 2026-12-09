@@ -25,6 +25,7 @@ import com.google.android.material.card.MaterialCardView
 import com.google.android.material.checkbox.MaterialCheckBox
 import com.gomezmart.app.R
 import com.gomezmart.app.util.AiCreditsManager
+import com.gomezmart.app.util.AiFreeTrialCard
 import com.gomezmart.app.util.AppRemoteConfigGuard
 import com.gomezmart.app.util.NexiCharacterAnimator
 import com.gomezmart.app.util.NexiAvatarView
@@ -521,9 +522,11 @@ object ProductAiPhotoStudioSheet {
         // Saldo en tiempo real: hasta que Firestore responda no se permite generar.
         var walletLive = false
 
+        val freeTrialCard = AiFreeTrialCard(view.findViewById(R.id.cardAiFreeTrial))
         val walletRegistration = AiCreditsManager.listenWallet(context, includeCached = false) { w ->
             if (!dialog.isShowing) return@listenWallet
             wallet = w
+            freeTrialCard.render(w)
             walletLive = true
             renderSubtitle()
             if (configVisible) {

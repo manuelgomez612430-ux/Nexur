@@ -222,7 +222,10 @@
             android:layout_marginTop="8dp"
             android:orientation="vertical" />
 
-        <!-- Créditos gratis viendo anuncios con recompensa (AdMob, verificados por el servidor). -->
+        <include layout="@layout/include_ai_free_trial_card" />
+
+        <!-- Créditos gratis viendo anuncios con recompensa (AdMob, verificados por el servidor).
+             Apagado: app_config/ai_ad_rewards.enabled = false y ADS_REWARD_UI_ENABLED en la app. -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/cardAiAdReward"
             android:layout_width="match_parent"
