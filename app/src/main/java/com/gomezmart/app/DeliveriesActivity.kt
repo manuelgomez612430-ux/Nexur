@@ -97,7 +97,13 @@ class DeliveriesActivity : BaseActivity() {
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .limit(100) // Pedidos recientes del negocio; antes se escuchaba el historial completo.
             .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null) return@addSnapshotListener
+                if (e != null) {
+                    // Antes se ignoraba: sin el índice (storeId + timestamp) la lista quedaba vacía sin aviso.
+                    com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudieron cargar los pedidos de la tienda")
+                    Toast.makeText(this, "No se pudieron cargar los pedidos. Revisa tu conexión e inténtalo de nuevo.", Toast.LENGTH_LONG).show()
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
                 
                 allOrders = snapshot.documents.mapNotNull { doc ->
                     doc.toObject(OrderModel::class.java)?.copy(id = doc.id)
@@ -182,7 +188,16 @@ class DeliveriesActivity : BaseActivity() {
             }
             .addOnFailureListener { e ->
                 loading.dismiss()
-                Toast.makeText(this, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudo actualizar el pedido $orderId")
+                val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code
+                val msg = when (code) {
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED ->
+                        "No tienes permiso para cambiar este pedido (o ya cambió de estado). Actualiza la lista."
+                    com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE ->
+                        "Sin conexión. Inténtalo de nuevo."
+                    else -> "No se pudo actualizar el pedido: ${e.message}"
+                }
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
             }
     }
 

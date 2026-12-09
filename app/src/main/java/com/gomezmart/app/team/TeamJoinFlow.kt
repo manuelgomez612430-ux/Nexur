@@ -146,7 +146,7 @@ object TeamJoinFlow {
                 .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE)
                 .enableAutoZoom()
                 .build()
-            com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(activity, options).startScan()
+            com.gomezmart.app.util.CodeScannerHelper.startScan(activity, options)
                 .addOnSuccessListener { barcode ->
                     val code = codeFromQr(barcode.rawValue.orEmpty())
                     if (code == null) {
@@ -155,9 +155,6 @@ object TeamJoinFlow {
                         sheetBinding.etJoinCode.setText(formatCodeDisplay(code))
                         submit(code)
                     }
-                }
-                .addOnFailureListener {
-                    Toast.makeText(activity, "No se pudo abrir el escáner. Escribe el código.", Toast.LENGTH_SHORT).show()
                 }
         }
 

@@ -439,9 +439,9 @@ class AddProductActivity : BaseActivity() {
                 .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
                 .enableAutoZoom()
                 .build()
-            GmsBarcodeScanning.getClient(this, options).startScan()
+            // El ayudante explica el fallo (módulo de Google Play sin descargar, permiso) y lo registra.
+            com.gomezmart.app.util.CodeScannerHelper.startScan(this, options)
                 .addOnSuccessListener { barcode -> barcode.rawValue?.let { validarYAgregarCodigo(it) } }
-                .addOnFailureListener { Toast.makeText(this, "No se pudo abrir el escáner", Toast.LENGTH_SHORT).show() }
         }
         binding.btnGenerateCode.setOnClickListener { generarCodigoAutomatico() }
 

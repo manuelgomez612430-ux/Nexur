@@ -650,8 +650,7 @@ class VentasActivity : BaseActivity() {
             .enableAutoZoom()
             .build()
 
-        val scanner = GmsBarcodeScanning.getClient(this, options)
-        scanner.startScan()
+        com.gomezmart.app.util.CodeScannerHelper.startScan(this, options)
             .addOnSuccessListener { barcode ->
                 val code = barcode.rawValue ?: ""
                 val matched = allProducts.find { it.codigo?.split(",")?.contains(code) == true || it.codigo == code }
@@ -661,10 +660,6 @@ class VentasActivity : BaseActivity() {
                 } else {
                     Toast.makeText(this, "Producto no encontrado: $code", Toast.LENGTH_SHORT).show()
                 }
-            }
-            .addOnFailureListener { e ->
-                Toast.makeText(this, "Error del escáner: ${e.message}", Toast.LENGTH_LONG).show()
-                e.printStackTrace()
             }
     }
 

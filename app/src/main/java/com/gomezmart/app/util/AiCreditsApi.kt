@@ -70,7 +70,16 @@ object AiCreditsApi {
         if (!first.ok && first.code.equals("UNAUTHENTICATED", ignoreCase = true) &&
             FirebaseAuth.getInstance().currentUser != null
         ) {
-            return@withContext callOnce(name, data, forceAppCheck = true)
+            val second = callOnce(name, data, forceAppCheck = true)
+            val reason = AppCheckHeaderHelper.lastFailure
+            if (!second.ok && second.code.equals("UNAUTHENTICATED", ignoreCase = true) && reason != null) {
+                // La sesión es válida pero este teléfono no consiguió el sello de Google Play Integrity.
+                return@withContext second.copy(
+                    message = "Este teléfono no pasó la verificación de seguridad de Google Play. " +
+                        "Actualiza Google Play Store y Servicios de Google Play, y usa la app instalada desde Play Store."
+                )
+            }
+            return@withContext second
         }
         first
     }

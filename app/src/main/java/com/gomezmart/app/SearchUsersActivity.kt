@@ -1152,7 +1152,7 @@ class SearchUsersActivity : BaseActivity() {
             .enableAutoZoom()
             .build()
 
-        com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(this, options).startScan()
+        com.gomezmart.app.util.CodeScannerHelper.startScan(this, options)
             .addOnSuccessListener { barcode ->
                 val raw = barcode.rawValue ?: ""
                 val targetUid = when {
@@ -1168,9 +1168,6 @@ class SearchUsersActivity : BaseActivity() {
                     return@addOnSuccessListener
                 }
                 loadAndPreviewUserByUid(targetUid)
-            }
-            .addOnFailureListener {
-                Toast.makeText(this, "No se pudo abrir el escáner QR", Toast.LENGTH_SHORT).show()
             }
     }
 

@@ -1635,7 +1635,7 @@ class ChatActivity : BaseActivity() {
                         } else {
                             Toast.makeText(
                                 this@ChatActivity,
-                                "No se pudo reenviar. Verifica tu conexión.",
+                                res.exceptionOrNull()?.message ?: "No se pudo reenviar. Verifica tu conexión.",
                                 Toast.LENGTH_LONG
                             ).show()
                         }

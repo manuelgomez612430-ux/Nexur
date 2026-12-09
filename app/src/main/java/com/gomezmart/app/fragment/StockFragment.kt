@@ -628,8 +628,7 @@ class StockFragment : Fragment() {
             .enableAutoZoom()
             .build()
 
-        val scanner = GmsBarcodeScanning.getClient(ctx, options)
-        scanner.startScan()
+        com.gomezmart.app.util.CodeScannerHelper.startScan(ctx, options)
             .addOnSuccessListener { barcode ->
                 val code = barcode.rawValue ?: ""
                 if (code.isNotEmpty()) {

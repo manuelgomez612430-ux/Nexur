@@ -91,6 +91,7 @@ class BuyerOrdersActivity : BaseActivity() {
                 .addSnapshotListener { snapshot, e ->
                     if (e != null) {
                         Log.e("BuyerOrders", "Listen failed: ${e.message}")
+                        com.gomezmart.app.util.ErrorReporter.report("BuyerOrders", e, "No se pudieron cargar los pedidos del comprador")
                         return@addSnapshotListener
                     }
                     if (snapshot == null) return@addSnapshotListener

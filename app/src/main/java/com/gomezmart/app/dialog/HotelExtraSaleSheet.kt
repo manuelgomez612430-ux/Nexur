@@ -70,8 +70,7 @@ object HotelExtraSaleSheet {
             .setBarcodeFormats(Barcode.FORMAT_ALL_FORMATS)
             .build()
 
-        GmsBarcodeScanning.getClient(context, options)
-            .startScan()
+        com.gomezmart.app.util.CodeScannerHelper.startScan(context, options)
             .addOnSuccessListener { barcode ->
                 val raw = barcode.rawValue?.trim().orEmpty()
                 if (raw.isEmpty()) {

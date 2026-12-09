@@ -249,6 +249,12 @@
             </intent-filter>
         </service>
 
+        <!-- Escáner de códigos (ML Kit): Google Play descarga su módulo al instalar la app; sin esto,
+             el primer intento de escanear fallaba mientras el módulo se bajaba. -->
+        <meta-data
+            android:name="com.google.mlkit.vision.DEPENDENCIES"
+            android:value="barcode_ui" />
+
         <!-- Configuración predeterminada de Notificaciones Push (FCM) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"

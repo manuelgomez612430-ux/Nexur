@@ -21,12 +21,29 @@ object AppCheckHeaderHelper {
     // "Unauthenticated". Las funciones estrictas esperan hasta 12 s.
     const val STRICT_TIMEOUT_MS = 12_000L
 
+    /** Motivo del último fallo al pedir el token (null si el último intento funcionó). */
+    @Volatile var lastFailure: String? = null
+        private set
+    @Volatile private var failureReported = false
+
+    private fun recordFailure(e: Throwable) {
+        lastFailure = e.message ?: e.javaClass.simpleName
+        Log.w(TAG, "Token App Check no disponible: ${e.message}")
+        // Una vez por proceso a Crashlytics: dice si Play Integrity falla en ese teléfono y por qué
+        // (Play Store desactualizado, app instalada fuera de Play, dispositivo sin integridad...).
+        if (!failureReported) {
+            failureReported = true
+            ErrorReporter.report(TAG, e, "Play Integrity / App Check no emitió token")
+        }
+    }
+
     /** Pide un token por adelantado (al arrancar) para que la primera llamada no espere. */
     fun prewarm() {
         try {
             FirebaseAppCheck.getInstance().setTokenAutoRefreshEnabled(true)
             FirebaseAppCheck.getInstance().getAppCheckToken(false)
-                .addOnFailureListener { Log.w(TAG, "Prewarm App Check falló: ${it.message}") }
+                .addOnSuccessListener { lastFailure = null }
+                .addOnFailureListener { recordFailure(it) }
         } catch (e: Throwable) {
             Log.d(TAG, "Prewarm App Check no disponible: ${e.message}")
         }
@@ -34,13 +51,16 @@ object AppCheckHeaderHelper {
 
     suspend fun getTokenBestEffort(forceRefresh: Boolean = false, timeoutMs: Long = TIMEOUT_MS): String? {
         return try {
-            withTimeoutOrNull(timeoutMs) {
+            val token = withTimeoutOrNull(timeoutMs) {
                 FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh).await()?.token
             }?.takeIf { it.isNotBlank() }
+            if (token == null) lastFailure = lastFailure ?: "Sin respuesta de Play Integrity en ${timeoutMs} ms"
+            else lastFailure = null
+            token
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Throwable) {
-            Log.w(TAG, "Token App Check no disponible: ${e.message}")
+            recordFailure(e)
             null
         }
     }

@@ -155,10 +155,7 @@ object ChatRelayManager {
             "typingAt" to mapOf(myUid to typingValue)
         )
         try {
-            FirebaseFirestore.getInstance()
-                .collection("chat_status").document(canonicalChatId)
-                .set(payload, SetOptions.merge())
-                .addOnFailureListener { reportStatusWriteFailure("escribiendo", it) }
+            writeChatStatus(canonicalChatId, payload, "escribiendo")
         } catch (e: Exception) {
             reportStatusWriteFailure("escribiendo", e)
         }
@@ -616,6 +613,7 @@ object ChatRelayManager {
     ) {
         val canonicalOther = canonicalizeOtherUid(otherUid)
         val canonicalChatId = if (canonicalOther.isNotBlank()) buildDirectChatId(myUid, canonicalOther) else chatId
+        healLegacyStatusKeysFromSnapshot(snap)
         val reqStatus = snap.getString("requestStatus") ?: "ACCEPTED"
         val reqBy = snap.getString("requestedBy") ?: ""
         val otherDeliveredAt = extractPerUserTimestamp(snap, "lastDeliveredAt", canonicalOther)
@@ -1029,11 +1027,102 @@ object ChatRelayManager {
             readByUid = if (markRead) (myUid to messageTimestamp) else null
         )
         try {
-            firestore.collection("chat_status").document(chatId)
-                .set(payload, SetOptions.merge())
-                .addOnFailureListener { reportStatusWriteFailure("entrega", it) }
+            writeChatStatus(chatId, payload, "entrega")
         } catch (e: Exception) {
             reportStatusWriteFailure("entrega", e)
+        }
+    }
+
+    /**
+     * Campos de `chat_status` que admiten las reglas. Versiones antiguas escribían claves PLANAS con punto
+     * (`"lastReadAt.uid"` como un solo campo): con una sola de ellas en el documento, las reglas
+     * (`keys().hasOnly`) rechazan TODA escritura posterior y ese chat se queda para siempre sin
+     * entregado, leído ni "escribiendo". Se borran desde la app (la regla deja quitarlas).
+     */
+    private val CHAT_STATUS_MAP_FIELDS = setOf(
+        "lastDeliveredAt", "lastReadAt", "typingAt", "participantNames", "participantTitles",
+        "participantPhotos", "participantBusinessLogos"
+    )
+
+    /** Claves planas heredadas ("campo.uid") que hay que quitar del documento. Puro, para tests. */
+    fun legacyFlatStatusKeys(keys: Collection<String>): List<String> =
+        keys.filter { key ->
+            val dot = key.indexOf('.')
+            dot > 0 && key.substring(0, dot) in CHAT_STATUS_MAP_FIELDS
+        }.sorted()
+
+    private val healedStatusDocs = ConcurrentHashMap.newKeySet<String>()
+
+    private suspend fun removeLegacyStatusKeys(docId: String, keys: List<String>): Boolean {
+        if (docId.isBlank() || keys.isEmpty()) return false
+        return try {
+            val ref = FirebaseFirestore.getInstance().collection("chat_status").document(docId)
+            val rest = keys.drop(1).flatMap { listOf(com.google.firebase.firestore.FieldPath.of(it), FieldValue.delete()) }
+            ref.update(com.google.firebase.firestore.FieldPath.of(keys.first()), FieldValue.delete(), *rest.toTypedArray())
+                .await()
+            Log.i(TAG, "chat_status/$docId: ${keys.size} claves heredadas eliminadas")
+            true
+        } catch (e: Exception) {
+            ErrorReporter.report("ChatStatus", e, "No se pudieron limpiar claves heredadas de chat_status")
+            false
+        }
+    }
+
+    /** Limpia el documento en segundo plano la primera vez que se ve con claves heredadas. */
+    private fun healLegacyStatusKeysFromSnapshot(snap: DocumentSnapshot) {
+        val keys = legacyFlatStatusKeys(snap.data?.keys.orEmpty())
+        if (keys.isEmpty() || !healedStatusDocs.add(snap.id)) return
+        scope.launch { removeLegacyStatusKeys(snap.id, keys) }
+    }
+
+    /** Lee el documento y quita sus claves heredadas. true si quitó alguna. */
+    private suspend fun healLegacyStatusKeys(docId: String): Boolean {
+        val snap = try {
+            FirebaseFirestore.getInstance().collection("chat_status").document(docId).get().await()
+        } catch (_: Exception) {
+            return false
+        }
+        return removeLegacyStatusKeys(docId, legacyFlatStatusKeys(snap.data?.keys.orEmpty()))
+    }
+
+    private fun isPermissionDenied(e: Throwable): Boolean =
+        (e as? FirebaseFirestoreException)?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+
+    /**
+     * Escribe en `chat_status` (merge). Si las reglas lo rechazan por claves heredadas, limpia el
+     * documento y reintenta una vez; los demás fallos quedan en Crashlytics.
+     */
+    private fun writeChatStatus(docId: String, payload: Map<String, Any>, what: String) {
+        val ref = FirebaseFirestore.getInstance().collection("chat_status").document(docId)
+        ref.set(payload, SetOptions.merge()).addOnFailureListener { first ->
+            if (!isPermissionDenied(first)) {
+                reportStatusWriteFailure(what, first)
+                return@addOnFailureListener
+            }
+            scope.launch {
+                if (healLegacyStatusKeys(docId)) {
+                    try {
+                        ref.set(payload, SetOptions.merge()).await()
+                    } catch (e: Exception) {
+                        reportStatusWriteFailure(what, e)
+                    }
+                } else {
+                    reportStatusWriteFailure(what, first)
+                }
+            }
+        }
+    }
+
+    private suspend fun setChatStatusAwaitHealing(docId: String, payload: Map<String, Any>) {
+        val ref = FirebaseFirestore.getInstance().collection("chat_status").document(docId)
+        try {
+            ref.set(payload, SetOptions.merge()).await()
+        } catch (e: Exception) {
+            if (isPermissionDenied(e) && healLegacyStatusKeys(docId)) {
+                ref.set(payload, SetOptions.merge()).await()
+            } else {
+                throw e
+            }
         }
     }
 
@@ -1295,6 +1384,18 @@ object ChatRelayManager {
         }
     }
 
+    /** Último motivo de fallo por mensaje, para explicar al usuario por qué no salió. */
+    private val lastSendErrorCodes = ConcurrentHashMap<String, String>()
+
+    /** Texto para el usuario según el motivo real (antes siempre decía "Verifica tu conexión"). */
+    fun describeSendFailure(code: String?): String = when (code) {
+        "PERMISSION_DENIED" -> "No se pudo entregar: esta persona no puede recibir tus mensajes ahora (bloqueo o cuenta no disponible)."
+        "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
+        "INVALID_ARGUMENT" -> "El mensaje no es válido (demasiado largo o con datos incorrectos)."
+        null, "" -> "No se pudo reenviar. Verifica tu conexión."
+        else -> "No se pudo reenviar (error $code). Inténtalo de nuevo."
+    }
+
     private const val RELAY_WRITE_TIMEOUT_MS = 15_000L
     private const val RELAY_ATTEMPTS_PREFS = "chat_relay_attempts"
     private const val RELAY_ATTEMPTS_MAX = 300
@@ -1510,9 +1611,7 @@ object ChatRelayManager {
                 senderProfile = me,
                 clearTypingUid = me.uid
             )
-            firestore.collection("chat_status").document(chatId)
-                .set(statusPayload, SetOptions.merge())
-                .addOnFailureListener { reportStatusWriteFailure("envío", it) }
+            writeChatStatus(chatId, statusPayload, "envío")
 
             // Solo pasar a SENT si no fue ya marcado DELIVERED o READ mientras tanto
             val latestMsg = chatDao.getMessageById(me.uid, msg.id)
@@ -1561,6 +1660,7 @@ object ChatRelayManager {
                 Result.success(msg.id)
             } else {
                 val code = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
+                lastSendErrorCodes[msg.id] = code
                 ErrorReporter.report("ChatSend", e, "Mensaje de chat no enviado (code=$code, tipo=${msg.messageType})")
                 try {
                     chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
@@ -1653,7 +1753,7 @@ object ChatRelayManager {
 
         flushChatOutbox(context, me, effectiveChatId)
         return when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {
-            "FAILED" -> Result.failure(IllegalStateException("No se pudo reenviar el mensaje"))
+            "FAILED" -> Result.failure(IllegalStateException(describeSendFailure(lastSendErrorCodes[messageId])))
             else -> Result.success(messageId)
         }
     }
@@ -1875,9 +1975,7 @@ object ChatRelayManager {
                         deliveredByUid = myUid to ackTs,
                         readByUid = myUid to ackTs
                     )
-                    FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
-                        .set(statusData, SetOptions.merge())
-                        .addOnFailureListener { reportStatusWriteFailure("lectura", it) }
+                    writeChatStatus(canonicalChatId, statusData, "lectura")
                 }
                 // El historial antiguo `direct_chats` ya no se escribe: solo se lee como respaldo al recuperar.
             } catch (_: Exception) {}
@@ -1902,6 +2000,7 @@ object ChatRelayManager {
         return FirebaseFirestore.getInstance().collection("chat_status").document(canonicalChatId)
             .addSnapshotListener { snap, _ ->
                 if (snap == null || !snap.exists()) return@addSnapshotListener
+                healLegacyStatusKeysFromSnapshot(snap)
                 val reqStatus = snap.getString("requestStatus") ?: "ACCEPTED"
                 val reqBy = snap.getString("requestedBy") ?: ""
                 scope.launch {
@@ -1922,8 +2021,7 @@ object ChatRelayManager {
             if (otherUid.isNotBlank()) {
                 statusPayload["participants"] = listOf(myUid, otherUid).sorted()
             }
-            FirebaseFirestore.getInstance().collection("chat_status").document(chatId)
-                .set(statusPayload, SetOptions.merge()).await()
+            setChatStatusAwaitHealing(chatId, statusPayload)
             FirebaseFirestore.getInstance().collection("direct_chats").document(chatId)
                 .set(mapOf("requestStatus" to "ACCEPTED", "chatType" to "DIRECT"), SetOptions.merge())
         } catch (_: Exception) {}
@@ -1941,8 +2039,7 @@ object ChatRelayManager {
             if (otherUid.isNotBlank()) {
                 statusPayload["participants"] = listOf(myUid, otherUid).sorted()
             }
-            FirebaseFirestore.getInstance().collection("chat_status").document(chatId)
-                .set(statusPayload, SetOptions.merge()).await()
+            setChatStatusAwaitHealing(chatId, statusPayload)
             FirebaseFirestore.getInstance().collection("direct_chats").document(chatId)
                 .set(mapOf("requestStatus" to "REJECTED", "clearedUntil" to mapOf(myUid to now)), SetOptions.merge())
         } catch (_: Exception) {}

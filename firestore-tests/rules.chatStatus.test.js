@@ -54,3 +54,34 @@ describe('chat_status: escrituras reales de la app', () => {
     await assertSucceeds(getDoc(doc(db(B), `chat_status/${ID}`)));
   });
 });
+
+// Documentos de producción con claves PLANAS heredadas ("lastReadAt.uid" como un solo campo):
+// las reglas rechazan cualquier escritura hasta quitarlas. La app las borra con update(FieldPath, delete()).
+describe('chat_status con claves heredadas', () => {
+  const { updateDoc, deleteField, FieldPath } = require('firebase/firestore');
+  const { assertFails } = require('@firebase/rules-unit-testing');
+  const db = (uid) => env.authenticatedContext(uid, google(`${uid}@x.com`)).firestore();
+  const C = 'LZp8FciWhGVExTwCAVSUJOf9Lqk2';
+  const LID = `${C}_${B}`;
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), `chat_status/${LID}`), {
+        participants: [C, B], requestStatus: 'ACCEPTED', requestedBy: '',
+        [`lastReadAt.${C}`]: 1795806678014, [`lastDeliveredAt.${C}`]: 1795806678014,
+        lastMessageAt: 1796355579109,
+        lastDeliveredAt: { [C]: 1796264730302, [B]: 1796355579109 },
+        lastReadAt: { [C]: 1796264730302, [B]: 1796355579109 },
+      });
+    });
+  });
+  it('con claves planas, el receptor NO puede confirmar entregado', async () => {
+    await assertFails(setDoc(doc(db(C), `chat_status/${LID}`),
+      { participants: [B, C].sort(), lastDeliveredAt: { [C]: 1796400000000 } }, { merge: true }));
+  });
+  it('un participante puede quitar las claves planas y luego confirmar', async () => {
+    await assertSucceeds(updateDoc(doc(db(C), `chat_status/${LID}`),
+      new FieldPath(`lastReadAt.${C}`), deleteField(), new FieldPath(`lastDeliveredAt.${C}`), deleteField()));
+    await assertSucceeds(setDoc(doc(db(C), `chat_status/${LID}`),
+      { participants: [B, C].sort(), lastDeliveredAt: { [C]: 1796400000000 } }, { merge: true }));
+  });
+});
