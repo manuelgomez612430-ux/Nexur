@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "booking_requests",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "buyerId", "order": "ASCENDING" },
+        { "fieldPath": "bookingDate", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "featured_campaigns",
       "queryScope": "COLLECTION",
       "fields": [
