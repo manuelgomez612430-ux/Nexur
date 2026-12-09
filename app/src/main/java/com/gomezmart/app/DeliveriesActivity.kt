@@ -99,8 +99,12 @@ class DeliveriesActivity : BaseActivity() {
             .addSnapshotListener { snapshot, e ->
                 if (e != null) {
                     // Antes se ignoraba: sin el índice (storeId + timestamp) la lista quedaba vacía sin aviso.
-                    com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudieron cargar los pedidos de la tienda")
-                    Toast.makeText(this, "No se pudieron cargar los pedidos. Revisa tu conexión e inténtalo de nuevo.", Toast.LENGTH_LONG).show()
+                    val code = e.code.name
+                    if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
+                        com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudieron cargar los pedidos de la tienda ($code)")
+                    }
+                    binding.layoutEmptyDeliveries.visibility = if (allOrders.isEmpty()) View.VISIBLE else View.GONE
+                    Toast.makeText(this, com.gomezmart.app.util.OrderErrorMessages.loadFailure(code), Toast.LENGTH_LONG).show()
                     return@addSnapshotListener
                 }
                 if (snapshot == null) return@addSnapshotListener
@@ -188,16 +192,11 @@ class DeliveriesActivity : BaseActivity() {
             }
             .addOnFailureListener { e ->
                 loading.dismiss()
-                com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudo actualizar el pedido $orderId")
-                val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code
-                val msg = when (code) {
-                    com.google.firebase.firestore.FirebaseFirestoreException.Code.PERMISSION_DENIED ->
-                        "No tienes permiso para cambiar este pedido (o ya cambió de estado). Actualiza la lista."
-                    com.google.firebase.firestore.FirebaseFirestoreException.Code.UNAVAILABLE ->
-                        "Sin conexión. Inténtalo de nuevo."
-                    else -> "No se pudo actualizar el pedido: ${e.message}"
+                val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
+                if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
+                    com.gomezmart.app.util.ErrorReporter.report("Deliveries", e, "No se pudo actualizar el pedido $orderId ($code)")
                 }
-                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                Toast.makeText(this, com.gomezmart.app.util.OrderErrorMessages.updateFailure(code), Toast.LENGTH_LONG).show()
             }
     }
 

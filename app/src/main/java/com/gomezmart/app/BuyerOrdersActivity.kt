@@ -91,7 +91,11 @@ class BuyerOrdersActivity : BaseActivity() {
                 .addSnapshotListener { snapshot, e ->
                     if (e != null) {
                         Log.e("BuyerOrders", "Listen failed: ${e.message}")
-                        com.gomezmart.app.util.ErrorReporter.report("BuyerOrders", e, "No se pudieron cargar los pedidos del comprador")
+                        val code = e.code.name
+                        if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
+                            com.gomezmart.app.util.ErrorReporter.report("BuyerOrders", e, "No se pudieron cargar los pedidos del comprador ($code)")
+                        }
+                        android.widget.Toast.makeText(this, com.gomezmart.app.util.OrderErrorMessages.loadFailure(code), android.widget.Toast.LENGTH_LONG).show()
                         return@addSnapshotListener
                     }
                     if (snapshot == null) return@addSnapshotListener

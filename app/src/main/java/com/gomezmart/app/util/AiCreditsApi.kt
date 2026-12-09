@@ -21,6 +21,38 @@ object AiCreditsApi {
     private const val BASE_URL = "https://us-central1-naxor-9d571.cloudfunctions.net/"
 
     /** Resultado de una llamada: `code` es el código estable del servidor (p. ej. PLAY_API_NOT_CONFIGURED). */
+    @Volatile private var verificationFailureReported = false
+
+    private fun reportVerificationFailureOnce(function: String, reason: String?) {
+        if (verificationFailureReported) return
+        verificationFailureReported = true
+        ErrorReporter.report(
+            "AiCredits",
+            IllegalStateException("Play Integrity sin token: ${reason ?: "desconocido"}"),
+            "$function rechazada por verificación del teléfono"
+        )
+    }
+
+    /**
+     * Mensaje para el usuario cuando, con sesión válida, la función rechaza por falta del sello de
+     * Google Play Integrity. null = no es ese caso (se muestra el error normal del servidor). Puro.
+     */
+    fun verificationFailureMessage(ok: Boolean, code: String, appCheckFailure: String?): String? {
+        if (ok || !code.equals("UNAUTHENTICATED", ignoreCase = true) || appCheckFailure == null) return null
+        val r = appCheckFailure.lowercase()
+        return when {
+            r.contains("too many") || r.contains("throttl") ->
+                "Demasiados intentos de verificación en este teléfono. Espera unos minutos y vuelve a intentarlo."
+            r.contains("-14") || r.contains("-15") || r.contains("outdated") || r.contains("-2") && r.contains("play store") ->
+                "Actualiza Google Play Store y Servicios de Google Play y vuelve a intentarlo."
+            r.contains("-3") || r.contains("network") || r.contains("sin respuesta") ->
+                "No se pudo verificar el teléfono con Google Play (conexión lenta). Inténtalo de nuevo."
+            else ->
+                "Este teléfono no pasó la verificación de seguridad de Google Play. Actualiza Google Play " +
+                    "Store y Servicios de Google Play, y usa la app instalada desde Play Store."
+        }
+    }
+
     data class CallResult(
         val ok: Boolean,
         val result: JSONObject? = null,
@@ -72,12 +104,11 @@ object AiCreditsApi {
         ) {
             val second = callOnce(name, data, forceAppCheck = true)
             val reason = AppCheckHeaderHelper.lastFailure
-            if (!second.ok && second.code.equals("UNAUTHENTICATED", ignoreCase = true) && reason != null) {
+            val advice = verificationFailureMessage(second.ok, second.code, reason)
+            if (advice != null) {
                 // La sesión es válida pero este teléfono no consiguió el sello de Google Play Integrity.
-                return@withContext second.copy(
-                    message = "Este teléfono no pasó la verificación de seguridad de Google Play. " +
-                        "Actualiza Google Play Store y Servicios de Google Play, y usa la app instalada desde Play Store."
-                )
+                reportVerificationFailureOnce(name, reason)
+                return@withContext second.copy(message = advice)
             }
             return@withContext second
         }

@@ -21,37 +21,49 @@ object CodeScannerHelper {
 
     private const val TAG = "CodeScanner"
 
+    /** Qué hacer ante un fallo del escáner. */
+    data class FailureAction(
+        val userMessage: String?,
+        val requestModule: Boolean,
+        val report: Boolean
+    )
+
+    /** Decide aviso, descarga del módulo y registro según el código de ML Kit. Puro, para tests. */
+    fun failureAction(errorCode: Int?): FailureAction = when (errorCode) {
+        // El usuario cerró el escáner: no es un error.
+        MlKitException.CODE_SCANNER_CANCELLED -> FailureAction(null, requestModule = false, report = false)
+        MlKitException.UNAVAILABLE, MlKitException.CODE_SCANNER_UNAVAILABLE -> FailureAction(
+            "Google Play está descargando el escáner. Inténtalo de nuevo en unos segundos.",
+            requestModule = true, report = false
+        )
+        MlKitException.CODE_SCANNER_CAMERA_PERMISSION_NOT_GRANTED -> FailureAction(
+            "Activa el permiso de cámara para Servicios de Google Play y vuelve a intentarlo.",
+            requestModule = false, report = false
+        )
+        MlKitException.CODE_SCANNER_TASK_IN_PROGRESS -> FailureAction(
+            "El escáner ya está abierto. Ciérralo e inténtalo de nuevo.",
+            requestModule = false, report = false
+        )
+        MlKitException.CODE_SCANNER_GOOGLE_PLAY_SERVICES_VERSION_TOO_OLD -> FailureAction(
+            "Actualiza Servicios de Google Play para usar el escáner.",
+            requestModule = false, report = true
+        )
+        else -> FailureAction(
+            "No se pudo abrir el escáner. Actualiza Servicios de Google Play e inténtalo de nuevo.",
+            requestModule = false, report = true
+        )
+    }
+
     /** Abre el escáner. Los oyentes de éxito del llamador siguen funcionando igual. */
     fun startScan(context: Context, options: GmsBarcodeScannerOptions): Task<Barcode> {
         val appCtx = context.applicationContext
         val scanner = GmsBarcodeScanning.getClient(context, options)
         return scanner.startScan().addOnFailureListener { e ->
             val code = (e as? MlKitException)?.errorCode
-            when (code) {
-                // El usuario cerró el escáner: no es un error.
-                MlKitException.CODE_SCANNER_CANCELLED -> Unit
-                MlKitException.UNAVAILABLE, MlKitException.CODE_SCANNER_UNAVAILABLE -> {
-                    requestModuleDownload(appCtx)
-                    Toast.makeText(
-                        appCtx,
-                        "Google Play está descargando el escáner. Inténtalo de nuevo en unos segundos.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-                MlKitException.CODE_SCANNER_CAMERA_PERMISSION_NOT_GRANTED -> Toast.makeText(
-                    appCtx,
-                    "Activa el permiso de cámara para Servicios de Google Play y vuelve a intentarlo.",
-                    Toast.LENGTH_LONG
-                ).show()
-                else -> {
-                    ErrorReporter.report(TAG, e, "No se pudo abrir el escáner (código ${code ?: "?"})")
-                    Toast.makeText(
-                        appCtx,
-                        "No se pudo abrir el escáner. Actualiza Servicios de Google Play e inténtalo de nuevo.",
-                        Toast.LENGTH_LONG
-                    ).show()
-                }
-            }
+            val action = failureAction(code)
+            if (action.requestModule) requestModuleDownload(appCtx)
+            if (action.report) ErrorReporter.report(TAG, e, "No se pudo abrir el escáner (código ${code ?: "?"})")
+            action.userMessage?.let { Toast.makeText(appCtx, it, Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -65,7 +77,7 @@ object CodeScannerHelper {
                     client.installModules(ModuleInstallRequest.newBuilder().addApi(scanner).build())
                         .addOnFailureListener { ErrorReporter.report(TAG, it, "Google Play no instaló el módulo del escáner") }
                 }
-            }
+            }.addOnFailureListener { ErrorReporter.report(TAG, it, "No se pudo consultar el módulo del escáner") }
         } catch (e: Exception) {
             ErrorReporter.report(TAG, e, "No se pudo pedir el módulo del escáner")
         }

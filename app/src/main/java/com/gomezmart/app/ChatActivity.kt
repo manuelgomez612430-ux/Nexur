@@ -1028,7 +1028,7 @@ class ChatActivity : BaseActivity() {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != 301) return
         // Antes, al conceder el permiso no pasaba nada y había que volver a tocar el botón.
-        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+        if (com.gomezmart.app.util.CameraPermissionRules.isGranted(grantResults)) {
             launchCamera()
         } else {
             Toast.makeText(this, "Sin permiso de cámara no se pueden tomar fotos. Actívalo en Ajustes.", Toast.LENGTH_LONG).show()
@@ -2100,12 +2100,16 @@ class ChatActivity : BaseActivity() {
             if (!isFinishing && !isDestroyed && ::adapter.isInitialized) {
                 adapter.notifyDataSetChanged()
             }
+            val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
             val msg = if (e.message?.contains("INVALID_TRANSITION") == true) {
                 "Este pedido ya cambió de estado"
             } else {
-                "No se pudo actualizar el pedido"
+                if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
+                    com.gomezmart.app.util.ErrorReporter.report("OrderChat", e, "No se pudo cambiar el pedido a $targetStatus ($code)")
+                }
+                com.gomezmart.app.util.OrderErrorMessages.updateFailure(code)
             }
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
         }
     }
 
@@ -3365,7 +3369,12 @@ class ChatActivity : BaseActivity() {
                 Toast.makeText(this@ChatActivity, "Pedido realizado con éxito ✅", Toast.LENGTH_LONG).show()
                 
             } catch (e: Exception) {
-                Toast.makeText(this@ChatActivity, "Error al crear pedido", Toast.LENGTH_SHORT).show()
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
+                if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
+                    com.gomezmart.app.util.ErrorReporter.report("OrderChat", e, "No se pudo crear el pedido desde el chat ($code)")
+                }
+                Toast.makeText(this@ChatActivity, "No se pudo crear el pedido. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
             }
         }
     }

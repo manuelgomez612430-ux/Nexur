@@ -488,7 +488,7 @@ object ChatRelayManager {
             FirebaseAuth.getInstance().addAuthStateListener { auth ->
                 val user = auth.currentUser
                 val uid = if (user == null || user.isAnonymous) null else user.uid
-                if (uid == lastAuthUid) return@addAuthStateListener
+                if (!sessionChanged(lastAuthUid, uid)) return@addAuthStateListener
                 lastAuthUid = uid
                 synchronized(listenerLock) {
                     removeRealtimeListenersLocked()
@@ -660,11 +660,10 @@ object ChatRelayManager {
                 // los que reciben un aviso (los chats inactivos quedaban bloqueados hasta usarse).
                 healLegacyStatusKeysFromSnapshot(snap)
                 if (snap.contains("lastMessageAt")) continue
-                if (!lastMessageAtBackfilled.add(snap.id)) continue
                 val participants = (snap.get("participants") as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
-                if (participants.size != 2) continue
                 val lastTs = dao.getChat(myUid, snap.id)?.lastMessageTime ?: 0L
-                if (lastTs <= 0L) continue
+                if (!needsLastMessageAtBackfill(false, false, participants.size, lastTs)) continue
+                if (!lastMessageAtBackfilled.add(snap.id)) continue
                 writeChatStatus(snap.id, mapOf("participants" to participants.sorted(), "lastMessageAt" to lastTs), "orden")
             }
         } catch (e: Exception) {
@@ -694,8 +693,9 @@ object ChatRelayManager {
         try {
             val dao = ChatDatabase.getInstance(appCtx).chatDao()
             val since = System.currentTimeMillis() - REQUEUE_FAILED_WINDOW_MS
+            val now = System.currentTimeMillis()
             dao.getRecentFailedOutgoingMessages(myUid, since)
-                .filter { requeuedFailedIds.add(it.id) }
+                .filter { shouldRequeueFailed(it.timestamp, now, it.id in requeuedFailedIds) && requeuedFailedIds.add(it.id) }
                 .forEach { msg ->
                     dao.updateMessageStatus(myUid, msg.id, if (msg.messageType == "IMAGE") "UPLOADING" else "PENDING")
                 }
@@ -704,7 +704,22 @@ object ChatRelayManager {
         }
     }
 
-    private const val REQUEUE_FAILED_WINDOW_MS = 3L * 24L * 60L * 60L * 1000L
+    internal const val REQUEUE_FAILED_WINDOW_MS = 3L * 24L * 60L * 60L * 1000L
+
+    /** ¿Este mensaje fallido vuelve a la cola al abrir la app? Puro, para tests. */
+    fun shouldRequeueFailed(messageTimestamp: Long, nowMs: Long, alreadyRequeuedThisProcess: Boolean): Boolean =
+        !alreadyRequeuedThisProcess && messageTimestamp > 0L && nowMs - messageTimestamp <= REQUEUE_FAILED_WINDOW_MS
+
+    /** ¿Hay que completar lastMessageAt en este chat_status? Puro, para tests. */
+    fun needsLastMessageAtBackfill(
+        hasLastMessageAt: Boolean,
+        hasDeletedParticipants: Boolean,
+        participantCount: Int,
+        localLastMessageTime: Long
+    ): Boolean = !hasLastMessageAt && !hasDeletedParticipants && participantCount == 2 && localLastMessageTime > 0L
+
+    /** ¿El cambio de sesión obliga a desmontar los listeners? (salir, entrar o cambiar de cuenta). Puro. */
+    fun sessionChanged(previousUid: String?, newUid: String?): Boolean = previousUid != newUid
 
     /**
      * Inicia escucha consolidada en tiempo real del buzón de entrada `chat_inbox/{myUid}/pending`,
