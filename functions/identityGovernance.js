@@ -1612,6 +1612,18 @@ const PLAN_QUOTAS = Object.freeze({
   }),
 });
 
+/**
+ * Precios oficiales de los planes en PEN (referencia; el cobro real lo fija Google Play).
+ * Deben coincidir con BillingManager.PLAN_FALLBACK_PRICES de la app.
+ */
+const PLAN_PRICES_PEN = Object.freeze({
+  FREE: 0,
+  BASIC: 19.9,
+  PRO: 29.9,
+  BUSINESS: 89.9,
+  VIP: 179.9,
+});
+
 /** Normaliza cualquier código de plan (nuevo o legacy) a uno de los 5 tiers canónicos. */
 function normalizePlanTier(rawTier) {
   const clean = String(rawTier || "").trim().toUpperCase();
@@ -1830,6 +1842,7 @@ module.exports = {
   CANONICAL_PLAN_TIERS,
   PLAN_TIER_RANK,
   PLAN_QUOTAS,
+  PLAN_PRICES_PEN,
   normalizePlanTier,
   isPaidPlanTier,
   getPlanQuotas,

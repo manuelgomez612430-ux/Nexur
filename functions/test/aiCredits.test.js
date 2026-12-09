@@ -180,14 +180,14 @@ test("subir de PRO a VIP a mitad de ciclo da la bienvenida VIP una sola vez", ()
   assert.equal(g2.newPlanCredits, 50);
 });
 
-test("cortesía: solo regalo mensual, sin bienvenida, por mes calendario", async () => {
+test("cortesía: NO acredita créditos IA (ni mensual ni bienvenida)", async () => {
   const { credits } = setup();
   const userData = { courtesy_plan_tier: "PRO_15", courtesy_expires_at: T0 + 86_400_000 };
   const r = await credits.syncPlanCredits(UID, { userData });
-  assert.equal(r.type, "MONTHLY_PLAN_GRANT");
-  assert.equal(r.wallet.planCredits, 6);
-  const r2 = await credits.syncPlanCredits(UID, { userData });
-  assert.equal(r2.granted, false);
+  assert.equal(r.granted, false);
+  assert.equal(r.source, "COURTESY");
+  assert.equal(r.courtesyNoAiQuota, true);
+  assert.equal(r.wallet.planCredits, 0);
 });
 
 test("sync de suscripción de Play: usa latestOrderId como ciclo y escribe verified_plan_*", async () => {
@@ -397,20 +397,15 @@ test("estadísticas: packs, regalos, fotos, anulaciones, costo e ingreso", async
   assert.equal((await credits.adminStats({ fromDays: 99 })).fromDays, 7);
 });
 
-test("cortesía con courtesy_ai_welcome da la bienvenida una sola vez", async () => {
+test("cortesía con courtesy_ai_welcome tampoco acredita IA", async () => {
   const { credits } = setup();
-  const base = { courtesy_plan_tier: "VIP_30", courtesy_expires_at: T0 + 86_400_000 };
-  // Primero el mensual (sin bienvenida), luego el admin activa la bienvenida en el mismo mes.
-  const m = await credits.syncPlanCredits(UID, { userData: base });
-  assert.equal(m.type, "MONTHLY_PLAN_GRANT");
-  const w = await credits.syncPlanCredits(UID, { userData: { ...base, courtesy_ai_welcome: true } });
-  assert.equal(w.type, "WELCOME_GRANT");
-  assert.equal(w.wallet.planCredits, 45);
-  const again = await credits.syncPlanCredits(UID, { userData: { ...base, courtesy_ai_welcome: true } });
-  assert.equal(again.granted, false);
+  const base = { courtesy_plan_tier: "VIP_30", courtesy_expires_at: T0 + 86_400_000, courtesy_ai_welcome: true };
+  const w = await credits.syncPlanCredits(UID, { userData: base });
+  assert.equal(w.granted, false);
+  assert.equal(w.wallet.planCredits, 0);
 });
 
-test("bono por plan en packs: +10% Pro, +20% Empresarial, 0% Free/vencido/revocado", () => {
+test("packs sin bono (Opción A): 30/90/210 exactos con cualquier plan", () => {
   assert.equal(resolveTrustedActiveTier(null, T0), "FREE");
   assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 + 1000 }, T0), "PRO_15");
   assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 - 1 }, T0), "FREE");
@@ -424,35 +419,33 @@ test("bono por plan en packs: +10% Pro, +20% Empresarial, 0% Free/vencido/revoca
   );
 
   assert.deepEqual(computePackCredits("ai_credits_30", 1, "FREE"), { baseCredits: 30, bonusPercent: 0, bonusCredits: 0, totalCredits: 30 });
-  assert.deepEqual(computePackCredits("ai_credits_90", 1, "PRO_15"), { baseCredits: 90, bonusPercent: 10, bonusCredits: 9, totalCredits: 99 });
-  // El pack de 210 tiene el bono topado en +5 % (margen tras comisión de Play e impuestos).
-  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP_30"), { baseCredits: 210, bonusPercent: 5, bonusCredits: 10, totalCredits: 220 });
-  assert.deepEqual(computePackCredits("ai_credits_210", 1, "FREE"), { baseCredits: 210, bonusPercent: 0, bonusCredits: 0, totalCredits: 210 });
-  assert.deepEqual(computePackCredits("ai_credits_90", 1, "VIP_30"), { baseCredits: 90, bonusPercent: 20, bonusCredits: 18, totalCredits: 108 });
+  assert.deepEqual(computePackCredits("ai_credits_90", 1, "PRO_15"), { baseCredits: 90, bonusPercent: 0, bonusCredits: 0, totalCredits: 90 });
+  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP_30"), { baseCredits: 210, bonusPercent: 0, bonusCredits: 0, totalCredits: 210 });
+  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP"), { baseCredits: 210, bonusPercent: 0, bonusCredits: 0, totalCredits: 210 });
 });
 
-test("redeemPack acredita +10% Pro y +20% Empresarial y la anulación revierte el total con bono", async () => {
+test("redeemPack acredita el pack exacto con cualquier plan y la anulación lo revierte", async () => {
   const { db, credits } = setup({
     play: { product: goodPurchase(), voided: [{ purchaseToken: "token-vipbonus11" }] },
   });
   db.store.set(`users/${UID}`, { verified_plan_tier: "PRO_15", verified_plan_expires_at: T0 + 86_400_000 });
   const proRes = await credits.redeemPack(UID, { purchaseToken: "token-probonus11", productId: "ai_credits_90" });
-  assert.equal(proRes.credits, 99);
-  assert.equal(proRes.bonusCredits, 9);
-  assert.equal(proRes.bonusPercent, 10);
-  assert.equal(proRes.wallet.purchasedCredits, 99);
+  assert.equal(proRes.credits, 90);
+  assert.equal(proRes.bonusCredits, 0);
+  assert.equal(proRes.bonusPercent, 0);
+  assert.equal(proRes.wallet.purchasedCredits, 90);
 
   db.store.set(`users/${UID}`, { verified_plan_tier: "VIP_30", verified_plan_expires_at: T0 + 86_400_000 });
   const vipRes = await credits.redeemPack(UID, { purchaseToken: "token-vipbonus11", productId: "ai_credits_30" });
-  assert.equal(vipRes.credits, 36);
-  assert.equal(vipRes.bonusCredits, 6);
-  assert.equal(vipRes.bonusPercent, 20);
-  assert.equal(vipRes.wallet.purchasedCredits, 135);
+  assert.equal(vipRes.credits, 30);
+  assert.equal(vipRes.bonusCredits, 0);
+  assert.equal(vipRes.bonusPercent, 0);
+  assert.equal(vipRes.wallet.purchasedCredits, 120);
 
   const voidRes = await credits.reconcileVoidedPurchases();
   assert.equal(voidRes.applied, 1);
-  // Al anular el pack VIP de 30+6=36, se descuentan los 36 completos.
-  assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 99);
+  // Al anular el pack de 30 se descuentan los 30.
+  assert.equal(db.read(`ai_wallets/${UID}`).purchasedCredits, 90);
 });
 
 test("compra de prueba de Play (purchaseType 0): sin créditos salvo SuperAdmin", async () => {
@@ -600,7 +593,7 @@ test("5 planes: subida en mismo ciclo (BASIC -> PRO -> BUSINESS -> VIP) y bonos 
 
   assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "BASIC", verified_plan_expires_at: T0 + 1000 }, T0), "BASIC");
   assert.equal(resolveTrustedActiveTier({ verified_plan_tier: "VIP", verified_plan_expires_at: T0 + 1000 }, T0), "VIP");
-  assert.equal(computePackCredits("ai_credits_90", 1, "PRO").bonusPercent, 10);
-  assert.equal(computePackCredits("ai_credits_90", 1, "BUSINESS").bonusPercent, 20);
-  assert.equal(computePackCredits("ai_credits_90", 1, "VIP").bonusPercent, 25);
+  assert.equal(computePackCredits("ai_credits_90", 1, "PRO").bonusPercent, 0);
+  assert.equal(computePackCredits("ai_credits_90", 1, "BUSINESS").bonusPercent, 0);
+  assert.equal(computePackCredits("ai_credits_90", 1, "VIP").bonusPercent, 0);
 });

@@ -50,16 +50,19 @@ const PLAN_GIFTS = Object.freeze({
   VIP: { welcome: 250, monthly: 250 },
 });
 
-/** Porcentaje extra de créditos al comprar un pack según plan activo del usuario. */
+/**
+ * Opción A (2026-12-09): las recargas NO tienen bono por plan. Cada pack entrega exactamente
+ * sus créditos (30 / 90 / 210). Se conserva la tabla (todo 0) por compatibilidad de exportes.
+ */
 const PACK_BONUS_PERCENT = Object.freeze({
   FREE: 0,
-  BASIC: 5,
-  PRO_15: 10,
-  PRO: 10,
-  VIP_30: 20,
-  BUSINESS: 20,
-  PREMIUM: 20,
-  VIP: 25,
+  BASIC: 0,
+  PRO_15: 0,
+  PRO: 0,
+  VIP_30: 0,
+  BUSINESS: 0,
+  PREMIUM: 0,
+  VIP: 0,
 });
 
 const TIER_RANK = Object.freeze({
@@ -198,19 +201,11 @@ function resolveTrustedActiveTier(userData, nowMs) {
  * Calcula los créditos de un pack incluyendo el bono del plan (+10% Pro, +20% Empresarial).
  * Todos los packs son múltiplos de 30, así que el bono siempre resulta en productos completos.
  */
-/**
- * Tope del bono por pack. El de 210 ya es el más barato por crédito: con el bono completo del plan
- * (hasta +25 %) el margen tras la comisión de Google Play e impuestos quedaba en negativo.
- */
-const PACK_BONUS_CAP_PERCENT = Object.freeze({ ai_credits_210: 5 });
-
 function computePackCredits(productId, quantity, tier) {
   const unit = PACKS[productId] || 0;
   const qty = Math.max(1, toInt(quantity) || 1);
   const baseCredits = unit * qty;
-  const cap = PACK_BONUS_CAP_PERCENT[productId];
-  const tierBonus = PACK_BONUS_PERCENT[tier] || 0;
-  const bonusPercent = cap === undefined ? tierBonus : Math.min(tierBonus, cap);
+  const bonusPercent = PACK_BONUS_PERCENT[tier] || 0; // siempre 0 (Opción A)
   const bonusCredits = Math.floor((baseCredits * bonusPercent) / 100);
   return {
     baseCredits,
@@ -690,17 +685,21 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
       }
     }
 
+    // La CORTESÍA da el plan (almacenamiento, colaboradores, etc.) pero NO créditos IA mensuales
+    // ni de bienvenida: la IA cuesta dinero real por foto. Un pago manual distinto de cortesía
+    // podría acreditar cuota en el futuro con su propio source (no se mezcla con este).
     const courtesyTier = String(data.courtesy_plan_tier || "").trim().toUpperCase();
     const courtesyExpires = toInt(data.courtesy_expires_at);
     if (PLAN_GIFTS[courtesyTier] && courtesyExpires > ts && data.verification_revoked !== true) {
-      const res = await grantPlanCycle(uid, {
+      const w = await walletRef(uid).get();
+      return {
+        granted: false,
         tier: courtesyTier,
-        cycleKey: `courtesy_${monthKey(ts)}`,
-        // Solo si el Super Admin lo habilitó en la cortesía (una vez, mismos flags welcome*Claimed).
-        allowWelcome: data.courtesy_ai_welcome === true,
         source: "COURTESY",
-      });
-      return { ...res, tier: courtesyTier, source: "COURTESY", expiresAt: courtesyExpires };
+        expiresAt: courtesyExpires,
+        courtesyNoAiQuota: true,
+        wallet: walletView(w.exists ? w.data() : {}),
+      };
     }
 
     const w = await walletRef(uid).get();

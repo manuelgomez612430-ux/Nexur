@@ -1393,7 +1393,6 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
     }[canonicalTier] || { label: "Plan Profesional 🛡️", storage: `${quotas.storageLimitMb} MB`, title: `🎁 ¡Regalo activado por ${daysLeft} días!` };
     const planLabel = planMeta.label;
     const storageLabel = planMeta.storage;
-    const nexiQuota = `${quotas.monthlyAiCredits} créditos IA/mes`;
     const customMsg = String(after.courtesy_message || "").trim();
     const grantedBy = String(after.courtesy_granted_by || "Equipo GoMezMart").trim();
 
@@ -1409,7 +1408,8 @@ exports.notifyUserOnCourtesyGranted = onDocumentWritten(
     }
     lines.push(`Beneficios activos desde ahora:`);
     lines.push(`• ☁️ ${storageLabel} en la Nube para tu negocio y respaldo cifrado de chats`);
-    lines.push(`• 🤖 Copiloto Nexi IA habilitado (${nexiQuota})`);
+    // La cortesía no incluye créditos IA mensuales (ver aiCredits.syncPlanCredits).
+    lines.push(`• 🤖 Copiloto Nexi habilitado. La cortesía no incluye créditos IA mensuales: usa la prueba gratis del Estudio IA o compra una recarga.`);
     lines.push(`• 🛡️ Insignia oficial de verificación en tu perfil, catálogo y chats`);
     lines.push("");
     lines.push(`Abre la app para ver tu celebración con Nexi 🎉`);
