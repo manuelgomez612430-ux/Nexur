@@ -34,6 +34,7 @@ class MarketplaceNativeAdLoader(context: Context, private val onAdsChanged: () -
     private var lastFailureAt = 0L
     private var wanted = 0
     private var released = false
+    private var duplicateStreak = 0
 
     /** Anuncio listo para el espacio número [slot] (0 = el primero de la lista). */
     fun entryAt(slot: Int): Entry? = entries.getOrNull(slot)
@@ -68,6 +69,21 @@ class MarketplaceNativeAdLoader(context: Context, private val onAdsChanged: () -
                     ad.destroy()
                     return@forNativeAd
                 }
+                // Sin repetidos en la sesión: si el titular (o anunciante + titular) ya se mostró, se
+                // descarta y se pide otro; tras varios repetidos seguidos se deja de pedir.
+                val key = dedupeKey(ad)
+                if (key != null && !shownKeys.add(key)) {
+                    ad.destroy()
+                    duplicateStreak++
+                    if (duplicateStreak >= MAX_DUPLICATE_STREAK) {
+                        lastFailureAt = SystemClock.elapsedRealtime()
+                        duplicateStreak = 0
+                        return@forNativeAd
+                    }
+                    loadNextIfNeeded()
+                    return@forNativeAd
+                }
+                duplicateStreak = 0
                 entries.add(Entry(nextId++, ad, SystemClock.elapsedRealtime()))
                 lastFailureAt = 0L
                 onAdsChanged()
@@ -99,7 +115,17 @@ class MarketplaceNativeAdLoader(context: Context, private val onAdsChanged: () -
 
     companion object {
         private const val TAG = "MarketplaceNativeAds"
-        const val MAX_ADS = 4
+        /** Máximo de anuncios por sesión de scroll. */
+        const val MAX_ADS = 3
+        private const val MAX_DUPLICATE_STREAK = 3
+        /** Titulares ya mostrados en esta sesión de la app (vive lo que vive el proceso). */
+        private val shownKeys = HashSet<String>()
+
+        private fun dedupeKey(ad: NativeAd): String? {
+            val headline = ad.headline?.trim()?.lowercase().orEmpty()
+            if (headline.isEmpty()) return null
+            return (ad.advertiser?.trim()?.lowercase().orEmpty()) + "|" + headline
+        }
         private const val AD_TTL_MS = 55 * 60 * 1000L
         private const val RETRY_AFTER_FAILURE_MS = 90 * 1000L
         const val GOOGLE_TEST_UNIT = "ca-app-pub-3940256099942544/2247696110"

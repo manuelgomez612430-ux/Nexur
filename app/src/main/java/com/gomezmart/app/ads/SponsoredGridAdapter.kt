@@ -55,6 +55,13 @@ class SponsoredGridAdapter(
     private var featured: List<MarketplaceProduct> = emptyList()
     private val featuredIds = HashMap<String, Long>()
     private var nextFeaturedId = 1L
+    /**
+     * Separación de los anuncios AdMob para esta sesión: el primero tras 14–16 productos y los
+     * siguientes cada 14–16. Se sortea una vez para que las posiciones no salten al reconstruir.
+     */
+    private val adGaps: IntArray = java.util.Random().let { r ->
+        IntArray(MarketplaceNativeAdLoader.MAX_ADS) { AD_GAP_MIN + r.nextInt(AD_GAP_MAX - AD_GAP_MIN + 1) }
+    }
 
     init {
         require(inner.hasStableIds()) { "El adaptador interno necesita ids estables" }
@@ -135,22 +142,31 @@ class SponsoredGridAdapter(
         val next = ArrayList<Row>(n + n / interval + 1)
         val pendingFeatured = featured.toMutableList()
         var adSlot = 0
+        var nextAdAt = adGaps[0]
         for (i in 0 until n) {
             next.add(Row.Item(inner.getItemId(i), i))
             val shown = i + 1
-            // Después de cada bloque de `interval` productos, y solo si vienen más productos detrás.
-            if (shown % interval != 0 || shown >= n) continue
+            if (shown >= n) continue // nunca al final de la lista
 
-            val pick = pendingFeatured.indexOfFirst { !isNearOrganic(keyOf(it), i, n) }
-            if (pick >= 0) {
-                val product = pendingFeatured.removeAt(pick)
-                val id = featuredIds.getOrPut(keyOf(product)) { nextFeaturedId++ }
-                next.add(Row.Featured(FEATURED_ID_BASE - id, product))
-                continue
+            // Destacados (pagados): cada `interval` productos, como antes.
+            var placedFeatured = false
+            if (shown % interval == 0) {
+                val pick = pendingFeatured.indexOfFirst { !isNearOrganic(keyOf(it), i, n) }
+                if (pick >= 0) {
+                    val product = pendingFeatured.removeAt(pick)
+                    val id = featuredIds.getOrPut(keyOf(product)) { nextFeaturedId++ }
+                    next.add(Row.Featured(FEATURED_ID_BASE - id, product))
+                    placedFeatured = true
+                }
             }
+
+            // AdMob: cada 14–16 productos, máximo MAX_ADS por sesión. Si en ese punto cae un
+            // destacado, el anuncio se corre al siguiente producto (nunca dos espacios pegados).
+            if (adSlot >= adGaps.size || shown < nextAdAt || placedFeatured) continue
             val entry = loader?.entryAt(adSlot)
             if (entry != null) next.add(Row.Ad(AD_ID_BASE - entry.id, entry.ad))
             adSlot++
+            if (adSlot < adGaps.size) nextAdAt = shown + adGaps[adSlot]
         }
 
         val oldIds = rows.map { it.id }
@@ -314,10 +330,12 @@ class SponsoredGridAdapter(
     }
 
     companion object {
-        /** Un espacio patrocinado cada 8 productos (4 filas de la grilla de 2 columnas). */
+        /** Un destacado cada 8 productos (4 filas de la grilla de 2 columnas); AdMob va aparte (14–16). */
         const val DEFAULT_INTERVAL = 8
         const val MIN_INTERVAL = 4
         const val MAX_INTERVAL = 50
+        private const val AD_GAP_MIN = 14
+        private const val AD_GAP_MAX = 16
         /** Un destacado no sale si su copia normal está a esta distancia o menos. */
         private const val NEAR_DISTANCE = 2
         private const val VIEW_TYPE_NATIVE_AD = 0x5AD0
