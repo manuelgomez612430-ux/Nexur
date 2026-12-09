@@ -40,7 +40,7 @@ test("App Check apagado por defecto: deja pasar sin cabecera o con token inváli
   assert.deepEqual(await g.checkAppCheck(req({}), { appCheck: bad, enforced: false }), { ok: true, verified: false, reason: "MISSING" });
   assert.deepEqual(
     await g.checkAppCheck(req({ "x-firebase-appcheck": "t" }), { appCheck: bad, enforced: false }),
-    { ok: true, verified: false, reason: "INVALID" }
+    { ok: false, verified: false, reason: "INVALID" }
   );
 });
 

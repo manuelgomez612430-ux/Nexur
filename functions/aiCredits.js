@@ -170,11 +170,19 @@ function resolveTrustedActiveTier(userData, nowMs) {
  * Calcula los créditos de un pack incluyendo el bono del plan (+10% Pro, +20% Empresarial).
  * Todos los packs son múltiplos de 30, así que el bono siempre resulta en productos completos.
  */
+/**
+ * Tope del bono por pack. El de 210 ya es el más barato por crédito: con el bono completo del plan
+ * (hasta +25 %) el margen tras la comisión de Google Play e impuestos quedaba en negativo.
+ */
+const PACK_BONUS_CAP_PERCENT = Object.freeze({ ai_credits_210: 5 });
+
 function computePackCredits(productId, quantity, tier) {
   const unit = PACKS[productId] || 0;
   const qty = Math.max(1, toInt(quantity) || 1);
   const baseCredits = unit * qty;
-  const bonusPercent = PACK_BONUS_PERCENT[tier] || 0;
+  const cap = PACK_BONUS_CAP_PERCENT[productId];
+  const tierBonus = PACK_BONUS_PERCENT[tier] || 0;
+  const bonusPercent = cap === undefined ? tierBonus : Math.min(tierBonus, cap);
   const bonusCredits = Math.floor((baseCredits * bonusPercent) / 100);
   return {
     baseCredits,

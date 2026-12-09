@@ -425,7 +425,10 @@ test("bono por plan en packs: +10% Pro, +20% Empresarial, 0% Free/vencido/revoca
 
   assert.deepEqual(computePackCredits("ai_credits_30", 1, "FREE"), { baseCredits: 30, bonusPercent: 0, bonusCredits: 0, totalCredits: 30 });
   assert.deepEqual(computePackCredits("ai_credits_90", 1, "PRO_15"), { baseCredits: 90, bonusPercent: 10, bonusCredits: 9, totalCredits: 99 });
-  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP_30"), { baseCredits: 210, bonusPercent: 20, bonusCredits: 42, totalCredits: 252 });
+  // El pack de 210 tiene el bono topado en +5 % (margen tras comisión de Play e impuestos).
+  assert.deepEqual(computePackCredits("ai_credits_210", 1, "VIP_30"), { baseCredits: 210, bonusPercent: 5, bonusCredits: 10, totalCredits: 220 });
+  assert.deepEqual(computePackCredits("ai_credits_210", 1, "FREE"), { baseCredits: 210, bonusPercent: 0, bonusCredits: 0, totalCredits: 210 });
+  assert.deepEqual(computePackCredits("ai_credits_90", 1, "VIP_30"), { baseCredits: 90, bonusPercent: 20, bonusCredits: 18, totalCredits: 108 });
 });
 
 test("redeemPack acredita +10% Pro y +20% Empresarial y la anulación revierte el total con bono", async () => {

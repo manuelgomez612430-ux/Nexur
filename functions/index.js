@@ -320,7 +320,6 @@ exports.nexiAiProxy = onRequest(
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar a Nexi IA." });
         return;
       }
-      if (appCheck.reason === "INVALID") console.warn(`nexiAiProxy: App Check inválido (no bloqueado) uid=${decoded.uid}`);
       if (aiUsageQuota.isAnonymousToken(decoded)) {
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar a Nexi IA." });
         return;
@@ -584,7 +583,6 @@ exports.generateProductStudioPhotos = onRequest(
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
         return;
       }
-      if (appCheck.reason === "INVALID") console.warn(`generateProductStudioPhotos: App Check inválido (no bloqueado) uid=${decoded.uid}`);
       if (aiUsageQuota.isAnonymousToken(decoded)) {
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
         return;
@@ -858,7 +856,6 @@ exports.analyzeProductPhoto = onRequest(
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
         return;
       }
-      if (appCheck.reason === "INVALID") console.warn(`analyzeProductPhoto: App Check inválido (no bloqueado) uid=${decoded.uid}`);
       if (aiUsageQuota.isAnonymousToken(decoded)) {
         res.status(403).json({ ok: false, code: "GUEST_NOT_ALLOWED", error: "Crea tu cuenta o inicia sesión para usar el Estudio IA." });
         return;
@@ -2981,6 +2978,26 @@ exports.purgeMarketplaceProductTombstones = onSchedule(
  * acredita una sola vez por purchaseToken. Si ya estaba acreditada responde alreadyRedeemed
  * para que el cliente pueda consumirla.
  */
+/**
+ * Prueba gratuita del Estudio IA (functions/aiFreeTrial.js): 3 créditos una sola vez por cuenta.
+ * Solo cuentas con sesión real (no invitados anónimos).
+ */
+let aiFreeTrialService = null;
+exports.claimAiFreeTrial = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para usar la prueba gratuita.");
+  if (request.auth?.token?.firebase?.sign_in_provider === "anonymous") {
+    throw new HttpsError("permission-denied", "Crea tu cuenta para usar la prueba gratuita.");
+  }
+  if (isRateLimited(`aiTrial:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  }
+  if (!aiFreeTrialService) {
+    aiFreeTrialService = require("./aiFreeTrial").createAiFreeTrial({ db: admin.firestore() });
+  }
+  return aiFreeTrialService.claim(uid);
+});
+
 exports.redeemAiCreditPurchase = onCall({ region: "us-central1" }, async (request) => {
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para comprar créditos.");

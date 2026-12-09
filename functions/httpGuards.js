@@ -4,11 +4,11 @@
  * - verifyBearerToken: valida el ID token de Firebase con checkRevoked=true, para que una sesión
  *   cerrada a la fuerza (revokeRefreshTokens, cuenta deshabilitada o borrada) deje de servir al
  *   instante y no hasta que caduque el token (1 hora).
- * - checkAppCheck: App Check preparado pero APAGADO. La app todavía no manda la cabecera
- *   `X-Firebase-AppCheck` a estas funciones; si se encendiera hoy, Nexi y el Estudio IA dejarían de
- *   funcionar. Con la variable apagada solo se registra (sin bloquear) si llega un token inválido.
- *   Para encenderlo: publicar una versión que mande la cabecera, poner
- *   NEXUR_ENFORCE_APP_CHECK=true en functions/.env.naxor-9d571 y volver a desplegar.
+ * - checkAppCheck: un token INVÁLIDO (falsificado, vencido, de otro proyecto) se rechaza siempre.
+ *   La FALTA de token todavía se acepta mientras NEXUR_ENFORCE_APP_CHECK no sea "true": versiones
+ *   antiguas de la app, o un teléfono donde Play Integrity no entrega token, no mandan la cabecera.
+ *   Para exigirlo también: poner NEXUR_ENFORCE_APP_CHECK=true en functions/.env.naxor-9d571 y volver
+ *   a desplegar (cuando la versión mínima ya mande la cabecera).
  *
  * Firebase Admin se inyecta para probarlo sin emuladores (test/httpGuards.test.js).
  */
@@ -55,7 +55,8 @@ async function checkAppCheck(req, { appCheck, enforced = isAppCheckEnforced() } 
     await appCheck.verifyToken(token);
     return { ok: true, verified: true };
   } catch (err) {
-    return { ok: !enforced, verified: false, reason: "INVALID" };
+    // Un token que llega y no verifica nunca es de nuestra app legítima: se rechaza aunque no se exija.
+    return { ok: false, verified: false, reason: "INVALID" };
   }
 }
 
