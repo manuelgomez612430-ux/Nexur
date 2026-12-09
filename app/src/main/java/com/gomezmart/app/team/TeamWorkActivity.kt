@@ -62,12 +62,33 @@ class TeamWorkActivity : BaseActivity() {
 
         const val EXTRA_BUSINESS_TYPE = "BUSINESS_TYPE"
 
+        /** Abrir directo el diálogo de pago de una persona (desde Equipo). */
+        const val EXTRA_MEMBER_UID = "MEMBER_UID"
+        const val EXTRA_MEMBER_NAME = "MEMBER_NAME"
+        const val EXTRA_MEMBER_ROLE = "MEMBER_ROLE"
+        const val EXTRA_PAY_ACTION = "PAY_ACTION"
+        const val PAY_SCHEDULE = "SCHEDULE"
+        const val PAY_REGISTER = "REGISTER"
+
         fun intent(context: Context, tab: String? = null, businessType: String? = null): Intent =
             Intent(context, TeamWorkActivity::class.java).apply {
                 if (tab != null) putExtra(EXTRA_TAB, tab)
                 if (!businessType.isNullOrBlank()) putExtra(EXTRA_BUSINESS_TYPE, businessType.uppercase())
             }
+
+        fun payIntent(context: Context, businessType: String, memberUid: String, memberName: String, memberRole: String, action: String): Intent =
+            intent(context, TAB_PAY, businessType)
+                .putExtra(EXTRA_MEMBER_UID, memberUid)
+                .putExtra(EXTRA_MEMBER_NAME, memberName)
+                .putExtra(EXTRA_MEMBER_ROLE, memberRole)
+                .putExtra(EXTRA_PAY_ACTION, action)
     }
+
+    private var pendingPayAction: String? = null
+    private var pendingMember: TeamWorkPerson? = null
+    private var statusLoaded = false
+    private var teamWorkEnabled = false
+    private var payrollsLoaded = false
 
     private val db = FirebaseFirestore.getInstance()
     private val registrations = mutableListOf<ListenerRegistration>()
@@ -104,14 +125,41 @@ class TeamWorkActivity : BaseActivity() {
         businessType = intent.getStringExtra(EXTRA_BUSINESS_TYPE)?.takeIf { it in setOf("HOTEL", "PRODUCTS", "LOANS") }
             ?: TeamWork.currentBusinessType(this)
         tab = intent.getStringExtra(EXTRA_TAB) ?: if (TeamWork.isOwner(this)) TAB_TEAM else TAB_MINE
+        val memberUid = intent.getStringExtra(EXTRA_MEMBER_UID).orEmpty()
+        val payAction = intent.getStringExtra(EXTRA_PAY_ACTION)?.takeIf { it == PAY_SCHEDULE || it == PAY_REGISTER }
+        if (payAction != null && memberUid.isNotBlank() && savedInstanceState == null) {
+            tab = TAB_PAY
+            pendingPayAction = payAction
+            pendingMember = TeamWorkPerson(
+                memberUid,
+                intent.getStringExtra(EXTRA_MEMBER_NAME).orEmpty().ifBlank { "Colaborador" },
+                intent.getStringExtra(EXTRA_MEMBER_ROLE).orEmpty()
+            )
+        }
         if (!tabAllowed(tab)) tab = TAB_MINE
         buildLayout()
         renderTabs()
         lifecycleScope.launch {
             val status = TeamWork.refreshStatus(this@TeamWorkActivity, ownerUid, businessType)
             people = status.people
+            statusLoaded = true
+            teamWorkEnabled = status.enabled
             if (!status.enabled) showDisabled(status.message)
+            else runPendingPayAction()
         }
+    }
+
+    /** Abre "Programar pago" o "Registrar pago" pedido desde Equipo, cuando ya hay personas y sueldos. */
+    private fun runPendingPayAction() {
+        val action = pendingPayAction ?: return
+        val base = pendingMember ?: return
+        if (!statusLoaded || !payrollsLoaded || isFinishing || isDestroyed) return
+        pendingPayAction = null
+        pendingMember = null
+        if (!teamWorkEnabled || !TeamWork.canManagePayroll(this)) return
+        val person = people.firstOrNull { it.uid == base.uid } ?: base
+        if (action == PAY_SCHEDULE) payrollDialog(person, payrolls[person.uid])
+        else registerPaymentDialog(person, payrolls[person.uid])
     }
 
     override fun onStart() {
@@ -562,6 +610,8 @@ class TeamWorkActivity : BaseActivity() {
                 if (isFinishing || err != null || snap == null) return@addSnapshotListener
                 payrolls = snap.documents.map { TeamWork.parsePayroll(it) }.associateBy { it.memberUid }
                 renderPayments(manager)
+                payrollsLoaded = true
+                runPendingPayAction()
             }
             registrations += owner().collection("team_payments").orderBy("paidAt", Query.Direction.DESCENDING).limit(150)
                 .addSnapshotListener { snap, err ->

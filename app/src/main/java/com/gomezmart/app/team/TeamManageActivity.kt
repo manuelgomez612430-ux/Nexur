@@ -107,6 +107,9 @@ class TeamManageActivity : BaseActivity() {
         binding.fabAddCollaborator.setOnClickListener { showInviteDialog() }
         binding.btnEmptyAddCollaborator.setOnClickListener { showInviteDialog() }
         binding.cardOpenInvites.setOnClickListener { showOpenInvites() }
+        binding.cardTeamWork.setOnClickListener {
+            startActivity(TeamWorkActivity.intent(this, TeamWorkActivity.TAB_TEAM, businessType))
+        }
         binding.cardStatInvites.setOnClickListener {
             if (openInvites.isNotEmpty()) showOpenInvites() else showInviteDialog()
         }
@@ -177,6 +180,7 @@ class TeamManageActivity : BaseActivity() {
             binding.tvOpenInvitesSub.text = "Próximo vencimiento: $nextExpire · Toca para revisar o anular"
         }
 
+        binding.cardTeamWork.visibility = if (hasMembers) View.VISIBLE else View.GONE
         binding.layoutMembersHeader.visibility = if (hasMembers) View.VISIBLE else View.GONE
         binding.rvCollaborators.visibility = if (hasMembers) View.VISIBLE else View.GONE
         binding.layoutEmptyTeam.visibility = if (hasMembers) View.GONE else View.VISIBLE
@@ -601,6 +605,14 @@ class TeamManageActivity : BaseActivity() {
             root.addView(card)
         }
 
+        if (member.isActive) {
+            addActionCard("Programar pago", "Sueldo, frecuencia y aviso el día de pago") {
+                startActivity(TeamWorkActivity.payIntent(this, businessType, member.uid, member.name, role, TeamWorkActivity.PAY_SCHEDULE))
+            }
+            addActionCard("Registrar pago", "Anota un pago hecho; queda en el historial") {
+                startActivity(TeamWorkActivity.payIntent(this, businessType, member.uid, member.name, role, TeamWorkActivity.PAY_REGISTER))
+            }
+        }
         addActionCard("Cambiar rol", "Aplica los permisos predefinidos de otro rol") { changeRole(member) }
         addActionCard("Ajustar permisos", "Activa o desactiva cada sección de forma individual") { editPermissions(member) }
         if (member.isActive) {
