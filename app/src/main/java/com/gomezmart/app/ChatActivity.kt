@@ -94,6 +94,12 @@ import java.text.SimpleDateFormat
 import java.util.*
 import java.io.File
 
+/** Chats de pedido: mensajes en vivo (los más recientes) y tamaño de cada página anterior. */
+private const val ORDER_LIVE_WINDOW = 40L
+private const val ORDER_PAGE_SIZE = 40L
+/** Tope de productos que el selector del chat pide al servidor cuando no hay inventario local. */
+private const val PICKER_REMOTE_LIMIT = 30L
+
 class ChatActivity : BaseActivity() {
 
     private lateinit var binding: ActivityChatBinding
@@ -689,6 +695,8 @@ class ChatActivity : BaseActivity() {
         // Si el usuario desplaza el chat con un mensaje seleccionado, la píldora flotante sigue el scroll suavemente
         binding.rvChatMessages.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                // Chats de pedido: al llegar arriba del todo se pide la página anterior.
+                if (dy < 0 && !recyclerView.canScrollVertically(-1)) loadOlderOrderMessages()
                 if (selectedMessageId != null && binding.cardFloatingReactionBar.visibility == View.VISIBLE && dy != 0) {
                     val nextY = binding.cardFloatingReactionBar.translationY - dy
                     val minY = binding.appBarChat.bottom.toFloat() + (4f * resources.displayMetrics.density)
@@ -936,12 +944,7 @@ class ChatActivity : BaseActivity() {
         
         lifecycleScope.launch {
             try {
-                val productsSnap = db.collection("users").document(ownerId!!).collection("inventory").get().await()
-                val products = productsSnap.documents.mapNotNull { doc ->
-                    val p = doc.toObject(ProductEntity::class.java)
-                    p?.id = doc.id
-                    p
-                }
+                val products = loadPickerProducts(ownerId ?: myUid, myUid)
                 
                 if (products.isEmpty()) {
                     Toast.makeText(this@ChatActivity, "No hay productos disponibles", Toast.LENGTH_SHORT).show()
@@ -968,6 +971,30 @@ class ChatActivity : BaseActivity() {
                 Toast.makeText(this@ChatActivity, "Error al cargar stock", Toast.LENGTH_SHORT).show()
             }
         }
+    }
+
+    /**
+     * Productos para el selector del chat. El inventario propio sale de Room (0 lecturas, inmediato).
+     * Firestore solo para el inventario de otro dueño (colaboración) o si Room está vacío, y siempre
+     * caché local primero y como mucho PICKER_REMOTE_LIMIT documentos del servidor.
+     */
+    private suspend fun loadPickerProducts(ownerId: String, myUid: String): List<ProductEntity> {
+        if (ownerId == myUid) {
+            val local = withContext(Dispatchers.IO) {
+                runCatching { com.gomezmart.app.data.AppDatabase.getDatabase(this@ChatActivity).productDao().allProducts }
+                    .getOrDefault(emptyList())
+            }
+            if (local.isNotEmpty()) return local
+        }
+        val ref = db.collection("users").document(ownerId).collection("inventory").limit(PICKER_REMOTE_LIMIT)
+        fun parse(snap: com.google.firebase.firestore.QuerySnapshot) = snap.documents.mapNotNull { doc ->
+            if (doc.getBoolean("isDeleted") == true) return@mapNotNull null
+            doc.toObject(ProductEntity::class.java)?.also { it.id = doc.id }
+        }
+        val cached = runCatching { parse(ref.get(Source.CACHE).await()) }.getOrDefault(emptyList())
+        if (cached.isNotEmpty()) return cached
+        if (!com.gomezmart.app.network.NetworkConnectivityMonitor.isCurrentlyOnlineValidated(this@ChatActivity)) return emptyList()
+        return parse(ref.get(Source.SERVER).await())
     }
 
     private var photoFile: File? = null
@@ -1293,36 +1320,81 @@ class ChatActivity : BaseActivity() {
             }
         }
 
+        // Solo los últimos ORDER_LIVE_WINDOW mensajes en vivo; lo anterior se pide por páginas al subir.
+        orderMessagesById.clear()
+        orderOlderCursor = null
+        hasOlderOrderMessages = true
         chatRegistration?.remove()
         chatRegistration = db.collection("orders").document(orderId).collection("messages")
-            .orderBy("timestamp", Query.Direction.ASCENDING)
+            .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(ORDER_LIVE_WINDOW)
             .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
-
-                val rawList = snapshot.documents.mapNotNull { doc ->
-                    try {
-                        val msg = doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
-                        if (msg != null && msg.timestamp == null) {
-                            msg.copy(timestamp = System.currentTimeMillis())
-                        } else {
-                            msg
-                        }
-                    } catch (ex: Exception) {
-                        null
-                    }
+                // La ventana solo avanza: el último documento de la primera respuesta es el cursor de páginas.
+                if (orderOlderCursor == null) {
+                    orderOlderCursor = snapshot.documents.lastOrNull()
+                    if (snapshot.size() < ORDER_LIVE_WINDOW) hasOlderOrderMessages = false
                 }
-
-                lastMessagesSnapshot = rawList.sortedBy { msg ->
-                    when (val t = msg.timestamp) {
-                        is Timestamp -> t.toDate().time
-                        is Long -> t
-                        is Number -> t.toLong()
-                        else -> System.currentTimeMillis()
-                    }
-                }
-
-                refreshMessagesWithCurrentFilter()
+                // Se acumula por id: un mensaje que sale de la ventana por llegar otros nuevos no desaparece.
+                snapshot.documents.forEach { doc -> parseOrderMessage(doc)?.let { orderMessagesById[doc.id] = it } }
+                publishOrderMessages()
             }
+    }
+
+    private val orderMessagesById = LinkedHashMap<String, ChatMessage>()
+    private var orderOlderCursor: DocumentSnapshot? = null
+    private var hasOlderOrderMessages = true
+    private var isLoadingOlderOrderMessages = false
+    private var keepScrollAnchorId: String? = null
+
+    private fun parseOrderMessage(doc: DocumentSnapshot): ChatMessage? = try {
+        val msg = doc.toObject(ChatMessage::class.java)?.copy(id = doc.id)
+        if (msg != null && msg.timestamp == null) msg.copy(timestamp = System.currentTimeMillis()) else msg
+    } catch (ex: Exception) {
+        null
+    }
+
+    private fun publishOrderMessages() {
+        lastMessagesSnapshot = orderMessagesById.values.sortedBy { msg ->
+            when (val t = msg.timestamp) {
+                is Timestamp -> t.toDate().time
+                is Long -> t
+                is Number -> t.toLong()
+                else -> System.currentTimeMillis()
+            }
+        }
+        refreshMessagesWithCurrentFilter()
+    }
+
+    /** Página anterior de un chat de pedido (al llegar arriba del todo). */
+    private fun loadOlderOrderMessages() {
+        if (isDirectChat || isSystemChat || orderId.isEmpty()) return
+        val cursor = orderOlderCursor ?: return
+        if (!hasOlderOrderMessages || isLoadingOlderOrderMessages) return
+        isLoadingOlderOrderMessages = true
+        val anchorId = lastMessagesSnapshot.firstOrNull()?.id
+        lifecycleScope.launch {
+            try {
+                val page = db.collection("orders").document(orderId).collection("messages")
+                    .orderBy("timestamp", Query.Direction.DESCENDING)
+                    .startAfter(cursor)
+                    .limit(ORDER_PAGE_SIZE)
+                    .get().await()
+                if (page.size() < ORDER_PAGE_SIZE) hasOlderOrderMessages = false
+                page.documents.lastOrNull()?.let { orderOlderCursor = it }
+                page.documents.forEach { doc ->
+                    if (!orderMessagesById.containsKey(doc.id)) parseOrderMessage(doc)?.let { orderMessagesById[doc.id] = it }
+                }
+                if (page.size() > 0 && !isFinishing && !isDestroyed) {
+                    keepScrollAnchorId = anchorId
+                    publishOrderMessages()
+                }
+            } catch (_: Exception) {
+                // Sin red: se reintenta al volver a subir.
+            } finally {
+                isLoadingOlderOrderMessages = false
+            }
+        }
     }
 
     private var lastMessagesSnapshot: List<ChatMessage> = emptyList()
@@ -1368,6 +1440,17 @@ class ChatActivity : BaseActivity() {
 
         adapter.submitList(visibleMessages)
         updateMessageRequestUi()
+
+        // Tras cargar una página anterior se mantiene a la vista el mensaje que estaba arriba.
+        val anchorId = keepScrollAnchorId
+        if (anchorId != null) {
+            keepScrollAnchorId = null
+            val anchorPos = adapter.displayIndexOf(anchorId)
+            if (anchorPos >= 0) {
+                (binding.rvChatMessages.layoutManager as? LinearLayoutManager)?.scrollToPositionWithOffset(anchorPos, 0)
+                return
+            }
+        }
 
         // AUTO-SCROLL INTELIGENTE Y RÁPIDO
         if (visibleMessages.isNotEmpty()) {
@@ -1469,64 +1552,39 @@ class ChatActivity : BaseActivity() {
         systemChatRegistrations.forEach { it.remove() }
         systemChatRegistrations.clear()
 
-        // 1. Escuchar mensajes globales del sistema
-        val reg1 = db.collection("app_messages").orderBy("timestamp", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null) {
-                    globalSystemMsgs = snapshot.documents.mapNotNull { doc ->
-                        val title = doc.getString("title") ?: ""
-                        val content = doc.getString("content") ?: ""
-                        val fullText = if (title.isNotBlank()) "📢 $title\n\n$content" else content
-                        val ts = doc.get("timestamp")
-                        ChatMessage(
-                            id = doc.id,
-                            senderId = "SYSTEM_NOTIFICATIONS",
-                            message = fullText,
-                            timestamp = ts
-                        )
-                    }
-                    refreshSystemChatUI()
-                }
-            }
-        systemChatRegistrations.add(reg1)
-
-        // 2. Escuchar mensajes privados del sistema dirigidos al usuario
-        if (myUid.isNotEmpty()) {
-            val reg2 = db.collection("users").document(myUid).collection("messages").orderBy("timestamp", Query.Direction.ASCENDING)
-                .addSnapshotListener { snapshot, _ ->
-                    if (snapshot != null) {
-                        privateSystemMsgs = snapshot.documents.mapNotNull { doc ->
-                            val type = doc.getString("type")
-                            if (type == "CHAT") return@mapNotNull null
-                            val title = doc.getString("title") ?: ""
-                            val content = doc.getString("content") ?: ""
-                            val fullText = if (title.isNotBlank()) "📢 $title\n\n$content" else content
-                            val ts = doc.get("timestamp")
-                            ChatMessage(
-                                id = doc.id,
-                                senderId = "SYSTEM_NOTIFICATIONS",
-                                message = fullText,
-                                timestamp = ts
-                            )
-                        }
-                        refreshSystemChatUI()
-                    }
-                }
-            systemChatRegistrations.add(reg2)
+        // Comunicados: lectura única acotada (últimos 20 por fuente) con caché compartida con la lista de
+        // chats. Antes eran 3 listeners en vivo sobre colecciones completas que crecen sin fin.
+        val privateUid = if (auth.currentUser?.isAnonymous == true) "" else myUid
+        com.gomezmart.app.util.SystemAnnouncementsRepository.peek(privateUid)?.let { applySystemAnnouncements(it) }
+        lifecycleScope.launch {
+            val snap = runCatching {
+                com.gomezmart.app.util.SystemAnnouncementsRepository.load(
+                    db, privateUid, com.gomezmart.app.util.SystemAnnouncementsRepository.CHAT_MAX_AGE_MS
+                )
+            }.getOrNull() ?: return@launch
+            if (!isFinishing && !isDestroyed) applySystemAnnouncements(snap)
         }
+    }
 
-        // 3. Escuchar mensajes directos en direct_chats/SYSTEM_ANNOUNCEMENTS_CHAT/messages
-        val reg3 = db.collection("direct_chats").document("SYSTEM_ANNOUNCEMENTS_CHAT").collection("messages").orderBy("timestamp", Query.Direction.ASCENDING)
-            .addSnapshotListener { snapshot, _ ->
-                if (snapshot != null) {
-                    directSystemMsgs = snapshot.documents.mapNotNull { doc ->
-                        val msg = doc.toObject(ChatMessage::class.java)
-                        msg?.copy(id = doc.id, senderId = "SYSTEM_NOTIFICATIONS")
-                    }
-                    refreshSystemChatUI()
-                }
-            }
-        systemChatRegistrations.add(reg3)
+    private fun systemMessageOf(doc: DocumentSnapshot): ChatMessage {
+        val title = doc.getString("title") ?: ""
+        val content = doc.getString("content") ?: ""
+        val fullText = if (title.isNotBlank()) "📢 $title\n\n$content" else content
+        return ChatMessage(
+            id = doc.id,
+            senderId = "SYSTEM_NOTIFICATIONS",
+            message = fullText,
+            timestamp = doc.get("timestamp")
+        )
+    }
+
+    private fun applySystemAnnouncements(snap: com.gomezmart.app.util.SystemAnnouncementsRepository.Snapshot) {
+        globalSystemMsgs = snap.global.map { systemMessageOf(it) }
+        privateSystemMsgs = snap.private.filter { it.getString("type") != "CHAT" }.map { systemMessageOf(it) }
+        directSystemMsgs = snap.direct.mapNotNull { doc ->
+            runCatching { doc.toObject(ChatMessage::class.java) }.getOrNull()?.copy(id = doc.id, senderId = "SYSTEM_NOTIFICATIONS")
+        }
+        refreshSystemChatUI()
     }
 
     private fun refreshSystemChatUI() {
@@ -2171,6 +2229,8 @@ class ChatActivity : BaseActivity() {
             refreshDisplayItems(stillTemp)
             notifyDataSetChanged()
         }
+
+        fun displayIndexOf(id: String): Int = displayItems.indexOfFirst { it is ChatMessage && it.id == id }
 
         fun addTempMessage(msg: ChatMessage) {
             screenTemps.removeAll { it.id == msg.id }

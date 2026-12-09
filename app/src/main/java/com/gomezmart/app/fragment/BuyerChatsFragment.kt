@@ -41,12 +41,14 @@ import com.gomezmart.app.util.ChatCloudRecoveryManager
 import com.gomezmart.app.util.ChatRelayManager
 import com.gomezmart.app.util.ChatRelayManager.toDirectChat
 import com.gomezmart.app.util.NexiChatSyncBottomSheet
+import com.gomezmart.app.util.SystemAnnouncementsRepository
 import com.gomezmart.app.util.UserDeduplicationHelper
 import com.gomezmart.app.util.UserPlanVisualHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
@@ -80,7 +82,8 @@ class BuyerChatsFragment : Fragment() {
     private val otherDirProfiles = mutableMapOf<String, LiveParticipantProfile>()
     private val otherRootProfiles = mutableMapOf<String, LiveParticipantProfile>()
     private val otherUserProfiles = mutableMapOf<String, LiveParticipantProfile>()
-    private val profileRegistrations = mutableMapOf<String, ListenerRegistration>()
+    private val profileFetchesInFlight = mutableSetOf<String>()
+    private var listenersPausedOnStop = false
     private var roomObserveJob: Job? = null
     private var directoryObserveJob: Job? = null
     private var typingObserveJob: Job? = null
@@ -124,7 +127,18 @@ class BuyerChatsFragment : Fragment() {
     private var privateSystemEntries: List<Pair<Long, String>> = emptyList()
     private var unregisterSystemReadCallback: (() -> Unit)? = null
 
+    private class CachedParticipant(
+        val dir: LiveParticipantProfile?,
+        val root: LiveParticipantProfile?,
+        val fetchedAt: Long
+    )
+
     companion object {
+        private const val PROFILE_CACHE_TTL_MS = 15 * 60_000L
+        private const val PROFILE_BATCH_SIZE = 30
+        /** Perfiles de contactos leídos en esta sesión de la app (vive mientras viva el proceso). */
+        private val sessionProfileCache = java.util.concurrent.ConcurrentHashMap<String, CachedParticipant>()
+
         private var lastCachedUid: String? = null
         private var cachedActiveRows: List<ChatRowItem>? = null
         private var cachedMessageRequests: List<ChatRowItem>? = null
@@ -497,92 +511,135 @@ class BuyerChatsFragment : Fragment() {
         }
     }
 
-    private fun listenToOtherUserProfiles(uids: List<String>) {
+    /** Perfil (nombre, foto, plan...) a partir de un documento de `user_directory` o `users`. */
+    private fun parseParticipantProfile(snapshot: com.google.firebase.firestore.DocumentSnapshot, fromDirectory: Boolean): LiveParticipantProfile {
+        val name = if (fromDirectory) CanonicalUserIdentityResolver.resolveFromDirectoryDocument(snapshot)
+            else CanonicalUserIdentityResolver.resolveFromUserDocument(snapshot)
+        val photo = if (fromDirectory) {
+            snapshot.getString("photoUrl") ?: snapshot.getString("profilePhoto") ?: snapshot.getString("user_photo_url") ?: ""
+        } else {
+            snapshot.getString("photoUrl") ?: snapshot.getString("user_photo_url") ?: snapshot.getString("profilePhoto") ?: ""
+        }
+        val title = snapshot.getString("roleLabel") ?: snapshot.getString("businessTitle") ?: ""
+        val bizLogo = snapshot.getString("businessLogoUrl") ?: snapshot.getString("logoUrl") ?: ""
+        val username = snapshot.getString("username")?.trim()?.lowercase()?.removePrefix("@").orEmpty()
+        val rawStatus = snapshot.getString("accountStatus")?.uppercase()?.trim().orEmpty()
+        val mergedInto = snapshot.getString("mergedIntoUid")?.trim().orEmpty()
+        val identity = UserPlanVisualHelper.resolveFromDocument(snapshot)
+        return LiveParticipantProfile(
+            name = name,
+            photoUrl = photo,
+            title = title,
+            bizLogoUrl = bizLogo,
+            username = username,
+            accountStatus = rawStatus.ifBlank { "ACTIVE" },
+            mergedIntoUid = mergedInto,
+            planTier = identity.planTier,
+            planExpiresAt = identity.planExpiresAt,
+            isVerified = identity.isOfficiallyVerified
+        )
+    }
+
+    /**
+     * Completa nombre/foto/plan de los contactos SIN listeners por fila (antes: 2 listeners en vivo
+     * por contacto). La fila ya se pinta con lo guardado en Room/bandeja; aquí solo se refresca:
+     *  - caché de sesión (15 min) compartida entre aperturas de la pestaña;
+     *  - lo vencido se pide en bloques de 30 con `whereIn(documentId)` sobre `user_directory`;
+     *  - `users/{uid}` solo para quien no aparece en el directorio (posible cuenta borrada).
+     */
+    private fun refreshOtherUserProfiles(uids: List<String>) {
         val myUid = auth.currentUser?.uid ?: return
         val distinct = uids.filter { it.isNotBlank() && it != myUid && it != "AI_ASSISTANT" && it != "SYSTEM_NOTIFICATIONS" }.distinct()
+        if (distinct.isEmpty()) return
 
+        val now = System.currentTimeMillis()
+        val stale = mutableListOf<String>()
         for (uid in distinct) {
-            if (profileRegistrations.containsKey("dir_$uid") || profileRegistrations.containsKey("root_$uid")) continue
-
-            val regDir = db.collection("user_directory").document(uid)
-                .addSnapshotListener { snapshot, _ ->
-                    if (_binding == null || snapshot == null) return@addSnapshotListener
-                    if (snapshot.exists()) {
-                        val name = CanonicalUserIdentityResolver.resolveFromDirectoryDocument(snapshot)
-                        val photo = snapshot.getString("photoUrl")
-                            ?: snapshot.getString("profilePhoto")
-                            ?: snapshot.getString("user_photo_url")
-                            ?: ""
-                        val title = snapshot.getString("roleLabel")
-                            ?: snapshot.getString("businessTitle")
-                            ?: ""
-                        val bizLogo = snapshot.getString("businessLogoUrl") ?: snapshot.getString("logoUrl") ?: ""
-                        val username = snapshot.getString("username")?.trim()?.lowercase()?.removePrefix("@").orEmpty()
-                        val rawStatus = snapshot.getString("accountStatus")?.uppercase()?.trim().orEmpty()
-                        val mergedInto = snapshot.getString("mergedIntoUid")?.trim().orEmpty()
-                        val identity = UserPlanVisualHelper.resolveFromDocument(snapshot)
-
-                        otherDirProfiles[uid] = LiveParticipantProfile(
-                            name = name,
-                            photoUrl = photo,
-                            title = title,
-                            bizLogoUrl = bizLogo,
-                            username = username,
-                            accountStatus = rawStatus.ifBlank { "ACTIVE" },
-                            mergedIntoUid = mergedInto,
-                            planTier = identity.planTier,
-                            planExpiresAt = identity.planExpiresAt,
-                            isVerified = identity.isOfficiallyVerified
-                        )
-                        refreshMergedProfileAndPersist(myUid, uid, persistToRoom = true)
-                    } else if (!snapshot.metadata.isFromCache) {
-                        otherDirProfiles.remove(uid)
-                        refreshMergedProfileAndPersist(myUid, uid, persistToRoom = false)
-                    }
-                }
-
-            val regRoot = db.collection("users").document(uid)
-                .addSnapshotListener { snapshot, _ ->
-                    if (_binding == null || snapshot == null) return@addSnapshotListener
-                    if (snapshot.exists()) {
-                        val name = CanonicalUserIdentityResolver.resolveFromUserDocument(snapshot)
-                        val photo = snapshot.getString("photoUrl")
-                            ?: snapshot.getString("user_photo_url")
-                            ?: snapshot.getString("profilePhoto")
-                            ?: ""
-                        val title = snapshot.getString("roleLabel")
-                            ?: snapshot.getString("businessTitle")
-                            ?: ""
-                        val bizLogo = snapshot.getString("businessLogoUrl") ?: snapshot.getString("logoUrl") ?: ""
-                        val username = snapshot.getString("username")?.trim()?.lowercase()?.removePrefix("@").orEmpty()
-                        val rawStatus = snapshot.getString("accountStatus")?.uppercase()?.trim().orEmpty()
-                        val mergedInto = snapshot.getString("mergedIntoUid")?.trim().orEmpty()
-                        val identity = UserPlanVisualHelper.resolveFromDocument(snapshot)
-
-                        otherRootProfiles[uid] = LiveParticipantProfile(
-                            name = name,
-                            photoUrl = photo,
-                            title = title,
-                            bizLogoUrl = bizLogo,
-                            username = username,
-                            accountStatus = rawStatus.ifBlank { "ACTIVE" },
-                            mergedIntoUid = mergedInto,
-                            planTier = identity.planTier,
-                            planExpiresAt = identity.planExpiresAt,
-                            isVerified = identity.isOfficiallyVerified
-                        )
-                        refreshMergedProfileAndPersist(myUid, uid, persistToRoom = true)
-                    } else if (!snapshot.metadata.isFromCache) {
-                        // Documento raíz `users/{uid}` confirmado inexistente en servidor -> cuenta eliminada / fantasma
-                        val prev = otherRootProfiles[uid] ?: otherUserProfiles[uid] ?: LiveParticipantProfile()
-                        otherRootProfiles[uid] = prev.copy(accountStatus = "DELETED")
-                        refreshMergedProfileAndPersist(myUid, uid, persistToRoom = true)
-                    }
-                }
-
-            profileRegistrations["dir_$uid"] = regDir
-            profileRegistrations["root_$uid"] = regRoot
+            val cached = sessionProfileCache[uid]
+            if (cached != null) {
+                var changed = false
+                if (cached.dir != null && otherDirProfiles[uid] != cached.dir) { otherDirProfiles[uid] = cached.dir; changed = true }
+                if (cached.root != null && otherRootProfiles[uid] != cached.root) { otherRootProfiles[uid] = cached.root; changed = true }
+                if (changed) refreshMergedProfileAndPersist(myUid, uid, persistToRoom = false)
+            }
+            val expired = cached == null || now - cached.fetchedAt !in 0 until PROFILE_CACHE_TTL_MS
+            if (expired && profileFetchesInFlight.add(uid)) stale.add(uid)
         }
+        if (stale.isEmpty()) return
+
+        val anonymous = auth.currentUser?.isAnonymous == true
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val fetched = withContext(Dispatchers.IO) { fetchParticipantProfiles(stale, anonymous) }
+                val fetchedAt = System.currentTimeMillis()
+                for (uid in stale) {
+                    val result = fetched[uid] ?: continue // Falló la red: se reintenta en la próxima pasada.
+                    val dir = result.dir
+                    val root = when {
+                        result.root != null -> result.root
+                        result.rootConfirmedMissing -> (otherRootProfiles[uid] ?: otherUserProfiles[uid] ?: LiveParticipantProfile())
+                            .copy(accountStatus = "DELETED")
+                        else -> null
+                    }
+                    sessionProfileCache[uid] = CachedParticipant(dir, root, fetchedAt)
+                    if (_binding == null) continue
+                    if (dir != null) otherDirProfiles[uid] = dir else otherDirProfiles.remove(uid)
+                    if (root != null) otherRootProfiles[uid] = root
+                    refreshMergedProfileAndPersist(myUid, uid, persistToRoom = dir != null || root != null)
+                }
+            } finally {
+                profileFetchesInFlight.removeAll(stale.toSet())
+            }
+        }
+    }
+
+    private class FetchedParticipant(
+        val dir: LiveParticipantProfile?,
+        val root: LiveParticipantProfile?,
+        val rootConfirmedMissing: Boolean
+    )
+
+    /** Devuelve solo los uid que se pudieron consultar; los que fallaron no aparecen. */
+    private suspend fun fetchParticipantProfiles(uids: List<String>, anonymous: Boolean): Map<String, FetchedParticipant> {
+        val dirDocs = mutableMapOf<String, com.google.firebase.firestore.DocumentSnapshot>()
+        val answered = mutableSetOf<String>()
+        for (chunk in uids.chunked(PROFILE_BATCH_SIZE)) {
+            try {
+                if (anonymous) {
+                    // Las cuentas anónimas no pueden listar el directorio: lectura individual.
+                    chunk.forEach { uid ->
+                        val doc = db.collection("user_directory").document(uid).get().await()
+                        if (doc.exists()) dirDocs[uid] = doc
+                        answered.add(uid)
+                    }
+                } else {
+                    val snap = db.collection("user_directory")
+                        .whereIn(com.google.firebase.firestore.FieldPath.documentId(), chunk)
+                        .get().await()
+                    snap.documents.forEach { dirDocs[it.id] = it }
+                    answered.addAll(chunk)
+                }
+            } catch (_: Exception) {}
+        }
+
+        val result = mutableMapOf<String, FetchedParticipant>()
+        for (uid in answered) {
+            val dirDoc = dirDocs[uid]
+            if (dirDoc != null) {
+                result[uid] = FetchedParticipant(parseParticipantProfile(dirDoc, fromDirectory = true), null, false)
+                continue
+            }
+            // Sin ficha en el directorio: la raíz dice si la cuenta existe (las reglas no dejan listar `users`).
+            try {
+                val rootDoc = db.collection("users").document(uid).get().await()
+                result[uid] = if (rootDoc.exists()) {
+                    FetchedParticipant(null, parseParticipantProfile(rootDoc, fromDirectory = false), false)
+                } else {
+                    FetchedParticipant(null, null, rootConfirmedMissing = !rootDoc.metadata.isFromCache)
+                }
+            } catch (_: Exception) {}
+        }
+        return result
     }
 
     private fun applyCurrentChatsFilter() {
@@ -890,6 +947,38 @@ class BuyerChatsFragment : Fragment() {
         applyCurrentChatsFilter()
     }
 
+    private fun systemEntryOf(doc: com.google.firebase.firestore.DocumentSnapshot): Pair<Long, String> {
+        val title = doc.getString("title")?.trim().orEmpty()
+        val content = doc.getString("content")?.trim().orEmpty()
+        val preview = when {
+            title.isNotBlank() && content.isNotBlank() -> "$title: $content"
+            title.isNotBlank() -> title
+            else -> content
+        }
+        val ts = SyncManager.extractTimestampMillis(doc.get("timestamp"))
+            .takeIf { it > 0L }
+            ?: SyncManager.extractTimestampMillis(doc.get("createdAt"))
+        return ts to preview
+    }
+
+    private fun applySystemAnnouncements(myUid: String, snap: SystemAnnouncementsRepository.Snapshot) {
+        if (_binding == null) return
+        globalSystemEntries = snap.global.map { systemEntryOf(it) }
+        privateSystemEntries = snap.private
+            .filter { (it.getString("type") ?: "").uppercase() != "CHAT" }
+            .map { systemEntryOf(it) }
+        rebuildCombinedChatsList(myUid)
+    }
+
+    private fun loadSystemAnnouncements(myUid: String, maxAgeMs: Long) {
+        val privateUid = if (myUid.isNotEmpty() && myUid != "GUEST" && auth.currentUser?.isAnonymous != true) myUid else ""
+        SystemAnnouncementsRepository.peek(privateUid)?.let { applySystemAnnouncements(myUid, it) }
+        viewLifecycleOwner.lifecycleScope.launch {
+            val snap = runCatching { SystemAnnouncementsRepository.load(db, privateUid, maxAgeMs) }.getOrNull() ?: return@launch
+            applySystemAnnouncements(myUid, snap)
+        }
+    }
+
     private fun loadActiveChats() {
         val myUid = auth.currentUser?.uid ?: "GUEST"
 
@@ -902,6 +991,7 @@ class BuyerChatsFragment : Fragment() {
             globalSystemEntries = emptyList()
             privateSystemEntries = emptyList()
             localDirectRows = emptyList()
+            sessionProfileCache.clear()
             lastCachedUid = myUid
         }
 
@@ -938,49 +1028,11 @@ class BuyerChatsFragment : Fragment() {
             }
         }
 
-        // Comunicados globales (`app_messages`)
-        val globalAnnouncementsReg = db.collection("app_messages")
-            .addSnapshotListener { snap, _ ->
-                if (_binding == null || snap == null) return@addSnapshotListener
-                globalSystemEntries = snap.documents.map { doc ->
-                    val title = doc.getString("title")?.trim().orEmpty()
-                    val content = doc.getString("content")?.trim().orEmpty()
-                    val preview = when {
-                        title.isNotBlank() && content.isNotBlank() -> "$title: $content"
-                        title.isNotBlank() -> title
-                        else -> content
-                    }
-                    val ts = SyncManager.extractTimestampMillis(doc.get("timestamp"))
-                        .takeIf { it > 0L }
-                        ?: SyncManager.extractTimestampMillis(doc.get("createdAt"))
-                    ts to preview
-                }
-                rebuildCombinedChatsList(myUid)
-            }
-        registrations.add(globalAnnouncementsReg)
+        // Comunicados del sistema: lectura única acotada con caché (antes, listeners vivos sin límite
+        // sobre `app_messages` y `users/{uid}/messages`).
+        loadSystemAnnouncements(myUid, SystemAnnouncementsRepository.LIST_MAX_AGE_MS)
 
         if (myUid.isNotEmpty() && myUid != "GUEST" && auth.currentUser?.isAnonymous != true) {
-            val privateSystemReg = db.collection("users").document(myUid).collection("messages")
-                .addSnapshotListener { snap, _ ->
-                    if (_binding == null || snap == null) return@addSnapshotListener
-                    privateSystemEntries = snap.documents.mapNotNull { doc ->
-                        val type = (doc.getString("type") ?: "").uppercase()
-                        if (type == "CHAT") return@mapNotNull null
-                        val title = doc.getString("title")?.trim().orEmpty()
-                        val content = doc.getString("content")?.trim().orEmpty()
-                        val preview = when {
-                            title.isNotBlank() && content.isNotBlank() -> "$title: $content"
-                            title.isNotBlank() -> title
-                            else -> content
-                        }
-                        val ts = SyncManager.extractTimestampMillis(doc.get("timestamp"))
-                            .takeIf { it > 0L }
-                            ?: SyncManager.extractTimestampMillis(doc.get("createdAt"))
-                        ts to preview
-                    }
-                    rebuildCombinedChatsList(myUid)
-                }
-            registrations.add(privateSystemReg)
 
             val blockedReg = db.collection("users").document(myUid).collection("blocked_users")
                 .addSnapshotListener { snap, _ ->
@@ -1150,7 +1202,7 @@ class BuyerChatsFragment : Fragment() {
         }
         rebuildCombinedChatsList(myUid)
 
-        listenToOtherUserProfiles(visibleEntities.map { it.otherUid })
+        refreshOtherUserProfiles(visibleEntities.map { it.otherUid })
 
         val reqMetaById = incomingReqs.associateBy { it.chatId }
         val deduplicatedReqs = UserDeduplicationHelper.deduplicateChats(
@@ -1182,6 +1234,11 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
+        // Al volver de segundo plano se reconectan los listeners que onStop cortó.
+        if (listenersPausedOnStop && _binding != null) {
+            listenersPausedOnStop = false
+            loadActiveChats()
+        }
         if (!isReceiverRegistered) {
             val filter = android.content.IntentFilter("com.gomezmart.app.NEW_CHAT_MESSAGE")
             androidx.core.content.ContextCompat.registerReceiver(
@@ -1205,6 +1262,13 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onStop() {
         super.onStop()
+        // Sin pantalla visible no hace falta seguir cobrando cambios en vivo (bloqueos, amigos,
+        // solicitudes, buzón): se cortan aquí y onStart los vuelve a abrir desde la caché.
+        if (registrations.isNotEmpty()) {
+            registrations.forEach { it.remove() }
+            registrations.clear()
+            listenersPausedOnStop = true
+        }
         if (isReceiverRegistered) {
             try {
                 requireContext().unregisterReceiver(newChatMessageReceiver)
@@ -1295,8 +1359,7 @@ class BuyerChatsFragment : Fragment() {
         unregisterSystemReadCallback = null
         registrations.forEach { it.remove() }
         registrations.clear()
-        profileRegistrations.values.forEach { it.remove() }
-        profileRegistrations.clear()
+        profileFetchesInFlight.clear()
         otherDirProfiles.clear()
         otherRootProfiles.clear()
         _binding = null

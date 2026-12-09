@@ -78,6 +78,14 @@ class BuyerMarketplaceFragment : Fragment() {
         @Volatile
         var needsMarketplaceRefresh: Boolean = false
 
+        // Respaldo directo (índice y collectionGroup caídos): tope duro de lecturas y como mucho una vez
+        // cada 10 minutos por proceso. Antes eran hasta 40 tiendas x 2 colecciones x 50 = 4.000 lecturas.
+        private const val FALLBACK_MAX_STORES = 5
+        private const val FALLBACK_PER_STORE = 10L
+        private const val FALLBACK_MAX_READS = 50
+        private const val FALLBACK_COOLDOWN_MS = 10 * 60_000L
+        @Volatile private var lastDirectFallbackAt = 0L
+
         private const val MARKETPLACE_CACHE_PREFS = "marketplace_index_cache"
         private const val KEY_STORES_SERVER_AT = "stores_server_at"
         private const val KEY_STORES_TRUNCATED = "stores_truncated"
@@ -152,6 +160,8 @@ class BuyerMarketplaceFragment : Fragment() {
     private var hasLoadedStoresFromServer = false
     private var storesSnapWasTruncated = false
     @Volatile private var usingProductIndex = false
+    /** true solo si la carga antigua falló por un error técnico (permisos/red), no por venir vacía. */
+    @Volatile private var legacyLoadFailed = false
     private var followedStoreIds = emptySet<String>()
     private var followedStoreUpdates = listOf<StoreUpdate>()
     private var currentMode = "ALL"
@@ -2059,7 +2069,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
                 // Si no se obtuvieron productos (por reglas de permisos o filtrado), ejecutar respaldo SOLO sobre tiendas publicadas.
                 // Con el índice de productos no hace falta: si viene vacío es que no hay productos publicados.
-                if (_binding != null && !usingProductIndex && allMarketplaceProductsGlobal.isEmpty() && allPublishedStoresGlobal.isNotEmpty()) {
+                if (_binding != null && !usingProductIndex && legacyLoadFailed && allMarketplaceProductsGlobal.isEmpty() && allPublishedStoresGlobal.isNotEmpty()) {
                     loadDirectInventoryFallback()
                     renderedAny = true
                 }
@@ -2231,6 +2241,7 @@ class BuyerMarketplaceFragment : Fragment() {
         val source = if (cacheOnly) Source.CACHE else Source.DEFAULT
         // Sin "hotel_rooms": las habitaciones sueltas ya no van al Mercado (solo tipos, desde el índice).
         val collections = listOf("inventory", "products")
+        val anyFailed = java.util.concurrent.atomic.AtomicBoolean(false)
         val jobs = collections.map { coll ->
             async(Dispatchers.IO) {
                 try {
@@ -2254,16 +2265,16 @@ class BuyerMarketplaceFragment : Fragment() {
                     }
                 } catch (e: Exception) {
                     android.util.Log.e("BuyerMarketplace", "Error fetching collectionGroup $coll: ${e.message}")
+                    anyFailed.set(true)
                     emptyList()
                 }
             }
         }
         val results = jobs.awaitAll().flatten()
-        if (results.isNotEmpty() || cacheOnly) {
-            results
-        } else {
-            fetchFallbackProducts(publishedStores)
-        }
+        legacyLoadFailed = !cacheOnly && results.isEmpty() && anyFailed.get()
+        // El respaldo directo solo corre ante un fallo técnico real. Si las consultas responden vacías
+        // (por ejemplo, una ciudad sin productos), eso ES la respuesta: no se sale a leer tienda por tienda.
+        if (legacyLoadFailed) fetchFallbackProducts(publishedStores) else results
     }
 
     /**
@@ -2345,25 +2356,45 @@ class BuyerMarketplaceFragment : Fragment() {
 
     private suspend fun fetchFallbackProducts(publishedStores: List<StoreModel>): List<MarketplaceProduct> = withContext(Dispatchers.IO) {
         if (publishedStores.isEmpty()) return@withContext emptyList()
-        val fallback = mutableListOf<MarketplaceProduct>()
+        val now = System.currentTimeMillis()
+        if (now - lastDirectFallbackAt < FALLBACK_COOLDOWN_MS) return@withContext emptyList()
+        lastDirectFallbackAt = now
+        reportDirectFallback(publishedStores.size)
 
-        for (store in publishedStores.take(40)) {
-            val colls = when (store.businessType.uppercase(Locale.ROOT)) {
-                "HOTEL", "LOANS" -> emptyList()
-                else -> listOf("inventory", "products")
-            }
-            for (collName in colls) {
-                try {
-                    val subSnap = db.collection("users").document(store.id).collection(collName).limit(50).get().await()
+        val fallback = mutableListOf<MarketplaceProduct>()
+        var reads = 0
+        val stores = publishedStores
+            .filter { val t = it.businessType.uppercase(Locale.ROOT); t != "HOTEL" && t != "LOANS" }
+            .take(FALLBACK_MAX_STORES)
+        for (store in stores) {
+            // "inventory" es la colección actual; "products" solo si la tienda aún no migró.
+            for (collName in listOf("inventory", "products")) {
+                val budget = minOf(FALLBACK_PER_STORE, (FALLBACK_MAX_READS - reads).toLong())
+                if (budget <= 0L) break
+                val count = try {
+                    val subSnap = db.collection("users").document(store.id).collection(collName).limit(budget).get().await()
                     subSnap.documents.forEach { pDoc ->
                         if (pDoc.getBoolean("isDeleted") == true) return@forEach
-                        val isHotel = collName == "hotel_rooms" || store.businessType.equals("HOTEL", ignoreCase = true)
-                        buildMarketplaceProductFromDoc(pDoc, store, store.id, isHotel)?.let { fallback.add(it) }
+                        buildMarketplaceProductFromDoc(pDoc, store, store.id, false)?.let { fallback.add(it) }
                     }
-                } catch (e: Exception) {}
+                    subSnap.size()
+                } catch (e: Exception) { 0 }
+                reads += count
+                if (count > 0) break
             }
+            if (reads >= FALLBACK_MAX_READS) break
         }
         fallback
+    }
+
+    /** Non-fatal en Crashlytics: si aparece, el índice marketplace_products falló en producción. */
+    private fun reportDirectFallback(storeCount: Int) {
+        runCatching {
+            com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance().apply {
+                setCustomKey("mk_fallback_stores", storeCount)
+                recordException(IllegalStateException("Mercado: respaldo directo por tienda (índice y collectionGroup no disponibles)"))
+            }
+        }
     }
 
     private var enrichRatingsJob: Job? = null
