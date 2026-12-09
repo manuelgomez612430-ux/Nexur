@@ -136,6 +136,7 @@ class GomezmartApplication : Application() {
             FirebaseApp.initializeApp(this)
             val appCheck = com.google.firebase.appcheck.FirebaseAppCheck.getInstance()
             appCheck.installAppCheckProviderFactory(AppCheckProvider.factory())
+            com.gomezmart.app.util.AppCheckHeaderHelper.prewarm()
             try {
                 val crashlytics = com.google.firebase.crashlytics.FirebaseCrashlytics.getInstance()
                 crashlytics.setCrashlyticsCollectionEnabled(true)

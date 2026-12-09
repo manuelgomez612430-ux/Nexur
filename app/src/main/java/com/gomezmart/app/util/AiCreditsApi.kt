@@ -64,6 +64,18 @@ object AiCreditsApi {
 
     /** Llama a cualquier función invocable con el token de la sesión (también la usa el equipo). */
     internal suspend fun call(name: String, data: JSONObject): CallResult = withContext(Dispatchers.IO) {
+        val first = callOnce(name, data, forceAppCheck = false)
+        // Un "Unauthenticated" con sesión válida casi siempre es el token de App Check ausente o
+        // vencido: se reintenta una vez forzando un token nuevo.
+        if (!first.ok && first.code.equals("UNAUTHENTICATED", ignoreCase = true) &&
+            FirebaseAuth.getInstance().currentUser != null
+        ) {
+            return@withContext callOnce(name, data, forceAppCheck = true)
+        }
+        first
+    }
+
+    private suspend fun callOnce(name: String, data: JSONObject, forceAppCheck: Boolean): CallResult = withContext(Dispatchers.IO) {
         val user = FirebaseAuth.getInstance().currentUser
             ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = "Inicia sesión.")
         try {
@@ -77,7 +89,7 @@ object AiCreditsApi {
                 setRequestProperty("Content-Type", "application/json; charset=UTF-8")
                 setRequestProperty("Authorization", "Bearer $token")
             }
-            AppCheckHeaderHelper.attachHeader(conn)
+            AppCheckHeaderHelper.attachHeader(conn, forceAppCheck, AppCheckHeaderHelper.STRICT_TIMEOUT_MS)
             try {
                 conn.outputStream.use { it.write(JSONObject().put("data", data).toString().toByteArray(Charsets.UTF_8)) }
                 val code = conn.responseCode
