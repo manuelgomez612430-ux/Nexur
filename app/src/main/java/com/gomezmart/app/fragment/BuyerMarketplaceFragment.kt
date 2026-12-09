@@ -66,6 +66,8 @@ class BuyerMarketplaceFragment : Fragment() {
     private val db = FirebaseFirestore.getInstance()
     
     private lateinit var marketplaceAdapter: MarketplaceAdapter
+    /** Envuelve a [marketplaceAdapter] e intercala el espacio patrocinado; es el que va en la grilla. */
+    private lateinit var marketplaceGridAdapter: com.gomezmart.app.ads.SponsoredGridAdapter
     private lateinit var storesAdapter: StoreAdapter
     private lateinit var recentlyViewedAdapter: RecentlyViewedAdapter
     private lateinit var recentShopsAdapter: RecentShopsAdapter
@@ -481,6 +483,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         allMarketplaceProducts.clear()
         allMarketplaceProducts.addAll(filteredProducts)
+        applyFeaturedSlots()
 
         recentShopsAdapter.updateData(allStores.take(10))
 
@@ -1101,7 +1104,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     delay(PROGRESSIVE_BATCH_DELAY_MS)
                     if (_binding == null ||
                         progressiveGridGeneration != generation ||
-                        binding.rvMarketplaceGrid.adapter !== marketplaceAdapter
+                        binding.rvMarketplaceGrid.adapter !== marketplaceGridAdapter
                     ) return@launch
                     cursor = (cursor + PROGRESSIVE_LOAD_MORE_STEP).coerceAtMost(targetList.size)
                     marketplaceAdapter.updateData(targetList.take(cursor))
@@ -1123,7 +1126,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 delay(PROGRESSIVE_BATCH_DELAY_MS)
                 if (_binding == null ||
                     progressiveGridGeneration != generation ||
-                    binding.rvMarketplaceGrid.adapter !== marketplaceAdapter
+                    binding.rvMarketplaceGrid.adapter !== marketplaceGridAdapter
                 ) return@launch
                 cursor = when {
                     cursor < PROGRESSIVE_SECOND_BATCH -> PROGRESSIVE_SECOND_BATCH.coerceAtMost(targetList.size)
@@ -1292,8 +1295,8 @@ class BuyerMarketplaceFragment : Fragment() {
             binding.tvMainFeedCount.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
             binding.layoutMainFeedHeader.visibility = if (filteredProducts.isNotEmpty()) View.VISIBLE else View.GONE
             
-            if (binding.rvMarketplaceGrid.adapter != marketplaceAdapter) {
-                binding.rvMarketplaceGrid.adapter = marketplaceAdapter
+            if (binding.rvMarketplaceGrid.adapter != marketplaceGridAdapter) {
+                binding.rvMarketplaceGrid.adapter = marketplaceGridAdapter
             }
             ensureMarketplaceStaggeredGrid()
             
@@ -1401,6 +1404,18 @@ class BuyerMarketplaceFragment : Fragment() {
         binding.rvSearchResultsList.adapter = searchSuggestionsAdapter
 
         marketplaceAdapter = MarketplaceAdapter { openProductDetail(it) }
+        // Espacio patrocinado: 1 tarjeta cada 8 productos (nunca la primera); hoy se llena con AdMob.
+        // Prioridad: Destacado pagado (featured_campaigns) > anuncio nativo AdMob > nada (sin hueco).
+        marketplaceGridAdapter = com.gomezmart.app.ads.SponsoredGridAdapter(
+            inner = marketplaceAdapter,
+            innerProductAt = { marketplaceAdapter.itemAt(it) },
+            featuredPriceText = { ctx, p -> priceText(ctx, p) },
+            onFeaturedClick = { openProductDetail(it) }
+        ).also { grid ->
+            if (com.gomezmart.app.ads.MarketplaceNativeAdLoader.isEnabled) {
+                grid.attachAdLoader(com.gomezmart.app.ads.MarketplaceNativeAdLoader(requireContext()) { grid.onAdsChanged() })
+            }
+        }
         storesAdapter = StoreAdapter { 
             val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
                 putExtra("STORE_ID", it.id)
@@ -1503,7 +1518,7 @@ class BuyerMarketplaceFragment : Fragment() {
             itemAnimator = null
             setItemViewCacheSize(20)
             recycledViewPool.setMaxRecycledViews(0, 30)
-            adapter = marketplaceAdapter
+            adapter = marketplaceGridAdapter
         }
         ensureMarketplaceStaggeredGrid()
     }
@@ -1742,7 +1757,7 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         binding.btnLoadMoreMarketplace.setOnClickListener {
-            if (binding.rvMarketplaceGrid.adapter === marketplaceAdapter) {
+            if (binding.rvMarketplaceGrid.adapter === marketplaceGridAdapter) {
                 visibleProductLimit += PRODUCT_PAGE_SIZE
                 filterDataByMode(isLoadMore = true)
             } else {
@@ -1932,6 +1947,7 @@ class BuyerMarketplaceFragment : Fragment() {
         
         isLoadingData = true
         lastLoadTime = System.currentTimeMillis()
+        refreshFeaturedCampaigns(force = isPullToRefresh)
         visibleProductLimit = PRODUCT_PAGE_SIZE
         visibleStoreLimit = STORE_PAGE_SIZE
         loadFollowedStoresUpdates()
@@ -3237,6 +3253,8 @@ class BuyerMarketplaceFragment : Fragment() {
             return stableIdMap.getOrPut(key) { nextStableId++ }
         }
 
+        fun itemAt(position: Int): MarketplaceProduct? = items.getOrNull(position)
+
         fun sharesLeadingItemKeys(other: List<MarketplaceProduct>, count: Int): Boolean {
             val checkCount = minOf(count, items.size, other.size)
             if (checkCount <= 0) return false
@@ -3931,7 +3949,41 @@ class BuyerMarketplaceFragment : Fragment() {
         override fun getItemCount() = items.size
     }
 
+    /** Campañas destacadas activas (máx. 30) ya leídas; se cruzan con el catálogo y la ciudad. */
+    private var featuredCampaigns: List<com.gomezmart.app.ads.FeaturedCampaignRepository.Campaign> = emptyList()
+    private var featuredJob: Job? = null
+
+    /**
+     * Lee las campañas destacadas (caché en memoria 10 min; pull-to-refresh la ignora). Sin internet
+     * usa la caché de Firestore o no muestra destacados: nunca bloquea la carga del Mercado.
+     */
+    private fun refreshFeaturedCampaigns(force: Boolean) {
+        featuredJob?.cancel()
+        featuredJob = viewLifecycleOwner.lifecycleScope.launch {
+            val list = runCatching {
+                com.gomezmart.app.ads.FeaturedCampaignRepository.loadActive(db, forceRefresh = force)
+            }.getOrDefault(emptyList())
+            if (_binding == null) return@launch
+            featuredCampaigns = list
+            applyFeaturedSlots()
+        }
+    }
+
+    /** Cruza campañas + catálogo cargado + ciudad del comprador y las pasa a la grilla. */
+    private fun applyFeaturedSlots() {
+        if (!::marketplaceGridAdapter.isInitialized) return
+        marketplaceGridAdapter.setFeatured(
+            com.gomezmart.app.ads.FeaturedCampaignRepository.resolveForBuyer(
+                campaigns = featuredCampaigns,
+                catalog = allMarketplaceProductsGlobal,
+                buyerCity = buyerCity
+            )
+        )
+    }
+
     override fun onDestroyView() {
+        featuredJob?.cancel()
+        if (::marketplaceGridAdapter.isInitialized) marketplaceGridAdapter.release()
         cancelProgressiveGridDelivery()
         searchJob?.cancel()
         hydrateLogoFramesJob?.cancel()
