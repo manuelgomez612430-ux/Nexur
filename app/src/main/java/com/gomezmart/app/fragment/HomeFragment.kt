@@ -116,37 +116,22 @@ class HomeFragment : Fragment() {
         val prefs = ctx.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
         val lastRead = prefs.getLong("last_mailbox_read_time", 0L)
 
-        // 1. Escuchar mensajes globales
-        val regGlobal = FirebaseFirestore.getInstance().collection("app_messages")
-            .addSnapshotListener { snapshot, _ ->
-                val messages = snapshot?.documents?.mapNotNull { doc ->
-                    try {
-                        val id = doc.id
-                        val title = doc.getString("title") ?: ""
-                        val content = doc.getString("content") ?: ""
-                        val timestamp = doc.get("timestamp")
-                        AppMessage(id, title, content, timestamp)
-                    } catch (e: Exception) { null }
-                } ?: emptyList()
-                checkIfAnyNew(messages, lastRead)
+        // Solo hace falta saber si hay algo nuevo: lectura única acotada (últimos 20 por fuente) con la
+        // caché compartida de comunicados, en vez de 2 listeners vivos sobre colecciones completas.
+        viewLifecycleOwner.lifecycleScope.launch {
+            val snap = runCatching {
+                com.gomezmart.app.util.SystemAnnouncementsRepository.load(
+                    FirebaseFirestore.getInstance(), userId,
+                    com.gomezmart.app.util.SystemAnnouncementsRepository.LIST_MAX_AGE_MS
+                )
+            }.getOrNull() ?: return@launch
+            val messages = (snap.global + snap.private).mapNotNull { doc ->
+                try {
+                    AppMessage(doc.id, doc.getString("title") ?: "", doc.getString("content") ?: "", doc.get("timestamp"))
+                } catch (e: Exception) { null }
             }
-        registrations.add(regGlobal)
-
-        // 2. Escuchar mensajes privados
-        val regPrivate = FirebaseFirestore.getInstance().collection("users").document(userId).collection("messages")
-            .addSnapshotListener { snapshotPriv, _ ->
-                val messages = snapshotPriv?.documents?.mapNotNull { doc ->
-                    try {
-                        val id = doc.id
-                        val title = doc.getString("title") ?: ""
-                        val content = doc.getString("content") ?: ""
-                        val timestamp = doc.get("timestamp")
-                        AppMessage(id, title, content, timestamp)
-                    } catch (e: Exception) { null }
-                } ?: emptyList()
-                checkIfAnyNew(messages, lastRead)
-            }
-        registrations.add(regPrivate)
+            checkIfAnyNew(messages, lastRead)
+        }
     }
 
     private fun checkIfAnyNew(messages: List<AppMessage>, lastRead: Long) {

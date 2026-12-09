@@ -84,6 +84,7 @@ class BuyerChatsFragment : Fragment() {
     private val otherUserProfiles = mutableMapOf<String, LiveParticipantProfile>()
     private val profileFetchesInFlight = mutableSetOf<String>()
     private var listenersPausedOnStop = false
+    private var pauseListenersJob: Job? = null
     private var roomObserveJob: Job? = null
     private var directoryObserveJob: Job? = null
     private var typingObserveJob: Job? = null
@@ -135,6 +136,7 @@ class BuyerChatsFragment : Fragment() {
 
     companion object {
         private const val PROFILE_CACHE_TTL_MS = 15 * 60_000L
+        private const val LISTENER_PAUSE_DELAY_MS = 2 * 60_000L
         private const val PROFILE_BATCH_SIZE = 30
         /** Perfiles de contactos leídos en esta sesión de la app (vive mientras viva el proceso). */
         private val sessionProfileCache = java.util.concurrent.ConcurrentHashMap<String, CachedParticipant>()
@@ -1234,7 +1236,9 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onStart() {
         super.onStart()
-        // Al volver de segundo plano se reconectan los listeners que onStop cortó.
+        // Volver rápido (por ejemplo desde un chat) no corta nada; si ya se cortaron, se reconectan.
+        pauseListenersJob?.cancel()
+        pauseListenersJob = null
         if (listenersPausedOnStop && _binding != null) {
             listenersPausedOnStop = false
             loadActiveChats()
@@ -1262,12 +1266,16 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onStop() {
         super.onStop()
-        // Sin pantalla visible no hace falta seguir cobrando cambios en vivo (bloqueos, amigos,
-        // solicitudes, buzón): se cortan aquí y onStart los vuelve a abrir desde la caché.
-        if (registrations.isNotEmpty()) {
-            registrations.forEach { it.remove() }
-            registrations.clear()
-            listenersPausedOnStop = true
+        // Abrir un chat también pasa por onStop: cortar ahí obligaría a re-suscribir (y releer) al volver.
+        // Solo si la pestaña sigue oculta más de 2 minutos (app en segundo plano) se cortan los listeners.
+        pauseListenersJob?.cancel()
+        pauseListenersJob = lifecycleScope.launch {
+            kotlinx.coroutines.delay(LISTENER_PAUSE_DELAY_MS)
+            if (registrations.isNotEmpty()) {
+                registrations.forEach { it.remove() }
+                registrations.clear()
+                listenersPausedOnStop = true
+            }
         }
         if (isReceiverRegistered) {
             try {
@@ -1352,6 +1360,9 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        pauseListenersJob?.cancel()
+        pauseListenersJob = null
+        listenersPausedOnStop = false
         roomObserveJob?.cancel()
         directoryObserveJob?.cancel()
         typingObserveJob?.cancel()

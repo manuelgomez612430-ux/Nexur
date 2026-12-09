@@ -95,6 +95,7 @@ class DeliveriesActivity : BaseActivity() {
         orderRegistration = db.collection("orders")
             .whereEqualTo("storeId", userId)
             .orderBy("timestamp", Query.Direction.DESCENDING)
+            .limit(100) // Pedidos recientes del negocio; antes se escuchaba el historial completo.
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
                 

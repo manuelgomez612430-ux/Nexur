@@ -1787,6 +1787,9 @@ class MainActivity : BaseActivity() {
             try {
                 // Retardo de seguridad para dispositivos con GMS inestable (Honor/Huawei)
                 delay(2500)
+                // Si la pantalla ya pasó por onStop durante la espera, no se abren listeners que nadie
+                // cerraría (quedaban huérfanos y se duplicaban en el siguiente onStart).
+                if (!lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) return@launch
                 
                 // Activar sincronización en segundo plano
                 startSyncService()

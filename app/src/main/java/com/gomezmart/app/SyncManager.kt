@@ -54,6 +54,9 @@ class SyncManager(private val context: Context) {
     private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     companion object {
+        /** Ventanas en vivo del contador de no leídos (comunicados globales y avisos privados). */
+        private const val UNREAD_GLOBAL_LIMIT = 20L
+        private const val UNREAD_PRIVATE_LIMIT = 30L
         private val roomPhotoUploadMutex = Mutex()
         private val uploadedRoomPhotosByPath = ConcurrentHashMap<String, String>()
         private const val PREF_LAST_SYSTEM_READ = "last_system_chat_read_time"
@@ -1416,9 +1419,11 @@ class SyncManager(private val context: Context) {
 
         val activeRegs = mutableListOf<ListenerRegistration>()
 
-        // 1) Comunicados globales (`app_messages`)
+        // 1) Comunicados globales (`app_messages`): solo los últimos 20 (antes, la colección entera).
         activeRegs.add(
             firestore.collection("app_messages")
+                .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(UNREAD_GLOBAL_LIMIT)
                 .addSnapshotListener { snapshot, e ->
                     if (e != null || snapshot == null) return@addSnapshotListener
                     globalMsgTimestamps = snapshot.documents.map { doc ->
@@ -1435,21 +1440,32 @@ class SyncManager(private val context: Context) {
                 activeRegs.add(it)
             }
 
-            // 3) Avisos privados del sistema (soporte/moderación)
-            activeRegs.add(
+            // 3) Avisos privados del sistema (soporte/moderación), acotados. El campo `timestamp` viene
+            //    mezclado (Timestamp desde la app, número desde las Cloud Functions), así que se escuchan
+            //    dos ventanas pequeñas: por `timestamp` y por `createdAt` (solo lo escriben las Functions).
+            val privateById = java.util.concurrent.ConcurrentHashMap<String, Long>()
+            val privateByTsIds = mutableSetOf<String>()
+            val privateByCreatedIds = mutableSetOf<String>()
+            fun privateListener(orderField: String, limit: Long, ownIds: MutableSet<String>, otherIds: Set<String>) =
                 firestore.collection("users").document(userId).collection("messages")
+                    .orderBy(orderField, Query.Direction.DESCENDING)
+                    .limit(limit)
                     .addSnapshotListener { snapshot, e ->
                         if (e != null || snapshot == null) return@addSnapshotListener
-                        privateSystemMsgTimestamps = snapshot.documents.mapNotNull { doc ->
+                        ownIds.filter { it !in otherIds }.forEach { privateById.remove(it) }
+                        ownIds.clear()
+                        snapshot.documents.forEach { doc ->
                             val type = (doc.getString("type") ?: "").uppercase()
-                            if (type == "CHAT") return@mapNotNull null
+                            if (type == "CHAT") return@forEach
                             val ts = extractTimestampMillis(doc.get("timestamp"))
                             val resolved = if (ts > 0L) ts else extractTimestampMillis(doc.get("createdAt"))
-                            resolved.takeIf { it > 0L }
+                            if (resolved > 0L) { privateById[doc.id] = resolved; ownIds.add(doc.id) }
                         }
+                        privateSystemMsgTimestamps = privateById.values.toList()
                         emitTotal()
                     }
-            )
+            activeRegs.add(privateListener("timestamp", UNREAD_PRIVATE_LIMIT, privateByTsIds, privateByCreatedIds))
+            activeRegs.add(privateListener("createdAt", UNREAD_PRIVATE_LIMIT, privateByCreatedIds, privateByTsIds))
         }
 
         val roomUnreadJob: Job? = if (!userId.isNullOrBlank()) {
@@ -1483,8 +1499,12 @@ class SyncManager(private val context: Context) {
         val userId = getEffectiveUserId() ?: return null
         val firestore = db ?: return null
 
+        // Solo pedidos activos (antes: todo el historial del comprador en vivo). Igualdad + in sin orderBy:
+        // Firestore lo resuelve con índices simples, sin índice compuesto.
         return firestore.collection("orders")
             .whereEqualTo("buyerId", userId)
+            .whereIn("status", listOf("PENDING", "ACCEPTED", "EN_ROUTE"))
+            .limit(50)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null) return@addSnapshotListener
                 

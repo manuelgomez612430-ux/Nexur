@@ -87,6 +87,7 @@ class BuyerOrdersActivity : BaseActivity() {
             ordersRegistration = firestore.collection("orders")
                 .whereEqualTo("buyerId", userId)
                 .orderBy("timestamp", Query.Direction.DESCENDING)
+                .limit(50) // Historial reciente; antes se escuchaba el historial completo.
                 .addSnapshotListener { snapshot, e ->
                     if (e != null) {
                         Log.e("BuyerOrders", "Listen failed: ${e.message}")

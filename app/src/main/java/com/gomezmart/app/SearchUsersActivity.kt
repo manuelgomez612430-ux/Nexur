@@ -474,8 +474,10 @@ class SearchUsersActivity : BaseActivity() {
                     refreshListView()
                 }
 
+            // Solo se usan las PENDING: antes se leían también todas las aceptadas/rechazadas históricas.
             outgoingReqRegistration = db.collection("friend_requests")
                 .whereEqualTo("fromUid", myUid)
+                .whereEqualTo("status", "PENDING")
                 .addSnapshotListener { snapshot, _ ->
                     outgoingRequestsMap.clear()
                     snapshot?.documents?.forEach { doc ->

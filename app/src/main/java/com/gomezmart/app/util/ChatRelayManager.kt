@@ -516,10 +516,18 @@ object ChatRelayManager {
             }
 
             // 3) Listener único del buzón de entrada `chat_inbox/{myUid}/pending`
+            // Cambio de cuenta: el listener anterior escuchaba el buzón de otro usuario.
+            if (activeInboxReg != null && activeInboxUid != myUid) {
+                activeInboxReg?.remove()
+                activeInboxReg = null
+                activeInboxRefCount = 0
+            }
             if (activeInboxReg == null) {
                 activeInboxUid = myUid
+                // El buzón se vacía al procesar cada mensaje: la ventana de 100 avanza sola.
                 activeInboxReg = db.collection("chat_inbox").document(myUid).collection("pending")
                     .orderBy("timestamp", Query.Direction.ASCENDING)
+                    .limit(100)
                     .addSnapshotListener { snapshot, error ->
                         if (error != null || snapshot == null || snapshot.isEmpty) return@addSnapshotListener
                         val docs = snapshot.documents
@@ -661,6 +669,7 @@ object ChatRelayManager {
             val snap = FirebaseFirestore.getInstance()
                 .collection("chat_inbox").document(myUid).collection("pending")
                 .orderBy("timestamp", Query.Direction.ASCENDING)
+                .limit(200)
                 .get().await()
             if (snap.isEmpty) 0 else processPendingDocuments(appCtx, myUid, snap.documents)
         } catch (e: Exception) {
