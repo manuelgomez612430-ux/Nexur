@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "chat_status",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "participants", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "lastMessageAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "booking_requests",
       "queryScope": "COLLECTION_GROUP",
       "fields": [

@@ -56,8 +56,10 @@ object ChatRelayManager {
     private const val TAG = "ChatRelayManager"
     private const val BUCKET_USERS = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
     private const val TEMP_TTL_MS = 30L * 24L * 60L * 60L * 1000L
-    // Tope del listener global de chat_status (sin orderBy: no todos los documentos tienen lastMessageAt).
-    internal const val CHAT_STATUS_LISTEN_LIMIT = 300L
+    // Listener global de chat_status: solo los 50 chats con mensajes más recientes (lastMessageAt se
+    // escribe en cada envío). Índice participants CONTAINS + lastMessageAt DESC en firestore.indexes.json.
+    // Un chat abierto tiene además su propio listener por documento, así que no pierde los ✓✓.
+    internal const val CHAT_STATUS_LISTEN_LIMIT = 50L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val inFlightMessageIds: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
@@ -504,6 +506,7 @@ object ChatRelayManager {
                 globalStatusUid = myUid
                 globalStatusReg = db.collection("chat_status")
                     .whereArrayContains("participants", myUid)
+                    .orderBy("lastMessageAt", com.google.firebase.firestore.Query.Direction.DESCENDING)
                     .limit(CHAT_STATUS_LISTEN_LIMIT)
                     .addSnapshotListener { snap, _ ->
                         if (snap == null || snap.isEmpty) return@addSnapshotListener
