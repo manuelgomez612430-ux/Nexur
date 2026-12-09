@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Etiqueta "Anuncio" de los anuncios nativos del Mercado: fondo sólido y contraste alto (política AdMob). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <solid android:color="#F59E0B" />
+    <corners android:radius="6dp" />
+</shape>

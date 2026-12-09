@@ -78,11 +78,16 @@ android {
             val rewardedUnit = project.findProperty("ADMOB_REWARDED_AI_UNIT")?.toString()
                 ?: "ca-app-pub-3940256099942544/5224354917"
             buildConfigField("String", "ADMOB_REWARDED_AI_UNIT", "\"$rewardedUnit\"")
+            // Anuncio nativo del Mercado (espacio patrocinado). Sin la unidad real el espacio no se muestra.
+            val marketplaceNativeUnit = project.findProperty("ADMOB_MARKETPLACE_NATIVE_UNIT")?.toString()
+                ?: "ca-app-pub-3940256099942544/2247696110"
+            buildConfigField("String", "ADMOB_MARKETPLACE_NATIVE_UNIT", "\"$marketplaceNativeUnit\"")
         }
         debug {
             // Debug SIEMPRE con la unidad de prueba: tocar anuncios reales propios hace que AdMob
             // suspenda la cuenta.
             buildConfigField("String", "ADMOB_REWARDED_AI_UNIT", "\"ca-app-pub-3940256099942544/5224354917\"")
+            buildConfigField("String", "ADMOB_MARKETPLACE_NATIVE_UNIT", "\"ca-app-pub-3940256099942544/2247696110\"")
             // Por seguridad, debug usa la llave debug por defecto (no firma un APK debuggable=true
             // con el keystore de producción) salvo opt-in explícito local MYAPP_SIGN_DEBUG_WITH_RELEASE=true.
             isMinifyEnabled = false
