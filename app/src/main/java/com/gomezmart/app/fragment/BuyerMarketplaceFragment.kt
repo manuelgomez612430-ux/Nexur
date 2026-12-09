@@ -1410,12 +1410,28 @@ class BuyerMarketplaceFragment : Fragment() {
             inner = marketplaceAdapter,
             innerProductAt = { marketplaceAdapter.itemAt(it) },
             featuredPriceText = { ctx, p -> priceText(ctx, p) },
-            onFeaturedClick = { openProductDetail(it) },
-            featuredDeliveryTag = { p -> marketplaceAdapter.deliveryTagFor(p) }
+            onFeaturedClick = { p ->
+                featuredCampaignByProduct["${p.storeId}|${p.id}"]?.let { com.gomezmart.app.ads.FeaturedMetrics.click(db, it) }
+                openProductDetail(p)
+            },
+            featuredDeliveryTag = { p -> marketplaceAdapter.deliveryTagFor(p) },
+            onFeaturedShown = { p ->
+                featuredCampaignByProduct["${p.storeId}|${p.id}"]?.let { com.gomezmart.app.ads.FeaturedMetrics.impression(db, it) }
+            },
+            interval = com.gomezmart.app.ads.MarketplacePromoConfig.promoInterval
         ).also { grid ->
-            if (com.gomezmart.app.ads.MarketplaceNativeAdLoader.isEnabled) {
+            if (com.gomezmart.app.ads.MarketplaceNativeAdLoader.isEnabled &&
+                com.gomezmart.app.ads.MarketplacePromoConfig.adsEnabled
+            ) {
                 grid.attachAdLoader(com.gomezmart.app.ads.MarketplaceNativeAdLoader(requireContext()) { grid.onAdsChanged() })
             }
+        }
+        // Remote Config (caché 12 h en producción): intervalo y encendido de Destacados/AdMob.
+        com.gomezmart.app.ads.MarketplacePromoConfig.fetch {
+            if (_binding == null || !::marketplaceGridAdapter.isInitialized) return@fetch
+            marketplaceGridAdapter.setInterval(com.gomezmart.app.ads.MarketplacePromoConfig.promoInterval)
+            if (!com.gomezmart.app.ads.MarketplacePromoConfig.adsEnabled) marketplaceGridAdapter.release()
+            applyFeaturedSlots()
         }
         storesAdapter = StoreAdapter { 
             val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
@@ -3957,6 +3973,8 @@ class BuyerMarketplaceFragment : Fragment() {
     /** Campañas destacadas activas (máx. 30) ya leídas; se cruzan con el catálogo y la ciudad. */
     private var featuredCampaigns: List<com.gomezmart.app.ads.FeaturedCampaignRepository.Campaign> = emptyList()
     private var featuredJob: Job? = null
+    /** "storeId|productId" -> id de campaña, para sumar vistas y clics. */
+    private var featuredCampaignByProduct: Map<String, String> = emptyMap()
 
     /**
      * Lee las campañas destacadas (caché en memoria 10 min; pull-to-refresh la ignora). Sin internet
@@ -3964,6 +3982,7 @@ class BuyerMarketplaceFragment : Fragment() {
      */
     private fun refreshFeaturedCampaigns(force: Boolean) {
         featuredJob?.cancel()
+        com.gomezmart.app.ads.FeaturedMetrics.newLoad()
         featuredJob = viewLifecycleOwner.lifecycleScope.launch {
             val list = runCatching {
                 com.gomezmart.app.ads.FeaturedCampaignRepository.loadActive(db, forceRefresh = force)
@@ -3977,13 +3996,15 @@ class BuyerMarketplaceFragment : Fragment() {
     /** Cruza campañas + catálogo cargado + ciudad del comprador y las pasa a la grilla. */
     private fun applyFeaturedSlots() {
         if (!::marketplaceGridAdapter.isInitialized) return
-        marketplaceGridAdapter.setFeatured(
+        val picks = if (com.gomezmart.app.ads.MarketplacePromoConfig.featuredEnabled) {
             com.gomezmart.app.ads.FeaturedCampaignRepository.resolveForBuyer(
                 campaigns = featuredCampaigns,
                 catalog = allMarketplaceProductsGlobal,
                 buyerCity = buyerCity
             )
-        )
+        } else emptyList()
+        featuredCampaignByProduct = picks.associate { "${it.product.storeId}|${it.product.id}" to it.campaignId }
+        marketplaceGridAdapter.setFeatured(picks.map { it.product })
     }
 
     override fun onDestroyView() {

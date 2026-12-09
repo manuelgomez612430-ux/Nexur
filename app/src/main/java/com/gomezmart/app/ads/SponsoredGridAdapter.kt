@@ -39,7 +39,9 @@ class SponsoredGridAdapter(
     private val onFeaturedClick: (MarketplaceProduct) -> Unit,
     /** Chip de entrega de la tienda (texto, estilo neutro) o null si no tiene; igual que la tarjeta normal. */
     private val featuredDeliveryTag: (MarketplaceProduct) -> Pair<String, Boolean>? = { null },
-    private val interval: Int = DEFAULT_INTERVAL
+    /** Se llama cuando una tarjeta Destacado entra en pantalla (la métrica deduplica por carga). */
+    private val onFeaturedShown: (MarketplaceProduct) -> Unit = {},
+    private var interval: Int = DEFAULT_INTERVAL
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private sealed class Row(val id: Long) {
@@ -90,6 +92,14 @@ class SponsoredGridAdapter(
     fun setFeatured(products: List<MarketplaceProduct>) {
         if (products == featured) return
         featured = products
+        rebuild(fullReset = false)
+    }
+
+    /** Cambia cada cuántos productos va un espacio (Remote Config). */
+    fun setInterval(value: Int) {
+        val v = value.coerceIn(MIN_INTERVAL, MAX_INTERVAL)
+        if (v == interval) return
+        interval = v
         rebuild(fullReset = false)
     }
 
@@ -220,6 +230,7 @@ class SponsoredGridAdapter(
     override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
         if (isOwn(holder)) {
             (holder.itemView.layoutParams as? StaggeredGridLayoutManager.LayoutParams)?.isFullSpan = true
+            if (holder is FeaturedHolder) holder.product?.let(onFeaturedShown)
             return
         }
         inner.onViewAttachedToWindow(holder)
@@ -231,7 +242,9 @@ class SponsoredGridAdapter(
     }
 
     private inner class FeaturedHolder(val b: ItemMarketplaceFeaturedBinding) : RecyclerView.ViewHolder(b.root) {
+        var product: MarketplaceProduct? = null
         fun bind(p: MarketplaceProduct) {
+            product = p
             (itemView.layoutParams as? StaggeredGridLayoutManager.LayoutParams)?.isFullSpan = true
             val ctx = itemView.context
             b.tvFeaturedName.text = p.name
@@ -303,6 +316,8 @@ class SponsoredGridAdapter(
     companion object {
         /** Un espacio patrocinado cada 8 productos (4 filas de la grilla de 2 columnas). */
         const val DEFAULT_INTERVAL = 8
+        const val MIN_INTERVAL = 4
+        const val MAX_INTERVAL = 50
         /** Un destacado no sale si su copia normal está a esta distancia o menos. */
         private const val NEAR_DISTANCE = 2
         private const val VIEW_TYPE_NATIVE_AD = 0x5AD0

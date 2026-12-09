@@ -101,6 +101,9 @@ object FeaturedCampaignRepository {
         return list.filter { it.untilMillis > now }
     }
 
+    /** Producto destacado y la campaña que lo paga (para métricas). */
+    data class FeaturedPick(val campaignId: String, val product: MarketplaceProduct)
+
     /**
      * Productos destacados para el comprador, en el orden en que deben salir:
      * mayor prioridad primero y, entre empates, al azar (rotación justa entre negocios).
@@ -112,7 +115,7 @@ object FeaturedCampaignRepository {
         campaigns: List<Campaign>,
         catalog: List<MarketplaceProduct>,
         buyerCity: String
-    ): List<MarketplaceProduct> {
+    ): List<FeaturedPick> {
         if (campaigns.isEmpty() || catalog.isEmpty()) return emptyList()
         val buyerNorm = MarketplaceGeoHelper.normalizeGeo(buyerCity)
         val byKey = HashMap<String, MarketplaceProduct>(catalog.size)
@@ -122,11 +125,11 @@ object FeaturedCampaignRepository {
             .filter { it.scope == SCOPE_GLOBAL || cityMatches(it.cityNorm, buyerNorm) }
             .shuffled()
             .sortedByDescending { it.priority }
-            .mapNotNull { byKey["${it.ownerUid}|${it.productId}"] }
-            .filter { p ->
+            .mapNotNull { c -> byKey["${c.ownerUid}|${c.productId}"]?.let { FeaturedPick(c.id, it) } }
+            .filter { (_, p) ->
                 p.storeType != "HOTEL" && p.roomTypeId.isBlank() && p.stock != 0 && p.marketplaceEligible
             }
-            .distinctBy { "${it.storeId}|${it.id}" }
+            .distinctBy { "${it.product.storeId}|${it.product.id}" }
     }
 
     private fun cityMatches(campaignCity: String, buyerCity: String): Boolean {

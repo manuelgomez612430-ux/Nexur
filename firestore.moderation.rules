@@ -1394,6 +1394,22 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
+    // Métricas de Destacados (vistas y clics) aparte de la campaña: los compradores solo pueden
+    // sumar +1 a impressionsCount / clicksCount de una campaña que exista. Nada más.
+    function featuredMetricStep(key) {
+      return request.resource.data.get(key, 0) is int &&
+        (request.resource.data.get(key, 0) - (resource == null ? 0 : resource.data.get(key, 0))) in [0, 1];
+    }
+    match /featured_metrics/{campaignId} {
+      allow read: if isSuperAdmin();
+      allow create, update: if request.auth != null &&
+        exists(/databases/$(database)/documents/featured_campaigns/$(campaignId)) &&
+        request.resource.data.keys().hasOnly(['impressionsCount', 'clicksCount']) &&
+        featuredMetricStep('impressionsCount') &&
+        featuredMetricStep('clicksCount');
+      allow delete: if isSuperAdmin();
+    }
+
     // =======================================================================
     // ✅ SOLICITUDES DE VERIFICACIÓN OFICIAL (`verification_requests/{uid}`)
     // =======================================================================
