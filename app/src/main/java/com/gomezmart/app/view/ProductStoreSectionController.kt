@@ -1,12 +1,16 @@
 package com.gomezmart.app.view
 
 import android.content.Context
+import android.content.res.ColorStateList
+import android.view.LayoutInflater
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.chip.Chip
@@ -62,17 +66,19 @@ class ProductStoreSectionController(
     private val progressCompliance: LinearProgressIndicator = rootView.findViewById(R.id.progressProductCompliance)
     private val layoutComplianceItems: LinearLayout = rootView.findViewById(R.id.layoutProductComplianceItems)
 
-    // 2. Logistics / Trust Grid
-    private val tvEntitySubtitle: TextView = rootView.findViewById(R.id.tvProductEntitySubtitle)
-    private val btnEditLogistics: MaterialButton = rootView.findViewById(R.id.btnEditProductLogisticsInline)
-    private val layoutLogisticsEmpty: LinearLayout = rootView.findViewById(R.id.layoutProductLogisticsEmpty)
-    private val layoutKpiGrid: LinearLayout = rootView.findViewById(R.id.layoutProductKpiGrid)
-    private val tvKpiDelivery: TextView = rootView.findViewById(R.id.tvProductKpiDelivery)
-    private val tvKpiDeliverySub: TextView = rootView.findViewById(R.id.tvProductKpiDeliverySub)
-    private val tvKpiPickup: TextView = rootView.findViewById(R.id.tvProductKpiPickup)
-    private val tvKpiPickupSub: TextView = rootView.findViewById(R.id.tvProductKpiPickupSub)
-    private val tvKpiReturn: TextView = rootView.findViewById(R.id.tvProductKpiReturn)
-    private val tvKpiReceipts: TextView = rootView.findViewById(R.id.tvProductKpiReceipts)
+    // 2. Logistics / Trust compact pill strip
+    private val cardLogisticsRoot: View = rootView.findViewById(R.id.cardProductLogisticsGrid)
+    private val btnEditLogistics: View = rootView.findViewById(R.id.btnEditProductLogisticsInline)
+    private val layoutLogisticsEmpty: View = rootView.findViewById(R.id.layoutProductLogisticsEmpty)
+    private val layoutLogisticsStrip: View = rootView.findViewById(R.id.layoutProductLogisticsStrip)
+    private val hsvLogisticsPills: View = rootView.findViewById(R.id.hsvProductLogisticsPills)
+    private val layoutLogisticsPills: View = rootView.findViewById(R.id.layoutProductLogisticsPills)
+    private val tvPillDelivery: TextView = rootView.findViewById(R.id.tvPillDelivery)
+    private val tvPillPickup: TextView = rootView.findViewById(R.id.tvPillPickup)
+    private val tvPillNational: TextView = rootView.findViewById(R.id.tvPillNational)
+    private val tvPillReturn: TextView = rootView.findViewById(R.id.tvPillReturn)
+    private val tvPillReceipts: TextView = rootView.findViewById(R.id.tvPillReceipts)
+    private val tvPillMoreInfo: TextView = rootView.findViewById(R.id.tvPillMoreInfo)
 
     // 3. Promos carousel
     private val layoutPromosSection: LinearLayout = rootView.findViewById(R.id.layoutProductPromosSection)
@@ -82,6 +88,7 @@ class ProductStoreSectionController(
 
     // 4. Showcase (máx. 5 productos)
     private val tvShowcaseSubtitle: TextView = rootView.findViewById(R.id.tvProductShowcaseSubtitle)
+    private val tvShowcaseViewAllLink: TextView = rootView.findViewById(R.id.tvShowcaseViewAllLink)
     private val btnPickFeatured: MaterialButton = rootView.findViewById(R.id.btnPickFeaturedProductsInline)
     private val btnAddProductQuick: MaterialButton = rootView.findViewById(R.id.btnAddProductQuickInline)
     private val tvFreeShippingBanner: TextView = rootView.findViewById(R.id.tvFreeShippingProgressBanner)
@@ -91,17 +98,16 @@ class ProductStoreSectionController(
     private val layoutShowcaseEmpty: LinearLayout = rootView.findViewById(R.id.layoutShowcaseEmptyState)
     private val tvShowcaseEmptyText: TextView = rootView.findViewById(R.id.tvShowcaseEmptyText)
     private val btnShowcaseEmptyAdd: MaterialButton = rootView.findViewById(R.id.btnShowcaseEmptyAddProduct)
-    private val btnViewAllCatalog: MaterialButton = rootView.findViewById(R.id.btnShowcaseViewAllCatalog)
 
-    // 5. Schedule & Policies
+    // 5. Schedule & Policies (visible inline solo en modo editor; compradores lo ven en el bottom sheet)
+    private val cardPolicies: View = rootView.findViewById(R.id.cardProductPolicies)
     private val btnEditPolicies: MaterialButton = rootView.findViewById(R.id.btnEditProductPoliciesInline)
     private val tvScheduleSummary: TextView = rootView.findViewById(R.id.tvProductScheduleSummary)
     private val tvReturnPolicyFull: TextView = rootView.findViewById(R.id.tvProductReturnPolicyFull)
     private val tvWarrantySummary: TextView = rootView.findViewById(R.id.tvProductWarrantySummary)
 
-    // 6. Safety disclaimer
-    private val tvDisclaimerLockedHint: TextView = rootView.findViewById(R.id.tvProductDisclaimerLockedHint)
-    private val btnReportIrregularity: MaterialButton = rootView.findViewById(R.id.btnReportProductStoreIrregularity)
+    // 6. Safety disclaimer (fila compacta -> abre bottom sheet)
+    private val cardSafetyDisclaimer: View = rootView.findViewById(R.id.cardProductSafetyDisclaimer)
 
     private var config: ProductStoreConfig = ProductStoreConfig()
     private var promos: MutableList<StorePromoBanner> = mutableListOf()
@@ -151,16 +157,24 @@ class ProductStoreSectionController(
 
         btnEditLogistics.setOnClickListener { openLogisticsEditor() }
         layoutLogisticsEmpty.setOnClickListener { if (isEditMode) openLogisticsEditor() }
+        val openDetailsListener = View.OnClickListener { openLogisticsDetailsSheet() }
+        layoutLogisticsPills.setOnClickListener(openDetailsListener)
+        tvPillDelivery.setOnClickListener(openDetailsListener)
+        tvPillPickup.setOnClickListener(openDetailsListener)
+        tvPillNational.setOnClickListener(openDetailsListener)
+        tvPillReturn.setOnClickListener(openDetailsListener)
+        tvPillReceipts.setOnClickListener(openDetailsListener)
+        tvPillMoreInfo.setOnClickListener(openDetailsListener)
         btnAddPromo.setOnClickListener { openPromoEditor(null) }
         btnPickFeatured.setOnClickListener { openFeaturedPicker() }
         btnAddProductQuick.setOnClickListener { callbacks.onAddNewProductRequested() }
         btnShowcaseEmptyAdd.setOnClickListener { callbacks.onAddNewProductRequested() }
         btnEditPolicies.setOnClickListener { openPoliciesEditor() }
-        btnViewAllCatalog.setOnClickListener {
+        tvShowcaseViewAllLink.setOnClickListener {
             val cat = if (selectedCategoryFilter == FILTER_FEATURED || selectedCategoryFilter == FILTER_ALL) null else selectedCategoryFilter
             callbacks.onOpenFullCatalog(cat)
         }
-        btnReportIrregularity.setOnClickListener { callbacks.onReportProductStore() }
+        cardSafetyDisclaimer.setOnClickListener { openSafetyDisclaimerSheet() }
     }
 
     private val tvOwnerInternalOnlyBanner: TextView? = rootView.findViewById(R.id.tvOwnerInternalOnlyBanner)
@@ -407,45 +421,270 @@ class ProductStoreSectionController(
     }
 
     private fun renderLogisticsGrid() {
-        tvEntitySubtitle.text = if (config.isConfigured) config.getEntityBadgeLabel() else "Sin configurar"
+        cardLogisticsRoot.visibility = View.VISIBLE
         btnEditLogistics.visibility = if (isEditMode) View.VISIBLE else View.GONE
 
         if (!config.isConfigured && isEditMode) {
             layoutLogisticsEmpty.visibility = View.VISIBLE
-            layoutKpiGrid.visibility = View.GONE
+            layoutLogisticsStrip.visibility = View.GONE
             return
         }
 
         layoutLogisticsEmpty.visibility = View.GONE
-        layoutKpiGrid.visibility = View.VISIBLE
+        layoutLogisticsStrip.visibility = View.VISIBLE
+        hsvLogisticsPills.visibility = View.VISIBLE
+
+        // Pill 1: Delivery
+        when {
+            config.offersDelivery -> {
+                tvPillDelivery.visibility = View.VISIBLE
+                tvPillDelivery.text = if (config.deliveryFee <= 0.0) {
+                    "🛵 Envío gratis"
+                } else {
+                    "🛵 Delivery ${CurrencyManager.format(config.deliveryFee, context)}"
+                }
+            }
+            config.offersStorePickup || config.offersNationalShipping -> {
+                tvPillDelivery.visibility = View.GONE
+            }
+            else -> {
+                tvPillDelivery.visibility = View.VISIBLE
+                tvPillDelivery.text = "🛵 Sin delivery"
+            }
+        }
+
+        // Pill 2: Retiro en local
+        if (config.offersStorePickup) {
+            tvPillPickup.visibility = View.VISIBLE
+            tvPillPickup.text = "🏪 Retiro en local"
+        } else {
+            tvPillPickup.visibility = View.GONE
+        }
+
+        // Pill 2b: Envíos a nivel nacional
+        if (config.offersNationalShipping) {
+            tvPillNational.visibility = View.VISIBLE
+            tvPillNational.text = "📦 Envíos nacionales"
+        } else {
+            tvPillNational.visibility = View.GONE
+        }
+
+        // Pill 3: Cambios / Garantía (compacto)
+        val returnPillText = buildCompactReturnPillLabel()
+        if (returnPillText.isNotBlank()) {
+            tvPillReturn.visibility = View.VISIBLE
+            tvPillReturn.text = returnPillText
+        } else {
+            tvPillReturn.visibility = View.GONE
+        }
+
+        // Pill 4: Comprobantes (compacto)
+        if (config.receiptTypes.isNotEmpty()) {
+            val receiptSummary = config.getReceiptSummaryLabel()
+            if (receiptSummary.isNotBlank()) {
+                tvPillReceipts.visibility = View.VISIBLE
+                tvPillReceipts.text = "🧾 $receiptSummary"
+            } else {
+                tvPillReceipts.visibility = View.GONE
+            }
+        } else {
+            tvPillReceipts.visibility = View.GONE
+        }
+
+        // Pill 5: Más info (siempre visible)
+        tvPillMoreInfo.visibility = View.VISIBLE
+        tvPillMoreInfo.text = "Más info ›"
+    }
+
+    private fun buildCompactReturnPillLabel(): String {
+        return when (config.returnPolicyType) {
+            ProductStoreConfig.RETURN_EXCHANGE_7_DAYS -> "🔄 Cambios 7d"
+            ProductStoreConfig.RETURN_EXCHANGE_3_DAYS -> "🔄 Cambios 3d"
+            ProductStoreConfig.RETURN_WARRANTY_DEFECT -> "🛡️ Garantía por falla"
+            ProductStoreConfig.RETURN_CUSTOM -> {
+                val detail = config.returnPolicyDetail.trim()
+                val warranty = config.warrantySummary.trim()
+                when {
+                    detail.isNotBlank() -> "🔄 ${truncateCompact(detail, 20)}"
+                    warranty.isNotBlank() -> "🛡️ ${truncateCompact(warranty, 20)}"
+                    else -> ""
+                }
+            }
+            else -> {
+                val warranty = config.warrantySummary.trim()
+                val detail = config.returnPolicyDetail.trim()
+                when {
+                    warranty.isNotBlank() -> "🛡️ ${truncateCompact(warranty, 20)}"
+                    detail.isNotBlank() -> "🔄 ${truncateCompact(detail, 20)}"
+                    config.isConfigured -> "🔄 Cambios 7d"
+                    else -> ""
+                }
+            }
+        }
+    }
+
+    private fun truncateCompact(text: String, maxChars: Int): String {
+        return if (text.length > maxChars) "${text.take(maxChars)}…" else text
+    }
+
+    fun openLogisticsDetailsSheet() {
+        val dialog = BottomSheetDialog(context)
+        val sheetView = LayoutInflater.from(context).inflate(
+            R.layout.bottom_sheet_product_logistics_details,
+            null
+        )
+
+        val tvTitle: TextView = sheetView.findViewById(R.id.tvSheetLogisticsTitle)
+        val tvSubtitle: TextView = sheetView.findViewById(R.id.tvSheetLogisticsSubtitle)
+        val btnClose: View = sheetView.findViewById(R.id.btnSheetCloseLogistics)
+        val tvDeliveryValue: TextView = sheetView.findViewById(R.id.tvSheetDeliveryValue)
+        val tvDeliverySub: TextView = sheetView.findViewById(R.id.tvSheetDeliverySub)
+        val tvPickupValue: TextView = sheetView.findViewById(R.id.tvSheetPickupValue)
+        val tvPickupSub: TextView = sheetView.findViewById(R.id.tvSheetPickupSub)
+        val cardNationalShipping: View = sheetView.findViewById(R.id.cardSheetNationalShipping)
+        val tvNationalValue: TextView = sheetView.findViewById(R.id.tvSheetNationalValue)
+        val tvNationalSub: TextView = sheetView.findViewById(R.id.tvSheetNationalSub)
+        val tvReturnValue: TextView = sheetView.findViewById(R.id.tvSheetReturnValue)
+        val tvReturnDetail: TextView = sheetView.findViewById(R.id.tvSheetReturnDetail)
+        val tvWarrantyBadge: TextView = sheetView.findViewById(R.id.tvSheetWarrantyBadge)
+        val tvScheduleStatus: TextView = sheetView.findViewById(R.id.tvSheetScheduleStatus)
+        val tvScheduleSummarySheet: TextView = sheetView.findViewById(R.id.tvSheetScheduleSummary)
+        val tvReceiptsValue: TextView = sheetView.findViewById(R.id.tvSheetReceiptsValue)
+        val btnSheetEdit: View = sheetView.findViewById(R.id.btnSheetEditLogistics)
+        val btnSheetEditPolicies: View = sheetView.findViewById(R.id.btnSheetEditPolicies)
+
+        tvTitle.text = "Información de la tienda"
+        tvSubtitle.text = if (config.isConfigured) {
+            config.getEntityBadgeLabel()
+        } else {
+            "Sin configurar"
+        }
 
         if (config.offersDelivery) {
-            tvKpiDelivery.text = if (config.deliveryFee <= 0.0) {
+            tvDeliveryValue.text = if (config.deliveryFee <= 0.0) {
                 "Envío gratis"
             } else {
                 CurrencyManager.format(config.deliveryFee, context)
             }
-            tvKpiDeliverySub.text = when {
+            val deliverySubText = when {
                 config.freeDeliveryMinAmount > 0.0 && config.deliveryFee > 0.0 ->
                     "Gratis desde ${CurrencyManager.format(config.freeDeliveryMinAmount, context)}"
                 config.deliveryZoneLabel.isNotBlank() -> config.deliveryZoneLabel
-                else -> config.preparationTimeLabel
+                config.preparationTimeLabel.isNotBlank() -> config.preparationTimeLabel
+                else -> "Coordinar envío con la tienda"
             }
+            tvDeliverySub.text = deliverySubText
+            tvDeliverySub.visibility = if (deliverySubText.isBlank()) View.GONE else View.VISIBLE
         } else {
-            tvKpiDelivery.text = "No aplica"
-            tvKpiDeliverySub.text = "Solo retiro en tienda"
+            tvDeliveryValue.text = "No aplica"
+            val deliverySubText = when {
+                config.offersNationalShipping && config.offersStorePickup ->
+                    "Retiro en local y envíos nacionales"
+                config.offersNationalShipping ->
+                    "Solo envíos a nivel nacional"
+                config.offersStorePickup ->
+                    "Solo retiro en local"
+                else ->
+                    "Sin servicio de delivery"
+            }
+            tvDeliverySub.text = deliverySubText
+            tvDeliverySub.visibility = View.VISIBLE
         }
 
         if (config.offersStorePickup) {
-            tvKpiPickup.text = "Disponible (Gratis)"
-            tvKpiPickupSub.text = config.pickupNote.ifBlank { "Retiro en mostrador" }
+            tvPickupValue.text = "Retiro en local"
+            tvPickupSub.text = config.pickupNote.ifBlank { "Retiro en mostrador" }
+            tvPickupSub.visibility = View.VISIBLE
         } else {
-            tvKpiPickup.text = "Solo envíos"
-            tvKpiPickupSub.text = if (config.isOnlineOnly) "Tienda 100% online" else "Coordinar entrega"
+            tvPickupValue.text = "Solo envíos"
+            tvPickupSub.text = if (config.isOnlineOnly) "Tienda 100% online" else "Coordinar entrega"
+            tvPickupSub.visibility = View.VISIBLE
         }
 
-        tvKpiReturn.text = config.getReturnPolicyShortLabel()
-        tvKpiReceipts.text = config.getReceiptSummaryLabel()
+        if (config.offersNationalShipping) {
+            cardNationalShipping.visibility = View.VISIBLE
+            tvNationalValue.text = "Disponible a todo el país"
+            tvNationalSub.text = config.nationalShippingNote.ifBlank { "Envíos por agencia / courier a coordinar" }
+            tvNationalSub.visibility = View.VISIBLE
+        } else {
+            cardNationalShipping.visibility = View.GONE
+        }
+
+        // Política completa de cambios y garantía + badge de garantía verificada
+        val returnShort = config.getReturnPolicyShortLabel()
+        tvReturnValue.text = returnShort
+        val detail = config.returnPolicyDetail.trim()
+        if (detail.isNotBlank() && !detail.equals(returnShort, ignoreCase = true)) {
+            tvReturnDetail.text = detail
+            tvReturnDetail.visibility = View.VISIBLE
+        } else {
+            tvReturnDetail.visibility = View.GONE
+        }
+        val warranty = config.warrantySummary.trim()
+        if (warranty.isNotBlank()) {
+            tvWarrantyBadge.text = "🛡️ $warranty"
+            tvWarrantyBadge.visibility = View.VISIBLE
+        } else {
+            tvWarrantyBadge.visibility = View.GONE
+        }
+
+        // Horario de atención (estado en vivo + resumen semanal)
+        val liveStatus = ProductStoreScheduleHelper.evaluateLiveStatus(config)
+        tvScheduleStatus.text = liveStatus.headline
+        val statusColorRes = when (liveStatus.type) {
+            ProductStoreScheduleHelper.LiveStatusType.OPEN -> R.color.emerald_700
+            ProductStoreScheduleHelper.LiveStatusType.CLOSING_SOON -> R.color.amber_700
+            ProductStoreScheduleHelper.LiveStatusType.ORDERS_ONLY -> R.color.purple_700
+            else -> R.color.red_600
+        }
+        tvScheduleStatus.setTextColor(ContextCompat.getColor(context, statusColorRes))
+        tvScheduleSummarySheet.text = if (config.weeklySchedule.isEmpty()) {
+            "Horario de atención sin configurar"
+        } else {
+            ProductStoreScheduleHelper.formatWeeklyScheduleSummary(config.weeklySchedule)
+        }
+
+        tvReceiptsValue.text = config.getReceiptSummaryLabel()
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+
+        btnSheetEdit.visibility = if (isOwner) View.VISIBLE else View.GONE
+        btnSheetEdit.setOnClickListener {
+            dialog.dismiss()
+            openLogisticsEditor()
+        }
+
+        btnSheetEditPolicies.visibility = if (isOwner) View.VISIBLE else View.GONE
+        btnSheetEditPolicies.setOnClickListener {
+            dialog.dismiss()
+            openPoliciesEditor()
+        }
+
+        dialog.setContentView(sheetView)
+        dialog.show()
+    }
+
+    private fun openSafetyDisclaimerSheet() {
+        val dialog = BottomSheetDialog(context)
+        val sheetView = LayoutInflater.from(context).inflate(
+            R.layout.bottom_sheet_store_safety_disclaimer,
+            null
+        )
+
+        val btnClose: View = sheetView.findViewById(R.id.btnSheetCloseSafety)
+        val tvLockedHint: View = sheetView.findViewById(R.id.tvSheetSafetyLockedHint)
+        val btnReport: MaterialButton = sheetView.findViewById(R.id.btnSheetReportIrregularity)
+
+        btnClose.setOnClickListener { dialog.dismiss() }
+        tvLockedHint.visibility = if (isEditMode) View.VISIBLE else View.GONE
+        btnReport.visibility = if (!isOwner) View.VISIBLE else View.GONE
+        btnReport.setOnClickListener {
+            dialog.dismiss()
+            callbacks.onReportProductStore()
+        }
+
+        dialog.setContentView(sheetView)
+        dialog.show()
     }
 
     private fun renderPromos() {
@@ -504,10 +743,35 @@ class ProductStoreSectionController(
     }
 
     private fun addFilterChip(label: String, filterValue: String) {
+        val states = arrayOf(
+            intArrayOf(android.R.attr.state_checked),
+            intArrayOf()
+        )
+        val bgColors = ColorStateList(
+            states,
+            intArrayOf(
+                ContextCompat.getColor(context, R.color.purple_600),
+                ContextCompat.getColor(context, R.color.slate_100)
+            )
+        )
+        val textColors = ColorStateList(
+            states,
+            intArrayOf(
+                ContextCompat.getColor(context, R.color.white),
+                ContextCompat.getColor(context, R.color.slate_700)
+            )
+        )
         val chip = Chip(context).apply {
             text = label
             isCheckable = true
             isChecked = selectedCategoryFilter.equals(filterValue, ignoreCase = true)
+            isCheckedIconVisible = false
+            chipStrokeWidth = 0f
+            chipCornerRadius = 999f
+            chipBackgroundColor = bgColors
+            setTextColor(textColors)
+            textSize = 12.5f
+            setEnsureMinTouchTargetSize(false)
             setOnClickListener {
                 selectedCategoryFilter = filterValue
                 renderShowcaseGrid()
@@ -530,8 +794,8 @@ class ProductStoreSectionController(
 
         if (eligible.isEmpty()) {
             tvShowcaseSubtitle.text = "Aún sin productos en inventario"
+            tvShowcaseViewAllLink.visibility = View.GONE
             rvShowcase.visibility = View.GONE
-            btnViewAllCatalog.visibility = View.GONE
             layoutShowcaseEmpty.visibility = View.VISIBLE
             tvShowcaseEmptyText.text = if (isEditMode) {
                 "Aún no tienes productos publicados. Agrega tu primer producto para activar tu vitrina en vivo."
@@ -544,6 +808,7 @@ class ProductStoreSectionController(
 
         layoutShowcaseEmpty.visibility = View.GONE
         rvShowcase.visibility = View.VISIBLE
+        tvShowcaseViewAllLink.visibility = if (!isEditMode) View.VISIBLE else View.GONE
 
         val matching: List<MarketplaceProduct> = when (selectedCategoryFilter) {
             FILTER_FEATURED -> {
@@ -564,9 +829,9 @@ class ProductStoreSectionController(
         val extraCount = (matching.size - visible.size).coerceAtLeast(0)
 
         tvShowcaseSubtitle.text = when {
-            isEditMode -> "Mostrando ${visible.size} de ${eligible.size} productos (toca 📌 para destacar)"
-            eligible.size == 1 -> "1 producto disponible"
-            else -> "${eligible.size} productos disponibles · Máx. $limit en portada"
+            isEditMode -> "${eligible.size} ${if (eligible.size == 1) "producto" else "productos"} · toca 📌 para destacar"
+            eligible.size == 1 -> "1 producto"
+            else -> "${eligible.size} productos"
         }
 
         showcaseAdapter.submitData(
@@ -575,9 +840,6 @@ class ProductStoreSectionController(
             editMode = isEditMode,
             extraCountInCatalog = extraCount
         )
-
-        btnViewAllCatalog.visibility = View.VISIBLE
-        btnViewAllCatalog.text = "🛍️ Ver todo el catálogo (${eligible.size}) →"
     }
 
     private fun renderFreeShippingBanner() {
@@ -604,6 +866,8 @@ class ProductStoreSectionController(
     }
 
     private fun renderPoliciesCard() {
+        // Ocultar tarjeta redundante en scroll principal para compradores (ya vive en el bottom sheet de información)
+        cardPolicies.visibility = if (isEditMode) View.VISIBLE else View.GONE
         btnEditPolicies.visibility = if (isEditMode) View.VISIBLE else View.GONE
         tvScheduleSummary.text = if (config.weeklySchedule.isEmpty()) {
             "📅 Horario de atención sin configurar"
@@ -620,7 +884,6 @@ class ProductStoreSectionController(
     }
 
     private fun renderSafetyCard() {
-        tvDisclaimerLockedHint.visibility = if (isEditMode) View.VISIBLE else View.GONE
-        btnReportIrregularity.visibility = if (!isOwner) View.VISIBLE else View.GONE
+        cardSafetyDisclaimer.visibility = View.VISIBLE
     }
 }

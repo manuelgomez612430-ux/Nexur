@@ -944,6 +944,21 @@
                             android:textColor="@color/slate_700"
                             android:textSize="15sp"
                             android:lineSpacingExtra="4dp" />
+
+                        <TextView
+                            android:id="@+id/tvToggleStoreDesc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:background="?attr/selectableItemBackgroundBorderless"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:paddingVertical="4dp"
+                            android:text="Ver más"
+                            android:textColor="@color/purple_600"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </LinearLayout>
                 </FrameLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -1302,53 +1317,106 @@
                 android:nestedScrollingEnabled="false"
                 tools:listitem="@layout/item_store_review" />
 
-            <TextView
-                android:id="@+id/tvNoReviews"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center"
-                android:text="Sé el primero en calificar este negocio ✨"
-                android:textColor="@color/slate_400"
-                android:textSize="14sp"
-                android:visibility="gone" />
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/slate_100"
-                android:layout_marginTop="32dp"
-                android:layout_marginBottom="24dp" />
-
-            <!-- SECCIÓN DE RECOMENDACIONES -->
-            <TextView
-                android:id="@+id/tvLabelRecommendations"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="OTROS NEGOCIOS RECOMENDADOS"
-                android:textColor="@color/slate_500"
-                android:textSize="12sp"
-                android:textStyle="bold"
-                android:letterSpacing="0.1" />
-
-            <androidx.recyclerview.widget.RecyclerView
-                android:id="@+id/rvStoreRecommendations"
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardEmptyReviews"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:nestedScrollingEnabled="false"
-                tools:listitem="@layout/item_store_horizontal" />
+                android:visibility="gone"
+                app:cardBackgroundColor="@color/slate_50"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeColor="@color/slate_200"
+                app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/tvNoRecommendations"
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="18dp"
+                    android:paddingVertical="18dp">
+
+                    <TextView
+                        android:id="@+id/tvNoReviews"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Sé el primero en calificar este negocio ✨"
+                        android:textColor="@color/slate_700"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvNoReviewsSubtitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:gravity="center"
+                        android:text="Tu opinión ayuda a otros compradores a elegir con confianza."
+                        android:textColor="@color/slate_500"
+                        android:textSize="12sp" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnEmptyReviewCta"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:layout_marginTop="12dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="⭐ Escribir reseña"
+                        android:textColor="@color/purple_700"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone"
+                        app:backgroundTint="@color/purple_50"
+                        app:cornerRadius="12dp" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- SECCIÓN DE RECOMENDACIONES (se oculta completa si no hay negocios válidos) -->
+            <LinearLayout
+                android:id="@+id/layoutRecommendationsSection"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:gravity="center"
-                android:text="Hospedaje no encontrado"
-                android:textColor="@color/slate_400"
-                android:textSize="14sp"
-                android:visibility="gone" />
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="@color/slate_100"
+                    android:layout_marginTop="32dp"
+                    android:layout_marginBottom="24dp" />
+
+                <TextView
+                    android:id="@+id/tvLabelRecommendations"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="OTROS NEGOCIOS RECOMENDADOS"
+                    android:textColor="@color/slate_500"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:letterSpacing="0.1" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvStoreRecommendations"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:nestedScrollingEnabled="false"
+                    tools:listitem="@layout/item_store_horizontal" />
+
+                <TextView
+                    android:id="@+id/tvNoRecommendations"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="24dp"
+                    android:gravity="center"
+                    android:textColor="@color/slate_400"
+                    android:textSize="14sp"
+                    android:visibility="gone" />
+            </LinearLayout>
 
         </LinearLayout>
         </LinearLayout>

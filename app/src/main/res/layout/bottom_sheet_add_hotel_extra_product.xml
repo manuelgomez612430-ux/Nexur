@@ -195,6 +195,16 @@
                     android:maxLines="1" />
             </com.google.android.material.textfield.TextInputLayout>
 
+            <TextView
+                android:id="@+id/tvExtraDuplicateNameHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:paddingHorizontal="4dp"
+                android:textSize="12sp"
+                android:textColor="@color/orange_700"
+                android:visibility="gone" />
+
             <!-- Precio y Stock en la misma fila -->
             <LinearLayout
                 android:layout_width="match_parent"
@@ -267,11 +277,13 @@
                 android:layout_marginTop="8dp">
 
                 <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilExtraBarcode"
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:hint="Código QR o de barras (opcional)"
+                    app:endIconMode="clear_text"
                     app:boxCornerRadiusTopStart="14dp"
                     app:boxCornerRadiusTopEnd="14dp"
                     app:boxCornerRadiusBottomStart="14dp"
@@ -303,6 +315,16 @@
                     app:strokeWidth="1dp"
                     app:cornerRadius="14dp" />
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvExtraDuplicateBarcodeHint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:paddingHorizontal="4dp"
+                android:textSize="12sp"
+                android:textColor="@color/red_600"
+                android:visibility="gone" />
 
             <!-- Descripción opcional -->
             <com.google.android.material.textfield.TextInputLayout

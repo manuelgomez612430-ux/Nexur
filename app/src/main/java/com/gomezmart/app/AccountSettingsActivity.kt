@@ -60,6 +60,7 @@ class AccountSettingsActivity : BaseActivity() {
     private var profileRegistration: ListenerRegistration? = null
     private var contactRegistration: ListenerRegistration? = null
     private var userRootRegistration: ListenerRegistration? = null
+    private var billingManager: com.gomezmart.app.util.BillingManager? = null
     private var latestIdentityState = com.gomezmart.app.util.UserPlanVisualHelper.IdentityPlanState()
     private var selectedPhotoUri: Uri? = null
     private var photoFile: File? = null
@@ -247,6 +248,12 @@ class AccountSettingsActivity : BaseActivity() {
         setupRecyclerView()
         loadUserData()
         setupListeners()
+
+        billingManager = com.gomezmart.app.util.BillingManager(this) { _, _ ->
+            if (!isFinishing && !isDestroyed) {
+                runOnUiThread { renderPlanAndVerificationCard() }
+            }
+        }.also { it.startConnection() }
 
         // Diferir consultas pesadas (Firestore y Room DB) hasta terminar la animación de entrada (180ms)
         binding.root.postDelayed({
@@ -437,6 +444,10 @@ class AccountSettingsActivity : BaseActivity() {
     private fun renderPlanAndVerificationCard() {
         val state = latestIdentityState
         val planTier = state.planTier
+        val activeCanonicalTier = com.gomezmart.app.util.BillingManager.normalizeTier(
+            state.detailedTier.takeIf { it.isNotBlank() && it != com.gomezmart.app.util.BillingManager.TIER_FREE }
+                ?: com.gomezmart.app.util.BillingManager.getActiveTier(this)
+        )
         val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(this)
 
         com.gomezmart.app.util.UserPlanVisualHelper.applyAvatarRing(
@@ -449,23 +460,29 @@ class AccountSettingsActivity : BaseActivity() {
         com.gomezmart.app.util.UserPlanVisualHelper.applyPlanBadge(binding.tvAccountPlanCardPill, planTier, compact = true)
         com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(binding.ivProfileVerifiedBadge, state.isOfficiallyVerified)
 
-        val borderColor = when (planTier) {
-            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
-            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
-            com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL -> android.graphics.Color.parseColor("#E2E8F0")
+        val borderColor = when (activeCanonicalTier) {
+            com.gomezmart.app.util.BillingManager.TIER_VIP -> android.graphics.Color.parseColor("#7C3AED")
+            com.gomezmart.app.util.BillingManager.TIER_BUSINESS -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
+            com.gomezmart.app.util.BillingManager.TIER_PRO -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
+            com.gomezmart.app.util.BillingManager.TIER_BASIC -> android.graphics.Color.parseColor("#059669")
+            else -> android.graphics.Color.parseColor("#E2E8F0")
         }
         binding.cardPlanAndVerificationContainer.strokeColor = borderColor
 
-        binding.tvAccountPlanTitle.text = when {
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM && hasCourtesy -> "👑 Plan Empresarial · Cortesía"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM -> "👑 Plan Empresarial Activo"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO && hasCourtesy -> "🎁 Plan Profesional · Cortesía"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO -> "🛡️ Plan Profesional Activo"
+        binding.tvAccountPlanTitle.text = when (activeCanonicalTier) {
+            com.gomezmart.app.util.BillingManager.TIER_VIP ->
+                if (hasCourtesy) "💎 Plan VIP · Cortesía" else "💎 Plan VIP Activo"
+            com.gomezmart.app.util.BillingManager.TIER_BUSINESS ->
+                if (hasCourtesy) "👑 Plan Empresarial · Cortesía" else "👑 Plan Empresarial Activo"
+            com.gomezmart.app.util.BillingManager.TIER_PRO ->
+                if (hasCourtesy) "🛡️ Plan Profesional · Cortesía" else "🛡️ Plan Profesional Activo"
+            com.gomezmart.app.util.BillingManager.TIER_BASIC ->
+                if (hasCourtesy) "✨ Plan Básico · Cortesía" else "✨ Plan Básico Activo"
             else -> "Plan Gratuito"
         }
 
         binding.tvAccountPlanSubtitle.text = when {
-            planTier.isPaidOrCourtesy && hasCourtesy -> {
+            com.gomezmart.app.util.BillingManager.isPaidTier(activeCanonicalTier) && hasCourtesy -> {
                 val time = com.gomezmart.app.util.CourtesyExperienceManager.computeTimeRemaining(
                     com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this),
                     com.gomezmart.app.util.BillingManager.getCourtesyGrantedAt(this)
@@ -473,22 +490,26 @@ class AccountSettingsActivity : BaseActivity() {
                 val remLabel = if (time.daysLeft == 1) "1 día restante" else "${time.daysLeft} días restantes"
                 "$remLabel · Activo hasta el ${time.formattedExpiryDate}"
             }
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM ->
-                "1.5 GB en la nube · 50 consultas Nexi/día · +20% en créditos IA"
-            planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PRO ->
-                "250 MB en la nube · 10 consultas Nexi/día · +10% en créditos IA"
+            activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_VIP ->
+                "5 GB nube · 15 colaboradores · 3,000 SUNAT/mes · 250 créditos IA/mes"
+            activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BUSINESS ->
+                "1.5 GB nube · 5 colaboradores · 600 SUNAT/mes · 100 créditos IA/mes"
+            activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_PRO ->
+                "500 MB nube · 2 colaboradores · Sync tiempo real · 40 créditos IA/mes"
+            activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BASIC ->
+                "150 MB nube · Logo propio en Mi ticketera · 15 créditos IA/mes"
             else ->
-                "Cuenta estándar · Mejora a Profesional o Empresarial para impulsar tu negocio"
+                "Local · 20 MB nube · Mejora desde S/ 19.90/mes para ampliar tu negocio"
         }
 
         binding.btnManagePlan.setOnClickListener {
             if (planTier.isPaidOrCourtesy) {
                 com.gomezmart.app.util.CourtesyExperienceManager.showActivePlanDashboardSheet(this, isFirstCelebration = false)
             } else {
-                com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(
+                com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(
                     this,
-                    com.gomezmart.app.util.BillingManager(this),
-                    com.gomezmart.app.util.BillingManager.TIER_VIP_30
+                    billingManager,
+                    com.gomezmart.app.util.BillingManager.TIER_BUSINESS
                 )
             }
         }
@@ -507,12 +528,12 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusTitle.text = "Verificación pausada (Plan vencido)"
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B45309"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Tu cuenta sigue aprobada. Renueva tu Plan Pro o Premium para reactivar automáticamente la insignia ✓."
+                    "Tu cuenta sigue aprobada. Renueva tu Plan Profesional, Empresarial o VIP para reactivar la insignia ✓."
                 binding.btnVerificationAction.visibility = View.VISIBLE
                 binding.btnVerificationAction.text = "Renovar para reactivar ✓"
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D97706"))
                 binding.btnVerificationAction.setOnClickListener {
-                    com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(this, com.gomezmart.app.util.BillingManager(this))
+                    com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
                 }
             }
             state.isOfficiallyVerified -> {
@@ -554,7 +575,7 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusSubtitle.text = reason
                 binding.btnVerificationAction.visibility = View.VISIBLE
                 val eligible = com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(planTier)
-                binding.btnVerificationAction.text = if (eligible) "Volver a solicitar ✓" else "Ver planes Pro y Premium"
+                binding.btnVerificationAction.text = if (eligible) "Volver a solicitar ✓" else "Ver planes GoMezMart"
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#2563EB"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
@@ -565,13 +586,13 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusTitle.text = "Verificación Oficial disponible"
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#0F172A"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Con tu ${com.gomezmart.app.util.UserPlanVisualHelper.getPlanDisplayName(planTier)} puedes solicitar la insignia azul oficial para tu tienda publicada o tu cuenta."
+                    "Con tu Plan ${com.gomezmart.app.util.BillingManager.getDisplayName(activeCanonicalTier)} puedes solicitar la insignia azul oficial para tu tienda publicada o tu cuenta."
                 binding.btnVerificationAction.visibility = View.VISIBLE
                 binding.btnVerificationAction.text = "🛡️ Solicitar Verificación"
-                val ctaColor = if (planTier == com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.PREMIUM) {
-                    com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
-                } else {
-                    com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
+                val ctaColor = when (activeCanonicalTier) {
+                    com.gomezmart.app.util.BillingManager.TIER_VIP -> android.graphics.Color.parseColor("#7C3AED")
+                    com.gomezmart.app.util.BillingManager.TIER_BUSINESS -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
+                    else -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PRO_BLUE_STROKE
                 }
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(ctaColor)
                 binding.btnVerificationAction.setOnClickListener {
@@ -580,15 +601,15 @@ class AccountSettingsActivity : BaseActivity() {
             }
             else -> {
                 binding.ivVerificationStatusIcon.alpha = 0.35f
-                binding.tvVerificationStatusTitle.text = "Verificación Oficial (Pro / Premium)"
+                binding.tvVerificationStatusTitle.text = "Verificación Oficial (Desde Profesional)"
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#334155"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Solo usuarios con Plan Pro o Plan Premium activo pueden solicitar la insignia azul oficial."
+                    "Disponible con Plan Profesional, Empresarial o VIP activo para solicitar la insignia azul oficial ✓."
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "⭐ Ver planes Pro y Premium"
+                binding.btnVerificationAction.text = "⭐ Ver planes GoMezMart"
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#7C3AED"))
                 binding.btnVerificationAction.setOnClickListener {
-                    com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(this, com.gomezmart.app.util.BillingManager(this))
+                    com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
                 }
             }
         }
@@ -1509,6 +1530,8 @@ class AccountSettingsActivity : BaseActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        billingManager?.destroy()
+        billingManager = null
         profileRegistration?.remove()
         contactRegistration?.remove()
         userRootRegistration?.remove()

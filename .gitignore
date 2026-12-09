@@ -58,3 +58,9 @@ tools/thumbnail-backfill/node_modules/
 
 # Íconos del instalador del programa de escritorio (la regla build/ de arriba es para Android)
 !escritorio/build/
+
+# Herramientas locales (asistentes, caché de deploy de Firebase, selector de dispositivo del IDE)
+/.agents/
+/.proxyai/
+/.firebase/
+/.idea/deploymentTargetSelector.xml

@@ -96,10 +96,10 @@ object ProductStoreComplianceValidator {
         }
 
         val hasLogistics = config.isConfigured &&
-            (config.offersDelivery || config.offersStorePickup) &&
+            (config.offersDelivery || config.offersStorePickup || config.offersNationalShipping) &&
             config.deliveryFee >= 0.0
         if (!hasLogistics) {
-            errors.add("Configura tus opciones de envío o retiro en tienda y tu horario.")
+            errors.add("Configura tus opciones de delivery, retiro en local o envíos nacionales y tu horario.")
         }
 
         val hasPolicyAndContact = config.returnPolicyDetail.trim().length >= 10 &&
@@ -122,6 +122,7 @@ object ProductStoreComplianceValidator {
             storeDescription,
             config.returnPolicyDetail,
             config.warrantySummary,
+            config.nationalShippingNote,
             *promoTexts.toTypedArray()
         )
         if (flagged.isNotEmpty()) {

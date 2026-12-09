@@ -471,10 +471,16 @@
 
     <com.google.android.material.navigation.NavigationView
         android:id="@+id/navigationViewMain"
-        android:layout_width="wrap_content"
+        android:layout_width="304dp"
         android:layout_height="match_parent"
         android:layout_gravity="start"
-        app:menu="@menu/menu_main_drawer"
-        app:headerLayout="@layout/drawer_header_simple" />
+        android:background="@color/white"
+        android:fitsSystemWindows="false">
+
+        <include
+            android:id="@+id/compactDrawer"
+            layout="@layout/layout_compact_main_drawer" />
+
+    </com.google.android.material.navigation.NavigationView>
 
 </androidx.drawerlayout.widget.DrawerLayout>

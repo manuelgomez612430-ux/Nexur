@@ -22,15 +22,15 @@
         android:gravity="center_vertical">
 
         <FrameLayout
-            android:layout_width="80dp"
-            android:layout_height="80dp"
+            android:layout_width="84dp"
+            android:layout_height="84dp"
             android:clipChildren="false"
             android:clipToPadding="false">
 
             <View
                 android:id="@+id/viewStoreLogoOuterRing"
-                android:layout_width="80dp"
-                android:layout_height="80dp"
+                android:layout_width="84dp"
+                android:layout_height="84dp"
                 android:layout_gravity="center"
                 android:background="@drawable/bg_avatar_ring_pro_blue"
                 android:visibility="gone" />

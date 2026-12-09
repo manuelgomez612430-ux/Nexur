@@ -123,5 +123,10 @@ class StoreRecommendationsAdapter(
         }
     }
 
+    override fun onViewRecycled(holder: ViewHolder) {
+        super.onViewRecycled(holder)
+        com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(holder.b.viewStoreLogoSmallOuterRing)
+    }
+
     override fun getItemCount() = items.size
 }

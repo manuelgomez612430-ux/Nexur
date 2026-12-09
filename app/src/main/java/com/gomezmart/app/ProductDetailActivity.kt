@@ -117,8 +117,8 @@ class ProductDetailActivity : BaseActivity() {
         binding = ActivityProductDetailBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Manejar Insets para evitar que la interfaz sea obstruida
-        applyWindowInsets(binding.toolbarProductDetail, applyTop = true, applyBottom = false)
+        // CollapsingToolbarLayout (fitsSystemWindows="true") gestiona el inset superior de la barra fija y el statusBarScrim;
+        // evitar paddingTop adicional sobre el Toolbar de altura fija para no empujar los botones sobre el contenido.
         applyWindowInsets(binding.layoutProductDetailBottomButtons, applyTop = false, applyBottom = true)
 
         initProductFromIntent()
@@ -169,6 +169,7 @@ class ProductDetailActivity : BaseActivity() {
         // No confiar en insignias ni planes pasados por Intent: loadStoreRealtime resuelve la identidad real desde Firestore.
         currentStorePlanTier = com.gomezmart.app.util.UserPlanVisualHelper.PlanTier.NORMAL
         currentStoreVerified = false
+        currentStoreLogoFrameId = ""
 
         setupToolbar()
         setupUI()
@@ -212,16 +213,20 @@ class ProductDetailActivity : BaseActivity() {
         }
     }
 
-    private fun loadStoreRealtime(sId: String, sType: String) {
+    private fun loadStoreRealtime(sId: String, sType: String, settingsDocOverride: String? = null) {
         if (sId.isEmpty()) return
-        val docId = if (sType == "PRODUCTS" || sType == "SERVICES") "business" else sType
-        
+        val normalizedType = sType.trim().uppercase(Locale.ROOT).ifBlank { "PRODUCTS" }
+        val docId = settingsDocOverride ?: if (normalizedType == "SERVICES") "PRODUCTS" else normalizedType
+
         val reg = db.collection("users").document(sId).collection("settings").document(docId)
             .addSnapshotListener { snapshot, e ->
                 if (e != null || snapshot == null || !snapshot.exists()) {
-                    if (docId != "business") {
-                        loadStoreRealtime(sId, "PRODUCTS")
+                    if (docId != "business" && (normalizedType == "PRODUCTS" || normalizedType == "SERVICES")) {
+                        loadStoreRealtime(sId, normalizedType, settingsDocOverride = "business")
+                        return@addSnapshotListener
                     }
+                    // Incluso si no existe el documento settings, resolvemos identidad y marco cacheado del titular.
+                    resolveStoreIdentityAndApply(sId = sId, normalizedType = normalizedType, storeDoc = null, docId = docId)
                     return@addSnapshotListener
                 }
 
@@ -234,44 +239,131 @@ class ProductDetailActivity : BaseActivity() {
                     }
                     return@addSnapshotListener
                 }
-                
-                lifecycleScope.launch(Dispatchers.IO) {
-                    val storeNameDoc = snapshot.getString("business_name") ?: snapshot.getString("hotel_name") ?: snapshot.getString("name")
-                    val storeAddrDoc = snapshot.getString("business_address") ?: snapshot.getString("address")
-                    val logoUrl = snapshot.getString("business_logo_url")
-                    val logoFrameDoc = snapshot.getString("business_logo_frame").orEmpty()
-                    val ownerCollection = if (isOwnerViewing) "users" else "user_directory"
-                    val ownerDoc = runCatching {
-                        db.collection(ownerCollection).document(sId).get().await()
-                    }.getOrNull()
-                    val resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveStoreIdentityState(
-                        storeDoc = snapshot,
-                        ownerDoc = ownerDoc
+
+                resolveStoreIdentityAndApply(sId = sId, normalizedType = normalizedType, storeDoc = snapshot, docId = docId)
+            }
+        registrations.add(reg)
+    }
+
+    private fun resolveStoreIdentityAndApply(
+        sId: String,
+        normalizedType: String,
+        storeDoc: DocumentSnapshot?,
+        docId: String
+    ) {
+        val viewerUid = FirebaseAuth.getInstance().currentUser?.uid
+        val isOwnerViewing = viewerUid != null && viewerUid == sId
+
+        lifecycleScope.launch(Dispatchers.IO) {
+            val storeNameDoc = storeDoc?.getString("business_name")
+                ?: storeDoc?.getString("hotel_name")
+                ?: storeDoc?.getString("name")
+            val storeAddrDoc = storeDoc?.getString("business_address")
+                ?: storeDoc?.getString("address")
+            val logoUrl = storeDoc?.getString("business_logo_url")
+
+            val hasExplicitFrameInDoc = storeDoc != null &&
+                (storeDoc.contains("business_logo_frame") || storeDoc.contains("logoFrameId"))
+            var resolvedLogoFrame = (storeDoc?.getString("business_logo_frame")
+                ?: storeDoc?.getString("logoFrameId"))?.trim().orEmpty()
+
+            if (!hasExplicitFrameInDoc && docId != "business" &&
+                (normalizedType == "PRODUCTS" || normalizedType == "SERVICES")
+            ) {
+                val legacyDoc = runCatching {
+                    db.collection("users").document(sId).collection("settings").document("business").get().await()
+                }.getOrNull()
+                if (legacyDoc != null && legacyDoc.exists()) {
+                    resolvedLogoFrame = (legacyDoc.getString("business_logo_frame")
+                        ?: legacyDoc.getString("logoFrameId"))?.trim().orEmpty()
+                }
+            }
+            if (!hasExplicitFrameInDoc && resolvedLogoFrame.isBlank()) {
+                resolvedLogoFrame = com.gomezmart.app.fragment.BuyerMarketplaceFragment
+                    .getCachedStoreLogoFrame(sId, normalizedType)?.trim().orEmpty()
+            }
+            if (!hasExplicitFrameInDoc && resolvedLogoFrame.isBlank() && isOwnerViewing) {
+                val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+                val typedKey = "${normalizedType}_logo_frame"
+                resolvedLogoFrame = when {
+                    prefs.contains(typedKey) -> prefs.getString(typedKey, "")?.trim().orEmpty()
+                    normalizedType == "PRODUCTS" && prefs.contains("business_logo_frame") ->
+                        prefs.getString("business_logo_frame", "")?.trim().orEmpty()
+                    else -> ""
+                }
+            }
+            if (hasExplicitFrameInDoc || resolvedLogoFrame.isNotBlank()) {
+                com.gomezmart.app.fragment.BuyerMarketplaceFragment
+                    .updateCachedStoreLogoFrame(sId, normalizedType, resolvedLogoFrame)
+            }
+
+            val ownerCollection = if (isOwnerViewing) "users" else "user_directory"
+            var ownerDoc = runCatching {
+                db.collection(ownerCollection).document(sId).get().await()
+            }.getOrNull()
+            if ((ownerDoc == null || !ownerDoc.exists()) && isOwnerViewing) {
+                ownerDoc = runCatching {
+                    db.collection("user_directory").document(sId).get().await()
+                }.getOrNull()
+            }
+
+            var resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveStoreIdentityState(
+                storeDoc = storeDoc,
+                ownerDoc = ownerDoc
+            )
+
+            if (ownerDoc == null || !ownerDoc.exists()) {
+                val dirUser = runCatching {
+                    AppDatabase.getDatabase(this@ProductDetailActivity).directoryUserDao().getByUid(sId)
+                }.getOrNull()
+                if (dirUser != null) {
+                    val dirIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromLocalCache(
+                        rawPlanTier = dirUser.planTier,
+                        planExpiresAt = dirUser.planExpiresAt,
+                        rawVerificationStatus = dirUser.verificationStatus,
+                        rawIsVerified = dirUser.isVerified
                     )
-                    withContext(Dispatchers.Main) {
-                        currentStorePlanTier = resolvedIdentity.planTier
-                        currentStoreLogoFrameId = logoFrameDoc
-                        currentStoreVerified = resolvedIdentity.isOfficiallyVerified
-                        applyStoreVerifiedUI(currentStoreVerified)
-                        if (!storeNameDoc.isNullOrBlank()) {
-                            currentStoreName = storeNameDoc
-                            binding.tvDetailStoreName.text = storeNameDoc
-                        }
-                        if (!storeAddrDoc.isNullOrBlank()) {
-                            currentStoreAddr = storeAddrDoc
-                        }
-                        if (!logoUrl.isNullOrEmpty()) {
-                            currentStoreLogo = logoUrl
-                            binding.tvStoreEmojiPlaceholder.visibility = View.GONE
-                            binding.ivDetailStoreLogo.visibility = View.VISIBLE
-                            Glide.with(this@ProductDetailActivity)
-                                .load(logoUrl)
-                                .into(binding.ivDetailStoreLogo)
-                        }
+                    if (dirIdentity.planTier.isPaidOrCourtesy || dirIdentity.isOfficiallyVerified) {
+                        resolvedIdentity = dirIdentity
+                    }
+                } else if (isOwnerViewing) {
+                    val localPlan = com.gomezmart.app.util.UserPlanVisualHelper.getCurrentLocalPlanTier(this@ProductDetailActivity)
+                    if (localPlan.isPaidOrCourtesy) {
+                        val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+                        val localVerifStatus = prefs.getString("user_verification_status", null)
+                        val localVerified = prefs.getBoolean("user_is_verified", false)
+                        resolvedIdentity = com.gomezmart.app.util.UserPlanVisualHelper.resolveIdentityState(
+                            effectivePlan = localPlan,
+                            rawVerificationStatus = localVerifStatus,
+                            rawIsVerifiedFlag = localVerified
+                        )
                     }
                 }
             }
-        registrations.add(reg)
+
+            withContext(Dispatchers.Main) {
+                if (isFinishing || isDestroyed) return@withContext
+                currentStorePlanTier = resolvedIdentity.planTier
+                currentStoreLogoFrameId = resolvedLogoFrame
+                currentStoreVerified = resolvedIdentity.isOfficiallyVerified
+                applyStoreVerifiedUI(currentStoreVerified)
+                if (!storeNameDoc.isNullOrBlank()) {
+                    currentStoreName = storeNameDoc
+                    binding.tvDetailStoreName.text = storeNameDoc
+                }
+                if (!storeAddrDoc.isNullOrBlank()) {
+                    currentStoreAddr = storeAddrDoc
+                }
+                if (!logoUrl.isNullOrEmpty()) {
+                    currentStoreLogo = logoUrl
+                    binding.tvStoreEmojiPlaceholder.visibility = View.GONE
+                    binding.ivDetailStoreLogo.visibility = View.VISIBLE
+                    Glide.with(this@ProductDetailActivity)
+                        .load(logoUrl)
+                        .into(binding.ivDetailStoreLogo)
+                }
+            }
+        }
     }
 
     private fun loadProductRealtime(id: String, sId: String, sType: String) {
@@ -411,6 +503,7 @@ class ProductDetailActivity : BaseActivity() {
                         if (name.isNotBlank()) {
                             currentProductName = name
                             binding.tvDetailName.text = name
+                            binding.tvCollapsedToolbarTitle.text = name
                         }
                         if (cat.isNotBlank()) {
                             currentProductCategory = cat
@@ -428,15 +521,19 @@ class ProductDetailActivity : BaseActivity() {
                         if (!photo.isNullOrEmpty() && (photo != currentLoadedPhotoUrl)) {
                             currentLoadedPhotoUrl = photo
                             currentProductPhoto = photo
-                            GlideHelper.loadImageWithProgressBar(
-                                this@ProductDetailActivity,
-                                photo,
-                                binding.ivProductDetailImage,
-                                binding.pbProductDetailLoading,
-                                skipCache = false,
-                                overrideWidth = 1080,
-                                overrideHeight = 1080
-                            )
+                            // Si el carrusel ya está activo, evitar recargar sobre ivProductDetailImage
+                            // para que pbProductDetailLoading no se muestre encima de las fotos.
+                            if (galleryUrls.isEmpty()) {
+                                GlideHelper.loadImageWithProgressBar(
+                                    this@ProductDetailActivity,
+                                    photo,
+                                    binding.ivProductDetailImage,
+                                    binding.pbProductDetailLoading,
+                                    skipCache = false,
+                                    overrideWidth = 1080,
+                                    overrideHeight = 1080
+                                )
+                            }
                         } else if (photo.isNullOrEmpty() && currentLoadedPhotoUrl.isNullOrEmpty()) {
                             binding.pbProductDetailLoading.visibility = View.GONE
                         }
@@ -464,6 +561,13 @@ class ProductDetailActivity : BaseActivity() {
         super.onStop()
         registrations.forEach { it.remove() }
         registrations.clear()
+    }
+
+    override fun onDestroy() {
+        if (::binding.isInitialized) {
+            com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(binding.viewDetailStoreLogoOuterRing)
+        }
+        super.onDestroy()
     }
 
     // ---------------------------------------------------------------------
@@ -520,15 +624,20 @@ class ProductDetailActivity : BaseActivity() {
         if (clean.isEmpty() || clean == galleryUrls) return
         galleryUrls = clean
 
+        binding.hostProductDetailGallery.visibility = View.VISIBLE
         binding.vpProductDetailGallery.visibility = View.VISIBLE
-        binding.ivProductDetailImage.visibility = View.INVISIBLE
+        binding.ivProductDetailImage.visibility = View.GONE
+        binding.ivProductDetailImage.isClickable = false
         binding.pbProductDetailLoading.visibility = View.GONE
         if (binding.vpProductDetailGallery.adapter == null) {
             binding.vpProductDetailGallery.adapter = galleryAdapter
+            (binding.vpProductDetailGallery.getChildAt(0) as? RecyclerView)?.isNestedScrollingEnabled = false
         }
+        val multi = clean.size > 1
+        binding.vpProductDetailGallery.offscreenPageLimit =
+            if (multi) 1 else androidx.viewpager2.widget.ViewPager2.OFFSCREEN_PAGE_LIMIT_DEFAULT
         galleryAdapter.submitList(clean)
 
-        val multi = clean.size > 1
         binding.tvProductDetailPhotoCounter.visibility = if (multi) View.VISIBLE else View.GONE
         binding.layoutProductDetailDots.visibility = if (multi) View.VISIBLE else View.GONE
         renderGalleryDots(clean.size, binding.vpProductDetailGallery.currentItem.coerceIn(0, clean.size - 1))
@@ -574,13 +683,40 @@ class ProductDetailActivity : BaseActivity() {
         com.gomezmart.app.dialog.StoreFullScreenGalleryDialog.show(this, urls, position)
     }
 
+    private var appBarOffsetListener: com.google.android.material.appbar.AppBarLayout.OnOffsetChangedListener? = null
+    private var lastCollapseProgress = -1f
+
     private fun setupToolbar() {
         binding.btnBackProductDetail.setOnClickListener { finish() }
         binding.toolbarProductDetail.setNavigationOnClickListener { finish() }
+
+        appBarOffsetListener?.let { binding.appBarProductDetail.removeOnOffsetChangedListener(it) }
+        lastCollapseProgress = -1f
+        val maxCardElevationPx = 4f * resources.displayMetrics.density
+        val listener = com.google.android.material.appbar.AppBarLayout.OnOffsetChangedListener { appBarLayout, verticalOffset ->
+            val totalRange = appBarLayout.totalScrollRange
+            if (totalRange <= 0) return@OnOffsetChangedListener
+            val collapseRatio = (kotlin.math.abs(verticalOffset).toFloat() / totalRange.toFloat()).coerceIn(0f, 1f)
+            val progress = ((collapseRatio - 0.78f) / 0.18f).coerceIn(0f, 1f)
+            if (kotlin.math.abs(progress - lastCollapseProgress) < 0.005f) return@OnOffsetChangedListener
+            lastCollapseProgress = progress
+
+            binding.tvCollapsedToolbarTitle.alpha = progress
+            binding.tvCollapsedToolbarTitle.visibility = if (progress > 0.01f) View.VISIBLE else View.INVISIBLE
+            binding.viewToolbarCollapsedDivider.alpha = progress
+
+            val cardElevation = maxCardElevationPx * (1f - progress)
+            binding.btnBackProductDetail.cardElevation = cardElevation
+            binding.btnReportProductHeader.cardElevation = cardElevation
+            binding.btnShareProductHeader.cardElevation = cardElevation
+        }
+        appBarOffsetListener = listener
+        binding.appBarProductDetail.addOnOffsetChangedListener(listener)
     }
 
     private fun setupUI() {
         binding.tvDetailName.text = currentProductName
+        binding.tvCollapsedToolbarTitle.text = currentProductName
         binding.tvDetailCategory.text = currentProductCategory
         binding.tvDetailDescription.text = currentProductDesc
         binding.tvDetailPrice.text = if (currentStoreType == "HOTEL") "${com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)} la noche" else com.gomezmart.app.util.CurrencyManager.format(currentProductPrice, this)
@@ -625,12 +761,25 @@ class ProductDetailActivity : BaseActivity() {
             val initialUrls = intent.getStringArrayListExtra("PROD_PHOTOS").orEmpty()
                 .ifEmpty { listOfNotNull(currentProductPhoto?.takeIf { it.isNotBlank() }) }
             bindPhotoGallery(initialUrls, initialFormat)
+        } else {
+            galleryUrls = emptyList()
+            binding.hostProductDetailGallery.visibility = View.GONE
+            binding.vpProductDetailGallery.visibility = View.GONE
+            binding.ivProductDetailImage.visibility = View.VISIBLE
         }
     }
 
     private fun applyStoreVerifiedUI(verified: Boolean) {
         val density = resources.displayMetrics.density
-        binding.ivDetailStoreVerified.visibility = if (verified) View.VISIBLE else View.GONE
+        com.gomezmart.app.util.UserPlanVisualHelper.applyVerifiedBadge(
+            binding.ivDetailStoreVerified,
+            verified
+        )
+        com.gomezmart.app.util.UserPlanVisualHelper.applyStorePlanBadge(
+            badgeView = binding.tvDetailStorePlanBadge,
+            planTier = currentStorePlanTier,
+            compact = true
+        )
         binding.tvDetailStoreStatus.text = when {
             verified && currentStoreType == "HOTEL" -> "Hospedaje verificado"
             verified -> "Tienda verificada"

@@ -11,13 +11,20 @@
         android:layout_width="match_parent"
         android:layout_height="350dp"
         android:background="@color/slate_50"
-        android:fitsSystemWindows="true">
+        android:fitsSystemWindows="true"
+        app:elevation="0dp"
+        app:liftOnScroll="false">
 
         <com.google.android.material.appbar.CollapsingToolbarLayout
+            android:id="@+id/collapsingToolbarProductDetail"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
+            android:fitsSystemWindows="true"
             app:layout_scrollFlags="scroll|exitUntilCollapsed"
-            app:contentScrim="@color/white">
+            app:contentScrim="@color/white"
+            app:statusBarScrim="@color/white"
+            app:scrimAnimationDuration="180"
+            app:titleEnabled="false">
 
             <!-- Alto fijado por código al formato de la foto (1:1 o 16:9); ver applyHeaderHeightForFormat. -->
             <FrameLayout
@@ -34,13 +41,21 @@
                     android:background="@color/slate_50"
                     android:alpha="1" />
 
-                <!-- Carrusel 1 a 3 fotos (se muestra cuando llegan las fotos del producto) -->
-                <androidx.viewpager2.widget.ViewPager2
-                    android:id="@+id/vpProductDetailGallery"
+                <!-- Host táctil AndroidX para deslizar fotos sin conflictos con AppBarLayout/CoordinatorLayout -->
+                <com.gomezmart.app.view.NestedScrollableHost
+                    android:id="@+id/hostProductDetailGallery"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:background="#F8FAFC"
-                    android:visibility="gone" />
+                    android:visibility="gone">
+
+                    <!-- Carrusel 1 a 3 fotos (se muestra cuando llegan las fotos del producto) -->
+                    <androidx.viewpager2.widget.ViewPager2
+                        android:id="@+id/vpProductDetailGallery"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:background="#F8FAFC"
+                        android:visibility="gone" />
+                </com.gomezmart.app.view.NestedScrollableHost>
 
                 <ProgressBar
                     android:id="@+id/pbProductDetailLoading"
@@ -83,73 +98,130 @@
                 android:layout_height="?attr/actionBarSize"
                 android:background="@android:color/transparent"
                 app:layout_collapseMode="pin"
-                app:contentInsetStart="0dp">
+                app:contentInsetStart="0dp"
+                app:contentInsetEnd="0dp"
+                app:contentInsetLeft="0dp"
+                app:contentInsetRight="0dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnBackProductDetail"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_marginStart="16dp"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="4dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:strokeWidth="0dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="⬅️"
-                        android:textSize="20sp"
-                        android:includeFontPadding="false" />
-                </com.google.android.material.card.MaterialCardView>
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:clipChildren="false"
+                    android:clipToPadding="false">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnShareProductHeader"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="end"
-                    android:layout_marginEnd="16dp"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="4dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:strokeWidth="0dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:foreground="?attr/selectableItemBackground">
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="📤"
-                        android:textSize="18sp"
-                        android:includeFontPadding="false" />
-                </com.google.android.material.card.MaterialCardView>
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/btnBackProductDetail"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:layout_marginStart="16dp"
+                        app:cardCornerRadius="20dp"
+                        app:cardElevation="4dp"
+                        app:cardBackgroundColor="@color/white"
+                        app:strokeWidth="0dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:contentDescription="Volver"
+                        android:foreground="?attr/selectableItemBackground"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent">
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_arrow_back"
+                            app:tint="@color/slate_900"
+                            android:contentDescription="@null" />
+                    </com.google.android.material.card.MaterialCardView>
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnReportProductHeader"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:layout_gravity="end"
-                    android:layout_marginEnd="8dp"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="4dp"
-                    app:cardBackgroundColor="@color/white"
-                    app:strokeWidth="0dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:contentDescription="Reportar publicación"
-                    android:foreground="?attr/selectableItemBackground">
                     <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:gravity="center"
-                        android:text="🚩"
-                        android:textSize="17sp"
-                        android:includeFontPadding="false" />
-                </com.google.android.material.card.MaterialCardView>
+                        android:id="@+id/tvCollapsedToolbarTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_marginEnd="12dp"
+                        android:alpha="0"
+                        android:ellipsize="end"
+                        android:maxLines="1"
+                        android:textColor="@color/slate_900"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:visibility="invisible"
+                        app:layout_constraintStart_toEndOf="@id/btnBackProductDetail"
+                        app:layout_constraintEnd_toStartOf="@id/layoutToolbarRightActions"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent"
+                        tools:alpha="1"
+                        tools:text="Body Splash Victoria's Secret 250ml"
+                        tools:visibility="visible" />
+
+                    <LinearLayout
+                        android:id="@+id/layoutToolbarRightActions"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="16dp"
+                        android:clipChildren="false"
+                        android:clipToPadding="false"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintTop_toTopOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btnReportProductHeader"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:layout_marginEnd="8dp"
+                            app:cardCornerRadius="20dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="@color/white"
+                            app:strokeWidth="0dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="Reportar publicación"
+                            android:foreground="?attr/selectableItemBackground">
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_flag_report"
+                                app:tint="@color/slate_700"
+                                android:contentDescription="@null" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/btnShareProductHeader"
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            app:cardCornerRadius="20dp"
+                            app:cardElevation="4dp"
+                            app:cardBackgroundColor="@color/white"
+                            app:strokeWidth="0dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:contentDescription="Compartir producto"
+                            android:foreground="?attr/selectableItemBackground">
+                            <ImageView
+                                android:layout_width="20dp"
+                                android:layout_height="20dp"
+                                android:layout_gravity="center"
+                                android:src="@drawable/ic_share_24"
+                                app:tint="@color/slate_900"
+                                android:contentDescription="@null" />
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+
+                    <View
+                        android:id="@+id/viewToolbarCollapsedDivider"
+                        android:layout_width="0dp"
+                        android:layout_height="1dp"
+                        android:alpha="0"
+                        android:background="@color/slate_200"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintBottom_toBottomOf="parent" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
 
             </com.google.android.material.appbar.MaterialToolbar>
 
@@ -294,36 +366,36 @@
                         android:orientation="horizontal">
 
                         <FrameLayout
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
+                            android:layout_width="60dp"
+                            android:layout_height="60dp"
                             android:layout_marginEnd="12dp"
                             android:clipChildren="false"
                             android:clipToPadding="false">
 
                             <View
                                 android:id="@+id/viewDetailStoreLogoOuterRing"
-                                android:layout_width="48dp"
-                                android:layout_height="48dp"
+                                android:layout_width="60dp"
+                                android:layout_height="60dp"
                                 android:layout_gravity="center"
                                 android:background="@drawable/bg_avatar_ring_pro_blue"
                                 android:visibility="gone" />
 
                             <TextView
                                 android:id="@+id/tvStoreEmojiPlaceholder"
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
                                 android:layout_gravity="center"
                                 android:background="@drawable/bg_circle_surface"
                                 android:gravity="center"
                                 android:text="🏪"
-                                android:textSize="20sp" />
+                                android:textSize="22sp" />
 
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/cardDetailStoreLogo"
-                                android:layout_width="42dp"
-                                android:layout_height="42dp"
+                                android:layout_width="48dp"
+                                android:layout_height="48dp"
                                 android:layout_gravity="center"
-                                app:cardCornerRadius="21dp"
+                                app:cardCornerRadius="24dp"
                                 app:cardElevation="0dp"
                                 app:strokeColor="@color/slate_200"
                                 app:strokeWidth="1dp">
@@ -379,16 +451,38 @@
                                     app:layout_constraintTop_toTopOf="@id/tvDetailStoreName" />
                             </androidx.constraintlayout.widget.ConstraintLayout>
 
-                            <TextView
-                                android:id="@+id/tvDetailStoreStatus"
+                            <LinearLayout
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:ellipsize="end"
-                                android:maxLines="1"
-                                android:text="Tienda en GoMezMart"
-                                android:textColor="@color/slate_500"
-                                android:textSize="12sp" />
+                                android:layout_marginTop="4dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvDetailStorePlanBadge"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginEnd="6dp"
+                                    android:background="@drawable/bg_pill_pro_blue"
+                                    android:paddingHorizontal="6dp"
+                                    android:paddingVertical="1.5dp"
+                                    android:text="PRO"
+                                    android:textColor="#1D4ED8"
+                                    android:textSize="10sp"
+                                    android:textStyle="bold"
+                                    android:visibility="gone" />
+
+                                <TextView
+                                    android:id="@+id/tvDetailStoreStatus"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="Tienda en GoMezMart"
+                                    android:textColor="@color/slate_500"
+                                    android:textSize="12sp" />
+                            </LinearLayout>
                         </LinearLayout>
                     </LinearLayout>
 

@@ -239,10 +239,10 @@ object ProductStoreLogisticsDialog {
         )
         root.addView(tilPrepTime)
 
-        // 3. DELIVERY Y RETIRO EN TIENDA
-        sectionHeader("3. ENVÍOS, DELIVERY Y RETIRO EN TIENDA")
+        // 3. DELIVERY, RETIRO EN LOCAL Y ENVÍOS NACIONALES
+        sectionHeader("3. ENVÍOS, DELIVERY Y RETIRO EN LOCAL")
         val swDelivery = SwitchMaterial(context).apply {
-            text = "🛵 Ofrezco envío / delivery"
+            text = "🛵 Ofrezco Delivery"
             isChecked = current.offersDelivery
         }
         root.addView(swDelivery)
@@ -287,7 +287,7 @@ object ProductStoreLogisticsDialog {
         }
 
         val swPickup = SwitchMaterial(context).apply {
-            text = "🏪 Permito retiro en tienda / punto de entrega"
+            text = "🏪 Retiro en local"
             isChecked = current.offersStorePickup
             setPadding(0, (8 * d).toInt(), 0, 0)
         }
@@ -302,6 +302,24 @@ object ProductStoreLogisticsDialog {
             tilPickupNote.visibility = if (checked) View.VISIBLE else View.GONE
         }
         root.addView(tilPickupNote)
+
+        val swNationalShipping = SwitchMaterial(context).apply {
+            text = "📦 Envíos a nivel nacional"
+            isChecked = current.offersNationalShipping
+            setPadding(0, (8 * d).toInt(), 0, 0)
+        }
+        root.addView(swNationalShipping)
+
+        val (tilNationalNote, etNationalNote) = inputBox(
+            hint = "Agencia / courier nacional (opcional)",
+            value = current.nationalShippingNote,
+            helper = "Ej. Shalom, Olva Courier, Marvisur o agencia a coordinar"
+        )
+        tilNationalNote.visibility = if (current.offersNationalShipping) View.VISIBLE else View.GONE
+        swNationalShipping.setOnCheckedChangeListener { _, checked ->
+            tilNationalNote.visibility = if (checked) View.VISIBLE else View.GONE
+        }
+        root.addView(tilNationalNote)
 
         val swOnlineOnly = SwitchMaterial(context).apply {
             text = "🔒 Tienda 100% online (ocultar dirección exacta en mapa)"
@@ -332,8 +350,9 @@ object ProductStoreLogisticsDialog {
         btnSave.setOnClickListener {
             val offersDel = swDelivery.isChecked
             val offersPick = swPickup.isChecked
-            if (!offersDel && !offersPick) {
-                Toast.makeText(context, "Activa al menos Delivery o Retiro en tienda", Toast.LENGTH_LONG).show()
+            val offersNat = swNationalShipping.isChecked
+            if (!offersDel && !offersPick && !offersNat) {
+                Toast.makeText(context, "Activa al menos Delivery, Retiro en local o Envíos nacionales", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -342,8 +361,9 @@ object ProductStoreLogisticsDialog {
             val zone = etZone.text?.toString()?.trim().orEmpty()
             val prep = etPrepTime.text?.toString()?.trim().orEmpty().ifBlank { "Entrega en el mismo día" }
             val pickupNote = etPickupNote.text?.toString()?.trim().orEmpty().ifBlank { "Retiro sin costo" }
+            val nationalNote = etNationalNote.text?.toString()?.trim().orEmpty()
 
-            val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(zone, prep, pickupNote)
+            val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(zone, prep, pickupNote, nationalNote)
             if (flagged.isNotEmpty()) {
                 Toast.makeText(context, "⚠️ Texto no permitido por políticas: \"${flagged.first()}\"", Toast.LENGTH_LONG).show()
                 return@setOnClickListener
@@ -376,6 +396,8 @@ object ProductStoreLogisticsDialog {
                 deliveryZoneLabel = zone,
                 offersStorePickup = offersPick,
                 pickupNote = pickupNote,
+                offersNationalShipping = offersNat,
+                nationalShippingNote = if (offersNat) nationalNote else "",
                 isOnlineOnly = swOnlineOnly.isChecked,
                 showOutOfStock = swShowOutOfStock.isChecked,
                 isConfigured = true

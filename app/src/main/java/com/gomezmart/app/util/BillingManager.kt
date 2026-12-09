@@ -2,14 +2,7 @@ package com.gomezmart.app.util
 
 import android.app.Activity
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
 import android.util.Log
-import android.view.View
-import android.widget.ProgressBar
-import android.widget.TextView
-import android.widget.Toast
-import androidx.core.content.ContextCompat
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
 import com.android.billingclient.api.BillingClientStateListener
@@ -22,14 +15,11 @@ import com.android.billingclient.api.Purchase
 import com.android.billingclient.api.PurchasesUpdatedListener
 import com.android.billingclient.api.QueryProductDetailsParams
 import com.android.billingclient.api.QueryPurchasesParams
-import com.google.android.material.bottomsheet.BottomSheetDialog
-import com.google.android.material.button.MaterialButton
-import com.google.android.material.card.MaterialCardView
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
-import com.gomezmart.app.R
+import com.gomezmart.app.dialog.SubscriptionPlansBottomSheet
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,9 +28,15 @@ import java.util.Locale
 import java.util.concurrent.CopyOnWriteArraySet
 
 /**
- * Gestor oficial de Google Play Billing para los planes de suscripción:
- * - Plan Profesional (S/ 15/mes - 250 MB Nube + Insignia Oficial)
- * - Plan Empresarial VIP (S/ 30/mes - 1.5 GB Nube + Top Mercado + IA Ilimitada)
+ * Gestor oficial de Google Play Billing para los 5 planes de suscripción de GoMezMart
+ * (modelo Greenter + CDT gratuito):
+ * - Plan Gratuito (FREE - S/ 0 - 20 MB Nube · 25 SUNAT/mes · logo GoMezMart)
+ * - Plan Básico (BASIC - S/ 19.90/mes - 150 MB Nube · 15 IA/mes · 250 SUNAT/mes · logo propio en Mi ticketera)
+ * - Plan Profesional (PRO - S/ 29.90/mes - 500 MB Nube · 2 colab · 40 IA/mes · 500 SUNAT/mes · Sync + Marcos Pro + ✓)
+ * - Plan Empresarial (BUSINESS - S/ 69.90/mes - 1.5 GB Nube · 5 colab · 100 IA/mes · 1,500 SUNAT/mes · Top Mercado)
+ * - Plan VIP (VIP - S/ 139.90/mes - 5 GB Nube · 15 colab · 250 IA/mes · 5,000 SUNAT/mes · Todos los sistemas)
+ *
+ * Mantiene 100 % compatibilidad hacia atrás con los planes legacy `PRO_15` y `VIP_30`.
  */
 class BillingManager(
     private val appContext: Context,
@@ -49,16 +45,173 @@ class BillingManager(
 
     companion object {
         const val TAG = "BillingManager"
+
+        // Product IDs legacy (mantener intactos para retrocompatibilidad con suscriptores activos)
         const val PRODUCT_ID_VERIFIED_STORE = "verified_store_monthly"
         const val PRODUCT_ID_VIP_ENTERPRISE = "business_vip_monthly"
 
+        // Nuevos Product IDs de Google Play (5 planes GoMezMart)
+        const val PRODUCT_ID_BASIC = "plan_basic_monthly"
+        const val PRODUCT_ID_PRO_MONTHLY = "plan_pro_monthly"
+        const val PRODUCT_ID_BUSINESS = "plan_business_monthly"
+        const val PRODUCT_ID_VIP_MONTHLY = "plan_vip_monthly"
+
+        /**
+         * Únicos Product IDs consultables y comprables en la tienda de nuevos planes.
+         * Los SKUs legacy (`verified_store_monthly`, `business_vip_monthly`) nunca se ofrecen
+         * a usuarios nuevos y solo se conservan para reconocer suscriptores activos existentes.
+         */
+        val NEW_SUBSCRIPTION_PRODUCT_IDS: List<String> = listOf(
+            PRODUCT_ID_BASIC,
+            PRODUCT_ID_PRO_MONTHLY,
+            PRODUCT_ID_BUSINESS,
+            PRODUCT_ID_VIP_MONTHLY
+        )
+
+        val ALL_SUBSCRIPTION_PRODUCT_IDS: List<String> = listOf(
+            PRODUCT_ID_BASIC,
+            PRODUCT_ID_PRO_MONTHLY,
+            PRODUCT_ID_BUSINESS,
+            PRODUCT_ID_VIP_MONTHLY,
+            PRODUCT_ID_VERIFIED_STORE,
+            PRODUCT_ID_VIP_ENTERPRISE
+        )
+
+        // Tiers canónicos (5 planes)
         const val TIER_FREE = "FREE"
+        const val TIER_BASIC = "BASIC"
+        const val TIER_PRO = "PRO"
+        const val TIER_BUSINESS = "BUSINESS"
+        const val TIER_VIP = "VIP"
+
+        // Tiers legacy (mantener intactos para retrocompatibilidad)
         const val TIER_PRO_15 = "PRO_15"
         const val TIER_VIP_30 = "VIP_30"
 
+        // Límites legacy (compatibilidad con pruebas y lectores existentes)
         const val LIMIT_MB_FREE = 15
         const val LIMIT_MB_PRO_15 = 250
         const val LIMIT_MB_VIP_30 = 1500
+
+        // Límites canónicos de los 5 planes (MB)
+        const val STORAGE_LIMIT_MB_FREE = 20L
+        const val STORAGE_LIMIT_MB_BASIC = 150L
+        const val STORAGE_LIMIT_MB_PRO = 500L
+        const val STORAGE_LIMIT_MB_BUSINESS = 1536L
+        const val STORAGE_LIMIT_MB_VIP = 5120L
+
+        /** Precios de respaldo (modelo Greenter + CDT gratuito) si Google Play aún no respondió. */
+        val PLAN_FALLBACK_PRICES: Map<String, String> = linkedMapOf(
+            TIER_BASIC to "S/ 19.90",
+            TIER_PRO to "S/ 29.90",
+            TIER_BUSINESS to "S/ 69.90",
+            TIER_VIP to "S/ 139.90"
+        )
+
+        /**
+         * Normaliza cualquier código de plan (canónico, legacy o Product ID) al tier canónico:
+         * `FREE`, `BASIC`, `PRO`, `BUSINESS`, `VIP`.
+         */
+        fun normalizeTier(raw: String?): String {
+            return when (raw?.trim()?.uppercase(Locale.ROOT).orEmpty()) {
+                TIER_BASIC, "BASIC_20", "BASICO", "BÁSICO", "PLAN_BASIC_MONTHLY" -> TIER_BASIC
+                TIER_PRO, TIER_PRO_15, "PRO_30", "PROFESIONAL", "VERIFIED_STORE_MONTHLY", "PLAN_PRO_MONTHLY" -> TIER_PRO
+                TIER_BUSINESS, "BUSINESS_90", TIER_VIP_30, "PREMIUM", "EMPRESARIAL", "BUSINESS_VIP_MONTHLY", "PLAN_BUSINESS_MONTHLY" -> TIER_BUSINESS
+                TIER_VIP, "VIP_180", "PLAN_VIP_MONTHLY" -> TIER_VIP
+                else -> TIER_FREE
+            }
+        }
+
+        fun getStorageLimitMb(tier: String): Long {
+            return when (normalizeTier(tier)) {
+                TIER_VIP -> STORAGE_LIMIT_MB_VIP
+                TIER_BUSINESS -> STORAGE_LIMIT_MB_BUSINESS
+                TIER_PRO -> STORAGE_LIMIT_MB_PRO
+                TIER_BASIC -> STORAGE_LIMIT_MB_BASIC
+                else -> STORAGE_LIMIT_MB_FREE
+            }
+        }
+
+        fun getMaxCollaborators(tier: String): Int {
+            return when (normalizeTier(tier)) {
+                TIER_VIP -> 15
+                TIER_BUSINESS -> 5
+                TIER_PRO -> 2
+                TIER_BASIC -> 0
+                else -> 0
+            }
+        }
+
+        fun getMonthlyAiCredits(tier: String): Int {
+            return when (normalizeTier(tier)) {
+                TIER_VIP -> 250
+                TIER_BUSINESS -> 100
+                TIER_PRO -> 40
+                TIER_BASIC -> 15
+                else -> 0
+            }
+        }
+
+        fun getSunatMonthlyQuota(tier: String): Int {
+            return when (normalizeTier(tier)) {
+                TIER_VIP -> 5000
+                TIER_BUSINESS -> 1500
+                TIER_PRO -> 500
+                TIER_BASIC -> 250
+                else -> 25
+            }
+        }
+
+        fun canUseCustomTicketLogo(tier: String): Boolean = normalizeTier(tier) != TIER_FREE
+
+        fun canUseRealtimeSync(tier: String): Boolean {
+            return when (normalizeTier(tier)) {
+                TIER_PRO, TIER_BUSINESS, TIER_VIP -> true
+                else -> false
+            }
+        }
+
+        fun isPaidTier(tier: String): Boolean = normalizeTier(tier) != TIER_FREE
+
+        fun getDisplayName(tier: String): String {
+            return when (normalizeTier(tier)) {
+                TIER_BASIC -> "Básico"
+                TIER_PRO -> "Profesional"
+                TIER_BUSINESS -> "Empresarial"
+                TIER_VIP -> "VIP"
+                else -> "Gratuito"
+            }
+        }
+
+        fun getProductIdForTier(tier: String): String {
+            return when (normalizeTier(tier)) {
+                TIER_BASIC -> PRODUCT_ID_BASIC
+                TIER_PRO -> PRODUCT_ID_PRO_MONTHLY
+                TIER_BUSINESS -> PRODUCT_ID_BUSINESS
+                TIER_VIP -> PRODUCT_ID_VIP_MONTHLY
+                else -> PRODUCT_ID_PRO_MONTHLY
+            }
+        }
+
+        fun getTierForProductId(productId: String): String {
+            return when (productId.trim().lowercase(Locale.ROOT)) {
+                PRODUCT_ID_BASIC -> TIER_BASIC
+                PRODUCT_ID_PRO_MONTHLY, PRODUCT_ID_VERIFIED_STORE -> TIER_PRO
+                PRODUCT_ID_BUSINESS, PRODUCT_ID_VIP_ENTERPRISE -> TIER_BUSINESS
+                PRODUCT_ID_VIP_MONTHLY -> TIER_VIP
+                else -> TIER_FREE
+            }
+        }
+
+        fun getTierRank(tier: String): Int {
+            return when (normalizeTier(tier)) {
+                TIER_VIP -> 4
+                TIER_BUSINESS -> 3
+                TIER_PRO -> 2
+                TIER_BASIC -> 1
+                else -> 0
+            }
+        }
 
         // Packs de créditos IA (productos INAPP consumibles). 1 crédito = 1 foto del Estudio IA.
         const val PRODUCT_ID_AI_CREDITS_30 = "ai_credits_30"
@@ -113,9 +266,9 @@ class BillingManager(
 
         fun getActiveCourtesyTier(context: Context): String? {
             val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-            val tier = prefs.getString("courtesy_plan_tier", null)?.trim()?.uppercase()
+            val tier = prefs.getString("courtesy_plan_tier", null)?.trim()?.uppercase(Locale.ROOT)
             val expiresAt = prefs.getLong("courtesy_expires_at", 0L)
-            if ((tier == TIER_PRO_15 || tier == TIER_VIP_30) && expiresAt > System.currentTimeMillis()) {
+            if (!tier.isNullOrEmpty() && isPaidTier(tier) && expiresAt > System.currentTimeMillis()) {
                 return tier
             }
             return null
@@ -180,13 +333,13 @@ class BillingManager(
                 }
                 editor.putBoolean("verification_revoked", revoked)
 
-                val courtesyTier = snapshot.getString("courtesy_plan_tier")?.trim()?.uppercase().orEmpty()
+                val courtesyTier = snapshot.getString("courtesy_plan_tier")?.trim()?.uppercase(Locale.ROOT).orEmpty()
                 val courtesyExpiresAt = when (val raw = snapshot.get("courtesy_expires_at")) {
                     is Number -> raw.toLong()
                     is String -> raw.toLongOrNull() ?: 0L
                     else -> 0L
                 }
-                val isCourtesyActive = (courtesyTier == TIER_PRO_15 || courtesyTier == TIER_VIP_30) &&
+                val isCourtesyActive = isPaidTier(courtesyTier) &&
                     courtesyExpiresAt > System.currentTimeMillis() && !revoked
 
                 if (isCourtesyActive) {
@@ -265,25 +418,30 @@ class BillingManager(
             nowMs: Long = System.currentTimeMillis()
         ): String {
             if (revoked) return TIER_FREE
-            val cleanCourtesy = courtesyTier?.trim()?.uppercase().orEmpty()
-            if ((cleanCourtesy == TIER_PRO_15 || cleanCourtesy == TIER_VIP_30) && courtesyExpiresAt > nowMs) {
+            val cleanCourtesy = courtesyTier?.trim()?.uppercase(Locale.ROOT).orEmpty()
+            if (isPaidTier(cleanCourtesy) && courtesyExpiresAt > nowMs) {
                 return cleanCourtesy
             }
-            val cleanVerified = verifiedTier?.trim()?.uppercase().orEmpty()
-            if ((cleanVerified == TIER_PRO_15 || cleanVerified == TIER_VIP_30) && verifiedExpiresAt > nowMs) {
+            val cleanVerified = verifiedTier?.trim()?.uppercase(Locale.ROOT).orEmpty()
+            if (isPaidTier(cleanVerified) && verifiedExpiresAt > nowMs) {
                 return cleanVerified
             }
             // Respaldo local: la compra de Play que ve este mismo dispositivo.
-            if (hasPlaySub && (localSubTier == TIER_PRO_15 || localSubTier == TIER_VIP_30)) {
-                return localSubTier
+            val cleanLocal = localSubTier?.trim()?.uppercase(Locale.ROOT).orEmpty()
+            if (hasPlaySub && isPaidTier(cleanLocal)) {
+                return cleanLocal
             }
             return TIER_FREE
         }
 
         fun getCloudLimitMb(tier: String): Int {
-            return when (tier) {
+            return when (tier.trim().uppercase(Locale.ROOT)) {
+                TIER_VIP, "VIP_180" -> STORAGE_LIMIT_MB_VIP.toInt()
+                TIER_BUSINESS, "BUSINESS_90" -> STORAGE_LIMIT_MB_BUSINESS.toInt()
                 TIER_VIP_30 -> LIMIT_MB_VIP_30
+                TIER_PRO, "PRO_30" -> STORAGE_LIMIT_MB_PRO.toInt()
                 TIER_PRO_15 -> LIMIT_MB_PRO_15
+                TIER_BASIC, "BASIC_20" -> STORAGE_LIMIT_MB_BASIC.toInt()
                 else -> LIMIT_MB_FREE
             }
         }
@@ -318,336 +476,20 @@ class BillingManager(
         }
 
         /**
-         * Muestra el BottomSheet unificado con selector del Plan Profesional (S/ 15) y Plan Empresarial (S/ 30)
-         * junto con la barra en vivo de almacenamiento en la nube.
+         * Muestra el BottomSheet unificado de los 5 planes de suscripción de GoMezMart
+         * delegando a [SubscriptionPlansBottomSheet].
          */
         fun showSubscriptionBottomSheet(
             activity: Activity,
             billingManager: BillingManager?,
-            defaultTier: String = TIER_VIP_30
+            defaultTier: String = TIER_BUSINESS
         ) {
-            val dialog = BottomSheetDialog(activity)
-            val sheetView = activity.layoutInflater.inflate(R.layout.dialog_store_verification_subscription, null)
-            dialog.setContentView(sheetView)
-            dialog.setOnShowListener {
-                val bottomSheet = dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-                if (bottomSheet != null) {
-                    bottomSheet.setBackgroundColor(Color.TRANSPARENT)
-                    val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottomSheet)
-                    behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-                    behavior.skipCollapsed = true
-                }
-            }
-
-            val btnClose = sheetView.findViewById<View>(R.id.btnCloseSubscriptionSheet)
-            btnClose?.setOnClickListener { dialog.dismiss() }
-
-            val cardPlan15 = sheetView.findViewById<MaterialCardView>(R.id.cardSelectPlan15)
-            val cardPlan30 = sheetView.findViewById<MaterialCardView>(R.id.cardSelectPlan30)
-            val tvCardPlan15Price = sheetView.findViewById<TextView>(R.id.tvCardPlan15Price)
-            val tvCardPlan30Price = sheetView.findViewById<TextView>(R.id.tvCardPlan30Price)
-            val tvCardPlan15Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan15Daily)
-            val tvCardPlan30Daily = sheetView.findViewById<TextView>(R.id.tvCardPlan30Daily)
-            val tvPlan15Check = sheetView.findViewById<TextView>(R.id.tvPlan15Check)
-            val tvPlan30Check = sheetView.findViewById<TextView>(R.id.tvPlan30Check)
-
-            val tvCloudUsageTitle = sheetView.findViewById<TextView>(R.id.tvCloudUsageTitle)
-            val tvCloudUsageBadge = sheetView.findViewById<TextView>(R.id.tvCloudUsageBadge)
-            val pbCloudStorageUsage = sheetView.findViewById<ProgressBar>(R.id.pbCloudStorageUsage)
-            val tvCloudUsageSub = sheetView.findViewById<TextView>(R.id.tvCloudUsageSub)
-
-            val tvSelectedPlanHeader = sheetView.findViewById<TextView>(R.id.tvSelectedPlanHeader)
-            val cardAiGiftStrip = sheetView.findViewById<MaterialCardView>(R.id.cardAiGiftStrip)
-            val tvPlanAiCreditsGift = sheetView.findViewById<TextView>(R.id.tvPlanAiCreditsGift)
-
-            val tvBenefit1Icon = sheetView.findViewById<TextView>(R.id.tvBenefit1Icon)
-            val tvBenefit1Title = sheetView.findViewById<TextView>(R.id.tvBenefit1Title)
-            val tvBenefit1Text = sheetView.findViewById<TextView>(R.id.tvBenefit1Text)
-            val tvBenefit2Icon = sheetView.findViewById<TextView>(R.id.tvBenefit2Icon)
-            val tvBenefit2Title = sheetView.findViewById<TextView>(R.id.tvBenefit2Title)
-            val tvBenefit2Text = sheetView.findViewById<TextView>(R.id.tvBenefit2Text)
-            val tvBenefit3Icon = sheetView.findViewById<TextView>(R.id.tvBenefit3Icon)
-            val tvBenefit3Title = sheetView.findViewById<TextView>(R.id.tvBenefit3Title)
-            val tvBenefit3Text = sheetView.findViewById<TextView>(R.id.tvBenefit3Text)
-            val tvBenefit4Icon = sheetView.findViewById<TextView>(R.id.tvBenefit4Icon)
-            val tvBenefit4Title = sheetView.findViewById<TextView>(R.id.tvBenefit4Title)
-            val tvBenefit4Text = sheetView.findViewById<TextView>(R.id.tvBenefit4Text)
-            val tvBenefit5Icon = sheetView.findViewById<TextView>(R.id.tvBenefit5Icon)
-            val tvBenefit5Title = sheetView.findViewById<TextView>(R.id.tvBenefit5Title)
-            val tvBenefit5Text = sheetView.findViewById<TextView>(R.id.tvBenefit5Text)
-
-            val tvPriceFooter = sheetView.findViewById<TextView>(R.id.tvSubscriptionPrice)
-            val btnSubscribe = sheetView.findViewById<MaterialButton>(R.id.btnSubscribeWithGooglePlay)
-
-            // Helper visual para el chip circular de check y los iconos de beneficios
-            fun makeCircleBadge(bgColor: Int): android.graphics.drawable.GradientDrawable {
-                return android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.OVAL
-                    setColor(bgColor)
-                }
-            }
-
-            fun makeRoundedIconBg(bgColor: Int): android.graphics.drawable.GradientDrawable {
-                val density = activity.resources.displayMetrics.density
-                return android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = 9f * density
-                    setColor(bgColor)
-                }
-            }
-
-            tvPlan15Check?.background = makeCircleBadge(0xFF2563EB.toInt())
-            tvPlan30Check?.background = makeCircleBadge(0xFFD97706.toInt())
-
-            // 1. Poblar barra discreta de almacenamiento en la nube
-            fun renderCloudQuota(usedBytes: Long, tier: String) {
-                val limitMb = getCloudLimitMb(tier)
-                val usedMb = (usedBytes.toDouble() / (1024.0 * 1024.0)).coerceAtLeast(1.2)
-                val percent = ((usedMb / limitMb.toDouble()) * 100.0).toInt().coerceIn(5, 100)
-
-                val isCourtesy = hasActiveCourtesyPlan(activity)
-                val planLabel = when (tier) {
-                    TIER_VIP_30 -> if (isCourtesy) "Empresarial · Cortesía" else "Empresarial"
-                    TIER_PRO_15 -> if (isCourtesy) "Profesional · Cortesía" else "Profesional"
-                    else -> "Plan Básico"
-                }
-                tvCloudUsageTitle?.text = "☁️ Tu nube ($planLabel)"
-                val limitText = if (limitMb >= 1000) "1.5 GB" else "$limitMb MB"
-                tvCloudUsageBadge?.text = String.format(Locale.US, "%.1f MB / %s", usedMb, limitText)
-                pbCloudStorageUsage?.progress = percent
-
-                if (percent >= 80 && tier == TIER_FREE) {
-                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(0xFFD97706.toInt())
-                    tvCloudUsageSub?.visibility = View.VISIBLE
-                    tvCloudUsageSub?.text = "⚠️ Tu nube gratuita está casi llena. Amplía a 250 MB o 1.5 GB."
-                } else {
-                    val barColor = if (tier == TIER_VIP_30) 0xFFD97706.toInt() else 0xFF2563EB.toInt()
-                    pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(barColor)
-                    tvCloudUsageSub?.visibility = View.GONE
-                }
-            }
-
-            val prefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
-            val initialTier = getActiveTier(activity)
-            val initialBytes = prefs.getLong("cloud_storage_commercial_bytes", 2_400_000L)
-            renderCloudQuota(initialBytes, initialTier)
-
-            val uid = FirebaseAuth.getInstance().currentUser?.uid
-            if (!uid.isNullOrEmpty()) {
-                FirebaseFirestore.getInstance().collection("users").document(uid).get()
-                    .addOnSuccessListener { snap ->
-                        if (snap != null && snap.exists()) {
-                            syncFromUserDocument(activity, snap)
-                            val cloudBytes = snap.getLong("cloud_storage_commercial_bytes") ?: initialBytes
-                            prefs.edit()
-                                .putLong("cloud_storage_commercial_bytes", cloudBytes)
-                                .apply()
-                            renderCloudQuota(cloudBytes, getActiveTier(activity))
-                        }
-                    }
-            }
-
-            var selectedTier = defaultTier
-            var detailsPro15: ProductDetails? = null
-            var detailsVip30: ProductDetails? = null
-            var formattedPrice15 = "S/ 15.00"
-            var formattedPrice30 = "S/ 30.00"
-
-            fun updateSelectedPlanUI(tier: String) {
-                selectedTier = tier
-                val isVip = tier == TIER_VIP_30
-                val density = activity.resources.displayMetrics.density
-
-                val proBlue = 0xFF2563EB.toInt()
-                val proBlueDark = 0xFF1D4ED8.toInt()
-                val proBlueBg = 0xFFF0F7FF.toInt()
-                val proBlueIconBg = 0xFFDBEAFE.toInt()
-                val proBlueBorder = 0xFFBFDBFE.toInt()
-
-                val goldDark = 0xFFB45309.toInt()
-                val goldStroke = 0xFFD97706.toInt()
-                val goldBg = 0xFFFFFBEB.toInt()
-                val goldIconBg = 0xFFFEF3C7.toInt()
-                val goldBorder = 0xFFFDE68A.toInt()
-
-                val white = ContextCompat.getColor(activity, R.color.white)
-                val slate200 = ContextCompat.getColor(activity, R.color.slate_200)
-                val slate500 = ContextCompat.getColor(activity, R.color.slate_500)
-                val slate900 = ContextCompat.getColor(activity, R.color.slate_900)
-
-                val showSolesDaily15 = formattedPrice15.contains("S/")
-                val showSolesDaily30 = formattedPrice30.contains("S/")
-                tvCardPlan15Daily?.visibility = if (showSolesDaily15) View.VISIBLE else View.GONE
-                tvCardPlan30Daily?.visibility = if (showSolesDaily30) View.VISIBLE else View.GONE
-
-                val iconViews = listOf(tvBenefit1Icon, tvBenefit2Icon, tvBenefit3Icon, tvBenefit4Icon, tvBenefit5Icon)
-
-                if (!isVip) {
-                    cardPlan15?.strokeColor = proBlue
-                    cardPlan15?.strokeWidth = (2.0f * density).toInt()
-                    cardPlan15?.setCardBackgroundColor(proBlueBg)
-                    tvPlan15Check?.visibility = View.VISIBLE
-
-                    cardPlan30?.strokeColor = slate200
-                    cardPlan30?.strokeWidth = (1.2f * density).toInt()
-                    cardPlan30?.setCardBackgroundColor(white)
-                    tvPlan30Check?.visibility = View.INVISIBLE
-
-                    tvCardPlan15Price?.setTextColor(proBlueDark)
-                    tvCardPlan15Daily?.setTextColor(proBlueDark)
-                    tvCardPlan30Price?.setTextColor(slate900)
-                    tvCardPlan30Daily?.setTextColor(slate500)
-
-                    tvSelectedPlanHeader?.text = "Incluido en Plan Profesional"
-                    tvSelectedPlanHeader?.setTextColor(proBlueDark)
-
-                    cardAiGiftStrip?.setCardBackgroundColor(proBlueBg)
-                    cardAiGiftStrip?.strokeColor = proBlueBorder
-                    tvPlanAiCreditsGift?.setTextColor(proBlueDark)
-                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 18 créditos de bienvenida + 6 cada mes (+10% extra en recargas)"
-
-                    iconViews.forEach { it?.background = makeRoundedIconBg(proBlueIconBg) }
-
-                    tvBenefit1Icon?.text = "📸"
-                    tvBenefit1Title?.text = "Estudio Fotográfico y Redacción IA"
-                    tvBenefit1Text?.text = "Fotos profesionales y descripciones de venta en 1 toque."
-
-                    tvBenefit2Icon?.text = "🎨"
-                    tvBenefit2Title?.text = "15 marcos sólidos para tu logo"
-                    tvBenefit2Text?.text = "Personaliza tu aro Profesional + derecho a Verificación (✓)."
-
-                    tvBenefit3Icon?.text = "🤖"
-                    tvBenefit3Title?.text = "Copiloto Nexi IA (10 consultas/día)"
-                    tvBenefit3Text?.text = "Gestiona ventas, stock, hotel o préstamos por voz."
-
-                    tvBenefit4Icon?.text = "📄"
-                    tvBenefit4Title?.text = "Comprobantes y tienda personalizada"
-                    tvBenefit4Text?.text = "Recibos con tu marca, ofertas y métricas de visitas."
-
-                    tvBenefit5Icon?.text = "☁️"
-                    tvBenefit5Title?.text = "250 MB de Almacenamiento en la Nube"
-                    tvBenefit5Text?.text = "Hasta ~350 fotos de catálogo y respaldo seguro en línea."
-
-                    btnSubscribe?.text = "Activar Plan Profesional · $formattedPrice15/mes"
-                    btnSubscribe?.backgroundTintList = ColorStateList.valueOf(proBlue)
-                    tvPriceFooter?.text = if (showSolesDaily15) {
-                        "Solo S/ 0.50 al día · Facturación segura por Google Play · Cancela cuando quieras"
-                    } else {
-                        "Facturación mensual segura por Google Play · Cancela cuando quieras"
-                    }
-                } else {
-                    cardPlan30?.strokeColor = goldStroke
-                    cardPlan30?.strokeWidth = (2.0f * density).toInt()
-                    cardPlan30?.setCardBackgroundColor(goldBg)
-                    tvPlan30Check?.visibility = View.VISIBLE
-
-                    cardPlan15?.strokeColor = slate200
-                    cardPlan15?.strokeWidth = (1.2f * density).toInt()
-                    cardPlan15?.setCardBackgroundColor(white)
-                    tvPlan15Check?.visibility = View.INVISIBLE
-
-                    tvCardPlan30Price?.setTextColor(goldDark)
-                    tvCardPlan30Daily?.setTextColor(goldDark)
-                    tvCardPlan15Price?.setTextColor(slate900)
-                    tvCardPlan15Daily?.setTextColor(slate500)
-
-                    tvSelectedPlanHeader?.text = "Todo lo de Profesional + exclusivo Empresarial"
-                    tvSelectedPlanHeader?.setTextColor(goldDark)
-
-                    cardAiGiftStrip?.setCardBackgroundColor(goldBg)
-                    cardAiGiftStrip?.strokeColor = goldBorder
-                    tvPlanAiCreditsGift?.setTextColor(0xFF92400E.toInt())
-                    tvPlanAiCreditsGift?.text = "🎁 Regalo IA: 45 créditos de bienvenida + 15 cada mes (+20% extra en recargas)"
-
-                    iconViews.forEach { it?.background = makeRoundedIconBg(goldIconBg) }
-
-                    tvBenefit1Icon?.text = "🚀"
-                    tvBenefit1Title?.text = "Top Mercado + etiquetas de urgencia"
-                    tvBenefit1Text?.text = "Prioridad de visibilidad, '🔥 Oferta' y '⚡ Últimas unidades'."
-
-                    tvBenefit2Icon?.text = "✨"
-                    tvBenefit2Title?.text = "45 marcos exclusivos (20 animados)"
-                    tvBenefit2Text?.text = "Desbloquea los 15 sólidos, 10 degradados y 20 marcos animados."
-
-                    tvBenefit3Icon?.text = "🤖"
-                    tvBenefit3Title?.text = "Nexi IA Empresarial (50 consultas/día)"
-                    tvBenefit3Text?.text = "5x más capacidad para voz, reportes y redacción automática."
-
-                    tvBenefit4Icon?.text = "📊"
-                    tvBenefit4Title?.text = "Panel de conversión y comprobantes"
-                    tvBenefit4Text?.text = "Clics a WhatsApp, visitas y recibos digitales con tu marca."
-
-                    tvBenefit5Icon?.text = "☁️"
-                    tvBenefit5Title?.text = "1.5 GB en la Nube + soporte prioritario"
-                    tvBenefit5Text?.text = "6x más espacio para miles de fotos y Verificación Oficial (✓)."
-
-                    btnSubscribe?.text = "👑 Activar Plan Empresarial · $formattedPrice30/mes"
-                    btnSubscribe?.backgroundTintList = ColorStateList.valueOf(goldStroke)
-                    tvPriceFooter?.text = if (showSolesDaily30) {
-                        "Solo S/ 1.00 al día · Facturación segura por Google Play · Cancela cuando quieras"
-                    } else {
-                        "Facturación mensual segura por Google Play · Cancela cuando quieras"
-                    }
-                }
-            }
-
-            updateSelectedPlanUI(selectedTier)
-
-            cardPlan15?.setOnClickListener { updateSelectedPlanUI(TIER_PRO_15) }
-            cardPlan30?.setOnClickListener { updateSelectedPlanUI(TIER_VIP_30) }
-
-            billingManager?.queryAllSubscriptions { proDetails, vipDetails ->
-                activity.runOnUiThread {
-                    if (proDetails != null) {
-                        detailsPro15 = proDetails
-                        val price = proDetails.subscriptionOfferDetails?.firstOrNull()
-                            ?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice
-                        if (!price.isNullOrEmpty()) {
-                            formattedPrice15 = price
-                            tvCardPlan15Price?.text = "$price / mes"
-                        }
-                    }
-                    if (vipDetails != null) {
-                        detailsVip30 = vipDetails
-                        val price = vipDetails.subscriptionOfferDetails?.firstOrNull()
-                            ?.pricingPhases?.pricingPhaseList?.firstOrNull()?.formattedPrice
-                        if (!price.isNullOrEmpty()) {
-                            formattedPrice30 = price
-                            tvCardPlan30Price?.text = "$price / mes"
-                        }
-                    }
-                    updateSelectedPlanUI(selectedTier)
-                }
-            }
-
-            btnSubscribe?.setOnClickListener {
-                val targetDetails = if (selectedTier == TIER_VIP_30) (detailsVip30 ?: detailsPro15) else detailsPro15
-                if (targetDetails != null) {
-                    billingManager?.launchPurchaseFlow(activity, targetDetails, selectedTier)
-                    dialog.dismiss()
-                } else {
-                    Toast.makeText(activity, "Conectando con Google Play... Por favor espera un momento", Toast.LENGTH_SHORT).show()
-                    billingManager?.queryAllSubscriptions { rePro, reVip ->
-                        activity.runOnUiThread {
-                            detailsPro15 = rePro
-                            detailsVip30 = reVip
-                            val retryTarget = if (selectedTier == TIER_VIP_30) (reVip ?: rePro) else rePro
-                            if (retryTarget != null) {
-                                billingManager.launchPurchaseFlow(activity, retryTarget, selectedTier)
-                                dialog.dismiss()
-                            } else {
-                                Toast.makeText(
-                                    activity,
-                                    "Asegúrate de tener activos los planes '$PRODUCT_ID_VERIFIED_STORE' y '$PRODUCT_ID_VIP_ENTERPRISE' en Google Play Console.",
-                                    Toast.LENGTH_LONG
-                                ).show()
-                            }
-                        }
-                    }
-                }
-            }
-
-            dialog.show()
+            val resolvedTier = normalizeTier(defaultTier).takeIf { isPaidTier(it) } ?: TIER_BUSINESS
+            SubscriptionPlansBottomSheet.show(
+                activity = activity,
+                billingManager = billingManager ?: BillingManager(activity),
+                defaultTier = resolvedTier
+            )
         }
     }
 
@@ -659,7 +501,9 @@ class BillingManager(
 
     private var cachedProductDetails: ProductDetails? = null
     private var cachedVipProductDetails: ProductDetails? = null
-    private var pendingPurchaseTier: String = TIER_PRO_15
+    private val cachedSubscriptionDetailsByTier = mutableMapOf<String, ProductDetails>()
+    private val cachedSubscriptionDetailsByProductId = mutableMapOf<String, ProductDetails>()
+    private var pendingPurchaseTier: String = TIER_PRO
     private var isConnected = false
 
     fun startConnection(onReady: ((ProductDetails?) -> Unit)? = null) {
@@ -673,10 +517,8 @@ class BillingManager(
                 if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
                     isConnected = true
                     Log.d(TAG, "BillingClient conectado con éxito.")
-                    queryAllSubscriptions { proDetails, vipDetails ->
-                        cachedProductDetails = proDetails
-                        cachedVipProductDetails = vipDetails
-                        onReady?.invoke(proDetails)
+                    querySubscriptionPlans { plansMap ->
+                        onReady?.invoke(plansMap[TIER_PRO] ?: plansMap.values.firstOrNull())
                     }
                     checkActivePurchases()
                     recoverPendingAiCreditPurchases()
@@ -694,52 +536,119 @@ class BillingManager(
     }
 
     fun querySubscriptionDetails(onResult: (ProductDetails?) -> Unit) {
-        queryAllSubscriptions { proDetails, _ ->
-            onResult(proDetails)
+        querySubscriptionPlans { plansMap ->
+            onResult(plansMap[TIER_PRO] ?: plansMap.values.firstOrNull())
+        }
+    }
+
+    /**
+     * Consulta en Google Play ÚNICAMENTE los 4 nuevos planes (`plan_basic_monthly`,
+     * `plan_pro_monthly`, `plan_business_monthly`, `plan_vip_monthly`) y devuelve un mapa
+     * indexado por tier canónico (`BASIC`, `PRO`, `BUSINESS`, `VIP`).
+     *
+     * No hace fallback a los SKUs legacy (`verified_store_monthly`, `business_vip_monthly`)
+     * para evitar mostrar o vender precios antiguos a usuarios nuevos.
+     */
+    fun querySubscriptionPlans(onResult: (Map<String, ProductDetails>) -> Unit) {
+        val runQuery = {
+            val productList = NEW_SUBSCRIPTION_PRODUCT_IDS.map { productId ->
+                QueryProductDetailsParams.Product.newBuilder()
+                    .setProductId(productId)
+                    .setProductType(BillingClient.ProductType.SUBS)
+                    .build()
+            }
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(productList)
+                .build()
+
+            billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
+                val productDetailsList = queryProductDetailsResult.productDetailsList
+                if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && productDetailsList.isNotEmpty()) {
+                    val byProductId = productDetailsList
+                        .filter { it.productId in NEW_SUBSCRIPTION_PRODUCT_IDS }
+                        .associateBy { it.productId }
+                    cachedSubscriptionDetailsByProductId.clear()
+                    cachedSubscriptionDetailsByProductId.putAll(byProductId)
+
+                    val resolvedByTier = linkedMapOf<String, ProductDetails>()
+                    byProductId[PRODUCT_ID_BASIC]?.let { resolvedByTier[TIER_BASIC] = it }
+                    byProductId[PRODUCT_ID_PRO_MONTHLY]?.let { resolvedByTier[TIER_PRO] = it }
+                    byProductId[PRODUCT_ID_BUSINESS]?.let { resolvedByTier[TIER_BUSINESS] = it }
+                    byProductId[PRODUCT_ID_VIP_MONTHLY]?.let { resolvedByTier[TIER_VIP] = it }
+
+                    cachedSubscriptionDetailsByTier.clear()
+                    cachedSubscriptionDetailsByTier.putAll(resolvedByTier)
+                    cachedProductDetails = resolvedByTier[TIER_PRO]
+                    cachedVipProductDetails = resolvedByTier[TIER_BUSINESS] ?: resolvedByTier[TIER_VIP]
+
+                    onResult(resolvedByTier)
+                } else {
+                    cachedSubscriptionDetailsByProductId.clear()
+                    cachedSubscriptionDetailsByTier.clear()
+                    cachedProductDetails = null
+                    cachedVipProductDetails = null
+                    Log.d(TAG, "No se encontraron suscripciones nuevas activas en Play Console: ${billingResult.debugMessage}")
+                    onResult(emptyMap())
+                }
+            }
+        }
+        if (billingClient.isReady) {
+            runQuery()
+        } else {
+            startConnection { runQuery() }
         }
     }
 
     fun queryAllSubscriptions(onResult: (ProductDetails?, ProductDetails?) -> Unit) {
-        val productList = listOf(
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRODUCT_ID_VERIFIED_STORE)
-                .setProductType(BillingClient.ProductType.SUBS)
-                .build(),
-            QueryProductDetailsParams.Product.newBuilder()
-                .setProductId(PRODUCT_ID_VIP_ENTERPRISE)
-                .setProductType(BillingClient.ProductType.SUBS)
-                .build()
-        )
-        val params = QueryProductDetailsParams.newBuilder()
-            .setProductList(productList)
-            .build()
-
-        billingClient.queryProductDetailsAsync(params) { billingResult, queryProductDetailsResult ->
-            val productDetailsList = queryProductDetailsResult.productDetailsList
-            if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && productDetailsList.isNotEmpty()) {
-                val pro = productDetailsList.firstOrNull { it.productId == PRODUCT_ID_VERIFIED_STORE }
-                val vip = productDetailsList.firstOrNull { it.productId == PRODUCT_ID_VIP_ENTERPRISE }
-                cachedProductDetails = pro
-                cachedVipProductDetails = vip
-                onResult(pro, vip)
-            } else {
-                Log.d(TAG, "No se encontraron suscripciones o aún no están activas en Play Console: ${billingResult.debugMessage}")
-                onResult(null, null)
-            }
+        querySubscriptionPlans { plansMap ->
+            val pro = plansMap[TIER_PRO]
+            val businessOrVip = plansMap[TIER_BUSINESS] ?: plansMap[TIER_VIP]
+            onResult(pro, businessOrVip)
         }
+    }
+
+    /**
+     * Inicia el flujo de suscripción de Google Play para cualquiera de los 4 planes pagos canónicos
+     * (`BASIC`, `PRO`, `BUSINESS`, `VIP`) usando únicamente los 4 nuevos Product IDs.
+     */
+    fun launchSubscriptionFlow(
+        activity: Activity,
+        tier: String,
+        productDetails: ProductDetails? = null
+    ): Boolean {
+        val canonicalTier = normalizeTier(tier)
+        if (!isPaidTier(canonicalTier)) {
+            Log.e(TAG, "Tier inválido para iniciar compra: $tier")
+            return false
+        }
+        val expectedProductId = getProductIdForTier(canonicalTier)
+        val details = (productDetails
+            ?: cachedSubscriptionDetailsByTier[canonicalTier]
+            ?: cachedSubscriptionDetailsByProductId[expectedProductId])
+            ?.takeIf { it.productId == expectedProductId }
+        if (details == null) {
+            Log.e(TAG, "No hay detalles del SKU nuevo '$expectedProductId' para iniciar compra ($tier).")
+            return false
+        }
+        return launchPurchaseFlow(activity, details, canonicalTier)
     }
 
     fun launchPurchaseFlow(
         activity: Activity,
         productDetails: ProductDetails? = cachedProductDetails,
-        requestedTier: String = TIER_PRO_15
+        requestedTier: String = TIER_PRO
     ): Boolean {
-        val details = productDetails ?: if (requestedTier == TIER_VIP_30) (cachedVipProductDetails ?: cachedProductDetails) else cachedProductDetails
+        val canonicalTier = normalizeTier(requestedTier)
+        val expectedProductId = getProductIdForTier(canonicalTier)
+        val details = (productDetails
+            ?: cachedSubscriptionDetailsByTier[canonicalTier]
+            ?: cachedSubscriptionDetailsByProductId[expectedProductId])
+            ?.takeIf { it.productId in NEW_SUBSCRIPTION_PRODUCT_IDS }
         if (details == null) {
-            Log.e(TAG, "No hay detalles del producto para iniciar compra.")
+            Log.e(TAG, "No hay detalles del producto nuevo ($expectedProductId) para iniciar compra ($requestedTier).")
             return false
         }
-        pendingPurchaseTier = requestedTier
+        pendingPurchaseTier = canonicalTier
 
         val offerToken = details.subscriptionOfferDetails?.firstOrNull()?.offerToken ?: ""
         val productDetailsParamsList = listOf(
@@ -805,15 +714,18 @@ class BillingManager(
         }
     }
 
+    private fun resolvePurchaseTier(purchase: Purchase): String {
+        val matchedTiers = purchase.products
+            .map { getTierForProductId(it) }
+            .filter { isPaidTier(it) }
+        return matchedTiers.maxByOrNull { getTierRank(it) } ?: normalizeTier(pendingPurchaseTier)
+    }
+
     private fun handlePurchase(purchase: Purchase, isNewPurchase: Boolean = false) {
         if (purchase.purchaseState == Purchase.PurchaseState.PURCHASED) {
             // Regalo de créditos IA del plan: forzado al activar/renovar, si no una vez al día.
             syncAiPlanCredits(appContext, purchase.purchaseToken, force = isNewPurchase)
-            val tier = when {
-                purchase.products.contains(PRODUCT_ID_VIP_ENTERPRISE) -> TIER_VIP_30
-                purchase.products.contains(PRODUCT_ID_VERIFIED_STORE) -> TIER_PRO_15
-                else -> pendingPurchaseTier
-            }
+            val tier = resolvePurchaseTier(purchase)
             if (!purchase.isAcknowledged) {
                 val acknowledgeParams = AcknowledgePurchaseParams.newBuilder()
                     .setPurchaseToken(purchase.purchaseToken)
@@ -840,16 +752,14 @@ class BillingManager(
 
         billingClient.queryPurchasesAsync(params) { billingResult, purchases ->
             if (billingResult.responseCode == BillingClient.BillingResponseCode.OK) {
-                val vipPurchase = purchases.firstOrNull { p ->
-                    p.products.contains(PRODUCT_ID_VIP_ENTERPRISE) &&
-                            p.purchaseState == Purchase.PurchaseState.PURCHASED
-                }
-                val proPurchase = purchases.firstOrNull { p ->
-                    p.products.contains(PRODUCT_ID_VERIFIED_STORE) &&
-                            p.purchaseState == Purchase.PurchaseState.PURCHASED
-                }
-                val activePurchase = vipPurchase ?: proPurchase
-                val isVerified = activePurchase != null
+                val activePurchase = purchases
+                    .filter { p ->
+                        p.purchaseState == Purchase.PurchaseState.PURCHASED &&
+                            p.products.any { prod -> isPaidTier(getTierForProductId(prod)) }
+                    }
+                    .maxByOrNull { p ->
+                        p.products.maxOfOrNull { prod -> getTierRank(getTierForProductId(prod)) } ?: 0
+                    }
                 if (activePurchase != null) {
                     handlePurchase(activePurchase)
                 } else {
@@ -874,8 +784,8 @@ class BillingManager(
                     // El servidor revisa si hay cortesía del Super Admin o plan verificado vigente.
                     syncAiPlanCredits(appContext, null)
                     notifySubscriptionStatusChanged(
-                        effectiveTier != TIER_FREE,
-                        effectiveTier.takeIf { it != TIER_FREE }
+                        isPaidTier(effectiveTier),
+                        effectiveTier.takeIf { isPaidTier(it) }
                     )
                 }
             }
@@ -922,7 +832,7 @@ class BillingManager(
         val data = mutableMapOf<String, Any>(
             "subscription_status" to if (effectiveVerified) "ACTIVE" else "INACTIVE",
             "subscription_tier" to effectiveTier,
-            "subscription_plan" to if (effectiveTier == TIER_VIP_30) PRODUCT_ID_VIP_ENTERPRISE else PRODUCT_ID_VERIFIED_STORE,
+            "subscription_plan" to getProductIdForTier(effectiveTier),
             "cloud_limit_mb" to cloudLimitMb,
             "subscription_updated_at" to System.currentTimeMillis()
         )

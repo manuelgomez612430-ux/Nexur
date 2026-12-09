@@ -108,6 +108,7 @@ object StoreFullScreenGalleryDialog {
             }
 
             vpGallery.adapter = galleryAdapter
+            vpGallery.offscreenPageLimit = 1
             vpGallery.setCurrentItem(startPos, false)
 
             vpGallery.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {

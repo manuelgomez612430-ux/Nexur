@@ -110,15 +110,7 @@ class MainActivity : BaseActivity() {
         hideBottomNavWhileKeyboardOpen()
         applyWindowInsetsMargins(binding.cardInterfaceMenuOverlay, applyTop = false, applyBottom = true, applyHorizontal = true)
 
-        ViewCompat.setOnApplyWindowInsetsListener(binding.navigationViewMain) { v, insets ->
-            val systemBarsAndCutout = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            v.setPadding(systemBarsAndCutout.left, systemBarsAndCutout.top, 0, systemBarsAndCutout.bottom)
-            insets
-        }
-
-        setupListeners()
+        setupCompactDrawer()
         setupCustomBottomNav()
         setupGlobalNexiCompanion()
 
@@ -402,106 +394,9 @@ class MainActivity : BaseActivity() {
         val isCollabMode = prefs.getBoolean("is_collaborator_mode", false)
         val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
 
-        if (binding.navigationViewMain.headerCount > 0) {
-            val headerView = binding.navigationViewMain.getHeaderView(0)
-            
-            val tvHeaderTitle = headerView.findViewById<TextView>(R.id.tvHeaderTitle)
-            val ivDrawerLogo = headerView.findViewById<ImageView>(R.id.ivDrawerLogo)
-            val btnCollabAccount = headerView.findViewById<View>(R.id.btnDrawerCollabAccount)
-
-            if (isCollabMode) {
-                btnCollabAccount?.visibility = View.VISIBLE
-            } else {
-                btnCollabAccount?.visibility = View.GONE
-            }
-
-            if (isCollabMode) {
-                val businessName = collabPrefs.getString("collab_business_name", "Negocio Externo")
-                val collabName = collabPrefs.getString("collab_name", "Colaborador")
-                val collabRole = collabPrefs.getString("collab_role", "EQUIPO")
-                tvHeaderTitle?.text = "$collabName ($collabRole)\n@ $businessName"
-            } else {
-                // CORRECCIÓN: Respetar strictly el sistema activo para evitar mezclar datos
-                val bizName = if (businessType != "PRODUCTS") {
-                    prefs.getString("${businessType}_name", "Mi Negocio")
-                } else {
-                    prefs.getString("${businessType}_name", null) ?: prefs.getString("business_name", "Mi Negocio")
-                }
-                tvHeaderTitle?.text = if (bizName.isNullOrEmpty() || bizName == "Mi Negocio") "Mi Negocio" else bizName
-            }
-
-            val defaultDrawerLogo = when (businessType.uppercase()) {
-                "HOTEL" -> R.drawable.logo_sistema_hoteles
-                "LOANS" -> R.drawable.logo_sistema_prestamos
-                else -> R.drawable.logo_sistema_productos
-            }
-            if (isCollabMode) {
-                val collabLogo = collabPrefs.getString("collab_business_logo", null)?.trim().orEmpty()
-                ivDrawerLogo?.let {
-                    if (collabLogo.isNotEmpty()) {
-                        Glide.with(this)
-                            .load(collabLogo)
-                            .circleCrop()
-                            .placeholder(defaultDrawerLogo)
-                            .error(defaultDrawerLogo)
-                            .into(it)
-                    } else {
-                        Glide.with(this).load(defaultDrawerLogo).circleCrop().into(it)
-                    }
-                }
-            } else {
-                val logoUrl = prefs.getString("${businessType}_logo_url", null)?.trim().orEmpty()
-                val logoPath = prefs.getString("${businessType}_logo_local", null)?.trim().orEmpty()
-                val localLogoFile = logoPath.takeIf { it.isNotEmpty() }?.let { File(it) }?.takeIf { it.exists() }
-
-                ivDrawerLogo?.let {
-                    when {
-                        logoUrl.isNotEmpty() -> {
-                            Glide.with(this)
-                                .load(logoUrl)
-                                .circleCrop()
-                                .placeholder(defaultDrawerLogo)
-                                .error(defaultDrawerLogo)
-                                .into(it)
-                        }
-                        localLogoFile != null -> {
-                            Glide.with(this)
-                                .load(localLogoFile)
-                                .circleCrop()
-                                .placeholder(defaultDrawerLogo)
-                                .error(defaultDrawerLogo)
-                                .into(it)
-                        }
-                        else -> {
-                            Glide.with(this).load(defaultDrawerLogo).circleCrop().into(it)
-                        }
-                    }
-                }
-            }
-
-            btnCollabAccount?.setOnClickListener { binding.drawerLayoutMain.closeDrawer(GravityCompat.START); startToolActivity(Intent(this, CollabAccountActivity::class.java)) }
-        }
-
-        binding.navigationViewMain.menu.clear()
-        if (isCollabMode && businessType == "HOTEL") {
-            binding.navigationViewMain.inflateMenu(R.menu.menu_hotel_drawer)
-            val menu = binding.navigationViewMain.menu
-            menu.findItem(R.id.menu_hotel_guests)?.isVisible = collabPrefs.getBoolean("can_view_history", true)
-            menu.findItem(R.id.menu_hotel_bookings)?.isVisible = collabPrefs.getBoolean("can_manage_bookings", true)
-            menu.findItem(R.id.menu_hotel_rooms_graph)?.isVisible = collabPrefs.getBoolean("can_manage_rooms", true)
-        } else {
-            binding.navigationViewMain.inflateMenu(if(businessType == "HOTEL") R.menu.menu_hotel_drawer else if(businessType == "LOANS") R.menu.menu_loans_drawer else R.menu.menu_main_drawer)
-        }
-
-        // Solo el dueño administra el equipo (invitar, permisos, quitar).
-        binding.navigationViewMain.menu.findItem(R.id.menu_team)?.isVisible = !isCollabMode
-        // Tareas y pagos del equipo: solo PRO / Empresarial con colaboradores (lo confirma el servidor).
-        setupTeamWorkMenuItem(businessType)
-
-        val appPrefsMenu = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        val isNexiOn = appPrefsMenu.getBoolean("hotel_nexi_companion_enabled", true)
-        binding.navigationViewMain.menu.findItem(R.id.menu_toggle_hotel_nexi)?.title =
-            if (isNexiOn) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
+        refreshCompactDrawerHeader(businessType, isCollabMode)
+        populateCompactDrawerQuickTools(businessType)
+        refreshDrawerTeamRows(businessType)
 
         // --- Navegación Inferior Dinámica (PESO EXACTO: 5 BOTONES) ---
         binding.btnNavInicio.isVisible = true
@@ -1385,6 +1280,9 @@ class MainActivity : BaseActivity() {
         binding.mainContentRoot.post {
             if (!this::binding.isInitialized || isDestroyed || isFinishing) return@post
             ViewCompat.requestApplyInsets(binding.bottomNavInsetWrapper)
+            ViewCompat.requestApplyInsets(binding.navigationViewMain)
+            ViewCompat.requestApplyInsets(binding.compactDrawer.layoutDrawerHeader)
+            ViewCompat.requestApplyInsets(binding.compactDrawer.layoutDrawerFooter)
         }
         SyncManager(this).scheduleOfflineSync()
         checkAndShowGuestSystemWelcome()
@@ -1497,184 +1395,416 @@ class MainActivity : BaseActivity() {
 
     private val dynamicModuleManager by lazy { com.gomezmart.app.utils.DynamicModuleManager(this) }
 
-    private fun setupListeners() {
-        binding.navigationViewMain.setNavigationItemSelectedListener { menuItem ->
-            if (menuItem.itemId == TEAM_WORK_MENU_ID) {
-                binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                startActivity(com.gomezmart.app.team.TeamWorkActivity.intent(this, businessType = getEffectiveBusinessType()))
-                return@setNavigationItemSelectedListener true
+    private data class DrawerQuickTile(
+        val label: String,
+        @androidx.annotation.DrawableRes val iconRes: Int,
+        val onClick: () -> Unit
+    )
+
+    private var isUpdatingNexiSwitch = false
+
+    private fun setupCompactDrawer() {
+        val drawer = binding.compactDrawer
+        val density = resources.displayMetrics.density
+
+        // Evitar que NavigationView (ScrimInsetsFrameLayout) consuma los WindowInsets antes de llegar al contenido del drawer
+        ViewCompat.setOnApplyWindowInsetsListener(binding.navigationViewMain) { _, insets ->
+            insets
+        }
+
+        val headerTopBasePx = (16f * density).toInt()
+        val headerBaseLeft = drawer.layoutDrawerHeader.paddingLeft
+        val headerBaseRight = drawer.layoutDrawerHeader.paddingRight
+        val headerBaseBottom = drawer.layoutDrawerHeader.paddingBottom
+        drawer.layoutDrawerHeader.setPadding(headerBaseLeft, headerTopBasePx, headerBaseRight, headerBaseBottom)
+        ViewCompat.setOnApplyWindowInsetsListener(drawer.layoutDrawerHeader) { v, insets ->
+            val topInset = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            ).top
+            val targetTop = headerTopBasePx + topInset
+            if (v.paddingTop != targetTop) {
+                v.setPadding(headerBaseLeft, targetTop, headerBaseRight, headerBaseBottom)
             }
-            when (menuItem.itemId) {
-                // --- HOTEL ---
-                R.id.menu_hotel_guests -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelGuestHistoryActivity"))
-                    true
-                }
-                R.id.menu_hotel_bookings -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity"))
-                    true
-                }
-                R.id.menu_hotel_tools -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelToolsActivity"))
-                    true
-                }
-                R.id.menu_hotel_payments -> { startToolActivity(Intent(this, BusinessDebtsActivity::class.java)); true }
-                R.id.menu_hotel_rooms_graph -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    navigateToStock(true)
-                    true
-                }
-                R.id.menu_hotel_maintenance -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity"))
-                    true
-                }
-                R.id.menu_hotel_expenses -> {
-                    startToolActivity(
-                        GastosActivity.createIntent(
-                            this,
-                            com.gomezmart.app.expenses.ExpenseSystemContext.HOTEL
-                        )
-                    )
-                    true
-                }
+            insets
+        }
 
-                // --- PRÉSTAMOS ---
-                R.id.menu_loans_clients -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansClientsActivity"))
-                    true
-                }
-                R.id.menu_loans_new -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.AddLoanActivity"))
-                    true
-                }
-                R.id.menu_loans_collections -> {
-                    startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity"))
-                    true
-                }
-                R.id.menu_loans_profit -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    lastActiveNavIndex = 2
-                    navigateToMetricas()
-                    true
-                }
-                R.id.menu_loans_expenses -> {
-                    startToolActivity(
-                        GastosActivity.createIntent(
-                            this,
-                            com.gomezmart.app.expenses.ExpenseSystemContext.LOANS
-                        )
-                    )
-                    true
-                }
+        val footerBaseLeft = drawer.layoutDrawerFooter.paddingLeft
+        val footerBaseTop = drawer.layoutDrawerFooter.paddingTop
+        val footerBaseRight = drawer.layoutDrawerFooter.paddingRight
+        val footerBaseBottom = drawer.layoutDrawerFooter.paddingBottom
+        val footerExtraBottomPx = (16f * density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(drawer.layoutDrawerFooter) { v, insets ->
+            val navInsets = insets.getInsets(
+                WindowInsetsCompat.Type.navigationBars() or
+                    WindowInsetsCompat.Type.displayCutout() or
+                    WindowInsetsCompat.Type.ime()
+            )
+            val targetBottom = footerBaseBottom + navInsets.bottom + footerExtraBottomPx
+            if (v.paddingBottom != targetBottom) {
+                v.setPadding(footerBaseLeft, footerBaseTop, footerBaseRight, targetBottom)
+            }
+            insets
+        }
 
-                // --- PRODUCTOS / COMÚN ---
-                R.id.menu_online_store -> {
-                    openMarketBusiness()
-                    true
+        val requestDrawerInsets = {
+            ViewCompat.requestApplyInsets(binding.navigationViewMain)
+            ViewCompat.requestApplyInsets(drawer.layoutDrawerHeader)
+            ViewCompat.requestApplyInsets(drawer.layoutDrawerFooter)
+        }
+        if (binding.navigationViewMain.isAttachedToWindow) {
+            requestDrawerInsets()
+        } else {
+            binding.navigationViewMain.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(v: View) {
+                    v.removeOnAttachStateChangeListener(this)
+                    requestDrawerInsets()
                 }
-                R.id.menu_manage_orders -> { startToolActivity(Intent(this, DeliveriesActivity::class.java)); true }
-                R.id.menu_caja -> { startToolActivity(Intent(this, CajaActivity::class.java)); true }
-                R.id.menu_gastos -> {
-                    startToolActivity(
-                        GastosActivity.createIntent(
-                            this,
-                            com.gomezmart.app.expenses.ExpenseSystemContext.fromCode(getEffectiveBusinessType())
-                        )
+                override fun onViewDetachedFromWindow(v: View) = Unit
+            })
+        }
+
+        drawer.btnDrawerSync.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            if (!requireLoginForGuest("sincronizar tus datos en la nube")) {
+                Toast.makeText(this, "Sincronizando datos con la nube... ☁️", Toast.LENGTH_SHORT).show()
+                SyncManager(this).scheduleOfflineSync()
+            }
+        }
+
+        drawer.btnDrawerCollabAccount.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            startToolActivity(Intent(this, CollabAccountActivity::class.java))
+        }
+
+        drawer.rowDrawerNexi.setOnClickListener {
+            drawer.switchDrawerNexi.isChecked = !drawer.switchDrawerNexi.isChecked
+        }
+
+        drawer.switchDrawerNexi.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingNexiSwitch) return@setOnCheckedChangeListener
+            val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+            appPrefs.edit().putBoolean("hotel_nexi_companion_enabled", isChecked).apply()
+            if (isChecked) {
+                com.gomezmart.app.util.NexiSoundManager.playPop(this)
+                Toast.makeText(this, "Asistente Nexi activado en pantalla ✨", Toast.LENGTH_SHORT).show()
+            } else {
+                com.gomezmart.app.util.NexiSoundManager.playDismiss(this)
+                Toast.makeText(this, "Asistente Nexi ocultado de la pantalla", Toast.LENGTH_SHORT).show()
+            }
+            refreshGlobalNexiVisibility()
+        }
+
+        drawer.rowDrawerAccount.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            val isCollabMode = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+                .getBoolean("is_collaborator_mode", false)
+            if (isCollabMode) {
+                startToolActivity(Intent(this, CollabAccountActivity::class.java))
+            } else if (!requireLoginForGuest("configurar tu cuenta")) {
+                startToolActivity(Intent(this, AccountSettingsActivity::class.java))
+            }
+        }
+
+        drawer.rowDrawerTeam.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            val type = getEffectiveBusinessType()
+            if (type.isNotBlank() && !requireLoginForGuest("gestionar tu equipo")) {
+                startToolActivity(com.gomezmart.app.team.TeamManageActivity.intent(this, type))
+            }
+        }
+
+        drawer.rowDrawerTeamWork.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            if (!requireLoginForGuest("ver las tareas y pagos del equipo")) {
+                startToolActivity(
+                    com.gomezmart.app.team.TeamWorkActivity.intent(
+                        this,
+                        businessType = getEffectiveBusinessType().takeIf { it.isNotBlank() }
                     )
-                    true
+                )
+            }
+        }
+
+        drawer.rowDrawerReport.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            showReportErrorDialog(this)
+        }
+
+        drawer.rowDrawerLogout.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            showLogoutDialog()
+        }
+    }
+
+    /**
+     * Filas "Equipo" y "Tareas y pagos del equipo" del menú lateral (el drawer es un layout propio:
+     * los menús menu_*_drawer.xml no se usan). Nada para invitados.
+     * - Dueño: "Equipo" siempre; "Tareas y pagos" con plan que admite colaboradores o si el servidor
+     *   ya dijo que el negocio tiene trabajo en equipo.
+     * - Colaborador: "Mis tareas y pagos" siempre; "Equipo" no.
+     */
+    private var lastTeamWorkStatusKey: String? = null
+    private var lastTeamWorkStatusAt = 0L
+
+    private fun refreshDrawerTeamRows(businessType: String) {
+        val drawer = binding.compactDrawer
+        val type = businessType.trim().uppercase()
+        if (isGuestUser() || type.isBlank()) {
+            drawer.rowDrawerTeam.isVisible = false
+            drawer.rowDrawerTeamWork.isVisible = false
+            return
+        }
+        val isCollab = com.gomezmart.app.team.TeamAccess.isCollaboratorMode(this)
+        val ownerUid = com.gomezmart.app.team.TeamWork.currentOwnerUid(this)
+        drawer.rowDrawerTeam.isVisible = !isCollab
+        drawer.tvDrawerTeamWork.text = if (isCollab) "Mis tareas y pagos" else "Tareas y pagos del equipo"
+
+        fun applyTeamWorkVisibility(serverEnabled: Boolean) {
+            if (!this::binding.isInitialized) return
+            val planAllowsTeam = com.gomezmart.app.util.BillingManager.getMaxCollaborators(
+                com.gomezmart.app.util.BillingManager.getActiveTier(this)
+            ) > 0
+            binding.compactDrawer.rowDrawerTeamWork.isVisible = isCollab || planAllowsTeam || serverEnabled
+        }
+        applyTeamWorkVisibility(com.gomezmart.app.team.TeamWork.cachedEnabled(this, ownerUid, type))
+
+        if (ownerUid.isNullOrBlank()) return
+        val key = "${ownerUid}_$type"
+        val now = System.currentTimeMillis()
+        if (key == lastTeamWorkStatusKey && now - lastTeamWorkStatusAt < 5 * 60_000L) return
+        lastTeamWorkStatusKey = key
+        lastTeamWorkStatusAt = now
+        lifecycleScope.launch {
+            val status = runCatching {
+                com.gomezmart.app.team.TeamWork.refreshStatus(this@MainActivity, ownerUid, type)
+            }.getOrNull() ?: return@launch
+            if (isFinishing || isDestroyed || isGuestUser()) return@launch
+            applyTeamWorkVisibility(status.enabled)
+        }
+    }
+
+    private fun refreshCompactDrawerHeader(activeSystem: String, isCollabMode: Boolean) {
+        val drawer = binding.compactDrawer
+        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
+        val normalizedSystem = activeSystem.trim().uppercase()
+
+        drawer.btnDrawerCollabAccount.isVisible = isCollabMode
+
+        val displayName = if (isCollabMode) {
+            val businessName = collabPrefs.getString("collab_business_name", "Negocio Externo")
+                .orEmpty()
+                .ifBlank { "Negocio Externo" }
+            val collabName = collabPrefs.getString("collab_name", "Colaborador")
+                .orEmpty()
+                .ifBlank { "Colaborador" }
+            "$collabName · $businessName"
+        } else {
+            val bizName = if (normalizedSystem != "PRODUCTS") {
+                prefs.getString("${normalizedSystem}_name", "Mi Negocio")
+            } else {
+                prefs.getString("${normalizedSystem}_name", null) ?: prefs.getString("business_name", "Mi Negocio")
+            }
+            if (bizName.isNullOrBlank()) "Mi Negocio" else bizName
+        }
+
+        drawer.tvDrawerBusinessName.text = displayName
+        drawer.tvDrawerBusinessInitial.text = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "G"
+        drawer.tvDrawerBusinessInitial.visibility = View.GONE
+        drawer.ivDrawerBusinessLogo.visibility = View.VISIBLE
+
+        drawer.tvDrawerSystemBadge.text = when (normalizedSystem) {
+            "HOTEL" -> "Sistema · Hotelería"
+            "LOANS" -> "Sistema · Préstamos"
+            else -> "Sistema · Productos"
+        }
+
+        val defaultDrawerLogo = when (normalizedSystem) {
+            "HOTEL" -> R.drawable.logo_sistema_hoteles
+            "LOANS" -> R.drawable.logo_sistema_prestamos
+            else -> R.drawable.logo_sistema_productos
+        }
+
+        if (isCollabMode) {
+            val collabLogo = collabPrefs.getString("collab_business_logo", null)?.trim().orEmpty()
+            if (collabLogo.isNotEmpty()) {
+                Glide.with(this)
+                    .load(collabLogo)
+                    .circleCrop()
+                    .placeholder(defaultDrawerLogo)
+                    .error(defaultDrawerLogo)
+                    .into(drawer.ivDrawerBusinessLogo)
+            } else {
+                Glide.with(this).load(defaultDrawerLogo).circleCrop().into(drawer.ivDrawerBusinessLogo)
+            }
+        } else {
+            val logoUrl = prefs.getString("${normalizedSystem}_logo_url", null)?.trim().orEmpty()
+            val logoPath = prefs.getString("${normalizedSystem}_logo_local", null)?.trim().orEmpty()
+            val localLogoFile = logoPath.takeIf { it.isNotEmpty() }?.let { File(it) }?.takeIf { it.exists() }
+
+            when {
+                logoUrl.isNotEmpty() -> {
+                    Glide.with(this)
+                        .load(logoUrl)
+                        .circleCrop()
+                        .placeholder(defaultDrawerLogo)
+                        .error(defaultDrawerLogo)
+                        .into(drawer.ivDrawerBusinessLogo)
                 }
-                R.id.menu_fiados -> { startToolActivity(Intent(this, DeudoresActivity::class.java)); true }
-                R.id.menu_commitments -> { startToolActivity(Intent(this, CommitmentsActivity::class.java)); true }
-                R.id.menu_proveedores -> { startToolActivity(Intent(this, ProveedoresActivity::class.java)); true }
-                R.id.menu_emitir_comprobante -> { startToolActivity(Intent(this, EmitirComprobanteActivity::class.java)); true }
-                R.id.menu_lista_compras -> { startToolActivity(Intent(this, ListaComprasActivity::class.java)); true }
-                R.id.menu_asignador -> { startToolActivity(Intent(this, AsignadorDePreciosActivity::class.java)); true }
-                R.id.menu_customers -> { startToolActivity(Intent(this, CustomersActivity::class.java)); true }
-                R.id.menu_sales_history -> { startToolActivity(Intent(this, SalesHistoryActivity::class.java)); true }
-                R.id.menu_view_history -> { startToolActivity(Intent(this, HistorialActivity::class.java)); true }
-                R.id.menu_instructions -> { startToolActivity(Intent(this, InstruccionesActivity::class.java)); true }
-                R.id.menu_sync -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    if (!requireLoginForGuest("sincronizar tus datos en la nube")) {
-                        Toast.makeText(this, "Sincronizando datos con la nube... ☁️", Toast.LENGTH_SHORT).show()
-                        SyncManager(this).scheduleOfflineSync()
-                    }
-                    true
+                localLogoFile != null -> {
+                    Glide.with(this)
+                        .load(localLogoFile)
+                        .circleCrop()
+                        .placeholder(defaultDrawerLogo)
+                        .error(defaultDrawerLogo)
+                        .into(drawer.ivDrawerBusinessLogo)
                 }
-                R.id.menu_customize_actions -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    lastActiveNavIndex = 0
-                    navigateToInicio()
-                    true
+                else -> {
+                    Glide.with(this).load(defaultDrawerLogo).circleCrop().into(drawer.ivDrawerBusinessLogo)
                 }
-                R.id.menu_toggle_hotel_nexi -> {
-                    val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-                    val current = appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
-                    val newStatus = !current
-                    appPrefs.edit().putBoolean("hotel_nexi_companion_enabled", newStatus).apply()
-                    menuItem.title = if (newStatus) "Asistente Nexi: Visible" else "Asistente Nexi: Oculto"
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    if (newStatus) {
-                        com.gomezmart.app.util.NexiSoundManager.playPop(this)
-                        Toast.makeText(this, "Asistente Nexi activado en pantalla ✨", Toast.LENGTH_SHORT).show()
-                    } else {
-                        com.gomezmart.app.util.NexiSoundManager.playDismiss(this)
-                        Toast.makeText(this, "Asistente Nexi ocultado de la pantalla", Toast.LENGTH_SHORT).show()
-                    }
-                    refreshGlobalNexiVisibility()
-                    true
-                }
-                R.id.menu_join_team -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    if (!requireLoginForGuest("unirte a un equipo")) {
-                        com.gomezmart.app.team.TeamJoinFlow.start(this) {
-                            startActivity(Intent(this, WelcomeRoleActivity::class.java))
+            }
+        }
+
+        val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
+        val isNexiOn = appPrefs.getBoolean("hotel_nexi_companion_enabled", true)
+        isUpdatingNexiSwitch = true
+        drawer.switchDrawerNexi.isChecked = isNexiOn
+        isUpdatingNexiSwitch = false
+    }
+
+    private fun populateCompactDrawerQuickTools(activeSystem: String) {
+        val drawer = binding.compactDrawer
+        val grid = drawer.gridDrawerQuickTools
+        val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
+        val collabPrefs = getSharedPreferences("CollabPermissions", MODE_PRIVATE)
+        val isCollabMode = prefs.getBoolean("is_collaborator_mode", false)
+        val normalizedSystem = activeSystem.trim().uppercase()
+
+        val tiles = mutableListOf<DrawerQuickTile>()
+        when (normalizedSystem) {
+            "HOTEL" -> {
+                if (!isCollabMode) {
+                    tiles.add(
+                        DrawerQuickTile("Mi Página Hotel", R.drawable.ic_nav_market_24) {
+                            openMarketBusiness()
                         }
-                    }
-                    true
-                }
-                R.id.menu_team -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    if (!requireLoginForGuest("armar tu equipo")) {
-                        val type = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("business_type", "PRODUCTS") ?: "PRODUCTS"
-                        startActivity(com.gomezmart.app.team.TeamManageActivity.intent(this, type))
-                    }
-                    true
-                }
-                R.id.menu_switch_business_system -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    val intent = Intent(this, DownloadedModulesActivity::class.java).putExtra(
-                        DownloadedModulesActivity.EXTRA_LAUNCHED_FROM_MANAGEMENT,
-                        true
                     )
-                    startToolActivity(intent)
-                    true
                 }
-                R.id.menu_account_settings -> {
-                    if (!requireLoginForGuest("configurar tu cuenta")) {
-                        startToolActivity(Intent(this, AccountSettingsActivity::class.java))
-                    } else {
-                        binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    }
-                    true
+                if (!isCollabMode || collabPrefs.getBoolean("can_view_history", true)) {
+                    tiles.add(
+                        DrawerQuickTile("Huéspedes", R.drawable.ic_exp_people) {
+                            startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelGuestHistoryActivity"))
+                        }
+                    )
                 }
-                R.id.menu_report_error -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    showReportErrorDialog(this)
-                    true
+                if (!isCollabMode || collabPrefs.getBoolean("can_manage_failures", true)) {
+                    tiles.add(
+                        DrawerQuickTile("Mantenimiento", R.drawable.ic_exp_wrench) {
+                            startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity"))
+                        }
+                    )
                 }
-                R.id.menu_changelog -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    com.gomezmart.app.util.ChangelogDialogHelper.show(this)
-                    true
+                if (!isCollabMode || collabPrefs.getBoolean("can_manage_tools", true)) {
+                    tiles.add(
+                        DrawerQuickTile("Herramientas", R.drawable.ic_apps_24) {
+                            startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_hotel.HotelToolsActivity"))
+                        }
+                    )
                 }
-                R.id.menu_logout -> {
-                    binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-                    showLogoutDialog()
-                    true
-                }
-                else -> false
             }
+            "LOANS" -> {
+                if (!isCollabMode) {
+                    tiles.add(
+                        DrawerQuickTile("Mi Página Web", R.drawable.ic_loans_market_24) {
+                            openMarketBusiness()
+                        }
+                    )
+                }
+                tiles.add(
+                    DrawerQuickTile("Cobranzas", R.drawable.ic_loans_collections_24) {
+                        startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity"))
+                    }
+                )
+                if (!isCollabMode || collabPrefs.getBoolean("can_view_metrics", false)) {
+                    tiles.add(
+                        DrawerQuickTile("Reportes", R.drawable.ic_pos_history_24) {
+                            lastActiveNavIndex = 3
+                            navigateToMetricas()
+                        }
+                    )
+                }
+                tiles.add(
+                    DrawerQuickTile("Clientes", R.drawable.ic_exp_people) {
+                        startToolActivity(Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansClientsActivity"))
+                    }
+                )
+            }
+            else -> {
+                if (!isCollabMode) {
+                    tiles.add(
+                        DrawerQuickTile("Mi Tienda Web", R.drawable.ic_nav_market_24) {
+                            openMarketBusiness()
+                        }
+                    )
+                }
+                tiles.add(
+                    DrawerQuickTile("Mi ticketera", R.drawable.ic_exp_receipt) {
+                        startToolActivity(Intent(this, EmitirComprobanteActivity::class.java))
+                    }
+                )
+                tiles.add(
+                    DrawerQuickTile("Lista Compras", R.drawable.ic_cart_add_24) {
+                        startToolActivity(Intent(this, ListaComprasActivity::class.java))
+                    }
+                )
+                tiles.add(
+                    DrawerQuickTile("Calculadora", R.drawable.ic_pos_cashbox_24) {
+                        startToolActivity(Intent(this, AsignadorDePreciosActivity::class.java))
+                    }
+                )
+                if (!isCollabMode || collabPrefs.getBoolean("can_view_history", true)) {
+                    tiles.add(
+                        DrawerQuickTile("Historial Ventas", R.drawable.ic_pos_history_24) {
+                            startToolActivity(Intent(this, SalesHistoryActivity::class.java))
+                        }
+                    )
+                }
+                tiles.add(
+                    DrawerQuickTile("Clientes", R.drawable.ic_exp_people) {
+                        startToolActivity(Intent(this, CustomersActivity::class.java))
+                    }
+                )
+            }
+        }
+
+        grid.removeAllViews()
+        grid.columnCount = 2
+        drawer.tvDrawerQuickTitle.isVisible = tiles.isNotEmpty()
+        grid.isVisible = tiles.isNotEmpty()
+
+        val marginPx = (4f * resources.displayMetrics.density).toInt()
+        tiles.forEachIndexed { index, tile ->
+            val tileView = layoutInflater.inflate(R.layout.item_drawer_quick_tile, grid, false)
+            val ivIcon = tileView.findViewById<ImageView>(R.id.ivDrawerTileIcon)
+            val tvLabel = tileView.findViewById<TextView>(R.id.tvDrawerTileLabel)
+            val cardTile = tileView.findViewById<View>(R.id.cardDrawerTile) ?: tileView
+
+            ivIcon?.setImageResource(tile.iconRes)
+            tvLabel?.text = tile.label
+            cardTile.setOnClickListener {
+                binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+                tile.onClick()
+            }
+
+            val params = android.widget.GridLayout.LayoutParams(
+                android.widget.GridLayout.spec(index / 2),
+                android.widget.GridLayout.spec(index % 2, 1f)
+            ).apply {
+                width = 0
+                height = android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+                setMargins(marginPx, marginPx, marginPx, marginPx)
+            }
+            grid.addView(tileView, params)
         }
     }
 
@@ -1921,20 +2051,4 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private val TEAM_WORK_MENU_ID = 0x7E57A5
-
-    /** Agrega "Tareas y pagos del equipo" al menú si el negocio tiene trabajo en equipo activo. */
-    private fun setupTeamWorkMenuItem(businessType: String) {
-        if (isGuestUser()) return
-        val ownerUid = com.gomezmart.app.team.TeamWork.currentOwnerUid(this) ?: return
-        val type = businessType.uppercase()
-        val menu = binding.navigationViewMain.menu
-        val item = menu.findItem(TEAM_WORK_MENU_ID)
-            ?: menu.add(android.view.Menu.NONE, TEAM_WORK_MENU_ID, android.view.Menu.NONE, "Tareas y pagos del equipo")
-        item.isVisible = com.gomezmart.app.team.TeamWork.cachedEnabled(this, ownerUid, type)
-        lifecycleScope.launch {
-            val status = com.gomezmart.app.team.TeamWork.refreshStatus(this@MainActivity, ownerUid, type)
-            binding.navigationViewMain.menu.findItem(TEAM_WORK_MENU_ID)?.isVisible = status.enabled
-        }
-    }
 }

@@ -20,6 +20,7 @@ import java.io.File
 object ProductCardVisualHelper {
 
     val LEGACY_BACKGROUND: Int = Color.parseColor("#F8FAFC")
+    private const val CARD_THUMB_MAX_PX: Int = 540
 
     /** Aplica `layout_constraintDimensionRatio` a una vista hija de ConstraintLayout. */
     fun applyRatio(view: View, format: ProductMarketplacePolicy.CardFormat) {
@@ -87,6 +88,7 @@ object ProductCardVisualHelper {
             .error(placeholderRes)
             .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
             .timeout(25_000)
+            .let { if (preferThumbnail) it.override(CARD_THUMB_MAX_PX, CARD_THUMB_MAX_PX) else it }
             .let { if (centerCrop) it.centerCrop() else it.fitCenter() }
         val request = if (thumbUrl != null) {
             Glide.with(ctx)
@@ -94,6 +96,7 @@ object ProductCardVisualHelper {
                 .placeholder(GlideHelper.getLoadingPlaceholder(ctx))
                 .error(fullRequest)
                 .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
+                .override(CARD_THUMB_MAX_PX, CARD_THUMB_MAX_PX)
                 .timeout(25_000)
         } else {
             fullRequest.placeholder(GlideHelper.getLoadingPlaceholder(ctx))

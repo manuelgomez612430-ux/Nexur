@@ -15,8 +15,10 @@ import com.google.firebase.firestore.Query
 object AiCreditsManager {
 
     const val STUDIO_COST = 3
+    const val PACK_BONUS_BASIC_PERCENT = 5
     const val PACK_BONUS_PRO_15_PERCENT = 10
     const val PACK_BONUS_VIP_30_PERCENT = 20
+    const val PACK_BONUS_VIP_PERCENT = 25
     private const val PREFS = "AppPrefs"
     private const val KEY_PLAN = "ai_credits_plan_cache"
     private const val KEY_PURCHASED = "ai_credits_purchased_cache"
@@ -58,9 +60,11 @@ object AiCreditsManager {
         val productsEquivalent: Int get() = (totalCredits.coerceAtLeast(0)) / STUDIO_COST
     }
 
-    fun packBonusPercentForTier(tier: String): Int = when (tier.trim().uppercase()) {
-        BillingManager.TIER_VIP_30 -> PACK_BONUS_VIP_30_PERCENT
-        BillingManager.TIER_PRO_15 -> PACK_BONUS_PRO_15_PERCENT
+    fun packBonusPercentForTier(tier: String): Int = when (BillingManager.normalizeTier(tier)) {
+        BillingManager.TIER_VIP -> PACK_BONUS_VIP_PERCENT
+        BillingManager.TIER_BUSINESS -> PACK_BONUS_VIP_30_PERCENT
+        BillingManager.TIER_PRO -> PACK_BONUS_PRO_15_PERCENT
+        BillingManager.TIER_BASIC -> PACK_BONUS_BASIC_PERCENT
         else -> 0
     }
 

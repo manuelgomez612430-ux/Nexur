@@ -816,6 +816,8 @@ object AvatarFrameViewHelper {
             }
             if (spec.isAnimated && targetView.isAttachedToWindow && !existing.drawable.isRunning) {
                 existing.drawable.start()
+            } else {
+                existing.drawable.invalidateSelf()
             }
             return
         }
@@ -850,6 +852,9 @@ object AvatarFrameViewHelper {
             existing.drawable.stop()
             targetView.removeOnAttachStateChangeListener(existing.attachListener)
             targetView.setTag(R.id.tag_avatar_frame_controller, null)
+            if (targetView.background === existing.drawable) {
+                targetView.background = null
+            }
         }
     }
 }

@@ -39,9 +39,9 @@ object UserPlanVisualHelper {
 
         companion object {
             fun fromRaw(raw: String?): PlanTier {
-                return when (raw?.trim()?.uppercase(Locale.ROOT)) {
-                    BillingManager.TIER_VIP_30, "PREMIUM", "VIP", "EMPRESARIAL" -> PREMIUM
-                    BillingManager.TIER_PRO_15, "PRO", "PROFESIONAL" -> PRO
+                return when (BillingManager.normalizeTier(raw)) {
+                    BillingManager.TIER_VIP, BillingManager.TIER_BUSINESS -> PREMIUM
+                    BillingManager.TIER_PRO -> PRO
                     else -> NORMAL
                 }
             }
@@ -80,7 +80,8 @@ object UserPlanVisualHelper {
         val isOfficiallyVerified: Boolean = false,
         val isVerificationPausedByPlan: Boolean = false,
         val verifiedScope: String = "",
-        val rejectionReason: String = ""
+        val rejectionReason: String = "",
+        val detailedTier: String = BillingManager.TIER_FREE
     )
 
     // Paleta oficial de los 3 niveles
@@ -90,6 +91,43 @@ object UserPlanVisualHelper {
     const val COLOR_PREMIUM_GOLD_STROKE = 0xFFD97706.toInt()
     const val COLOR_PREMIUM_GOLD_TEXT = 0xFF92400E.toInt()
     const val COLOR_MUTED_SLATE_STROKE = 0xFFCBD5E1.toInt()
+
+    /**
+     * Resuelve el tier canónico detallado de 5 niveles (`FREE`, `BASIC`, `PRO`, `BUSINESS`, `VIP`)
+     * a partir de campos crudos, sin romper los `when (PlanTier)` de 3 niveles visuales.
+     */
+    fun resolveDetailedTier(
+        revoked: Boolean = false,
+        courtesyTier: String? = null,
+        courtesyExpiresAt: Long = 0L,
+        subscriptionStatus: String? = null,
+        subscriptionTier: String? = null,
+        publicPlanTier: String? = null,
+        publicPlanExpiresAt: Long = 0L,
+        nowMs: Long = System.currentTimeMillis()
+    ): String {
+        if (revoked) return BillingManager.TIER_FREE
+
+        val cleanCourtesy = BillingManager.normalizeTier(courtesyTier)
+        if (BillingManager.isPaidTier(cleanCourtesy) && courtesyExpiresAt > nowMs) {
+            return cleanCourtesy
+        }
+
+        val cleanSubStatus = subscriptionStatus?.trim()?.uppercase(Locale.ROOT).orEmpty()
+        val cleanSubTier = BillingManager.normalizeTier(subscriptionTier)
+        if (cleanSubStatus == "ACTIVE" && BillingManager.isPaidTier(cleanSubTier)) {
+            return cleanSubTier
+        }
+
+        val cleanPublicTier = BillingManager.normalizeTier(publicPlanTier)
+        if (BillingManager.isPaidTier(cleanPublicTier)) {
+            if (publicPlanExpiresAt <= 0L || publicPlanExpiresAt > nowMs) {
+                return cleanPublicTier
+            }
+        }
+
+        return BillingManager.TIER_FREE
+    }
 
     /**
      * Resuelve el nivel de plan efectivo a partir de campos crudos (puro y testeable).
@@ -171,8 +209,10 @@ object UserPlanVisualHelper {
         rawIsVerifiedFlag: Boolean = false,
         isVerificationRevoked: Boolean = false,
         verifiedScope: String = "",
-        rejectionReason: String = ""
+        rejectionReason: String = "",
+        detailedTier: String = BillingManager.normalizeTier(effectivePlan.rawCode)
     ): IdentityPlanState {
+        val cleanDetailedTier = BillingManager.normalizeTier(detailedTier)
         if (isVerificationRevoked) {
             return IdentityPlanState(
                 planTier = effectivePlan,
@@ -181,7 +221,8 @@ object UserPlanVisualHelper {
                 isOfficiallyVerified = false,
                 isVerificationPausedByPlan = false,
                 verifiedScope = "",
-                rejectionReason = rejectionReason
+                rejectionReason = rejectionReason,
+                detailedTier = BillingManager.TIER_FREE
             )
         }
 
@@ -204,7 +245,8 @@ object UserPlanVisualHelper {
             isOfficiallyVerified = activeVerified,
             isVerificationPausedByPlan = pausedByPlan,
             verifiedScope = if (approvedByAdmin) verifiedScope else "",
-            rejectionReason = if (effectiveStatus == VerificationStatus.REJECTED) rejectionReason else ""
+            rejectionReason = if (effectiveStatus == VerificationStatus.REJECTED) rejectionReason else "",
+            detailedTier = cleanDetailedTier
         )
     }
 
@@ -227,12 +269,22 @@ object UserPlanVisualHelper {
         val subTier: String? = null
         val verifiedTier = doc.getString("verified_plan_tier")
         val verifiedExp = parseLong(doc.get("verified_plan_expires_at"))
-        val hasVerifiedPlan = PlanTier.fromRaw(verifiedTier).isPaidOrCourtesy && verifiedExp > nowMs
+        val hasVerifiedPlan = BillingManager.isPaidTier(verifiedTier.orEmpty()) && verifiedExp > nowMs
         val publicTier = if (hasVerifiedPlan) verifiedTier
             else doc.getString("publicPlanTier") ?: doc.getString("planTier")
         val publicExp = if (hasVerifiedPlan) verifiedExp
             else parseLong(doc.get("publicPlanExpiresAt") ?: doc.get("planExpiresAt"))
 
+        val detailed = resolveDetailedTier(
+            revoked = revoked,
+            courtesyTier = courtesyTier,
+            courtesyExpiresAt = courtesyExp,
+            subscriptionStatus = subStatus,
+            subscriptionTier = subTier,
+            publicPlanTier = publicTier,
+            publicPlanExpiresAt = publicExp,
+            nowMs = nowMs
+        )
         val plan = resolveEffectivePlanTier(
             revoked = revoked,
             courtesyTier = courtesyTier,
@@ -271,7 +323,8 @@ object UserPlanVisualHelper {
             rawIsVerifiedFlag = rawVerifiedFlag,
             isVerificationRevoked = revoked,
             verifiedScope = doc.getString("verifiedScope")?.trim().orEmpty(),
-            rejectionReason = doc.getString("verificationRejectionReason")?.trim().orEmpty()
+            rejectionReason = doc.getString("verificationRejectionReason")?.trim().orEmpty(),
+            detailedTier = detailed
         )
     }
 
@@ -285,6 +338,11 @@ object UserPlanVisualHelper {
         rawIsVerified: Boolean,
         nowMs: Long = System.currentTimeMillis()
     ): IdentityPlanState {
+        val detailed = resolveDetailedTier(
+            publicPlanTier = rawPlanTier,
+            publicPlanExpiresAt = planExpiresAt,
+            nowMs = nowMs
+        )
         val plan = resolveEffectivePlanTier(
             publicPlanTier = rawPlanTier,
             publicPlanExpiresAt = planExpiresAt,
@@ -292,10 +350,11 @@ object UserPlanVisualHelper {
         )
         return resolveIdentityState(
             effectivePlan = plan,
-            planExpiresAt = if (plan.isPaidOrCourtesy) planExpiresAt else 0L,
+            planExpiresAt = if (BillingManager.isPaidTier(detailed)) planExpiresAt else 0L,
             rawVerificationStatus = rawVerificationStatus,
             rawIsVerifiedFlag = rawIsVerified,
-            isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED
+            isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED,
+            detailedTier = detailed
         )
     }
 
@@ -306,6 +365,14 @@ object UserPlanVisualHelper {
 
     fun getCurrentLocalPlanTier(context: Context): PlanTier {
         return PlanTier.fromRaw(BillingManager.getActiveTier(context))
+    }
+
+    fun getCurrentLocalDetailedTier(context: Context): String {
+        return BillingManager.normalizeTier(BillingManager.getActiveTier(context))
+    }
+
+    fun getDetailedPlanDisplayName(rawTier: String?): String {
+        return "Plan ${BillingManager.getDisplayName(rawTier.orEmpty())}"
     }
 
     /**
@@ -412,6 +479,16 @@ object UserPlanVisualHelper {
             storeDoc?.get("ownerPlanExpiresAt") ?: storeDoc?.get("publicPlanExpiresAt")
         )
 
+        val effectiveDetailed = when {
+            anyRevoked -> BillingManager.TIER_FREE
+            ownerState != null -> ownerState.detailedTier
+            else -> resolveDetailedTier(
+                revoked = false,
+                publicPlanTier = storePlanTierRaw,
+                publicPlanExpiresAt = storePlanExp,
+                nowMs = nowMs
+            )
+        }
         val effectivePlan = when {
             anyRevoked -> PlanTier.NORMAL
             ownerState != null -> ownerState.planTier
@@ -425,7 +502,7 @@ object UserPlanVisualHelper {
         val effectiveExp = when {
             anyRevoked -> 0L
             ownerState != null -> ownerState.planExpiresAt
-            effectivePlan.isPaidOrCourtesy -> storePlanExp
+            BillingManager.isPaidTier(effectiveDetailed) -> storePlanExp
             else -> 0L
         }
 
@@ -435,7 +512,8 @@ object UserPlanVisualHelper {
                 planExpiresAt = effectiveExp,
                 verificationStatus = VerificationStatus.REVOKED,
                 isOfficiallyVerified = false,
-                isVerificationPausedByPlan = false
+                isVerificationPausedByPlan = false,
+                detailedTier = BillingManager.TIER_FREE
             )
         }
 
@@ -476,7 +554,8 @@ object UserPlanVisualHelper {
             rawIsVerifiedFlag = legacyFlag,
             isVerificationRevoked = false,
             verifiedScope = ownerState?.verifiedScope?.ifBlank { "STORE" } ?: "STORE",
-            rejectionReason = ownerState?.rejectionReason.orEmpty()
+            rejectionReason = ownerState?.rejectionReason.orEmpty(),
+            detailedTier = effectiveDetailed
         )
     }
 
@@ -491,6 +570,11 @@ object UserPlanVisualHelper {
         rawIsVerified: Boolean,
         nowMs: Long = System.currentTimeMillis()
     ): IdentityPlanState {
+        val detailed = resolveDetailedTier(
+            publicPlanTier = ownerPlanTier,
+            publicPlanExpiresAt = ownerPlanExpiresAt,
+            nowMs = nowMs
+        )
         val plan = resolveEffectivePlanTier(
             publicPlanTier = ownerPlanTier,
             publicPlanExpiresAt = ownerPlanExpiresAt,
@@ -498,10 +582,11 @@ object UserPlanVisualHelper {
         )
         return resolveIdentityState(
             effectivePlan = plan,
-            planExpiresAt = if (plan.isPaidOrCourtesy) ownerPlanExpiresAt else 0L,
+            planExpiresAt = if (BillingManager.isPaidTier(detailed)) ownerPlanExpiresAt else 0L,
             rawVerificationStatus = rawVerificationStatus,
             rawIsVerifiedFlag = rawIsVerified,
-            isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED
+            isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED,
+            detailedTier = detailed
         )
     }
 

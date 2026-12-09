@@ -190,6 +190,7 @@ class StoreProfileActivity : BaseActivity() {
     private var storeDisplayNameStyled: String = ""
     private var storeDescription: String = ""
     private var storeDescriptionStyled: String = ""
+    private var isStoreDescExpanded: Boolean = false
     private var storeOwnerName: String = ""
     private var storeOwnerNameStyled: String = ""
     private var storeAddress: String = ""
@@ -430,6 +431,19 @@ class StoreProfileActivity : BaseActivity() {
             }
             storeProfileBinding.etNewReviewComment.setText("")
             storeProfileBinding.rbNewReview.rating = 5f
+        }
+
+        val onEmptyReviewAction = {
+            if (isGuestUser()) {
+                requireLoginForGuest("publicar un comentario o reseña")
+            } else if (!isOwner && storeProfileBinding.cardAddReview.visibility == View.VISIBLE) {
+                storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, storeProfileBinding.cardAddReview.top)
+                storeProfileBinding.etNewReviewComment.requestFocus()
+            }
+        }
+        storeProfileBinding.btnEmptyReviewCta.setOnClickListener { onEmptyReviewAction() }
+        storeProfileBinding.cardEmptyReviews.setOnClickListener {
+            if (!isOwner) onEmptyReviewAction()
         }
         
         storeProfileBinding.tvProfileStoreAddress.setOnClickListener {
@@ -970,6 +984,8 @@ class StoreProfileActivity : BaseActivity() {
         card.setOnClickListener {
             if (isEditingStore) {
                 productSectionController?.openLogisticsEditor()
+            } else {
+                productSectionController?.openLogisticsDetailsSheet()
             }
         }
     }
@@ -1209,87 +1225,154 @@ class StoreProfileActivity : BaseActivity() {
 
     private var lastRecommendedType = ""
     private fun loadRecommendations(type: String) {
-        if (type == lastRecommendedType) return // Evitar recargas innecesarias
-        lastRecommendedType = type
-        
+        val normalizedType = type.trim().uppercase(Locale.ROOT).ifBlank { "PRODUCTS" }
+        if (normalizedType == lastRecommendedType) return // Evitar recargas innecesarias
+        lastRecommendedType = normalizedType
+
         lifecycleScope.launch {
             try {
-                val storesSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db)
-                    .whereEqualTo("business_type", type)
-                    .limit(25)
-                    .get().await()
-                
-                val recommendations = storesSnap.documents.mapNotNull { doc ->
-                    val pathParts = doc.reference.path.split("/")
-                    if (pathParts.size < 2) return@mapNotNull null
-                    val sId = pathParts[1]
-                    
-                    if (sId == storeId) return@mapNotNull null
-
-                    val isOnlineRaw = doc.get("is_online")
-                    val isPublished = when (isOnlineRaw) {
-                        is Boolean -> isOnlineRaw
-                        is String -> isOnlineRaw.equals("true", ignoreCase = true)
-                        else -> false
-                    }
-                    if (!isPublished || com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return@mapNotNull null
-                    
-                    val name = doc.getString("business_name") ?: return@mapNotNull null
-                    if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
-
-                    val dirUsersByUid = runCatching {
+                val dirUsersByUid = withContext(Dispatchers.IO) {
+                    runCatching {
                         com.gomezmart.app.data.AppDatabase.getDatabase(this@StoreProfileActivity)
                             .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
                     }.getOrDefault(emptyMap())
-                    val ownerDir = dirUsersByUid[sId]
-                    val resolvedRec = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
-                        ownerPlanTier = doc.getString("ownerPlanTier") ?: ownerDir?.planTier,
-                        ownerPlanExpiresAt = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
-                        rawVerificationStatus = doc.getString("verificationStatus") ?: ownerDir?.verificationStatus,
-                        rawIsVerified = ownerDir?.isVerified ?: com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
-                    )
+                }
 
-                    StoreModel(
-                        id = sId,
-                        name = name,
-                        businessType = doc.getString("business_type") ?: type,
-                        logoUrl = doc.getString("business_logo_url"),
-                        address = doc.getString("business_address") ?: "",
-                        creationDate = doc.getLong("creation_date") ?: 0L,
-                        averageRating = doc.getDouble("average_rating") ?: 0.0,
-                        reviewCount = (doc.getLong("review_count") ?: 0L).toInt(),
-                        isVerified = resolvedRec.isOfficiallyVerified,
-                        ownerPlanTier = resolvedRec.planTier.rawCode,
-                        ownerPlanExpiresAt = resolvedRec.planExpiresAt,
-                        verificationStatus = resolvedRec.verificationStatus.rawCode,
-                        logoFrameId = doc.getString("business_logo_frame").orEmpty()
-                    )
-                }.sortedByDescending { it.creationDate }.take(8)
-
-                withContext(Dispatchers.Main) {
-                    recommendationsAdapter.updateData(recommendations)
-                    
-                    if (recommendations.isEmpty()) {
-                        storeProfileBinding.tvNoRecommendations.visibility = View.VISIBLE
-                        storeProfileBinding.tvNoRecommendations.text = when (type) {
-                            "HOTEL" -> "Hospedaje no encontrado"
-                            "LOANS" -> "Aún no hay otras financieras recomendadas"
-                            else -> "Negocio no encontrado"
-                        }
-                        storeProfileBinding.rvStoreRecommendations.visibility = View.GONE
-                    } else {
-                        storeProfileBinding.tvNoRecommendations.visibility = View.GONE
-                        storeProfileBinding.rvStoreRecommendations.visibility = View.VISIBLE
+                fun matchesRubro(candidateTypeRaw: String?): Boolean {
+                    val candidate = candidateTypeRaw?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "PRODUCTS" }
+                    return when (normalizedType) {
+                        "HOTEL" -> candidate == "HOTEL"
+                        "LOANS" -> candidate == "LOANS"
+                        else -> candidate != "HOTEL" && candidate != "LOANS"
                     }
                 }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    storeProfileBinding.tvNoRecommendations.text = when (type) {
-                        "HOTEL" -> "Hospedaje no encontrado"
-                        "LOANS" -> "Aún no hay otras financieras recomendadas"
-                        else -> "Negocio no encontrado"
+
+                val parsedFromIndex = runCatching {
+                    val mktSnap = db.collection("marketplace_stores")
+                        .limit(50)
+                        .get()
+                        .await()
+                    mktSnap.documents.mapNotNull { doc ->
+                        val sId = doc.getString("ownerUid")?.trim().orEmpty()
+                        if (sId.isEmpty() || sId == storeId) return@mapNotNull null
+                        if (com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return@mapNotNull null
+
+                        val sType = doc.getString("businessType")?.trim()?.uppercase(Locale.ROOT).orEmpty().ifBlank { "PRODUCTS" }
+                        if (!matchesRubro(sType)) return@mapNotNull null
+
+                        val name = doc.getString("name")?.trim().orEmpty()
+                        if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
+
+                        val ownerDir = dirUsersByUid[sId]
+                        val resolvedRec = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                            ownerPlanTier = doc.getString("ownerPlanTier")?.takeIf { it.isNotBlank() } ?: ownerDir?.planTier,
+                            ownerPlanExpiresAt = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
+                            rawVerificationStatus = doc.getString("verificationStatus")?.takeIf { it.isNotBlank() } ?: ownerDir?.verificationStatus,
+                            rawIsVerified = ownerDir?.isVerified ?: (doc.getBoolean("isVerified") ?: false)
+                        )
+
+                        StoreModel(
+                            id = sId,
+                            name = name,
+                            businessType = sType,
+                            logoUrl = doc.getString("logoUrl")?.takeIf { it.isNotBlank() },
+                            address = doc.getString("address").orEmpty(),
+                            creationDate = (doc.get("creationDate") as? Number)?.toLong() ?: 0L,
+                            averageRating = (doc.get("averageRating") as? Number)?.toDouble() ?: 0.0,
+                            reviewCount = (doc.get("reviewCount") as? Number)?.toInt() ?: 0,
+                            isVerified = resolvedRec.isOfficiallyVerified,
+                            ownerPlanTier = resolvedRec.planTier.rawCode,
+                            ownerPlanExpiresAt = resolvedRec.planExpiresAt,
+                            verificationStatus = resolvedRec.verificationStatus.rawCode,
+                            logoFrameId = (doc.getString("logoFrameId") ?: doc.getString("business_logo_frame")).orEmpty().trim()
+                        )
                     }
-                    storeProfileBinding.tvNoRecommendations.visibility = View.VISIBLE
+                }.getOrDefault(emptyList())
+
+                val rawCandidates = if (parsedFromIndex.isNotEmpty()) {
+                    parsedFromIndex
+                } else {
+                    // Respaldo seguro sin whereEqualTo compuesto (evita FAILED_PRECONDITION por índice collectionGroup)
+                    val storesSnap = com.gomezmart.app.util.StoreSettingsAccess.publishedSettingsGroup(db)
+                        .limit(50)
+                        .get()
+                        .await()
+                    storesSnap.documents.mapNotNull { doc ->
+                        val pathParts = doc.reference.path.split("/")
+                        if (pathParts.size < 2) return@mapNotNull null
+                        val sId = pathParts[1]
+                        if (sId.isEmpty() || sId == storeId) return@mapNotNull null
+
+                        val isOnlineRaw = doc.get("is_online")
+                        val isPublished = when (isOnlineRaw) {
+                            is Boolean -> isOnlineRaw
+                            is String -> isOnlineRaw.equals("true", ignoreCase = true)
+                            else -> false
+                        }
+                        if (!isPublished || com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)) return@mapNotNull null
+
+                        val docType = (doc.getString("business_type") ?: doc.id).trim().uppercase(Locale.ROOT)
+                        val resolvedType = if (docType == "HOTEL" || docType == "LOANS") docType else "PRODUCTS"
+                        if (!matchesRubro(resolvedType)) return@mapNotNull null
+
+                        val name = doc.getString("business_name")?.trim().orEmpty()
+                        if (name.isEmpty() || name.equals("Mi Negocio", ignoreCase = true)) return@mapNotNull null
+
+                        val ownerDir = dirUsersByUid[sId]
+                        val resolvedRec = com.gomezmart.app.util.UserPlanVisualHelper.resolveFromStoreModel(
+                            ownerPlanTier = doc.getString("ownerPlanTier") ?: ownerDir?.planTier,
+                            ownerPlanExpiresAt = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
+                            rawVerificationStatus = doc.getString("verificationStatus") ?: ownerDir?.verificationStatus,
+                            rawIsVerified = ownerDir?.isVerified ?: com.gomezmart.app.util.ModerationReportHelper.isEffectiveVerified(doc)
+                        )
+
+                        StoreModel(
+                            id = sId,
+                            name = name,
+                            businessType = resolvedType,
+                            logoUrl = doc.getString("business_logo_url")?.takeIf { it.isNotBlank() },
+                            address = doc.getString("business_address").orEmpty(),
+                            creationDate = (doc.get("creation_date") as? Number)?.toLong() ?: 0L,
+                            averageRating = (doc.get("average_rating") as? Number)?.toDouble() ?: 0.0,
+                            reviewCount = (doc.get("review_count") as? Number)?.toInt() ?: 0,
+                            isVerified = resolvedRec.isOfficiallyVerified,
+                            ownerPlanTier = resolvedRec.planTier.rawCode,
+                            ownerPlanExpiresAt = resolvedRec.planExpiresAt,
+                            verificationStatus = resolvedRec.verificationStatus.rawCode,
+                            logoFrameId = doc.getString("business_logo_frame").orEmpty().trim()
+                        )
+                    }
+                }
+
+                val recommendations = rawCandidates
+                    .distinctBy { it.id }
+                    .sortedByDescending { it.creationDate }
+                    .take(8)
+
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
+                    recommendationsAdapter.updateData(recommendations)
+                    if (recommendations.isEmpty()) {
+                        storeProfileBinding.layoutRecommendationsSection.visibility = View.GONE
+                        storeProfileBinding.rvStoreRecommendations.visibility = View.GONE
+                        storeProfileBinding.tvNoRecommendations.visibility = View.GONE
+                    } else {
+                        storeProfileBinding.tvLabelRecommendations.text = when (normalizedType) {
+                            "HOTEL" -> "OTROS HOSPEDAJES RECOMENDADOS"
+                            "LOANS" -> "OTRAS FINANCIERAS RECOMENDADAS"
+                            else -> "OTROS NEGOCIOS RECOMENDADOS"
+                        }
+                        storeProfileBinding.layoutRecommendationsSection.visibility = View.VISIBLE
+                        storeProfileBinding.rvStoreRecommendations.visibility = View.VISIBLE
+                        storeProfileBinding.tvNoRecommendations.visibility = View.GONE
+                    }
+                }
+            } catch (_: Exception) {
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
+                    storeProfileBinding.layoutRecommendationsSection.visibility = View.GONE
+                    storeProfileBinding.rvStoreRecommendations.visibility = View.GONE
+                    storeProfileBinding.tvNoRecommendations.visibility = View.GONE
                 }
             }
         }
@@ -1745,7 +1828,16 @@ class StoreProfileActivity : BaseActivity() {
             }
         }
         storeProfileBinding.tvProfileStoreDesc.setOnClickListener {
-            if (isEditingStore) storeProfileBinding.btnEditDescInline.performClick()
+            if (isEditingStore) {
+                storeProfileBinding.btnEditDescInline.performClick()
+            } else if (storeProfileBinding.tvToggleStoreDesc.visibility == View.VISIBLE) {
+                isStoreDescExpanded = !isStoreDescExpanded
+                applyStoreDescriptionCollapseState()
+            }
+        }
+        storeProfileBinding.tvToggleStoreDesc.setOnClickListener {
+            isStoreDescExpanded = !isStoreDescExpanded
+            applyStoreDescriptionCollapseState()
         }
 
         storeProfileBinding.btnEditOwnerInline.setOnClickListener {
@@ -2088,8 +2180,12 @@ class StoreProfileActivity : BaseActivity() {
         }
     }
 
-    private fun showSubscriptionBottomSheet(defaultTier: String = BillingManager.TIER_VIP_30) {
-        BillingManager.showSubscriptionBottomSheet(this, billingManager, defaultTier)
+    private fun showSubscriptionBottomSheet(defaultTier: String = BillingManager.TIER_BUSINESS) {
+        com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(
+            this,
+            billingManager,
+            BillingManager.normalizeTier(defaultTier)
+        )
     }
 
     private fun showVerifiedBadgeInfoDialog() {
@@ -2195,6 +2291,62 @@ class StoreProfileActivity : BaseActivity() {
         }
         if (storeCoverUrl.isNullOrEmpty()) {
             storeProfileBinding.layoutCoverPlaceholder.visibility = if (isEditingStore) View.VISIBLE else View.GONE
+        }
+        applyStoreDescriptionCollapseState()
+    }
+
+    private fun applyStoreDescriptionCollapseState() {
+        val tv = storeProfileBinding.tvProfileStoreDesc
+        val toggle = storeProfileBinding.tvToggleStoreDesc
+
+        val isLightOnDark = descTextTheme == "LIGHT" && descBgType != "NONE"
+        if (isLightOnDark) {
+            toggle.setTextColor(Color.WHITE)
+            toggle.setShadowLayer(4f, 1f, 1.5f, Color.parseColor("#80000000"))
+        } else {
+            toggle.setTextColor(ContextCompat.getColor(this, R.color.purple_600))
+            toggle.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        }
+
+        if (isEditingStore || storeDescription.isBlank()) {
+            tv.maxLines = Int.MAX_VALUE
+            tv.ellipsize = null
+            toggle.visibility = View.GONE
+            return
+        }
+
+        if (isStoreDescExpanded) {
+            tv.maxLines = Int.MAX_VALUE
+            tv.ellipsize = null
+            tv.post {
+                if (isFinishing || isDestroyed) return@post
+                if (isEditingStore) {
+                    toggle.visibility = View.GONE
+                    return@post
+                }
+                val exceeds = tv.lineCount > 4
+                toggle.visibility = if (exceeds) View.VISIBLE else View.GONE
+                toggle.text = "Ver menos"
+            }
+        } else {
+            tv.maxLines = 4
+            tv.ellipsize = android.text.TextUtils.TruncateAt.END
+            tv.post {
+                if (isFinishing || isDestroyed) return@post
+                if (isEditingStore) {
+                    tv.maxLines = Int.MAX_VALUE
+                    tv.ellipsize = null
+                    toggle.visibility = View.GONE
+                    return@post
+                }
+                val layout = tv.layout
+                val isTruncated = layout != null && (
+                    layout.lineCount > 4 ||
+                        (layout.lineCount > 0 && layout.getEllipsisCount(layout.lineCount - 1) > 0)
+                    )
+                toggle.visibility = if (isTruncated) View.VISIBLE else View.GONE
+                toggle.text = "Ver más"
+            }
         }
     }
 
@@ -3513,6 +3665,7 @@ class StoreProfileActivity : BaseActivity() {
             }
             storeProfileBinding.tvProfileStoreDesc.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         }
+        applyStoreDescriptionCollapseState()
     }
 
     private fun createHeaderGradient(gradientId: String): Drawable {
@@ -4427,6 +4580,7 @@ class StoreProfileActivity : BaseActivity() {
                 (fields["business_logo_frame"] as? String)?.let {
                     prefs.putString("${docId}_logo_frame", it)
                     if (docId == "PRODUCTS" || docId == "business") prefs.putString("business_logo_frame", it)
+                    com.gomezmart.app.fragment.BuyerMarketplaceFragment.updateCachedStoreLogoFrame(storeId, docId, it)
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                 }
                 (fields["business_cover_url"] as? String)?.let {
@@ -5056,7 +5210,12 @@ class StoreProfileActivity : BaseActivity() {
                     if (owner.isBlank()) spEdit.remove("${doc.id}_owner_name").remove("${doc.id}_owner_name_styled")
                     if (logo.isNullOrBlank()) spEdit.remove("${doc.id}_logo_url")
                     if (cover.isNullOrBlank()) spEdit.remove("${doc.id}_cover_url")
+                    spEdit.putString("${doc.id}_logo_frame", storeLogoFrameId)
+                    if (doc.id == "PRODUCTS" || doc.id == "business") {
+                        spEdit.putString("business_logo_frame", storeLogoFrameId)
+                    }
                     spEdit.apply()
+                    com.gomezmart.app.fragment.BuyerMarketplaceFragment.updateCachedStoreLogoFrame(storeId, bType, storeLogoFrameId)
                 }
 
                 headerBgType = doc.getString("header_bg_type") ?: "NONE"
@@ -5702,6 +5861,7 @@ class StoreProfileActivity : BaseActivity() {
             }
             sp.putBoolean("${bType}_is_online", false)
             sp.apply()
+            com.gomezmart.app.fragment.BuyerMarketplaceFragment.updateCachedStoreLogoFrame(storeId, bType, "")
             val lower = bType.lowercase(Locale.ROOT)
             runCatching { File(filesDir, "${lower}_logo_live.png").delete() }
             runCatching { File(filesDir, "${lower}_cover_live.png").delete() }
@@ -6140,7 +6300,30 @@ class StoreProfileActivity : BaseActivity() {
                     viewModel.reviews.collect { reviews ->
                         currentReviewsList = reviews
                         reviewsAdapter.updateData(reviews)
-                        storeProfileBinding.tvNoReviews.visibility = if (reviews.isEmpty()) View.VISIBLE else View.GONE
+                        val isEmptyReviews = reviews.isEmpty()
+                        storeProfileBinding.cardEmptyReviews.visibility = if (isEmptyReviews) View.VISIBLE else View.GONE
+                        storeProfileBinding.tvNoReviews.visibility = if (isEmptyReviews) View.VISIBLE else View.GONE
+                        if (isEmptyReviews) {
+                            when {
+                                isOwner -> {
+                                    storeProfileBinding.tvNoReviews.text = "Aún no tienes reseñas ✨"
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Cuando tus clientes califiquen tu negocio, sus comentarios aparecerán aquí."
+                                    storeProfileBinding.btnEmptyReviewCta.visibility = View.GONE
+                                }
+                                isGuestUser() -> {
+                                    storeProfileBinding.tvNoReviews.text = "Sé el primero en calificar este negocio ✨"
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Inicia sesión para compartir tu experiencia con otros compradores."
+                                    storeProfileBinding.btnEmptyReviewCta.text = "⭐ Iniciar sesión para calificar"
+                                    storeProfileBinding.btnEmptyReviewCta.visibility = View.VISIBLE
+                                }
+                                else -> {
+                                    storeProfileBinding.tvNoReviews.text = "Sé el primero en calificar este negocio ✨"
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Tu opinión ayuda a otros compradores a elegir con confianza."
+                                    storeProfileBinding.btnEmptyReviewCta.text = "⭐ Escribir reseña"
+                                    storeProfileBinding.btnEmptyReviewCta.visibility = View.VISIBLE
+                                }
+                            }
+                        }
 
                         val reviewCount = reviews.size
                         val avgRating = if (reviews.isNotEmpty()) reviews.map { it.rating }.average() else 0.0

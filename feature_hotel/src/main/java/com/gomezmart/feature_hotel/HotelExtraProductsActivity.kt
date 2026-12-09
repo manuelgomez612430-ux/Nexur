@@ -49,6 +49,8 @@ import com.gomezmart.app.util.BillingManager
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -315,6 +317,69 @@ class HotelExtraProductsActivity : BaseActivity() {
         val symbol = CurrencyManager.getSymbol(this)
         sheetBinding.tilExtraPrice.hint = "Precio ($symbol)"
 
+        val editingProductId = existing?.id
+        var nameDuplicateJob: Job? = null
+        var barcodeDuplicateJob: Job? = null
+
+        fun triggerNameDuplicateCheck(rawName: String, fromAi: Boolean, debounceMs: Long = 250L) {
+            nameDuplicateJob?.cancel()
+            val normalized = rawName.trim().lowercase(Locale.getDefault())
+            if (normalized.isEmpty()) {
+                sheetBinding.tvExtraDuplicateNameHint.isVisible = false
+                return
+            }
+            nameDuplicateJob = lifecycleScope.launch {
+                if (debounceMs > 0L) delay(debounceMs)
+                val duplicate = withContext(Dispatchers.IO) {
+                    database.hotelDao().getAllExtraProductsOnce().firstOrNull { item ->
+                        !item.isDeleted &&
+                            item.id != editingProductId &&
+                            item.name.trim().lowercase(Locale.getDefault()) == normalized
+                    }
+                }
+                if (!dialog.isShowing) return@launch
+                if (duplicate != null) {
+                    sheetBinding.tvExtraDuplicateNameHint.text = if (fromAi) {
+                        "⚠️ Nexi detectó que ya existe un producto extra con este nombre: ${duplicate.name}"
+                    } else {
+                        "⚠️ Ya existe un producto extra con este nombre: ${duplicate.name}"
+                    }
+                    sheetBinding.tvExtraDuplicateNameHint.isVisible = true
+                } else {
+                    sheetBinding.tvExtraDuplicateNameHint.isVisible = false
+                }
+            }
+        }
+
+        fun triggerBarcodeDuplicateCheck(rawBarcode: String, debounceMs: Long = 250L) {
+            barcodeDuplicateJob?.cancel()
+            val normalized = rawBarcode.trim().lowercase(Locale.getDefault())
+            if (normalized.isEmpty()) {
+                sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = false
+                sheetBinding.tilExtraBarcode.error = null
+                return
+            }
+            barcodeDuplicateJob = lifecycleScope.launch {
+                if (debounceMs > 0L) delay(debounceMs)
+                val duplicate = withContext(Dispatchers.IO) {
+                    database.hotelDao().getAllExtraProductsOnce().firstOrNull { item ->
+                        !item.isDeleted &&
+                            item.id != editingProductId &&
+                            item.barcode.trim().isNotEmpty() &&
+                            item.barcode.trim().lowercase(Locale.getDefault()) == normalized
+                    }
+                }
+                if (!dialog.isShowing) return@launch
+                if (duplicate != null) {
+                    sheetBinding.tvExtraDuplicateBarcodeHint.text = "⚠️ Este código ya pertenece a: ${duplicate.name}"
+                    sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = true
+                } else {
+                    sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = false
+                    sheetBinding.tilExtraBarcode.error = null
+                }
+            }
+        }
+
         var currentPhotoPath: String = existing?.photoPath.orEmpty()
         var currentPhotoUrl: String = existing?.photoUrl.orEmpty()
 
@@ -353,14 +418,24 @@ class HotelExtraProductsActivity : BaseActivity() {
                     }
                 },
                 onProductInfo = { info ->
+                    var aiFilledName = false
                     if (sheetBinding.etExtraName.text.isNullOrBlank() && info.productName.isNotBlank()) {
                         sheetBinding.etExtraName.setText(info.productName)
+                        aiFilledName = true
                     }
                     if (info.description.isNotBlank()) {
                         sheetBinding.etExtraDescription.setText(info.description)
                     }
                     if (sheetBinding.etExtraPrice.text.isNullOrBlank() && info.hasPrice) {
                         sheetBinding.etExtraPrice.setText(String.format(Locale.US, "%.2f", info.priceSuggestedPen))
+                    }
+                    val candidateName = if (aiFilledName) {
+                        info.productName
+                    } else {
+                        sheetBinding.etExtraName.text?.toString().orEmpty()
+                    }
+                    if (candidateName.isNotBlank()) {
+                        triggerNameDuplicateCheck(candidateName, fromAi = true, debounceMs = 0L)
                     }
                 },
                 onUpgradeProRequested = {
@@ -386,6 +461,16 @@ class HotelExtraProductsActivity : BaseActivity() {
             if (prefillBarcode.isNotBlank()) {
                 sheetBinding.etExtraBarcode.setText(prefillBarcode)
             }
+        }
+
+        sheetBinding.etExtraName.doAfterTextChanged { editable ->
+            sheetBinding.tilExtraName.error = null
+            triggerNameDuplicateCheck(editable?.toString().orEmpty(), fromAi = false)
+        }
+
+        sheetBinding.etExtraBarcode.doAfterTextChanged { editable ->
+            sheetBinding.tilExtraBarcode.error = null
+            triggerBarcodeDuplicateCheck(editable?.toString().orEmpty())
         }
 
         fun updateStockFieldEnabled() {
@@ -468,6 +553,7 @@ class HotelExtraProductsActivity : BaseActivity() {
                     val raw = barcode.rawValue?.trim().orEmpty()
                     if (raw.isNotEmpty()) {
                         sheetBinding.etExtraBarcode.setText(raw)
+                        triggerBarcodeDuplicateCheck(raw, debounceMs = 0L)
                     }
                 }
                 .addOnFailureListener {
@@ -525,6 +611,27 @@ class HotelExtraProductsActivity : BaseActivity() {
 
             sheetBinding.btnSaveExtraProduct.isEnabled = false
             lifecycleScope.launch {
+                if (barcode.isNotEmpty()) {
+                    val normalizedCode = barcode.lowercase(Locale.getDefault())
+                    val barcodeOwner = withContext(Dispatchers.IO) {
+                        database.hotelDao().getAllExtraProductsOnce().firstOrNull { item ->
+                            !item.isDeleted &&
+                                item.id != editingProductId &&
+                                item.barcode.trim().isNotEmpty() &&
+                                item.barcode.trim().lowercase(Locale.getDefault()) == normalizedCode
+                        }
+                    }
+                    if (barcodeOwner != null) {
+                        val msg = "Este código ya pertenece a: ${barcodeOwner.name}"
+                        sheetBinding.tilExtraBarcode.error = msg
+                        sheetBinding.tvExtraDuplicateBarcodeHint.text = "⚠️ $msg"
+                        sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = true
+                        sheetBinding.btnSaveExtraProduct.isEnabled = true
+                        return@launch
+                    }
+                }
+                sheetBinding.tilExtraBarcode.error = null
+
                 val now = System.currentTimeMillis()
                 val entity = if (existing != null) {
                     existing.copy(
@@ -569,10 +676,17 @@ class HotelExtraProductsActivity : BaseActivity() {
         }
 
         dialog.setOnDismissListener {
+            nameDuplicateJob?.cancel()
+            barcodeDuplicateJob?.cancel()
             activePhotoReadyCallback = null
         }
 
         dialog.show()
+        ViewCompat.requestApplyInsets(sheetBinding.contentAddExtraSheet)
+
+        if (existing == null && prefillBarcode.isNotBlank()) {
+            triggerBarcodeDuplicateCheck(prefillBarcode, debounceMs = 0L)
+        }
     }
 
     private fun getHotelExtrasDir(): File {

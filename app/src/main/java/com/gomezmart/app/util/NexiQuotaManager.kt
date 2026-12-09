@@ -30,8 +30,10 @@ object NexiQuotaManager {
 
     const val LIMIT_FREE = 0
     const val FREE_TRIAL_TOTAL_LIMIT = 3
+    const val LIMIT_BASIC = 5
     const val LIMIT_PRO_15 = 10
     const val LIMIT_VIP_30 = 50
+    const val LIMIT_VIP = 100
 
     private const val PREFS_NAME = "NexiQuotaPrefs"
     private const val KEY_DATE = "quota_date"
@@ -75,7 +77,7 @@ object NexiQuotaManager {
                 isFreeTrial = false
             )
         }
-        if (tier == BillingManager.TIER_FREE) {
+        if (BillingManager.normalizeTier(tier) == BillingManager.TIER_FREE) {
             val safeTrialUsed = freeTrialUsed.coerceAtLeast(0)
             val remaining = (FREE_TRIAL_TOTAL_LIMIT - safeTrialUsed).coerceAtLeast(0)
             return QuotaStatus(
@@ -99,13 +101,26 @@ object NexiQuotaManager {
         )
     }
 
+    private fun resolveDailyLimitForTier(context: Context, rawTier: String): Int {
+        return when (BillingManager.normalizeTier(rawTier)) {
+            BillingManager.TIER_VIP -> maxOf(
+                AppRemoteConfigGuard.getNexiDailyLimit(context, BillingManager.TIER_VIP_30),
+                LIMIT_VIP
+            )
+            BillingManager.TIER_BUSINESS -> AppRemoteConfigGuard.getNexiDailyLimit(context, BillingManager.TIER_VIP_30)
+            BillingManager.TIER_PRO -> AppRemoteConfigGuard.getNexiDailyLimit(context, BillingManager.TIER_PRO_15)
+            BillingManager.TIER_BASIC -> LIMIT_BASIC
+            else -> AppRemoteConfigGuard.getNexiDailyLimit(context, BillingManager.TIER_FREE)
+        }
+    }
+
     /**
      * Devuelve el límite diario configurado según el plan de suscripción activo
      * (lee cuotas remotas desde `app_config/global` con respaldo seguro por defecto).
      */
     fun getDailyLimit(context: Context): Int {
         val tier = BillingManager.getActiveTier(context)
-        return AppRemoteConfigGuard.getNexiDailyLimit(context, tier)
+        return resolveDailyLimitForTier(context, tier)
     }
 
     /**
@@ -113,7 +128,7 @@ object NexiQuotaManager {
      */
     fun getQuotaStatus(context: Context): QuotaStatus {
         val tier = BillingManager.getActiveTier(context)
-        val limit = AppRemoteConfigGuard.getNexiDailyLimit(context, tier)
+        val limit = resolveDailyLimitForTier(context, tier)
 
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val todayStr = getTodayDateString()
@@ -237,8 +252,10 @@ object NexiQuotaManager {
         val btnUpgradePlan = dialogView.findViewById<MaterialButton>(R.id.btnNexiUpgradeAction)
         val btnClose = dialogView.findViewById<MaterialButton>(R.id.btnNexiUpgradeCancel)
 
-        val proLimit = AppRemoteConfigGuard.getNexiDailyLimit(activity, BillingManager.TIER_PRO_15)
-        val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(activity, BillingManager.TIER_VIP_30)
+        val proLimit = resolveDailyLimitForTier(activity, BillingManager.TIER_PRO)
+        val businessLimit = resolveDailyLimitForTier(activity, BillingManager.TIER_BUSINESS)
+        val vipLimit = resolveDailyLimitForTier(activity, BillingManager.TIER_VIP)
+        val normalizedTier = BillingManager.normalizeTier(status.tier)
 
         if (status.isFreeUser) {
             val bType = activity.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
@@ -254,8 +271,9 @@ object NexiQuotaManager {
                 "Desbloquea a Nexi con un Plan"
             }
             tvDesc.text = "$roleDesc\n\n" +
-                    "• Plan Profesional (S/ 15): $proLimit consultas/día + 18 créditos IA\n" +
-                    "• Plan Empresarial (S/ 30): $vipLimit consultas/día + 45 créditos IA"
+                    "• Plan Básico (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC]}): ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_BASIC)} créditos IA/mes\n" +
+                    "• Plan Profesional (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_PRO]}): $proLimit consultas/día + ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_PRO)} créditos IA/mes\n" +
+                    "• Plan Empresarial (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS]}): $businessLimit consultas/día + ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_BUSINESS)} créditos IA/mes"
             tvQuotaBadge.text = if (status.isFreeTrial) {
                 "🎁 $FREE_TRIAL_TOTAL_LIMIT/$FREE_TRIAL_TOTAL_LIMIT pruebas gratis usadas"
             } else {
@@ -264,18 +282,27 @@ object NexiQuotaManager {
             tvQuotaBadge.setTextColor(Color.parseColor("#B45309"))
             btnUpgradePlan.text = "Ver Planes y Regalos ⭐"
         } else {
-            val planName = if (status.tier == BillingManager.TIER_VIP_30) "Empresarial" else "Profesional"
+            val planName = BillingManager.getDisplayName(normalizedTier)
             tvTitle.text = "Cuota Diaria de Nexi Completada"
-            tvDesc.text = "Has alcanzado tu límite de hoy en el Plan $planName (${status.usedToday}/${status.limit} peticiones).\n\n" +
-                    "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes cambiar al Plan Empresarial ($vipLimit peticiones/día)."
+            val nextPlanHint = when (normalizedTier) {
+                BillingManager.TIER_VIP -> "Tu cuota se reiniciará automáticamente a la medianoche."
+                BillingManager.TIER_BUSINESS -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan VIP ($vipLimit peticiones/día)."
+                else -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan Empresarial ($businessLimit peticiones/día)."
+            }
+            tvDesc.text = "Has alcanzado tu límite de hoy en el Plan $planName (${status.usedToday}/${status.limit} peticiones).\n\n$nextPlanHint"
             tvQuotaBadge.text = "⏱️ ${status.usedToday} de ${status.limit} peticiones hoy"
             tvQuotaBadge.setTextColor(Color.parseColor("#7C3AED"))
-            btnUpgradePlan.text = if (status.tier == BillingManager.TIER_VIP_30) "Ver Detalles del Plan" else "Subir a Plan Empresarial ($vipLimit/día) 👑"
+            btnUpgradePlan.text = when (normalizedTier) {
+                BillingManager.TIER_VIP -> "Ver Detalles del Plan"
+                BillingManager.TIER_BUSINESS -> "Subir a Plan VIP ($vipLimit/día) 💎"
+                else -> "Subir a Plan Empresarial ($businessLimit/día) 👑"
+            }
         }
 
         btnUpgradePlan.setOnClickListener {
             dialog.dismiss()
-            BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), BillingManager.TIER_VIP_30)
+            val targetTier = if (normalizedTier == BillingManager.TIER_BUSINESS) BillingManager.TIER_VIP else BillingManager.TIER_BUSINESS
+            BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity), targetTier)
         }
 
         btnClose.setOnClickListener {

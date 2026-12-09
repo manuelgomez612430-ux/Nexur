@@ -30,7 +30,12 @@ import com.gomezmart.app.databinding.ItemStoreBinding
 import com.gomezmart.app.util.GlideHelper
 import com.google.firebase.firestore.DocumentSnapshot
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 
@@ -172,6 +177,8 @@ class SearchBusinessActivity : BaseActivity() {
                         .directoryUserDao().getAllUsersOnce("").associateBy { it.uid }
                 }.getOrDefault(emptyMap())
 
+                val legacyFrameHydrationCandidates = mutableListOf<StoreModel>()
+
                 for ((sId, docs) in userDocsMap) {
                     if (sId == myUid) continue // No mostrar mi propio negocio
                     
@@ -201,29 +208,109 @@ class SearchBusinessActivity : BaseActivity() {
                         rawIsVerified = ownerDir?.isVerified ?: com.gomezmart.app.util.ModerationReportHelper.isGroupVerified(docs, bType)
                     )
 
-                    allStores.add(
-                        StoreModel(
-                            id = sId,
-                            name = sName,
-                            address = sAddr,
-                            logoUrl = sLogo,
-                            businessType = bType,
-                            isVerified = resolved.isOfficiallyVerified,
-                            ownerPlanTier = resolved.planTier.rawCode,
-                            ownerPlanExpiresAt = resolved.planExpiresAt,
-                            verificationStatus = resolved.verificationStatus.rawCode,
-                            logoFrameId = mainDoc.getString("business_logo_frame").orEmpty()
-                        )
+                    val remoteFrame = mainDoc.getString("business_logo_frame")?.trim().orEmpty()
+                        .ifBlank { mainDoc.getString("logoFrameId")?.trim().orEmpty() }
+                        .ifBlank { businessDoc?.getString("business_logo_frame")?.trim().orEmpty() }
+                        .ifBlank {
+                            docs.firstNotNullOfOrNull {
+                                it.getString("business_logo_frame")?.trim()?.takeIf { f -> f.isNotBlank() }
+                            }.orEmpty()
+                        }
+                    val cachedFrame = com.gomezmart.app.fragment.BuyerMarketplaceFragment.getCachedStoreLogoFrame(sId, bType)
+                    val resolvedFrame = remoteFrame.ifBlank { cachedFrame.orEmpty() }
+                    if (remoteFrame.isNotBlank()) {
+                        com.gomezmart.app.fragment.BuyerMarketplaceFragment.updateCachedStoreLogoFrame(sId, bType, remoteFrame)
+                    }
+
+                    val storeModel = StoreModel(
+                        id = sId,
+                        name = sName,
+                        address = sAddr,
+                        logoUrl = sLogo,
+                        businessType = bType,
+                        isVerified = resolved.isOfficiallyVerified,
+                        ownerPlanTier = resolved.planTier.rawCode,
+                        ownerPlanExpiresAt = resolved.planExpiresAt,
+                        verificationStatus = resolved.verificationStatus.rawCode,
+                        logoFrameId = resolvedFrame
                     )
+                    allStores.add(storeModel)
+                    if (resolvedFrame.isBlank() &&
+                        cachedFrame == null &&
+                        businessDoc == null &&
+                        bType.equals("PRODUCTS", ignoreCase = true) &&
+                        resolved.planTier.isPaidOrCourtesy
+                    ) {
+                        legacyFrameHydrationCandidates.add(storeModel)
+                    }
                 }
                 
-                adapter.setStores(allStores)
+                adapter.setStores(allStores, binding.etSearchBusiness.text?.toString().orEmpty())
+
+                if (legacyFrameHydrationCandidates.isNotEmpty()) {
+                    hydrateLegacyBusinessLogoFrames(legacyFrameHydrationCandidates.take(16))
+                }
 
             } catch (e: Exception) {
                 Log.e("SearchBusiness", "Error loading stores: ${e.message}")
                 Toast.makeText(this@SearchBusinessActivity, "Red GoMezMart no disponible en este momento", Toast.LENGTH_SHORT).show()
             } finally {
                 binding.pbLoading.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun hydrateLegacyBusinessLogoFrames(candidates: List<StoreModel>) {
+        lifecycleScope.launch(Dispatchers.IO) {
+            try {
+                val semaphore = Semaphore(6)
+                val foundByStoreId = java.util.concurrent.ConcurrentHashMap<String, String>()
+                coroutineScope {
+                    candidates.map { store ->
+                        async {
+                            semaphore.withPermit {
+                                val res = runCatching {
+                                    db.collection("users").document(store.id)
+                                        .collection("settings").document("business")
+                                        .get().await()
+                                }
+                                if (res.isSuccess) {
+                                    val doc = res.getOrNull()
+                                    val frame = if (doc != null && doc.exists()) {
+                                        doc.getString("business_logo_frame")?.trim().orEmpty()
+                                            .ifBlank { doc.getString("logoFrameId")?.trim().orEmpty() }
+                                    } else ""
+                                    com.gomezmart.app.fragment.BuyerMarketplaceFragment.updateCachedStoreLogoFrame(
+                                        store.id,
+                                        store.businessType,
+                                        frame
+                                    )
+                                    if (frame.isNotBlank()) {
+                                        foundByStoreId[store.id] = frame
+                                    }
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+                if (foundByStoreId.isEmpty()) return@launch
+                withContext(Dispatchers.Main) {
+                    if (isFinishing || isDestroyed) return@withContext
+                    var changed = false
+                    for (i in allStores.indices) {
+                        val s = allStores[i]
+                        val frame = foundByStoreId[s.id] ?: continue
+                        if (s.logoFrameId != frame) {
+                            allStores[i] = s.copy(logoFrameId = frame)
+                            changed = true
+                        }
+                    }
+                    if (changed) {
+                        adapter.setStores(allStores, binding.etSearchBusiness.text?.toString().orEmpty())
+                    }
+                }
+            } catch (_: Exception) {
+                // Mejor esfuerzo sin bloquear la búsqueda
             }
         }
     }
@@ -290,7 +377,11 @@ class SearchBusinessActivity : BaseActivity() {
         private var items = listOf<StoreModel>()
         private var filtered = listOf<StoreModel>()
 
-        fun setStores(list: List<StoreModel>) { items = list; filtered = list; notifyDataSetChanged() }
+        fun setStores(list: List<StoreModel>, currentQuery: String = "") {
+            items = list.toList()
+            filtered = if (currentQuery.isEmpty()) items else items.filter { it.name.lowercase().contains(currentQuery.lowercase()) }
+            notifyDataSetChanged()
+        }
         
         fun filter(q: String) {
             filtered = if (q.isEmpty()) items else items.filter { it.name.lowercase().contains(q.lowercase()) }
@@ -366,6 +457,11 @@ class SearchBusinessActivity : BaseActivity() {
                 root.setOnClickListener { onStoreClick(s) }
             }
         }
+        override fun onViewRecycled(holder: ViewHolder) {
+            super.onViewRecycled(holder)
+            com.gomezmart.app.util.AvatarFrameViewHelper.clearFrame(holder.b.viewStoreLogoOuterRing)
+        }
+
         override fun getItemCount() = filtered.size
     }
 }
