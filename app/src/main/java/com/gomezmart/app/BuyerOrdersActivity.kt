@@ -127,6 +127,8 @@ class BuyerOrdersActivity : BaseActivity() {
         // Generar ID de chat directo determinista para conectar con el chat existente
         val directChatId = if (myUid < storeId) "${myUid}_$storeId" else "${storeId}_$myUid"
 
+        // Chat como cliente de este negocio: va a la bandeja del negocio, no al chat personal del dueño.
+        com.gomezmart.app.businesschat.BusinessChatContext.mark(this, storeId)
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", directChatId)
             putExtra("OTHER_USER_NAME", order.storeName)

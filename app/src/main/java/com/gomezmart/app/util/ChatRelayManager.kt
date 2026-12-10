@@ -959,6 +959,28 @@ object ChatRelayManager {
                     continue
                 }
 
+                // Pedido o tarjeta de producto de un cliente para MI negocio: con el chat del negocio
+                // encendido lo mueve el servidor a la bandeja del negocio (functions/businessChat.js).
+                // No se guarda como chat personal ni se borra aquí. Si después de unos minutos sigue en el
+                // buzón (el servidor no lo movió), se muestra como siempre: nunca se pierde un pedido.
+                val pendingAgeMs = System.currentTimeMillis() - extractMillis(doc.get("timestamp"))
+                if (pendingAgeMs < com.gomezmart.app.businesschat.BusinessChat.SERVER_ROUTE_GRACE_MS &&
+                    com.gomezmart.app.businesschat.BusinessChat.isEnabled(context) &&
+                    com.gomezmart.app.businesschat.BusinessChat.isBusinessBoundPending(
+                        myUid = myUid,
+                        senderId = senderId,
+                        productStoreId = doc.getString("productStoreId").orEmpty(),
+                        messageType = doc.getString("messageType") ?: doc.getString("type") ?: "TEXT",
+                        channel = doc.getString("channel").orEmpty()
+                    )
+                ) {
+                    continue
+                }
+                // Me respondió un negocio desde su chat de negocio: lo que yo le escriba va a esa bandeja.
+                if (doc.getString("channel").equals("BUSINESS", ignoreCase = true)) {
+                    com.gomezmart.app.businesschat.BusinessChatContext.mark(context, senderId)
+                }
+
                 // Unificar siempre por chatId canónico (evita chats duplicados negocio vs dueño)
                 val chatId = buildDirectChatId(myUid, senderId)
 
@@ -1913,6 +1935,14 @@ object ChatRelayManager {
             }
             if (msg.isForwarded) {
                 pendingPayload["isForwarded"] = true
+            }
+            // Cliente escribiendo a un negocio: el servidor lo lleva a la bandeja del negocio
+            // (functions/businessChat.js) y no al chat personal del dueño.
+            if (!pendingPayload.containsKey("productStoreId") &&
+                com.gomezmart.app.businesschat.BusinessChat.isEnabled(context) &&
+                com.gomezmart.app.businesschat.BusinessChatContext.isBusiness(context, otherUid)
+            ) {
+                pendingPayload["productStoreId"] = otherUid
             }
 
             val firestore = FirebaseFirestore.getInstance()

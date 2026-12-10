@@ -211,6 +211,7 @@
         <activity android:name=".BusinessMapSelectorActivity" android:exported="false" android:label="Seleccionar Ubicación del Negocio" />
         <activity android:name=".CollabAccountActivity" android:exported="false" android:label="Mi Cuenta" />
         <activity android:name=".team.TeamManageActivity" android:exported="false" android:label="Equipo" />
+        <activity android:name=".businesschat.BusinessChatActivity" android:exported="false" android:label="Chat del negocio" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".team.TeamWorkActivity" android:exported="false" android:label="Tareas y pagos del equipo" />
         <activity android:name=".ViewedHistoryActivity" android:exported="false" android:label="Historial de navegación" />
         <activity android:name=".DeliveriesActivity" android:exported="false" android:label="Gestión de Entregas" />

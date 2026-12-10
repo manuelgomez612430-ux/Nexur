@@ -272,6 +272,8 @@ class LoanStoreProfileActivity : BaseActivity() {
         }
 
         val chatId = if (myUid < sId) "${myUid}_${sId}" else "${sId}_${myUid}"
+        // Chat como cliente de este negocio: va a la bandeja del negocio, no al chat personal del dueño.
+        com.gomezmart.app.businesschat.BusinessChatContext.mark(this, sId)
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", chatId)
             putExtra("OTHER_USER_ID", sId)

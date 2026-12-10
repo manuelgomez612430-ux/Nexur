@@ -39,6 +39,10 @@ const MESSAGE_TYPES = ["TEXT", "IMAGE", "PRODUCT_CARD", "ORDER_ALERT"];
 const BUSINESS_TYPES = ["PRODUCTS", "HOTEL", "LOANS"];
 const MAX_AGENT_PUSH = 20;
 const PENDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Primera versión de la app con la bandeja del negocio (1.5.83). Dueños con versiones viejas siguen como antes. */
+const MIN_APP_VERSION_CODE = 96;
+const FLAG_CACHE_MS = 60 * 1000;
+let flagCache = { value: false, at: 0 };
 
 function clean(raw, max = 200) {
   return String(raw == null ? "" : raw).trim().slice(0, max);
@@ -409,6 +413,27 @@ async function handleBusinessMessageCreated(admin, { ownerUid, customerUid, mess
   return { side, delivered: true };
 }
 
+/** ¿Está encendido el chat del negocio? (`app_config/global.feature_flags.business_chat`, caché 1 min). */
+async function isBusinessChatEnabled(db, nowMs = Date.now()) {
+  if (nowMs - flagCache.at < FLAG_CACHE_MS) return flagCache.value;
+  let value = false;
+  try {
+    const snap = await db.collection("app_config").doc("global").get();
+    const flags = (snap.exists && snap.get("feature_flags")) || {};
+    value = flags.business_chat === true || String(flags.business_chat).toLowerCase() === "true";
+  } catch (_) {
+    value = flagCache.value;
+  }
+  flagCache = { value, at: nowMs };
+  return value;
+}
+
+/** ¿La app del dueño ya tiene la bandeja del negocio? (si no, sus pedidos siguen en su chat como antes). */
+function ownerAppSupportsBusinessChat(userData) {
+  const code = Number(userData && userData.appVersionCode);
+  return Number.isFinite(code) && code >= MIN_APP_VERSION_CODE;
+}
+
 /**
  * Versiones viejas del cliente: si el mensaje que llegó al buzón personal del dueño es para la tienda,
  * se copia a la bandeja del negocio y se quita del buzón personal. Devuelve true si lo movió.
@@ -416,6 +441,9 @@ async function handleBusinessMessageCreated(admin, { ownerUid, customerUid, mess
 async function routePendingToBusiness(admin, { recipientUid, messageId, data }) {
   if (!isBusinessBoundPending(data, recipientUid)) return false;
   const db = admin.firestore();
+  if (!(await isBusinessChatEnabled(db))) return false;
+  const ownerSnap = await db.collection("users").doc(recipientUid).get().catch(() => null);
+  if (!ownerAppSupportsBusinessChat(ownerSnap && ownerSnap.exists ? ownerSnap.data() : null)) return false;
   const customerUid = clean(data.senderId, 128);
   const msgRef = db.collection("business_inbox").doc(recipientUid)
     .collection("threads").doc(customerUid).collection("messages").doc(messageId);
@@ -446,6 +474,10 @@ async function handleThreadUpdated(admin, { ownerUid, customerUid, before, after
 
 module.exports = {
   BUSINESS_CHAT_PERMISSION,
+  MIN_APP_VERSION_CODE,
+  isBusinessChatEnabled,
+  ownerAppSupportsBusinessChat,
+  _resetFlagCacheForTests: () => { flagCache = { value: false, at: 0 }; },
   SIDE_CUSTOMER,
   SIDE_BUSINESS,
   CHANNEL_BUSINESS,

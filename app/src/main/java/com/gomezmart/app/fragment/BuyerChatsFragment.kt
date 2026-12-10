@@ -56,6 +56,8 @@ import java.util.*
 class BuyerChatsFragment : Fragment() {
 
     private var _binding: FragmentBuyerChatsBinding? = null
+    // Pestañas Personal | Negocio (chat del negocio separado del personal)
+    private var businessInbox: com.gomezmart.app.businesschat.BusinessInboxController? = null
     private val binding get() = _binding!!
 
     private lateinit var activeChatsAdapter: ActiveChatsAdapter
@@ -160,6 +162,8 @@ class BuyerChatsFragment : Fragment() {
         val base = activity as? BaseActivity
         base?.applyWindowInsets(binding.headerBuyerChats, applyTop = true, applyBottom = false, applyHorizontal = true)
         base?.applyWindowInsets(binding.layoutChatsSection, applyTop = false, applyBottom = false, applyHorizontal = true)
+        base?.applyWindowInsets(binding.layoutBusinessSection, applyTop = false, applyBottom = false, applyHorizontal = true)
+        businessInbox = com.gomezmart.app.businesschat.BusinessInboxController(requireContext(), binding).also { it.setup() }
 
         if (activity is MailboxActivity || arguments?.getBoolean("SHOW_BACK_BUTTON") == true) {
             binding.btnBackBuyerChats.visibility = View.VISIBLE
@@ -201,7 +205,10 @@ class BuyerChatsFragment : Fragment() {
         when (initialTab?.uppercase()) {
             "REQUESTS", "FRIENDS" -> binding.chipChatsFriends.isChecked = true
         }
+        openBusinessTabOnStart = initialTab?.uppercase() == "BUSINESS"
     }
+
+    private var openBusinessTabOnStart = false
 
     // En modo invitado la tarjeta "Inicia sesión para chatear" va centrada; el estado vacío no se muestra encima.
     private fun isGuestMode(): Boolean = (activity as? BaseActivity)?.isGuestUser() == true
@@ -1257,6 +1264,8 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        businessInbox?.start(openBusiness = openBusinessTabOnStart)
+        openBusinessTabOnStart = false
         refreshBackupBanner()
         val myUid = auth.currentUser?.uid ?: "GUEST"
         if (allActiveRows.isNotEmpty()) {
@@ -1360,6 +1369,8 @@ class BuyerChatsFragment : Fragment() {
 
     override fun onDestroyView() {
         super.onDestroyView()
+        businessInbox?.stop()
+        businessInbox = null
         pauseListenersJob?.cancel()
         pauseListenersJob = null
         listenersPausedOnStop = false

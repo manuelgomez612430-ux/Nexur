@@ -475,6 +475,7 @@ class OrderConfirmActivity : BaseActivity() {
         val storeId = st.group.storeId
         val items = st.group.items
         val chatId = ChatRelayManager.buildDirectChatId(myUid, storeId)
+        com.gomezmart.app.businesschat.BusinessChatContext.mark(applicationContext, storeId)
         val lead = items.firstOrNull { !it.photoUrl.isNullOrBlank() } ?: items.firstOrNull()
         val count = items.sumOf { it.quantity }
         val app = applicationContext

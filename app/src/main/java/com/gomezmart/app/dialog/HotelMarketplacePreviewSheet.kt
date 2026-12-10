@@ -622,6 +622,8 @@ object HotelMarketplacePreviewSheet {
 
         dialog.dismiss()
         val chatId = if (myUid < storeId) "${myUid}_${storeId}" else "${storeId}_${myUid}"
+        // Chat como cliente de este negocio: va a la bandeja del negocio, no al chat personal del dueño.
+        com.gomezmart.app.businesschat.BusinessChatContext.mark(activity, storeId)
         val intent = Intent(activity, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", chatId)
             putExtra("OTHER_USER_ID", storeId)

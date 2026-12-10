@@ -118,6 +118,42 @@
                             android:textSize="14sp" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
+
+                <!-- PESTAÑAS PERSONAL | NEGOCIO (solo si atiende el chat de un negocio) -->
+                <LinearLayout
+                    android:id="@+id/segBizTabs"
+                    android:layout_width="match_parent"
+                    android:layout_height="46dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_biz_segment_track"
+                    android:orientation="horizontal"
+                    android:padding="3dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tabChatsPersonal"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_biz_segment_on"
+                        android:gravity="center"
+                        android:text="Personal"
+                        android:textColor="@color/slate_900"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tabChatsBusiness"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:text="Negocio"
+                        android:textColor="@color/white"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
     </LinearLayout>
@@ -556,6 +592,122 @@
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
     </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- CHAT DEL NEGOCIO (pestaña Negocio): clientes, pedidos y delivery -->
+    <LinearLayout
+        android:id="@+id/layoutBusinessSection"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/headerBuyerChats"
+        app:layout_constraintWidth_max="620dp">
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipToPadding="false"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="4dp"
+            android:scrollbars="none">
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupBiz"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="8dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true">
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBizUnanswered"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:checked="true"
+                    android:text="Sin responder"
+                    android:textSize="13sp"
+                    app:checkedIconVisible="false"
+                    app:chipCornerRadius="17dp"
+                    app:chipMinHeight="34dp"
+                    app:chipStrokeColor="@color/marketplace_card_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBizMine"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Míos"
+                    android:textSize="13sp"
+                    app:checkedIconVisible="false"
+                    app:chipCornerRadius="17dp"
+                    app:chipMinHeight="34dp"
+                    app:chipStrokeColor="@color/marketplace_card_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBizAll"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Todos"
+                    android:textSize="13sp"
+                    app:checkedIconVisible="false"
+                    app:chipCornerRadius="17dp"
+                    app:chipMinHeight="34dp"
+                    app:chipStrokeColor="@color/marketplace_card_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="false" />
+
+                <com.google.android.material.chip.Chip
+                    android:id="@+id/chipBizDone"
+                    style="@style/Widget.Material3.Chip.Filter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Terminados"
+                    android:textSize="13sp"
+                    app:checkedIconVisible="false"
+                    app:chipCornerRadius="17dp"
+                    app:chipMinHeight="34dp"
+                    app:chipStrokeColor="@color/marketplace_card_stroke"
+                    app:chipStrokeWidth="1dp"
+                    app:ensureMinTouchTargetSize="false" />
+            </com.google.android.material.chip.ChipGroup>
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvBizThreads"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="24dp" />
+
+            <TextView
+                android:id="@+id/tvBizEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:gravity="center"
+                android:lineSpacingExtra="3dp"
+                android:padding="32dp"
+                android:textColor="@color/slate_500"
+                android:textSize="14sp"
+                android:visibility="gone" />
+        </FrameLayout>
+    </LinearLayout>
 
     <!-- FAB ESTILO WHATSAPP: Nuevo chat / Explorar Comunidad -->
     <com.google.android.material.floatingactionbutton.FloatingActionButton

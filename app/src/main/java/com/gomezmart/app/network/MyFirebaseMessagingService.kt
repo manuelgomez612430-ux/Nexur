@@ -134,6 +134,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                 "request" -> NotificationHelper.showRequestNotification(applicationContext, title)
                 "team_joined" -> com.gomezmart.app.team.TeamNotifications.showMemberJoined(applicationContext, title, message, remoteMessage.data["businessType"])
                 "team_work" -> com.gomezmart.app.team.TeamNotifications.showTeamWork(applicationContext, remoteMessage.data)
+                "business_chat" -> com.gomezmart.app.businesschat.BusinessChatNotifications.show(applicationContext, remoteMessage.data)
                 "store_update" -> NotificationHelper.showStoreUpdateNotification(applicationContext, title, message, storeId, storeName, storeType)
                 else -> {
                     if (!chatId.isNullOrBlank()) {

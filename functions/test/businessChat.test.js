@@ -216,10 +216,26 @@ test("trigger: un cliente no puede firmar como otro cliente", async () => {
   assert.equal(res.skipped, "sender_mismatch");
 });
 
+const FLAG_ON = { "app_config/global": { feature_flags: { business_chat: true } } };
+
+test("enrutador: apagado (bandera) o dueño con app vieja → el pedido se queda en su chat como antes", async () => {
+  const data = { id: "m8", senderId: "cus", message: "Pedido", messageType: "ORDER_ALERT", productStoreId: "own" };
+  bc._resetFlagCacheForTests();
+  const off = fakeAdmin({ "users/own": { appVersionCode: 99 }, "chat_inbox/own/pending/m8": data });
+  assert.equal(await bc.routePendingToBusiness(off, { recipientUid: "own", messageId: "m8", data }), false);
+  assert.equal(off.store.has("chat_inbox/own/pending/m8"), true);
+  bc._resetFlagCacheForTests();
+  const oldApp = fakeAdmin({ ...FLAG_ON, "users/own": { appVersionCode: 95 }, "chat_inbox/own/pending/m8": data });
+  assert.equal(await bc.routePendingToBusiness(oldApp, { recipientUid: "own", messageId: "m8", data }), false);
+  assert.equal(oldApp.store.has("chat_inbox/own/pending/m8"), true);
+  bc._resetFlagCacheForTests();
+});
+
 test("enrutador: pedido de versión vieja sale del buzón personal y entra al del negocio (idempotente)", async () => {
   const data = { id: "m9", senderId: "cus", senderName: "Ana", message: "Pedido", messageType: "ORDER_ALERT",
     productStoreId: "own", linkedOrderId: "o1", timestamp: NOW, expiresAt: NOW + 1, requestStatus: "ACCEPTED" };
-  const admin = fakeAdmin({ "chat_inbox/own/pending/m9": data });
+  bc._resetFlagCacheForTests();
+  const admin = fakeAdmin({ ...FLAG_ON, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m9": data });
   assert.equal(await bc.routePendingToBusiness(admin, { recipientUid: "own", messageId: "m9", data }), true);
   assert.equal(admin.store.has("chat_inbox/own/pending/m9"), false);
   const copy = admin.store.get("business_inbox/own/threads/cus/messages/m9");

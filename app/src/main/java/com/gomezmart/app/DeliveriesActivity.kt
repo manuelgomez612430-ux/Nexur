@@ -299,7 +299,17 @@ class DeliveriesActivity : BaseActivity() {
         val myUid = auth.currentUser?.uid ?: return
         val buyerId = order.buyerId
         if (buyerId.isEmpty()) return
-        
+
+        // Con el chat del negocio encendido, al cliente se le escribe desde la bandeja del negocio
+        // (la ve todo el equipo que atiende el chat), no desde el chat personal.
+        val bizOwner = if (com.gomezmart.app.businesschat.BusinessChat.isEnabled(this))
+            com.gomezmart.app.businesschat.BusinessChat.inboxOwnerUid(this) else null
+        if (bizOwner != null && bizOwner != buyerId) {
+            startActivity(com.gomezmart.app.businesschat.BusinessChatActivity.intent(
+                this, bizOwner, buyerId, com.gomezmart.app.util.OrderBuyerTrustUi.publicName(order)))
+            return
+        }
+
         val directChatId = if (myUid < buyerId) "${myUid}_$buyerId" else "${buyerId}_$myUid"
         
         val intent = Intent(this, ChatActivity::class.java).apply {
