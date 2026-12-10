@@ -990,3 +990,67 @@ describe('M6 y B1 Esquema, cotas y transiciones (chats, social, reservas, nexi_u
     await assertFails(setDoc(doc(ctx.anon(), 'users/anon1/nexi_usage/2026-12-05'), { uid: 'anon1', usedToday: 1 }));
   });
 });
+
+describe('Pedidos confiables (perfil de comprador, NO_SHOW)', () => {
+  const seed = (fn) => env.withSecurityRulesDisabled((c) => fn(c.firestore()));
+
+  it('el perfil de comprador lo lee el dueño pero solo lo escribe el servidor', async () => {
+    await seed((db) => setDoc(doc(db, 'users/buyer1/private/buyer'), { phoneVerified: true, delivered: 3 }));
+    await assertSucceeds(getDoc(doc(ctx.buyer(), 'users/buyer1/private/buyer')));
+    await assertFails(getDoc(doc(ctx.evil(), 'users/buyer1/private/buyer')));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1/private/buyer'), { phoneVerified: true }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'users/buyer1/private/buyer'), { delivered: 99 }));
+    await assertFails(deleteDoc(doc(ctx.buyer(), 'users/buyer1/private/buyer')));
+    // La bóveda de contacto sigue siendo del dueño.
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/buyer1/private/contact'), { phone: '+51999' }));
+  });
+
+  it('índices de celular/DNI y eventos de reputación: sin acceso desde la app', async () => {
+    await assertFails(getDoc(doc(ctx.buyer(), 'buyer_phone_index/abc')));
+    await assertFails(setDoc(doc(ctx.buyer(), 'buyer_phone_index/abc'), { uid: 'buyer1' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'buyer_dni_index/abc'), { uid: 'buyer1' }));
+    await assertFails(setDoc(doc(ctx.owner(), 'buyer_trust_events/o1'), { countedStatus: 'DELIVERED' }));
+  });
+
+  it('versión vieja de la app sigue creando pedidos, pero no puede fingirse verificada', async () => {
+    const base = { buyerId: 'buyer1', storeId: 'owner1', status: 'PENDING', totalAmount: 5, items: [] };
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'orders/legacy1'), base));
+    await assertFails(setDoc(doc(ctx.buyer(), 'orders/fake1'), { ...base, placedVia: 'server' }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'orders/fake2'), { ...base, buyerVerified: true }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'orders/fake3'), { ...base, buyerStats: { delivered: 50 } }));
+  });
+
+  it('nadie cambia los datos del comprador ni los campos del servidor', async () => {
+    await seed((db) => setDoc(doc(db, 'orders/v1'), {
+      buyerId: 'buyer1', storeId: 'owner1', status: 'PENDING', totalAmount: 5, items: [],
+      buyerName: 'Ana Pérez', buyerPhone: '+51999', placedVia: 'server', buyerVerified: true,
+      buyerStats: { delivered: 0, noShow: 0 }, deliveryAddress: 'Av. Lima 1',
+    }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'orders/v1'), { buyerName: 'Otro' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'orders/v1'), { buyerPhone: '' }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'orders/v1'), { buyerStats: { delivered: 9 } }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'orders/v1'), { buyerUnverified: false }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'orders/v1'), { deliveryAddress: 'otra' }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'orders/v1'), { status: 'ACCEPTED' }));
+  });
+
+  it('NO_SHOW: solo el negocio, su equipo o el repartidor, desde Aceptado/Listo/En camino; es final', async () => {
+    const o = (status, extra = {}) => ({ buyerId: 'buyer1', storeId: 'owner1', status, totalAmount: 5, items: [], deliveryPersonId: 'rider1', ...extra });
+    await seed(async (db) => {
+      await setDoc(doc(db, 'orders/n1'), o('PENDING'));
+      await setDoc(doc(db, 'orders/n2'), o('ACCEPTED'));
+      await setDoc(doc(db, 'orders/n3'), o('READY_FOR_PICKUP'));
+      await setDoc(doc(db, 'orders/n4'), o('EN_ROUTE'));
+      await setDoc(doc(db, 'orders/n5'), o('NO_SHOW'));
+    });
+    const rider = () => env.authenticatedContext('rider1', pw('rider@x.com')).firestore();
+    await assertFails(updateDoc(doc(ctx.owner(), 'orders/n1'), { status: 'NO_SHOW' }));
+    await assertFails(updateDoc(doc(ctx.buyer(), 'orders/n2'), { status: 'NO_SHOW' }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'orders/n2'), { status: 'NO_SHOW' }));
+    await assertSucceeds(updateDoc(doc(ctx.collab(), 'orders/n3'), { status: 'NO_SHOW' }));
+    await assertSucceeds(updateDoc(doc(rider(), 'orders/n4'), { status: 'NO_SHOW' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'orders/n5'), { status: 'ACCEPTED' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'orders/n5'), { status: 'DELIVERED' }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'orders/n5'), { lastMessage: 'ok' }));
+  });
+});

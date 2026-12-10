@@ -440,8 +440,19 @@ service cloud.firestore {
         && (!('items' in data) || (data.items is list && data.items.size() <= 100));
     }
 
+    // Campos que solo pone el servidor (functions/buyerTrust.js): verificación del comprador,
+    // reputación y borrado de datos a 30 días. La app nunca los escribe.
+    function serverOrderFields() {
+      return [
+        'buyerVerified', 'buyerUnverified', 'buyerStats', 'placedVia', 'placedAt', 'buyerCommitted',
+        'buyerNickname', 'deliveryType', 'deliveryDistrict', 'paymentMethod', 'buyerNote',
+        'closedAt', 'piiPurgeAt', 'piiPurged', 'piiPurgedAt'
+      ];
+    }
+
     function isValidOrderCreate(data) {
       return data.get('buyerId', '') == request.auth.uid
+        && !data.keys().hasAny(serverOrderFields())
         && data.get('storeId', '') is string
         && data.get('storeId', '').size() >= 1
         && data.get('storeId', '').size() <= 128
@@ -453,7 +464,7 @@ service cloud.firestore {
     }
 
     function isValidOrderUpdate(data) {
-      return data.get('status', '') in ['PENDING', 'ACCEPTED', 'READY_FOR_PICKUP', 'EN_ROUTE', 'DELIVERED', 'CANCELLED', 'REJECTED']
+      return data.get('status', '') in ['PENDING', 'ACCEPTED', 'READY_FOR_PICKUP', 'EN_ROUTE', 'DELIVERED', 'CANCELLED', 'REJECTED', 'NO_SHOW']
         && (!('totalAmount' in data) || isNonNegativeNumber(data.totalAmount))
         && (!('deliveryFee' in data) || isNonNegativeNumber(data.deliveryFee))
         && isValidOrderCommon(data);
@@ -733,8 +744,11 @@ service cloud.firestore {
 
       // Bóveda privada de contacto/PII: correo, teléfono, DNI y dirección viven en private/contact
       // (solo propietario autenticado, SuperAdmin y el servidor; nunca lectura pública)
+      // `private/buyer` (perfil de comprador: celular verificado, DNI verificado, reputación)
+      // solo lo escribe el servidor (functions/buyerTrust.js); el dueño solo lo lee.
       match /private/{docId} {
-        allow read, write: if isOwner(userId) || isSuperAdmin();
+        allow read: if isOwner(userId) || isSuperAdmin();
+        allow write: if (isOwner(userId) && docId != 'buyer') || isSuperAdmin();
       }
 
       // Dispositivos de la cuenta para avisos push (un documento por instalación de la app).
@@ -1118,8 +1132,21 @@ service cloud.firestore {
       allow update: if (
         orderParticipant(resource.data)
         && !request.resource.data.diff(resource.data).affectedKeys()
-            .hasAny(['buyerId', 'storeId', 'items', 'totalAmount', 'deliveryFee', 'priceCheck'])
+            .hasAny(['buyerId', 'storeId', 'items', 'totalAmount', 'deliveryFee', 'priceCheck',
+                     'buyerName', 'buyerPhone', 'deliveryAddress', 'deliveryReference', 'deliveryLat', 'deliveryLng'])
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(serverOrderFields())
         && isValidOrderUpdate(request.resource.data)
+        // "No se presentó" es final y solo lo pone el negocio, su equipo de ventas o el repartidor,
+        // desde Aceptado, Listo para recoger o En camino.
+        && (resource.data.get('status', '') != 'NO_SHOW'
+            || request.resource.data.get('status', '') == 'NO_SHOW')
+        && (request.resource.data.get('status', '') != 'NO_SHOW'
+            || resource.data.get('status', '') == 'NO_SHOW'
+            || (resource.data.get('status', '') in ['ACCEPTED', 'READY_FOR_PICKUP', 'EN_ROUTE']
+                && request.auth.uid != resource.data.get('buyerId', '')
+                && (request.auth.uid == resource.data.get('storeId', '')
+                    || request.auth.uid == resource.data.get('deliveryPersonId', '')
+                    || teamCan(resource.data.get('storeId', ''), 'products.sell'))))
         && (
           request.auth.uid != resource.data.get('buyerId', '')
           || request.auth.uid == resource.data.get('storeId', '')
@@ -1163,6 +1190,17 @@ service cloud.firestore {
     }
 
     // Respaldo servidor de control de precios (solo Cloud Functions escribe; lectura solo SuperAdmin)
+    // Índices del perfil de comprador (celular/DNI cifrados) y reputación contada: solo servidor.
+    match /buyer_phone_index/{hash} {
+      allow read, write: if false;
+    }
+    match /buyer_dni_index/{hash} {
+      allow read, write: if false;
+    }
+    match /buyer_trust_events/{orderId} {
+      allow read, write: if false;
+    }
+
     match /order_price_checks/{orderId} {
       allow read: if isSuperAdmin();
       allow write: if false;
