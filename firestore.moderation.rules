@@ -446,7 +446,8 @@ service cloud.firestore {
       return [
         'buyerVerified', 'buyerUnverified', 'buyerStats', 'placedVia', 'placedAt', 'buyerCommitted',
         'buyerNickname', 'deliveryType', 'deliveryDistrict', 'paymentMethod', 'buyerNote',
-        'closedAt', 'piiPurgeAt', 'piiPurged', 'piiPurgedAt'
+        'closedAt', 'piiPurgeAt', 'piiPurged', 'piiPurgedAt',
+        'buyerPhoneVerified', 'deliveryCity', 'deliveryCountry', 'checkoutId'
       ];
     }
 

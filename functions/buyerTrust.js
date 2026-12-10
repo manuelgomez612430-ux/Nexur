@@ -17,6 +17,7 @@
  * (test/buyerTrust.test.js).
  */
 const crypto = require("node:crypto");
+const geo = require("./marketplaceIndex");
 
 const BUYER_DOC = "buyer";
 const CONTACT_DOC = "contact";
@@ -39,7 +40,15 @@ const MAX_DELIVERY_FEE = 1000;
 
 const TERMINAL_STATUSES = Object.freeze(["DELIVERED", "CANCELLED", "REJECTED", "NO_SHOW"]);
 const PAYMENT_METHODS = Object.freeze(["CASH", "YAPE_PLIN", "CARD_ON_DELIVERY"]);
-const DELIVERY_TYPES = Object.freeze(["DELIVERY", "PICKUP"]);
+// DELIVERY = reparto local (misma ciudad), SHIPPING = envío nacional (o global si la tienda cubre todo el mundo).
+const DELIVERY_TYPES = Object.freeze(["DELIVERY", "PICKUP", "SHIPPING"]);
+
+// Rellenos típicos que la gente escribe en vez de su nombre real.
+const PLACEHOLDER_NAMES = new Set([
+  "cliente", "comprador", "usuario", "user", "test", "prueba", "asd", "asdf", "qwe", "qwerty", "xd", "xxx",
+  "nn", "na", "no", "si", "ninguno", "nadie", "anonimo", "anonymous", "admin", "hola", "jaja", "jajaja",
+  "lol", "abc", "aaa", "nombre", "apellido", "sin nombre", "gomezmart", "nexur", "tienda", "fulano", "mengano",
+]);
 
 class TrustError extends Error {
   /** `code` es un código de HttpsError (invalid-argument, failed-precondition, ...). */
@@ -124,7 +133,13 @@ function validateProfileInput(input) {
       throw new TrustError("invalid-argument", "Escribe tu nombre y apellido reales.");
     }
     if (!/^[\p{L} .'-]+$/u.test(`${firstName} ${lastName}`)) {
-      throw new TrustError("invalid-argument", "El nombre solo puede tener letras.");
+      throw new TrustError("invalid-argument", "El nombre solo puede tener letras (sin números ni emojis).");
+    }
+    if (!looksLikeRealName(firstName) || !looksLikeRealName(lastName)) {
+      throw new TrustError(
+        "invalid-argument",
+        "Escribe tu nombre y apellido reales (como en tu documento). Tu apodo se sigue mostrando en el Mercado."
+      );
     }
     out.firstName = firstName;
     out.lastName = lastName;
@@ -136,15 +151,21 @@ function validateProfileInput(input) {
       const a = data.address || {};
       const street = cleanText(a.street, 200);
       const district = cleanText(a.district, 80);
+      const city = cleanText(a.city, 80);
+      const countryCode = String(a.countryCode || "").trim().toUpperCase();
       const reference = cleanText(a.reference, 200);
       const lat = toNumberOrNull(a.lat);
       const lng = toNumberOrNull(a.lng);
       if (street.length < 4) throw new TrustError("invalid-argument", "Escribe la calle y el número.");
       if (district.length < 2) throw new TrustError("invalid-argument", "Escribe tu distrito.");
+      if (city.length < 2) throw new TrustError("invalid-argument", "Escribe tu ciudad.");
+      if (!/^[A-Z]{2}$/.test(countryCode)) throw new TrustError("invalid-argument", "Elige tu país.");
       const hasPoint = lat !== null && lng !== null && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && (lat !== 0 || lng !== 0);
       out.address = {
         street,
         district,
+        city,
+        countryCode,
         reference,
         lat: hasPoint ? lat : 0,
         lng: hasPoint ? lng : 0,
@@ -152,6 +173,64 @@ function validateProfileInput(input) {
     }
   }
   return out;
+}
+
+/** ¿Parece un nombre real y no un apodo o relleno? (cada parte por separado). Pura. */
+function looksLikeRealName(part) {
+  const clean = normalizeForCompare(part).toLowerCase();
+  if (clean.replace(/[^a-zñ]/g, "").length < 2) return false;
+  if (PLACEHOLDER_NAMES.has(clean)) return false;
+  const words = clean.split(" ").filter(Boolean);
+  if (words.some((w) => PLACEHOLDER_NAMES.has(w))) return false;
+  // "aaaa", "jjjj": tres letras iguales seguidas.
+  if (/(.)\1\1/.test(clean.replace(/ /g, ""))) return false;
+  // Sin vocales no es un nombre ("xrtz").
+  if (!/[aeiouy]/.test(clean)) return false;
+  return true;
+}
+
+/**
+ * Qué formas de entrega ofrece la tienda (desde users/{tienda}/settings/PRODUCTS). Pura.
+ * Mismos campos que el índice del Mercado (functions/marketplaceIndex.js).
+ */
+function storeDeliveryProfile(settings) {
+  const st = settings || {};
+  const cfg = st.product_store_config && typeof st.product_store_config === "object" ? st.product_store_config : null;
+  const currency = String(st.currency_code || st.currencyCode || "PEN").trim().toUpperCase();
+  const countryCode = geo.resolveCountryCode(String(st.business_country || ""), st.business_country_code, currency);
+  const address = String(st.business_address || st.address || "");
+  const parts = address.split(",").map((x) => geo.cleanCityLabel(x)).filter((x) => x.length > 1);
+  const city = geo.cleanCityLabel(st.business_city || "") || (parts.length >= 2 ? parts[parts.length - 2] : "");
+  const scope = String(st.coverage_scope || "NATIONAL").trim().toUpperCase();
+  return {
+    configured: !!cfg,
+    offersPickup: cfg ? cfg.offers_pickup !== false : true,
+    offersDelivery: cfg ? Boolean(cfg.offers_delivery) : Boolean(st.offers_delivery),
+    offersShipping: Boolean(cfg?.offers_national_shipping || st.offers_national_shipping),
+    shipsGlobal: scope === "GLOBAL",
+    countryCode,
+    cityNormalized: geo.normalizeGeoToken(city),
+  };
+}
+
+/**
+ * Formas de entrega posibles para ESTE comprador en ESTA tienda. Pura.
+ * - Retiro: si la tienda lo ofrece.
+ * - Delivery: solo si el comprador está en la misma ciudad (si la tienda no tiene ciudad, mismo país).
+ * - Envío: mismo país, o cualquier país si la tienda marcó cobertura global.
+ * @returns {{PICKUP: boolean, DELIVERY: boolean, SHIPPING: boolean}}
+ */
+function allowedDeliveryTypes(store, buyerAddress) {
+  const a = buyerAddress || {};
+  const buyerCountry = String(a.countryCode || "").toUpperCase();
+  const buyerCity = geo.normalizeGeoToken(a.city || "");
+  const sameCountry = !!buyerCountry && (!store.countryCode || store.countryCode === buyerCountry);
+  const sameCity = sameCountry && (!store.cityNormalized || (!!buyerCity && buyerCity === store.cityNormalized));
+  return {
+    PICKUP: store.offersPickup,
+    DELIVERY: store.offersDelivery && sameCity,
+    SHIPPING: store.offersShipping && (store.shipsGlobal ? !!buyerCountry : sameCountry),
+  };
 }
 
 function recentNoShows(stats, now) {
@@ -190,9 +269,22 @@ function publicBuyerStats(buyer) {
   };
 }
 
-function isProfileReady(buyer) {
+/** Contacto verificado: celular por SMS (opcional) o el correo de la cuenta verificado. */
+function hasVerifiedContact(buyer, authUser) {
   const b = buyer || {};
-  return b.phoneVerified === true && !!normalizePhone(b.phoneE164) && !!b.firstName && !!b.lastName;
+  return (b.phoneVerified === true && !!normalizePhone(b.phoneE164)) || (authUser?.emailVerified === true && !!authUser?.email);
+}
+
+function isProfileReady(buyer, authUser = null) {
+  const b = buyer || {};
+  return hasVerifiedContact(b, authUser) && !!b.firstName && !!b.lastName;
+}
+
+function maskEmail(email) {
+  const e = String(email || "");
+  const at = e.indexOf("@");
+  if (at < 1) return "";
+  return `${e.slice(0, Math.min(2, at))}•••${e.slice(at)}`;
 }
 
 /** Productos del pedido, limpios y con total calculado aquí (no el que mande la app). */
@@ -300,9 +392,11 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
   };
 
   /** Lo que la app necesita para pintar el perfil (sin el DNI completo). */
-  function profileView(buyer, uid) {
+  function profileView(buyer, uid, authUser = null) {
     const b = buyer || {};
     return {
+      emailVerified: authUser?.emailVerified === true && !!authUser?.email,
+      emailMasked: maskEmail(authUser?.email),
       uid,
       firstName: b.firstName || "",
       lastName: b.lastName || "",
@@ -310,19 +404,29 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       phoneMasked: maskPhone(b.phoneE164),
       identityVerified: b.identityVerified === true,
       address: b.address || null,
-      ready: isProfileReady(b),
+      ready: isProfileReady(b, authUser),
       stats: publicBuyerStats(b),
     };
   }
 
+  async function authUserOf(uid) {
+    try {
+      return await auth.getUser(uid);
+    } catch (_err) {
+      return null;
+    }
+  }
+
   async function getProfile(uid) {
-    return profileView(dataOf(await buyerRef(uid).get()), uid);
+    const [snap, authUser] = await Promise.all([buyerRef(uid).get(), authUserOf(uid)]);
+    return profileView(dataOf(snap), uid, authUser);
   }
 
   async function saveProfile(uid, input) {
     const patch = validateProfileInput(input);
     if (!Object.keys(patch).length) throw new TrustError("invalid-argument", "No hay datos para guardar.");
     const ref = buyerRef(uid);
+    const authUser = await authUserOf(uid);
     return db.runTransaction(async (tx) => {
       const current = dataOf(await tx.get(ref));
       const next = { ...patch, uid, updatedAt: now() };
@@ -336,7 +440,7 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
         next.identityVerified = false;
       }
       tx.set(ref, next, { merge: true });
-      return profileView({ ...current, ...next }, uid);
+      return profileView({ ...current, ...next }, uid, authUser);
     });
   }
 
@@ -384,7 +488,7 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       tx.set(indexRef, { uid, verifiedAt: now() });
       const next = { uid, phoneE164: phone, phoneVerified: true, phoneVerifiedAt: now(), updatedAt: now() };
       tx.set(ref, next, { merge: true });
-      return profileView({ ...buyer, ...next }, uid);
+      return profileView({ ...buyer, ...next }, uid, authUser);
     });
   }
 
@@ -480,29 +584,37 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
     if (!PAYMENT_METHODS.includes(paymentMethod)) throw new TrustError("invalid-argument", "Elige cómo vas a pagar.");
     const { items, subtotal } = sanitizeItems(data.items);
     let deliveryFee = 0;
-    if (deliveryType === "DELIVERY") {
+    if (deliveryType !== "PICKUP") {
       const fee = toNumberOrNull(data.deliveryFee);
       if (fee === null || fee < 0 || fee > MAX_DELIVERY_FEE) throw new TrustError("invalid-argument", "Costo de envío inválido.");
       deliveryFee = round2(fee);
     }
     const note = cleanText(data.note, 300);
+    const rawCheckout = String(data.checkoutId || "");
+    const checkoutId = /^[A-Za-z0-9_-]{8,64}$/.test(rawCheckout) ? rawCheckout : "";
 
     const rawId = String(data.orderId || "");
     const orderId = /^[A-Za-z0-9_-]{8,64}$/.test(rawId) ? rawId : crypto.randomUUID();
     const orderRef = db.collection("orders").doc(orderId);
 
-    const [buyerSnap, buyerUserSnap, storeSnap, blockedSnap] = await Promise.all([
+    const [buyerSnap, buyerUserSnap, storeSnap, blockedSnap, storeSettingsSnap, authUser] = await Promise.all([
       buyerRef(uid).get(),
       users().doc(uid).get(),
       users().doc(storeId).get(),
       users().doc(storeId).collection("blocked_users").doc(uid).get(),
+      users().doc(storeId).collection("settings").doc("PRODUCTS").get(),
+      authUserOf(uid),
     ]);
     const buyer = dataOf(buyerSnap);
     const buyerUser = dataOf(buyerUserSnap);
     const store = dataOf(storeSnap);
 
-    if (!isProfileReady(buyer)) {
-      throw new TrustError("failed-precondition", "Completa tu perfil de comprador (nombre y celular verificado).", { reason: "PROFILE_INCOMPLETE" });
+    if (!isProfileReady(buyer, authUser)) {
+      throw new TrustError(
+        "failed-precondition",
+        "Completa tu perfil de comprador (nombre real y correo o celular verificado).",
+        { reason: "PROFILE_INCOMPLETE" }
+      );
     }
     if (buyerUser.is_banned === true || buyerUser.isBanned === true) {
       throw new TrustError("permission-denied", "Tu cuenta está suspendida.");
@@ -513,29 +625,44 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
     if (blockedSnap.exists) {
       throw new TrustError("permission-denied", "Este negocio no recibe pedidos de tu cuenta.", { reason: "BLOCKED_BY_STORE" });
     }
+    const address = buyer.address || null;
+    if (deliveryType !== "PICKUP" && (!address || !address.street || !address.district)) {
+      throw new TrustError("failed-precondition", "Agrega tu dirección para pedir con envío.", { reason: "ADDRESS_MISSING" });
+    }
+    const storeProfile = storeDeliveryProfile(dataOf(storeSettingsSnap));
+    const allowed = allowedDeliveryTypes(storeProfile, address);
+    if (!allowed[deliveryType]) {
+      const msg = {
+        PICKUP: "Esta tienda no ofrece retiro en tienda.",
+        DELIVERY: storeProfile.offersDelivery
+          ? "El delivery de esta tienda es solo para su ciudad. Elige retiro o envío si lo ofrece."
+          : "Esta tienda no hace delivery.",
+        SHIPPING: storeProfile.offersShipping
+          ? "Esta tienda solo envía dentro de su país."
+          : "Esta tienda no hace envíos.",
+      }[deliveryType];
+      throw new TrustError("failed-precondition", msg, { reason: "DELIVERY_NOT_AVAILABLE", allowed });
+    }
     const t = now();
     const restriction = deliveryRestriction(buyer, t);
-    if (deliveryType === "DELIVERY" && restriction.pickupOnly) {
+    if (deliveryType !== "PICKUP" && restriction.pickupOnly) {
       throw new TrustError(
         "failed-precondition",
         "Por 2 pedidos en los que no te presentaste, por ahora solo puedes elegir retiro en tienda.",
         { reason: "PICKUP_ONLY", until: restriction.until }
       );
     }
-    const address = buyer.address || null;
-    if (deliveryType === "DELIVERY" && (!address || !address.street || !address.district)) {
-      throw new TrustError("failed-precondition", "Agrega tu dirección para pedir con delivery.", { reason: "ADDRESS_MISSING" });
-    }
-
     const limit = pendingLimit(buyer, t);
-    const pendingQuery = db.collection("orders").where("buyerId", "==", uid).where("status", "==", "PENDING").limit(limit + 1);
+    // Los pedidos de un mismo carrito (varias tiendas, mismo checkoutId) cuentan como uno.
+    const pendingQuery = db.collection("orders").where("buyerId", "==", uid).where("status", "==", "PENDING").limit(50);
     const fullName = `${buyer.firstName} ${buyer.lastName}`.trim();
     const order = {
       id: orderId,
       buyerId: uid,
       buyerName: fullName,
       buyerNickname: nickname(buyerUser) || buyer.firstName,
-      buyerPhone: buyer.phoneE164,
+      buyerPhone: buyer.phoneVerified === true ? buyer.phoneE164 || "" : "",
+      buyerPhoneVerified: buyer.phoneVerified === true,
       storeId,
       storeName: cleanText(data.storeName, 200) || cleanText(store.businessName || store.name, 200),
       items,
@@ -546,6 +673,8 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       deliveryType,
       deliveryAddress: deliveryType === "PICKUP" ? "Retiro en Local" : cleanText(address.street, 400),
       deliveryDistrict: deliveryType === "PICKUP" ? "" : cleanText(address.district, 80),
+      deliveryCity: deliveryType === "PICKUP" ? "" : cleanText(address.city, 80),
+      deliveryCountry: deliveryType === "PICKUP" ? "" : String(address.countryCode || ""),
       deliveryReference: deliveryType === "PICKUP" ? "" : cleanText(address.reference, 300),
       deliveryLat: deliveryType === "PICKUP" ? 0 : Number(address.lat || 0),
       deliveryLng: deliveryType === "PICKUP" ? 0 : Number(address.lng || 0),
@@ -553,7 +682,8 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       buyerNote: note,
       buyerCommitted: true,
       buyerVerified: true,
-      buyerStats: publicBuyerStats(buyer),
+      buyerStats: { ...publicBuyerStats(buyer), emailVerified: authUser?.emailVerified === true },
+      checkoutId,
       placedVia: "server",
       placedAt: t,
     };
@@ -566,8 +696,14 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
         throw new TrustError("already-exists", "Ese pedido ya existe.");
       }
       const pending = await tx.get(pendingQuery);
-      const pendingCount = pending.docs ? pending.docs.length : pending.size || 0;
-      if (pendingCount >= limit) {
+      const groups = new Set();
+      for (const d of pending.docs || []) {
+        const o = d.data() || {};
+        groups.add(o.checkoutId ? `c:${o.checkoutId}` : `o:${d.id}`);
+      }
+      const sameCheckout = checkoutId && groups.has(`c:${checkoutId}`);
+      const pendingCount = groups.size;
+      if (!sameCheckout && pendingCount >= limit) {
         throw new TrustError(
           "resource-exhausted",
           limit === NEW_ACCOUNT_PENDING_LIMIT
@@ -681,6 +817,11 @@ module.exports = {
   deliveryRestriction,
   publicBuyerStats,
   isProfileReady,
+  hasVerifiedContact,
+  looksLikeRealName,
+  storeDeliveryProfile,
+  allowedDeliveryTypes,
+  maskEmail,
   sanitizeItems,
   orderPiiRedaction,
   statsDelta,

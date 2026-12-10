@@ -114,13 +114,22 @@ async function readyBuyer(ctx, uid = "buyer1", phone = "+51987654321") {
   ctx.auth.users.set(uid, { uid, phoneNumber: phone });
   ctx.db.put(`users/${uid}`, { username: "ana_pe", name: "Ana" });
   ctx.db.put("users/store1", { businessName: "Bodega Sol" });
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS());
   await ctx.svc.saveProfile(uid, {
     firstName: "Ana",
     lastName: "Pérez",
-    address: { street: "Av. Lima 123", district: "Miraflores", reference: "Frente al parque", lat: -12.1, lng: -77.03 },
+    address: { street: "Av. Lima 123", district: "Miraflores", city: "Lima", countryCode: "PE", reference: "Frente al parque", lat: -12.1, lng: -77.03 },
   });
   await ctx.svc.confirmPhone(uid);
 }
+
+const STORE_SETTINGS = (cfg = {}, extra = {}) => ({
+  business_city: "Lima",
+  business_country_code: "PE",
+  coverage_scope: "NATIONAL",
+  product_store_config: { offers_delivery: true, offers_pickup: true, offers_national_shipping: false, ...cfg },
+  ...extra,
+});
 
 const ORDER = (over = {}) => ({
   storeId: "store1",
@@ -154,9 +163,15 @@ test("namesMatch: ignora tildes y mayúsculas, pide nombre y apellido", () => {
 });
 
 test("validateProfileInput: limpia y rechaza datos malos", () => {
-  const ok = bt.validateProfileInput({ firstName: "  Ana  ", lastName: "Pérez", address: { street: "Jr. Cusco 45", district: "Lima", lat: "x" } });
+  const ok = bt.validateProfileInput({ firstName: "  Ana  ", lastName: "Pérez", address: { street: "Jr. Cusco 45", district: "Lima", city: "Lima", countryCode: "pe", lat: "x" } });
   assert.equal(ok.firstName, "Ana");
-  assert.deepEqual(ok.address, { street: "Jr. Cusco 45", district: "Lima", reference: "", lat: 0, lng: 0 });
+  assert.deepEqual(ok.address, { street: "Jr. Cusco 45", district: "Lima", city: "Lima", countryCode: "PE", reference: "", lat: 0, lng: 0 });
+  assert.throws(() => bt.validateProfileInput({ address: { street: "Jr. Cusco 45", district: "Lima", countryCode: "PE" } }), /ciudad/);
+  assert.throws(() => bt.validateProfileInput({ address: { street: "Jr. Cusco 45", district: "Lima", city: "Lima" } }), /país/);
+  assert.throws(() => bt.validateProfileInput({ firstName: "Cliente", lastName: "Pérez" }), /reales/);
+  assert.throws(() => bt.validateProfileInput({ firstName: "Xd", lastName: "Pérez" }), /reales/);
+  assert.throws(() => bt.validateProfileInput({ firstName: "Aaaa", lastName: "Pérez" }), /reales/);
+  assert.throws(() => bt.validateProfileInput({ firstName: "Ana", lastName: "Pérez 2" }), /letras/);
   assert.throws(() => bt.validateProfileInput({ firstName: "A", lastName: "Pérez" }), /nombre/);
   assert.throws(() => bt.validateProfileInput({ firstName: "Ana", lastName: "P3r3z" }), /letras/);
   assert.throws(() => bt.validateProfileInput({ address: { street: "Av", district: "Lima" } }), /calle/);
@@ -303,7 +318,7 @@ test("placeOrder: crea el pedido con los datos del perfil, no con los de la app"
   assert.equal(o.buyerNote, "Tocar el timbre");
   assert.equal(o.placedVia, "server");
   assert.equal(o.buyerVerified, true);
-  assert.deepEqual(o.buyerStats, { delivered: 0, noShow: 0, phoneVerified: true, identityVerified: false });
+  assert.deepEqual(o.buyerStats, { delivered: 0, noShow: 0, phoneVerified: true, identityVerified: false, emailVerified: false });
   assert.equal(o.timestamp, "SERVER_TS");
 
   // Reintento con el mismo id: no duplica.
@@ -462,4 +477,84 @@ test("deleteProfile: borra datos personales pero conserva reputación y bloqueo 
   // La misma cuenta sí puede volver a verificarlo.
   ctx.auth.users.set("buyer1", { uid: "buyer1", phoneNumber: "+51987654321" });
   assert.equal((await ctx.svc.confirmPhone("buyer1")).phoneVerified, true);
+});
+
+// ------------------------------------------------------------------------------------------
+// Fase 1: correo verificado, nombre real, tipos de entrega según la tienda y carrito multitienda
+
+test("looksLikeRealName: rechaza apodos y rellenos", () => {
+  for (const ok of ["Ana", "José Luis", "María del Carmen", "O'Neill", "Ñahui"]) assert.equal(bt.looksLikeRealName(ok), true, ok);
+  for (const bad of ["xd", "Cliente", "asdf", "jjjj", "Xrtz", "user"]) assert.equal(bt.looksLikeRealName(bad), false, bad);
+});
+
+test("allowedDeliveryTypes: retiro, delivery local, envío nacional y global", () => {
+  const lima = { street: "Av. Lima 1", district: "Centro", city: "Lima", countryCode: "PE" };
+  const cusco = { ...lima, city: "Cusco" };
+  const chile = { ...lima, city: "Santiago", countryCode: "CL" };
+  const pickupOnly = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_delivery: false }));
+  assert.deepEqual(bt.allowedDeliveryTypes(pickupOnly, lima), { PICKUP: true, DELIVERY: false, SHIPPING: false });
+  const local = bt.storeDeliveryProfile(STORE_SETTINGS());
+  assert.equal(bt.allowedDeliveryTypes(local, lima).DELIVERY, true);
+  assert.equal(bt.allowedDeliveryTypes(local, cusco).DELIVERY, false);
+  const national = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_national_shipping: true }));
+  assert.equal(bt.allowedDeliveryTypes(national, cusco).SHIPPING, true);
+  assert.equal(bt.allowedDeliveryTypes(national, chile).SHIPPING, false);
+  const global = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_national_shipping: true }, { coverage_scope: "GLOBAL" }));
+  assert.equal(bt.allowedDeliveryTypes(global, chile).SHIPPING, true);
+});
+
+test("placeOrder: con correo verificado basta (el SMS es opcional)", async () => {
+  const ctx = setup();
+  ctx.auth.users.set("mail1", { uid: "mail1", email: "ana@x.com", emailVerified: true });
+  ctx.db.put("users/store1", { businessName: "Bodega Sol" });
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS());
+  await ctx.svc.saveProfile("mail1", { firstName: "Ana", lastName: "Pérez" });
+  const view = await ctx.svc.getProfile("mail1");
+  assert.equal(view.ready, true);
+  assert.equal(view.emailVerified, true);
+  assert.equal(view.emailMasked, "an•••@x.com");
+  const r = await ctx.svc.placeOrder("mail1", ORDER({ deliveryType: "PICKUP" }));
+  const o = ctx.db.read(`orders/${r.orderId}`);
+  assert.equal(o.buyerPhone, "");
+  assert.equal(o.buyerPhoneVerified, false);
+  assert.equal(o.buyerStats.emailVerified, true);
+
+  // Sin correo verificado ni celular: no puede pedir.
+  ctx.auth.users.set("mail2", { uid: "mail2", email: "b@x.com", emailVerified: false });
+  await ctx.svc.saveProfile("mail2", { firstName: "Bea", lastName: "Rojas" });
+  await rejects(ctx.svc.placeOrder("mail2", ORDER({ deliveryType: "PICKUP" })), "failed-precondition", /verificado/);
+});
+
+test("placeOrder: respeta lo que ofrece la tienda", async () => {
+  const ctx = setup();
+  await readyBuyer(ctx);
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS({ offers_delivery: false }));
+  await assert.rejects(ctx.svc.placeOrder("buyer1", ORDER()), (e) => e.details.reason === "DELIVERY_NOT_AVAILABLE");
+  await assert.rejects(ctx.svc.placeOrder("buyer1", ORDER({ deliveryType: "SHIPPING" })), /no hace envíos/);
+  await ctx.svc.placeOrder("buyer1", ORDER({ deliveryType: "PICKUP" }));
+
+  // Tienda de otra ciudad con envío nacional: delivery no, envío sí.
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS({ offers_national_shipping: true }, { business_city: "Arequipa" }));
+  await assert.rejects(ctx.svc.placeOrder("buyer1", ORDER()), /solo para su ciudad/);
+  const r = await ctx.svc.placeOrder("buyer1", ORDER({ deliveryType: "SHIPPING", deliveryFee: 12 }));
+  const o = ctx.db.read(`orders/${r.orderId}`);
+  assert.equal(o.deliveryType, "SHIPPING");
+  assert.equal(o.deliveryFee, 12);
+  assert.equal(o.deliveryCity, "Lima");
+  assert.equal(o.deliveryCountry, "PE");
+});
+
+test("placeOrder: un carrito con varias tiendas cuenta como un solo pedido pendiente", async () => {
+  const ctx = setup();
+  await readyBuyer(ctx);
+  for (const sid of ["store2", "store3"]) {
+    ctx.db.put(`users/${sid}`, { businessName: sid });
+    ctx.db.put(`users/${sid}/settings/PRODUCTS`, STORE_SETTINGS());
+  }
+  await ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-aaa1" }));
+  await ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-aaa1", storeId: "store2" }));
+  await ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-aaa1", storeId: "store3" }));
+  // Segundo carrito: entra (2 grupos); el tercero no.
+  await ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-bbb2" }));
+  await rejects(ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-ccc3" })), "resource-exhausted");
 });
