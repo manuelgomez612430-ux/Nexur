@@ -91,9 +91,19 @@ class DeliveriesActivity : BaseActivity() {
             return
         }
         val userId = auth.currentUser?.uid ?: return
-        
+        // Los pedidos llevan storeId = dueño de la tienda. Un colaborador antes buscaba con SU uid y
+        // no veía nada; ahora busca los del dueño (las reglas se lo permiten con "products.sell").
+        val storeOwnerId = if (com.gomezmart.app.team.TeamAccess.isCollaboratorMode(this)) {
+            if (!com.gomezmart.app.team.TeamAccess.can(this, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                binding.layoutEmptyDeliveries.visibility = View.VISIBLE
+                Toast.makeText(this, "Tu rol en el equipo no incluye ver ni atender pedidos. Pídeselo al dueño.", Toast.LENGTH_LONG).show()
+                return
+            }
+            com.gomezmart.app.team.TeamAccess.ownerUid(this) ?: return
+        } else userId
+
         orderRegistration = db.collection("orders")
-            .whereEqualTo("storeId", userId)
+            .whereEqualTo("storeId", storeOwnerId)
             .orderBy("timestamp", Query.Direction.DESCENDING)
             .limit(100) // Pedidos recientes del negocio; antes se escuchaba el historial completo.
             .addSnapshotListener { snapshot, e ->
