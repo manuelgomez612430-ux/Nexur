@@ -335,6 +335,16 @@ test("Play sin intento: usa lo que envía la app; cantidad múltiple cubre vario
   assert.equal(db.read(`featured_purchase_tokens/${sha256("token-cccccccccc")}`).quantity, 2);
 });
 
+test("Play con más unidades que productos: las sobrantes suman días", async () => {
+  const { db, svc } = setup({ play: { product: goodPurchase({ quantity: 3 }) } });
+  const r = await svc.redeemPlayPurchase(UID, { purchaseToken: "token-eeeeeeeeee", productId: "featured_product_week", targetIds: [P1] });
+  assert.deepEqual(r.unpaidTargetIds, []);
+  const c = db.read(`featured_campaigns/PRODUCT_${P1}`);
+  assert.equal(c.paidDays, 21);
+  assert.equal(c.playOrders[0].units, 3);
+  assert.equal(db.read(`featured_purchase_tokens/${sha256("token-eeeeeeeeee")}`).pricePen, 17.7);
+});
+
 test("reembolso de Play (voided) apaga la campaña una sola vez", async () => {
   const { db, svc } = setup({ play: { product: goodPurchase(), voided: [{ purchaseToken: "token-dddddddddd", orderId: "GPA.9999" }] } });
   await svc.redeemPlayPurchase(UID, { purchaseToken: "token-dddddddddd", productId: "featured_product_week", targetIds: [P1] });

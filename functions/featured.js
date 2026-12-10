@@ -47,7 +47,8 @@ const MAX_TARGETS_PER_CALL = 20;
 
 /**
  * Productos INAPP consumibles de Google Play (aún NO existen en Play Console: los crea Manuel).
- * Cada unidad destaca UN objetivo. Si Play permite cantidad múltiple, `quantity` cubre varios.
+ * Cada unidad destaca UN objetivo por la duración del producto. Con compra de varias unidades
+ * (`quantity`) cubre varios objetivos y, si sobran unidades, suma más días a los mismos objetivos.
  */
 const PLAY_PRODUCTS = Object.freeze({
   // Precio de lista; tras el 15 % de Google quedan ≈ S/5 (semana) y ≈ S/15 (mes) netos.
@@ -542,6 +543,10 @@ function createFeatured({
     }
     const quantity = Math.max(1, toInt(purchase?.quantity) || 1);
     const paidTargets = req.targetIds.slice(0, quantity);
+    // Unidades por objetivo: si compró más unidades que objetivos, las sobrantes suman días
+    // (p. ej. 1 producto × 3 unidades de 7 días = 21 días), repartidas desde el primero.
+    const unitsFor = (i) =>
+      quantity <= paidTargets.length ? 1 : Math.floor(quantity / paidTargets.length) + (i < quantity % paidTargets.length ? 1 : 0);
     const unpaidTargetIds = req.targetIds.slice(quantity);
     // Tras el pago no se rechaza por cupo de zona ni por un rechazo anterior: ya pagó.
     // Si el objetivo dejó de ser válido (despublicado o bloqueado) la compra queda sin
@@ -564,11 +569,12 @@ function createFeatured({
       const campaigns = [];
       targets.forEach((t, i) => {
         const existingC = cSnaps[i].exists ? cSnaps[i].data() || {} : null;
+        const days = req.days * unitsFor(i);
         const w = campaignWrite(uid, req.kind, t, existingC, {
           nowMs,
-          days: req.days,
+          days,
           paidWith: "PLAY",
-          playOrder: { orderId, tokenHash, productId, days: req.days, at: nowMs },
+          playOrder: { orderId, tokenHash, productId, days, units: unitsFor(i), at: nowMs },
         });
         tx.set(refs[i], w.data, { merge: true });
         campaigns.push({ campaignId: refs[i].id, targetId: t.targetId, featuredUntil: w.untilMs, extended: w.extended, review: w.data.review });
@@ -582,7 +588,7 @@ function createFeatured({
         days: req.days,
         quantity,
         campaignIds: campaigns.map((c) => c.campaignId),
-        pricePen: product.pricePen * campaigns.length,
+        pricePen: Math.round(product.pricePen * Math.max(quantity, 1) * 100) / 100,
         testPurchase,
         voided: false,
         createdAt: nowMs,
