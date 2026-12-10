@@ -187,12 +187,12 @@ class BuyerOrdersActivity : BaseActivity() {
                 tvOrderStatusBadge.text = com.gomezmart.app.util.OrderChatFlowHelper.formatBadgeForList(order.status)
                 
                 tvOrderStatusBadge.setBackgroundResource(when(order.status) {
-                    "CANCELLED" -> R.drawable.bg_pill_red_light
+                    "CANCELLED", "REJECTED", "NO_SHOW" -> R.drawable.bg_pill_red_light
                     else -> R.drawable.bg_pill_purple_light
                 })
                 
                 // Color de texto para el badge
-                tvOrderStatusBadge.setTextColor(if (order.status == "CANCELLED") getColor(R.color.red_600) else getColor(R.color.purple_600))
+                tvOrderStatusBadge.setTextColor(if (order.status in listOf("CANCELLED", "REJECTED", "NO_SHOW")) getColor(R.color.red_600) else getColor(R.color.purple_600))
 
                 btnOrderAction.visibility = View.GONE
                 btnOrderCancel.visibility = View.GONE

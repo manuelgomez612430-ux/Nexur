@@ -73,7 +73,7 @@ class OrderTrackingActivity : BaseActivity() {
     private fun updateUI(order: OrderModel) {
         binding.tvTrackingStore.text = "Tienda: ${order.storeName}"
         
-        val isCancelled = order.status == "CANCELLED"
+        val isCancelled = order.status == "CANCELLED" || order.status == "REJECTED" || order.status == "NO_SHOW"
         binding.cardTrackingCancelled.visibility = if (isCancelled) View.VISIBLE else View.GONE
         binding.cardTrackingStatus.visibility = if (isCancelled) View.GONE else View.VISIBLE
 
@@ -89,6 +89,7 @@ class OrderTrackingActivity : BaseActivity() {
             "EN_ROUTE" -> "¡PEDIDO EN CAMINO! 🛵"
             "DELIVERED" -> "PEDIDO ENTREGADO ✅"
             "CANCELLED" -> "PEDIDO CANCELADO 🚫"
+            "NO_SHOW" -> "NO SE PRESENTÓ 🚷"
             else -> order.status
         }
         binding.tvTrackingStatus.text = statusText

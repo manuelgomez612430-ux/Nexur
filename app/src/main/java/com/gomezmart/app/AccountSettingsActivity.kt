@@ -991,6 +991,7 @@ class AccountSettingsActivity : BaseActivity() {
         }
 
         binding.cardSignOutAccount.setOnClickListener { showSignOutConfirmationDialog() }
+        binding.cardBuyerProfileSettings.setOnClickListener { showBuyerProfileOptions() }
         binding.cardOpenDeleteOptions.setOnClickListener {
             val intent = Intent(this, DeleteDataOrAccountActivity::class.java)
             startActivity(intent)
@@ -1696,5 +1697,45 @@ class AccountSettingsActivity : BaseActivity() {
         "HOTEL" -> R.drawable.logo_sistema_hoteles
         "LOANS" -> R.drawable.logo_sistema_prestamos
         else -> R.drawable.logo_sistema_productos
+    }
+
+    /** Ajustes → Perfil de comprador: editar o borrar (Ley 29733). */
+    private fun showBuyerProfileOptions() {
+        if (requireLoginForGuest("gestionar tu perfil de comprador")) return
+        AlertDialog.Builder(this)
+            .setTitle("Perfil de comprador")
+            .setItems(arrayOf("✏️ Ver o editar", "🗑️ Borrar mi perfil de comprador")) { _, which ->
+                if (which == 0) {
+                    startActivity(com.gomezmart.app.buyer.BuyerProfileActivity.intent(this))
+                } else {
+                    confirmDeleteBuyerProfile()
+                }
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun confirmDeleteBuyerProfile() {
+        AlertDialog.Builder(this)
+            .setTitle("¿Borrar tu perfil de comprador?")
+            .setMessage(
+                "Borraremos tu nombre real, tu celular verificado, tu dirección y tu DNI. " +
+                    "Para volver a pedir tendrás que completarlo otra vez.\n\n" +
+                    "Conservamos solo tu historial de entregas y de «No se presentó», y un código cifrado " +
+                    "de tu celular para que no se use en otra cuenta. Los pedidos ya hechos borran sus datos " +
+                    "de entrega a los 30 días de cerrarse."
+            )
+            .setPositiveButton("Borrar") { _, _ ->
+                lifecycleScope.launch {
+                    val r = com.gomezmart.app.buyer.BuyerProfileApi.deleteProfile()
+                    Toast.makeText(
+                        this@AccountSettingsActivity,
+                        if (r.ok) "Perfil de comprador borrado" else r.message.ifBlank { "No se pudo borrar. Intenta de nuevo." },
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 }

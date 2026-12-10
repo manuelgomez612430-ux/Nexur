@@ -1937,26 +1937,29 @@ class ChatActivity : BaseActivity() {
         isBuyer: Boolean,
         isPickup: Boolean
     ) {
-        val title = if (isBuyer) "Cancelar pedido" else "Rechazar / Anular pedido"
-        val options = if (isBuyer) {
-            arrayOf("Cambié de opinión", "Pedí por error", "Tarda demasiado", "Cancelar sin motivo")
-        } else {
-            arrayOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", "Rechazar sin motivo")
-        }
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setItems(options) { _, which ->
-                val reason = if (which == options.lastIndex) "" else options[which]
+        // Motivo obligatorio; el negocio puede marcar «No se presentó» si ya aceptó el pedido.
+        if (isBuyer) {
+            com.gomezmart.app.util.OrderBuyerTrustUi.showBuyerReasonDialog(this) { reason ->
                 transitionLinkedOrderStatus(
                     linkedOrderId = linkedOrderId,
                     targetStatus = com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED,
-                    isBuyer = isBuyer,
+                    isBuyer = true,
                     isPickup = isPickup,
                     reason = reason
                 )
             }
-            .setNegativeButton("Volver", null)
-            .show()
+        } else {
+            val current = orderPreviewCache[linkedOrderId]?.status
+            com.gomezmart.app.util.OrderBuyerTrustUi.showSellerReasonDialog(this, current) { target, reason ->
+                transitionLinkedOrderStatus(
+                    linkedOrderId = linkedOrderId,
+                    targetStatus = target,
+                    isBuyer = false,
+                    isPickup = isPickup,
+                    reason = reason
+                )
+            }
+        }
     }
 
     private fun showOrderConfirmDeliveredDialog(linkedOrderId: String, isPickup: Boolean) {
@@ -2029,7 +2032,9 @@ class ChatActivity : BaseActivity() {
             if (!isBuyer && targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE) {
                 updates["deliveryPersonId"] = myUid
             }
-            if (targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED) {
+            if (targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED ||
+                targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_NO_SHOW
+            ) {
                 updates["cancelledBy"] = if (isBuyer) "BUYER" else "SELLER"
                 if (cleanReason.isNotEmpty()) {
                     updates["cancellationReason"] = cleanReason
@@ -2067,6 +2072,7 @@ class ChatActivity : BaseActivity() {
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP -> "Cliente avisado: listo para recoger 📦"
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE -> "Pedido marcado en camino 🛵"
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED -> "Entrega confirmada ✅"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_NO_SHOW -> "Marcado como «No se presentó» 🚷"
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED ->
                     if (isBuyer) "Pedido cancelado 🚫" else "Pedido rechazado 🚫"
                 else -> "Pedido actualizado ✅"
@@ -2784,7 +2790,20 @@ class ChatActivity : BaseActivity() {
 
             // Banner de estado en vivo / bloqueo final
             if (tvStatusBanner != null) {
-                val bannerText = uiState.statusBannerText
+                // El negocio ve, dentro de la tarjeta del pedido, quién lo pide y su reputación.
+                val buyerInfo = if (!isMe && cachedOrder != null) {
+                    listOf(
+                        cachedOrder.buyerName.takeIf { it.isNotBlank() }?.let { "👤 $it" },
+                        com.gomezmart.app.util.OrderBuyerTrustUi.trustLine(cachedOrder),
+                        com.gomezmart.app.util.OrderBuyerTrustUi.extrasLine(cachedOrder)
+                    ).filter { !it.isNullOrBlank() }.joinToString("\n")
+                } else {
+                    ""
+                }
+                val bannerText = listOf(uiState.statusBannerText.orEmpty(), buyerInfo)
+                    .filter { it.isNotBlank() }
+                    .joinToString("\n\n")
+                    .ifBlank { null }
                 if (bannerText.isNullOrBlank()) {
                     tvStatusBanner.visibility = View.GONE
                 } else {
@@ -3214,169 +3233,28 @@ class ChatActivity : BaseActivity() {
         }
     }
 
+    // Pedido desde una tarjeta de producto del chat: pasa por «Confirmar pedido» y lo crea el
+    // servidor con el perfil verificado del comprador (ya no se escribe orders/ desde aquí).
     private fun startProductOrderFlow(msg: ChatMessage) {
         if (requireLoginForGuest("realizar pedidos")) return
-        val options = arrayOf("A domicilio 🛵")
-        AlertDialog.Builder(this)
-            .setTitle("Realizar pedido de ${msg.message}")
-            .setItems(options) { _, _ ->
-                showLocationSelection(msg)
-            }
-            .show()
-    }
-
-    private fun showLocationSelection(msg: ChatMessage) {
-        val locOptions = arrayOf("Ubicación actual 📍", "Ubicación registrada 🏠", "Nueva ubicación 🗺️")
-        AlertDialog.Builder(this)
-            .setTitle("¿A dónde enviamos tu pedido?")
-            .setItems(locOptions) { _, which ->
-                when (which) {
-                    0 -> useCurrentLocationForOrder(msg)
-                    1 -> showRegisteredLocations(msg)
-                    2 -> openMapToSelectLocation(msg)
-                }
-            }
-            .show()
-    }
-
-    private fun useCurrentLocationForOrder(msg: ChatMessage) {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 202)
+        val storeId = msg.productStoreId.ifBlank { msg.senderId }
+        if (storeId.isBlank() || storeId == auth.currentUser?.uid) {
+            Toast.makeText(this, "No puedes pedir en tu propio negocio", Toast.LENGTH_SHORT).show()
             return
         }
-        
-        LocationServices.getFusedLocationProviderClient(this).lastLocation.addOnSuccessListener { loc ->
-            if (loc != null) {
-                createOrderFromChat(msg, loc.latitude, loc.longitude, "Ubicación actual")
-            } else {
-                Toast.makeText(this, "No se pudo obtener tu ubicación", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun showRegisteredLocations(msg: ChatMessage) {
-        val myUid = auth.currentUser?.uid ?: return
-        lifecycleScope.launch {
-            try {
-                val locsSnap = db.collection("users").document(myUid).collection("locations").get().await()
-                if (locsSnap.isEmpty) {
-                    Toast.makeText(this@ChatActivity, "No tienes ubicaciones registradas", Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                
-                val names = locsSnap.documents.map { it.getString("name") ?: "Ubicación" }.toTypedArray()
-                AlertDialog.Builder(this@ChatActivity)
-                    .setTitle("Tus ubicaciones")
-                    .setItems(names) { _, which ->
-                        val doc = locsSnap.documents[which]
-                        createOrderFromChat(msg, doc.getDouble("lat") ?: 0.0, doc.getDouble("lng") ?: 0.0, names[which])
-                    }
-                    .show()
-            } catch (e: Exception) {}
-        }
-    }
-
-    private fun openMapToSelectLocation(msg: ChatMessage) {
-        // Por ahora, usamos un selector de dirección simple o abrimos la actividad de mapa si existe
-        val intent = Intent(this, BusinessMapSelectorActivity::class.java)
-        // Necesitaríamos onActivityResult, pero vamos a simplificar por ahora con un Address Input
-        val et = EditText(this).apply { hint = "Ingresa la dirección de entrega" }
-        AlertDialog.Builder(this)
-            .setTitle("Nueva ubicación")
-            .setView(et)
-            .setPositiveButton("Pedir") { _, _ ->
-                val addr = et.text.toString().trim()
-                if (addr.isNotEmpty()) createOrderFromChat(msg, 0.0, 0.0, addr)
-            }
-            .setNegativeButton("Cancelar", null)
-            .show()
-    }
-
-    private fun createOrderFromChat(msg: ChatMessage, lat: Double, lng: Double, address: String) {
-        val myUid = auth.currentUser?.uid ?: return
-        val storeId = msg.senderId // El que envió el producto es la tienda
-        
-        lifecycleScope.launch {
-            try {
-                val myName = getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_full_name", "Comprador") ?: "Comprador"
-                val orderId = UUID.randomUUID().toString()
-                
-                val item = CartItem(
-                    productId = msg.productId,
-                    productName = msg.message,
-                    price = msg.productPrice,
-                    quantity = 1,
-                    category = msg.productCategory,
-                    photoUrl = msg.productPhoto.takeIf { it.isNotBlank() }
-                )
-
-                val order = OrderModel(
-                    id = orderId,
-                    buyerId = myUid,
-                    buyerName = myName,
-                    storeId = storeId,
-                    items = listOf(item),
-                    totalAmount = msg.productPrice,
-                    status = "PENDING",
-                    timestamp = FieldValue.serverTimestamp(),
-                    deliveryAddress = address,
-                    deliveryLat = lat,
-                    deliveryLng = lng
-                )
-
-                db.collection("orders").document(orderId).set(order).await()
-                
-                // Avisar al vendedor en el chat
-                if (isDirectChat) {
-                    ChatRelayManager.sendDirectMessage(
-                        context = this@ChatActivity,
-                        chatId = this@ChatActivity.orderId,
-                        otherUid = storeId,
-                        otherName = otherUserName,
-                        messageText = "¡He realizado un pedido de ${msg.message}! 🛵 Destino: $address",
-                        messageType = "ORDER_ALERT",
-                        productId = msg.productId,
-                        productPhoto = msg.productPhoto,
-                        productPrice = msg.productPrice,
-                        productCategory = msg.productCategory,
-                        productStoreId = storeId,
-                        linkedOrderId = orderId,
-                        deliveryLat = lat,
-                        deliveryLng = lng,
-                        deliveryAddress = address,
-                        pushType = "order"
-                    )
-                } else {
-                    val reply = ChatMessage(
-                        id = UUID.randomUUID().toString(),
-                        senderId = myUid,
-                        message = "¡He realizado un pedido de ${msg.message}! 🛵 Destino: $address",
-                        timestamp = FieldValue.serverTimestamp(),
-                        type = "ORDER_ALERT",
-                        productId = msg.productId,
-                        productPhoto = msg.productPhoto,
-                        productPrice = msg.productPrice,
-                        productCategory = msg.productCategory,
-                        productStoreId = storeId,
-                        linkedOrderId = orderId,
-                        deliveryLat = lat,
-                        deliveryLng = lng,
-                        deliveryAddress = address
-                    )
-                    db.collection("orders").document(this@ChatActivity.orderId).collection("messages").document(reply.id).set(reply)
-                }
-
-                Toast.makeText(this@ChatActivity, "Pedido realizado con éxito ✅", Toast.LENGTH_LONG).show()
-                
-            } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
-                if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
-                    com.gomezmart.app.util.ErrorReporter.report("OrderChat", e, "No se pudo crear el pedido desde el chat ($code)")
-                }
-                Toast.makeText(this@ChatActivity, "No se pudo crear el pedido. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
-            }
-        }
+        val item = CartItem(
+            productId = msg.productId,
+            productName = msg.message,
+            price = msg.productPrice,
+            quantity = 1,
+            category = msg.productCategory,
+            photoUrl = msg.productPhoto.takeIf { it.isNotBlank() }
+        )
+        startActivity(
+            com.gomezmart.app.buyer.OrderConfirmActivity.intent(
+                this, storeId, msg.productStoreName.ifBlank { otherUserName }, listOf(item)
+            )
+        )
     }
 
     private fun applyOtherHeaderPlanVisuals() {

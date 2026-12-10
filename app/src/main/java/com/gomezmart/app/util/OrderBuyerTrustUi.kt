@@ -1,0 +1,135 @@
+package com.gomezmart.app.util
+
+import android.app.Activity
+import android.text.InputType
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
+import com.gomezmart.app.data.OrderModel
+
+/**
+ * Lo que el negocio ve del comprador en un pedido (pedidos confiables) y el diálogo de motivo
+ * obligatorio para rechazar, anular o marcar «No se presentó».
+ */
+object OrderBuyerTrustUi {
+
+    private fun statInt(order: OrderModel, key: String): Int =
+        (order.buyerStats[key] as? Number)?.toInt() ?: 0
+
+    private fun statBool(order: OrderModel, key: String): Boolean = order.buyerStats[key] == true
+
+    /** Nombre para listas y chats: el apodo; el nombre real solo dentro del detalle del pedido. */
+    fun publicName(order: OrderModel): String = order.buyerNickname.ifBlank { order.buyerName }
+
+    /** "⚠ Comprador sin verificar" o "3 pedidos recibidos · 1 no se presentó · ✔ celular verificado". Pura. */
+    fun trustLine(order: OrderModel): String {
+        val parts = mutableListOf<String>()
+        if (order.buyerUnverified || (!order.buyerVerified && order.placedVia != "server" && order.buyerStats.isEmpty())) {
+            parts.add("⚠ Comprador sin verificar")
+        }
+        if (order.buyerStats.isNotEmpty()) {
+            val delivered = statInt(order, "delivered")
+            val noShow = statInt(order, "noShow")
+            parts.add(if (delivered == 1) "1 pedido recibido" else "$delivered pedidos recibidos")
+            parts.add(if (noShow == 0) "0 no se presentó" else "🚷 $noShow no se presentó")
+            if (statBool(order, "phoneVerified")) parts.add("✔ celular verificado")
+            if (statBool(order, "identityVerified")) parts.add("✔ DNI verificado")
+        }
+        return parts.joinToString(" · ")
+    }
+
+    /** "💳 Efectivo · 📝 Tocar el timbre". Pura. */
+    fun extrasLine(order: OrderModel): String {
+        val parts = mutableListOf<String>()
+        val pay = when (order.paymentMethod) {
+            "YAPE_PLIN" -> "Yape / Plin"
+            "CARD_ON_DELIVERY" -> "Tarjeta al recibir"
+            "CASH" -> "Efectivo"
+            else -> ""
+        }
+        if (pay.isNotEmpty()) parts.add("💳 $pay")
+        if (order.buyerPhone.isNotBlank()) parts.add("📞 ${order.buyerPhone}")
+        if (order.buyerNote.isNotBlank()) parts.add("📝 ${order.buyerNote}")
+        return parts.joinToString("\n")
+    }
+
+    fun canMarkNoShow(status: String?): Boolean =
+        status in listOf(OrderChatFlowHelper.STATUS_ACCEPTED, OrderChatFlowHelper.STATUS_READY_FOR_PICKUP, OrderChatFlowHelper.STATUS_EN_ROUTE)
+
+    const val NO_SHOW_OPTION = "🚷 El cliente no se presentó / no contestó"
+
+    /**
+     * Motivo obligatorio para rechazar o anular. Si el pedido ya fue aceptado, el negocio puede
+     * elegir «No se presentó» (afecta la reputación del comprador).
+     * onPick(targetStatus, reason): targetStatus es CANCELLED o NO_SHOW.
+     */
+    fun showSellerReasonDialog(
+        activity: Activity,
+        currentStatus: String?,
+        onPick: (String, String) -> Unit
+    ) {
+        val pending = OrderChatFlowHelper.normalizeStatus(currentStatus) == OrderChatFlowHelper.STATUS_PENDING
+        val options = mutableListOf<String>()
+        if (canMarkNoShow(OrderChatFlowHelper.normalizeStatus(currentStatus))) options.add(NO_SHOW_OPTION)
+        options.addAll(listOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", "Pedido sospechoso o de broma", "Otro motivo…"))
+        AlertDialog.Builder(activity)
+            .setTitle(if (pending) "¿Por qué rechazas el pedido?" else "¿Por qué anulas el pedido?")
+            .setItems(options.toTypedArray()) { _, which ->
+                val chosen = options[which]
+                when (chosen) {
+                    NO_SHOW_OPTION -> confirmNoShow(activity) { onPick(STATUS_NO_SHOW, "El cliente no se presentó") }
+                    "Otro motivo…" -> askFreeReason(activity) { onPick(OrderChatFlowHelper.STATUS_CANCELLED, it) }
+                    else -> onPick(OrderChatFlowHelper.STATUS_CANCELLED, chosen)
+                }
+            }
+            .setNegativeButton("Volver", null)
+            .show()
+    }
+
+    /** Motivo obligatorio cuando el comprador cancela. */
+    fun showBuyerReasonDialog(activity: Activity, onPick: (String) -> Unit) {
+        val options = arrayOf("Cambié de opinión", "Pedí por error", "Tarda demasiado", "Otro motivo…")
+        AlertDialog.Builder(activity)
+            .setTitle("¿Por qué cancelas el pedido?")
+            .setItems(options) { _, which ->
+                if (which == options.lastIndex) askFreeReason(activity, onPick) else onPick(options[which])
+            }
+            .setNegativeButton("Volver", null)
+            .show()
+    }
+
+    private fun confirmNoShow(activity: Activity, onYes: () -> Unit) {
+        AlertDialog.Builder(activity)
+            .setTitle("Marcar «No se presentó»")
+            .setMessage("Úsalo solo si el cliente no recibió el pedido ni respondió. Queda en su reputación y con 2 en un mes solo podrá pedir con retiro en tienda.")
+            .setPositiveButton("Sí, no se presentó") { _, _ -> onYes() }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun askFreeReason(activity: Activity, onReason: (String) -> Unit) {
+        val input = EditText(activity).apply {
+            hint = "Escribe el motivo"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(android.text.InputFilter.LengthFilter(200))
+        }
+        val pad = (20 * activity.resources.displayMetrics.density).toInt()
+        val box = FrameLayout(activity).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
+        AlertDialog.Builder(activity)
+            .setTitle("Motivo")
+            .setView(box)
+            .setPositiveButton("Listo") { _, _ ->
+                val text = input.text.toString().trim()
+                if (text.length < 3) {
+                    Toast.makeText(activity, "El motivo es obligatorio", Toast.LENGTH_SHORT).show()
+                } else {
+                    onReason(text)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    const val STATUS_NO_SHOW = "NO_SHOW"
+}

@@ -160,6 +160,8 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity android:name=".CartCheckoutActivity" android:exported="false" android:label="Mi Pedido" />
+        <activity android:name=".buyer.BuyerProfileActivity" android:exported="false" android:label="Perfil de comprador" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".buyer.OrderConfirmActivity" android:exported="false" android:label="Confirmar pedido" android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".ProductDetailActivity"
             android:exported="true"

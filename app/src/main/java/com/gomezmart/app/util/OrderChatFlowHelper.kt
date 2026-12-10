@@ -18,6 +18,8 @@ object OrderChatFlowHelper {
     const val STATUS_EN_ROUTE = "EN_ROUTE"
     const val STATUS_DELIVERED = "DELIVERED"
     const val STATUS_CANCELLED = "CANCELLED"
+    /** «No se presentó»: final, lo pone el negocio desde Aceptado / Listo / En camino. */
+    const val STATUS_NO_SHOW = "NO_SHOW"
 
     enum class StatusTone {
         NEUTRAL_PURPLE,
@@ -54,6 +56,7 @@ object OrderChatFlowHelper {
             STATUS_EN_ROUTE -> STATUS_EN_ROUTE
             STATUS_DELIVERED -> STATUS_DELIVERED
             STATUS_CANCELLED, "REJECTED" -> STATUS_CANCELLED
+            STATUS_NO_SHOW -> STATUS_NO_SHOW
             else -> STATUS_PENDING
         }
     }
@@ -95,7 +98,7 @@ object OrderChatFlowHelper {
 
     fun isTerminalStatus(status: String?): Boolean {
         val s = normalizeStatus(status)
-        return s == STATUS_DELIVERED || s == STATUS_CANCELLED
+        return s == STATUS_DELIVERED || s == STATUS_CANCELLED || s == STATUS_NO_SHOW
     }
 
     /**
@@ -115,6 +118,9 @@ object OrderChatFlowHelper {
 
         if (isBuyer) {
             return current == STATUS_PENDING && next == STATUS_CANCELLED
+        }
+        if (next == STATUS_NO_SHOW) {
+            return current == STATUS_ACCEPTED || current == STATUS_READY_FOR_PICKUP || current == STATUS_EN_ROUTE
         }
 
         return when (current) {
@@ -212,6 +218,16 @@ object OrderChatFlowHelper {
                     headerTone = StatusTone.SUCCESS_GREEN,
                     statusBannerText = "✅ Pedido completado y entregado",
                     statusBannerTone = StatusTone.SUCCESS_GREEN,
+                    showLocationButton = false
+                )
+                STATUS_NO_SHOW -> OrderCardUiState(
+                    effectiveStatus = status,
+                    isPickup = isPickup,
+                    isTerminal = true,
+                    headerLabel = "NO SE PRESENTÓ 🚷",
+                    headerTone = StatusTone.DANGER_RED,
+                    statusBannerText = "El negocio indicó que no recibiste este pedido. Esto afecta tu reputación como comprador.",
+                    statusBannerTone = StatusTone.DANGER_RED,
                     showLocationButton = false
                 )
                 else -> {
@@ -340,6 +356,16 @@ object OrderChatFlowHelper {
                 statusBannerTone = StatusTone.SUCCESS_GREEN,
                 showLocationButton = false
             )
+            STATUS_NO_SHOW -> OrderCardUiState(
+                effectiveStatus = status,
+                isPickup = isPickup,
+                isTerminal = true,
+                headerLabel = "NO SE PRESENTÓ 🚷",
+                headerTone = StatusTone.DANGER_RED,
+                statusBannerText = "🚷 El cliente no se presentó · Quedó en su reputación",
+                statusBannerTone = StatusTone.DANGER_RED,
+                showLocationButton = false
+            )
             else -> {
                 val base = if (wasBuyerCancel) "🚫 El cliente canceló este pedido" else "🚫 Pedido rechazado"
                 val banner = if (cleanReason.isNotEmpty()) "$base · $cleanReason" else base
@@ -377,6 +403,8 @@ object OrderChatFlowHelper {
                 "🛵 ¡Tu pedido ya está en camino!"
             STATUS_DELIVERED ->
                 "🎉 Pedido entregado. ¡Gracias por tu compra!"
+            STATUS_NO_SHOW ->
+                "🚷 Marqué este pedido como «No se presentó» porque no pudimos entregártelo."
             STATUS_CANCELLED -> if (isBuyer) {
                 if (cleanReason.isNotEmpty()) "🚫 He cancelado mi pedido. Motivo: $cleanReason"
                 else "🚫 He cancelado mi pedido."
@@ -396,6 +424,7 @@ object OrderChatFlowHelper {
             STATUS_EN_ROUTE -> "EN CAMINO"
             STATUS_DELIVERED -> "ENTREGADO"
             STATUS_CANCELLED -> "CANCELADO"
+            STATUS_NO_SHOW -> "NO SE PRESENTÓ"
             else -> statusRaw.orEmpty()
         }
     }

@@ -16,7 +16,7 @@ data class OrderModel(
     val items: List<CartItem> = emptyList(),
     val totalAmount: Double = 0.0,
     val deliveryFee: Double = 0.0,
-    val status: String = "PENDING", // PENDING, ACCEPTED, READY_FOR_PICKUP, EN_ROUTE, DELIVERED, CANCELLED
+    val status: String = "PENDING", // PENDING, ACCEPTED, READY_FOR_PICKUP, EN_ROUTE, DELIVERED, CANCELLED, REJECTED, NO_SHOW
     val timestamp: Any? = null,
     val deliveryAddress: String = "",
     val deliveryReference: String = "",
@@ -26,7 +26,17 @@ data class OrderModel(
     val cancellationReason: String = "",
     val cancelledBy: String = "", // SELLER o BUYER
     val lastMessage: String = "",
-    val lastMessageTime: Any? = null
+    val lastMessageTime: Any? = null,
+    // Pedidos confiables (los pone el servidor: functions/buyerTrust.js)
+    val buyerNickname: String = "",
+    val deliveryType: String = "", // DELIVERY | PICKUP
+    val deliveryDistrict: String = "",
+    val paymentMethod: String = "", // CASH | YAPE_PLIN | CARD_ON_DELIVERY
+    val buyerNote: String = "",
+    val buyerVerified: Boolean = false,
+    val buyerUnverified: Boolean = false,
+    val buyerStats: Map<String, Any> = emptyMap(),
+    val placedVia: String = ""
 )
 
 @IgnoreExtraProperties

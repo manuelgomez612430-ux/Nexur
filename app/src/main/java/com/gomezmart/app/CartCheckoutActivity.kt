@@ -50,12 +50,20 @@ class CartCheckoutActivity : BaseActivity() {
             deliveryLng = data?.getDoubleExtra("LNG", 0.0) ?: 0.0
             deliveryAddress = data?.getStringExtra("ADDRESS") ?: ""
             binding.tvDeliveryAddress.text = if (deliveryAddress.isNotEmpty()) deliveryAddress else "Ubicación fijada por GPS"
-            
-            // Si venimos del flujo de "Realizar Pedido", completar el pedido automáticamente
-            if (deliveryLat != 0.0) {
-                placeOrder()
-            }
         }
+    }
+
+    // «Confirmar pedido» (lo crea el servidor con el perfil verificado del comprador).
+    private val confirmOrderLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) {
+            CartManager.clear()
+            finish()
+        }
+    }
+
+    // Asistente del perfil de comprador antes del primer pedido por WhatsApp.
+    private val buyerProfileForWhatsAppLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) fetchStoreContactAndSend()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,193 +145,37 @@ class CartCheckoutActivity : BaseActivity() {
                 Toast.makeText(this, "El carrito está vacío", Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            showLocationSelection()
+            if (FirebaseAuth.getInstance().currentUser?.uid == storeId) {
+                Toast.makeText(this, "No puedes pedir en tu propio negocio", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            confirmOrderLauncher.launch(
+                com.gomezmart.app.buyer.OrderConfirmActivity.intent(this, storeId, storeName, CartManager.getItems())
+            )
         }
 
         binding.btnSendOrderWhatsApp.setOnClickListener {
             if (requireLoginForGuest("enviar un pedido")) return@setOnClickListener
-            fetchStoreContactAndSend()
+            // También por WhatsApp se pide el perfil de comprador (nombre real y celular verificado) la primera vez.
+            binding.btnSendOrderWhatsApp.isEnabled = false
+            lifecycleScope.launch {
+                val r = com.gomezmart.app.buyer.BuyerProfileApi.get()
+                binding.btnSendOrderWhatsApp.isEnabled = CartManager.getItems().isNotEmpty()
+                if (r.ok && r.value?.ready == true) {
+                    fetchStoreContactAndSend()
+                } else if (r.ok) {
+                    buyerProfileForWhatsAppLauncher.launch(
+                        com.gomezmart.app.buyer.BuyerProfileActivity.intent(this@CartCheckoutActivity)
+                    )
+                } else {
+                    Toast.makeText(this@CartCheckoutActivity, r.message.ifBlank { "Revisa tu conexión" }, Toast.LENGTH_SHORT).show()
+                }
+            }
         }
 
         binding.btnEmptyCartGoShop.setOnClickListener {
             finish()
         }
-    }
-
-    private fun showLocationSelection() {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_location_selection, null)
-        val dialog = AlertDialog.Builder(this).setView(view).create()
-
-        val cfg = storeProductConfig
-        val pickupOnly = cfg != null && !cfg.offersDelivery && cfg.offersStorePickup
-        if (pickupOnly) {
-            view.findViewById<View>(R.id.btnLocCurrent).visibility = View.GONE
-            view.findViewById<View>(R.id.btnLocSaved).visibility = View.GONE
-            view.findViewById<View>(R.id.btnLocNew).visibility = View.GONE
-        }
-        view.findViewById<View>(R.id.btnLocCurrent).setOnClickListener {
-            dialog.dismiss()
-            useCurrentLocationForOrder()
-        }
-        view.findViewById<View>(R.id.btnLocSaved).setOnClickListener {
-            dialog.dismiss()
-            showRegisteredLocations()
-        }
-        view.findViewById<View>(R.id.btnLocNew).setOnClickListener {
-            dialog.dismiss()
-            openMapToSelectLocation()
-        }
-        view.findViewById<View>(R.id.btnLocPickup).setOnClickListener {
-            dialog.dismiss()
-            deliveryAddress = "Retiro en Local"
-            deliveryLat = 0.0
-            deliveryLng = 0.0
-            placeOrder()
-        }
-        view.findViewById<View>(R.id.btnCancelLocation).setOnClickListener { dialog.dismiss() }
-
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.show()
-    }
-
-    private fun useCurrentLocationForOrder() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 202)
-            return
-        }
-
-        LocationServices.getFusedLocationProviderClient(this).lastLocation.addOnSuccessListener { loc ->
-            if (loc != null) {
-                deliveryLat = loc.latitude
-                deliveryLng = loc.longitude
-                deliveryAddress = "Ubicación actual"
-                placeOrder()
-            } else {
-                Toast.makeText(this, "No se pudo obtener tu ubicación", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun showRegisteredLocations() {
-        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        lifecycleScope.launch {
-            try {
-                val db = FirebaseFirestore.getInstance()
-                val locsSnap = db.collection("users").document(myUid).collection("locations").get().await()
-                if (locsSnap.isEmpty) {
-                    Toast.makeText(this@CartCheckoutActivity, "No tienes ubicaciones registradas", Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-
-                val names = locsSnap.documents.map { it.getString("title") ?: it.getString("name") ?: "Ubicación" }.toTypedArray()
-                AlertDialog.Builder(this@CartCheckoutActivity)
-                    .setTitle("Tus ubicaciones")
-                    .setItems(names) { _, which ->
-                        val doc = locsSnap.documents[which]
-                        deliveryLat = doc.getDouble("lat") ?: doc.getDouble("latitude") ?: 0.0
-                        deliveryLng = doc.getDouble("lng") ?: doc.getDouble("longitude") ?: 0.0
-                        deliveryAddress = doc.getString("address") ?: names[which]
-                        placeOrder()
-                    }
-                    .show()
-            } catch (e: Exception) {
-                Toast.makeText(this@CartCheckoutActivity, "Error al cargar ubicaciones", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun openMapToSelectLocation() {
-        mapSelectorLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java))
-    }
-
-    private fun placeOrder() {
-        val user = FirebaseAuth.getInstance().currentUser
-        if (user == null) {
-            Toast.makeText(this, "Debes iniciar sesión para realizar un pedido", Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
-        val buyerName = prefs.getString("user_full_name", user.displayName ?: "Comprador") ?: "Comprador"
-        val buyerPhone = prefs.getString("user_phone", "") ?: ""
-
-        val isDelivery = deliveryAddress.isNotEmpty() && deliveryAddress != "Retiro en Local"
-        val subtotal = CartManager.getTotalPrice()
-        val computedDeliveryFee = if (!isDelivery) {
-            0.0
-        } else {
-            val cfg = storeProductConfig
-            if (cfg != null && cfg.isConfigured) {
-                com.gomezmart.app.util.ProductStoreScheduleHelper.calculateShipping(
-                    subtotal = subtotal,
-                    config = cfg,
-                    currencySymbol = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
-                ).fee
-            } else {
-                5.0
-            }
-        }
-        val orderId = UUID.randomUUID().toString()
-        val order = OrderModel(
-            id = orderId,
-            buyerId = user.uid,
-            buyerName = buyerName,
-            buyerPhone = buyerPhone,
-            storeId = storeId,
-            storeName = storeName,
-            items = CartManager.getItems(),
-            totalAmount = subtotal,
-            deliveryFee = computedDeliveryFee,
-            status = "PENDING",
-            timestamp = FieldValue.serverTimestamp(),
-            deliveryAddress = deliveryAddress,
-            deliveryReference = "",
-            deliveryLat = deliveryLat,
-            deliveryLng = deliveryLng
-        )
-
-        val loading = AlertDialog.Builder(this).setMessage("Procesando pedido...").setCancelable(false).show()
-
-        FirebaseFirestore.getInstance().collection("orders").document(orderId)
-            .set(order)
-            .addOnSuccessListener {
-                // 1. Notificar en el chat local-first + relay (Tarjeta de Alerta) + Push
-                val myUid = user.uid
-                val chatId = com.gomezmart.app.util.ChatRelayManager.buildDirectChatId(myUid, storeId)
-                val leadItem = order.items.firstOrNull { !it.photoUrl.isNullOrBlank() } ?: order.items.firstOrNull()
-                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
-                    com.gomezmart.app.util.ChatRelayManager.sendDirectMessage(
-                        context = applicationContext,
-                        chatId = chatId,
-                        otherUid = storeId,
-                        otherName = storeName.ifBlank { "Tienda" },
-                        messageText = "¡He realizado un pedido de ${order.items.size} productos! 🛍️ Destino: ${order.deliveryAddress}",
-                        messageType = "ORDER_ALERT",
-                        productId = leadItem?.productId.orEmpty(),
-                        productPhoto = leadItem?.photoUrl.orEmpty(),
-                        productPrice = order.totalAmount + order.deliveryFee,
-                        productCategory = leadItem?.category.orEmpty(),
-                        productStoreId = storeId,
-                        productStoreName = storeName,
-                        linkedOrderId = orderId,
-                        deliveryLat = deliveryLat,
-                        deliveryLng = deliveryLng,
-                        deliveryAddress = deliveryAddress,
-                        customPushTitle = "¡Nuevo Pedido! 🛵",
-                        customPushBody = "$buyerName ha realizado un pedido de ${order.items.size} producto(s)",
-                        pushType = "order"
-                    )
-                }
-
-                loading.dismiss()
-                Toast.makeText(this@CartCheckoutActivity, "¡Pedido realizado con éxito! 🎉", Toast.LENGTH_LONG).show()
-                CartManager.clear()
-                finish()
-            }
-            .addOnFailureListener { e ->
-                loading.dismiss()
-                Toast.makeText(this, "Error al procesar pedido: ${e.message}", Toast.LENGTH_SHORT).show()
-            }
     }
 
     private fun updateTotal() {

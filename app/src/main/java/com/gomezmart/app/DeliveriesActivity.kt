@@ -304,7 +304,7 @@ class DeliveriesActivity : BaseActivity() {
         
         val intent = Intent(this, ChatActivity::class.java).apply {
             putExtra("ORDER_ID", directChatId)
-            putExtra("OTHER_USER_NAME", order.buyerName)
+            putExtra("OTHER_USER_NAME", com.gomezmart.app.util.OrderBuyerTrustUi.publicName(order))
             putExtra("OTHER_USER_ID", buyerId)
             putExtra("IS_DIRECT", true)
         }
@@ -339,7 +339,17 @@ class DeliveriesActivity : BaseActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val order = items[position]
             with(holder.b) {
-                tvOrderBuyerName.text = order.buyerName
+                tvOrderBuyerName.text = order.buyerName.ifBlank { order.buyerNickname }
+                // Reputación del comprador, método de pago, celular y nota (pedidos confiables).
+                val trust = listOf(
+                    com.gomezmart.app.util.OrderBuyerTrustUi.trustLine(order),
+                    com.gomezmart.app.util.OrderBuyerTrustUi.extrasLine(order)
+                ).filter { it.isNotBlank() }.joinToString("\n")
+                tvOrderBuyerTrust.visibility = if (trust.isBlank()) View.GONE else View.VISIBLE
+                tvOrderBuyerTrust.text = trust
+                tvOrderBuyerTrust.setTextColor(
+                    root.context.getColor(if (order.buyerUnverified) R.color.amber_700 else R.color.slate_700)
+                )
                 
                 val rawAddress = order.deliveryAddress
                 tvOrderAddress.text = when {
@@ -416,19 +426,17 @@ class DeliveriesActivity : BaseActivity() {
         override fun getItemCount() = items.size
     }
 
+    // Motivo obligatorio; con el pedido ya aceptado también se puede marcar «No se presentó».
     private fun showCancelConfirmation(order: OrderModel) {
-        val title = if (order.status == "PENDING") "Rechazar Pedido" else "Cancelar Pedido"
-        val message = if (order.status == "PENDING") "¿Deseas rechazar esta solicitud de pedido?" else "¿Deseas cancelar este pedido en curso?"
-        
-        AlertDialog.Builder(this)
-            .setTitle(title)
-            .setMessage(message)
-            .setPositiveButton("Sí, Anular") { _, _ ->
-                updateStatus(order.id, "CANCELLED") {
-                    notifyBuyerOrderCancelled(order)
-                }
+        com.gomezmart.app.util.OrderBuyerTrustUi.showSellerReasonDialog(this, order.status) { target, reason ->
+            val updates = mapOf(
+                "status" to target,
+                "cancelledBy" to "SELLER",
+                "cancellationReason" to reason
+            )
+            updateStatusWithFields(order.id, updates) {
+                if (target == "CANCELLED") notifyBuyerOrderCancelled(order)
             }
-            .setNegativeButton("No", null)
-            .show()
+        }
     }
 }

@@ -3811,7 +3811,11 @@ async function runBuyerTrustCall(request, key, fn) {
   try {
     return await fn(uid);
   } catch (err) {
-    if (err instanceof buyerTrust.TrustError) throw new HttpsError(err.code, err.message, err.details);
+    if (err instanceof buyerTrust.TrustError) {
+      // `details.code` es lo que la app lee como código estable (AiCreditsApi.parseCallableReply).
+      const details = err.details ? { code: err.details.reason, ...err.details } : undefined;
+      throw new HttpsError(err.code, err.message, details);
+    }
     if (err instanceof HttpsError) throw err;
     console.error(`${key}(${uid}):`, err?.message || err);
     throw new HttpsError("internal", "No se pudo completar. Intenta de nuevo.");

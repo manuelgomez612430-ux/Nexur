@@ -95,21 +95,9 @@ class ProductDetailActivity : BaseActivity() {
         return if (allowedHost) candidate else null
     }
 
-    private var pendingProdId = ""
-    private var pendingProdName = ""
-    private var pendingPrice = 0.0
-    private var pendingCat = ""
-    private var pendingStoreId = ""
-    private var pendingStoreName = ""
-    private var pendingQty = 1
-
-    private val mapSelectorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val lat = result.data?.getDoubleExtra("LAT", 0.0) ?: 0.0
-            val lng = result.data?.getDoubleExtra("LNG", 0.0) ?: 0.0
-            val addr = result.data?.getStringExtra("ADDRESS") ?: "Nueva ubicación"
-            createOrderFromDetail(pendingProdId, pendingProdName, pendingPrice, pendingCat, pendingStoreId, pendingStoreName, lat, lng, addr, "", pendingQty)
-        }
+    // «Confirmar pedido»: el servidor crea el pedido con el perfil verificado del comprador.
+    private val confirmOrderLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) finish()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -1157,156 +1145,18 @@ class ProductDetailActivity : BaseActivity() {
             return
         }
 
-        showLocationSelection(prodId, prodName, price, cat, sId, sName, qty)
-    }
-
-    private fun showLocationSelection(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, qty: Int) {
-        val view = LayoutInflater.from(this).inflate(R.layout.dialog_location_selection, null)
-        val dialog = AlertDialog.Builder(this).setView(view).create()
-
-        view.findViewById<View>(R.id.btnLocCurrent).setOnClickListener {
-            dialog.dismiss()
-            useCurrentLocationForOrder(prodId, prodName, price, cat, sId, sName, qty)
-        }
-        view.findViewById<View>(R.id.btnLocSaved).setOnClickListener {
-            dialog.dismiss()
-            showRegisteredLocations(prodId, prodName, price, cat, sId, sName, qty)
-        }
-        view.findViewById<View>(R.id.btnLocNew).setOnClickListener {
-            dialog.dismiss()
-            openMapToSelectLocation(prodId, prodName, price, cat, sId, sName, qty)
-        }
-        view.findViewById<View>(R.id.btnLocPickup).setOnClickListener {
-            dialog.dismiss()
-            createOrderFromDetail(prodId, prodName, price, cat, sId, sName, 0.0, 0.0, "Retiro en Local", "", qty)
-        }
-        view.findViewById<View>(R.id.btnCancelLocation).setOnClickListener { dialog.dismiss() }
-
-        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
-        dialog.show()
-    }
-
-    private fun useCurrentLocationForOrder(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, qty: Int) {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.ACCESS_FINE_LOCATION), 202)
-            return
-        }
-        
-        LocationServices.getFusedLocationProviderClient(this).lastLocation.addOnSuccessListener { loc ->
-            if (loc != null) {
-                createOrderFromDetail(prodId, prodName, price, cat, sId, sName, loc.latitude, loc.longitude, "Ubicación actual", "", qty)
-            } else {
-                Toast.makeText(this, "No se pudo obtener tu ubicación", Toast.LENGTH_SHORT).show()
-            }
-        }
-    }
-
-    private fun showRegisteredLocations(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, qty: Int) {
-        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        lifecycleScope.launch {
-            try {
-                val locsSnap = db.collection("users").document(myUid).collection("locations").get().await()
-                if (locsSnap.isEmpty) {
-                    Toast.makeText(this@ProductDetailActivity, "No tienes ubicaciones registradas", Toast.LENGTH_SHORT).show()
-                    return@launch
-                }
-                
-                val names = locsSnap.documents.map { it.getString("title") ?: it.getString("name") ?: "Ubicación" }.toTypedArray()
-                AlertDialog.Builder(this@ProductDetailActivity)
-                    .setTitle("Tus ubicaciones")
-                    .setItems(names) { _, which ->
-                        val doc = locsSnap.documents[which]
-                        val lat = doc.getDouble("lat") ?: doc.getDouble("latitude") ?: 0.0
-                        val lng = doc.getDouble("lng") ?: doc.getDouble("longitude") ?: 0.0
-                        val addr = doc.getString("address") ?: names[which]
-                        val ref = doc.getString("reference") ?: ""
-                        
-                        createOrderFromDetail(prodId, prodName, price, cat, sId, sName, lat, lng, addr, ref, qty)
-                    }
-                    .show()
-            } catch (e: Exception) {}
-        }
-    }
-
-    private fun openMapToSelectLocation(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, qty: Int) {
-        pendingProdId = prodId
-        pendingProdName = prodName
-        pendingPrice = price
-        pendingCat = cat
-        pendingStoreId = sId
-        pendingStoreName = sName
-        pendingQty = qty
-        
-        val intent = Intent(this, BusinessMapSelectorActivity::class.java)
-        mapSelectorLauncher.launch(intent)
-    }
-
-    private fun createOrderFromDetail(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, lat: Double, lng: Double, address: String, reference: String, qty: Int) {
-        val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        
-        lifecycleScope.launch {
-            try {
-                val myName = getSharedPreferences("AppPrefs", MODE_PRIVATE).getString("user_full_name", "Comprador") ?: "Comprador"
-                val orderId = UUID.randomUUID().toString()
-                
-                val prodPhoto = (currentLoadedPhotoUrl ?: currentProductPhoto).orEmpty()
-                val item = CartItem(
-                    productId = prodId,
-                    productName = prodName,
-                    price = price,
-                    quantity = qty,
-                    category = cat,
-                    photoUrl = prodPhoto.takeIf { it.isNotBlank() }
-                )
-
-                val order = OrderModel(
-                    id = orderId,
-                    buyerId = myUid,
-                    buyerName = myName,
-                    storeId = sId,
-                    storeName = sName,
-                    items = listOf(item),
-                    totalAmount = price * qty,
-                    status = "PENDING",
-                    timestamp = FieldValue.serverTimestamp(),
-                    deliveryAddress = address,
-                    deliveryReference = reference,
-                    deliveryLat = lat,
-                    deliveryLng = lng
-                )
-
-                db.collection("orders").document(orderId).set(order).await()
-                
-                val chatId = com.gomezmart.app.util.ChatRelayManager.buildDirectChatId(myUid, sId)
-                withContext(Dispatchers.IO) {
-                    com.gomezmart.app.util.ChatRelayManager.sendDirectMessage(
-                        context = applicationContext,
-                        chatId = chatId,
-                        otherUid = sId,
-                        otherName = sName,
-                        messageText = "¡He realizado un pedido de $prodName! 🛵 Destino: $address",
-                        messageType = "ORDER_ALERT",
-                        productId = prodId,
-                        productPhoto = prodPhoto,
-                        productPrice = price * qty,
-                        productCategory = cat,
-                        productStoreId = sId,
-                        productStoreName = sName,
-                        linkedOrderId = orderId,
-                        deliveryLat = lat,
-                        deliveryLng = lng,
-                        deliveryAddress = address,
-                        pushType = "order"
-                    )
-                }
-
-                Toast.makeText(this@ProductDetailActivity, "Pedido realizado con éxito ✅", Toast.LENGTH_LONG).show()
-                finish()
-                
-            } catch (e: Exception) {
-                Toast.makeText(this@ProductDetailActivity, "Error al crear pedido", Toast.LENGTH_SHORT).show()
-            }
-        }
+        val photo = (currentLoadedPhotoUrl ?: currentProductPhoto).orEmpty()
+        val item = CartItem(
+            productId = prodId,
+            productName = prodName,
+            price = price,
+            quantity = qty,
+            category = cat,
+            photoUrl = photo.takeIf { it.isNotBlank() }
+        )
+        confirmOrderLauncher.launch(
+            com.gomezmart.app.buyer.OrderConfirmActivity.intent(this, sId, sName, listOf(item))
+        )
     }
 
     private fun loadSimilarAndRecommended(currentProdId: String, sId: String, category: String, sType: String, sLogo: String? = null) {
