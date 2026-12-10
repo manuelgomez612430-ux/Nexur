@@ -1425,9 +1425,10 @@ service cloud.firestore {
       allow write: if isSuperAdmin();
     }
 
-    // Destacados pagados del Mercado (fase 1: los activa el superadmin a mano).
+    // Destacados pagados del Mercado. Los crean y cambian solo Cloud Functions (compra con créditos
+    // o Google Play, revisión del panel, vencimiento; ver functions/featured.js) o el SuperAdmin.
     // Lectura pública como marketplace_products: los invitados también navegan el Mercado.
-    // Nadie más escribe: un negocio no puede destacarse solo.
+    // Ningún cliente escribe: un negocio no puede destacarse solo.
     match /featured_campaigns/{campaignId} {
       allow read: if true;
       allow write: if isSuperAdmin();
@@ -1454,11 +1455,62 @@ service cloud.firestore {
         featuredMetricTotalStep();
     }
     match /featured_metrics/{campaignId} {
-      allow read: if isSuperAdmin();
+      // El dueño de la campaña lee el rendimiento de su destacado.
+      allow read: if isSuperAdmin() || (request.auth != null &&
+        get(/databases/$(database)/documents/featured_campaigns/$(campaignId)).data.get('ownerUid', '') == request.auth.uid);
       // create: primer +1 de una campaña nueva (impressionsCount == 1 o clicksCount == 1).
       allow create: if isValidFeaturedMetricWrite(campaignId);
       // update: +1 estricto en uno de los dos contadores.
       allow update: if isValidFeaturedMetricWrite(campaignId);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Compras de Destacados (intentos de Play y tokens reclamados): solo Cloud Functions.
+    match /featured_intents/{intentId} {
+      allow read, write: if false;
+    }
+    match /featured_purchase_tokens/{tokenHash} {
+      allow read, write: if false;
+    }
+
+    // Contadores agregados para el vendedor (mismo esquema +1 que featured_metrics).
+    // Paso de un contador cualquiera: 0 o +1 (en el create el anterior es 0).
+    function counterStep(key) {
+      return request.resource.data.get(key, 0) is int &&
+        (request.resource.data.get(key, 0) - (resource == null ? 0 : resource.data.get(key, 0))) in [0, 1];
+    }
+    // La suma de los contadores `keys` sube exactamente 1.
+    function counterTotal(keys) {
+      return keys.size() == 3
+        ? (request.resource.data.get(keys[0], 0) + request.resource.data.get(keys[1], 0) + request.resource.data.get(keys[2], 0)) -
+          (resource == null ? 0 : resource.data.get(keys[0], 0) + resource.data.get(keys[1], 0) + resource.data.get(keys[2], 0)) == 1
+        : (request.resource.data.get(keys[0], 0) + request.resource.data.get(keys[1], 0)) -
+          (resource == null ? 0 : resource.data.get(keys[0], 0) + resource.data.get(keys[1], 0)) == 1;
+    }
+
+    // Vistas (ficha abierta) y clics (contactar / agregar al carrito) de un producto: totales.
+    // Cualquiera con sesión suma +1; solo el dueño del producto (o SuperAdmin) lee.
+    match /product_metrics/{productKey} {
+      allow read: if isSuperAdmin() || (request.auth != null &&
+        get(/databases/$(database)/documents/marketplace_products/$(productKey)).data.get('ownerUid', '') == request.auth.uid);
+      allow create, update: if request.auth != null &&
+        exists(/databases/$(database)/documents/marketplace_products/$(productKey)) &&
+        request.resource.data.keys().hasOnly(['viewsCount', 'clicksCount']) &&
+        counterStep('viewsCount') && counterStep('clicksCount') &&
+        counterTotal(['viewsCount', 'clicksCount']);
+      allow delete: if isSuperAdmin();
+    }
+
+    // Por negocio y día (yyyymmdd): visitas a la página, vistas y clics de sus productos.
+    match /store_metrics/{storeKey}/days/{day} {
+      allow read: if isSuperAdmin() || (request.auth != null &&
+        get(/databases/$(database)/documents/marketplace_stores/$(storeKey)).data.get('ownerUid', '') == request.auth.uid);
+      allow create, update: if request.auth != null &&
+        day.matches('^20[0-9]{6}$') &&
+        exists(/databases/$(database)/documents/marketplace_stores/$(storeKey)) &&
+        request.resource.data.keys().hasOnly(['pageVisits', 'productViews', 'productClicks']) &&
+        counterStep('pageVisits') && counterStep('productViews') && counterStep('productClicks') &&
+        counterTotal(['pageVisits', 'productViews', 'productClicks']);
       allow delete: if isSuperAdmin();
     }
 

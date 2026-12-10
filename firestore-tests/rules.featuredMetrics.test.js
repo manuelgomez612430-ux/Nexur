@@ -58,3 +58,58 @@ describe('featured_metrics', () => {
     await assertSucceeds(getDoc(doc(unauth(), 'featured_campaigns/c1')));
   });
 });
+
+describe('destacados pagados: lectura del dueño y contadores del vendedor', () => {
+  const owner = () => env.authenticatedContext('owner1', { firebase: { sign_in_provider: 'google.com' } }).firestore();
+  const buyer = () => env.authenticatedContext('buyer1', { firebase: { sign_in_provider: 'google.com' } }).firestore();
+
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      const db = c.firestore();
+      await setDoc(doc(db, 'featured_campaigns/PRODUCT_owner1_inventory_p1'), { ownerUid: 'owner1', isFeatured: true });
+      await setDoc(doc(db, 'featured_metrics/PRODUCT_owner1_inventory_p1'), { impressionsCount: 3, clicksCount: 1 });
+      await setDoc(doc(db, 'marketplace_products/owner1_inventory_p1'), { ownerUid: 'owner1', active: true });
+      await setDoc(doc(db, 'marketplace_stores/owner1_PRODUCTS'), { ownerUid: 'owner1' });
+      await setDoc(doc(db, 'product_metrics/owner1_inventory_p1'), { viewsCount: 4, clicksCount: 0 });
+      await setDoc(doc(db, 'store_metrics/owner1_PRODUCTS/days/20261210'), { pageVisits: 2 });
+      await setDoc(doc(db, 'featured_intents/i1'), { uid: 'owner1' });
+    });
+  });
+
+  it('el dueño lee las métricas de su destacado; otro comprador no', async () => {
+    await assertSucceeds(getDoc(doc(owner(), 'featured_metrics/PRODUCT_owner1_inventory_p1')));
+    await assertFails(getDoc(doc(buyer(), 'featured_metrics/PRODUCT_owner1_inventory_p1')));
+  });
+
+  it('nadie escribe campañas, intentos ni tokens desde la app', async () => {
+    await assertFails(setDoc(doc(owner(), 'featured_campaigns/PRODUCT_owner1_inventory_p1'), { ownerUid: 'owner1', isFeatured: true, featuredUntil: new Date() }));
+    await assertFails(setDoc(doc(owner(), 'featured_campaigns/nuevo'), { ownerUid: 'owner1', isFeatured: true }));
+    await assertFails(getDoc(doc(owner(), 'featured_intents/i1')));
+    await assertFails(setDoc(doc(owner(), 'featured_purchase_tokens/t1'), { uid: 'owner1' }));
+  });
+
+  it('product_metrics: +1 a vistas o clics; lectura solo del dueño', async () => {
+    await assertSucceeds(setDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1'), { viewsCount: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1'), { clicksCount: increment(1) }, { merge: true }));
+    await assertFails(setDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1'), { viewsCount: increment(5) }, { merge: true }));
+    await assertFails(setDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1'), { viewsCount: increment(1), clicksCount: increment(1) }, { merge: true }));
+    await assertFails(setDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1'), { hacked: 1 }, { merge: true }));
+    await assertFails(setDoc(doc(buyer(), 'product_metrics/noexiste'), { viewsCount: increment(1) }, { merge: true }));
+    await assertFails(setDoc(doc(unauth(), 'product_metrics/owner1_inventory_p1'), { viewsCount: increment(1) }, { merge: true }));
+    await assertSucceeds(getDoc(doc(owner(), 'product_metrics/owner1_inventory_p1')));
+    await assertFails(getDoc(doc(buyer(), 'product_metrics/owner1_inventory_p1')));
+  });
+
+  it('store_metrics por día: +1 a un contador; lectura solo del dueño', async () => {
+    const day = (d) => doc(buyer(), `store_metrics/owner1_PRODUCTS/days/${d}`);
+    await assertSucceeds(setDoc(day('20261210'), { pageVisits: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(day('20261211'), { productViews: increment(1) }, { merge: true }));
+    await assertSucceeds(setDoc(day('20261211'), { productClicks: increment(1) }, { merge: true }));
+    await assertFails(setDoc(day('20261211'), { pageVisits: increment(2) }, { merge: true }));
+    await assertFails(setDoc(day('20261212'), { pageVisits: increment(1), productViews: increment(1) }, { merge: true }));
+    await assertFails(setDoc(day('hoy'), { pageVisits: increment(1) }, { merge: true }));
+    await assertFails(setDoc(doc(buyer(), 'store_metrics/otro_PRODUCTS/days/20261210'), { pageVisits: increment(1) }, { merge: true }));
+    await assertSucceeds(getDoc(doc(owner(), 'store_metrics/owner1_PRODUCTS/days/20261210')));
+    await assertFails(getDoc(doc(buyer(), 'store_metrics/owner1_PRODUCTS/days/20261210')));
+  });
+});
