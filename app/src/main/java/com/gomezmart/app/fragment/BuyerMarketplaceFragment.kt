@@ -4064,14 +4064,14 @@ class BuyerMarketplaceFragment : Fragment() {
     /** Productos que hoy pasan el filtro del Mercado (modo, búsqueda, categoría, zona). */
     private var featuredRowSource: List<MarketplaceProduct> = emptyList()
     private var featuredRowShowPages = true
+    /** La fila solo se muestra en la vista de productos (no en la lista de negocios ni en búsqueda en vivo). */
+    private var featuredRowVisible = false
     /** Todos los destacados de esta vista (para "Ver todos"), sin productos normales. */
     private var featuredRowAll: List<com.gomezmart.app.featured.MarketplaceFeaturedRow.Item> = emptyList()
     /** Orden al azar fijo mientras no cambie el resultado (no salta al volver de una ficha). */
     private var featuredRowSignature = ""
 
     private fun setupFeaturedRow() {
-    /** La fila solo se muestra en la vista de productos (no en la lista de negocios ni en búsqueda en vivo). */
-    private var featuredRowVisible = false
         val adapter = newFeaturedRowAdapter(fillWidth = false)
         featuredRowAdapter = adapter
         binding.rvFeaturedRow.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
