@@ -3743,3 +3743,150 @@ exports.onPlayBillingRtdn = playRtdn.onPlayBillingRtdn;
 
 
 
+
+// =============================================================================================
+// Pedidos confiables (anti pedidos falsos): perfil de comprador con celular verificado por SMS,
+// DNI opcional, creación del pedido en el servidor, reputación y borrado de datos a 30 días.
+// Ver functions/buyerTrust.js.
+// =============================================================================================
+const { defineSecret } = require("firebase-functions/params");
+const buyerTrust = require("./buyerTrust");
+
+// Token de apisperu.com para consultar RENIEC desde el servidor (nunca viaja a la app).
+// Crearlo con: firebase functions:secrets:set APISPERU_TOKEN
+const APISPERU_TOKEN = defineSecret("APISPERU_TOKEN");
+
+let buyerTrustService = null;
+let buyerTrustDniService = null;
+
+function makeBuyerTrust(fetchDni = null) {
+  return buyerTrust.createBuyerTrust({
+    db: admin.firestore(),
+    auth: admin.auth(),
+    fetchDni,
+    serverTimestamp: () => admin.firestore.FieldValue.serverTimestamp(),
+    deleteField: () => admin.firestore.FieldValue.delete(),
+    nicknameOf: (u) => {
+      const handle = String(u.username || "").trim().replace(/^@/, "");
+      return handle ? `@${handle}` : identityGovernance.resolveCanonicalUserName(u) || "";
+    },
+  });
+}
+
+function getBuyerTrust() {
+  if (!buyerTrustService) buyerTrustService = makeBuyerTrust();
+  return buyerTrustService;
+}
+
+async function fetchDniFromApisPeru(dni) {
+  const token = String(APISPERU_TOKEN.value() || "").trim();
+  if (!token) throw new Error("APISPERU_TOKEN vacío");
+  const url = `https://dniruc.apisperu.com/api/v1/dni/${encodeURIComponent(dni)}`;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
+  try {
+    let res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+    if (res.status === 401 || res.status === 403) {
+      res = await fetch(`${url}?token=${encodeURIComponent(token)}`, { signal: controller.signal });
+    }
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error(`apisperu HTTP ${res.status}`);
+    return buyerTrust.parseApisPeruDni(await res.json());
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Ejecuta una acción del perfil de comprador con sesión real, límite de frecuencia y errores claros. */
+async function runBuyerTrustCall(request, key, fn) {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para continuar.");
+  const provider = String(request.auth?.token?.firebase?.sign_in_provider || "");
+  if (!provider || provider === "anonymous") {
+    throw new HttpsError("permission-denied", "Crea tu cuenta para hacer pedidos.");
+  }
+  if (isRateLimited(`${key}:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  }
+  try {
+    return await fn(uid);
+  } catch (err) {
+    if (err instanceof buyerTrust.TrustError) throw new HttpsError(err.code, err.message, err.details);
+    if (err instanceof HttpsError) throw err;
+    console.error(`${key}(${uid}):`, err?.message || err);
+    throw new HttpsError("internal", "No se pudo completar. Intenta de nuevo.");
+  }
+}
+
+exports.getBuyerProfile = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "buyerGet", (uid) => getBuyerTrust().getProfile(uid))
+);
+
+exports.saveBuyerProfile = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "buyerSave", (uid) => getBuyerTrust().saveProfile(uid, request.data || {}))
+);
+
+/** Después de enlazar el celular por SMS en la app: el servidor lo lee de Firebase Auth. */
+exports.confirmBuyerPhone = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "buyerPhone", (uid) => getBuyerTrust().confirmPhone(uid))
+);
+
+exports.verifyBuyerDni = onCall({ region: "us-central1", secrets: [APISPERU_TOKEN], timeoutSeconds: 30 }, (request) =>
+  runBuyerTrustCall(request, "buyerDni", (uid) => {
+    if (!buyerTrustDniService) buyerTrustDniService = makeBuyerTrust(fetchDniFromApisPeru);
+    return buyerTrustDniService.verifyDni(uid, request.data?.dni);
+  })
+);
+
+exports.deleteBuyerProfile = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "buyerDelete", (uid) => getBuyerTrust().deleteProfile(uid))
+);
+
+/** Crea orders/{id} con los datos verificados del comprador (la app ya no escribe el pedido). */
+exports.placeOrder = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "placeOrder", async (uid) => {
+    const r = await getBuyerTrust().placeOrder(uid, request.data || {});
+    const o = r.order || {};
+    return {
+      orderId: r.orderId,
+      duplicate: r.duplicate,
+      buyerName: o.buyerName || "",
+      deliveryAddress: o.deliveryAddress || "",
+      deliveryLat: o.deliveryLat || 0,
+      deliveryLng: o.deliveryLng || 0,
+      totalAmount: o.totalAmount || 0,
+      deliveryFee: o.deliveryFee || 0,
+    };
+  })
+);
+
+/** Marca pedidos de versiones viejas, actualiza la reputación y programa el borrado de datos. */
+exports.onOrderWrittenBuyerTrust = onDocumentWritten(
+  { document: "orders/{orderId}", region: "us-central1" },
+  async (event) => {
+    const orderId = event.params.orderId;
+    try {
+      await getBuyerTrust().handleOrderWrite({
+        orderId,
+        before: event.data?.before?.exists ? event.data.before.data() : null,
+        after: event.data?.after?.exists ? event.data.after.data() : null,
+      });
+    } catch (err) {
+      console.error(`onOrderWrittenBuyerTrust(${orderId}):`, err?.message || err);
+    }
+  }
+);
+
+/** Ley 29733: 30 días después de cerrar un pedido se borran celular y dirección exacta. */
+exports.purgeOrderBuyerPii = onSchedule(
+  { schedule: "every day 03:30", timeZone: "America/Lima", region: "us-central1", timeoutSeconds: 300 },
+  async () => {
+    let total = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const r = await getBuyerTrust().purgeExpiredOrderPii({ limit: 300 });
+      total += r.purged;
+      if (!r.more) break;
+    }
+    if (total > 0) console.log(`purgeOrderBuyerPii: ${total} pedidos sin datos de entrega`);
+  }
+);
