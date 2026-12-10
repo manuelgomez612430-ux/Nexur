@@ -181,6 +181,9 @@ class InventarioActivity : BaseActivity() {
     private fun setupListeners() {
         binding.btnBackInventario.setOnClickListener { finish() }
         binding.btnHelpInventario.setOnClickListener { showHelpDialog() }
+        com.gomezmart.app.featured.FeaturedEntry.bind(
+            this, binding.layoutFeaturedEntry, binding.btnFeaturedEntryPromote, binding.btnFeaturedEntryStats, "PRODUCTS"
+        )
         binding.btnSyncIndicator.setOnClickListener { updateSyncIconState(true) }
         
         binding.btnOpenFilters.setOnClickListener { 

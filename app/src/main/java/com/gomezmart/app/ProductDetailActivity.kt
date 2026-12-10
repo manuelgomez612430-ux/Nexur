@@ -163,6 +163,8 @@ class ProductDetailActivity : BaseActivity() {
         setupUI()
         setupRecyclerViews()
         setupListeners()
+        // Vista para el rendimiento del vendedor (una por sesión; el dueño no cuenta).
+        com.gomezmart.app.featured.BusinessMetrics.productView(currentStoreId, currentProductId, currentStoreType)
         
         if (currentProductId.isNotEmpty()) {
             saveToRecentlyViewed(MarketplaceProduct(
@@ -865,6 +867,7 @@ class ProductDetailActivity : BaseActivity() {
             openStoreProfile(currentStoreId, currentStoreName, currentStoreType)
         }
         binding.btnDetailChatStore.setOnClickListener {
+            com.gomezmart.app.featured.BusinessMetrics.productClick(currentStoreId, currentProductId, currentStoreType)
             openChatWithStore(currentStoreId, currentStoreName, currentStoreLogo)
         }
         binding.btnShareProductHeader.setOnClickListener {
@@ -954,6 +957,7 @@ class ProductDetailActivity : BaseActivity() {
         
         binding.btnDetailAddToCartOnly.setOnClickListener {
             if (requireLoginForGuest("agregar al carrito")) return@setOnClickListener
+            com.gomezmart.app.featured.BusinessMetrics.productClick(currentStoreId, currentProductId, currentStoreType)
             if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
                 com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "agregar tus productos al carrito")
                 return@setOnClickListener
@@ -991,6 +995,7 @@ class ProductDetailActivity : BaseActivity() {
 
         binding.btnDetailDirectOrder.setOnClickListener {
             if (requireLoginForGuest("realizar un pedido o reserva")) return@setOnClickListener
+            com.gomezmart.app.featured.BusinessMetrics.productClick(currentStoreId, currentProductId, currentStoreType)
             if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
                 com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(
                     this,

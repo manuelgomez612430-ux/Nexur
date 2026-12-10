@@ -1756,6 +1756,10 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.btnOwnerMoreOptions.setOnClickListener { anchor ->
             showOwnerMoreOptionsMenu(anchor)
         }
+        applyWindowInsetsMargins(storeProfileBinding.btnOwnerPromotePage, applyTop = false, applyBottom = true)
+        storeProfileBinding.btnOwnerPromotePage.setOnClickListener {
+            com.gomezmart.app.featured.FeaturedPromoteActivity.start(this, businessType)
+        }
 
         storeProfileBinding.flCoverContainer.setOnClickListener {
             if (isEditingStore) {
@@ -2145,6 +2149,8 @@ class StoreProfileActivity : BaseActivity() {
             }
         }
 
+        storeProfileBinding.btnOwnerPromotePage.visibility =
+            if (isOwner && isEditingStore && businessType in setOf("PRODUCTS", "HOTEL", "LOANS")) View.VISIBLE else View.GONE
         if (isOwner && isEditingStore && !isStoreVerified) {
             val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
             val activePlan = if (storePlanTier.isPaidOrCourtesy) {
@@ -2209,7 +2215,7 @@ class StoreProfileActivity : BaseActivity() {
             .setTitle(if (isVip) "¡Plan Empresarial VIP Activo! 👑" else "¡Tu Tienda es Oficial! 🛡️")
             .setMessage(
                 if (isVip) {
-                    "Tu negocio cuenta con el Plan Empresarial VIP (1.5 GB en la Nube, Posicionamiento Top en el Mercado e IA ilimitada)."
+                    "Tu negocio cuenta con el Plan Empresarial VIP (1.5 GB en la Nube y créditos IA cada mes). Para salir primero en el Mercado usa \"Destacar página\"."
                 } else {
                     "Tu negocio cuenta con el Plan Profesional (250 MB en la Nube e Insignia Oficial activa). Tus clientes compran con total confianza."
                 }
@@ -5074,6 +5080,8 @@ class StoreProfileActivity : BaseActivity() {
                     return@addSnapshotListener
                 }
                 isResolvingSettingsFallback = false
+                // Visita a la página para el rendimiento del dueño (una por sesión; el dueño no cuenta).
+                if (!isOwner) com.gomezmart.app.featured.BusinessMetrics.pageVisit(sId, doc.id)
 
                 // La página guardada en el servidor manda: si no tiene nombre/dirección, se descarta lo que
                 // quedó en caché local de ESTE sistema (p. ej. el nombre de la financiera copiado por error
@@ -5632,6 +5640,8 @@ class StoreProfileActivity : BaseActivity() {
         if (!isOwner || !isEditingStore) return
         val popup = androidx.appcompat.widget.PopupMenu(this, anchor, Gravity.END)
         val previewItem = popup.menu.add(0, 1, 0, "👁️ Vista previa como cliente")
+        val promoteItem = popup.menu.add(0, 3, 0, "⭐ Destacar página")
+        val statsItem = popup.menu.add(0, 4, 0, "📈 Rendimiento en el Mercado")
         val resetLabel = android.text.SpannableString("Reiniciar página desde cero").apply {
             setSpan(
                 android.text.style.ForegroundColorSpan(ContextCompat.getColor(this@StoreProfileActivity, R.color.red_600)),
@@ -5649,6 +5659,18 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 resetItem.itemId -> {
                     confirmAndResetStorePage()
+                    true
+                }
+                promoteItem.itemId -> {
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.start(
+                        this, businessType, open = com.gomezmart.app.featured.FeaturedPromoteActivity.OPEN_PAGE
+                    )
+                    true
+                }
+                statsItem.itemId -> {
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.start(
+                        this, businessType, tab = com.gomezmart.app.featured.FeaturedPromoteActivity.TAB_STATS
+                    )
                     true
                 }
                 else -> false

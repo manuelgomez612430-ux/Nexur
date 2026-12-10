@@ -127,6 +127,7 @@
         <activity android:name=".ProveedoresActivity" android:exported="false" android:label="Mis Proveedores" />
         <activity android:name=".ListaComprasActivity" android:exported="false" android:label="Mi Lista de Compras" />
         <activity android:name=".CajaActivity" android:exported="false" android:label="Arqueo de Caja" />
+        <activity android:name=".featured.FeaturedPromoteActivity" android:exported="false" android:label="Destacar en el Mercado" />
         <activity android:name=".SettingsActivity" android:exported="false" android:label="Configuración de Negocio Virtual" />
         <activity
             android:name=".BusinessSelectionActivity"

@@ -211,6 +211,8 @@ object AiCreditsManager {
         "AD_REWARD" -> "📺 Crédito por ver anuncios"
         "FREE_TRIAL" -> "🎁 Prueba gratis del Estudio IA"
         "ADMIN_ADJUST" -> "🛠️ Ajuste de soporte"
+        "FEATURED" -> "⭐ Destacado en el Mercado"
+        "FEATURED_REFUND" -> "↩️ Devolución de un destacado"
         else -> "Movimiento"
     }
 

@@ -119,6 +119,11 @@ class StockFragment : Fragment() {
         // Manejar insets para que la cabecera no sea tapada por la barra de estado y el FAB
         val base = activity as? BaseActivity
         base?.applyWindowInsets(binding.layoutStockHeader, applyTop = true, applyBottom = false)
+        activity?.let {
+            com.gomezmart.app.featured.FeaturedEntry.bind(
+                it, binding.layoutFeaturedEntry, binding.btnFeaturedEntryPromote, binding.btnFeaturedEntryStats, "PRODUCTS"
+            )
+        }
         keepFabOutOfKeyboard()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerScrollViewInventario) { v, insets ->

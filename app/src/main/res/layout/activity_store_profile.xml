@@ -1444,6 +1444,27 @@
         app:cornerRadius="24dp"
         app:elevation="6dp" />
 
+    <!-- BOTÓN FLOTANTE: DESTACAR PÁGINA Y RENDIMIENTO (Solo Dueño en modo edición) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/btnOwnerPromotePage"
+        style="@style/Widget.Material3.Button.ElevatedButton"
+        android:layout_width="wrap_content"
+        android:layout_height="46dp"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="140dp"
+        android:paddingHorizontal="16dp"
+        android:text="⭐ Destacar y rendimiento"
+        android:textColor="@color/purple_700"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:visibility="gone"
+        app:backgroundTint="@color/white"
+        app:cornerRadius="24dp"
+        app:elevation="6dp"
+        app:strokeColor="@color/purple_200"
+        app:strokeWidth="1.5dp" />
+
     <!-- BARRA INFERIOR FIJA: VISTA PREVIA + PUBLICAR / VER CATÁLOGO -->
     <LinearLayout
         android:id="@+id/layoutBottomActionBar"

@@ -234,6 +234,16 @@ class BillingManager(
         // Perezoso: las pruebas en JVM usan el companion sin Looper de Android.
         private val mainLooperHandler by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
 
+        private val featuredListeners = CopyOnWriteArraySet<(FeaturedPurchaseEvent) -> Unit>()
+
+        /** Eventos de las compras de Destacados con Google Play (ver FeaturedPromoteActivity). */
+        fun addFeaturedListener(listener: (FeaturedPurchaseEvent) -> Unit) { featuredListeners.add(listener) }
+        fun removeFeaturedListener(listener: (FeaturedPurchaseEvent) -> Unit) { featuredListeners.remove(listener) }
+
+        private fun emitFeaturedEvent(event: FeaturedPurchaseEvent) {
+            mainLooperHandler.post { featuredListeners.forEach { runCatching { it(event) } } }
+        }
+
         fun addAiCreditListener(listener: (AiCreditPurchaseEvent) -> Unit) { aiCreditListeners.add(listener) }
         fun removeAiCreditListener(listener: (AiCreditPurchaseEvent) -> Unit) { aiCreditListeners.remove(listener) }
 
@@ -684,8 +694,15 @@ class BillingManager(
 
     override fun onPurchasesUpdated(billingResult: BillingResult, purchases: List<Purchase>?) {
         if (billingResult.responseCode == BillingClient.BillingResponseCode.OK && purchases != null) {
+            lastFlowWasFeatured = false
             for (purchase in purchases) {
-                if (isAiCreditPurchase(purchase)) {
+                if (isFeaturedPurchase(purchase)) {
+                    when (purchase.purchaseState) {
+                        Purchase.PurchaseState.PURCHASED -> redeemFeaturedAndConsume(purchase, silent = false)
+                        Purchase.PurchaseState.PENDING -> emitFeaturedEvent(FeaturedPurchaseEvent.Pending)
+                        else -> Unit
+                    }
+                } else if (isAiCreditPurchase(purchase)) {
                     when (purchase.purchaseState) {
                         Purchase.PurchaseState.PURCHASED -> redeemAndConsume(purchase, silent = false)
                         Purchase.PurchaseState.PENDING -> emitAiCreditEvent(AiCreditPurchaseEvent.Pending)
@@ -694,6 +711,13 @@ class BillingManager(
                 } else {
                     handlePurchase(purchase, isNewPurchase = true)
                 }
+            }
+        } else if (lastFlowWasFeatured) {
+            lastFlowWasFeatured = false
+            when (billingResult.responseCode) {
+                BillingClient.BillingResponseCode.USER_CANCELED -> emitFeaturedEvent(FeaturedPurchaseEvent.Canceled)
+                BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> recoverPendingAiCreditPurchases()
+                else -> emitFeaturedEvent(FeaturedPurchaseEvent.Failed("Google Play no pudo completar la compra. Inténtalo de nuevo."))
             }
         } else if (lastFlowWasAiCredits) {
             lastFlowWasAiCredits = false
@@ -944,6 +968,79 @@ class BillingManager(
             purchases
                 .filter { isAiCreditPurchase(it) && it.purchaseState == Purchase.PurchaseState.PURCHASED }
                 .forEach { redeemAndConsume(it, silent = true) }
+            // Destacados pagados que no se alcanzaron a activar: la compra lleva el id del intento
+            // (obfuscatedProfileId), así el servidor sabe qué destacar aunque la app se haya cerrado.
+            purchases
+                .filter { isFeaturedPurchase(it) && it.purchaseState == Purchase.PurchaseState.PURCHASED }
+                .forEach { redeemFeaturedAndConsume(it, silent = true) }
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Destacados pagados (INAPP consumibles; una unidad destaca un producto o una página)
+    // ---------------------------------------------------------------------------------------
+
+    private var lastFlowWasFeatured = false
+
+    private fun isFeaturedPurchase(purchase: Purchase): Boolean =
+        purchase.products.any { it in com.gomezmart.app.featured.FeaturedApi.PLAY_PRODUCT_IDS }
+
+    /** Precio local de los 4 productos de Destacados. Mapa vacío si Play no responde o aún no existen. */
+    fun queryFeaturedProducts(onResult: (Map<String, ProductDetails>) -> Unit) {
+        val run = {
+            val params = QueryProductDetailsParams.newBuilder()
+                .setProductList(com.gomezmart.app.featured.FeaturedApi.PLAY_PRODUCT_IDS.map { id ->
+                    QueryProductDetailsParams.Product.newBuilder()
+                        .setProductId(id)
+                        .setProductType(BillingClient.ProductType.INAPP)
+                        .build()
+                })
+                .build()
+            billingClient.queryProductDetailsAsync(params) { result, details ->
+                val map = if (result.responseCode == BillingClient.BillingResponseCode.OK) {
+                    details.productDetailsList.associateBy { it.productId }
+                } else emptyMap()
+                mainHandler.post { onResult(map) }
+            }
+        }
+        if (billingClient.isReady) run() else startConnection { run() }
+    }
+
+    /**
+     * Abre la compra de un Destacado. `intentId` (de prepareFeaturedPurchase) viaja como
+     * obfuscatedProfileId: el servidor lo usa para saber qué destacar.
+     */
+    fun launchFeaturedPurchase(activity: Activity, details: ProductDetails, intentId: String): Boolean {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return false
+        lastFlowWasFeatured = true
+        val params = BillingFlowParams.newBuilder()
+            .setProductDetailsParamsList(
+                listOf(BillingFlowParams.ProductDetailsParams.newBuilder().setProductDetails(details).build())
+            )
+            .setObfuscatedAccountId(AiCreditsApi.obfuscatedAccountId(uid))
+            .setObfuscatedProfileId(intentId)
+            .build()
+        return billingClient.launchBillingFlow(activity, params).responseCode == BillingClient.BillingResponseCode.OK
+    }
+
+    /** Activa en el servidor y SOLO si responde ok (o ya estaba activado) consume la compra. */
+    private fun redeemFeaturedAndConsume(purchase: Purchase, silent: Boolean) {
+        val token = purchase.purchaseToken
+        val productId = purchase.products.firstOrNull { it in com.gomezmart.app.featured.FeaturedApi.PLAY_PRODUCT_IDS } ?: return
+        if (!redeemingTokens.add(token)) return
+        creditsScope.launch {
+            try {
+                val reply = com.gomezmart.app.featured.FeaturedApi.redeem(token, productId)
+                if (reply.ok) {
+                    consume(token)
+                    val already = reply.result?.optBoolean("alreadyRedeemed", false) ?: false
+                    if (!silent || !already) emitFeaturedEvent(FeaturedPurchaseEvent.Activated(already))
+                } else if (!silent) {
+                    emitFeaturedEvent(FeaturedPurchaseEvent.Failed(reply.message, reply.code))
+                }
+            } finally {
+                redeemingTokens.remove(token)
+            }
         }
     }
 
@@ -952,6 +1049,14 @@ class BillingManager(
             billingClient.endConnection()
         }
     }
+}
+
+/** Eventos de la compra de un Destacado con Google Play. */
+sealed class FeaturedPurchaseEvent {
+    data class Activated(val alreadyRedeemed: Boolean) : FeaturedPurchaseEvent()
+    object Pending : FeaturedPurchaseEvent()
+    object Canceled : FeaturedPurchaseEvent()
+    data class Failed(val message: String, val code: String = "") : FeaturedPurchaseEvent()
 }
 
 /** Eventos del canje de créditos IA para la tienda de créditos y el Estudio IA. */
