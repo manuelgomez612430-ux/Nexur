@@ -3749,15 +3749,10 @@ exports.onPlayBillingRtdn = playRtdn.onPlayBillingRtdn;
 // DNI opcional, creación del pedido en el servidor, reputación y borrado de datos a 30 días.
 // Ver functions/buyerTrust.js.
 // =============================================================================================
-const { defineSecret } = require("firebase-functions/params");
 const buyerTrust = require("./buyerTrust");
 
-// Token de apisperu.com para consultar RENIEC desde el servidor (nunca viaja a la app).
-// Crearlo con: firebase functions:secrets:set APISPERU_TOKEN
-const APISPERU_TOKEN = defineSecret("APISPERU_TOKEN");
-
+// DNI desactivado (2026-12-10): sin token de apisperu ni Secret Manager.
 let buyerTrustService = null;
-let buyerTrustDniService = null;
 
 function makeBuyerTrust(fetchDni = null) {
   return buyerTrust.createBuyerTrust({
@@ -3776,25 +3771,6 @@ function makeBuyerTrust(fetchDni = null) {
 function getBuyerTrust() {
   if (!buyerTrustService) buyerTrustService = makeBuyerTrust();
   return buyerTrustService;
-}
-
-async function fetchDniFromApisPeru(dni) {
-  const token = String(APISPERU_TOKEN.value() || "").trim();
-  if (!token) throw new Error("APISPERU_TOKEN vacío");
-  const url = `https://dniruc.apisperu.com/api/v1/dni/${encodeURIComponent(dni)}`;
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 10000);
-  try {
-    let res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
-    if (res.status === 401 || res.status === 403) {
-      res = await fetch(`${url}?token=${encodeURIComponent(token)}`, { signal: controller.signal });
-    }
-    if (res.status === 404) return null;
-    if (!res.ok) throw new Error(`apisperu HTTP ${res.status}`);
-    return buyerTrust.parseApisPeruDni(await res.json());
-  } finally {
-    clearTimeout(timer);
-  }
 }
 
 /** Ejecuta una acción del perfil de comprador con sesión real, límite de frecuencia y errores claros. */
