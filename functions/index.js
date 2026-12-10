@@ -3895,3 +3895,172 @@ exports.purgeOrderBuyerPii = onSchedule(
     if (total > 0) console.log(`purgeOrderBuyerPii: ${total} pedidos sin datos de entrega`);
   }
 );
+
+// =============================================================================================
+// Destacados pagados (cualquier negocio): créditos IA o Google Play, revisión en el panel,
+// vencimiento y métricas para el vendedor. Ver functions/featured.js.
+// =============================================================================================
+const featured = require("./featured");
+const { sendDataPushToUser } = require("./teamPush");
+
+let featuredService = null;
+function getFeatured() {
+  if (!featuredService) {
+    featuredService = featured.createFeatured({
+      db: admin.firestore(),
+      playClient: aiCredits.createPlayClient(),
+      toTimestamp: (ms) => admin.firestore.Timestamp.fromMillis(ms),
+      notify: async (uid, data) => {
+        const now = Date.now();
+        await admin
+          .firestore()
+          .collection("users")
+          .doc(uid)
+          .collection("messages")
+          .add({ type: "SYSTEM_FEATURED", title: data.title, content: data.message, campaignId: data.campaignId || "", timestamp: now, createdAt: now, read: false })
+          .catch(() => {});
+        const clean = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v == null ? "" : String(v)]));
+        await sendDataPushToUser(admin, uid, clean).catch(() => {});
+      },
+    });
+  }
+  return featuredService;
+}
+
+const FEATURED_ERROR_STATUS = {
+  INVALID_ARGUMENT: "invalid-argument",
+  INVALID_PRODUCT: "invalid-argument",
+  INVALID_PURCHASE: "invalid-argument",
+  UNAUTHENTICATED: "unauthenticated",
+  PERMISSION_DENIED: "permission-denied",
+  ACCOUNT_MISMATCH: "permission-denied",
+  NOT_FOUND: "not-found",
+  INSUFFICIENT_CREDITS: "failed-precondition",
+  TARGET_NOT_PUBLISHED: "failed-precondition",
+  TARGET_BLOCKED: "failed-precondition",
+  TARGET_REJECTED: "failed-precondition",
+  ZONE_FULL: "resource-exhausted",
+  DISABLED: "failed-precondition",
+  PURCHASE_NOT_COMPLETED: "failed-precondition",
+  ALREADY_CONSUMED: "failed-precondition",
+  TEST_PURCHASE_NOT_ALLOWED: "failed-precondition",
+  PLAY_API_NOT_CONFIGURED: "failed-precondition",
+  PLAY_UNAVAILABLE: "unavailable",
+};
+
+/** Llamada del vendedor: sesión real (no invitado), límite de frecuencia y errores con código estable. */
+async function runFeaturedCall(request, key, fn) {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para continuar.");
+  const provider = String(request.auth?.token?.firebase?.sign_in_provider || "");
+  if (!provider || provider === "anonymous") throw new HttpsError("permission-denied", "Crea tu cuenta para destacar.");
+  if (isRateLimited(`${key}:${uid}`)) throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.");
+  try {
+    return await fn(uid);
+  } catch (err) {
+    if (err instanceof aiCredits.AiCreditsError) {
+      throw new HttpsError(FEATURED_ERROR_STATUS[err.code] || "internal", err.message, { code: err.code, ...(err.extra || {}) });
+    }
+    if (err instanceof HttpsError) throw err;
+    console.error(`${key}(${uid}):`, err?.message || err);
+    throw new HttpsError("internal", "No se pudo completar. Intenta de nuevo.", { code: "INTERNAL" });
+  }
+}
+
+/** data: { kind: PRODUCT|PAGE, businessType, targetIds[], days: 7|30 } → costo, saldo y producto de Play. */
+exports.quoteFeatured = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "featuredQuote", (uid) => getFeatured().quote(uid, request.data || {}))
+);
+
+/** data: { kind, businessType, targetIds[], days, requestId } → cobra créditos IA y activa. */
+exports.purchaseFeaturedWithCredits = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "featuredCredits", (uid) => getFeatured().purchaseWithCredits(uid, request.data || {}))
+);
+
+/** data: { kind, businessType, targetIds[], days } → { intentId, productId } para abrir la compra de Play. */
+exports.prepareFeaturedPurchase = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "featuredPrepare", (uid) => getFeatured().prepareIntent(uid, request.data || {}))
+);
+
+/** data: { purchaseToken, productId, intentId?, kind?, targetIds? } → verifica con Play y activa. */
+exports.redeemFeaturedPurchase = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "featuredRedeem", (uid) => getFeatured().redeemPlayPurchase(uid, request.data || {}))
+);
+
+/** data: { businessType? } → destacados del vendedor (activos y vencidos) con vistas y clics. */
+exports.getMyFeaturedStats = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "featuredStats", (uid) => getFeatured().myStats(uid, request.data || {}))
+);
+
+/** data: { businessType, days: 7|30|90 } → vistas/clics de productos y visitas de la página. */
+exports.getMyBusinessStats = onCall({ region: "us-central1" }, (request) =>
+  runFeaturedCall(request, "businessStats", (uid) => getFeatured().businessStats(uid, request.data || {}))
+);
+
+/** Panel (SuperAdmin): data: { review?: PENDING|APPROVED|REJECTED, status?: ACTIVE|REMOVED|EXPIRED, limit? } */
+exports.adminListFeaturedCampaigns = onCall({ region: "us-central1", timeoutSeconds: 60 }, async (request) => {
+  await assertSuperAdmin(request);
+  try {
+    return await getFeatured().adminList(request.data || {});
+  } catch (err) {
+    if (err instanceof aiCredits.AiCreditsError) throw new HttpsError(FEATURED_ERROR_STATUS[err.code] || "internal", err.message, { code: err.code });
+    throw err;
+  }
+});
+
+/** Panel (SuperAdmin): data: { id, decision: APPROVE|REJECT, reason } (REJECT exige motivo de 5+ caracteres). */
+exports.adminReviewFeaturedCampaign = onCall({ region: "us-central1" }, async (request) => {
+  await assertSuperAdmin(request);
+  let result;
+  try {
+    result = await getFeatured().adminReview(request.auth.uid, request.data || {});
+  } catch (err) {
+    if (err instanceof aiCredits.AiCreditsError) throw new HttpsError(FEATURED_ERROR_STATUS[err.code] || "internal", err.message, { code: err.code });
+    throw err;
+  }
+  await admin
+    .firestore()
+    .collection("admin_audit_logs")
+    .add({
+      action: result.decision === "REJECT" ? "REJECT_FEATURED" : "APPROVE_FEATURED",
+      actorAdminUid: request.auth.uid,
+      targetUid: result.uid || "",
+      campaignId: result.id,
+      reason: String(request.data?.reason || "").trim().slice(0, 300),
+      creditsRefunded: result.refunded || 0,
+      timestamp: Date.now(),
+    })
+    .catch(() => {});
+  return result;
+});
+
+/** Marca EXPIRED los destacados vencidos (cada hora). */
+exports.expireFeaturedCampaigns = onSchedule(
+  { schedule: "every 60 minutes", region: "us-central1", timeoutSeconds: 300 },
+  async () => {
+    let total = 0;
+    for (let i = 0; i < 10; i += 1) {
+      const r = await getFeatured().expireCampaigns({ limit: 400 });
+      total += r.expired;
+      if (!r.more) break;
+    }
+    if (total > 0) console.log(`expireFeaturedCampaigns: ${total} vencidos`);
+  }
+);
+
+/** Destacados pagados con Play que Google reembolsó o anuló: se apagan (diario). */
+exports.reconcileVoidedFeaturedPurchases = onSchedule(
+  { schedule: "every day 05:20", timeZone: "America/Lima", region: "us-central1" },
+  async () => {
+    try {
+      const r = await getFeatured().reconcileVoidedPurchases({ lookbackDays: 30 });
+      if (r.applied > 0) console.log(`Destacados anulados por Play: ${r.applied} de ${r.seen}`);
+    } catch (err) {
+      if (err instanceof aiCredits.AiCreditsError && err.code === "PLAY_API_NOT_CONFIGURED") {
+        console.warn("reconcileVoidedFeaturedPurchases: la API de Google Play aún no está configurada.");
+        return;
+      }
+      throw err;
+    }
+  }
+);
