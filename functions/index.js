@@ -3835,11 +3835,12 @@ exports.confirmBuyerPhone = onCall({ region: "us-central1" }, (request) =>
   runBuyerTrustCall(request, "buyerPhone", (uid) => getBuyerTrust().confirmPhone(uid))
 );
 
-exports.verifyBuyerDni = onCall({ region: "us-central1", secrets: [APISPERU_TOKEN], timeoutSeconds: 30 }, (request) =>
-  runBuyerTrustCall(request, "buyerDni", (uid) => {
-    if (!buyerTrustDniService) buyerTrustDniService = makeBuyerTrust(fetchDniFromApisPeru);
-    return buyerTrustDniService.verifyDni(uid, request.data?.dni);
-  })
+// DNI: desactivado (2026-12-10). La app es internacional y se pide solo lo esencial, estilo Temu.
+// El código de verificación sigue en buyerTrust.verifyDni por si se reactiva para Perú.
+
+/** Formas de entrega que el comprador puede usar en cada tienda del carrito, con su costo. */
+exports.getOrderOptions = onCall({ region: "us-central1" }, (request) =>
+  runBuyerTrustCall(request, "orderOptions", (uid) => getBuyerTrust().orderOptions(uid, request.data || {}))
 );
 
 exports.deleteBuyerProfile = onCall({ region: "us-central1" }, (request) =>

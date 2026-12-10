@@ -127,7 +127,7 @@ const STORE_SETTINGS = (cfg = {}, extra = {}) => ({
   business_city: "Lima",
   business_country_code: "PE",
   coverage_scope: "NATIONAL",
-  product_store_config: { offers_delivery: true, offers_pickup: true, offers_national_shipping: false, ...cfg },
+  product_store_config: { offers_delivery: true, offers_pickup: true, offers_national_shipping: false, delivery_fee: 5, ...cfg },
   ...extra,
 });
 
@@ -539,7 +539,7 @@ test("placeOrder: respeta lo que ofrece la tienda", async () => {
   const r = await ctx.svc.placeOrder("buyer1", ORDER({ deliveryType: "SHIPPING", deliveryFee: 12 }));
   const o = ctx.db.read(`orders/${r.orderId}`);
   assert.equal(o.deliveryType, "SHIPPING");
-  assert.equal(o.deliveryFee, 12);
+  assert.equal(o.deliveryFee, 0); // el envío nacional se coordina con la tienda
   assert.equal(o.deliveryCity, "Lima");
   assert.equal(o.deliveryCountry, "PE");
 });
@@ -557,4 +557,25 @@ test("placeOrder: un carrito con varias tiendas cuenta como un solo pedido pendi
   // Segundo carrito: entra (2 grupos); el tercero no.
   await ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-bbb2" }));
   await rejects(ctx.svc.placeOrder("buyer1", ORDER({ checkoutId: "checkout-ccc3" })), "resource-exhausted");
+});
+
+test("deliveryFeeFor y orderOptions: el costo lo pone la tienda, no la app", async () => {
+  const store = bt.storeDeliveryProfile(STORE_SETTINGS({ delivery_fee: 6, free_delivery_min_amount: 50 }));
+  assert.equal(bt.deliveryFeeFor(store, "DELIVERY", 20), 6);
+  assert.equal(bt.deliveryFeeFor(store, "DELIVERY", 50), 0);
+  assert.equal(bt.deliveryFeeFor(store, "PICKUP", 20), 0);
+
+  const ctx = setup();
+  await readyBuyer(ctx);
+  ctx.db.put("users/store1/settings/PRODUCTS", STORE_SETTINGS({ delivery_fee: 7 }));
+  const r = await ctx.svc.placeOrder("buyer1", ORDER({ deliveryFee: 0.5 }));
+  assert.equal(ctx.db.read(`orders/${r.orderId}`).deliveryFee, 7);
+
+  ctx.db.put("users/store2/settings/PRODUCTS", STORE_SETTINGS({ offers_delivery: false }, { business_city: "Cusco" }));
+  const opts = await ctx.svc.orderOptions("buyer1", { storeIds: ["store1", "store2", "store1", "a/b"] });
+  assert.equal(opts.stores.length, 2);
+  assert.deepEqual(opts.stores[0].allowed, { PICKUP: true, DELIVERY: true, SHIPPING: false });
+  assert.equal(opts.stores[0].deliveryFee, 7);
+  assert.deepEqual(opts.stores[1].allowed, { PICKUP: true, DELIVERY: false, SHIPPING: false });
+  assert.equal(opts.hasAddress, true);
 });

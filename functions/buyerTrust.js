@@ -209,8 +209,19 @@ function storeDeliveryProfile(settings) {
     offersShipping: Boolean(cfg?.offers_national_shipping || st.offers_national_shipping),
     shipsGlobal: scope === "GLOBAL",
     countryCode,
+    city,
     cityNormalized: geo.normalizeGeoToken(city),
+    deliveryFee: Math.max(0, Math.min(MAX_DELIVERY_FEE, Number(cfg?.delivery_fee) || 0)),
+    freeDeliveryMin: Math.max(0, Number(cfg?.free_delivery_min_amount) || 0),
+    shippingNote: String(cfg?.national_shipping_note || "").slice(0, 200),
   };
+}
+
+/** Costo de envío del pedido según la tienda. Pura. */
+function deliveryFeeFor(store, deliveryType, subtotal) {
+  if (deliveryType !== "DELIVERY") return 0;
+  if (store.freeDeliveryMin > 0 && subtotal >= store.freeDeliveryMin) return 0;
+  return round2(store.deliveryFee);
 }
 
 /**
@@ -583,12 +594,6 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
     const paymentMethod = String(data.paymentMethod || "").toUpperCase();
     if (!PAYMENT_METHODS.includes(paymentMethod)) throw new TrustError("invalid-argument", "Elige cómo vas a pagar.");
     const { items, subtotal } = sanitizeItems(data.items);
-    let deliveryFee = 0;
-    if (deliveryType !== "PICKUP") {
-      const fee = toNumberOrNull(data.deliveryFee);
-      if (fee === null || fee < 0 || fee > MAX_DELIVERY_FEE) throw new TrustError("invalid-argument", "Costo de envío inválido.");
-      deliveryFee = round2(fee);
-    }
     const note = cleanText(data.note, 300);
     const rawCheckout = String(data.checkoutId || "");
     const checkoutId = /^[A-Za-z0-9_-]{8,64}$/.test(rawCheckout) ? rawCheckout : "";
@@ -643,6 +648,9 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
       }[deliveryType];
       throw new TrustError("failed-precondition", msg, { reason: "DELIVERY_NOT_AVAILABLE", allowed });
     }
+    // El costo lo pone el servidor con la configuración de la tienda (la app no lo decide).
+    // Envío nacional/global: se coordina con la tienda (queda en 0 en el pedido).
+    const deliveryFee = deliveryFeeFor(storeProfile, deliveryType, subtotal);
     const t = now();
     const restriction = deliveryRestriction(buyer, t);
     if (deliveryType !== "PICKUP" && restriction.pickupOnly) {
@@ -775,10 +783,41 @@ function createBuyerTrust({ db, auth, now = () => Date.now(), fetchDni = null, s
     return { purged, more: snap.docs.length === limit };
   }
 
+  /**
+   * Para la pantalla "Confirmar pedido": qué formas de entrega puede usar ESTE comprador en cada tienda
+   * del carrito, con su costo. Así la app solo muestra opciones que el servidor va a aceptar.
+   */
+  async function orderOptions(uid, input) {
+    const raw = Array.isArray(input?.storeIds) ? input.storeIds : [];
+    const storeIds = [...new Set(raw.map((x) => cleanText(x, 128)).filter((x) => x && !x.includes("/")))].slice(0, 10);
+    const buyer = dataOf(await buyerRef(uid).get());
+    const address = buyer.address || null;
+    const stores = await Promise.all(
+      storeIds.map(async (storeId) => {
+        const snap = await users().doc(storeId).collection("settings").doc("PRODUCTS").get();
+        const store = storeDeliveryProfile(dataOf(snap));
+        const allowed = allowedDeliveryTypes(store, address);
+        return {
+          storeId,
+          allowed,
+          offers: { PICKUP: store.offersPickup, DELIVERY: store.offersDelivery, SHIPPING: store.offersShipping },
+          shipsGlobal: store.shipsGlobal,
+          storeCity: store.city,
+          storeCountry: store.countryCode,
+          deliveryFee: round2(store.deliveryFee),
+          freeDeliveryMin: round2(store.freeDeliveryMin),
+          shippingNote: store.shippingNote,
+        };
+      })
+    );
+    return { stores, hasAddress: !!(address && address.street), restriction: deliveryRestriction(buyer, now()) };
+  }
+
   return {
     getProfile,
     saveProfile,
     confirmPhone,
+    orderOptions,
     verifyDni,
     deleteProfile,
     placeOrder,
@@ -821,6 +860,7 @@ module.exports = {
   looksLikeRealName,
   storeDeliveryProfile,
   allowedDeliveryTypes,
+  deliveryFeeFor,
   maskEmail,
   sanitizeItems,
   orderPiiRedaction,
