@@ -170,4 +170,14 @@ class ProductStoreCoreTest {
         assertEquals(7, summary.totalCount)
         assertFalse(summary.isReadyToPublish)
     }
+
+    @Test
+    fun globalShipping_roundTripsAndNeedsNational() {
+        val on = ProductStoreConfig(offersNationalShipping = true, offersGlobalShipping = true)
+        assertEquals(true, on.toFirestoreMap()["offers_global_shipping"])
+        assertTrue(ProductStoreConfig.fromFirestoreMap(on.toFirestoreMap()).offersGlobalShipping)
+        // Sin envíos nacionales no se guarda como internacional.
+        val off = ProductStoreConfig(offersNationalShipping = false, offersGlobalShipping = true)
+        assertEquals(false, off.toFirestoreMap()["offers_global_shipping"])
+    }
 }

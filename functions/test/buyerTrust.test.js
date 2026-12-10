@@ -579,3 +579,12 @@ test("deliveryFeeFor y orderOptions: el costo lo pone la tienda, no la app", asy
   assert.deepEqual(opts.stores[1].allowed, { PICKUP: true, DELIVERY: false, SHIPPING: false });
   assert.equal(opts.hasAddress, true);
 });
+
+test("envío internacional marcado en la logística de la tienda", () => {
+  const chile = { street: "Av. 1", district: "Centro", city: "Santiago", countryCode: "CL" };
+  const store = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_national_shipping: true, offers_global_shipping: true }));
+  assert.equal(store.shipsGlobal, true);
+  assert.equal(bt.allowedDeliveryTypes(store, chile).SHIPPING, true);
+  const national = bt.storeDeliveryProfile(STORE_SETTINGS({ offers_national_shipping: true }));
+  assert.equal(bt.allowedDeliveryTypes(national, chile).SHIPPING, false);
+});

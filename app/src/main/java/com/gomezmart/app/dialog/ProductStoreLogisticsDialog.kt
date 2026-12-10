@@ -316,10 +316,30 @@ object ProductStoreLogisticsDialog {
             helper = "Ej. Shalom, Olva Courier, Marvisur o agencia a coordinar"
         )
         tilNationalNote.visibility = if (current.offersNationalShipping) View.VISIBLE else View.GONE
+        root.addView(tilNationalNote)
+
+        val swGlobalShipping = SwitchMaterial(context).apply {
+            text = "🌎 También envío a otros países"
+            isChecked = current.offersNationalShipping && current.offersGlobalShipping
+            visibility = if (current.offersNationalShipping) View.VISIBLE else View.GONE
+            setPadding((16 * d).toInt(), (4 * d).toInt(), 0, 0)
+        }
+        root.addView(swGlobalShipping)
+        val tvGlobalHelp = TextView(context).apply {
+            text = "Activado: compradores de cualquier país pueden pedirte con envío. Apagado: solo los de tu país."
+            textSize = 12f
+            setTextColor(context.getColor(R.color.slate_500))
+            setPadding((16 * d).toInt(), 0, 0, (4 * d).toInt())
+            visibility = swGlobalShipping.visibility
+        }
+        root.addView(tvGlobalHelp)
+
         swNationalShipping.setOnCheckedChangeListener { _, checked ->
             tilNationalNote.visibility = if (checked) View.VISIBLE else View.GONE
+            swGlobalShipping.visibility = if (checked) View.VISIBLE else View.GONE
+            tvGlobalHelp.visibility = swGlobalShipping.visibility
+            if (!checked) swGlobalShipping.isChecked = false
         }
-        root.addView(tilNationalNote)
 
         val swOnlineOnly = SwitchMaterial(context).apply {
             text = "🔒 Tienda 100% online (ocultar dirección exacta en mapa)"
@@ -398,6 +418,7 @@ object ProductStoreLogisticsDialog {
                 pickupNote = pickupNote,
                 offersNationalShipping = offersNat,
                 nationalShippingNote = if (offersNat) nationalNote else "",
+                offersGlobalShipping = offersNat && swGlobalShipping.isChecked,
                 isOnlineOnly = swOnlineOnly.isChecked,
                 showOutOfStock = swShowOutOfStock.isChecked,
                 isConfigured = true

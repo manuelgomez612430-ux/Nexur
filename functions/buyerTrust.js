@@ -207,7 +207,7 @@ function storeDeliveryProfile(settings) {
     offersPickup: cfg ? cfg.offers_pickup !== false : true,
     offersDelivery: cfg ? Boolean(cfg.offers_delivery) : Boolean(st.offers_delivery),
     offersShipping: Boolean(cfg?.offers_national_shipping || st.offers_national_shipping),
-    shipsGlobal: scope === "GLOBAL",
+    shipsGlobal: scope === "GLOBAL" || cfg?.offers_global_shipping === true,
     countryCode,
     city,
     cityNormalized: geo.normalizeGeoToken(city),

@@ -300,7 +300,7 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
   const longitude = toFiniteNumber(settingsData?.longitude, 0);
 
   const rawScope = String(settingsData?.coverage_scope || "NATIONAL").trim().toUpperCase();
-  const coverageScope = ["LOCAL", "NATIONAL", "GLOBAL"].includes(rawScope)
+  const declaredScope = ["LOCAL", "NATIONAL", "GLOBAL"].includes(rawScope)
     ? rawScope
     : "NATIONAL";
 
@@ -322,6 +322,9 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
   const offersNationalShipping = Boolean(
     productConfig?.offers_national_shipping || settingsData?.offers_national_shipping
   );
+  // Envío internacional marcado en la logística de la tienda: cobertura mundial.
+  const coverageScope =
+    offersNationalShipping && productConfig?.offers_global_shipping === true ? "GLOBAL" : declaredScope;
 
   // La app guarda estos valores en snake_case (`average_rating`, `review_count`, `followers_count`).
   const averageRating = toFiniteNumber(settingsData?.average_rating ?? settingsData?.averageRating, 0);

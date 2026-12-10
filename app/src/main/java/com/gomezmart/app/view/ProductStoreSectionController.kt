@@ -464,7 +464,7 @@ class ProductStoreSectionController(
         // Pill 2b: Envíos a nivel nacional
         if (config.offersNationalShipping) {
             tvPillNational.visibility = View.VISIBLE
-            tvPillNational.text = "📦 Envíos nacionales"
+            tvPillNational.text = if (config.offersGlobalShipping) "🌎 Envíos nacionales e internacionales" else "📦 Envíos nacionales"
         } else {
             tvPillNational.visibility = View.GONE
         }
@@ -603,7 +603,7 @@ class ProductStoreSectionController(
 
         if (config.offersNationalShipping) {
             cardNationalShipping.visibility = View.VISIBLE
-            tvNationalValue.text = "Disponible a todo el país"
+            tvNationalValue.text = if (config.offersGlobalShipping) "A todo el país y al extranjero" else "Disponible a todo el país"
             tvNationalSub.text = config.nationalShippingNote.ifBlank { "Envíos por agencia / courier a coordinar" }
             tvNationalSub.visibility = View.VISIBLE
         } else {
