@@ -50,17 +50,19 @@ const MAX_TARGETS_PER_CALL = 20;
  * Cada unidad destaca UN objetivo. Si Play permite cantidad múltiple, `quantity` cubre varios.
  */
 const PLAY_PRODUCTS = Object.freeze({
-  featured_product_week: { kind: "PRODUCT", days: 7, pricePen: 5 },
-  featured_product_month: { kind: "PRODUCT", days: 30, pricePen: 15 },
-  featured_page_week: { kind: "PAGE", days: 7, pricePen: 5 },
-  featured_page_month: { kind: "PAGE", days: 30, pricePen: 15 },
+  // Precio de lista; tras el 15 % de Google quedan ≈ S/5 (semana) y ≈ S/15 (mes) netos.
+  featured_product_week: { kind: "PRODUCT", days: 7, pricePen: 5.9 },
+  featured_product_month: { kind: "PRODUCT", days: 30, pricePen: 17.9 },
+  featured_page_week: { kind: "PAGE", days: 7, pricePen: 5.9 },
+  featured_page_month: { kind: "PAGE", days: 30, pricePen: 17.9 },
 });
 
 /** Valores por defecto; `app_config/featured_pricing` puede cambiar cualquiera. */
 const DEFAULT_PRICING = Object.freeze({
   creditsPer7Days: { PRODUCT: 2, PAGE: 2 },
   creditsPer30Days: { PRODUCT: 8, PAGE: 8 },
-  maxPerZone: 12,
+  /** Cuántos destacados caben a la vez en la fila del Mercado (los demás rotan al azar). */
+  maxInRow: 12,
   creditsEnabled: true,
   playEnabled: true,
 });
@@ -117,7 +119,8 @@ function pickKindValue(raw, kind, fallback) {
 /** Mezcla `app_config/featured_pricing` con los valores por defecto. Pura. */
 function resolvePricing(config = {}) {
   const c = config || {};
-  const maxPerZone = toInt(c.maxPerZone);
+  // maxPerZone (antiguo) se acepta como maxInRow: ya no hay tope de compras por ciudad.
+  const maxInRow = toInt(c.maxInRow) || toInt(c.maxPerZone);
   return {
     creditsPer7Days: {
       PRODUCT: pickKindValue(c.creditsPer7Days, "PRODUCT", DEFAULT_PRICING.creditsPer7Days.PRODUCT),
@@ -127,7 +130,7 @@ function resolvePricing(config = {}) {
       PRODUCT: pickKindValue(c.creditsPer30Days, "PRODUCT", DEFAULT_PRICING.creditsPer30Days.PRODUCT),
       PAGE: pickKindValue(c.creditsPer30Days, "PAGE", DEFAULT_PRICING.creditsPer30Days.PAGE),
     },
-    maxPerZone: maxPerZone > 0 ? Math.min(maxPerZone, 200) : DEFAULT_PRICING.maxPerZone,
+    maxInRow: maxInRow > 0 ? Math.min(maxInRow, 50) : DEFAULT_PRICING.maxInRow,
     creditsEnabled: c.creditsEnabled !== false,
     playEnabled: c.playEnabled !== false,
     playProducts: Object.keys(PLAY_PRODUCTS),
@@ -292,43 +295,6 @@ function createFeatured({
     return out;
   }
 
-  /** Destacados vigentes de una zona y tipo (sin contar los objetivos que solo se extienden). */
-  async function zoneActiveCount(zoneKey, kind, nowMs) {
-    const snap = await db
-      .collection("featured_campaigns")
-      .where("zoneKey", "==", zoneKey)
-      .where("kind", "==", kind)
-      .where("status", "==", "ACTIVE")
-      .get();
-    return snap.docs
-      .map((d) => ({ id: d.id, ...(d.data() || {}) }))
-      .filter((c) => toMillis(c.featuredUntil) > nowMs);
-  }
-
-  /** Lanza ZONE_FULL si los objetivos nuevos no caben en su zona. */
-  async function assertZoneCapacity(targets, kind, pricing, nowMs) {
-    const byZone = new Map();
-    for (const t of targets) {
-      if (!byZone.has(t.zoneKey)) byZone.set(t.zoneKey, []);
-      byZone.get(t.zoneKey).push(t);
-    }
-    for (const [zoneKey, list] of byZone) {
-      const active = await zoneActiveCount(zoneKey, kind, nowMs);
-      const activeIds = new Set(active.map((c) => c.id));
-      const newOnes = list.filter((t) => !activeIds.has(campaignIdFor(kind, t.targetId))).length;
-      if (newOnes > 0 && active.length + newOnes > pricing.maxPerZone) {
-        const free = Math.max(0, pricing.maxPerZone - active.length);
-        throw new FeaturedError(
-          "ZONE_FULL",
-          free > 0
-            ? `En tu ciudad solo quedan ${free} espacios de destacado. Elige menos.`
-            : "Los destacados de tu ciudad están llenos. Vuelve a intentarlo en unos días.",
-          { free }
-        );
-      }
-    }
-  }
-
   async function assertNotRejected(targets, kind) {
     for (const t of targets) {
       const snap = await campaignRef(campaignIdFor(kind, t.targetId)).get();
@@ -359,7 +325,7 @@ function createFeatured({
       targetPhotoUrl: t.photoUrl,
       storeName: t.storeName,
       featuredCity: t.city,
-      featuredScope: "CITY",
+      featuredScope: "GLOBAL",
       featuredPriority: toInt(existing?.featuredPriority),
       zoneCity: t.zoneCity,
       zoneCountry: t.zoneCountry,
@@ -409,7 +375,8 @@ function createFeatured({
       creditsEnabled: pricing.creditsEnabled,
       playEnabled: pricing.playEnabled,
       playProductId: playProductFor(req.kind, req.days),
-      maxPerZone: pricing.maxPerZone,
+      maxInRow: pricing.maxInRow,
+      playPricesPen: Object.fromEntries(Object.entries(PLAY_PRODUCTS).map(([id, p]) => [id, p.pricePen])),
     };
   }
 
@@ -433,7 +400,6 @@ function createFeatured({
 
     const targets = await resolveTargets(uid, req);
     await assertNotRejected(targets, req.kind);
-    await assertZoneCapacity(targets, req.kind, pricing, nowMs);
 
     return db.runTransaction(async (tx) => {
       const refs = targets.map((t) => campaignRef(campaignIdFor(req.kind, t.targetId)));
@@ -504,7 +470,6 @@ function createFeatured({
     if (!pricing.playEnabled) throw new FeaturedError("DISABLED", "El pago con Google Play no está disponible por ahora.");
     const targets = await resolveTargets(uid, req);
     await assertNotRejected(targets, req.kind);
-    await assertZoneCapacity(targets, req.kind, pricing, now());
     const productId = playProductFor(req.kind, req.days);
     // 32 hex: cabe en obfuscatedProfileId (máx. 64) y no revela nada.
     const intentId = crypto.randomBytes(16).toString("hex");

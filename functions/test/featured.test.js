@@ -130,12 +130,13 @@ test("resolvePricing: valores por defecto y por kind desde app_config", () => {
   const d = resolvePricing({});
   assert.equal(d.creditsPer7Days.PRODUCT, 2);
   assert.equal(d.creditsPer30Days.PAGE, 8);
-  assert.equal(d.maxPerZone, 12);
+  assert.equal(d.maxInRow, 12);
   const c = resolvePricing({ creditsPer7Days: 3, creditsPer30Days: { PAGE: 20 }, maxPerZone: 5, creditsEnabled: false });
   assert.equal(c.creditsPer7Days.PAGE, 3);
   assert.equal(c.creditsPer30Days.PAGE, 20);
   assert.equal(c.creditsPer30Days.PRODUCT, 8);
-  assert.equal(c.maxPerZone, 5);
+  assert.equal(c.maxInRow, 5); // maxPerZone antiguo se lee como maxInRow
+  assert.equal(resolvePricing({ maxInRow: 8, maxPerZone: 5 }).maxInRow, 8);
   assert.equal(c.creditsEnabled, false);
 });
 
@@ -244,21 +245,19 @@ test("destacar la página del hotel y del producto del hotel", async () => {
   assert.equal(db.read(`featured_campaigns/PRODUCT_${UID}_hotel_room_types_t1`).businessType, "HOTEL");
 });
 
-test("tope por zona: rechaza lo nuevo cuando la ciudad está llena, pero deja extender", async () => {
+test("sin tope por ciudad: el destacado sale en todo el Mercado aunque la ciudad tenga muchos", async () => {
   const { db, svc } = setup();
   db.put("app_config/featured_pricing", { maxPerZone: 2 });
-  for (const n of [1, 2]) {
+  for (const n of [1, 2, 3]) {
     db.put(`featured_campaigns/PRODUCT_x${n}`, { kind: "PRODUCT", zoneKey: "PE|huancayo", status: "ACTIVE", featuredUntil: new Date(T0 + DAY_MS) });
   }
-  await assert.rejects(svc.purchaseWithCredits(UID, { kind: "PRODUCT", targetIds: [P1], days: 7, requestId: "req-f00001" }), (e) => e.code === "ZONE_FULL");
-  // Una vencida no ocupa cupo.
-  db.put("featured_campaigns/PRODUCT_x2", { kind: "PRODUCT", zoneKey: "PE|huancayo", status: "ACTIVE", featuredUntil: new Date(T0 - 1) });
-  await svc.purchaseWithCredits(UID, { kind: "PRODUCT", targetIds: [P1], days: 7, requestId: "req-f00002" });
-  // Ya lleno (x1 + P1), pero P1 puede extenderse.
-  const r = await svc.purchaseWithCredits(UID, { kind: "PRODUCT", targetIds: [P1], days: 7, requestId: "req-f00003" });
-  assert.equal(r.campaigns[0].extended, true);
-  // Las páginas tienen su propio cupo.
-  await svc.purchaseWithCredits(UID, { kind: "PAGE", targetIds: [`${UID}_PRODUCTS`], days: 7, requestId: "req-f00004" });
+  await svc.purchaseWithCredits(UID, { kind: "PRODUCT", targetIds: [P1], days: 7, requestId: "req-f00001" });
+  const c = db.read(`featured_campaigns/PRODUCT_${P1}`);
+  assert.equal(c.featuredScope, "GLOBAL");
+  const q = await svc.quote(UID, { kind: "PRODUCT", targetIds: [P1], days: 30 });
+  assert.equal(q.maxInRow, 2);
+  assert.equal(q.playPricesPen.featured_product_week, 5.9);
+  assert.equal(q.playPricesPen.featured_page_month, 17.9);
 });
 
 const goodPurchase = (extra = {}) => ({
