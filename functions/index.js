@@ -9,6 +9,7 @@ const hotelRoomTypesIndex = require("./hotelRoomTypesIndex");
 const userDirectory = require("./userDirectory");
 const verificationGrace = require("./verificationGrace");
 const chatPush = require("./chatPush");
+const businessChat = require("./businessChat");
 const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
 const aiCredits = require("./aiCredits");
@@ -1447,11 +1448,58 @@ exports.onChatInboxMessageCreated = onDocumentCreated(
     const messageId = event.params.messageId;
     if (!data || !recipientUid) return;
 
+    // Pedidos y tarjetas de producto de versiones viejas dirigidos a la tienda → chat del negocio.
+    try {
+      if (await businessChat.routePendingToBusiness(admin, { recipientUid, messageId, data })) {
+        console.log(`Chat ${messageId} movido a la bandeja del negocio de ${recipientUid}`);
+        return;
+      }
+    } catch (error) {
+      console.error(`Error moviendo ${recipientUid}/${messageId} al chat del negocio:`, error);
+    }
+
     try {
       const res = await chatPush.sendChatPush(admin, { recipientUid, messageId, data });
       console.log(`Push chat a ${recipientUid} (msg=${messageId}):`, JSON.stringify(res));
     } catch (error) {
       console.error(`Error en onChatInboxMessageCreated(${recipientUid}/${messageId}):`, error);
+    }
+  }
+);
+
+/**
+ * 6b) CHAT DEL NEGOCIO (`business_inbox/{ownerUid}/threads/{customerUid}/messages/{messageId}`)
+ * Mensaje del cliente → aviso al dueño y a los colaboradores con permiso `chat.business`.
+ * Respuesta del negocio → buzón del cliente como si la enviara el negocio. Ver businessChat.js.
+ */
+exports.onBusinessChatMessageCreated = onDocumentCreated(
+  "business_inbox/{ownerUid}/threads/{customerUid}/messages/{messageId}",
+  async (event) => {
+    const data = event.data?.data();
+    const { ownerUid, customerUid, messageId } = event.params;
+    if (!data) return;
+    try {
+      const res = await businessChat.handleBusinessMessageCreated(admin, { ownerUid, customerUid, messageId, data });
+      console.log(`Chat negocio ${ownerUid}/${customerUid} (msg=${messageId}):`, JSON.stringify(res));
+    } catch (error) {
+      console.error(`Error en onBusinessChatMessageCreated(${ownerUid}/${customerUid}/${messageId}):`, error);
+    }
+  }
+);
+
+/** El equipo leyó la conversación → ✓✓ azul para el cliente. */
+exports.onBusinessChatThreadUpdated = onDocumentUpdated(
+  "business_inbox/{ownerUid}/threads/{customerUid}",
+  async (event) => {
+    const { ownerUid, customerUid } = event.params;
+    try {
+      await businessChat.handleThreadUpdated(admin, {
+        ownerUid, customerUid,
+        before: event.data?.before?.data(),
+        after: event.data?.after?.data(),
+      });
+    } catch (error) {
+      console.error(`Error en onBusinessChatThreadUpdated(${ownerUid}/${customerUid}):`, error);
     }
   }
 );

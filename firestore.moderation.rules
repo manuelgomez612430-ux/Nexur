@@ -522,6 +522,42 @@ service cloud.firestore {
         && (!('expiresAt' in data) || data.expiresAt is int);
     }
 
+    // Mensaje del chat del negocio (`business_inbox/{dueño}/threads/{cliente}/messages/{msgId}`).
+    // El servidor (functions/businessChat.js) arma la conversación y entrega la respuesta al cliente.
+    function isValidBusinessChatMessage(msgId) {
+      let data = request.resource.data;
+      return data.keys().hasOnly([
+          'id', 'chatId', 'side', 'senderUid', 'senderName', 'message', 'messageType', 'timestamp',
+          'mediaUrl', 'productId', 'productPhoto', 'productPrice', 'productCategory',
+          'productStoreName', 'productStoreType', 'linkedOrderId',
+          'deliveryLat', 'deliveryLng', 'deliveryAddress',
+          'replyToMessageId', 'replyToSenderName', 'replyToMessageText', 'replyToMessageType'
+        ])
+        && data.id == msgId
+        && data.senderUid == request.auth.uid
+        && data.side in ['CUSTOMER', 'BUSINESS']
+        && data.message is string && data.message.size() <= 4000
+        && data.get('messageType', 'TEXT') in ['TEXT', 'IMAGE', 'PRODUCT_CARD', 'ORDER_ALERT']
+        && data.timestamp is int
+        && isValidOptionalShortString(data, 'chatId', 200)
+        && isValidOptionalShortString(data, 'senderName', 120)
+        && isValidOptionalShortString(data, 'mediaUrl', 1000)
+        && isValidOptionalShortString(data, 'productId', 128)
+        && isValidOptionalShortString(data, 'productPhoto', 1000)
+        && (!('productPrice' in data) || isNonNegativeNumber(data.productPrice))
+        && isValidOptionalShortString(data, 'productCategory', 120)
+        && isValidOptionalShortString(data, 'productStoreName', 200)
+        && isValidOptionalShortString(data, 'productStoreType', 40)
+        && isValidOptionalShortString(data, 'linkedOrderId', 128)
+        && (!('deliveryLat' in data) || data.deliveryLat is number)
+        && (!('deliveryLng' in data) || data.deliveryLng is number)
+        && isValidOptionalShortString(data, 'deliveryAddress', 400)
+        && isValidOptionalShortString(data, 'replyToMessageId', 128)
+        && isValidOptionalShortString(data, 'replyToSenderName', 120)
+        && isValidOptionalShortString(data, 'replyToMessageText', 1000)
+        && isValidOptionalShortString(data, 'replyToMessageType', 40);
+    }
+
     // Validación de estado ligero de conversación (`chat_status/{chatId}`)
     function isValidChatStatusPayload(data) {
       return data.keys().hasOnly([
@@ -1296,6 +1332,56 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['deletedParticipants'])
         && isValidChatStatusPayload(request.resource.data);
       allow delete: if isSuperAdmin();
+    }
+
+    // Chat del NEGOCIO, separado del personal del dueño (functions/businessChat.js).
+    // Lo atienden el dueño y los colaboradores con el permiso 'chat.business'; el cliente ve solo su
+    // conversación. La conversación la arma el servidor; aquí solo se cambian estado y leídos.
+    match /business_inbox/{ownerId} {
+      allow read, write: if false;
+
+      match /threads/{customerId} {
+        allow read: if can(ownerId, 'chat.business')
+          || (isSignedIn() && request.auth.uid == customerId)
+          || isSuperAdmin();
+        allow create, delete: if false;
+        allow update: if (
+            can(ownerId, 'chat.business')
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'status', 'assignedTo', 'assignedName', 'businessReadAt', 'businessReadBy', 'unreadForBusiness'
+            ])
+            && request.resource.data.get('status', 'OPEN') in ['OPEN', 'DONE']
+            && isValidOptionalShortString(request.resource.data, 'assignedTo', 128)
+            && isValidOptionalShortString(request.resource.data, 'assignedName', 120)
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['businessReadAt', 'businessReadBy', 'unreadForBusiness'])
+              || (request.resource.data.get('businessReadBy', '') == request.auth.uid
+                && request.resource.data.get('businessReadAt', 0) is int
+                && request.resource.data.get('unreadForBusiness', 0) == 0))
+          ) || (
+            isNonAnonymousUser()
+            && request.auth.uid == customerId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerReadAt', 'unreadForCustomer'])
+            && request.resource.data.get('customerReadAt', 0) is int
+            && request.resource.data.get('unreadForCustomer', 0) == 0
+          );
+
+        match /messages/{msgId} {
+          allow read: if can(ownerId, 'chat.business')
+            || (isSignedIn() && request.auth.uid == customerId)
+            || isSuperAdmin();
+          allow create: if isNonAnonymousUser()
+            && customerId != ownerId
+            && isValidBusinessChatMessage(msgId)
+            && (
+              (request.resource.data.side == 'CUSTOMER'
+                && request.auth.uid == customerId
+                && isNotBlockedBy(ownerId))
+              || (request.resource.data.side == 'BUSINESS'
+                && can(ownerId, 'chat.business'))
+            );
+          allow update, delete: if false;
+        }
+      }
     }
 
     // Solicitudes de amistad: las ve y gestiona solo el emisor o el destinatario

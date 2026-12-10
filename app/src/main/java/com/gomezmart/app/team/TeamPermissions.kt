@@ -21,6 +21,9 @@ object TeamPermissions {
     const val TEAM_ACTIVITY = "team.activity"
     const val TEAM_PAYROLL = "team.payroll"
 
+    // Chat del negocio (functions/businessChat.js, business_inbox/{dueño}/threads/...)
+    const val CHAT_BUSINESS = "chat.business"
+
     // Hotel
     const val HOTEL_FRONTDESK = "hotel.frontdesk"
     const val HOTEL_BOOKINGS = "hotel.bookings"

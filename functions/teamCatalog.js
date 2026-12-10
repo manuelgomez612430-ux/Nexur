@@ -60,6 +60,12 @@ const PERMISSIONS = {
     types: [],
     collections: ["team_payroll", "team_payments"],
   },
+  // Chat del negocio (functions/businessChat.js): business_inbox/{dueño}/threads/... fuera de users/.
+  "chat.business": {
+    label: "Atender el chat del negocio (clientes, pedidos y delivery)",
+    types: [],
+    collections: ["business_inbox"],
+  },
 
   // ----- Hotel -----
   "hotel.frontdesk": {
@@ -141,25 +147,25 @@ const FINANCE_TEAM = ["team.activity", "team.payroll"];
 /** Roles = plantillas de permisos por negocio. El dueño puede ajustar los permisos de cada persona. */
 const ROLES = {
   HOTEL: {
-    frontdesk: { label: "Recepción", permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance"] },
+    frontdesk: { label: "Recepción", permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance", "chat.business"] },
     housekeeping: { label: "Limpieza", permissions: ["hotel.housekeeping", "hotel.maintenance"] },
     maintenance: { label: "Mantenimiento", permissions: ["hotel.maintenance", "hotel.tools", "hotel.housekeeping"] },
     admin: {
       label: "Administración",
-      permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance", "hotel.tools", "hotel.rooms.edit", "hotel.map", "credit", ...FINANCE, ...COORDINATION],
+      permissions: ["hotel.frontdesk", "hotel.bookings", "hotel.guests", "hotel.housekeeping", "hotel.maintenance", "hotel.tools", "hotel.rooms.edit", "hotel.map", "credit", "chat.business", ...FINANCE, ...COORDINATION],
     },
     finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
   PRODUCTS: {
-    seller: { label: "Ventas", permissions: ["products.sell", "credit"] },
+    seller: { label: "Ventas", permissions: ["products.sell", "credit", "chat.business"] },
     stock: { label: "Almacén", permissions: ["products.catalog"] },
-    admin: { label: "Administración", permissions: ["products.sell", "products.catalog", "credit", ...FINANCE, ...COORDINATION] },
+    admin: { label: "Administración", permissions: ["products.sell", "products.catalog", "credit", "chat.business", ...FINANCE, ...COORDINATION] },
     finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
   LOANS: {
     collector: { label: "Cobranza", permissions: ["loans.collect"] },
-    advisor: { label: "Asesor", permissions: ["loans.collect", "loans.manage"] },
-    admin: { label: "Administración", permissions: ["loans.collect", "loans.manage", "loans.expenses", ...FINANCE, ...COORDINATION] },
+    advisor: { label: "Asesor", permissions: ["loans.collect", "loans.manage", "chat.business"] },
+    admin: { label: "Administración", permissions: ["loans.collect", "loans.manage", "loans.expenses", "chat.business", ...FINANCE, ...COORDINATION] },
     finance: { label: "Finanzas", permissions: [...FINANCE, ...FINANCE_TEAM] },
   },
 };
