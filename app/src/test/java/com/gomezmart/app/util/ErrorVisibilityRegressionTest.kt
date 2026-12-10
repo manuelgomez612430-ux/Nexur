@@ -165,3 +165,56 @@ class ChatSanitizationRegressionTest {
     fun clavesHeredadasConPunto_seDetectan() =
         assertEquals(listOf("lastReadAt.x"), ChatRelayManager.legacyFlatStatusKeys(listOf("lastReadAt", "lastReadAt.x")))
 }
+
+/** Envíos que se reintentan solos y ✓✓ que no retrocede. */
+class ChatSendAndTicksRegressionTest {
+    private val me = "yo"
+
+    @Test
+    fun falloPasajero_seReintentaSoloHastaElLimite() {
+        assertTrue(ChatRelayManager.shouldAutoRetrySend("UNKNOWN", 0))
+        assertTrue(ChatRelayManager.shouldAutoRetrySend("IMAGE_UPLOAD", 2))
+        assertTrue(ChatRelayManager.shouldAutoRetrySend(null, 0))
+        assertFalse(ChatRelayManager.shouldAutoRetrySend("UNKNOWN", ChatRelayManager.MAX_AUTO_SEND_RETRIES))
+    }
+
+    @Test
+    fun falloPermanente_noSeReintenta() {
+        assertFalse(ChatRelayManager.shouldAutoRetrySend("PERMISSION_DENIED", 0))
+        assertFalse(ChatRelayManager.shouldAutoRetrySend("INVALID_ARGUMENT", 0))
+    }
+
+    private fun payload(d: Long?, r: Long?): Map<String, Any> = buildMap {
+        put("participants", listOf("otro", me))
+        if (d != null) put("lastDeliveredAt", mapOf(me to d))
+        if (r != null) put("lastReadAt", mapOf(me to r))
+    }
+
+    @Test
+    fun marcaMasVieja_noPisaLaDelServidor() {
+        // Otro teléfono con la misma cuenta escribía su "leído" viejo y el emisor volvía a ver un ✓.
+        assertNull(ChatRelayManager.monotonicStatusPayload(payload(100, 100), me, 200, 200))
+    }
+
+    @Test
+    fun marcaNueva_seEscribe() {
+        val out = ChatRelayManager.monotonicStatusPayload(payload(300, 300), me, 200, 200)!!
+        assertEquals(mapOf(me to 300L), out["lastDeliveredAt"])
+        assertEquals(mapOf(me to 300L), out["lastReadAt"])
+    }
+
+    @Test
+    fun soloAvanzaLoQueAvanza() {
+        val out = ChatRelayManager.monotonicStatusPayload(payload(300, 150), me, 200, 200)!!
+        assertTrue(out.containsKey("lastDeliveredAt"))
+        assertFalse(out.containsKey("lastReadAt"))
+    }
+
+    @Test
+    fun otrosCampos_seConservan() {
+        val p = payload(100, null) + ("lastMessageAt" to 5L)
+        val out = ChatRelayManager.monotonicStatusPayload(p, me, 200, 0)!!
+        assertEquals(5L, out["lastMessageAt"])
+        assertFalse(out.containsKey("lastDeliveredAt"))
+    }
+}

@@ -8,6 +8,7 @@ import android.util.Log
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -1220,11 +1221,7 @@ object ChatRelayManager {
             deliveredByUid = myUid to messageTimestamp,
             readByUid = if (markRead) (myUid to messageTimestamp) else null
         )
-        try {
-            writeChatStatus(chatId, payload, "entrega")
-        } catch (e: Exception) {
-            reportStatusWriteFailure("entrega", e)
-        }
+        writeChatStatusMonotonic(chatId, payload, myUid, "entrega")
     }
 
     /**
@@ -1308,6 +1305,91 @@ object ChatRelayManager {
                 }
             }
         }
+    }
+
+    /**
+     * Quita de [payload] mis marcas de entregado/leído que no avanzan respecto a las del servidor.
+     * null = no queda nada que escribir. Puro, para tests.
+     */
+    fun monotonicStatusPayload(
+        payload: Map<String, Any>,
+        myUid: String,
+        currentDeliveredAt: Long,
+        currentReadAt: Long
+    ): Map<String, Any>? {
+        val out = payload.toMutableMap()
+        fun keep(field: String, current: Long) {
+            val value = ((out[field] as? Map<*, *>)?.get(myUid) as? Number)?.toLong() ?: return
+            if (value <= current) out.remove(field)
+        }
+        keep("lastDeliveredAt", currentDeliveredAt)
+        keep("lastReadAt", currentReadAt)
+        val meaningful = out.keys - setOf("participants")
+        return if (meaningful.isEmpty()) null else out
+    }
+
+    /** Mayor marca ya escrita por este proceso (sirve también sin red, cuando no hay transacción). */
+    private val statusPointerHigh = ConcurrentHashMap<String, Long>()
+
+    /**
+     * Entregado/leído que NUNCA retrocede. Antes cada escritura pisaba el valor del servidor: un
+     * segundo teléfono con la misma cuenta (con mensajes más viejos), o acuses que llegaban
+     * desordenados, devolvían la marca a un mensaje anterior y el emisor se quedaba con un ✓
+     * aunque el mensaje sí se hubiera recibido.
+     */
+    private fun writeChatStatusMonotonic(docId: String, payload: Map<String, Any>, myUid: String, what: String) {
+        if (docId.isBlank() || myUid.isBlank()) return
+        val local = monotonicStatusPayload(
+            payload, myUid,
+            statusPointerHigh["$docId|d"] ?: 0L,
+            statusPointerHigh["$docId|r"] ?: 0L
+        ) ?: return
+        ((local["lastDeliveredAt"] as? Map<*, *>)?.get(myUid) as? Number)?.toLong()?.let {
+            statusPointerHigh.merge("$docId|d", it) { a, b -> maxOf(a, b) }
+        }
+        ((local["lastReadAt"] as? Map<*, *>)?.get(myUid) as? Number)?.toLong()?.let {
+            statusPointerHigh.merge("$docId|r", it) { a, b -> maxOf(a, b) }
+        }
+        scope.launch {
+            val db = FirebaseFirestore.getInstance()
+            val ref = db.collection("chat_status").document(docId)
+            suspend fun runTx() {
+                db.runTransaction { tx ->
+                    val snap = tx.get(ref)
+                    val filtered = monotonicStatusPayload(
+                        local, myUid,
+                        extractPerUserTimestamp(snap, "lastDeliveredAt", myUid),
+                        extractPerUserTimestamp(snap, "lastReadAt", myUid)
+                    )
+                    if (filtered != null) tx.set(ref, filtered, SetOptions.merge())
+                    null
+                }.await()
+            }
+            try {
+                runTx()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                when {
+                    isPermissionDenied(e) && healLegacyStatusKeys(docId) ->
+                        try { runTx() } catch (e2: Exception) { reportStatusWriteFailure(what, e2) }
+                    isTransientNetworkError(e) ->
+                        // Sin red la transacción no se puede hacer: escritura normal en cola (ya filtrada
+                        // contra lo que este teléfono sabe del servidor).
+                        writeChatStatus(docId, filterAgainstCache(ref, local, myUid) ?: return@launch, what)
+                    else -> reportStatusWriteFailure(what, e)
+                }
+            }
+        }
+    }
+
+    private suspend fun filterAgainstCache(ref: DocumentReference, payload: Map<String, Any>, myUid: String): Map<String, Any>? {
+        val cached = try { ref.get(com.google.firebase.firestore.Source.CACHE).await() } catch (_: Exception) { null }
+            ?: return payload
+        return monotonicStatusPayload(
+            payload, myUid,
+            extractPerUserTimestamp(cached, "lastDeliveredAt", myUid),
+            extractPerUserTimestamp(cached, "lastReadAt", myUid)
+        )
     }
 
     private suspend fun setChatStatusAwaitHealing(docId: String, payload: Map<String, Any>) {
@@ -1601,6 +1683,56 @@ object ChatRelayManager {
     }
 
     private const val RELAY_WRITE_TIMEOUT_MS = 15_000L
+    private const val RELAY_OUTCOME_PREFS = "chat_relay_outcome"
+    private const val RELAY_LANDED = 1
+    private const val RELAY_REJECTED = 2
+    private const val AUTO_RETRY_PREFS = "chat_send_auto_retries"
+    const val MAX_AUTO_SEND_RETRIES = 5
+
+    /** Códigos con los que reintentar no sirve (datos o permisos): se muestra el "!" de inmediato. */
+    private val PERMANENT_SEND_CODES = setOf(
+        "PERMISSION_DENIED", "INVALID_ARGUMENT", "NOT_FOUND", "ALREADY_EXISTS", "OUT_OF_RANGE", "UNIMPLEMENTED"
+    )
+
+    /** ¿Se reintenta solo este fallo de envío? Puro, para tests. */
+    fun shouldAutoRetrySend(code: String?, autoAttemptsSoFar: Int): Boolean =
+        code !in PERMANENT_SEND_CODES && autoAttemptsSoFar < MAX_AUTO_SEND_RETRIES
+
+    /**
+     * Deja el mensaje en cola (reloj) y agenda el Worker en vez de marcarlo FALLIDO, hasta
+     * [MAX_AUTO_SEND_RETRIES] veces por mensaje. Devuelve false si ya no corresponde reintentar.
+     */
+    private suspend fun scheduleAutoRetry(context: Context, myUid: String, messageId: String, code: String?): Boolean {
+        val prefs = context.getSharedPreferences(AUTO_RETRY_PREFS, Context.MODE_PRIVATE)
+        val soFar = prefs.getInt(messageId, 0)
+        if (!shouldAutoRetrySend(code, soFar)) return false
+        prefs.edit().putInt(messageId, soFar + 1).apply()
+        return try {
+            ChatDatabase.getInstance(context).chatDao().updateMessageStatus(myUid, messageId, "PENDING")
+            ChatOutboxWorker.enqueueNow(context)
+            true
+        } catch (e: Exception) {
+            ErrorReporter.report(TAG, e, "No se pudo dejar el mensaje en cola para reintentar")
+            false
+        }
+    }
+
+    private fun resetAutoRetries(context: Context, messageId: String) {
+        context.getSharedPreferences(AUTO_RETRY_PREFS, Context.MODE_PRIVATE).edit().remove(messageId).apply()
+    }
+
+    private fun recordRelayOutcome(context: Context, messageId: String, outcome: Int) {
+        val prefs = context.getSharedPreferences(RELAY_OUTCOME_PREFS, Context.MODE_PRIVATE)
+        // Lo que llegó al servidor no se "desconfirma" con un rechazo posterior (reescritura = update denegado).
+        if (prefs.getInt(messageId, 0) == RELAY_LANDED) return
+        val editor = prefs.edit().putInt(messageId, outcome)
+        if (prefs.all.size > RELAY_ATTEMPTS_MAX) editor.clear().putInt(messageId, outcome)
+        editor.apply()
+    }
+
+    private fun relayOutcome(context: Context, messageId: String): Int =
+        context.getSharedPreferences(RELAY_OUTCOME_PREFS, Context.MODE_PRIVATE).getInt(messageId, 0)
+
     private const val RELAY_ATTEMPTS_PREFS = "chat_relay_attempts"
     private const val RELAY_ATTEMPTS_MAX = 300
 
@@ -1729,8 +1861,9 @@ object ChatRelayManager {
                             ChatOutboxWorker.enqueueNow(context)
                             return Result.success(msg.id)
                         }
-                        chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
                         lastSendErrorCodes[msg.id] = "IMAGE_UPLOAD"
+                        if (scheduleAutoRetry(context, me.uid, msg.id, "IMAGE_UPLOAD")) return Result.success(msg.id)
+                        chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
                         ErrorReporter.report("ChatSend", IllegalStateException("Subida de foto temporal fallida"),
                             "Foto de chat no enviada")
                         return Result.failure(IllegalStateException("No se pudo subir la imagen temporal"))
@@ -1785,15 +1918,20 @@ object ChatRelayManager {
             val firestore = FirebaseFirestore.getInstance()
             val attemptedBefore = wasRelayAttempted(context, msg.id)
             markRelayAttempted(context, msg.id)
+            val relayCtx = context.applicationContext
             try {
                 // Sin límite, con red inestable el await no terminaba nunca: el mensaje quedaba con el reloj,
                 // la cola del chat bloqueada y "Reintentar" no hacía nada.
-                kotlinx.coroutines.withTimeout(RELAY_WRITE_TIMEOUT_MS) {
-                    firestore.collection("chat_inbox").document(otherUid)
-                        .collection("pending").document(msg.id)
-                        .set(pendingPayload)
-                        .await()
+                val writeTask = firestore.collection("chat_inbox").document(otherUid)
+                    .collection("pending").document(msg.id)
+                    .set(pendingPayload)
+                // Resultado REAL de esta escritura aunque el await se corte por tiempo: Firestore la sigue
+                // enviando y al llegar se sabe si quedó en el servidor (antes un segundo intento que daba
+                // PERMISSION_DENIED se tomaba siempre como "ya enviado", aunque nunca hubiera llegado).
+                writeTask.addOnCompleteListener { t ->
+                    recordRelayOutcome(relayCtx, msg.id, if (t.isSuccessful) RELAY_LANDED else RELAY_REJECTED)
                 }
+                kotlinx.coroutines.withTimeout(RELAY_WRITE_TIMEOUT_MS) { writeTask.await() }
             } catch (e: kotlinx.coroutines.TimeoutCancellationException) {
                 // Firestore conserva la escritura en su cola y la enviará al volver la red.
                 Log.w(TAG, "Envío ${msg.id}: sin respuesta en ${RELAY_WRITE_TIMEOUT_MS} ms, queda en cola")
@@ -1803,7 +1941,9 @@ object ChatRelayManager {
             } catch (e: FirebaseFirestoreException) {
                 // El buzón no admite actualizar (reglas: update = false). Si un intento anterior ya dejó el
                 // mensaje en el servidor (respuesta perdida), reescribirlo da PERMISSION_DENIED: está enviado.
-                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && attemptedBefore) {
+                if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED && attemptedBefore &&
+                    relayOutcome(context, msg.id) != RELAY_REJECTED
+                ) {
                     Log.w(TAG, "Envío ${msg.id}: ya estaba en el buzón del destinatario")
                 } else {
                     throw e
@@ -1873,6 +2013,8 @@ object ChatRelayManager {
             } else {
                 val code = (e as? FirebaseFirestoreException)?.code?.name ?: e.javaClass.simpleName
                 lastSendErrorCodes[msg.id] = code
+                // Fallo que puede ser pasajero: se reintenta solo (con espera creciente) antes de mostrar "!".
+                if (scheduleAutoRetry(context, me.uid, msg.id, code)) return Result.success(msg.id)
                 ErrorReporter.report("ChatSend", e, "Mensaje de chat no enviado (code=$code, tipo=${msg.messageType})")
                 try {
                     chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
@@ -1945,6 +2087,8 @@ object ChatRelayManager {
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val msg = chatDao.getMessageById(me.uid, messageId)
             ?: return Result.failure(IllegalStateException("Mensaje local no encontrado"))
+        // Reintento manual: vuelve a tener sus reintentos automáticos.
+        resetAutoRetries(context, messageId)
         // El mensaje sabe a qué chat pertenece: usar ese id (el de la pantalla podía no coincidir).
         val effectiveChatId = msg.chatId.ifBlank { chatId }
         var chat = chatDao.getChat(me.uid, effectiveChatId)
@@ -2200,7 +2344,7 @@ object ChatRelayManager {
                         deliveredByUid = myUid to ackTs,
                         readByUid = myUid to ackTs
                     )
-                    writeChatStatus(canonicalChatId, statusData, "lectura")
+                    writeChatStatusMonotonic(canonicalChatId, statusData, myUid, "lectura")
                 }
                 // El historial antiguo `direct_chats` ya no se escribe: solo se lee como respaldo al recuperar.
             } catch (_: Exception) {}
