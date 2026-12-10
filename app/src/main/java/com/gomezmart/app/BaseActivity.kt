@@ -390,7 +390,6 @@ open class BaseActivity : AppCompatActivity() {
             "ViewedHistoryActivity",
             "CartCheckoutActivity",
             "SearchUsersActivity",
-            "SearchBusinessActivity",
             "HotelManageTeamActivity",
             "HotelBookingRequestActivity"
         )
