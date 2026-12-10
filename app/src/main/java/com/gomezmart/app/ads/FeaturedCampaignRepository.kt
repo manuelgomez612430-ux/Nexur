@@ -56,6 +56,10 @@ object FeaturedCampaignRepository {
         val targetPhotoUrl: String = ""
     )
 
+    /** Máximo de destacados a la vez en la fila (app_config/featured_pricing.maxInRow; antes maxPerZone). */
+    @Volatile var maxInRow: Int = 12
+        private set
+
     @Volatile private var cached: List<Campaign>? = null
     @Volatile private var cachedAt = 0L
 
@@ -72,6 +76,12 @@ object FeaturedCampaignRepository {
             .orderBy("featuredUntil", Query.Direction.ASCENDING)
             .limit(QUERY_LIMIT)
 
+        runCatching {
+            withTimeoutOrNull(SERVER_TIMEOUT_MS) { db.collection("app_config").document("featured_pricing").get().await() }
+        }.getOrNull()?.let { cfg ->
+            val n = (cfg.getLong("maxInRow") ?: cfg.getLong("maxPerZone") ?: 0L).toInt()
+            if (n > 0) maxInRow = n.coerceAtMost(50)
+        }
         val snap = runCatching { withTimeoutOrNull(SERVER_TIMEOUT_MS) { query.get().await() } }
             .onFailure { Log.w(TAG, "Sin destacados del servidor: ${it.message}") }
             .getOrNull()
@@ -122,24 +132,22 @@ object FeaturedCampaignRepository {
      * Productos destacados para el comprador, en el orden en que deben salir:
      * mayor prioridad primero y, entre empates, al azar (rotación justa entre negocios).
      *
-     * Se descartan los que no estén en el catálogo cargado (inactivos, despublicados, tienda oculta),
-     * los hospedajes, los que no tienen stock y los de otra ciudad (salvo GLOBAL). Sin repetidos.
+     * Salen en todo el Mercado (sin filtro por ciudad). Se descartan los que no estén en el catálogo
+     * dado (inactivos, despublicados, tienda oculta o fuera del filtro actual), los sin stock y,
+     * salvo [allowLodging], los hospedajes. Sin repetidos.
      */
     fun resolveForBuyer(
         campaigns: List<Campaign>,
         catalog: List<MarketplaceProduct>,
-        buyerCity: String,
         /** La fila Destacados sí muestra tipos de habitación; la grilla intercalada no. */
         allowLodging: Boolean = false
     ): List<FeaturedPick> {
         if (campaigns.isEmpty() || catalog.isEmpty()) return emptyList()
-        val buyerNorm = MarketplaceGeoHelper.normalizeGeo(buyerCity)
         val byKey = HashMap<String, MarketplaceProduct>(catalog.size)
         for (p in catalog) byKey.putIfAbsent("${p.storeId}|${p.id}", p)
 
         return campaigns
             .filter { it.kind == KIND_PRODUCT }
-            .filter { it.scope == SCOPE_GLOBAL || cityMatches(it.cityNorm, buyerNorm) }
             .shuffled()
             .sortedByDescending { it.priority }
             .mapNotNull { c -> byKey["${c.ownerUid}|${c.productId}"]?.let { FeaturedPick(c.id, it) } }
@@ -151,27 +159,16 @@ object FeaturedCampaignRepository {
     }
 
     /**
-     * Páginas destacadas (campañas PAGE) de la zona del comprador, al azar entre iguales.
-     * Solo las de negocios que el Mercado ya muestra (`visibleStoreKeys` = "uid|RUBRO"),
-     * así una tienda oculta o de otra zona nunca aparece.
+     * Páginas destacadas (campañas PAGE) de todo el Mercado, al azar entre iguales.
+     * Si se conocen los negocios publicados (`publishedStoreKeys` = "uid|RUBRO"), se descartan los
+     * que ya no están (ocultos o baneados).
      */
-    fun resolvePagesForBuyer(
-        campaigns: List<Campaign>,
-        visibleStoreKeys: Set<String>,
-        buyerCity: String
-    ): List<Campaign> {
-        val buyerNorm = MarketplaceGeoHelper.normalizeGeo(buyerCity)
+    fun resolvePagesForBuyer(campaigns: List<Campaign>, publishedStoreKeys: Set<String>): List<Campaign> {
         return campaigns
             .filter { it.kind == KIND_PAGE }
-            .filter { it.scope == SCOPE_GLOBAL || cityMatches(it.cityNorm, buyerNorm) }
-            .filter { "${it.ownerUid}|${it.businessType}" in visibleStoreKeys }
+            .filter { publishedStoreKeys.isEmpty() || "${it.ownerUid}|${it.businessType}" in publishedStoreKeys }
             .shuffled()
             .sortedByDescending { it.priority }
             .distinctBy { "${it.ownerUid}|${it.businessType}" }
-    }
-
-    private fun cityMatches(campaignCity: String, buyerCity: String): Boolean {
-        if (campaignCity.length < 3 || buyerCity.length < 3) return false
-        return campaignCity == buyerCity || campaignCity.contains(buyerCity) || buyerCity.contains(campaignCity)
     }
 }

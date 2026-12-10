@@ -1342,6 +1342,7 @@ class BuyerMarketplaceFragment : Fragment() {
             }
             
             featuredRowSource = filteredProducts
+            featuredRowVisible = true
             featuredRowShowPages = q.isEmpty() && searchCategoryFilter == null
             renderFeaturedRow()
 
@@ -1351,6 +1352,7 @@ class BuyerMarketplaceFragment : Fragment() {
             updatePaginationUI(filteredProducts.size, visibleProductLimit)
         } else {
             featuredRowSource = emptyList()
+            featuredRowVisible = false
             renderFeaturedRow()
             binding.layoutRecentShopsHeader.visibility = View.GONE
             binding.rvRecentShops.visibility = View.GONE
@@ -4042,8 +4044,7 @@ class BuyerMarketplaceFragment : Fragment() {
         val picks = if (com.gomezmart.app.ads.MarketplacePromoConfig.featuredEnabled) {
             com.gomezmart.app.ads.FeaturedCampaignRepository.resolveForBuyer(
                 campaigns = featuredCampaigns,
-                catalog = allMarketplaceProductsGlobal,
-                buyerCity = buyerCity
+                catalog = allMarketplaceProductsGlobal
             )
         } else emptyList()
         featuredCampaignByProduct = picks.associate { "${it.product.storeId}|${it.product.id}" to it.campaignId }
@@ -4063,6 +4064,8 @@ class BuyerMarketplaceFragment : Fragment() {
     private var featuredRowSignature = ""
 
     private fun setupFeaturedRow() {
+    /** La fila solo se muestra en la vista de productos (no en la lista de negocios ni en búsqueda en vivo). */
+    private var featuredRowVisible = false
         val adapter = newFeaturedRowAdapter(fillWidth = false)
         featuredRowAdapter = adapter
         binding.rvFeaturedRow.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
@@ -4115,15 +4118,26 @@ class BuyerMarketplaceFragment : Fragment() {
         val adapter = featuredRowAdapter ?: return
         val enabled = com.gomezmart.app.ads.MarketplacePromoConfig.featuredEnabled
         val source = featuredRowSource
-        val picks = if (enabled && source.isNotEmpty()) {
+        // Destacados de TODO el Mercado (no solo de la zona), con el mismo modo, búsqueda y categoría.
+        val showRow = enabled && featuredRowVisible && currentMode != "FOLLOWING"
+        val q = searchQuery.lowercase(Locale.getDefault()).trim()
+        val category = searchCategoryFilter?.trim()?.takeIf { it.isNotEmpty() }
+        val hotelTypes = hotelRoomTypesByStore
+        val catalog = if (showRow) {
+            allMarketplaceProductsGlobal.filter { p ->
+                (currentMode == "ALL" || p.storeType == currentMode) &&
+                    (q.isEmpty() || com.gomezmart.app.util.HotelMarketplaceHelper.matchesSearchQuery(p, q, hotelTypes)) &&
+                    (category == null || p.category.trim().equals(category, ignoreCase = true))
+            }
+        } else emptyList()
+        val picks = if (catalog.isNotEmpty()) {
             com.gomezmart.app.ads.FeaturedCampaignRepository.resolveForBuyer(
                 campaigns = featuredCampaigns,
-                catalog = source,
-                buyerCity = buyerCity,
+                catalog = catalog,
                 allowLodging = true
             )
         } else emptyList()
-        val pages = if (enabled && featuredRowShowPages && source.isNotEmpty()) {
+        val pages = if (showRow && featuredRowShowPages) {
             val modeType = when (currentMode) {
                 "HOTEL" -> "HOTEL"
                 "LOANS" -> "LOANS"
@@ -4131,11 +4145,11 @@ class BuyerMarketplaceFragment : Fragment() {
                 "ALL" -> null
                 else -> "-"
             }
-            val storesByKey = allStores.associateBy { "${it.id}|${it.businessType.uppercase(Locale.ROOT)}" }
+            val storesByKey = (allPublishedStoresGlobal + allStores)
+                .associateBy { "${it.id}|${it.businessType.uppercase(Locale.ROOT)}" }
             com.gomezmart.app.ads.FeaturedCampaignRepository.resolvePagesForBuyer(
                 campaigns = featuredCampaigns,
-                visibleStoreKeys = storesByKey.keys,
-                buyerCity = buyerCity
+                publishedStoreKeys = storesByKey.keys
             ).filter { modeType == null || it.businessType == modeType }
                 .map { c ->
                     val store = storesByKey["${c.ownerUid}|${c.businessType}"]
@@ -4149,7 +4163,7 @@ class BuyerMarketplaceFragment : Fragment() {
 
         val signature = buildString {
             append(currentMode).append('|').append(searchQuery).append('|').append(searchCategoryFilter)
-            append('|').append(source.size)
+            append('|').append(source.size).append('|').append(catalog.size)
             picks.forEach { append(',').append(it.campaignId) }
             pages.forEach { append(',').append(it.campaign.id) }
         }
@@ -4159,7 +4173,8 @@ class BuyerMarketplaceFragment : Fragment() {
                 picks = picks, pages = pages, organicPool = emptyList(), limit = Int.MAX_VALUE
             )
             val rowItems = com.gomezmart.app.featured.MarketplaceFeaturedRow.build(
-                picks = picks, pages = pages, organicPool = source
+                picks = picks, pages = pages, organicPool = source,
+                limit = com.gomezmart.app.ads.FeaturedCampaignRepository.maxInRow
             )
             adapter.submit(rowItems)
             binding.rvFeaturedRow.scrollToPosition(0)

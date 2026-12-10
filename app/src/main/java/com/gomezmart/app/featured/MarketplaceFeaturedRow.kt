@@ -17,8 +17,8 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 /**
  * Fila "Destacados" del Mercado: lo primero que ve el comprador (también en búsquedas y categorías).
  *
- * - Solo productos que ya pasan el filtro actual (modo, búsqueda, categoría) y de su zona.
- * - Máximo [ROW_LIMIT] en la fila (tope por zona, igual que la venta); orden al azar en cada carga.
+ * - Destacados de todo el Mercado (sin filtro por ciudad) que pasan el filtro actual (modo, búsqueda, categoría).
+ * - Máximo maxInRow (12 por defecto) en la fila; orden al azar en cada carga para que todos roten.
  * - Cada [ORGANIC_EVERY] posiciones va un producto normal (sin etiqueta), para que no sea solo publicidad.
  * - "Ver todos" abre una hoja con todos los destacados y las páginas destacadas.
  */
@@ -138,7 +138,7 @@ object MarketplaceFeaturedRow {
         }
     }
 
-    /** Hoja "Destacados": todos los destacados vigentes de la zona (sin productos normales). */
+    /** Hoja "Destacados": todos los destacados vigentes (sin productos normales). */
     fun showAll(
         context: Context,
         items: List<Item>,
@@ -162,7 +162,7 @@ object MarketplaceFeaturedRow {
             setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.slate_900))
         })
         root.addView(TextView(context).apply {
-            text = "Negocios de tu zona que pagan para salir primero. El orden cambia en cada visita."
+            text = "Negocios que pagan para salir primero en todo el Mercado. El orden cambia en cada visita."
             textSize = 12f
             setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.slate_500))
             setPadding(0, (4 * density).toInt(), 0, (8 * density).toInt())
