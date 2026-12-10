@@ -8,11 +8,11 @@ Agrega al panel de SuperAdmin de GoMezMart una sección nueva llamada **"Destaca
 
 ## Qué es
 
-Cualquier negocio (tienda, hotel o préstamos) puede pagar desde la app para salir primero en el Mercado de su ciudad:
+Cualquier negocio (tienda, hotel o préstamos) puede pagar desde la app para salir en la fila "⭐ Destacados" de **todo el Mercado** (no solo de su ciudad; la fila muestra hasta 12 a la vez y rota al azar):
 - **Producto** (`kind: "PRODUCT"`): un producto o un tipo de habitación.
 - **Página** (`kind: "PAGE"`): la página completa del negocio.
 
-Pagan 7 o 30 días con créditos IA o con Google Play. La campaña sale al instante (`review: "PENDING"`); el panel la revisa después. Si la quitas, el sistema devuelve los créditos y avisa al dueño con el motivo.
+Pagan 7 o 30 días con créditos IA (2 créditos por 7 días, 8 por 30) o con Google Play (S/5.90 por 7 días y S/17.90 por 30 días; tras el 15 % de Google quedan ≈ S/5 y ≈ S/15). La campaña sale al instante (`review: "PENDING"`); el panel la revisa después. Si la quitas, el sistema devuelve los créditos y avisa al dueño con el motivo.
 
 ## Funciones
 
@@ -31,7 +31,7 @@ Entrada (todo opcional):
 | `kind` | `PRODUCT` o `PAGE` |
 | `businessType` | `PRODUCTS`, `HOTEL` o `LOANS` |
 | `targetId`, `targetName`, `targetPhotoUrl` | qué se destaca (nombre y foto) |
-| `storeName`, `city`, `zoneKey` | negocio y zona (`PAIS|ciudad`) |
+| `storeName`, `city`, `zoneKey` | negocio y ciudad del negocio (solo informativo: el destacado sale en todo el Mercado) |
 | `status` | `ACTIVE`, `REMOVED` o `EXPIRED` |
 | `review` | `PENDING`, `APPROVED` o `REJECTED` |
 | `reviewReason`, `removedReason` | motivo del panel / por qué se quitó |

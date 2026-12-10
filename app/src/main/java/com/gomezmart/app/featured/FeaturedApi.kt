@@ -22,10 +22,10 @@ object FeaturedApi {
 
     /** Precio de referencia si Play aún no respondió (el real viene de ProductDetails). */
     val FALLBACK_PRICES = mapOf(
-        PLAY_PRODUCT_WEEK to "S/ 5.00",
-        PLAY_PRODUCT_MONTH to "S/ 15.00",
-        PLAY_PAGE_WEEK to "S/ 5.00",
-        PLAY_PAGE_MONTH to "S/ 15.00"
+        PLAY_PRODUCT_WEEK to "S/ 5.90",
+        PLAY_PRODUCT_MONTH to "S/ 17.90",
+        PLAY_PAGE_WEEK to "S/ 5.90",
+        PLAY_PAGE_MONTH to "S/ 17.90"
     )
 
     fun playProductFor(kind: String, days: Int): String = when {

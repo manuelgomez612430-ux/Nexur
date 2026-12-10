@@ -148,7 +148,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:lineSpacingExtra="2dp"
-                            android:text="💡 Lo destacado sale en la primera fila del Mercado, de las búsquedas y de su categoría, con la etiqueta «Destacado», para compradores de tu ciudad. Se activa al instante; nuestro equipo lo revisa y, si no cumple las normas, lo retira y te devuelve los créditos."
+                            android:text="💡 Lo destacado sale en la primera fila del Mercado, de las búsquedas y de su categoría, con la etiqueta «Destacado», para compradores de todo el Mercado (no solo de tu ciudad). Se activa al instante; nuestro equipo lo revisa y, si no cumple las normas, lo retira y te devuelve los créditos."
                             android:textColor="@android:color/white"
                             android:textSize="12sp" />
 
@@ -249,7 +249,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Tu negocio sale primero en «Negocios destacados» de tu ciudad. Se compra aparte del plan."
+                                android:text="Tu negocio sale en la fila «Destacados» de todo el Mercado. Se compra aparte del plan."
                                 android:textColor="@color/slate_600"
                                 android:textSize="13sp" />
 
@@ -292,7 +292,7 @@
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
-                                android:text="Aún no tienes productos destacados. Destaca uno y sal en la primera fila del Mercado de tu ciudad."
+                                android:text="Aún no tienes productos destacados. Destaca uno y sal en la primera fila de todo el Mercado."
                                 android:textColor="@color/slate_600"
                                 android:textSize="13sp" />
 

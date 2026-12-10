@@ -217,7 +217,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         val page = campaigns.firstOrNull { it.kind == FeaturedApi.KIND_PAGE && it.targetId == "${uid}_$businessType" }
         binding.tvPageStatus.text = when {
             page == null || (!page.running && page.status != "REMOVED") ->
-                "Tu negocio sale primero en «Negocios destacados» de tu ciudad. Se compra aparte del plan."
+                "Tu negocio sale en la fila «Destacados» de todo el Mercado. Se compra aparte del plan."
             page.status == "REMOVED" && page.review == "REJECTED" ->
                 "Retirado por el equipo: ${page.reviewReason.ifBlank { "no cumple las normas" }}."
             page.running -> "✅ Destacada hasta el ${dateText(page.featuredUntil)}" +
@@ -230,8 +230,8 @@ class FeaturedPromoteActivity : BaseActivity() {
         val activeProducts = campaigns.filter { it.kind == FeaturedApi.KIND_PRODUCT && it.running }
         binding.layoutActiveProducts.removeAllViews()
         binding.tvProductsStatus.text = if (activeProducts.isEmpty()) {
-            if (businessType == "HOTEL") "Aún no tienes habitaciones destacadas. Destaca un tipo de habitación y sal en la primera fila del Mercado de tu ciudad."
-            else "Aún no tienes productos destacados. Destaca uno y sal en la primera fila del Mercado de tu ciudad."
+            if (businessType == "HOTEL") "Aún no tienes habitaciones destacadas. Destaca un tipo de habitación y sal en la primera fila de todo el Mercado."
+            else "Aún no tienes productos destacados. Destaca uno y sal en la primera fila de todo el Mercado."
         } else {
             "Tienes ${activeProducts.size} destacado${if (activeProducts.size == 1) "" else "s"} activo${if (activeProducts.size == 1) "" else "s"}:"
         }
@@ -363,7 +363,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         }
         root.addView(text(if (kind == FeaturedApi.KIND_PAGE) "Destacar página" else "Destacar $label", 17f, bold = true).apply { maxLines = 2 })
         root.addView(text(
-            if (kind == FeaturedApi.KIND_PAGE) "«$label» saldrá primero en Negocios destacados de tu ciudad."
+            if (kind == FeaturedApi.KIND_PAGE) "«$label» saldrá en la fila «Destacados» de todo el Mercado."
             else "Saldrá en la primera fila del Mercado, de las búsquedas y de su categoría, con la etiqueta «Destacado».",
             12f, color = R.color.slate_500
         ).apply { setPadding(0, dp(2), 0, dp(12)) })
