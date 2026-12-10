@@ -55,7 +55,7 @@ class LoansMetricsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupToolbar()
         setupDetailNavigation()
-        activity?.let { com.gomezmart.app.featured.FeaturedEntry.insertMetricsCard(it, view, "LOANS") }
+        activity?.let { com.gomezmart.app.featured.FeaturedMetricsSection.attach(it, viewLifecycleOwner, view, "LOANS") }
         loadCharts()
         loadTotals()
     }

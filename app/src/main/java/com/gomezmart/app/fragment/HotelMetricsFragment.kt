@@ -61,7 +61,7 @@ class HotelMetricsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         setupToolbar()
         setupRecyclerView()
-        activity?.let { com.gomezmart.app.featured.FeaturedEntry.insertMetricsCard(it, view, "HOTEL") }
+        activity?.let { com.gomezmart.app.featured.FeaturedMetricsSection.attach(it, viewLifecycleOwner, view, "HOTEL") }
         setupFilters()
         setupGoalListeners()
         setFilterToToday()

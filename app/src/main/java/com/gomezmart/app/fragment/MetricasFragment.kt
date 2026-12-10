@@ -69,7 +69,7 @@ class MetricasFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        activity?.let { com.gomezmart.app.featured.FeaturedEntry.insertMetricsCard(it, view, "PRODUCTS") }
+        activity?.let { com.gomezmart.app.featured.FeaturedMetricsSection.attach(it, viewLifecycleOwner, view, "PRODUCTS") }
 
         // Manejar insets para que la cabecera no sea tapada por la barra de estado
         // Margen (no relleno): la cabecera es un RelativeLayout con hijos centrados verticalmente, que no
