@@ -34,7 +34,7 @@ object OrderBuyerTrustUi {
             parts.add(if (delivered == 1) "1 pedido recibido" else "$delivered pedidos recibidos")
             parts.add(if (noShow == 0) "0 no se presentó" else "🚷 $noShow no se presentó")
             if (statBool(order, "phoneVerified")) parts.add("✔ celular verificado")
-            if (statBool(order, "identityVerified")) parts.add("✔ DNI verificado")
+            if (statBool(order, "emailVerified")) parts.add("✔ correo verificado")
         }
         return parts.joinToString(" · ")
     }
@@ -47,6 +47,9 @@ object OrderBuyerTrustUi {
             "CARD_ON_DELIVERY" -> "Tarjeta al recibir"
             "CASH" -> "Efectivo"
             else -> ""
+        }
+        if (order.deliveryType == "SHIPPING") {
+            parts.add("📦 Envío a ${listOf(order.deliveryCity, order.deliveryCountry).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "coordinar" }} (costo a coordinar)")
         }
         if (pay.isNotEmpty()) parts.add("💳 $pay")
         if (order.buyerPhone.isNotBlank()) parts.add("📞 ${order.buyerPhone}")

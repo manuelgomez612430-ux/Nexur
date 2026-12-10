@@ -848,11 +848,7 @@ class ProductStoreSectionController(
             return
         }
         val sym = CurrencyManager.getSymbol(context)
-        val currentCartSubtotal = if (CartManager.currentStoreId == currentStoreId) {
-            CartManager.getTotalPrice()
-        } else {
-            0.0
-        }
+        val currentCartSubtotal = CartManager.getTotalForStore(currentStoreId)
         val quote = ProductStoreScheduleHelper.calculateShipping(currentCartSubtotal, config, sym)
         tvFreeShippingBanner.visibility = View.VISIBLE
         tvFreeShippingBanner.text = when {

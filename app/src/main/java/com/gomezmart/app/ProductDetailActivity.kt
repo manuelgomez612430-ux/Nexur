@@ -964,31 +964,8 @@ class ProductDetailActivity : BaseActivity() {
             }
 
             showQuantitySelectorDialog(currentProductName, currentProductPrice, "AGREGAR AL CARRITO") { qty ->
-                if (CartManager.currentStoreId != currentStoreId && CartManager.getItems().isNotEmpty()) {
-                    AlertDialog.Builder(this)
-                        .setTitle("Cambiar de Tienda")
-                        .setMessage("Tu carrito pertenece a otra tienda. ¿Deseas vaciarlo y comprar en $currentStoreName?")
-                        .setPositiveButton("Sí, Cambiar") { _, _ ->
-                            CartManager.clear()
-                            repeat(qty) {
-                                CartManager.addItemFromManualData(
-                                    currentProductId,
-                                    currentProductName,
-                                    currentProductPrice,
-                                    currentProductCategory,
-                                    currentStoreId,
-                                    currentStoreName,
-                                    currentStoreLogo ?: "",
-                                    currentProductPhoto
-                                )
-                            }
-                            Toast.makeText(this, "Añadido al nuevo carrito 🛒", Toast.LENGTH_SHORT).show()
-                            updateAddToCartUI()
-                            FloatingCartHelper.show(this)
-                        }
-                        .setNegativeButton("No", null)
-                        .show()
-                } else {
+                // El carrito admite varias tiendas: al confirmar se crea un pedido por tienda.
+                run {
                     repeat(qty) {
                         CartManager.addItemFromManualData(
                             currentProductId,
@@ -1051,7 +1028,7 @@ class ProductDetailActivity : BaseActivity() {
             }
         }
 
-        if (CartManager.getItems().any { it.productId == currentProductId }) {
+        if (CartManager.containsProduct(currentStoreId, currentProductId)) {
             updateAddToCartUI()
         }
 

@@ -1,6 +1,7 @@
 package com.gomezmart.app.buyer
 
 import com.gomezmart.app.util.AiCreditsApi
+import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -11,19 +12,22 @@ import org.json.JSONObject
 data class BuyerAddress(
     val street: String = "",
     val district: String = "",
+    val city: String = "",
+    val countryCode: String = "",
     val reference: String = "",
     val lat: Double = 0.0,
     val lng: Double = 0.0
 ) {
     val hasPoint: Boolean get() = lat != 0.0 || lng != 0.0
-    fun oneLine(): String = listOf(street, district).filter { it.isNotBlank() }.joinToString(", ")
+    fun oneLine(): String = listOf(street, district, city).filter { it.isNotBlank() }.distinct().joinToString(", ")
 }
 
 data class BuyerStats(
     val delivered: Int = 0,
     val noShow: Int = 0,
     val phoneVerified: Boolean = false,
-    val identityVerified: Boolean = false
+    val identityVerified: Boolean = false,
+    val emailVerified: Boolean = false
 )
 
 data class BuyerProfile(
@@ -32,11 +36,39 @@ data class BuyerProfile(
     val phoneVerified: Boolean = false,
     val phoneMasked: String = "",
     val identityVerified: Boolean = false,
+    val emailVerified: Boolean = false,
+    val emailMasked: String = "",
     val address: BuyerAddress? = null,
     val ready: Boolean = false,
     val stats: BuyerStats = BuyerStats()
 ) {
     val fullName: String get() = "$firstName $lastName".trim()
+    /** Correo verificado o celular verificado por SMS (el SMS es opcional). */
+    val hasVerifiedContact: Boolean get() = emailVerified || phoneVerified
+    /** Lo que ve el negocio como forma de contacto. */
+    val contactLabel: String get() = when {
+        phoneVerified -> phoneMasked
+        emailVerified -> emailMasked
+        else -> ""
+    }
+}
+
+/** Qué formas de entrega puede usar el comprador en una tienda (lo decide el servidor). */
+data class StoreOrderOptions(
+    val storeId: String,
+    val pickup: Boolean,
+    val delivery: Boolean,
+    val shipping: Boolean,
+    val offersPickup: Boolean,
+    val offersDelivery: Boolean,
+    val offersShipping: Boolean,
+    val shipsGlobal: Boolean,
+    val storeCity: String,
+    val deliveryFee: Double,
+    val freeDeliveryMin: Double,
+    val shippingNote: String
+) {
+    val anyAllowed: Boolean get() = pickup || delivery || shipping
 }
 
 object BuyerProfileApi {
@@ -48,6 +80,8 @@ object BuyerProfileApi {
         val a = BuyerAddress(
             street = o.optString("street"),
             district = o.optString("district"),
+            city = o.optString("city"),
+            countryCode = o.optString("countryCode"),
             reference = o.optString("reference"),
             lat = o.optDouble("lat", 0.0).takeIf { !it.isNaN() } ?: 0.0,
             lng = o.optDouble("lng", 0.0).takeIf { !it.isNaN() } ?: 0.0
@@ -59,7 +93,8 @@ object BuyerProfileApi {
         delivered = o?.optInt("delivered") ?: 0,
         noShow = o?.optInt("noShow") ?: 0,
         phoneVerified = o?.optBoolean("phoneVerified") ?: false,
-        identityVerified = o?.optBoolean("identityVerified") ?: false
+        identityVerified = o?.optBoolean("identityVerified") ?: false,
+        emailVerified = o?.optBoolean("emailVerified") ?: false
     )
 
     fun parseProfile(o: JSONObject?): BuyerProfile {
@@ -70,6 +105,8 @@ object BuyerProfileApi {
             phoneVerified = o.optBoolean("phoneVerified"),
             phoneMasked = o.optString("phoneMasked"),
             identityVerified = o.optBoolean("identityVerified"),
+            emailVerified = o.optBoolean("emailVerified"),
+            emailMasked = o.optString("emailMasked"),
             address = if (o.isNull("address")) null else parseAddress(o.optJSONObject("address")),
             ready = o.optBoolean("ready"),
             stats = parseStats(o.optJSONObject("stats"))
@@ -88,6 +125,7 @@ object BuyerProfileApi {
     suspend fun saveAddress(a: BuyerAddress?): Reply<BuyerProfile> {
         val payload = if (a == null) JSONObject.NULL else JSONObject()
             .put("street", a.street).put("district", a.district).put("reference", a.reference)
+            .put("city", a.city).put("countryCode", a.countryCode)
             .put("lat", a.lat).put("lng", a.lng)
         return map(AiCreditsApi.call("saveBuyerProfile", JSONObject().put("address", payload))) { parseProfile(it) }
     }
@@ -95,11 +133,56 @@ object BuyerProfileApi {
     suspend fun confirmPhone(): Reply<BuyerProfile> =
         map(AiCreditsApi.call("confirmBuyerPhone", JSONObject())) { parseProfile(it) }
 
-    /** value = Pair(verificado, motivo: OK | NAME_MISMATCH | NOT_FOUND). */
-    suspend fun verifyDni(dni: String): Reply<Pair<Boolean, String>> =
-        map(AiCreditsApi.call("verifyBuyerDni", JSONObject().put("dni", dni))) {
-            it.optBoolean("verified") to it.optString("reason")
+    fun parseOrderOptions(o: JSONObject?): List<StoreOrderOptions> {
+        val arr = o?.optJSONArray("stores") ?: return emptyList()
+        return (0 until arr.length()).mapNotNull { i ->
+            val s = arr.optJSONObject(i) ?: return@mapNotNull null
+            val allowed = s.optJSONObject("allowed")
+            val offers = s.optJSONObject("offers")
+            StoreOrderOptions(
+                storeId = s.optString("storeId"),
+                pickup = allowed?.optBoolean("PICKUP") ?: false,
+                delivery = allowed?.optBoolean("DELIVERY") ?: false,
+                shipping = allowed?.optBoolean("SHIPPING") ?: false,
+                offersPickup = offers?.optBoolean("PICKUP") ?: false,
+                offersDelivery = offers?.optBoolean("DELIVERY") ?: false,
+                offersShipping = offers?.optBoolean("SHIPPING") ?: false,
+                shipsGlobal = s.optBoolean("shipsGlobal"),
+                storeCity = s.optString("storeCity"),
+                deliveryFee = s.optDouble("deliveryFee", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                freeDeliveryMin = s.optDouble("freeDeliveryMin", 0.0).takeIf { !it.isNaN() } ?: 0.0,
+                shippingNote = s.optString("shippingNote")
+            )
         }
+    }
+
+    /** Formas de entrega válidas para cada tienda del carrito, según dónde vive el comprador. */
+    suspend fun orderOptions(storeIds: List<String>): Reply<List<StoreOrderOptions>> =
+        map(AiCreditsApi.call("getOrderOptions", JSONObject().put("storeIds", JSONArray(storeIds)))) { parseOrderOptions(it) }
+
+    /** Envía al correo de la cuenta el enlace de verificación (cuentas con correo y contraseña). */
+    suspend fun sendEmailVerification(): Boolean = runCatching {
+        com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.sendEmailVerification()?.await()
+        true
+    }.getOrDefault(false)
+
+    /** Copia local de la regla del servidor (functions/buyerTrust.js looksLikeRealName). Pura. */
+    private val placeholderNames = setOf(
+        "cliente", "comprador", "usuario", "user", "test", "prueba", "asd", "asdf", "qwe", "qwerty", "xd", "xxx",
+        "nn", "na", "no", "si", "ninguno", "nadie", "anonimo", "anonymous", "admin", "hola", "jaja", "jajaja",
+        "lol", "abc", "aaa", "nombre", "apellido", "sin nombre", "gomezmart", "nexur", "tienda", "fulano", "mengano"
+    )
+
+    fun looksLikeRealName(part: String): Boolean {
+        val clean = java.text.Normalizer.normalize(part.trim(), java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{Mn}+"), "").lowercase().replace(Regex("\\s+"), " ")
+        if (!Regex("^[\\p{L} .'-]+$").matches(clean)) return false
+        if (clean.count { it.isLetter() } < 2) return false
+        if (clean in placeholderNames || clean.split(" ").any { it in placeholderNames }) return false
+        if (Regex("(.)\\1\\1").containsMatchIn(clean.replace(" ", ""))) return false
+        if (!Regex("[aeiouy]").containsMatchIn(clean)) return false
+        return true
+    }
 
     suspend fun deleteProfile(): Reply<BuyerProfile> =
         map(AiCreditsApi.call("deleteBuyerProfile", JSONObject())) { parseProfile(it) }
@@ -109,8 +192,8 @@ object BuyerProfileApi {
         val storeId: String,
         val storeName: String,
         val items: List<com.gomezmart.app.data.CartItem>,
-        val deliveryType: String, // DELIVERY | PICKUP
-        val deliveryFee: Double,
+        val deliveryType: String, // DELIVERY | PICKUP | SHIPPING (el costo lo pone el servidor)
+        val checkoutId: String,
         val paymentMethod: String, // CASH | YAPE_PLIN | CARD_ON_DELIVERY
         val note: String,
         val committed: Boolean
@@ -144,7 +227,7 @@ object BuyerProfileApi {
             .put("storeName", req.storeName)
             .put("items", items)
             .put("deliveryType", req.deliveryType)
-            .put("deliveryFee", req.deliveryFee)
+            .put("checkoutId", req.checkoutId)
             .put("paymentMethod", req.paymentMethod)
             .put("note", req.note)
             .put("committed", req.committed)

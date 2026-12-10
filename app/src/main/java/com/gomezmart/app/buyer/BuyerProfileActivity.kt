@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.ArrayAdapter
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
@@ -22,13 +23,15 @@ import com.google.firebase.auth.PhoneAuthOptions
 import com.google.firebase.auth.PhoneAuthProvider
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 /**
  * Perfil de comprador, una sola vez antes del primer pedido:
- * 1) nombre y apellido reales (+ DNI opcional verificado con RENIEC en el servidor),
- * 2) celular verificado por SMS (Firebase Phone Auth ENLAZADO a la cuenta actual, sin crear otra),
- * 3) dirección (saltable si retira en tienda).
+ * 1) nombre y apellido reales (distintos del apodo, que sigue siendo lo público),
+ * 2) contacto verificado: el correo de la cuenta basta; el celular por SMS es opcional
+ *    (Firebase Phone Auth ENLAZADO a la cuenta actual, sin crear otra) y da una insignia,
+ * 3) dirección con ciudad y país (saltable si retira en tienda).
  * Devuelve RESULT_OK cuando el perfil queda listo para pedir.
  */
 class BuyerProfileActivity : BaseActivity() {
@@ -57,6 +60,15 @@ class BuyerProfileActivity : BaseActivity() {
     private var mapLat = 0.0
     private var mapLng = 0.0
 
+    /** Países (código ISO → nombre en español), ordenados por nombre. */
+    private val countries: List<Pair<String, String>> by lazy {
+        val es = Locale("es")
+        Locale.getISOCountries().map { it to Locale("", it).getDisplayCountry(es) }
+            .filter { it.second.isNotBlank() }
+            .sortedBy { java.text.Normalizer.normalize(it.second, java.text.Normalizer.Form.NFD) }
+    }
+    private var countryCode = ""
+
     private val mapLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode != RESULT_OK) return@registerForActivityResult
         val data = result.data ?: return@registerForActivityResult
@@ -66,6 +78,10 @@ class BuyerProfileActivity : BaseActivity() {
         if (binding.etBuyerStreet.text.isNullOrBlank() && addr.isNotBlank()) {
             binding.etBuyerStreet.setText(addr.take(200))
         }
+        val city = data.getStringExtra("CITY").orEmpty()
+        if (binding.etBuyerCity.text.isNullOrBlank() && city.isNotBlank()) binding.etBuyerCity.setText(city.take(80))
+        val cc = data.getStringExtra("COUNTRY_CODE").orEmpty().uppercase()
+        if (cc.length == 2) setCountry(cc)
         renderMapPoint()
     }
 
@@ -85,6 +101,14 @@ class BuyerProfileActivity : BaseActivity() {
             mapLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java))
         }
         binding.btnBuyerSkipAddress.setOnClickListener { finishReady() }
+        binding.btnBuyerSendEmail.setOnClickListener { sendEmailLink() }
+        binding.btnBuyerEmailDone.setOnClickListener { refreshEmailVerified() }
+        binding.etBuyerCountry.setAdapter(ArrayAdapter(this, android.R.layout.simple_list_item_1, countries.map { it.second }))
+        binding.etBuyerCountry.setOnItemClickListener { _, _, pos, _ ->
+            val name = binding.etBuyerCountry.adapter.getItem(pos) as String
+            countryCode = countries.firstOrNull { it.second == name }?.first.orEmpty()
+            binding.tilBuyerCountry.error = null
+        }
 
         setBusy(true)
         lifecycleScope.launch {
@@ -100,7 +124,7 @@ class BuyerProfileActivity : BaseActivity() {
                 when {
                     requested in 1..3 -> requested
                     profile.firstName.isBlank() -> 1
-                    !profile.phoneVerified -> 2
+                    !profile.hasVerifiedContact -> 2
                     else -> 3
                 }
             )
@@ -136,14 +160,12 @@ class BuyerProfileActivity : BaseActivity() {
     private fun fillFromProfile() {
         if (binding.etBuyerFirstName.text.isNullOrBlank()) binding.etBuyerFirstName.setText(profile.firstName)
         if (binding.etBuyerLastName.text.isNullOrBlank()) binding.etBuyerLastName.setText(profile.lastName)
-        if (profile.identityVerified) {
-            binding.tvBuyerDniHint.text = "✔ Identidad verificada con RENIEC. Si cambias tu nombre, tendrás que verificar de nuevo."
-            binding.tilBuyerDni.visibility = View.GONE
-        }
         profile.address?.let { a ->
             if (binding.etBuyerStreet.text.isNullOrBlank()) binding.etBuyerStreet.setText(a.street)
             if (binding.etBuyerDistrict.text.isNullOrBlank()) binding.etBuyerDistrict.setText(a.district)
             if (binding.etBuyerReference.text.isNullOrBlank()) binding.etBuyerReference.setText(a.reference)
+            if (binding.etBuyerCity.text.isNullOrBlank()) binding.etBuyerCity.setText(a.city)
+            if (countryCode.isEmpty() && a.countryCode.length == 2) setCountry(a.countryCode)
             if (mapLat == 0.0 && mapLng == 0.0) {
                 mapLat = a.lat
                 mapLng = a.lng
@@ -153,7 +175,66 @@ class BuyerProfileActivity : BaseActivity() {
             binding.tvBuyerPhoneStatus.visibility = View.VISIBLE
             binding.tvBuyerPhoneStatus.text = "✔ Celular verificado: ${profile.phoneMasked}. Escribe otro número solo si quieres cambiarlo."
         }
+        if (countryCode.isEmpty()) setCountry(Locale.getDefault().country.uppercase().ifBlank { "PE" })
+        renderEmail()
         renderMapPoint()
+    }
+
+    private fun setCountry(code: String) {
+        val name = countries.firstOrNull { it.first == code }?.second ?: return
+        countryCode = code
+        binding.etBuyerCountry.setText(name, false)
+    }
+
+    // ------------------------------------------------------------------ Correo (paso 2)
+    private fun renderEmail() {
+        val user = FirebaseAuth.getInstance().currentUser
+        val email = user?.email.orEmpty()
+        when {
+            profile.emailVerified -> {
+                binding.tvBuyerEmailStatus.text = "✔ Tu correo ${profile.emailMasked} está verificado. Con eso ya puedes pedir."
+                binding.layoutBuyerEmailActions.visibility = View.GONE
+            }
+            email.isBlank() -> {
+                binding.tvBuyerEmailStatus.text = "Tu cuenta no tiene correo. Verifica tu celular abajo para poder pedir."
+                binding.layoutBuyerEmailActions.visibility = View.GONE
+            }
+            else -> {
+                binding.tvBuyerEmailStatus.text = "Tu correo $email aún no está verificado. Te enviamos un enlace; ábrelo y vuelve aquí."
+                binding.layoutBuyerEmailActions.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun sendEmailLink() {
+        setBusy(true)
+        lifecycleScope.launch {
+            val ok = BuyerProfileApi.sendEmailVerification()
+            setBusy(false)
+            Toast.makeText(
+                this@BuyerProfileActivity,
+                if (ok) "Te enviamos el enlace. Revisa tu correo (también en spam)." else "No se pudo enviar ahora. Intenta en unos minutos.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /** Tras abrir el enlace: se recarga el usuario y el servidor vuelve a mirar si el correo está verificado. */
+    private fun refreshEmailVerified() {
+        setBusy(true)
+        lifecycleScope.launch {
+            runCatching { FirebaseAuth.getInstance().currentUser?.reload()?.await() }
+            val r = BuyerProfileApi.get()
+            setBusy(false)
+            profile = r.value ?: profile
+            renderEmail()
+            refreshPrimaryLabel()
+            if (profile.emailVerified) {
+                Toast.makeText(this@BuyerProfileActivity, "✔ Correo verificado", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this@BuyerProfileActivity, "Aún no aparece verificado. Abre el enlace del correo y vuelve a intentar.", Toast.LENGTH_LONG).show()
+            }
+        }
     }
 
     private fun renderMapPoint() {
@@ -179,7 +260,7 @@ class BuyerProfileActivity : BaseActivity() {
         binding.btnBuyerContinue.text = when {
             busy -> "Un momento…"
             step == 2 && verificationId != null -> "Verificar código"
-            step == 2 && profile.phoneVerified && binding.etBuyerPhone.text.isNullOrBlank() -> "Continuar"
+            step == 2 && binding.etBuyerPhone.text.isNullOrBlank() -> "Continuar"
             step == 2 -> "Enviar código por SMS"
             step == 3 || singleStep -> "Guardar"
             else -> "Continuar"
@@ -205,11 +286,14 @@ class BuyerProfileActivity : BaseActivity() {
     private fun saveNameStep() {
         val first = binding.etBuyerFirstName.text?.toString()?.trim().orEmpty()
         val last = binding.etBuyerLastName.text?.toString()?.trim().orEmpty()
-        val dni = binding.etBuyerDni.text?.toString()?.trim().orEmpty()
-        binding.tilBuyerFirstName.error = if (first.length < 2) "Escribe tu nombre" else null
-        binding.tilBuyerLastName.error = if (last.length < 2) "Escribe tus apellidos" else null
-        binding.tilBuyerDni.error = if (dni.isNotEmpty() && dni.length != 8) "El DNI tiene 8 dígitos" else null
-        if (first.length < 2 || last.length < 2 || (dni.isNotEmpty() && dni.length != 8)) return
+        fun check(value: String, empty: String): String? = when {
+            value.length < 2 -> empty
+            !BuyerProfileApi.looksLikeRealName(value) -> "Escribe tu nombre real (sin apodos, números ni emojis)"
+            else -> null
+        }
+        binding.tilBuyerFirstName.error = check(first, "Escribe tu nombre")
+        binding.tilBuyerLastName.error = check(last, "Escribe tus apellidos")
+        if (binding.tilBuyerFirstName.error != null || binding.tilBuyerLastName.error != null) return
 
         setBusy(true)
         lifecycleScope.launch {
@@ -220,17 +304,6 @@ class BuyerProfileActivity : BaseActivity() {
                 return@launch
             }
             profile = r.value ?: profile
-            if (dni.isNotEmpty() && !profile.identityVerified) {
-                val v = BuyerProfileApi.verifyDni(dni)
-                val msg = when {
-                    !v.ok -> v.message.ifBlank { "No pudimos verificar tu DNI ahora. Puedes seguir sin él." }
-                    v.value?.first == true -> "✔ Identidad verificada con RENIEC"
-                    v.value?.second == "NAME_MISMATCH" -> "Tu nombre no coincide con el de ese DNI en RENIEC. Revisa cómo lo escribiste (puedes seguir sin la insignia)."
-                    else -> "No encontramos ese DNI en RENIEC. Puedes seguir sin la insignia."
-                }
-                if (v.value?.first == true) profile = profile.copy(identityVerified = true)
-                Toast.makeText(this@BuyerProfileActivity, msg, Toast.LENGTH_LONG).show()
-            }
             setBusy(false)
             fillFromProfile()
             if (singleStep) finishReady() else showStep(2)
@@ -250,8 +323,12 @@ class BuyerProfileActivity : BaseActivity() {
             linkCredential(PhoneAuthProvider.getCredential(verificationId!!, code))
             return
         }
-        if (typed.isBlank() && profile.phoneVerified) {
-            if (singleStep) finishReady() else showStep(3)
+        if (typed.isBlank()) {
+            if (profile.hasVerifiedContact) {
+                if (singleStep) finishReady() else showStep(3)
+            } else {
+                showPhoneStatus("Verifica tu correo (arriba) o tu celular para poder hacer pedidos.")
+            }
             return
         }
         sendSms(resend = false)
@@ -363,11 +440,14 @@ class BuyerProfileActivity : BaseActivity() {
         val district = binding.etBuyerDistrict.text?.toString()?.trim().orEmpty()
         val reference = binding.etBuyerReference.text?.toString()?.trim().orEmpty()
         binding.tilBuyerStreet.error = if (street.length < 4) "Escribe la calle y el número" else null
+        val city = binding.etBuyerCity.text?.toString()?.trim().orEmpty()
         binding.tilBuyerDistrict.error = if (district.length < 2) "Escribe tu distrito" else null
-        if (street.length < 4 || district.length < 2) return
+        binding.tilBuyerCity.error = if (city.length < 2) "Escribe tu ciudad" else null
+        binding.tilBuyerCountry.error = if (countryCode.length != 2) "Elige tu país" else null
+        if (street.length < 4 || district.length < 2 || city.length < 2 || countryCode.length != 2) return
         setBusy(true)
         lifecycleScope.launch {
-            val r = BuyerProfileApi.saveAddress(BuyerAddress(street, district, reference, mapLat, mapLng))
+            val r = BuyerProfileApi.saveAddress(BuyerAddress(street, district, city, countryCode, reference, mapLat, mapLng))
             setBusy(false)
             if (!r.ok) {
                 Toast.makeText(this@BuyerProfileActivity, r.message.ifBlank { "No se pudo guardar la dirección." }, Toast.LENGTH_LONG).show()
@@ -381,7 +461,7 @@ class BuyerProfileActivity : BaseActivity() {
     private fun finishReady() {
         if (!profile.ready && !singleStep) {
             AlertDialog.Builder(this)
-                .setMessage("Para hacer pedidos falta tu nombre y tu celular verificado.")
+                .setMessage("Para hacer pedidos falta tu nombre real y verificar tu correo o tu celular.")
                 .setPositiveButton("Completar") { _, _ -> showStep(if (profile.firstName.isBlank()) 1 else 2) }
                 .setNegativeButton("Salir") { _, _ -> finish() }
                 .show()

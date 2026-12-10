@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Perfil de comprador: asistente de 3 pasos (nombre real, celular por SMS, dirección). -->
+<!-- Perfil de comprador: asistente de 3 pasos (nombre real, contacto verificado: correo o SMS opcional, dirección). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
@@ -106,7 +106,7 @@
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
                             android:lineSpacingExtra="2dp"
-                            android:text="🔒 Tus datos (Ley 29733): tu nombre real, celular y dirección solo los ve el negocio al que le haces un pedido, dentro de ese pedido. En listas y chats se ve tu apodo. 30 días después de cerrar el pedido borramos tu celular y la dirección exacta (queda el distrito). Puedes borrar tu perfil de comprador en Ajustes."
+                            android:text="🔒 Tus datos (Ley 29733): tu nombre real, tu contacto (correo o celular) y tu dirección solo los ve el negocio al que le haces un pedido, dentro de ese pedido. En listas y chats se ve tu apodo. 30 días después de cerrar el pedido borramos tu celular y la dirección exacta del pedido (queda el distrito). Puedes borrar tu perfil de comprador en Ajustes."
                             android:textColor="@android:color/white"
                             android:textSize="12sp" />
 
@@ -139,7 +139,7 @@
                     style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Nombres (como en tu DNI)">
+                    android:hint="Nombres (como en tu documento)">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerFirstName"
@@ -165,10 +165,47 @@
                         android:maxLength="60" />
                 </com.google.android.material.textfield.TextInputLayout>
 
+                <TextView
+                    android:id="@+id/tvBuyerNameHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_pill_slate_light"
+                    android:padding="12dp"
+                    android:text="✍️ Escribe tu nombre y apellido reales, como en tu documento. Tu apodo no cambia: en el Mercado y en los chats todos siguen viendo tu apodo. El nombre real solo lo ve la tienda dentro de tu pedido, para entregártelo."
+                    android:textColor="@color/slate_700"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- ===================== Paso 2: celular por SMS ===================== -->
+            <LinearLayout
+                android:id="@+id/stepBuyerPhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="¿Cómo te contacta la tienda?"
+                    android:textColor="@color/slate_900"
+                    android:textSize="20sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="14dp"
+                    android:text="Necesitamos un contacto verificado para que tus pedidos sean en serio. Basta con tu correo; el celular es opcional."
+                    android:textColor="@color/slate_600"
+                    android:textSize="13sp" />
+
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="16dp"
                     app:cardBackgroundColor="@color/white"
                     app:cardCornerRadius="16dp"
                     app:cardElevation="0dp"
@@ -184,63 +221,64 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="🪪 DNI (opcional)"
+                            android:text="✉️ Correo"
                             android:textColor="@color/slate_900"
                             android:textSize="14sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tvBuyerDniHint"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:layout_marginBottom="8dp"
-                            android:text="Lo comparamos con RENIEC y te damos la insignia «Identidad verificada». El negocio solo ve la insignia, nunca tu DNI."
-                            android:textColor="@color/slate_600"
-                            android:textSize="12sp" />
-
-                        <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/tilBuyerDni"
-                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                            android:id="@+id/tvBuyerEmailStatus"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:hint="Número de DNI">
+                            android:layout_marginTop="2dp"
+                            android:textColor="@color/slate_600"
+                            android:textSize="13sp" />
 
-                            <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etBuyerDni"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:inputType="number"
-                                android:maxLength="8" />
-                        </com.google.android.material.textfield.TextInputLayout>
+                        <LinearLayout
+                            android:id="@+id/layoutBuyerEmailActions"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBuyerSendEmail"
+                                style="@style/Widget.Material3.Button.TonalButton"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_marginEnd="8dp"
+                                android:layout_weight="1"
+                                android:text="Enviarme el enlace"
+                                android:textAllCaps="false" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnBuyerEmailDone"
+                                style="@style/Widget.Material3.Button.OutlinedButton"
+                                android:layout_width="0dp"
+                                android:layout_height="48dp"
+                                android:layout_weight="1"
+                                android:text="Ya lo verifiqué"
+                                android:textAllCaps="false" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
-            </LinearLayout>
-
-            <!-- ===================== Paso 2: celular por SMS ===================== -->
-            <LinearLayout
-                android:id="@+id/stepBuyerPhone"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Verifica tu celular"
+                    android:text="📱 Celular por SMS (opcional)"
                     android:textColor="@color/slate_900"
-                    android:textSize="20sp"
+                    android:textSize="14sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="14dp"
-                    android:text="Te enviaremos un código por SMS. El negocio usará este número para coordinar la entrega."
+                    android:layout_marginTop="2dp"
+                    android:layout_marginBottom="8dp"
+                    android:text="Te da la insignia «Celular verificado» y la tienda puede llamarte para coordinar la entrega."
                     android:textColor="@color/slate_600"
-                    android:textSize="13sp" />
+                    android:textSize="12sp" />
 
                 <com.google.android.material.textfield.TextInputLayout
                     android:id="@+id/tilBuyerPhone"
@@ -248,8 +286,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:hint="Celular"
-                    app:prefixText="+51 "
-                    app:helperText="Si no es de Perú, escríbelo con + y el código del país">
+                    app:helperText="Ej. 987 654 321 (Perú) o con + y el código de tu país">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etBuyerPhone"
@@ -348,6 +385,38 @@
                         android:layout_height="wrap_content"
                         android:inputType="textCapWords"
                         android:maxLength="80" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilBuyerCity"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="Ciudad">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etBuyerCity"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapWords"
+                        android:maxLength="80" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilBuyerCountry"
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:hint="País"
+                    app:helperText="Con tu ciudad y país sabemos qué tiendas te pueden enviar">
+
+                    <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                        android:id="@+id/etBuyerCountry"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="none" />
                 </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout

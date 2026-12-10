@@ -1,69 +1,55 @@
 package com.gomezmart.app
 
-import android.Manifest
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.app.ActivityCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import androidx.activity.result.contract.ActivityResultContracts
 import com.bumptech.glide.Glide
-import com.google.android.gms.location.LocationServices
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.firestore.FieldValue
-import com.google.firebase.firestore.FirebaseFirestore
+import com.gomezmart.app.buyer.OrderConfirmActivity
 import com.gomezmart.app.data.CartItem
 import com.gomezmart.app.data.CartManager
-import com.gomezmart.app.data.ChatMessage
-import com.gomezmart.app.data.OrderModel
+import com.gomezmart.app.data.CartStoreGroup
 import com.gomezmart.app.databinding.ActivityCartCheckoutBinding
 import com.gomezmart.app.databinding.ItemCartItemBinding
+import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.FloatingCartHelper
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.tasks.await
-import java.util.*
 
+/**
+ * Carrito. Puede tener productos de varias tiendas (estilo Temu): al confirmar se crea un pedido
+ * por tienda, cada uno con su propia forma de entrega (ver [OrderConfirmActivity]).
+ */
 class CartCheckoutActivity : BaseActivity() {
 
     private lateinit var binding: ActivityCartCheckoutBinding
     private lateinit var adapter: CartAdapter
-    private var storeId: String = ""
-    private var storeName: String = ""
-    
-    private var deliveryLat = 0.0
-    private var deliveryLng = 0.0
-    private var deliveryAddress = ""
-    private var storeProductConfig: com.gomezmart.app.data.ProductStoreConfig? = null
 
-    private val mapSelectorLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) {
-            val data = result.data
-            deliveryLat = data?.getDoubleExtra("LAT", 0.0) ?: 0.0
-            deliveryLng = data?.getDoubleExtra("LNG", 0.0) ?: 0.0
-            deliveryAddress = data?.getStringExtra("ADDRESS") ?: ""
-            binding.tvDeliveryAddress.text = if (deliveryAddress.isNotEmpty()) deliveryAddress else "Ubicación fijada por GPS"
-        }
-    }
-
-    // «Confirmar pedido» (lo crea el servidor con el perfil verificado del comprador).
+    // «Confirmar pedido»: devuelve las tiendas cuyos pedidos se enviaron (se quitan del carrito).
     private val confirmOrderLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) {
-            CartManager.clear()
-            finish()
+            val sent = result.data?.getStringArrayListExtra(OrderConfirmActivity.EXTRA_SENT_STORE_IDS)
+            if (sent.isNullOrEmpty()) CartManager.clear() else CartManager.clearStores(sent)
+            CartManager.save(this)
+            if (CartManager.getItems().isEmpty()) finish() else refresh()
         }
     }
 
     // Asistente del perfil de comprador antes del primer pedido por WhatsApp.
+    private var whatsAppGroup: CartStoreGroup? = null
     private val buyerProfileForWhatsAppLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == RESULT_OK) fetchStoreContactAndSend()
+        if (result.resultCode == RESULT_OK) whatsAppGroup?.let { fetchStoreContactAndSend(it) }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,238 +57,196 @@ class CartCheckoutActivity : BaseActivity() {
         binding = ActivityCartCheckoutBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // Manejar Insets - Usamos applyWindowInsets (padding) para la barra de abajo
         applyWindowInsets(binding.toolbarCart, applyTop = true, applyBottom = false)
         applyWindowInsets(binding.layoutCartCheckoutBottomButtons, applyTop = false, applyBottom = true)
 
-        // PRIORIDAD: Datos del CartManager (Source of Truth)
-        storeId = CartManager.currentStoreId.ifEmpty { intent.getStringExtra("STORE_ID") ?: "" }
-        storeName = CartManager.currentStoreName.ifEmpty { intent.getStringExtra("STORE_NAME") ?: "Tienda" }
-        val storeLogo = CartManager.currentStoreLogo.ifEmpty { intent.getStringExtra("STORE_LOGO") ?: "" }
-
-        binding.tvCartStoreName.text = storeName
-        if (storeLogo.isNotEmpty()) {
-            Glide.with(this).load(storeLogo).circleCrop().into(binding.ivCartStoreLogo)
-        }
-
-        setupToolbar()
+        binding.toolbarCart.setNavigationOnClickListener { finish() }
         setupRecyclerView()
         setupListeners()
-        loadStoreLogisticsConfig()
-        updateTotal()
-    }
-
-    private fun loadStoreLogisticsConfig() {
-        if (storeId.isBlank()) return
-        val db = FirebaseFirestore.getInstance()
-        db.collection("users").document(storeId).collection("settings").document("PRODUCTS")
-            .get()
-            .addOnSuccessListener { doc ->
-                @Suppress("UNCHECKED_CAST")
-                val raw = doc.get("product_store_config") as? Map<String, Any>
-                if (raw != null) {
-                    storeProductConfig = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(raw)
-                    updateTotal()
-                }
-            }
-    }
-
-    private fun setupToolbar() {
-        binding.toolbarCart.setNavigationOnClickListener { finish() }
+        refresh()
     }
 
     private fun setupRecyclerView() {
         adapter = CartAdapter(
-            onQtyChange = { productId, delta ->
-                CartManager.updateQuantity(productId, delta)
-                adapter.setItems(CartManager.getItems())
-                updateTotal()
+            onQtyChange = { key, delta ->
+                CartManager.updateQuantity(key, delta)
+                CartManager.save(this)
+                refresh()
             },
-            onRemove = { productId ->
-                CartManager.removeItem(productId)
-                adapter.setItems(CartManager.getItems())
-                updateTotal()
+            onRemove = { key ->
+                CartManager.removeItem(key)
+                CartManager.save(this)
+                refresh()
             }
         )
         binding.rvCartItems.layoutManager = LinearLayoutManager(this)
         binding.rvCartItems.adapter = adapter
-        adapter.setItems(CartManager.getItems())
     }
 
     private fun setupListeners() {
-        binding.switchDelivery.setOnCheckedChangeListener { _, isChecked ->
-            binding.layoutDeliveryInfo.visibility = if (isChecked) View.VISIBLE else View.GONE
-        }
-
-        binding.btnSetDeliveryLocation.setOnClickListener {
-            mapSelectorLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java))
-        }
-
         binding.btnPlaceOrderGoMezMart.setOnClickListener {
             if (requireLoginForGuest("enviar un pedido")) return@setOnClickListener
-
-            if (CartManager.getItems().isEmpty()) {
-                Toast.makeText(this, "El carrito está vacío", Toast.LENGTH_SHORT).show()
+            val myUid = FirebaseAuth.getInstance().currentUser?.uid
+            val groups = CartManager.groups().filter { it.storeId.isNotBlank() && it.storeId != myUid }
+            if (groups.isEmpty()) {
+                val msg = if (CartManager.getItems().isEmpty()) "El carrito está vacío" else "No puedes pedir en tu propio negocio"
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
-            if (FirebaseAuth.getInstance().currentUser?.uid == storeId) {
-                Toast.makeText(this, "No puedes pedir en tu propio negocio", Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-            confirmOrderLauncher.launch(
-                com.gomezmart.app.buyer.OrderConfirmActivity.intent(this, storeId, storeName, CartManager.getItems())
-            )
+            confirmOrderLauncher.launch(OrderConfirmActivity.intent(this, groups))
         }
 
         binding.btnSendOrderWhatsApp.setOnClickListener {
             if (requireLoginForGuest("enviar un pedido")) return@setOnClickListener
-            // También por WhatsApp se pide el perfil de comprador (nombre real y celular verificado) la primera vez.
-            binding.btnSendOrderWhatsApp.isEnabled = false
-            lifecycleScope.launch {
-                val r = com.gomezmart.app.buyer.BuyerProfileApi.get()
-                binding.btnSendOrderWhatsApp.isEnabled = CartManager.getItems().isNotEmpty()
-                if (r.ok && r.value?.ready == true) {
-                    fetchStoreContactAndSend()
-                } else if (r.ok) {
-                    buyerProfileForWhatsAppLauncher.launch(
-                        com.gomezmart.app.buyer.BuyerProfileActivity.intent(this@CartCheckoutActivity)
-                    )
-                } else {
-                    Toast.makeText(this@CartCheckoutActivity, r.message.ifBlank { "Revisa tu conexión" }, Toast.LENGTH_SHORT).show()
-                }
+            val groups = CartManager.groups()
+            when {
+                groups.isEmpty() -> Unit
+                groups.size == 1 -> startWhatsApp(groups.first())
+                else -> AlertDialog.Builder(this)
+                    .setTitle("¿A qué tienda le escribes?")
+                    .setItems(groups.map { "${it.storeName} (${it.count})" }.toTypedArray()) { _, i -> startWhatsApp(groups[i]) }
+                    .setNegativeButton("Cancelar", null)
+                    .show()
             }
         }
 
-        binding.btnEmptyCartGoShop.setOnClickListener {
-            finish()
+        binding.btnEmptyCartGoShop.setOnClickListener { finish() }
+    }
+
+    /** También por WhatsApp se pide el perfil de comprador (nombre real y contacto verificado) la primera vez. */
+    private fun startWhatsApp(group: CartStoreGroup) {
+        whatsAppGroup = group
+        binding.btnSendOrderWhatsApp.isEnabled = false
+        lifecycleScope.launch {
+            val r = com.gomezmart.app.buyer.BuyerProfileApi.get()
+            binding.btnSendOrderWhatsApp.isEnabled = CartManager.getItems().isNotEmpty()
+            when {
+                r.ok && r.value?.ready == true -> fetchStoreContactAndSend(group)
+                r.ok -> buyerProfileForWhatsAppLauncher.launch(
+                    com.gomezmart.app.buyer.BuyerProfileActivity.intent(this@CartCheckoutActivity)
+                )
+                else -> Toast.makeText(this@CartCheckoutActivity, r.message.ifBlank { "Revisa tu conexión" }, Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
-    private fun updateTotal() {
-        val items = CartManager.getItems()
-        val total = CartManager.getTotalPrice()
-        binding.tvCheckoutTotal.text = com.gomezmart.app.util.CurrencyManager.format(total, this)
-
-        val cfg = storeProductConfig
-        if (cfg != null && cfg.isConfigured && items.isNotEmpty()) {
-            val sym = com.gomezmart.app.util.CurrencyManager.getSymbol(this)
-            val ship = com.gomezmart.app.util.ProductStoreScheduleHelper.calculateShipping(total, cfg, sym)
-            val liveStatus = com.gomezmart.app.util.ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
-            val parts = mutableListOf<String>()
-            if (!liveStatus.isOpenForImmediateDelivery) {
-                parts.add("🕒 ${liveStatus.headline} (tu pedido quedará programado)")
-            }
-            parts.add("🛵 ${ship.summaryLabel}")
-            binding.tvCheckoutStoreShippingHint.text = parts.joinToString("\n")
-            binding.tvCheckoutStoreShippingHint.visibility = View.VISIBLE
-        } else {
-            binding.tvCheckoutStoreShippingHint.visibility = View.GONE
-        }
-        
-        // Actualizar el contador del botón flotante
+    private fun refresh() {
+        val groups = CartManager.groups()
+        adapter.setGroups(groups)
+        binding.tvCheckoutTotal.text = CurrencyManager.format(CartManager.getTotalPrice(), this)
         FloatingCartHelper.updateBadge()
-        
-        if (items.isEmpty()) {
-            binding.layoutEmptyCart.visibility = View.VISIBLE
-            binding.rvCartItems.visibility = View.GONE
-            binding.layoutCartStoreHeader.visibility = View.GONE
-            binding.btnPlaceOrderGoMezMart.isEnabled = false
-            binding.btnSendOrderWhatsApp.isEnabled = false
+
+        val empty = groups.isEmpty()
+        binding.layoutEmptyCart.visibility = if (empty) View.VISIBLE else View.GONE
+        binding.rvCartItems.visibility = if (empty) View.GONE else View.VISIBLE
+        binding.layoutCartStoreHeader.visibility = if (empty) View.GONE else View.VISIBLE
+        binding.btnPlaceOrderGoMezMart.isEnabled = !empty
+        binding.btnSendOrderWhatsApp.isEnabled = !empty
+        if (empty) {
+            binding.tvCheckoutStoreShippingHint.visibility = View.GONE
+            return
+        }
+
+        if (groups.size == 1) {
+            val g = groups.first()
+            binding.tvCartStoreName.text = g.storeName
+            if (g.storeLogo.isNotEmpty()) Glide.with(this).load(g.storeLogo).circleCrop().into(binding.ivCartStoreLogo)
+            else binding.ivCartStoreLogo.setImageResource(R.drawable.gomezmart_icon)
+            binding.tvCheckoutStoreShippingHint.visibility = View.GONE
+            binding.btnPlaceOrderGoMezMart.text = "Continuar con el pedido"
         } else {
-            binding.layoutEmptyCart.visibility = View.GONE
-            binding.rvCartItems.visibility = View.VISIBLE
-            binding.layoutCartStoreHeader.visibility = View.VISIBLE
-            binding.btnPlaceOrderGoMezMart.isEnabled = true
-            binding.btnSendOrderWhatsApp.isEnabled = true
-            
-            // [ROBUSTEZ] Asegurar que el nombre y logo estén cargados
-            if (binding.tvCartStoreName.text.isNullOrEmpty() || binding.tvCartStoreName.text == "Tienda") {
-                binding.tvCartStoreName.text = CartManager.currentStoreName.ifEmpty { "Tienda" }
-                if (CartManager.currentStoreLogo.isNotEmpty()) {
-                    Glide.with(this).load(CartManager.currentStoreLogo).circleCrop().into(binding.ivCartStoreLogo)
-                }
-            }
+            binding.tvCartStoreName.text = "${groups.size} tiendas"
+            binding.ivCartStoreLogo.setImageResource(R.drawable.gomezmart_icon)
+            binding.tvCheckoutStoreShippingHint.text =
+                "🧾 Se enviará un pedido a cada tienda. En el siguiente paso eliges cómo recibir cada uno."
+            binding.tvCheckoutStoreShippingHint.visibility = View.VISIBLE
+            binding.btnPlaceOrderGoMezMart.text = "Continuar (${groups.size} pedidos)"
         }
     }
 
-    private fun fetchStoreContactAndSend() {
-        if (storeId.isEmpty()) return
-
-        FirebaseFirestore.getInstance().collection("users").document(storeId)
+    private fun fetchStoreContactAndSend(group: CartStoreGroup) {
+        if (group.storeId.isEmpty()) return
+        FirebaseFirestore.getInstance().collection("users").document(group.storeId)
             .collection("settings").document("business")
             .get()
-            .addOnSuccessListener { doc ->
-                val phone = doc.getString("business_phone") ?: ""
-                sendWhatsAppOrder(phone)
-            }
-            .addOnFailureListener {
-                sendWhatsAppOrder("") // Intentar sin número específico
-            }
+            .addOnSuccessListener { doc -> sendWhatsAppOrder(group, doc.getString("business_phone") ?: "") }
+            .addOnFailureListener { sendWhatsAppOrder(group, "") }
     }
 
-    private fun sendWhatsAppOrder(phone: String) {
-        val items = CartManager.getItems()
-        if (items.isEmpty()) return
-
+    private fun sendWhatsAppOrder(group: CartStoreGroup, phone: String) {
+        if (group.items.isEmpty()) return
         val sb = StringBuilder()
         sb.append("🛍️ *NUEVO PEDIDO - GOMEZMART* 🛍️\n")
-        sb.append("🏪 *Tienda:* $storeName\n")
+        sb.append("🏪 *Tienda:* ${group.storeName}\n")
         sb.append("--------------------------------\n")
-        
-        items.forEach { item ->
-            sb.append("• ${item.quantity}x *${item.productName}* - ${com.gomezmart.app.util.CurrencyManager.format(item.total, this)}\n")
+        group.items.forEach { item ->
+            sb.append("• ${item.quantity}x *${item.productName}* - ${CurrencyManager.format(item.total, this)}\n")
         }
-        
         sb.append("--------------------------------\n")
-        sb.append("*TOTAL A PAGAR: ${com.gomezmart.app.util.CurrencyManager.format(CartManager.getTotalPrice(), this)}*\n\n")
+        sb.append("*TOTAL A PAGAR: ${CurrencyManager.format(group.subtotal, this)}*\n\n")
         sb.append("Por favor, confírmeme la recepción del pedido. ✅")
 
         val message = sb.toString()
-        val formattedPhone = com.gomezmart.app.util.CurrencyManager.formatWhatsAppNumber(phone, this)
+        val formattedPhone = CurrencyManager.formatWhatsAppNumber(phone, this)
         val url = if (formattedPhone.isNotEmpty()) {
             "https://api.whatsapp.com/send?phone=$formattedPhone&text=${Uri.encode(message)}"
         } else {
             "https://api.whatsapp.com/send?text=${Uri.encode(message)}"
         }
-        
         try {
-            val intent = Intent(Intent.ACTION_VIEW)
-            intent.data = Uri.parse(url)
-            startActivity(intent)
-            
-            // Opcional: Limpiar carrito tras enviar
-            // CartManager.clear()
-            // finish()
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
             Toast.makeText(this, "WhatsApp no está instalado", Toast.LENGTH_SHORT).show()
         }
     }
 
+    /** Lista con una cabecera por tienda y sus productos debajo. */
     inner class CartAdapter(
         private val onQtyChange: (String, Int) -> Unit,
         private val onRemove: (String) -> Unit
-    ) : RecyclerView.Adapter<CartAdapter.ViewHolder>() {
-        
-        private var items = listOf<CartItem>()
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-        fun setItems(newList: List<CartItem>) {
-            items = newList
+        private var rows = listOf<Any>() // CartStoreGroup (cabecera) o CartItem
+        private var showHeaders = false
+
+        fun setGroups(groups: List<CartStoreGroup>) {
+            showHeaders = groups.size > 1
+            rows = groups.flatMap { g -> (if (showHeaders) listOf<Any>(g) else emptyList()) + g.items }
             notifyDataSetChanged()
         }
 
-        inner class ViewHolder(val b: ItemCartItemBinding) : RecyclerView.ViewHolder(b.root)
+        inner class ItemHolder(val b: ItemCartItemBinding) : RecyclerView.ViewHolder(b.root)
+        inner class HeaderHolder(val tv: TextView) : RecyclerView.ViewHolder(tv)
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder {
-            return ViewHolder(ItemCartItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
+        override fun getItemViewType(position: Int) = if (rows[position] is CartStoreGroup) 0 else 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            if (viewType == 0) {
+                val dp = resources.displayMetrics.density
+                val tv = TextView(parent.context).apply {
+                    layoutParams = RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    setPadding((16 * dp).toInt(), (14 * dp).toInt(), (16 * dp).toInt(), (2 * dp).toInt())
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+                    setTextColor(getColor(R.color.slate_900))
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                }
+                return HeaderHolder(tv)
+            }
+            return ItemHolder(ItemCartItemBinding.inflate(LayoutInflater.from(parent.context), parent, false))
         }
 
-        override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-            val item = items[position]
-            with(holder.b) {
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            val row = rows[position]
+            if (holder is HeaderHolder && row is CartStoreGroup) {
+                holder.tv.text = "🏪 ${row.storeName}  ·  ${CurrencyManager.format(row.subtotal, holder.tv.context)}"
+                return
+            }
+            val item = row as CartItem
+            with((holder as ItemHolder).b) {
                 tvCartProductName.text = item.productName
-                tvCartProductPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(item.price, root.context)} c/u"
+                tvCartProductPrice.text = "${CurrencyManager.format(item.price, root.context)} c/u"
                 tvCartQty.text = item.quantity.toString()
-                tvCartItemTotal.text = "Total: ${com.gomezmart.app.util.CurrencyManager.format(item.total, root.context)}"
+                tvCartItemTotal.text = "Total: ${CurrencyManager.format(item.total, root.context)}"
 
                 if (!item.photoUrl.isNullOrEmpty()) {
                     // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.
@@ -316,12 +260,12 @@ class CartCheckoutActivity : BaseActivity() {
                     ivCartProductPhoto.setImageResource(R.drawable.gomezmart_icon)
                 }
 
-                btnDecreaseQty.setOnClickListener { onQtyChange(item.productId, -1) }
-                btnIncreaseQty.setOnClickListener { onQtyChange(item.productId, 1) }
-                btnRemoveItem.setOnClickListener { onRemove(item.productId) }
+                btnDecreaseQty.setOnClickListener { onQtyChange(item.cartKey, -1) }
+                btnIncreaseQty.setOnClickListener { onQtyChange(item.cartKey, 1) }
+                btnRemoveItem.setOnClickListener { onRemove(item.cartKey) }
             }
         }
 
-        override fun getItemCount() = items.size
+        override fun getItemCount() = rows.size
     }
 }

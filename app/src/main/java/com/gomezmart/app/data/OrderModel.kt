@@ -31,6 +31,10 @@ data class OrderModel(
     val buyerNickname: String = "",
     val deliveryType: String = "", // DELIVERY | PICKUP
     val deliveryDistrict: String = "",
+    val deliveryCity: String = "",
+    val deliveryCountry: String = "",
+    val buyerPhoneVerified: Boolean = false,
+    val checkoutId: String = "",
     val paymentMethod: String = "", // CASH | YAPE_PLIN | CARD_ON_DELIVERY
     val buyerNote: String = "",
     val buyerVerified: Boolean = false,

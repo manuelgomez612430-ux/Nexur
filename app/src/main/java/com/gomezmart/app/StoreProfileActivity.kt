@@ -1078,9 +1078,9 @@ class StoreProfileActivity : BaseActivity() {
             val featuredSet = currentProductConfig.featuredProductIds.toSet()
 
             fun refreshCartBar() {
-                if (!isEditingStore && com.gomezmart.app.data.CartManager.currentStoreId == storeId && com.gomezmart.app.data.CartManager.getTotalCount() > 0) {
-                    val count = com.gomezmart.app.data.CartManager.getTotalCount()
-                    val total = CurrencyManager.format(com.gomezmart.app.data.CartManager.getTotalPrice(), this)
+                if (!isEditingStore && com.gomezmart.app.data.CartManager.getCountForStore(storeId) > 0) {
+                    val count = com.gomezmart.app.data.CartManager.getCountForStore(storeId)
+                    val total = CurrencyManager.format(com.gomezmart.app.data.CartManager.getTotalForStore(storeId), this)
                     tvCartSummary.text = "🛒 $count producto(s) · $total"
                     cardCartBar.visibility = View.VISIBLE
                 } else {

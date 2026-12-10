@@ -12,8 +12,10 @@ import androidx.lifecycle.lifecycleScope
 import com.gomezmart.app.BaseActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.data.CartItem
+import com.gomezmart.app.data.CartStoreGroup
 import com.gomezmart.app.data.ProductStoreConfig
 import com.gomezmart.app.databinding.ActivityOrderConfirmBinding
+import com.gomezmart.app.databinding.ItemOrderConfirmStoreBinding
 import com.gomezmart.app.util.ChatRelayManager
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductStoreScheduleHelper
@@ -26,25 +28,32 @@ import org.json.JSONObject
 import java.util.UUID
 
 /**
- * Pantalla «Confirmar pedido» (estilo Mercado Libre). El pedido lo crea el servidor
- * (`placeOrder`) con el nombre, celular verificado y dirección del perfil de comprador.
- * Devuelve RESULT_OK con EXTRA_ORDER_ID si el pedido se envió.
+ * Pantalla «Confirmar pedido» (estilo Mercado Libre / Temu). Admite varias tiendas: se crea un pedido
+ * por tienda (mismo `checkoutId`), cada uno con su forma de entrega. Las formas de entrega que se
+ * pueden elegir las decide el servidor (`getOrderOptions`) según lo que ofrece la tienda y dónde vive
+ * el comprador; el pedido lo crea el servidor (`placeOrder`) con el perfil verificado del comprador.
+ * Devuelve RESULT_OK con EXTRA_SENT_STORE_IDS (tiendas cuyo pedido se envió) y EXTRA_ORDER_ID (el primero).
  */
 class OrderConfirmActivity : BaseActivity() {
 
     companion object {
-        const val EXTRA_STORE_ID = "STORE_ID"
-        const val EXTRA_STORE_NAME = "STORE_NAME"
-        const val EXTRA_ITEMS_JSON = "ITEMS_JSON"
+        const val EXTRA_GROUPS_JSON = "GROUPS_JSON"
         const val EXTRA_ORDER_ID = "ORDER_ID"
+        const val EXTRA_SENT_STORE_IDS = "SENT_STORE_IDS"
 
+        const val PICKUP = "PICKUP"
+        const val DELIVERY = "DELIVERY"
+        const val SHIPPING = "SHIPPING"
+
+        /** Un solo producto o una sola tienda (detalle de producto, chat). */
         fun intent(context: Context, storeId: String, storeName: String, items: List<CartItem>): Intent =
-            Intent(context, OrderConfirmActivity::class.java)
-                .putExtra(EXTRA_STORE_ID, storeId)
-                .putExtra(EXTRA_STORE_NAME, storeName)
-                .putExtra(EXTRA_ITEMS_JSON, itemsToJson(items))
+            intent(context, listOf(CartStoreGroup(storeId, storeName, "", items)))
 
-        fun itemsToJson(items: List<CartItem>): String = JSONArray().apply {
+        /** Carrito con una o varias tiendas. */
+        fun intent(context: Context, groups: List<CartStoreGroup>): Intent =
+            Intent(context, OrderConfirmActivity::class.java).putExtra(EXTRA_GROUPS_JSON, groupsToJson(groups))
+
+        fun itemsToJson(items: List<CartItem>): JSONArray = JSONArray().apply {
             items.forEach {
                 put(
                     JSONObject().put("productId", it.productId).put("productName", it.productName)
@@ -52,10 +61,10 @@ class OrderConfirmActivity : BaseActivity() {
                         .put("category", it.category).put("photoUrl", it.photoUrl.orEmpty())
                 )
             }
-        }.toString()
+        }
 
-        fun itemsFromJson(raw: String?): List<CartItem> {
-            val arr = runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: return emptyList()
+        fun itemsFromJson(arr: JSONArray?): List<CartItem> {
+            if (arr == null) return emptyList()
             return (0 until arr.length()).mapNotNull { i ->
                 val o = arr.optJSONObject(i) ?: return@mapNotNull null
                 CartItem(
@@ -69,6 +78,26 @@ class OrderConfirmActivity : BaseActivity() {
             }
         }
 
+        fun groupsToJson(groups: List<CartStoreGroup>): String = JSONArray().apply {
+            groups.forEach { g ->
+                put(
+                    JSONObject().put("storeId", g.storeId).put("storeName", g.storeName)
+                        .put("storeLogo", g.storeLogo).put("items", itemsToJson(g.items))
+                )
+            }
+        }.toString()
+
+        fun groupsFromJson(raw: String?): List<CartStoreGroup> {
+            val arr = runCatching { JSONArray(raw ?: "[]") }.getOrNull() ?: return emptyList()
+            return (0 until arr.length()).mapNotNull { i ->
+                val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                val items = itemsFromJson(o.optJSONArray("items"))
+                val sId = o.optString("storeId")
+                if (sId.isBlank() || items.isEmpty()) null
+                else CartStoreGroup(sId, o.optString("storeName").ifBlank { "Tienda" }, o.optString("storeLogo"), items)
+            }
+        }
+
         /** Texto del método de pago para el chat y la vista del negocio. */
         fun paymentLabel(method: String): String = when (method) {
             "YAPE_PLIN" -> "Yape / Plin"
@@ -76,17 +105,49 @@ class OrderConfirmActivity : BaseActivity() {
             "CASH" -> "Efectivo"
             else -> ""
         }
+
+        fun deliveryLabel(type: String): String = when (type) {
+            DELIVERY -> "Delivery"
+            SHIPPING -> "Envío"
+            else -> "Retiro en tienda"
+        }
+
+        /**
+         * Forma de entrega por defecto: con dirección, la que lleva el pedido a casa; sin dirección, retiro.
+         * "" si la tienda no tiene ninguna forma válida para este comprador. Pura.
+         */
+        fun defaultChoice(opt: StoreOrderOptions?, hasAddress: Boolean): String {
+            if (opt == null) return ""
+            val order = if (hasAddress) listOf(DELIVERY to opt.delivery, SHIPPING to opt.shipping, PICKUP to opt.pickup)
+            else listOf(PICKUP to opt.pickup, DELIVERY to opt.delivery, SHIPPING to opt.shipping)
+            return order.firstOrNull { it.second }?.first.orEmpty()
+        }
+
+        /** Costo de envío que va a poner el servidor (functions/buyerTrust.js deliveryFeeFor). Pura. */
+        fun feeFor(opt: StoreOrderOptions?, type: String, subtotal: Double): Double {
+            if (opt == null || type != DELIVERY) return 0.0
+            if (opt.freeDeliveryMin > 0 && subtotal >= opt.freeDeliveryMin) return 0.0
+            return opt.deliveryFee
+        }
     }
 
+    private class StoreState(
+        val group: CartStoreGroup,
+        val orderId: String = UUID.randomUUID().toString(),
+        var options: StoreOrderOptions? = null,
+        var config: ProductStoreConfig? = null,
+        var choice: String = "",
+        var sent: Boolean = false,
+        var view: ItemOrderConfirmStoreBinding? = null
+    )
+
     private lateinit var binding: ActivityOrderConfirmBinding
-    private var storeId = ""
-    private var storeName = ""
-    private var items: List<CartItem> = emptyList()
+    private var stores: List<StoreState> = emptyList()
     private var profile = BuyerProfile()
-    private var storeConfig: ProductStoreConfig? = null
-    private val orderId = UUID.randomUUID().toString()
+    private val checkoutId = UUID.randomUUID().toString()
     private var sending = false
     private var loaded = false
+    private var binding_ready = false
 
     private val profileLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         reloadProfile()
@@ -99,19 +160,19 @@ class OrderConfirmActivity : BaseActivity() {
         applyWindowInsets(binding.toolbarOrderConfirm, applyTop = true, applyBottom = false)
         applyWindowInsets(binding.layoutOrderConfirmBottom, applyTop = false, applyBottom = true)
 
-        storeId = intent.getStringExtra(EXTRA_STORE_ID).orEmpty()
-        storeName = intent.getStringExtra(EXTRA_STORE_NAME).orEmpty().ifBlank { "Tienda" }
-        items = itemsFromJson(intent.getStringExtra(EXTRA_ITEMS_JSON))
-        if (storeId.isBlank() || items.isEmpty()) {
+        val myUid = FirebaseAuth.getInstance().currentUser?.uid
+        stores = groupsFromJson(intent.getStringExtra(EXTRA_GROUPS_JSON))
+            .filter { it.storeId != myUid }
+            .map { StoreState(it) }
+        if (stores.isEmpty()) {
             Toast.makeText(this, "No hay productos para pedir.", Toast.LENGTH_SHORT).show()
             finish()
             return
         }
 
-        binding.toolbarOrderConfirm.subtitle = storeName
+        binding.toolbarOrderConfirm.subtitle =
+            if (stores.size == 1) stores.first().group.storeName else "${stores.size} tiendas · un pedido por tienda"
         binding.toolbarOrderConfirm.setNavigationOnClickListener { finish() }
-        binding.btnOrderDelivery.isChecked = true
-        binding.toggleOrderDelivery.addOnButtonCheckedListener { _, _, isChecked -> if (isChecked) render() }
         binding.cbOrderCommit.setOnCheckedChangeListener { _, _ -> render() }
         binding.btnOrderChangeAddress.setOnClickListener {
             profileLauncher.launch(BuyerProfileActivity.intent(this, startStep = 3, singleStep = true))
@@ -122,31 +183,44 @@ class OrderConfirmActivity : BaseActivity() {
         }
         binding.btnOrderConfirm.setOnClickListener { confirm() }
 
-        loadStoreConfig()
+        buildStoreCards()
+        loadStoreConfigs()
         reloadProfile()
     }
 
-    private fun loadStoreConfig() {
-        FirebaseFirestore.getInstance().collection("users").document(storeId)
-            .collection("settings").document("PRODUCTS").get()
-            .addOnSuccessListener { doc ->
-                @Suppress("UNCHECKED_CAST")
-                val raw = doc.get("product_store_config") as? Map<String, Any>
-                if (raw != null) storeConfig = ProductStoreConfig.fromFirestoreMap(raw)
-                applyStoreModes()
+    private fun buildStoreCards() {
+        binding.layoutOrderStores.removeAllViews()
+        stores.forEach { st ->
+            val v = ItemOrderConfirmStoreBinding.inflate(layoutInflater, binding.layoutOrderStores, true)
+            st.view = v
+            v.tvStoreOrderName.text = if (stores.size > 1) "🏪 ${st.group.storeName}" else "🛍️ Tu pedido"
+            v.tvStoreOrderItems.text = st.group.items.joinToString("\n") {
+                "${it.quantity} × ${it.productName}  ·  ${CurrencyManager.format(it.price * it.quantity, this)}"
+            }
+            v.chipsStoreDelivery.setOnCheckedStateChangeListener { _, ids ->
+                st.choice = when (ids.firstOrNull()) {
+                    R.id.chipStoreDelivery -> DELIVERY
+                    R.id.chipStoreShipping -> SHIPPING
+                    R.id.chipStorePickup -> PICKUP
+                    else -> st.choice
+                }
                 render()
             }
+        }
+        binding_ready = true
     }
 
-    private fun applyStoreModes() {
-        val cfg = storeConfig ?: return
-        if (!cfg.isConfigured) return
-        if (!cfg.offersDelivery && cfg.offersStorePickup) {
-            binding.btnOrderPickup.isChecked = true
-            binding.btnOrderDelivery.isEnabled = false
-        } else if (cfg.offersDelivery && !cfg.offersStorePickup) {
-            binding.btnOrderDelivery.isChecked = true
-            binding.btnOrderPickup.isEnabled = false
+    /** Horario de cada tienda (para avisar si el pedido quedará programado). */
+    private fun loadStoreConfigs() {
+        stores.forEach { st ->
+            FirebaseFirestore.getInstance().collection("users").document(st.group.storeId)
+                .collection("settings").document("PRODUCTS").get()
+                .addOnSuccessListener { doc ->
+                    @Suppress("UNCHECKED_CAST")
+                    val raw = doc.get("product_store_config") as? Map<String, Any>
+                    if (raw != null) st.config = ProductStoreConfig.fromFirestoreMap(raw)
+                    render()
+                }
         }
     }
 
@@ -159,72 +233,149 @@ class OrderConfirmActivity : BaseActivity() {
             profile = r.value ?: profile
             loaded = r.ok
             if (r.ok && !profile.ready) {
-                // Sin nombre o sin celular verificado no se puede pedir.
+                // Sin nombre real o sin contacto verificado no se puede pedir.
                 profileLauncher.launch(BuyerProfileActivity.intent(this@OrderConfirmActivity))
                 return@launch
             }
-            if (profile.address == null && storeConfig?.offersStorePickup != false) {
-                binding.btnOrderPickup.isChecked = true
+            reloadOptions()
+        }
+    }
+
+    /** Lo que se puede elegir depende de la dirección del comprador: se vuelve a pedir si cambia. */
+    private suspend fun reloadOptions() {
+        val r = BuyerProfileApi.orderOptions(stores.map { it.group.storeId })
+        if (!r.ok) {
+            Toast.makeText(this, r.message.ifBlank { "No se pudieron cargar las formas de entrega." }, Toast.LENGTH_LONG).show()
+        }
+        val byStore = r.value.orEmpty().associateBy { it.storeId }
+        stores.forEach { st ->
+            st.options = byStore[st.group.storeId]
+            val opt = st.options
+            val stillValid = when (st.choice) {
+                PICKUP -> opt?.pickup == true
+                DELIVERY -> opt?.delivery == true
+                SHIPPING -> opt?.shipping == true
+                else -> false
             }
-            render()
+            if (!stillValid) st.choice = defaultChoice(opt, profile.address != null)
+            st.view?.let { v ->
+                v.chipStorePickup.isEnabled = opt?.pickup == true
+                v.chipStoreDelivery.isEnabled = opt?.delivery == true
+                v.chipStoreShipping.isEnabled = opt?.shipping == true
+                v.chipStorePickup.visibility = if (opt?.offersPickup == true) View.VISIBLE else View.GONE
+                v.chipStoreDelivery.visibility = if (opt?.offersDelivery == true) View.VISIBLE else View.GONE
+                v.chipStoreShipping.visibility = if (opt?.offersShipping == true) View.VISIBLE else View.GONE
+                v.chipStoreShipping.text = if (opt?.shipsGlobal == true) "🌎 Envío internacional" else "📦 Envío nacional"
+                when (st.choice) {
+                    PICKUP -> v.chipStorePickup.isChecked = true
+                    DELIVERY -> v.chipStoreDelivery.isChecked = true
+                    SHIPPING -> v.chipStoreShipping.isChecked = true
+                    else -> v.chipsStoreDelivery.clearCheck()
+                }
+            }
         }
+        render()
     }
 
-    private fun isDelivery() = binding.toggleOrderDelivery.checkedButtonId == R.id.btnOrderDelivery
-
-    private fun subtotal() = items.sumOf { it.price * it.quantity }
-
-    private fun shippingFee(): Double {
-        if (!isDelivery()) return 0.0
-        val cfg = storeConfig
-        return if (cfg != null && cfg.isConfigured) {
-            ProductStoreScheduleHelper.calculateShipping(subtotal(), cfg, CurrencyManager.getSymbol(this)).fee
-        } else {
-            5.0
+    private fun storeHint(st: StoreState): String {
+        val opt = st.options ?: return if (loaded) "No pudimos ver cómo entrega esta tienda." else ""
+        val lines = mutableListOf<String>()
+        if (!opt.anyAllowed) {
+            lines.add(
+                when {
+                    opt.offersDelivery && profile.address == null -> "Agrega tu dirección para ver si llega a tu zona."
+                    opt.offersDelivery || opt.offersShipping -> "⚠️ Esta tienda no entrega en tu ciudad y no tiene retiro. No se enviará este pedido."
+                    else -> "⚠️ Esta tienda todavía no configuró cómo entrega. No se enviará este pedido."
+                }
+            )
+            return lines.joinToString("\n")
         }
+        if (opt.offersDelivery && !opt.delivery && profile.address != null) {
+            lines.add("El delivery de esta tienda es solo en ${opt.storeCity.ifBlank { "su ciudad" }}.")
+        }
+        if (opt.offersShipping && !opt.shipping && profile.address != null) {
+            lines.add("Esta tienda solo envía dentro de su país.")
+        }
+        when (st.choice) {
+            PICKUP -> lines.add("Recoges tu pedido en el local cuando el negocio te avise que está listo.")
+            DELIVERY -> if (opt.freeDeliveryMin > 0) {
+                lines.add("🎁 Delivery gratis desde ${CurrencyManager.format(opt.freeDeliveryMin, this)}")
+            }
+            SHIPPING -> lines.add(
+                "📦 El costo del envío lo coordinas con la tienda." +
+                    if (opt.shippingNote.isNotBlank()) "\n${opt.shippingNote}" else ""
+            )
+        }
+        st.config?.takeIf { it.isConfigured }?.let { cfg ->
+            val live = ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
+            if (!live.isOpenForImmediateDelivery) lines.add("🕒 ${live.headline} (tu pedido quedará programado)")
+        }
+        return lines.joinToString("\n")
     }
+
+    private fun sendable(): List<StoreState> = stores.filter { !it.sent && it.choice.isNotEmpty() }
 
     private fun render() {
-        val delivery = isDelivery()
+        if (!binding_ready) return
         val address = profile.address
-        binding.cardOrderAddress.visibility = if (delivery) View.VISIBLE else View.GONE
-        binding.tvOrderAddress.text = address?.oneLine() ?: "Agrega tu dirección"
+        val needsAddress = stores.any { it.choice == DELIVERY || it.choice == SHIPPING }
+        binding.cardOrderAddress.visibility = if (needsAddress || address == null) View.VISIBLE else View.GONE
+        binding.tvOrderAddress.text = address?.oneLine() ?: "Agrega tu dirección (para delivery o envío)"
         binding.tvOrderAddress.setTextColor(getColor(if (address == null) R.color.red_600 else R.color.slate_800))
         binding.tvOrderAddressRef.visibility = if (!address?.reference.isNullOrBlank()) View.VISIBLE else View.GONE
         binding.tvOrderAddressRef.text = "Ref.: ${address?.reference.orEmpty()}"
         binding.btnOrderChangeAddress.text = if (address == null) "Agregar" else "Cambiar"
 
-        val cfg = storeConfig
-        val hints = mutableListOf<String>()
-        if (cfg != null && cfg.isConfigured) {
-            val live = ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
-            if (!live.isOpenForImmediateDelivery) hints.add("🕒 ${live.headline} (tu pedido quedará programado)")
-            if (delivery) hints.add("🛵 ${ProductStoreScheduleHelper.calculateShipping(subtotal(), cfg, CurrencyManager.getSymbol(this)).summaryLabel}")
-        }
-        if (!delivery) hints.add("Recoges tu pedido en el local cuando el negocio te avise que está listo.")
-        binding.tvOrderDeliveryHint.text = hints.joinToString("\n")
-        binding.tvOrderDeliveryHint.visibility = if (hints.isEmpty()) View.GONE else View.VISIBLE
-
         binding.tvOrderReceiver.text = if (profile.fullName.isBlank()) "Completa tu nombre" else
-            "${profile.fullName} · ${profile.phoneMasked.ifBlank { "sin celular" }}"
+            "${profile.fullName} · ${profile.contactLabel.ifBlank { "sin contacto verificado" }}"
         val badges = mutableListOf<String>()
         if (profile.phoneVerified) badges.add("✔ Celular verificado")
-        if (profile.identityVerified) badges.add("✔ Identidad verificada")
+        if (profile.emailVerified) badges.add("✔ Correo verificado")
         binding.tvOrderReceiverBadges.text = badges.joinToString("  ·  ")
         binding.tvOrderReceiverBadges.visibility = if (badges.isEmpty()) View.GONE else View.VISIBLE
 
-        binding.tvOrderItems.text = items.joinToString("\n") {
-            "${it.quantity} × ${it.productName}  ·  ${CurrencyManager.format(it.price * it.quantity, this)}"
+        var subtotal = 0.0
+        var fees = 0.0
+        var shippingToCoordinate = false
+        stores.forEach { st ->
+            val v = st.view ?: return@forEach
+            val sub = st.group.subtotal
+            val fee = feeFor(st.options, st.choice, sub)
+            val hint = storeHint(st)
+            v.tvStoreOrderHint.text = hint
+            v.tvStoreOrderHint.visibility = if (hint.isBlank()) View.GONE else View.VISIBLE
+            v.tvStoreOrderShipping.text = when (st.choice) {
+                DELIVERY -> if (fee > 0) CurrencyManager.format(fee, this) else "Gratis"
+                SHIPPING -> "A coordinar"
+                PICKUP -> "Gratis (retiro)"
+                else -> "—"
+            }
+            v.tvStoreOrderTotal.text = CurrencyManager.format(sub + fee, this)
+            v.root.alpha = if (st.sent) 0.5f else 1f
+            if (st.choice.isNotEmpty() && !st.sent) {
+                subtotal += sub
+                fees += fee
+                if (st.choice == SHIPPING) shippingToCoordinate = true
+            }
         }
-        val fee = shippingFee()
-        binding.tvOrderSubtotal.text = CurrencyManager.format(subtotal(), this)
-        binding.tvOrderShipping.text = if (delivery) CurrencyManager.format(fee, this) else "Gratis (retiro)"
-        binding.tvOrderTotal.text = CurrencyManager.format(subtotal() + fee, this)
+        val count = sendable().size
+        binding.tvOrderItems.text = when {
+            count == 0 -> "Ningún pedido se puede enviar todavía."
+            stores.size == 1 -> "1 pedido"
+            else -> "$count de ${stores.size} pedidos (uno por tienda)"
+        }
+        binding.tvOrderSubtotal.text = CurrencyManager.format(subtotal, this)
+        binding.tvOrderShipping.text = CurrencyManager.format(fees, this) + if (shippingToCoordinate) " + envío a coordinar" else ""
+        binding.tvOrderTotal.text = CurrencyManager.format(subtotal + fees, this)
 
-        val canSend = loaded && profile.ready && binding.cbOrderCommit.isChecked && !sending &&
-            (!delivery || address != null)
-        binding.btnOrderConfirm.isEnabled = canSend
-        binding.btnOrderConfirm.text = if (sending) "Enviando pedido…" else "Confirmar pedido"
+        val addressOk = !needsAddress || address != null
+        binding.btnOrderConfirm.isEnabled = loaded && profile.ready && binding.cbOrderCommit.isChecked &&
+            !sending && count > 0 && addressOk
+        binding.btnOrderConfirm.text = when {
+            sending -> "Enviando pedido…"
+            count > 1 -> "Confirmar $count pedidos"
+            else -> "Confirmar pedido"
+        }
     }
 
     private fun paymentMethod(): String = when (binding.rgOrderPayment.checkedRadioButtonId) {
@@ -235,66 +386,97 @@ class OrderConfirmActivity : BaseActivity() {
 
     private fun confirm() {
         if (sending) return
-        if (isDelivery() && profile.address == null) {
+        val toSend = sendable()
+        if (toSend.isEmpty()) return
+        if (toSend.any { it.choice != PICKUP } && profile.address == null) {
             binding.btnOrderChangeAddress.performClick()
             return
         }
         sending = true
         render()
-        val delivery = isDelivery()
         val method = paymentMethod()
         val note = binding.etOrderNote.text?.toString()?.trim().orEmpty()
         lifecycleScope.launch {
-            val r = BuyerProfileApi.placeOrder(
-                BuyerProfileApi.PlaceOrderRequest(
-                    orderId = orderId,
-                    storeId = storeId,
-                    storeName = storeName,
-                    items = items,
-                    deliveryType = if (delivery) "DELIVERY" else "PICKUP",
-                    deliveryFee = shippingFee(),
-                    paymentMethod = method,
-                    note = note,
-                    committed = binding.cbOrderCommit.isChecked
+            val failures = mutableListOf<Pair<StoreState, BuyerProfileApi.Reply<BuyerProfileApi.PlacedOrder>>>()
+            var firstOrderId = ""
+            for (st in toSend) {
+                val r = BuyerProfileApi.placeOrder(
+                    BuyerProfileApi.PlaceOrderRequest(
+                        orderId = st.orderId, // mismo id en reintentos: el servidor no duplica el pedido
+                        storeId = st.group.storeId,
+                        storeName = st.group.storeName,
+                        items = st.group.items,
+                        deliveryType = st.choice,
+                        checkoutId = checkoutId,
+                        paymentMethod = method,
+                        note = note,
+                        committed = binding.cbOrderCommit.isChecked
+                    )
                 )
-            )
-            sending = false
-            val placed = r.value
-            if (!r.ok || placed == null) {
-                render()
-                when (r.code) {
-                    "PROFILE_INCOMPLETE" -> profileLauncher.launch(BuyerProfileActivity.intent(this@OrderConfirmActivity))
-                    "ADDRESS_MISSING" -> binding.btnOrderChangeAddress.performClick()
-                    "PICKUP_ONLY" -> {
-                        binding.btnOrderPickup.isChecked = true
-                        showError(r.message)
-                    }
-                    else -> showError(r.message.ifBlank { "No se pudo enviar el pedido." })
+                val placed = r.value
+                if (r.ok && placed != null) {
+                    st.sent = true
+                    if (firstOrderId.isEmpty()) firstOrderId = placed.orderId
+                    notifyStore(st, placed, method)
+                } else {
+                    failures.add(st to r)
                 }
+            }
+            sending = false
+            val sentIds = stores.filter { it.sent }.map { it.group.storeId }
+            if (failures.isEmpty()) {
+                val msg = if (sentIds.size > 1) "¡${sentIds.size} pedidos enviados! 🎉 Cada tienda te confirmará pronto."
+                else "¡Pedido enviado! 🎉 El negocio te confirmará pronto."
+                Toast.makeText(this@OrderConfirmActivity, msg, Toast.LENGTH_LONG).show()
+                finishWithResult(sentIds, firstOrderId)
                 return@launch
             }
-            notifyStore(placed, method)
-            Toast.makeText(this@OrderConfirmActivity, "¡Pedido enviado! 🎉 El negocio te confirmará pronto.", Toast.LENGTH_LONG).show()
-            setResult(Activity.RESULT_OK, Intent().putExtra(EXTRA_ORDER_ID, placed.orderId))
-            finish()
+            render()
+            val (firstFail, reply) = failures.first()
+            when {
+                sentIds.isEmpty() && reply.code == "PROFILE_INCOMPLETE" ->
+                    profileLauncher.launch(BuyerProfileActivity.intent(this@OrderConfirmActivity))
+                sentIds.isEmpty() && reply.code == "ADDRESS_MISSING" -> binding.btnOrderChangeAddress.performClick()
+                else -> {
+                    val detail = failures.joinToString("\n") { (st, rep) ->
+                        "• ${st.group.storeName}: ${rep.message.ifBlank { "no se pudo enviar" }}"
+                    }
+                    val title = if (sentIds.isEmpty()) "No se pudo enviar" else "Algunos pedidos no se enviaron"
+                    val head = if (sentIds.isEmpty()) "" else "Se enviaron ${sentIds.size} pedido(s). Estos quedaron en tu carrito:\n\n"
+                    AlertDialog.Builder(this@OrderConfirmActivity)
+                        .setTitle(title)
+                        .setMessage(head + detail)
+                        .setPositiveButton("Entendido") { _, _ ->
+                            if (sentIds.isNotEmpty()) finishWithResult(sentIds, firstOrderId)
+                        }
+                        .setOnCancelListener { if (sentIds.isNotEmpty()) finishWithResult(sentIds, firstOrderId) }
+                        .show()
+                    if (reply.code == "PICKUP_ONLY") {
+                        firstFail.choice = defaultChoice(firstFail.options?.copy(delivery = false, shipping = false), false)
+                        reloadOptions()
+                    }
+                }
+            }
         }
     }
 
-    private fun showError(message: String) {
-        AlertDialog.Builder(this)
-            .setTitle("No se pudo enviar")
-            .setMessage(message)
-            .setPositiveButton("Entendido", null)
-            .show()
+    private fun finishWithResult(sentStoreIds: List<String>, firstOrderId: String) {
+        setResult(
+            Activity.RESULT_OK,
+            Intent().putExtra(EXTRA_ORDER_ID, firstOrderId)
+                .putStringArrayListExtra(EXTRA_SENT_STORE_IDS, ArrayList(sentStoreIds))
+        )
+        finish()
     }
 
-    /** Tarjeta de alerta en el chat directo con el negocio + aviso push (igual que antes). */
-    private fun notifyStore(placed: BuyerProfileApi.PlacedOrder, method: String) {
+    /** Tarjeta de alerta en el chat directo con cada negocio + aviso push. */
+    private fun notifyStore(st: StoreState, placed: BuyerProfileApi.PlacedOrder, method: String) {
         val myUid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val storeId = st.group.storeId
+        val items = st.group.items
         val chatId = ChatRelayManager.buildDirectChatId(myUid, storeId)
         val lead = items.firstOrNull { !it.photoUrl.isNullOrBlank() } ?: items.firstOrNull()
         val count = items.sumOf { it.quantity }
-        val destino = if (placed.deliveryAddress == "Retiro en Local") "Retiro en tienda" else "Delivery"
         val app = applicationContext
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
@@ -302,15 +484,15 @@ class OrderConfirmActivity : BaseActivity() {
                     context = app,
                     chatId = chatId,
                     otherUid = storeId,
-                    otherName = storeName,
-                    messageText = "¡He realizado un pedido de $count producto(s)! 🛍️ $destino · Pago: ${paymentLabel(method)}",
+                    otherName = st.group.storeName,
+                    messageText = "¡He realizado un pedido de $count producto(s)! 🛍️ ${deliveryLabel(st.choice)} · Pago: ${paymentLabel(method)}",
                     messageType = "ORDER_ALERT",
                     productId = lead?.productId.orEmpty(),
                     productPhoto = lead?.photoUrl.orEmpty(),
                     productPrice = placed.totalAmount + placed.deliveryFee,
                     productCategory = lead?.category.orEmpty(),
                     productStoreId = storeId,
-                    productStoreName = storeName,
+                    productStoreName = st.group.storeName,
                     linkedOrderId = placed.orderId,
                     deliveryLat = placed.deliveryLat,
                     deliveryLng = placed.deliveryLng,

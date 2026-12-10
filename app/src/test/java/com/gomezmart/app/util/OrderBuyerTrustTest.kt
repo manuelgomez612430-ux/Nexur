@@ -64,4 +64,45 @@ class OrderBuyerTrustTest {
         assertEquals("", BuyerProfileApi.normalizePhoneInput("123"))
         assertEquals("", BuyerProfileApi.normalizePhoneInput(""))
     }
+
+    @Test
+    fun looksLikeRealName_rejectsNicknames() {
+        listOf("Ana", "José Luis", "María del Carmen", "O'Neill", "Ñahui").forEach {
+            assertEquals(it, true, BuyerProfileApi.looksLikeRealName(it))
+        }
+        listOf("xd", "Cliente", "asdf", "jjjj", "Xrtz", "Ana2", "🔥Ana").forEach {
+            assertEquals(it, false, BuyerProfileApi.looksLikeRealName(it))
+        }
+    }
+
+    @Test
+    fun orderConfirm_defaultChoiceAndFee() {
+        val opt = com.gomezmart.app.buyer.StoreOrderOptions(
+            storeId = "s", pickup = true, delivery = true, shipping = false,
+            offersPickup = true, offersDelivery = true, offersShipping = false, shipsGlobal = false,
+            storeCity = "Lima", deliveryFee = 6.0, freeDeliveryMin = 50.0, shippingNote = ""
+        )
+        val oc = com.gomezmart.app.buyer.OrderConfirmActivity
+        assertEquals("DELIVERY", oc.defaultChoice(opt, hasAddress = true))
+        assertEquals("PICKUP", oc.defaultChoice(opt, hasAddress = false))
+        assertEquals("", oc.defaultChoice(opt.copy(pickup = false, delivery = false), hasAddress = true))
+        assertEquals(6.0, oc.feeFor(opt, "DELIVERY", 20.0), 0.0)
+        assertEquals(0.0, oc.feeFor(opt, "DELIVERY", 50.0), 0.0)
+        assertEquals(0.0, oc.feeFor(opt, "SHIPPING", 20.0), 0.0)
+    }
+
+    @Test
+    fun cart_groupsByStore() {
+        val items = listOf(
+            com.gomezmart.app.data.CartItem("p1", "A", 2.0, 2, storeId = "s1", storeName = "Uno"),
+            com.gomezmart.app.data.CartItem("p1", "A'", 3.0, 1, storeId = "s2", storeName = "Dos"),
+            com.gomezmart.app.data.CartItem("p2", "B", 1.0, 1, storeId = "s1")
+        )
+        val groups = com.gomezmart.app.data.CartManager.groupItems(items)
+        assertEquals(listOf("s1", "s2"), groups.map { it.storeId })
+        assertEquals("Uno", groups[0].storeName)
+        assertEquals(5.0, groups[0].subtotal, 0.0)
+        assertEquals(3, groups[0].count)
+        assertEquals("s1|p1", items[0].cartKey)
+    }
 }
