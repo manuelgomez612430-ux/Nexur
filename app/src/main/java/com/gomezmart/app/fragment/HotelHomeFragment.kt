@@ -104,7 +104,6 @@ class HotelHomeFragment : Fragment() {
         super.onStart()
         if (hotelRegistrations.isEmpty()) {
             checkBookingRequests()
-            checkCollaboratorRequests()
             attachPlanProListener()
         }
     }
@@ -308,26 +307,14 @@ class HotelHomeFragment : Fragment() {
         b.badgeTeam.visibility = if (hasNewCollabRequest) View.VISIBLE else View.GONE
     }
 
-    private fun checkCollaboratorRequests() {
-        val ctx = context ?: return
-        if (com.gomezmart.app.SyncManager(ctx).isGuestUser()) return
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
-        val reg = FirebaseFirestore.getInstance().collection("users").document(userId)
-            .collection("collaborator_requests")
-            .whereEqualTo("status", "PENDING")
-            .addSnapshotListener { snapshot, e ->
-                if (e != null || snapshot == null || !isAdded || _binding == null) return@addSnapshotListener
-
-                hasNewCollabRequest = !snapshot.isEmpty
-                renderTools()
-            }
-        hotelRegistrations.add(reg)
-    }
-
     private fun checkBookingRequests() {
         val ctx = context ?: return
         if (com.gomezmart.app.SyncManager(ctx).isGuestUser()) return
-        val userId = FirebaseAuth.getInstance().currentUser?.uid ?: return
+        // Las solicitudes están en el hotel del dueño: el colaborador escucha las del dueño (si su rol lo permite).
+        val userId = if (com.gomezmart.app.team.TeamAccess.isCollaboratorMode(ctx)) {
+            if (!com.gomezmart.app.team.TeamAccess.canReadCollection(ctx, "booking_requests")) return
+            com.gomezmart.app.team.TeamAccess.ownerUid(ctx) ?: return
+        } else FirebaseAuth.getInstance().currentUser?.uid ?: return
         val reg = FirebaseFirestore.getInstance().collection("users").document(userId)
             .collection("booking_requests")
             .whereEqualTo("status", "PENDING")
