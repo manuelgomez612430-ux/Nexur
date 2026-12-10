@@ -556,6 +556,52 @@
                         android:visibility="gone" />
                 </LinearLayout>
 
+                <!-- Section: Destacados pagados (primera fila; también en búsquedas y categorías) -->
+                <LinearLayout
+                    android:id="@+id/layoutFeaturedRowHeader"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="4dp"
+                    android:gravity="center_vertical"
+                    android:visibility="gone">
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_weight="1"
+                        android:layout_height="wrap_content"
+                        android:text="⭐ Destacados"
+                        android:textColor="@color/slate_900"
+                        android:fontFamily="sans-serif-medium"
+                        android:textStyle="bold"
+                        android:textSize="15sp" />
+                    <TextView
+                        android:id="@+id/tvFeaturedRowSeeAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="32dp"
+                        android:gravity="center_vertical"
+                        android:paddingHorizontal="4dp"
+                        android:text="Ver todos"
+                        android:textColor="@color/purple_700"
+                        android:fontFamily="sans-serif-medium"
+                        android:textSize="12sp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackground" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/rvFeaturedRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipToPadding="false"
+                    android:paddingHorizontal="10dp"
+                    android:layout_marginBottom="8dp"
+                    android:nestedScrollingEnabled="false"
+                    android:visibility="gone" />
+
                 <!-- Section: Negocios en tu zona -->
                 <LinearLayout
                     android:id="@+id/layoutRecentShopsHeader"

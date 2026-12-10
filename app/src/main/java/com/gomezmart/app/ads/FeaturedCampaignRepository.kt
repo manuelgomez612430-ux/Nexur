@@ -31,12 +31,14 @@ object FeaturedCampaignRepository {
 
     private const val TAG = "FeaturedCampaigns"
     private const val COLLECTION = "featured_campaigns"
-    private const val QUERY_LIMIT = 30L
+    private const val QUERY_LIMIT = 100L
     private const val MEMORY_TTL_MS = 10 * 60 * 1000L
     private const val SERVER_TIMEOUT_MS = 6_000L
 
     const val SCOPE_CITY = "CITY"
     const val SCOPE_GLOBAL = "GLOBAL"
+    const val KIND_PRODUCT = "PRODUCT"
+    const val KIND_PAGE = "PAGE"
 
     data class Campaign(
         val id: String,
@@ -45,7 +47,13 @@ object FeaturedCampaignRepository {
         val untilMillis: Long,
         val cityNorm: String,
         val scope: String,
-        val priority: Long
+        val priority: Long,
+        /** PRODUCT (un producto o tipo de habitación) | PAGE (la página del negocio). */
+        val kind: String = KIND_PRODUCT,
+        /** PRODUCTS | HOTEL | LOANS (rubro del negocio que paga). */
+        val businessType: String = "",
+        val targetName: String = "",
+        val targetPhotoUrl: String = ""
     )
 
     @Volatile private var cached: List<Campaign>? = null
@@ -83,7 +91,9 @@ object FeaturedCampaignRepository {
                         if (productId.isBlank()) productId = parts[2]
                     }
                 }
-                if (ownerUid.isBlank() || productId.isBlank()) return@runCatching null
+                val kind = doc.getString("kind")?.trim()?.uppercase()?.takeIf { it == KIND_PAGE } ?: KIND_PRODUCT
+                if (ownerUid.isBlank()) return@runCatching null
+                if (kind == KIND_PRODUCT && productId.isBlank()) return@runCatching null
                 Campaign(
                     id = doc.id,
                     ownerUid = ownerUid,
@@ -92,7 +102,11 @@ object FeaturedCampaignRepository {
                     cityNorm = MarketplaceGeoHelper.normalizeGeo(doc.getString("featuredCity")),
                     scope = doc.getString("featuredScope")?.trim()?.uppercase()?.takeIf { it == SCOPE_GLOBAL }
                         ?: SCOPE_CITY,
-                    priority = doc.getLong("featuredPriority") ?: 0L
+                    priority = doc.getLong("featuredPriority") ?: 0L,
+                    kind = kind,
+                    businessType = doc.getString("businessType")?.trim()?.uppercase().orEmpty(),
+                    targetName = doc.getString("targetName").orEmpty(),
+                    targetPhotoUrl = doc.getString("targetPhotoUrl").orEmpty()
                 )
             }.getOrNull()
         }
@@ -114,7 +128,9 @@ object FeaturedCampaignRepository {
     fun resolveForBuyer(
         campaigns: List<Campaign>,
         catalog: List<MarketplaceProduct>,
-        buyerCity: String
+        buyerCity: String,
+        /** La fila Destacados sí muestra tipos de habitación; la grilla intercalada no. */
+        allowLodging: Boolean = false
     ): List<FeaturedPick> {
         if (campaigns.isEmpty() || catalog.isEmpty()) return emptyList()
         val buyerNorm = MarketplaceGeoHelper.normalizeGeo(buyerCity)
@@ -122,14 +138,36 @@ object FeaturedCampaignRepository {
         for (p in catalog) byKey.putIfAbsent("${p.storeId}|${p.id}", p)
 
         return campaigns
+            .filter { it.kind == KIND_PRODUCT }
             .filter { it.scope == SCOPE_GLOBAL || cityMatches(it.cityNorm, buyerNorm) }
             .shuffled()
             .sortedByDescending { it.priority }
             .mapNotNull { c -> byKey["${c.ownerUid}|${c.productId}"]?.let { FeaturedPick(c.id, it) } }
             .filter { (_, p) ->
-                p.storeType != "HOTEL" && p.roomTypeId.isBlank() && p.stock != 0 && p.marketplaceEligible
+                val lodging = p.storeType == "HOTEL" || p.roomTypeId.isNotBlank()
+                (allowLodging || !lodging) && (lodging || p.stock != 0) && p.marketplaceEligible
             }
             .distinctBy { "${it.product.storeId}|${it.product.id}" }
+    }
+
+    /**
+     * Páginas destacadas (campañas PAGE) de la zona del comprador, al azar entre iguales.
+     * Solo las de negocios que el Mercado ya muestra (`visibleStoreKeys` = "uid|RUBRO"),
+     * así una tienda oculta o de otra zona nunca aparece.
+     */
+    fun resolvePagesForBuyer(
+        campaigns: List<Campaign>,
+        visibleStoreKeys: Set<String>,
+        buyerCity: String
+    ): List<Campaign> {
+        val buyerNorm = MarketplaceGeoHelper.normalizeGeo(buyerCity)
+        return campaigns
+            .filter { it.kind == KIND_PAGE }
+            .filter { it.scope == SCOPE_GLOBAL || cityMatches(it.cityNorm, buyerNorm) }
+            .filter { "${it.ownerUid}|${it.businessType}" in visibleStoreKeys }
+            .shuffled()
+            .sortedByDescending { it.priority }
+            .distinctBy { "${it.ownerUid}|${it.businessType}" }
     }
 
     private fun cityMatches(campaignCity: String, buyerCity: String): Boolean {

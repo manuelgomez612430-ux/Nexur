@@ -1341,11 +1341,17 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.rvMarketplaceGrid.visibility = View.VISIBLE
             }
             
+            featuredRowSource = filteredProducts
+            featuredRowShowPages = q.isEmpty() && searchCategoryFilter == null
+            renderFeaturedRow()
+
             val displayedProducts = filteredProducts.take(visibleProductLimit)
             deliverMarketplaceProductsProgressively(displayedProducts, isLoadMore = isLoadMore)
 
             updatePaginationUI(filteredProducts.size, visibleProductLimit)
         } else {
+            featuredRowSource = emptyList()
+            renderFeaturedRow()
             binding.layoutRecentShopsHeader.visibility = View.GONE
             binding.rvRecentShops.visibility = View.GONE
             binding.layoutRecentlyViewedHeader.visibility = View.GONE
@@ -1461,6 +1467,7 @@ class BuyerMarketplaceFragment : Fragment() {
         }
         binding.rvRecentShops.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
         binding.rvRecentShops.adapter = recentShopsAdapter
+        setupFeaturedRow()
 
         followedUpdatesAdapter = FollowedUpdatesAdapter { update ->
             if (!update.productId.isNullOrBlank()) {
@@ -1897,6 +1904,8 @@ class BuyerMarketplaceFragment : Fragment() {
         binding.hsvSearchFilterBar.visibility = View.GONE
         binding.layoutRecentShopsHeader.visibility = View.GONE
         binding.rvRecentShops.visibility = View.GONE
+        binding.layoutFeaturedRowHeader.visibility = View.GONE
+        binding.rvFeaturedRow.visibility = View.GONE
         binding.layoutFollowedUpdatesHeader.visibility = View.GONE
         binding.rvFollowedUpdates.visibility = View.GONE
         binding.layoutRecentlyViewedHeader.visibility = View.GONE
@@ -4039,6 +4048,126 @@ class BuyerMarketplaceFragment : Fragment() {
         } else emptyList()
         featuredCampaignByProduct = picks.associate { "${it.product.storeId}|${it.product.id}" to it.campaignId }
         marketplaceGridAdapter.setFeatured(picks.map { it.product })
+        renderFeaturedRow()
+    }
+
+    // ---- Fila "Destacados" (primera fila del Mercado, también en búsquedas y categorías) ----
+
+    private var featuredRowAdapter: com.gomezmart.app.featured.MarketplaceFeaturedRow.Adapter? = null
+    /** Productos que hoy pasan el filtro del Mercado (modo, búsqueda, categoría, zona). */
+    private var featuredRowSource: List<MarketplaceProduct> = emptyList()
+    private var featuredRowShowPages = true
+    /** Todos los destacados de esta vista (para "Ver todos"), sin productos normales. */
+    private var featuredRowAll: List<com.gomezmart.app.featured.MarketplaceFeaturedRow.Item> = emptyList()
+    /** Orden al azar fijo mientras no cambie el resultado (no salta al volver de una ficha). */
+    private var featuredRowSignature = ""
+
+    private fun setupFeaturedRow() {
+        val adapter = newFeaturedRowAdapter(fillWidth = false)
+        featuredRowAdapter = adapter
+        binding.rvFeaturedRow.layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+        binding.rvFeaturedRow.adapter = adapter
+        binding.tvFeaturedRowSeeAll.setOnClickListener {
+            com.gomezmart.app.featured.MarketplaceFeaturedRow.showAll(
+                context = requireContext(),
+                items = featuredRowAll,
+                priceText = { ctx, p -> priceText(ctx, p) },
+                onProduct = { onFeaturedRowProduct(it) },
+                onPage = { onFeaturedRowPage(it) },
+                onShown = { onFeaturedRowShown(it) }
+            )
+        }
+    }
+
+    private fun newFeaturedRowAdapter(fillWidth: Boolean) = com.gomezmart.app.featured.MarketplaceFeaturedRow.Adapter(
+        fillWidth = fillWidth,
+        priceText = { ctx, p -> priceText(ctx, p) },
+        onProduct = { onFeaturedRowProduct(it) },
+        onPage = { onFeaturedRowPage(it) },
+        onShown = { onFeaturedRowShown(it) }
+    )
+
+    private fun onFeaturedRowProduct(item: com.gomezmart.app.featured.MarketplaceFeaturedRow.Item.Product) {
+        item.campaignId?.let { com.gomezmart.app.ads.FeaturedMetrics.click(db, it) }
+        openProductDetail(item.product)
+    }
+
+    private fun onFeaturedRowPage(item: com.gomezmart.app.featured.MarketplaceFeaturedRow.Item.Page) {
+        com.gomezmart.app.ads.FeaturedMetrics.click(db, item.campaign.id)
+        val intent = Intent(requireContext(), StoreProfileActivity::class.java).apply {
+            putExtra("STORE_ID", item.campaign.ownerUid)
+            putExtra("STORE_NAME", item.name)
+            putExtra("FORCE_RUBRO", item.campaign.businessType)
+        }
+        (activity as? BaseActivity)?.startActivityWithFade(intent)
+    }
+
+    private fun onFeaturedRowShown(item: com.gomezmart.app.featured.MarketplaceFeaturedRow.Item) {
+        val campaignId = when (item) {
+            is com.gomezmart.app.featured.MarketplaceFeaturedRow.Item.Product -> item.campaignId
+            is com.gomezmart.app.featured.MarketplaceFeaturedRow.Item.Page -> item.campaign.id
+        } ?: return
+        com.gomezmart.app.ads.FeaturedMetrics.impression(db, campaignId)
+    }
+
+    private fun renderFeaturedRow() {
+        if (_binding == null) return
+        val adapter = featuredRowAdapter ?: return
+        val enabled = com.gomezmart.app.ads.MarketplacePromoConfig.featuredEnabled
+        val source = featuredRowSource
+        val picks = if (enabled && source.isNotEmpty()) {
+            com.gomezmart.app.ads.FeaturedCampaignRepository.resolveForBuyer(
+                campaigns = featuredCampaigns,
+                catalog = source,
+                buyerCity = buyerCity,
+                allowLodging = true
+            )
+        } else emptyList()
+        val pages = if (enabled && featuredRowShowPages && source.isNotEmpty()) {
+            val modeType = when (currentMode) {
+                "HOTEL" -> "HOTEL"
+                "LOANS" -> "LOANS"
+                "PRODUCTS" -> "PRODUCTS"
+                "ALL" -> null
+                else -> "-"
+            }
+            val storesByKey = allStores.associateBy { "${it.id}|${it.businessType.uppercase(Locale.ROOT)}" }
+            com.gomezmart.app.ads.FeaturedCampaignRepository.resolvePagesForBuyer(
+                campaigns = featuredCampaigns,
+                visibleStoreKeys = storesByKey.keys,
+                buyerCity = buyerCity
+            ).filter { modeType == null || it.businessType == modeType }
+                .map { c ->
+                    val store = storesByKey["${c.ownerUid}|${c.businessType}"]
+                    com.gomezmart.app.featured.MarketplaceFeaturedRow.Item.Page(
+                        campaign = c,
+                        name = store?.name?.takeIf { it.isNotBlank() } ?: c.targetName.ifBlank { "Negocio" },
+                        logoUrl = store?.logoUrl ?: c.targetPhotoUrl.takeIf { it.isNotBlank() }
+                    )
+                }
+        } else emptyList()
+
+        val signature = buildString {
+            append(currentMode).append('|').append(searchQuery).append('|').append(searchCategoryFilter)
+            append('|').append(source.size)
+            picks.forEach { append(',').append(it.campaignId) }
+            pages.forEach { append(',').append(it.campaign.id) }
+        }
+        if (signature != featuredRowSignature) {
+            featuredRowSignature = signature
+            featuredRowAll = com.gomezmart.app.featured.MarketplaceFeaturedRow.build(
+                picks = picks, pages = pages, organicPool = emptyList(), limit = Int.MAX_VALUE
+            )
+            val rowItems = com.gomezmart.app.featured.MarketplaceFeaturedRow.build(
+                picks = picks, pages = pages, organicPool = source
+            )
+            adapter.submit(rowItems)
+            binding.rvFeaturedRow.scrollToPosition(0)
+        }
+        val show = featuredRowAll.isNotEmpty()
+        binding.layoutFeaturedRowHeader.visibility = if (show) View.VISIBLE else View.GONE
+        binding.rvFeaturedRow.visibility = if (show) View.VISIBLE else View.GONE
+        binding.tvFeaturedRowSeeAll.visibility = if (featuredRowAll.size > 1) View.VISIBLE else View.GONE
     }
 
     override fun onDestroyView() {
