@@ -380,6 +380,8 @@ function buildMarketplaceStoreDoc(uid, businessType, settingsData, userData = {}
     ownerPlanExpiresAt: storePlanState.ownerPlanExpiresAt,
     verificationStatus: storePlanState.verificationStatus,
     isVerified,
+    // > 0 solo mientras la ✓ se mantiene por el periodo de gracia tras vencer el plan.
+    verificationGraceUntil: storePlanState.verificationGraceUntil || 0,
     creationDate,
     updatedAt: Date.now(),
   };
@@ -562,6 +564,7 @@ async function syncOwnerMarketplaceStoresIdentity(db, uid, userData = {}) {
         ownerPlanExpiresAt: storePlanState.ownerPlanExpiresAt,
         verificationStatus: storePlanState.verificationStatus,
         isVerified: storePlanState.isVerified,
+        verificationGraceUntil: storePlanState.verificationGraceUntil || 0,
         updatedAt: now,
       },
       { merge: true }

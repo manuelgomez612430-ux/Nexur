@@ -52,7 +52,8 @@ class StoreRecommendationsAdapter(
                 ownerPlanTier = s.ownerPlanTier,
                 ownerPlanExpiresAt = s.ownerPlanExpiresAt,
                 rawVerificationStatus = s.verificationStatus,
-                rawIsVerified = s.isVerified
+                rawIsVerified = s.isVerified,
+                verificationGraceUntil = s.verificationGraceUntil
             )
             tvStoreNameSmall.text = s.name
             ivStoreVerifiedSmall.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE

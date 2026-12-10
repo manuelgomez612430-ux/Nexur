@@ -1667,12 +1667,45 @@ function buildPlanQuotaFields(tier) {
 }
 
 /**
+ * Días que la Verificación Oficial (`✓`) sigue visible después de que vence el plan.
+ * Pasado ese plazo se pausa (nunca se borra) y vuelve sola al renovar.
+ * Mismo valor en la app: `UserPlanVisualHelper.VERIFICATION_GRACE_DAYS`.
+ */
+const VERIFICATION_GRACE_DAYS = 30;
+const VERIFICATION_GRACE_MS = VERIFICATION_GRACE_DAYS * 24 * 60 * 60 * 1000;
+
+/**
+ * Último vencimiento conocido de un plan del titular (Play verificado o cortesía), en ms.
+ * 0 si nunca tuvo un plan con fecha (entonces no hay periodo de gracia).
+ */
+function resolveLastPlanExpiryMs(data = {}) {
+  return Math.max(
+    0,
+    parseTimestampMs(data.verified_plan_expires_at) || 0,
+    parseTimestampMs(data.courtesy_expires_at) || 0
+  );
+}
+
+/**
+ * Periodo de gracia de la verificación: con plan vigente no aplica; sin plan, dura hasta
+ * `último vencimiento + VERIFICATION_GRACE_DAYS`. Sin vencimiento conocido no hay gracia.
+ */
+function resolveVerificationGrace(data = {}, hasPaidOrCourtesyPlan = false, now = Date.now()) {
+  if (hasPaidOrCourtesyPlan) return { inGrace: false, graceUntil: 0 };
+  const lastExpiry = resolveLastPlanExpiryMs(data);
+  if (!lastExpiry) return { inGrace: false, graceUntil: 0 };
+  const graceUntil = lastExpiry + VERIFICATION_GRACE_MS;
+  return { inGrace: graceUntil > now, graceUntil };
+}
+
+/**
  * Resuelve de forma determinística el plan público (`FREE` | `BASIC` | `PRO` | `BUSINESS` | `VIP`
  * y códigos legacy `PRO_15` | `VIP_30` | `PREMIUM`) y la Verificación Oficial (`isVerified`),
  * completamente desacoplados:
  * - Tener un plan de pago JAMÁS otorga `isVerified = true` por sí solo.
- * - Opción A: si un usuario aprobado deja vencer su plan, `isVerified`
- *   se pausa automáticamente (`false`) y se reactiva al renovar.
+ * - Si un usuario aprobado deja vencer su plan, `isVerified` sigue activo
+ *   `VERIFICATION_GRACE_DAYS` días (`verificationGraceUntil`); luego se pausa (`false`, sin
+ *   borrar la aprobación) y se reactiva sola al renovar.
  */
 /**
  * Transición: mientras no se ejecute la migración real (adminMigrateSubscriptions con
@@ -1750,7 +1783,11 @@ function resolvePublicPlanAndVerification(
   }
 
   const hasPaidOrCourtesyPlan = isPaidPlanTier(publicPlanTier);
-  const isVerified = !revoked && verificationStatus === "APPROVED" && hasPaidOrCourtesyPlan;
+  const grace = revoked
+    ? { inGrace: false, graceUntil: 0 }
+    : resolveVerificationGrace(data, hasPaidOrCourtesyPlan, now);
+  const isVerified =
+    !revoked && verificationStatus === "APPROVED" && (hasPaidOrCourtesyPlan || grace.inGrace);
 
   return {
     publicPlanTier,
@@ -1758,14 +1795,15 @@ function resolvePublicPlanAndVerification(
     publicPlanExpiresAt,
     verificationStatus,
     isVerified,
+    verificationGraceUntil: isVerified && grace.inGrace ? grace.graceUntil : 0,
   };
 }
 
 /**
  * Resuelve el plan del titular y la Verificación Oficial (`✓`) de un negocio (`settings/{RUBRO}` + `users/{uid}`).
  * - El plan (`ownerPlanTier`, `ownerPlanExpiresAt`) siempre deriva del titular del negocio.
- * - La verificación oficial (`isVerified`) es independiente del plan y respeta Opción A:
- *   si el titular deja vencer su plan Pro/Empresarial, `isVerified` se pausa automáticamente (`false`).
+ * - La verificación oficial (`isVerified`) es independiente del plan: si el titular deja vencer
+ *   su plan, sigue activa `VERIFICATION_GRACE_DAYS` días y luego se pausa (`false`, sin borrarse).
  */
 function resolveStorePlanAndVerification(settingsData = {}, userData = {}, now = Date.now()) {
   const ownerState = resolvePublicPlanAndVerification(userData, now);
@@ -1779,6 +1817,7 @@ function resolveStorePlanAndVerification(settingsData = {}, userData = {}, now =
       ownerPlanExpiresAt: ownerState.publicPlanExpiresAt,
       verificationStatus: "REVOKED",
       isVerified: false,
+      verificationGraceUntil: 0,
     };
   }
 
@@ -1813,7 +1852,8 @@ function resolveStorePlanAndVerification(settingsData = {}, userData = {}, now =
   }
 
   const hasPaidOrCourtesyPlan = isPaidPlanTier(ownerState.publicPlanTier);
-  const isVerified = verificationStatus === "APPROVED" && hasPaidOrCourtesyPlan;
+  const grace = resolveVerificationGrace(userData, hasPaidOrCourtesyPlan, now);
+  const isVerified = verificationStatus === "APPROVED" && (hasPaidOrCourtesyPlan || grace.inGrace);
 
   return {
     ownerPlanTier: ownerState.publicPlanTier,
@@ -1821,6 +1861,7 @@ function resolveStorePlanAndVerification(settingsData = {}, userData = {}, now =
     ownerPlanExpiresAt: ownerState.publicPlanExpiresAt,
     verificationStatus,
     isVerified,
+    verificationGraceUntil: isVerified && grace.inGrace ? grace.graceUntil : 0,
   };
 }
 
@@ -1850,6 +1891,10 @@ module.exports = {
   resolvePublicPlanAndVerification,
   LEGACY_SUBSCRIPTION_FALLBACK,
   resolveStorePlanAndVerification,
+  resolveVerificationGrace,
+  resolveLastPlanExpiryMs,
+  VERIFICATION_GRACE_DAYS,
+  VERIFICATION_GRACE_MS,
   BUSINESS_DATA_SUBCOLLECTIONS,
   inspectUserSubcollections,
   runReconcileUserDirectory,

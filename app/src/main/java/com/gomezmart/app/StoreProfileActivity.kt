@@ -1268,7 +1268,8 @@ class StoreProfileActivity : BaseActivity() {
                             ownerPlanTier = doc.getString("ownerPlanTier")?.takeIf { it.isNotBlank() } ?: ownerDir?.planTier,
                             ownerPlanExpiresAt = (doc.get("ownerPlanExpiresAt") as? Number)?.toLong() ?: ownerDir?.planExpiresAt ?: 0L,
                             rawVerificationStatus = doc.getString("verificationStatus")?.takeIf { it.isNotBlank() } ?: ownerDir?.verificationStatus,
-                            rawIsVerified = ownerDir?.isVerified ?: (doc.getBoolean("isVerified") ?: false)
+                            rawIsVerified = ownerDir?.isVerified ?: (doc.getBoolean("isVerified") ?: false),
+                            verificationGraceUntil = (doc.get("verificationGraceUntil") as? Number)?.toLong() ?: 0L
                         )
 
                         StoreModel(
@@ -1284,7 +1285,8 @@ class StoreProfileActivity : BaseActivity() {
                             ownerPlanTier = resolvedRec.planTier.rawCode,
                             ownerPlanExpiresAt = resolvedRec.planExpiresAt,
                             verificationStatus = resolvedRec.verificationStatus.rawCode,
-                            logoFrameId = (doc.getString("logoFrameId") ?: doc.getString("business_logo_frame")).orEmpty().trim()
+                            logoFrameId = (doc.getString("logoFrameId") ?: doc.getString("business_logo_frame")).orEmpty().trim(),
+                            verificationGraceUntil = resolvedRec.verificationGraceUntil
                         )
                     }
                 }.getOrDefault(emptyList())

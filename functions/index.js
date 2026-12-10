@@ -7,6 +7,7 @@ const marketplaceIndex = require("./marketplaceIndex");
 const marketplaceProducts = require("./marketplaceProducts");
 const hotelRoomTypesIndex = require("./hotelRoomTypesIndex");
 const userDirectory = require("./userDirectory");
+const verificationGrace = require("./verificationGrace");
 const chatPush = require("./chatPush");
 const businessSync = require("./businessSync");
 const geoLocation = require("./geoLocation");
@@ -2979,6 +2980,21 @@ exports.purgeMarketplaceProductTombstones = onSchedule(
 );
 
 /**
+ * Verificación Oficial: fin del periodo de gracia (30 días tras vencer el plan).
+ * Recalcula la ✓ de user_directory y marketplace_stores de las cuentas aprobadas.
+ * Solo escribe proyecciones derivadas; nunca users/* ni la verificación.
+ */
+exports.recomputeVerificationGrace = onSchedule(
+  { schedule: "every day 04:15", timeZone: "America/Lima", region: "us-central1", timeoutSeconds: 300 },
+  async () => {
+    const result = await verificationGrace.recomputeApprovedVerifications(admin.firestore(), Date.now());
+    console.log(
+      `verificationGrace: ${result.scannedUsers} aprobadas, ${result.directoryUpdated} directorio, ${result.storesUpdated} tiendas`
+    );
+  }
+);
+
+/**
  * Créditos IA: canje de un pack comprado en Google Play (ai_credits_30/90/210).
  * Verifica la compra con la API de Play (estado, paquete, cuenta ofuscada = sha256(uid)) y
  * acredita una sola vez por purchaseToken. Si ya estaba acreditada responde alreadyRedeemed
@@ -3661,10 +3677,12 @@ exports.onVerificationRequestStatusChanged = onDocumentUpdated(
       now
     );
     const hasActivePlan = identityGovernance.isPaidPlanTier(planState.publicPlanTier);
+    // Plan vigente o vencido hace menos de VERIFICATION_GRACE_DAYS días (periodo de gracia).
+    const grace = identityGovernance.resolveVerificationGrace(userData, hasActivePlan, now);
 
     const isApproved = nextStatus === "APPROVED";
     const isRevoked = nextStatus === "REVOKED";
-    const effectiveVerifiedNow = isApproved && hasActivePlan;
+    const effectiveVerifiedNow = isApproved && (hasActivePlan || grace.inGrace);
 
     await userRef.set(
       {
@@ -3707,7 +3725,7 @@ exports.onVerificationRequestStatusChanged = onDocumentUpdated(
           : "tu cuenta oficial";
       notifTitle = "✅ ¡Verificación Oficial aprobada!";
       notifContent = effectiveVerifiedNow
-        ? `Felicidades, la insignia azul oficial (✓) ya está activa en ${targetDesc}. Se mantendrá visible mientras tu Plan Pro o Premium siga vigente.`
+        ? `Felicidades, la insignia azul oficial (✓) ya está activa en ${targetDesc}. Se mantendrá visible mientras tu plan siga vigente y hasta ${identityGovernance.VERIFICATION_GRACE_DAYS} días después de que venza.`
         : `Tu verificación fue aprobada para ${targetDesc}. Renueva tu Plan Pro o Premium para activar de inmediato tu insignia azul (✓).`;
     } else if (nextStatus === "REJECTED") {
       notifTitle = "ℹ️ Actualización sobre tu solicitud de verificación";

@@ -202,4 +202,100 @@ class UserPlanVisualHelperTest {
         assertFalse(state.isOfficiallyVerified)
         assertTrue(state.isVerificationPausedByPlan)
     }
+    // ---- Periodo de gracia de 30 días tras vencer el plan ----
+
+    private val day = 24L * 60L * 60L * 1000L
+
+    private fun graceState(lastExpiry: Long, revoked: Boolean = false, status: String = "APPROVED") =
+        UserPlanVisualHelper.resolveIdentityState(
+            effectivePlan = UserPlanVisualHelper.resolveEffectivePlanTier(
+                courtesyTier = BillingManager.TIER_PRO_15,
+                courtesyExpiresAt = lastExpiry,
+                nowMs = now
+            ),
+            rawVerificationStatus = status,
+            isVerificationRevoked = revoked,
+            verificationGraceUntil = UserPlanVisualHelper.graceUntilFromLastExpiry(lastExpiry),
+            nowMs = now
+        )
+
+    @Test
+    fun `gracia - la constante es de 30 dias`() {
+        assertEquals(30, UserPlanVisualHelper.VERIFICATION_GRACE_DAYS)
+        assertEquals(30L * day, UserPlanVisualHelper.VERIFICATION_GRACE_MS)
+    }
+
+    @Test
+    fun `gracia - plan vigente mantiene la insignia sin gracia`() {
+        val state = graceState(lastExpiry = now + 5L * day)
+        assertTrue(state.isOfficiallyVerified)
+        assertEquals(0L, state.verificationGraceUntil)
+    }
+
+    @Test
+    fun `gracia - plan vencido hace 10 dias mantiene la insignia hasta la fecha`() {
+        val expiry = now - 10L * day
+        val state = graceState(lastExpiry = expiry)
+        assertEquals(UserPlanVisualHelper.PlanTier.NORMAL, state.planTier)
+        assertTrue(state.isOfficiallyVerified)
+        assertFalse(state.isVerificationPausedByPlan)
+        assertEquals(expiry + 30L * day, state.verificationGraceUntil)
+    }
+
+    @Test
+    fun `gracia - plan vencido hace 31 dias pausa la insignia sin borrar la aprobacion`() {
+        val state = graceState(lastExpiry = now - 31L * day)
+        assertFalse(state.isOfficiallyVerified)
+        assertTrue(state.isVerificationPausedByPlan)
+        assertEquals(UserPlanVisualHelper.VerificationStatus.APPROVED, state.verificationStatus)
+        assertEquals(0L, state.verificationGraceUntil)
+    }
+
+    @Test
+    fun `gracia - revocada nunca tiene gracia`() {
+        val state = graceState(lastExpiry = now - day, revoked = true)
+        assertFalse(state.isOfficiallyVerified)
+        assertEquals(UserPlanVisualHelper.VerificationStatus.REVOKED, state.verificationStatus)
+    }
+
+    @Test
+    fun `gracia - nunca tuvo plan con fecha no tiene gracia`() {
+        assertEquals(0L, UserPlanVisualHelper.graceUntilFromLastExpiry(0L))
+        val state = UserPlanVisualHelper.resolveIdentityState(
+            effectivePlan = UserPlanVisualHelper.PlanTier.NORMAL,
+            rawVerificationStatus = "APPROVED",
+            verificationGraceUntil = 0L,
+            nowMs = now
+        )
+        assertFalse(state.isOfficiallyVerified)
+        assertTrue(state.isVerificationPausedByPlan)
+    }
+
+    @Test
+    fun `gracia - solicitud pendiente no recibe insignia aunque haya gracia`() {
+        val state = graceState(lastExpiry = now - day, status = "PENDING")
+        assertFalse(state.isOfficiallyVerified)
+    }
+
+    @Test
+    fun `gracia - tarjeta del Mercado respeta la fecha que proyecta el servidor`() {
+        val inGrace = UserPlanVisualHelper.resolveFromStoreModel(
+            ownerPlanTier = "FREE",
+            ownerPlanExpiresAt = 0L,
+            rawVerificationStatus = "APPROVED",
+            rawIsVerified = true,
+            nowMs = now,
+            verificationGraceUntil = now + 3L * day
+        )
+        assertTrue(inGrace.isOfficiallyVerified)
+        val ended = UserPlanVisualHelper.resolveFromStoreModel(
+            ownerPlanTier = "FREE",
+            ownerPlanExpiresAt = 0L,
+            rawVerificationStatus = "APPROVED",
+            rawIsVerified = true,
+            nowMs = now,
+            verificationGraceUntil = now - 1L
+        )
+        assertFalse(ended.isOfficiallyVerified)
+    }
 }

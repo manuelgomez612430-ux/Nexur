@@ -30,7 +30,9 @@ data class StoreModel(
     val ownerPlanTier: String = "FREE",
     val ownerPlanExpiresAt: Long = 0L,
     val verificationStatus: String = "NONE",
-    val logoFrameId: String = ""
+    val logoFrameId: String = "",
+    /** > 0 mientras la ✓ se mantiene por el periodo de gracia tras vencer el plan del titular. */
+    val verificationGraceUntil: Long = 0L
 )
 
 data class PaymentMethod(

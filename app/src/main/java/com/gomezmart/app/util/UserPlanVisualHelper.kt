@@ -24,10 +24,22 @@ import java.util.Locale
  * 1. Plan y Verificación son independientes: tener Pro o Premium (pago o cortesía)
  *    NUNCA otorga el check verificado (`✓`) automáticamente.
  * 2. Solo usuarios con Plan Pro o Premium activo pueden solicitar verificación.
- * 3. Opción A (confirmada): si un usuario verificado deja vencer su plan Pro/Premium,
- *    la insignia `✓` se pausa automáticamente y se reactiva al renovar.
+ * 3. Si un usuario verificado deja vencer su plan, la insignia `✓` sigue visible
+ *    [VERIFICATION_GRACE_DAYS] días (periodo de gracia); luego se pausa (sin borrarse)
+ *    y se reactiva sola al renovar.
  */
 object UserPlanVisualHelper {
+
+    /** Días que la `✓` sigue visible tras vencer el plan (mismo valor que el servidor). */
+    const val VERIFICATION_GRACE_DAYS = 30
+    const val VERIFICATION_GRACE_MS = VERIFICATION_GRACE_DAYS * 24L * 60L * 60L * 1000L
+
+    /**
+     * Fin de la gracia según el último vencimiento conocido de un plan (Play verificado o cortesía).
+     * 0 si nunca tuvo plan con fecha.
+     */
+    fun graceUntilFromLastExpiry(lastPlanExpiresAt: Long): Long =
+        if (lastPlanExpiresAt > 0L) lastPlanExpiresAt + VERIFICATION_GRACE_MS else 0L
 
     enum class PlanTier(val rawCode: String) {
         NORMAL(BillingManager.TIER_FREE),
@@ -81,7 +93,9 @@ object UserPlanVisualHelper {
         val isVerificationPausedByPlan: Boolean = false,
         val verifiedScope: String = "",
         val rejectionReason: String = "",
-        val detailedTier: String = BillingManager.TIER_FREE
+        val detailedTier: String = BillingManager.TIER_FREE,
+        /** > 0 solo mientras la `✓` se mantiene por el periodo de gracia tras vencer el plan. */
+        val verificationGraceUntil: Long = 0L
     )
 
     // Paleta oficial de los 3 niveles
@@ -198,9 +212,10 @@ object UserPlanVisualHelper {
     /**
      * Resuelve si un usuario cuenta con Verificación Oficial activa (`✓`).
      * - Jamás devuelve `true` solo por tener plan Pro o Premium.
-     * - Opción A: si la verificación está `APPROVED` pero el plan volvió a `NORMAL`,
-     *   se pausa automáticamente (`isOfficiallyVerified = false`, `isVerificationPausedByPlan = true`)
-     *   y se reactiva de inmediato cuando vuelva a tener plan Pro o Premium.
+     * - Si la verificación está `APPROVED` pero el plan volvió a `NORMAL`, sigue activa hasta
+     *   [verificationGraceUntil] (último vencimiento + [VERIFICATION_GRACE_DAYS] días). Después se
+     *   pausa (`isOfficiallyVerified = false`, `isVerificationPausedByPlan = true`) y se reactiva
+     *   de inmediato al renovar.
      */
     fun resolveIdentityState(
         effectivePlan: PlanTier,
@@ -210,7 +225,9 @@ object UserPlanVisualHelper {
         isVerificationRevoked: Boolean = false,
         verifiedScope: String = "",
         rejectionReason: String = "",
-        detailedTier: String = BillingManager.normalizeTier(effectivePlan.rawCode)
+        detailedTier: String = BillingManager.normalizeTier(effectivePlan.rawCode),
+        verificationGraceUntil: Long = 0L,
+        nowMs: Long = System.currentTimeMillis()
     ): IdentityPlanState {
         val cleanDetailedTier = BillingManager.normalizeTier(detailedTier)
         if (isVerificationRevoked) {
@@ -235,8 +252,9 @@ object UserPlanVisualHelper {
         }
 
         val approvedByAdmin = effectiveStatus == VerificationStatus.APPROVED
-        val activeVerified = approvedByAdmin && effectivePlan.isPaidOrCourtesy
-        val pausedByPlan = approvedByAdmin && !effectivePlan.isPaidOrCourtesy
+        val inGrace = approvedByAdmin && !effectivePlan.isPaidOrCourtesy && verificationGraceUntil > nowMs
+        val activeVerified = approvedByAdmin && (effectivePlan.isPaidOrCourtesy || inGrace)
+        val pausedByPlan = approvedByAdmin && !effectivePlan.isPaidOrCourtesy && !inGrace
 
         return IdentityPlanState(
             planTier = effectivePlan,
@@ -246,8 +264,28 @@ object UserPlanVisualHelper {
             isVerificationPausedByPlan = pausedByPlan,
             verifiedScope = if (approvedByAdmin) verifiedScope else "",
             rejectionReason = if (effectiveStatus == VerificationStatus.REJECTED) rejectionReason else "",
-            detailedTier = cleanDetailedTier
+            detailedTier = cleanDetailedTier,
+            verificationGraceUntil = if (inGrace) verificationGraceUntil else 0L
         )
+    }
+
+    /**
+     * Fin de la gracia de un documento: `users/{uid}` (último vencimiento de cortesía o Play) o una
+     * proyección del servidor con `verificationGraceUntil` (`marketplace_stores`).
+     */
+    fun resolveGraceUntilFromDocument(doc: DocumentSnapshot?): Long {
+        if (doc == null || !doc.exists()) return 0L
+        val lastExpiry = maxOf(
+            parseLong(doc.get("courtesy_expires_at")),
+            parseLong(doc.get("verified_plan_expires_at"))
+        )
+        val projected = maxOf(graceUntilFromLastExpiry(lastExpiry), parseLong(doc.get("verificationGraceUntil")))
+        if (projected > 0L) return projected
+        // `user_directory/{uid}` no trae los vencimientos, pero su `isVerified` lo calcula solo el
+        // servidor (el cliente no puede escribirlo) ya con la gracia aplicada: si dice ✓ con plan
+        // vencido, está en gracia.
+        val isServerProjection = doc.contains("publicPlanTier") && !doc.contains("courtesy_plan_tier")
+        return if (isServerProjection && parseBool(doc.get("isVerified"))) Long.MAX_VALUE else 0L
     }
 
     /**
@@ -324,7 +362,9 @@ object UserPlanVisualHelper {
             isVerificationRevoked = revoked,
             verifiedScope = doc.getString("verifiedScope")?.trim().orEmpty(),
             rejectionReason = doc.getString("verificationRejectionReason")?.trim().orEmpty(),
-            detailedTier = detailed
+            detailedTier = detailed,
+            verificationGraceUntil = resolveGraceUntilFromDocument(doc),
+            nowMs = nowMs
         )
     }
 
@@ -336,7 +376,8 @@ object UserPlanVisualHelper {
         planExpiresAt: Long,
         rawVerificationStatus: String?,
         rawIsVerified: Boolean,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        verificationGraceUntil: Long = 0L
     ): IdentityPlanState {
         val detailed = resolveDetailedTier(
             publicPlanTier = rawPlanTier,
@@ -354,7 +395,9 @@ object UserPlanVisualHelper {
             rawVerificationStatus = rawVerificationStatus,
             rawIsVerifiedFlag = rawIsVerified,
             isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED,
-            detailedTier = detailed
+            detailedTier = detailed,
+            verificationGraceUntil = verificationGraceUntil,
+            nowMs = nowMs
         )
     }
 
@@ -456,8 +499,9 @@ object UserPlanVisualHelper {
      * Reglas canónicas:
      * 1. El plan (`PRO` / `PREMIUM`) deriva del titular o de `ownerPlanTier` proyectado.
      * 2. Tener Plan Pro o Empresarial JAMÁS otorga `✓` automáticamente.
-     * 3. Opción A: si la verificación estaba aprobada pero el plan venció (`NORMAL`),
-     *    `isOfficiallyVerified` se pausa automáticamente (`false`, `isVerificationPausedByPlan = true`).
+     * 3. Si la verificación estaba aprobada pero el plan venció (`NORMAL`), la `✓` sigue
+     *    [VERIFICATION_GRACE_DAYS] días; luego `isOfficiallyVerified` se pausa (`false`,
+     *    `isVerificationPausedByPlan = true`).
      */
     fun resolveStoreIdentityState(
         storeDoc: DocumentSnapshot?,
@@ -555,7 +599,12 @@ object UserPlanVisualHelper {
             isVerificationRevoked = false,
             verifiedScope = ownerState?.verifiedScope?.ifBlank { "STORE" } ?: "STORE",
             rejectionReason = ownerState?.rejectionReason.orEmpty(),
-            detailedTier = effectiveDetailed
+            detailedTier = effectiveDetailed,
+            verificationGraceUntil = maxOf(
+                resolveGraceUntilFromDocument(ownerDoc),
+                resolveGraceUntilFromDocument(storeDoc)
+            ),
+            nowMs = nowMs
         )
     }
 
@@ -568,7 +617,8 @@ object UserPlanVisualHelper {
         ownerPlanExpiresAt: Long,
         rawVerificationStatus: String?,
         rawIsVerified: Boolean,
-        nowMs: Long = System.currentTimeMillis()
+        nowMs: Long = System.currentTimeMillis(),
+        verificationGraceUntil: Long = 0L
     ): IdentityPlanState {
         val detailed = resolveDetailedTier(
             publicPlanTier = ownerPlanTier,
@@ -586,7 +636,9 @@ object UserPlanVisualHelper {
             rawVerificationStatus = rawVerificationStatus,
             rawIsVerifiedFlag = rawIsVerified,
             isVerificationRevoked = VerificationStatus.fromRaw(rawVerificationStatus) == VerificationStatus.REVOKED,
-            detailedTier = detailed
+            detailedTier = detailed,
+            verificationGraceUntil = verificationGraceUntil,
+            nowMs = nowMs
         )
     }
 
@@ -677,7 +729,7 @@ object UserPlanVisualHelper {
     }
 
     /**
-     * Aplica visibilidad del sello azul oficial `✓` (solo cuando el admin lo aprobó y el plan está activo).
+     * Aplica visibilidad del sello azul oficial `✓` (aprobado por el admin y plan activo o en gracia).
      */
     fun applyVerifiedBadge(verifiedIcon: ImageView?, isOfficiallyVerified: Boolean) {
         if (verifiedIcon == null) return

@@ -536,6 +536,27 @@ class AccountSettingsActivity : BaseActivity() {
                     com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
                 }
             }
+            // Plan vencido pero dentro de los 30 días de gracia: la ✓ sigue visible hasta la fecha.
+            state.isOfficiallyVerified && state.verificationGraceUntil > System.currentTimeMillis() -> {
+                binding.ivVerificationStatusIcon.alpha = 1.0f
+                binding.tvVerificationStatusTitle.text = "Verificación Oficial Activa ✓"
+                binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B45309"))
+                // Long.MAX_VALUE = gracia confirmada por el servidor sin fecha conocida.
+                val until = state.verificationGraceUntil
+                binding.tvVerificationStatusSubtitle.text = if (until < Long.MAX_VALUE / 2) {
+                    val dateText = java.text.SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale("es", "PE"))
+                        .format(Date(until))
+                    "Verificación activa hasta el $dateText · renueva tu plan para mantenerla."
+                } else {
+                    "Tu plan venció: renueva tu plan para mantener la verificación."
+                }
+                binding.btnVerificationAction.visibility = View.VISIBLE
+                binding.btnVerificationAction.text = "Renovar para mantener ✓"
+                binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D97706"))
+                binding.btnVerificationAction.setOnClickListener {
+                    com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
+                }
+            }
             state.isOfficiallyVerified -> {
                 binding.ivVerificationStatusIcon.alpha = 1.0f
                 binding.tvVerificationStatusTitle.text = "Verificación Oficial Activa ✓"

@@ -2485,7 +2485,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     ownerPlanTier = rawPlan,
                     ownerPlanExpiresAt = rawExp,
                     rawVerificationStatus = rawVerifStatus,
-                    rawIsVerified = rawIsVerif
+                    rawIsVerified = rawIsVerif,
+                    verificationGraceUntil = (doc.get("verificationGraceUntil") as? Number)?.toLong() ?: 0L
                 )
 
                 val frameCacheKey = logoFrameCacheKey(ownerUid, sType)
@@ -2535,7 +2536,8 @@ class BuyerMarketplaceFragment : Fragment() {
                         ownerPlanTier = resolvedIdentity.planTier.rawCode,
                         ownerPlanExpiresAt = resolvedIdentity.planExpiresAt,
                         verificationStatus = resolvedIdentity.verificationStatus.rawCode,
-                        logoFrameId = resolvedLogoFrameId
+                        logoFrameId = resolvedLogoFrameId,
+                        verificationGraceUntil = resolvedIdentity.verificationGraceUntil
                     )
                 )
             }
@@ -2788,7 +2790,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     ownerPlanTier = store.ownerPlanTier,
                     ownerPlanExpiresAt = store.ownerPlanExpiresAt,
                     rawVerificationStatus = store.verificationStatus,
-                    rawIsVerified = store.isVerified
+                    rawIsVerified = store.isVerified,
+                    verificationGraceUntil = store.verificationGraceUntil
                 )
                 identity.planTier.isPaidOrCourtesy
             }
@@ -3217,6 +3220,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     ownerPlanTier = bestPlan.ownerPlanTier,
                     ownerPlanExpiresAt = bestPlan.ownerPlanExpiresAt,
                     verificationStatus = if (existing.isVerified || store.isVerified) "APPROVED" else preferred.verificationStatus,
+                    verificationGraceUntil = maxOf(existing.verificationGraceUntil, store.verificationGraceUntil),
                     logoFrameId = preferred.logoFrameId.ifBlank { existing.logoFrameId.ifBlank { store.logoFrameId } }
                 )
             } else {
@@ -3734,7 +3738,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     ownerPlanTier = s.ownerPlanTier,
                     ownerPlanExpiresAt = s.ownerPlanExpiresAt,
                     rawVerificationStatus = s.verificationStatus,
-                    rawIsVerified = s.isVerified
+                    rawIsVerified = s.isVerified,
+                    verificationGraceUntil = s.verificationGraceUntil
                 )
                 tvStoreName.text = s.name
                 ivStoreVerified.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
@@ -3839,7 +3844,8 @@ class BuyerMarketplaceFragment : Fragment() {
                     ownerPlanTier = s.ownerPlanTier,
                     ownerPlanExpiresAt = s.ownerPlanExpiresAt,
                     rawVerificationStatus = s.verificationStatus,
-                    rawIsVerified = s.isVerified
+                    rawIsVerified = s.isVerified,
+                    verificationGraceUntil = s.verificationGraceUntil
                 )
                 tvStoreNameSmall.text = s.name
                 ivStoreVerifiedSmall.visibility = if (identity.isOfficiallyVerified) View.VISIBLE else View.GONE
