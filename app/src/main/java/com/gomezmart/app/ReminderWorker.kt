@@ -1,17 +1,16 @@
 package com.gomezmart.app
 
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.data.CommitmentEntity
 import com.gomezmart.app.data.HotelToolEntity
+import com.gomezmart.app.util.NotificationSounds
 import java.util.*
 
 class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
@@ -147,12 +146,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
     private fun showCommitmentNotification(commitment: CommitmentEntity, message: String, notificationId: Int) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "commitment_reminders"
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Compromisos Personales", NotificationManager.IMPORTANCE_HIGH)
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channelId = NotificationSounds.CH_COMMITMENTS
+        NotificationSounds.ensureChannels(context)
 
         val intent = android.content.Intent(context, CommitmentsActivity::class.java)
         val pendingIntent = android.app.PendingIntent.getActivity(context, notificationId, intent, android.app.PendingIntent.FLAG_IMMUTABLE)
@@ -165,17 +160,15 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.RECORDATORIO)
+
         notificationManager.notify(notificationId, builder.build())
     }
 
     private fun showMorningSummary(count: Int, total: Double) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "morning_summary"
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Resumen Matutino", NotificationManager.IMPORTANCE_DEFAULT)
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channelId = NotificationSounds.CH_MORNING_SUMMARY
+        NotificationSounds.ensureChannels(context)
 
         val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
         val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) {
@@ -193,17 +186,15 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.AVISO)
+
         notificationManager.notify(5001, builder.build())
     }
 
     private fun showLoanNotification(count: Int, total: Double) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "loan_collections"
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Cobros de Préstamos", NotificationManager.IMPORTANCE_HIGH)
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channelId = NotificationSounds.CH_LOAN_COLLECTIONS
+        NotificationSounds.ensureChannels(context)
 
         val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
         val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)) {
@@ -220,6 +211,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.RECORDATORIO)
 
         notificationManager.notify(4001, builder.build())
     }
@@ -263,12 +256,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
     private fun showToolNotification(message: String, notificationId: Int) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "tool_alerts"
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Alertas de Activos Hotel", NotificationManager.IMPORTANCE_HIGH)
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channelId = NotificationSounds.CH_TOOL_ALERTS
+        NotificationSounds.ensureChannels(context)
 
         val dynamicManager = com.gomezmart.app.utils.DynamicModuleManager(context)
         val intent = if (dynamicManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.HOTEL)) {
@@ -286,17 +275,15 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.RECORDATORIO)
+
         notificationManager.notify(notificationId, builder.build())
     }
 
     private fun showReminderNotification(count: Int, total: Double, type: String, notificationId: Int) {
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "debt_reminders"
-        
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(channelId, "Recordatorios de Cobro/Pago", NotificationManager.IMPORTANCE_HIGH)
-            notificationManager.createNotificationChannel(channel)
-        }
+        val channelId = NotificationSounds.CH_DEBT_REMINDERS
+        NotificationSounds.ensureChannels(context)
 
         val activityClass = when(type) {
             "COBRAR" -> DeudoresActivity::class.java
@@ -318,6 +305,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.RECORDATORIO)
 
         notificationManager.notify(notificationId, builder.build())
     }

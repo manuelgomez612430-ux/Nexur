@@ -2,8 +2,6 @@ package com.gomezmart.app
 
 import android.content.Context
 import android.content.Intent
-import android.media.AudioManager
-import android.media.ToneGenerator
 import android.os.Bundle
 import android.util.Log
 import android.view.View
@@ -22,6 +20,7 @@ import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.data.SaleEntity
 import com.gomezmart.app.databinding.ActivityVentasBinding
 import com.gomezmart.app.network.RetrofitClient
+import com.gomezmart.app.util.AppSounds
 import com.gomezmart.app.util.ComprobantePdfGenerator
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.NotificationHelper
@@ -397,11 +396,12 @@ class VentasActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     loadingDialog.dismiss()
-                    beep(ToneGenerator.TONE_PROP_BEEP2)
+                    AppSounds.play(this@VentasActivity, AppSounds.Sound.DINERO)
                     
                     val totalStr = CurrencyManager.format(totalVenta, this@VentasActivity)
                     val bizName = getSharedPreferences("BusinessPrefs", MODE_PRIVATE).getString("business_name", "Mi Negocio") ?: "Mi Negocio"
-                    NotificationHelper.showSaleNotification(this@VentasActivity, totalStr, bizName)
+                    // La venta ya sonó en la app: la notificación queda en la bandeja sin sonar otra vez.
+                    NotificationHelper.showSaleNotification(this@VentasActivity, totalStr, bizName, silent = true)
 
                     // 2. UNA VEZ REGISTRADO, PREGUNTAR POR COMPROBANTE PARA ENVIAR
                     showPostSaleReceiptDialog(finalItems)
@@ -656,18 +656,12 @@ class VentasActivity : BaseActivity() {
                 val matched = allProducts.find { it.codigo?.split(",")?.contains(code) == true || it.codigo == code }
                 if (matched != null) {
                     addToCart(matched)
-                    beep(ToneGenerator.TONE_PROP_BEEP)
+                    AppSounds.play(this, AppSounds.Sound.ESCANEO)
                 } else {
+                    AppSounds.play(this, AppSounds.Sound.ERROR)
                     Toast.makeText(this, "Producto no encontrado: $code", Toast.LENGTH_SHORT).show()
                 }
             }
-    }
-
-    private fun beep(type: Int) {
-        try {
-            val toneGen = ToneGenerator(AudioManager.STREAM_MUSIC, 100)
-            toneGen.startTone(type, 200)
-        } catch (e: Exception) {}
     }
 
     private fun hideKeyboard() {

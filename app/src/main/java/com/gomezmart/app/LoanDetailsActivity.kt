@@ -92,17 +92,14 @@ class LoanDetailsActivity : BaseActivity() {
         }
     }
 
-    private val requestContactsPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) {
-            launchPhoneContactPicker()
-        } else {
-            Toast.makeText(this, "Permiso denegado para acceder a contactos", Toast.LENGTH_SHORT).show()
-        }
-    }
-
+    // El selector del sistema da acceso solo al contacto elegido: no hace falta READ_CONTACTS.
     private fun launchPhoneContactPicker() {
         val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
-        pickPhoneContactLauncher.launch(intent)
+        try {
+            pickPhoneContactLauncher.launch(intent)
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "No hay una app de contactos disponible", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private val pickPaymentReceiptLauncher = registerForActivityResult(ActivityResultContracts.GetContent()) { uri ->
@@ -1261,13 +1258,7 @@ class LoanDetailsActivity : BaseActivity() {
             }
         }
 
-        btnPickContacts.setOnClickListener {
-            if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-                requestContactsPermissionLauncher.launch(Manifest.permission.READ_CONTACTS)
-            } else {
-                launchPhoneContactPicker()
-            }
-        }
+        btnPickContacts.setOnClickListener { launchPhoneContactPicker() }
 
         btnCancel.setOnClickListener {
             dialog.dismiss()
@@ -1811,6 +1802,8 @@ class LoanDetailsActivity : BaseActivity() {
                 Toast.makeText(this@LoanDetailsActivity, "Cobro registrado$accToast ✅", Toast.LENGTH_SHORT).show() 
                 if (allPaid) {
                     showCelebrationAnimation()
+                } else {
+                    com.gomezmart.app.util.AppSounds.play(this@LoanDetailsActivity, com.gomezmart.app.util.AppSounds.Sound.DINERO)
                 }
             }
         }
@@ -1826,6 +1819,8 @@ class LoanDetailsActivity : BaseActivity() {
             .create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
+        // Momento especial: deuda liquidada por completo.
+        com.gomezmart.app.util.AppSounds.play(this, com.gomezmart.app.util.AppSounds.Sound.CELEBRACION)
 
         tvEmoji.scaleX = 0f
         tvEmoji.scaleY = 0f

@@ -427,6 +427,7 @@ class OrderConfirmActivity : BaseActivity() {
             if (failures.isEmpty()) {
                 val msg = if (sentIds.size > 1) "¡${sentIds.size} pedidos enviados! 🎉 Cada tienda te confirmará pronto."
                 else "¡Pedido enviado! 🎉 El negocio te confirmará pronto."
+                com.gomezmart.app.util.AppSounds.play(this@OrderConfirmActivity, com.gomezmart.app.util.AppSounds.Sound.EXITO)
                 Toast.makeText(this@OrderConfirmActivity, msg, Toast.LENGTH_LONG).show()
                 finishWithResult(sentIds, firstOrderId)
                 return@launch

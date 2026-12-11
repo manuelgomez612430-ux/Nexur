@@ -28,6 +28,8 @@ class OrderTrackingActivity : BaseActivity() {
     private var orderRegistration: ListenerRegistration? = null
     private var deliveryPersonRegistration: ListenerRegistration? = null
     private var orderId: String = ""
+    /** Último estado mostrado: el sonido solo suena cuando el pedido avanza con la pantalla abierta. */
+    private var lastShownStatus: String? = null
     
     private var deliveryMarker: Marker? = null
     private var destinationMarker: Marker? = null
@@ -70,6 +72,18 @@ class OrderTrackingActivity : BaseActivity() {
             }
     }
 
+    private fun playStatusSound(status: String) {
+        val previous = lastShownStatus
+        lastShownStatus = status
+        if (previous == null || previous == status) return
+        val sound = when (status) {
+            "DELIVERED" -> com.gomezmart.app.util.AppSounds.Sound.CELEBRACION
+            "ACCEPTED", "READY_FOR_PICKUP", "EN_ROUTE" -> com.gomezmart.app.util.AppSounds.Sound.ESTADO
+            else -> null // cancelado/rechazado: sin sonido, el aviso visual basta
+        } ?: return
+        com.gomezmart.app.util.AppSounds.play(this, sound)
+    }
+
     private fun updateUI(order: OrderModel) {
         binding.tvTrackingStore.text = "Tienda: ${order.storeName}"
         
@@ -94,6 +108,7 @@ class OrderTrackingActivity : BaseActivity() {
         }
         binding.tvTrackingStatus.text = statusText
         binding.textEnRoute.text = if (isPickup) "Listo para recoger" else "En camino"
+        playStatusSound(order.status)
 
         // Update Timeline
         if (isCancelled) {
