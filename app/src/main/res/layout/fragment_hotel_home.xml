@@ -1415,6 +1415,16 @@
         </androidx.constraintlayout.widget.ConstraintLayout>
     </androidx.core.widget.NestedScrollView>
 
+    <!-- VELO DE LA BARRA DE ESTADO: al desplazar, el contenido ya no pasa por debajo de la hora y la batería -->
+    <View
+        android:id="@+id/viewHotelStatusBarScrim"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_gravity="top"
+        android:alpha="0"
+        android:background="#6D28D9"
+        android:elevation="8dp" />
+
     <!-- COMPAÑERO FLOTANTE INTELIGENTE DE NEXI -->
     <com.gomezmart.app.util.NexiHotelCompanionView
         android:id="@+id/nexiHotelCompanion"

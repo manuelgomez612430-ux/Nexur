@@ -368,6 +368,20 @@ class HotelHomeFragment : Fragment() {
         base?.applyWindowInsets(binding.layoutHotelHeader, applyTop = true, applyBottom = false)
         base?.applyWindowInsetsHeight(binding.hotelHeaderBackground, applyTop = true, applyBottom = false)
 
+        // Velo morado del alto de la barra de estado: aparece al desplazar para que el contenido
+        // no se vea por debajo de la hora y la batería.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(binding.viewHotelStatusBarScrim) { v, insets ->
+            val top = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars()).top
+            if (v.layoutParams.height != top) v.layoutParams = v.layoutParams.apply { height = top }
+            insets
+        }
+        androidx.core.view.ViewCompat.requestApplyInsets(binding.viewHotelStatusBarScrim)
+        binding.scrollHotelContent.setOnScrollChangeListener { _: androidx.core.widget.NestedScrollView, _: Int, scrollY: Int, _: Int, _: Int ->
+            val scrim = _binding?.viewHotelStatusBarScrim ?: return@setOnScrollChangeListener
+            val range = (scrim.height.coerceAtLeast(1) * 2).toFloat()
+            scrim.alpha = (scrollY / range).coerceIn(0f, 1f)
+        }
+
         binding.btnMenuHotel.setOnClickListener { (activity as? MainActivity)?.openSideMenu() }
         binding.cardRoomsMap.setOnClickListener {
             val ctx = context ?: return@setOnClickListener

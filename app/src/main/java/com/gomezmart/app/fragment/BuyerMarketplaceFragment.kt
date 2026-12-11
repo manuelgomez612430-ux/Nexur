@@ -252,7 +252,14 @@ class BuyerMarketplaceFragment : Fragment() {
             }
             val totalRange = appBarLayout.totalScrollRange.coerceAtLeast(1)
             val collapseFraction = (-verticalOffset).toFloat() / totalRange.toFloat()
-            binding.viewStatusBarScrim.alpha = ((collapseFraction - 0.55f) / 0.35f).coerceIn(0f, 0.96f)
+            // El contenido no debe verse por debajo de la barra de estado: el velo llega a opaco
+            // antes de que la cabecera termine de esconderse y siempre tiene el alto real de la barra.
+            val statusTop = androidx.core.view.ViewCompat.getRootWindowInsets(binding.root)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars())?.top ?: 0
+            if (statusTop > 0 && binding.viewStatusBarScrim.layoutParams.height != statusTop) {
+                binding.viewStatusBarScrim.layoutParams = binding.viewStatusBarScrim.layoutParams.apply { height = statusTop }
+            }
+            binding.viewStatusBarScrim.alpha = ((collapseFraction - 0.45f) / 0.3f).coerceIn(0f, 1f)
 
             val shouldUseLightStatusBar = collapseFraction > 0.72f
             if (shouldUseLightStatusBar != isHeaderCollapsedForStatusBar) {
@@ -1996,8 +2003,7 @@ class BuyerMarketplaceFragment : Fragment() {
             // Ocultar el contenido principal durante la carga para evitar colisión visual
             binding.nsvMarketplaceMain.visibility = View.INVISIBLE
             binding.nsvMarketplaceMain.alpha = 0f
-            binding.layoutLoadingStores.visibility = View.VISIBLE
-            binding.layoutLoadingStores.alpha = 1f
+            showMarketplaceSkeleton()
             marketplaceAdapter.resetAnimation()
             storesAdapter.resetAnimation()
         }
@@ -2025,6 +2031,8 @@ class BuyerMarketplaceFragment : Fragment() {
                             }
                         } catch (_: Exception) {}
                     }
+                    // Con caché local se muestra de inmediato; el servidor actualiza después.
+                    if (renderedAny && allMarketplaceProductsGlobal.isNotEmpty()) revealMarketplaceContent()
                 }
 
                 // Costos: si la caché local tiene datos de hace menos de STORES_FRESH_MS, no se vuelve a
@@ -2098,23 +2106,49 @@ class BuyerMarketplaceFragment : Fragment() {
                             filterDataByMode()
                         }
 
-                        // Ocultar pantalla de carga con desvanecimiento suave y revelar productos
-                        binding.layoutLoadingStores.animate()
-                            .alpha(0f)
-                            .setDuration(250)
-                            .withEndAction {
-                                if (_binding != null) binding.layoutLoadingStores.visibility = View.GONE
-                            }
-                            .start()
-
-                        binding.nsvMarketplaceMain.visibility = View.VISIBLE
-                        binding.nsvMarketplaceMain.animate()
-                            .alpha(1f)
-                            .setDuration(350)
-                            .start()
+                        // Ocultar las tarjetas de carga con desvanecimiento suave y revelar productos
+                        revealMarketplaceContent()
                     }
                 }
             }
+        }
+    }
+
+    /** Pulso suave de las tarjetas grises de carga (se detiene al revelar el contenido). */
+    private var skeletonPulse: android.animation.ValueAnimator? = null
+
+    private fun showMarketplaceSkeleton() {
+        val b = _binding ?: return
+        b.layoutLoadingStores.animate().cancel()
+        b.layoutLoadingStores.visibility = View.VISIBLE
+        b.layoutLoadingStores.alpha = 1f
+        skeletonPulse?.cancel()
+        skeletonPulse = android.animation.ValueAnimator.ofFloat(1f, 0.5f).apply {
+            duration = 750
+            repeatMode = android.animation.ValueAnimator.REVERSE
+            repeatCount = android.animation.ValueAnimator.INFINITE
+            addUpdateListener { a -> _binding?.layoutMarketSkeletonGrid?.alpha = a.animatedValue as Float }
+            start()
+        }
+    }
+
+    /** Oculta las tarjetas de carga y muestra el Mercado. Se puede llamar varias veces. */
+    private fun revealMarketplaceContent() {
+        val b = _binding ?: return
+        if (b.layoutLoadingStores.visibility == View.VISIBLE) {
+            b.layoutLoadingStores.animate()
+                .alpha(0f)
+                .setDuration(250)
+                .withEndAction {
+                    skeletonPulse?.cancel()
+                    skeletonPulse = null
+                    _binding?.layoutLoadingStores?.visibility = View.GONE
+                }
+                .start()
+        }
+        if (b.nsvMarketplaceMain.visibility != View.VISIBLE || b.nsvMarketplaceMain.alpha < 1f) {
+            b.nsvMarketplaceMain.visibility = View.VISIBLE
+            b.nsvMarketplaceMain.animate().alpha(1f).setDuration(350).start()
         }
     }
 
@@ -4193,6 +4227,8 @@ class BuyerMarketplaceFragment : Fragment() {
 
     override fun onDestroyView() {
         featuredJob?.cancel()
+        skeletonPulse?.cancel()
+        skeletonPulse = null
         if (::marketplaceGridAdapter.isInitialized) marketplaceGridAdapter.release()
         cancelProgressiveGridDelivery()
         searchJob?.cancel()

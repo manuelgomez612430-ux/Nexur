@@ -264,16 +264,23 @@ class DynamicModuleManager(private val context: Context) {
                     splitInstallManager.startInstall(SplitInstallRequest.newBuilder().addModule(module.moduleName).build())
                 } catch (_: Exception) {}
             }
+            // Cambiar a un sistema que ya estaba activado no es una instalación nueva: el aviso
+            // "¡Tu sistema ha sido activado!" sale una sola vez por sistema (se reinicia al desinstalarlo).
+            val modulePrefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val alreadyActivated = modulePrefs.getBoolean("installed_${module.moduleName}", false) &&
+                !modulePrefs.getBoolean("uninstalled_${module.moduleName}", false)
             val handler = android.os.Handler(android.os.Looper.getMainLooper())
             handler.postDelayed({ onProgress(35) }, 150)
             handler.postDelayed({ onProgress(75) }, 350)
             handler.postDelayed({
                 markModuleInstalled(module)
-                context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
-                    .putBoolean("just_installed_module", true)
-                    .putBoolean("just_installed_module_$bType", true)
-                    .putBoolean("has_shown_guest_system_welcome_$bType", false)
-                    .commit()
+                if (!alreadyActivated) {
+                    context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
+                        .putBoolean("just_installed_module", true)
+                        .putBoolean("just_installed_module_$bType", true)
+                        .putBoolean("has_shown_guest_system_welcome_$bType", false)
+                        .commit()
+                }
                 onProgress(100)
                 if (autoLaunchOnSuccess) {
                     launchModuleEntry(module)
