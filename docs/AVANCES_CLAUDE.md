@@ -55,11 +55,12 @@ Maqueta: https://claude.ai/artifact/AMvqmUsG7Q9H9Za7xi1dse (6 pantallas). Orden 
    - En "Para Mercado", 3 pasos: (1) fotos y datos, (2) detalles del tipo, (3) envío, destacar al publicar, avisar a seguidores y Más detalles.
 2. ✅ **HECHO** (`f2603c8`: "▲/▼ N% vs ayer" en la venta de hoy; panel "Para hoy" con pedidos por enviar (conteo en Firestore: PENDING, ACCEPTED, READY_FOR_PICKUP) y agotados (Room), con Ocultar y pastilla "Para hoy (N)", estado en AppPrefs `home_para_hoy_hidden`; etiquetas ABIERTA/CERRADA en Caja y "N NUEVOS" en Delivery). Falta: etiqueta en Deudores y visitas de la página. Por probar en el celular.
    **Inicio de Tienda** (`fragment_home.xml`, `HomeFragment.kt`): venta comparada con ayer, panel "Para hoy" (pedidos por enviar y agotados) con Ocultar, etiquetas en vivo en Caja, Delivery y Deudores, y visitas de la página.
-3. **Hospedaje** (`fragment_hotel_home.xml`) y **Préstamos** (`fragment_loans_home.xml`): herramientas en un bloque compacto; "¿A quién cobramos hoy?" con los 2 primeros nombres; panel "Hoy".
+3. ✅ **HECHO** (`a1a2dcc`). Hospedaje: panel "HOY" (celeste) con "N reservas nuevas por confirmar" (de `booking_requests` PENDING, el mismo aviso de Reservas) y "N salidas hoy" (alojados con salida hasta hoy, Room), Ocultar y pastilla "Hoy (N)" (AppPrefs `home_hotel_hoy_hidden`); las 4 herramientas en una sola fila con ícono arriba. Préstamos: "N cobros · S/ X en total" y hasta 2 nombres con monto (vencidos primero, misma regla que Cobranzas, solo lo que vence hasta hoy); herramientas en cuadrícula 3 x 2. "Clientes" no estaba duplicado en el layout de esta pantalla (revisar dónde lo vio Manuel). Ayudante común: `util/TodayPanel.kt`. Por probar en el celular.
+   **Hospedaje** (`fragment_hotel_home.xml`) y **Préstamos** (`fragment_loans_home.xml`): herramientas en un bloque compacto; "¿A quién cobramos hoy?" con los 2 primeros nombres; panel "Hoy".
 4. **Mercado** (`fragment_buyer_marketplace.xml`): tarjetas grises mientras carga (hoy queda en blanco de 8 a 10 s) y la zona dentro del botón de ubicación.
 
 Errores vistos en el emulador (por arreglar):
-- El botón flotante de Nexi tapa "Abrir página", "Cuentas" y "Más detalles".
+- ✅ (`a1a2dcc`) El botón flotante de Nexi tapa "Abrir página", "Cuentas" y "Más detalles": se agregó espacio inferior al contenido en Tienda, Hospedaje, Préstamos y Nuevo producto.
 - En Mercado, Hotel e Inventario el contenido pasa por debajo de la barra de estado.
 - "¡Tu sistema ha sido activado!" sale cada vez que se cambia de sistema.
 - El nombre pasa a "MI TIENDA" al volver de otro sistema.
