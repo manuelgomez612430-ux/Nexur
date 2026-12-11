@@ -57,13 +57,14 @@ Maqueta: https://claude.ai/artifact/AMvqmUsG7Q9H9Za7xi1dse (6 pantallas). Orden 
    **Inicio de Tienda** (`fragment_home.xml`, `HomeFragment.kt`): venta comparada con ayer, panel "Para hoy" (pedidos por enviar y agotados) con Ocultar, etiquetas en vivo en Caja, Delivery y Deudores, y visitas de la página.
 3. ✅ **HECHO** (`a1a2dcc`). Hospedaje: panel "HOY" (celeste) con "N reservas nuevas por confirmar" (de `booking_requests` PENDING, el mismo aviso de Reservas) y "N salidas hoy" (alojados con salida hasta hoy, Room), Ocultar y pastilla "Hoy (N)" (AppPrefs `home_hotel_hoy_hidden`); las 4 herramientas en una sola fila con ícono arriba. Préstamos: "N cobros · S/ X en total" y hasta 2 nombres con monto (vencidos primero, misma regla que Cobranzas, solo lo que vence hasta hoy); herramientas en cuadrícula 3 x 2. "Clientes" no estaba duplicado en el layout de esta pantalla (revisar dónde lo vio Manuel). Ayudante común: `util/TodayPanel.kt`. Por probar en el celular.
    **Hospedaje** (`fragment_hotel_home.xml`) y **Préstamos** (`fragment_loans_home.xml`): herramientas en un bloque compacto; "¿A quién cobramos hoy?" con los 2 primeros nombres; panel "Hoy".
-4. **Mercado** (`fragment_buyer_marketplace.xml`): tarjetas grises mientras carga (hoy queda en blanco de 8 a 10 s) y la zona dentro del botón de ubicación.
+4. ✅ **HECHO en parte** (`ec84e4f`): el Mercado muestra 4 tarjetas grises con pulso suave mientras carga (reemplazan a "Cargando mercado…") y, si hay caché local, enseña los productos de inmediato. Falta: la zona dentro del botón de ubicación.
+   **Mercado** (`fragment_buyer_marketplace.xml`): tarjetas grises mientras carga (hoy queda en blanco de 8 a 10 s) y la zona dentro del botón de ubicación.
 
 Errores vistos en el emulador (por arreglar):
 - ✅ (`a1a2dcc`) El botón flotante de Nexi tapa "Abrir página", "Cuentas" y "Más detalles": se agregó espacio inferior al contenido en Tienda, Hospedaje, Préstamos y Nuevo producto.
-- En Mercado, Hotel e Inventario el contenido pasa por debajo de la barra de estado.
-- "¡Tu sistema ha sido activado!" sale cada vez que se cambia de sistema.
-- El nombre pasa a "MI TIENDA" al volver de otro sistema.
+- ✅ en Mercado y Hotel (`ec84e4f`): el contenido pasa por debajo de la barra de estado. Mercado: el velo se vuelve opaco y toma el alto real de la barra. Hotel: velo morado que aparece al desplazar. Inventario queda para el otro trabajo.
+- ✅ (`ec84e4f`) "¡Tu sistema ha sido activado!" salía cada vez que se cambiaba de sistema: `DynamicModuleManager` ya no reinicia el aviso cuando el sistema ya estaba activado (vuelve a salir solo tras desinstalar y reinstalar).
+- El nombre pasa a "MI TIENDA" al volver de otro sistema: sin arreglar; no apareció una causa clara (la Tienda lee `PRODUCTS_name` y luego `business_name`). Revisar qué escribe `business_name` al cambiar de sistema.
 - "Clientes" aparece duplicado en Préstamos.
 - En la ficha de un producto propio, "Añadir al carrito" y "Hacer pedido" salen apagados sin explicar por qué.
 
