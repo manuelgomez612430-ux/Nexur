@@ -1,444 +1,275 @@
 package com.gomezmart.app.fragment
 
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
-import android.os.Bundle
-import android.view.GestureDetector
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.View
-import android.view.ViewGroup
-import android.widget.TextView
-import androidx.appcompat.app.AlertDialog
-import androidx.core.view.GravityCompat
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.drawerlayout.widget.DrawerLayout
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import com.gomezmart.app.*
+import android.widget.LinearLayout
+import com.gomezmart.app.DeudoresActivity
+import com.gomezmart.app.GastosActivity
 import com.gomezmart.app.data.AppDatabase
-import com.gomezmart.app.databinding.ActivityResumenBinding
-import com.gomezmart.app.util.GeminiHelper
-import com.github.mikephil.charting.components.Legend
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.*
-import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import kotlinx.coroutines.*
-import java.text.SimpleDateFormat
-import java.util.*
+import com.gomezmart.app.featured.FeaturedApi
+import com.gomezmart.app.featured.FeaturedPromoteActivity
+import com.gomezmart.app.performance.BasePerformanceFragment
+import com.gomezmart.app.performance.PerformancePeriod
+import com.gomezmart.app.performance.PerformanceUi
+import com.gomezmart.app.performance.PerformanceUi.Palette
+import com.gomezmart.app.performance.PerformanceUi.Tile
+import com.gomezmart.app.performance.StorePerformanceEngine
+import com.gomezmart.app.performance.StorePerformanceEngine.Insight
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.Date
 
-class MetricasFragment : Fragment() {
+/**
+ * Rendimiento de la Tienda (rediseño 2026-12): ganancia real con comparación, salud del negocio,
+ * avisos accionables, ventas por día, productos que más dejan, inventario, Mercado y dinero.
+ * Lo avanzado (12 meses, ranking completo y PDF) es de los planes de pago.
+ */
+class MetricasFragment : BasePerformanceFragment() {
 
-    private var _binding: ActivityResumenBinding? = null
-    private val binding get() = _binding!!
-    private val database: AppDatabase?
-        get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
+    override val system = "PRODUCTS"
+    override val defaultName = "Mi tienda"
 
-    private var startDate: Long? = null
-    private var endDate: Long? = null
+    private data class Market(val views: Int, val clicks: Int, val pageVisits: Int, val orders: Int, val delivered: Int, val deliveredAmount: Double)
 
-    // Variables para almacenar las métricas actuales y pasarlas a la IA
-    private var currentVentas = 0.0
-    private var currentUtilidad = 0.0
-    private var currentGastos = 0.0
-    private var currentDeudores = 0.0
-    private var currentDeudas = 0.0
-    private var currentCompromisos = 0.0
-
-    override fun onStart() {
-        super.onStart()
-        loadStatistics()
-    }
-
-    override fun onStop() {
-        super.onStop()
-        // Cancelar cualquier trabajo de IA o carga en curso de forma segura
-        if (_binding != null) {
-            try {
-                viewLifecycleOwner.lifecycleScope.coroutineContext[Job]?.cancelChildren()
-            } catch (e: Exception) {}
+    override suspend fun buildContent(into: LinearLayout, period: PerformancePeriod, isPaid: Boolean): List<Pair<String, String>> = coroutineScope {
+        val ctx = requireContext().applicationContext
+        val db = AppDatabase.getDatabase(ctx)
+        val marketAsync = async { loadMarket(period) }
+        val r = withContext(Dispatchers.IO) {
+            StorePerformanceEngine.money = { v -> com.gomezmart.app.util.CurrencyManager.format(v, ctx) }
+            StorePerformanceEngine.compute(
+                sales = db.saleDao().allSales,
+                products = db.productDao().allProducts,
+                allExpenses = db.expenseDao().getAllExpenses(),
+                debtors = db.debtorDao().getAllDebtors(),
+                payable = db.businessDebtDao().getTotalOwed() ?: 0.0,
+                from = period.from, to = period.to, prevFrom = period.prevFrom, prevTo = period.prevTo,
+                now = System.currentTimeMillis()
+            )
         }
-    }
+        val market = marketAsync.await()
+        val cur = r.current
+        val prev = r.previous
 
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = ActivityResumenBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        activity?.let { com.gomezmart.app.featured.FeaturedMetricsSection.attach(it, viewLifecycleOwner, view, "PRODUCTS") }
-
-        // Manejar insets para que la cabecera no sea tapada por la barra de estado
-        // Margen (no relleno): la cabecera es un RelativeLayout con hijos centrados verticalmente, que no
-        // descuentan el relleno; con relleno los botones subían bajo la barra de estado y quedaban recortados.
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, insets ->
-            val statusBars = insets.getInsets(WindowInsetsCompat.Type.statusBars())
-            (binding.layoutMetricasHeader.layoutParams as? ViewGroup.MarginLayoutParams)?.let { lp ->
-                if (lp.topMargin != statusBars.top) {
-                    lp.topMargin = statusBars.top
-                    binding.layoutMetricasHeader.layoutParams = lp
-                }
+        // 1. Ganancia real
+        into.addView(ui.hero(
+            theme = PerformanceUi.HERO_STORE,
+            label = "Ganancia real " + period.heroSuffix(),
+            amount = money(cur.netProfit),
+            delta = StorePerformanceEngine.pctChange(cur.netProfit, prev.netProfit),
+            seriesNow = if (period.days > 1) r.dailyCurrent else emptyList(),
+            seriesBefore = if (period.days > 1) r.dailyPrevious else emptyList(),
+            stats = listOf("Ventas" to money(cur.revenue), "Costo + gastos" to money(cur.cost + cur.expenses), "Margen" to "${cur.marginPct}%"),
+            footnote = when {
+                cur.isEmpty && prev.isEmpty -> "Aún no hay ventas en este periodo. Registra una venta y aquí verás tu ganancia."
+                period.days > 1 -> "Línea punteada: ${period.compareLabel().removePrefix("vs ")} a la misma altura"
+                else -> null
             }
-            insets
+        ,
+            deltaSuffix = period.compareLabel()
+        ))
+
+        // 2. Salud
+        into.addView(ui.healthCard(r.health.score, r.health.label, r.health.signals))
+
+        // 3. Avisos
+        if (r.insights.isNotEmpty()) {
+            into.addView(ui.dismissiblePanel("insights_hidden_PRODUCTS", "Lo que debes saber", r.insights.map { ins ->
+                val (label, action) = actionFor(ins)
+                ui.insightRow(ins.text, label, action)
+            }))
         }
 
-        // Inicializar con la fecha de HOY por defecto
-        val calendar = Calendar.getInstance()
-        calendar.set(Calendar.HOUR_OF_DAY, 0)
-        calendar.set(Calendar.MINUTE, 0)
-        calendar.set(Calendar.SECOND, 0)
-        calendar.set(Calendar.MILLISECOND, 0)
-        startDate = calendar.timeInMillis
-        
-        calendar.set(Calendar.HOUR_OF_DAY, 23)
-        calendar.set(Calendar.MINUTE, 59)
-        calendar.set(Calendar.SECOND, 59)
-        endDate = calendar.timeInMillis
+        // 4. Ventas por día de la semana
+        into.addView(ui.card().apply {
+            addView(ui.titleRow("Ventas por día", "Morado: ahora · claro: antes"))
+            if (cur.revenue <= 0 && prev.revenue <= 0) addView(ui.empty("Sin ventas para graficar en este periodo."))
+            else addView(ui.bars(listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"), r.weekdayCurrent.toList(), r.weekdayPrevious.toList(), Palette.PURPLE, Color.parseColor("#DDD6FE")))
+            val peak = r.peakHour?.let { "Hora pico: ${hourLabel(it)} – ${hourLabel((it + 2) % 24)}" }
+            val ticketDelta = cur.avgTicket - prev.avgTicket
+            val ticket = "Ticket promedio ${money(cur.avgTicket)}" + if (prev.tickets > 0 && kotlin.math.abs(ticketDelta) >= 0.05) " (${if (ticketDelta >= 0) "▲" else "▼"} ${money(kotlin.math.abs(ticketDelta))})" else ""
+            addView(ui.text(listOfNotNull(peak, ticket, "${cur.tickets} ventas").joinToString(" · "), 12f, Palette.MUTED))
+        })
 
-        updateFilterLabel()
-
-        binding.btnFilterDateMetricas.setOnClickListener {
-            showFilterOptionsDialog()
-        }
-
-        setupCharts()
-        loadStatistics()
-    }
-
-    private fun showFilterOptionsDialog() {
-        val options = mutableListOf(
-            "📍 Elegir un día específico",
-            "↔️ Elegir un rango (Inicio - Fin)",
-            "🌎 Todo el historial"
-        )
-        
-        // Agregar opción de volver a Hoy solo si no estamos viendo Hoy actualmente
-        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val todayStr = sdf.format(Date())
-        val currentStartStr = if (startDate != null) sdf.format(Date(startDate!!)) else ""
-        val currentEndStr = if (endDate != null) sdf.format(Date(endDate!!)) else ""
-        
-        val isShowingToday = currentStartStr == todayStr && currentEndStr == todayStr
-
-        if (!isShowingToday) {
-            options.add(0, "📅 Volver a ver HOY")
-        }
-
-        AlertDialog.Builder(requireContext())
-            .setTitle("Filtrar Rendimiento")
-            .setItems(options.toTypedArray()) { _, which ->
-                val selected = options[which]
-                when {
-                    selected.contains("HOY") -> setFilterToday()
-                    selected.contains("específico") -> showSingleDatePicker()
-                    selected.contains("rango") -> showDateRangePicker()
-                    selected.contains("historial") -> setFilterAllTime()
-                }
+        // 5. Productos que más dejan
+        into.addView(ui.card().apply {
+            addView(ui.titleRow("Productos que más te dejan", "por ganancia"))
+            val list = r.topByProfit.filter { it.revenue > 0 }
+            if (list.isEmpty()) addView(ui.empty("Cuando vendas, aquí verás qué productos te dejan más dinero."))
+            val maxProfit = list.firstOrNull()?.profit?.coerceAtLeast(0.01) ?: 1.0
+            list.take(if (isPaid) 10 else 3).forEachIndexed { i, p ->
+                val marginColor = if (p.marginPct >= 20) Palette.GREEN else Palette.AMBER
+                val right = android.text.SpannableStringBuilder(money(p.profit)).append(" · ")
+                val start = right.length
+                right.append("${p.marginPct}%")
+                right.setSpan(android.text.style.ForegroundColorSpan(marginColor), start, right.length, 0)
+                addView(ui.rankRow("${i + 1}. ${p.name}", right, (p.profit / maxProfit).toFloat()))
             }
-            .show()
-    }
-
-    private fun setFilterToday() {
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.HOUR_OF_DAY, 0)
-        cal.set(Calendar.MINUTE, 0)
-        cal.set(Calendar.SECOND, 0)
-        cal.set(Calendar.MILLISECOND, 0)
-        startDate = cal.timeInMillis
-        cal.set(Calendar.HOUR_OF_DAY, 23)
-        cal.set(Calendar.MINUTE, 59)
-        cal.set(Calendar.SECOND, 59)
-        endDate = cal.timeInMillis
-        applyFilter()
-    }
-
-    private fun showSingleDatePicker() {
-        val calendar = Calendar.getInstance()
-        android.app.DatePickerDialog(requireContext(), { _, y, m, d ->
-            val cal = Calendar.getInstance()
-            cal.set(y, m, d, 0, 0, 0)
-            startDate = cal.timeInMillis
-            cal.set(y, m, d, 23, 59, 59)
-            endDate = cal.timeInMillis
-            applyFilter()
-        }, calendar.get(Calendar.YEAR), calendar.get(Calendar.MONTH), calendar.get(Calendar.DAY_OF_MONTH)).apply {
-            setTitle("Seleccionar el día")
-            show()
-        }
-    }
-
-    private fun setFilterAllTime() {
-        startDate = null
-        endDate = null
-        applyFilter()
-    }
-
-    private fun applyFilter() {
-        updateFilterLabel()
-        loadStatistics()
-    }
-
-    private fun showDateRangePicker() {
-        val calendar = Calendar.getInstance()
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH)
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-
-        val startPicker = android.app.DatePickerDialog(requireContext(), { _, y1, m1, d1 ->
-            val startCal = Calendar.getInstance()
-            startCal.set(y1, m1, d1, 0, 0, 0)
-            val tempStart = startCal.timeInMillis
-
-            val endPicker = android.app.DatePickerDialog(requireContext(), { _, y2, m2, d2 ->
-                val endCal = Calendar.getInstance()
-                endCal.set(y2, m2, d2, 23, 59, 59)
-                
-                startDate = tempStart
-                endDate = endCal.timeInMillis
-                updateFilterLabel()
-                loadStatistics()
-            }, y1, m1, d1)
-            endPicker.setTitle("Seleccionar fecha final")
-            endPicker.show()
-        }, year, month, day)
-        startPicker.setTitle("Seleccionar fecha inicial")
-        startPicker.show()
-    }
-
-    private fun updateFilterLabel() {
-        val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-        val today = sdf.format(Date())
-        
-        val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        val yesterday = sdf.format(cal.time)
-
-        if (startDate != null && endDate != null) {
-            val startStr = sdf.format(Date(startDate!!))
-            val endStr = sdf.format(Date(endDate!!))
-            
-            when {
-                startStr == today && endStr == today -> {
-                    binding.tvCurrentFilterRange.text = "Mostrando: Solo Hoy ($today)"
-                }
-                startStr == yesterday && endStr == yesterday -> {
-                    binding.tvCurrentFilterRange.text = "Mostrando: Ayer ($yesterday)"
-                }
-                startStr == endStr -> {
-                    binding.tvCurrentFilterRange.text = "Mostrando: Día $startStr"
-                }
-                else -> {
-                    binding.tvCurrentFilterRange.text = "Mostrando: del $startStr al $endStr"
-                }
+            if (!isPaid && list.size > 3) {
+                addView(ui.text("🔒 Ver los ${minOf(list.size, 10)} mejores y sus márgenes con un plan de pago", 12.5f, Palette.PURPLE, bold = true).apply {
+                    minHeight = ui.dp(36); gravity = android.view.Gravity.CENTER_VERTICAL
+                    setOnClickListener { openPlans() }
+                })
             }
-            binding.tvCurrentFilterRange.setTextColor(Color.parseColor("#7C3AED"))
+        })
+
+        // 6. Inventario
+        val inv = r.inventory
+        into.addView(ui.card().apply {
+            addView(ui.title("Inventario"))
+            addView(ui.tiles(listOf(
+                Tile("Capital en stock", money(inv.capitalAtCost), "a precio de costo"),
+                Tile("Te alcanza para", inv.coverDays?.let { "$it días" } ?: "—", "al ritmo de 30 días"),
+                Tile("Por agotarse", "${inv.runningOut.size} productos", "en 7 días o menos", if (inv.runningOut.isNotEmpty()) Palette.RED else Palette.INK, if (inv.runningOut.isNotEmpty()) Color.parseColor("#FEF2F2") else Palette.BG_SOFT),
+                Tile("Sin vender +30 días", "${inv.dormantCount} · ${money(inv.dormantCapital)}", "capital detenido", if (inv.dormantCount > 0) Palette.AMBER else Palette.INK, if (inv.dormantCount > 0) Color.parseColor("#FFFBEB") else Palette.BG_SOFT)
+            )))
+        })
+
+        // 7. Mercado de GoMezMart
+        if (market != null) {
+            into.addView(ui.card().apply {
+                addView(ui.titleRow("Tu tienda en el Mercado", period.heroSuffix().removePrefix("de ")))
+                val steps = listOf(
+                    "${market.views + market.pageVisits} visitas a tu tienda y productos",
+                    "${market.clicks} interesados (carrito, pedido o chat)",
+                    "${market.orders} pedidos",
+                    "${market.delivered} entregados"
+                )
+                val values = listOf(market.views + market.pageVisits, market.clicks, market.orders, market.delivered)
+                val top = values.first().coerceAtLeast(1)
+                val shades = listOf("#EDE9FE", "#C4B5FD", "#8B5CF6", "#5B21B6")
+                steps.forEachIndexed { i, s ->
+                    addView(ui.rankRow(s, "", (values[i].toFloat() / top).coerceAtLeast(0.04f), Color.parseColor(shades[i]), Palette.BG_SOFT))
+                }
+                if (market.deliveredAmount > 0) {
+                    addView(ui.highlight("${money(market.deliveredAmount)} vendidos por el Mercado de GoMezMart. Son clientes que llegaron por la app."))
+                } else {
+                    addView(ui.text("Destaca tus productos para aparecer primero en el Mercado.", 12.5f, Palette.MUTED))
+                }
+            })
+        }
+
+        // 8. Dinero
+        into.addView(ui.card().apply {
+            addView(ui.title("Dinero que entra y sale"))
+            val colors = listOf(Color.parseColor("#059669"), Color.parseColor("#2563EB"), Color.parseColor("#F59E0B"), Color.parseColor("#DB2777"), Color.parseColor("#64748B"))
+            if (r.paymentMix.isNotEmpty()) {
+                addView(ui.stacked(r.paymentMix.take(5).mapIndexed { i, (k, v) -> Triple(k, v, colors[i]) }) { money(it) })
+            }
+            addView(ui.tiles(listOf(
+                Tile("Te deben (fiados)", money(r.receivable), if (r.oldReceivable > 0) "${money(r.oldReceivable)} hace +30 días" else null, Palette.GREEN, noteColor = Palette.AMBER),
+                Tile("Debes a proveedores", money(r.payable), null, if (r.payable > 0) Palette.RED else Palette.INK),
+                Tile("Gastos del negocio", money(cur.expenses), StorePerformanceEngine.pctChange(cur.expenses, prev.expenses)?.let { "${if (it >= 0) "▲" else "▼"} ${kotlin.math.abs(it)}% ${period.compareLabel()}" }),
+                Tile("Unidades vendidas", cur.units.toString(), null)
+            )))
+        })
+
+        // 9. Avanzado (planes de pago)
+        if (isPaid) {
+            into.addView(ui.card().apply {
+                addView(ui.titleRow("Últimos 12 meses", "ganancia real"))
+                val months = r.monthly
+                if (months.all { it.second.isEmpty }) addView(ui.empty("Aún no hay historial suficiente."))
+                else addView(ui.bars(months.map { it.first }, months.map { it.second.netProfit.coerceAtLeast(0.0) }, null, Palette.PURPLE, Palette.PURPLE_SOFT,
+                    months.map { compact(it.second.netProfit) }))
+                val best = months.maxByOrNull { it.second.netProfit }
+                if (best != null && best.second.netProfit > 0) addView(ui.text("Tu mejor mes: ${best.first} con ${money(best.second.netProfit)} de ganancia.", 12f, Palette.MUTED))
+            })
         } else {
-            binding.tvCurrentFilterRange.text = "Mostrando: Historial completo"
-            binding.tvCurrentFilterRange.setTextColor(Color.parseColor("#64748B"))
+            into.addView(ui.lockedCard("Compara 12 meses y descarga tu reporte",
+                "Tu ganancia mes a mes, tu mejor temporada, el ranking completo de productos y un PDF para tu banco o socio.") { openPlans() })
         }
-    }
 
-    private fun setupCharts() {
-        binding.pieChartCategorias.description.text = "GoMezMart: Ventas por Categoría"
-        binding.pieChartCategorias.description.isEnabled = true
-        val legend = binding.pieChartCategorias.legend
-        legend.isEnabled = true
-        legend.verticalAlignment = Legend.LegendVerticalAlignment.CENTER
-        legend.horizontalAlignment = Legend.LegendHorizontalAlignment.RIGHT
-        legend.orientation = Legend.LegendOrientation.VERTICAL
-        legend.setDrawInside(false)
-        legend.textColor = Color.GRAY
-        
-        binding.pieChartCategorias.setHoleColor(Color.TRANSPARENT)
-        binding.pieChartCategorias.setEntryLabelColor(Color.TRANSPARENT)
-        
-        binding.barChartSemana.description.isEnabled = false
-        binding.barChartSemana.setDrawGridBackground(false)
-        binding.barChartSemana.xAxis.position = XAxis.XAxisPosition.BOTTOM
-        binding.barChartSemana.xAxis.setDrawGridLines(false)
-        binding.barChartSemana.axisLeft.setDrawGridLines(false)
-        binding.barChartSemana.axisRight.isEnabled = false
-    }
-
-    private fun loadStatistics() {
-        val dbInstance = database ?: return
-        // Copia local: startDate/endDate pueden cambiar mientras corre la corrutina.
-        val start = startDate
-        val end = endDate
-        lifecycleScope.launch {
-            try {
-                val sales = withContext(Dispatchers.IO) { 
-                    if (start != null && end != null) {
-                        dbInstance.saleDao().getSalesInRange(start, end)
-                    } else {
-                        dbInstance.saleDao().allSales 
-                    }
-                }
-                val products = withContext(Dispatchers.IO) { dbInstance.productDao().allProducts }
-                val expenses = withContext(Dispatchers.IO) { 
-                    if (start != null && end != null) {
-                        dbInstance.expenseDao().getExpensesInRange(start, end)
-                    } else {
-                        dbInstance.expenseDao().getAllExpenses()
-                    }
-                }
-
-                var ventasTotales = 0.0
-                var gananciaBruta = 0.0
-                for (sale in sales) {
-                    ventasTotales += sale.total
-                    gananciaBruta += (sale.total - (sale.costoUnitario * sale.cantidad))
-                }
-
-                val ticketPromedio = if (sales.isNotEmpty()) ventasTotales / sales.size else 0.0
-                val costoVentas = ventasTotales - gananciaBruta
-                val gastosTotales = expenses.sumOf { it.monto }
-                val utilidadNeta = gananciaBruta - gastosTotales
-                val inversionTotal = products.sumOf { it.precioCosto * it.stock }
-                val valorInventario = products.sumOf { it.precioVenta * it.stock }
-
-                val entriesPie = sales.groupBy { it.categoria }
-                    .map { PieEntry(it.value.sumOf { s -> s.total }.toFloat(), it.key) }
-                
-                val days = arrayOf("Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb")
-                val daySales = FloatArray(7) { 0f }
-                val dayExpenses = FloatArray(7) { 0f }
-                val cal = Calendar.getInstance()
-                
-                for (sale in sales) {
-                    cal.timeInMillis = sale.timestamp
-                    val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
-                    daySales[dayOfWeek] += sale.total.toFloat()
-                }
-                
-                for (expense in expenses) {
-                    cal.timeInMillis = expense.fecha
-                    val dayOfWeek = cal.get(Calendar.DAY_OF_WEEK) - 1
-                    dayExpenses[dayOfWeek] += expense.monto.toFloat()
-                }
-
-                val entriesSales = daySales.mapIndexed { index, value -> BarEntry(index.toFloat(), value) }
-                val entriesExpenses = dayExpenses.mapIndexed { index, value -> BarEntry(index.toFloat(), value) }
-
-                val topProducts = sales.groupBy { it.nombreProducto }
-                    .mapValues { entry -> entry.value.sumOf { it.cantidad } }
-                    .toList()
-                    .sortedByDescending { it.second }
-                    .take(3)
-
-                // NUEVO: Cargar deudas y deudores
-                val totalDeudores = withContext(Dispatchers.IO) { 
-                    dbInstance.debtorDao().getAllDebtors().sumOf { it.deudaTotal }
-                }
-                val totalDeudasPropias = withContext(Dispatchers.IO) { 
-                    dbInstance.businessDebtDao().getTotalOwed() ?: 0.0
-                }
-
-                // Guardar métricas actuales para el análisis de IA bajo demanda
-                currentVentas = ventasTotales
-                currentUtilidad = gananciaBruta
-                currentGastos = gastosTotales
-                currentDeudores = totalDeudores
-                currentDeudas = totalDeudasPropias
-                currentCompromisos = withContext(Dispatchers.IO) {
-                    dbInstance.commitmentDao().getTotalPendingAmountOnce() ?: 0.0
-                }
-
-                if (_binding != null) {
-                    updateUI(ventasTotales, gananciaBruta, gastosTotales, utilidadNeta, inversionTotal, valorInventario, topProducts, ticketPromedio, costoVentas, totalDeudores, totalDeudasPropias)
-                    updateChartsUI(entriesPie, entriesSales, entriesExpenses, days)
-                    
-                    // Ya NO se dispara el análisis automáticamente
-                    // generateAiAnalysis(ventasTotales, gananciaBruta, gastosTotales, totalDeudores, totalDeudasPropias)
-                }
-
-            } catch (e: Exception) {
-                e.printStackTrace()
+        // Reporte PDF
+        buildList {
+            add("" to "Resumen")
+            add("Ventas" to money(cur.revenue))
+            add("Costo de lo vendido" to money(cur.cost))
+            add("Gastos del negocio" to money(cur.expenses))
+            add("Ganancia real" to money(cur.netProfit))
+            add("Margen" to "${cur.marginPct}%")
+            add("Ventas (tickets)" to cur.tickets.toString())
+            add("Ticket promedio" to money(cur.avgTicket))
+            StorePerformanceEngine.pctChange(cur.netProfit, prev.netProfit)?.let { add("Ganancia ${period.compareLabel()}" to "${if (it >= 0) "+" else ""}$it%") }
+            add("Salud del negocio" to "${r.health.score}/100 (${r.health.label})")
+            add("" to "Productos que más dejan")
+            r.topByProfit.filter { it.revenue > 0 }.take(10).forEach { add(it.name to "${money(it.profit)} · ${it.marginPct}%") }
+            add("" to "Inventario y dinero")
+            add("Capital en stock" to money(inv.capitalAtCost))
+            add("Productos por agotarse" to inv.runningOut.size.toString())
+            add("Sin vender +30 días" to "${inv.dormantCount} (${money(inv.dormantCapital)})")
+            add("Te deben" to money(r.receivable))
+            add("Debes" to money(r.payable))
+            market?.let {
+                add("" to "Mercado de GoMezMart")
+                add("Visitas" to (it.views + it.pageVisits).toString())
+                add("Pedidos" to it.orders.toString())
+                add("Vendido por el Mercado" to money(it.deliveredAmount))
             }
+            add("" to "Últimos 12 meses")
+            r.monthly.forEach { (m, s) -> add(m to money(s.netProfit)) }
         }
     }
 
-    private fun updateUI(ventas: Double, bruta: Double, gastos: Double, neta: Double, inversion: Double, valorInv: Double, top: List<Pair<String, Int>>, ticket: Double, cogs: Double, deudores: Double, deudas: Double) {
-        val currency = requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE).getString("currency_symbol", "S/") ?: "S/"
-        
-        binding.tvVentasTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(ventas, currency)
-        binding.tvUtilidadNeta.text = com.gomezmart.app.util.CurrencyManager.format(neta, currency)
-        binding.tvGastosTotalesResumen.text = com.gomezmart.app.util.CurrencyManager.format(gastos, currency)
-        
-        binding.tvInversionResumen.text = com.gomezmart.app.util.CurrencyManager.format(inversion, currency)
-        binding.tvValorInventarioResumen.text = com.gomezmart.app.util.CurrencyManager.format(valorInv, currency)
-        binding.tvGananciaResumen.text = com.gomezmart.app.util.CurrencyManager.format(bruta, currency)
-        
-        binding.tvTicketPromedio.text = com.gomezmart.app.util.CurrencyManager.format(ticket, currency)
-        binding.tvCostoVentas.text = com.gomezmart.app.util.CurrencyManager.format(cogs, currency)
+    private fun actionFor(ins: Insight): Pair<String?, (() -> Unit)?> = when (ins.action) {
+        Insight.Action.DEBTORS -> "Ver fiados" to { startActivity(Intent(requireContext(), DeudoresActivity::class.java)) }
+        Insight.Action.EXPENSES -> "Ver gastos" to { startActivity(Intent(requireContext(), GastosActivity::class.java)) }
+        Insight.Action.FEATURED -> "Destacar productos" to { activity?.let { FeaturedPromoteActivity.start(it, system, open = FeaturedPromoteActivity.OPEN_PRODUCTS) }; Unit }
+        else -> null to null
+    }
 
-        binding.tvTotalDeudoresResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudores, currency)
-        binding.tvTotalDeudasPropiasResumen.text = com.gomezmart.app.util.CurrencyManager.format(deudas, currency)
-        
-        binding.tvUtilidadNeta.setTextColor(if(neta >= 0) resources.getColor(R.color.emerald_700, null) else resources.getColor(R.color.red_700, null))
+    private fun hourLabel(h: Int): String = when {
+        h == 0 -> "12 am"
+        h < 12 -> "$h am"
+        h == 12 -> "12 pm"
+        else -> "${h - 12} pm"
+    }
 
-        if (top.isNotEmpty()) {
-            binding.layoutTopProducts.removeAllViews()
-            for (item in top) {
-                val itemView = LayoutInflater.from(requireContext()).inflate(android.R.layout.simple_list_item_2, binding.layoutTopProducts, false)
-                val text1 = itemView.findViewById<TextView>(android.R.id.text1)
-                val text2 = itemView.findViewById<TextView>(android.R.id.text2)
-                text1.text = item.first
-                text1.setTextColor(resources.getColor(R.color.slate_900, null))
-                text2.text = "Vendidos: ${item.second} unidades"
-                text2.setTextColor(resources.getColor(R.color.slate_500, null))
-                binding.layoutTopProducts.addView(itemView)
+    private fun compact(v: Double): String = when {
+        v <= 0 -> ""
+        v >= 1000 -> String.format(PerformancePeriod.LOCALE, "%.1fk", v / 1000)
+        else -> v.toInt().toString()
+    }
+
+    /** Vistas y clics (servidor) + pedidos del Mercado del periodo. null si no hay sesión real. */
+    private suspend fun loadMarket(period: PerformancePeriod): Market? {
+        val user = FirebaseAuth.getInstance().currentUser ?: return null
+        if (user.isAnonymous) return null
+        return withTimeoutOrNull(8000) {
+            val days = period.days.coerceIn(1, 90)
+            val stats = runCatching { FeaturedApi.businessStats(system, days) }.getOrNull()
+                ?.takeIf { it.ok }?.let { FeaturedApi.parseBusinessStats(it.result) }
+            val orders = runCatching {
+                FirebaseFirestore.getInstance().collection("orders")
+                    .whereEqualTo("storeId", user.uid)
+                    .limit(500)
+                    .get().await().documents
+            }.getOrDefault(emptyList())
+            val inRange = orders.filter { doc ->
+                val ts = when (val t = doc.get("timestamp")) {
+                    is Timestamp -> t.toDate().time
+                    is Date -> t.time
+                    is Number -> t.toLong()
+                    else -> 0L
+                }
+                ts in period.from..period.to
             }
+            val delivered = inRange.filter { it.getString("status") == "DELIVERED" }
+            Market(
+                views = stats?.productViews ?: 0,
+                clicks = stats?.productClicks ?: 0,
+                pageVisits = stats?.pageVisits ?: 0,
+                orders = inRange.count { it.getString("status") !in setOf("CANCELLED", "REJECTED") },
+                delivered = delivered.size,
+                deliveredAmount = delivered.sumOf { it.getDouble("totalAmount") ?: 0.0 }
+            )
         }
-    }
-
-    private fun updateChartsUI(pieEntries: List<PieEntry>, salesEntries: List<BarEntry>, expensesEntries: List<BarEntry>, days: Array<String>) {
-        val pieDataSet = PieDataSet(pieEntries, "")
-        val colors = listOf(Color.parseColor("#0284C7"), Color.parseColor("#10B981"), Color.parseColor("#F59E0B"), Color.parseColor("#6366F1"), Color.parseColor("#F43F5E"))
-        pieDataSet.colors = colors
-        pieDataSet.valueTextSize = 12f
-        pieDataSet.valueTextColor = Color.WHITE
-        pieDataSet.sliceSpace = 3f
-        
-        binding.pieChartCategorias.data = PieData(pieDataSet)
-        binding.pieChartCategorias.animateY(1000)
-        binding.pieChartCategorias.invalidate()
-
-        val salesDataSet = BarDataSet(salesEntries, "Ventas")
-        salesDataSet.color = Color.parseColor("#0284C7")
-        salesDataSet.valueTextSize = 0f
-
-        val expensesDataSet = BarDataSet(expensesEntries, "Gastos")
-        expensesDataSet.color = Color.parseColor("#F43F5E")
-        expensesDataSet.valueTextSize = 0f
-
-        val barData = BarData(salesDataSet, expensesDataSet)
-        barData.barWidth = 0.35f
-        binding.barChartSemana.data = barData
-        
-        binding.barChartSemana.xAxis.valueFormatter = IndexAxisValueFormatter(days)
-        binding.barChartSemana.xAxis.setCenterAxisLabels(true)
-        binding.barChartSemana.xAxis.granularity = 1f
-        binding.barChartSemana.xAxis.axisMinimum = 0f
-        binding.barChartSemana.xAxis.axisMaximum = 7f
-        
-        binding.barChartSemana.groupBars(0f, 0.20f, 0.05f)
-        binding.barChartSemana.animateY(1000)
-        binding.barChartSemana.invalidate()
-    }
-
-    override fun onHiddenChanged(hidden: Boolean) {
-        super.onHiddenChanged(hidden)
-        if (!hidden) {
-            loadStatistics()
-        }
-    }
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        _binding = null
     }
 }

@@ -1,451 +1,249 @@
 package com.gomezmart.app.fragment
 
 import android.content.Context
-import android.os.Bundle
+import android.graphics.Color
 import android.text.InputType
-import android.view.LayoutInflater
-import android.view.View
-import android.view.ViewGroup
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.ContextCompat
-import androidx.fragment.app.Fragment
-import androidx.lifecycle.lifecycleScope
-import androidx.recyclerview.widget.LinearLayoutManager
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.BarData
-import com.github.mikephil.charting.data.BarDataSet
-import com.github.mikephil.charting.data.BarEntry
-import com.github.mikephil.charting.formatter.IndexAxisValueFormatter
-import com.google.android.material.datepicker.MaterialDatePicker
-import com.gomezmart.app.BaseActivity
-import com.gomezmart.app.MainActivity
-import com.gomezmart.app.R
-import com.gomezmart.app.adapter.HotelMovementAdapter
-import com.gomezmart.app.adapter.HotelMovementItem
 import com.gomezmart.app.data.AppDatabase
-import com.gomezmart.app.data.ExpenseEntity
-import com.gomezmart.app.data.HotelBookingEntity
-import com.gomezmart.app.data.HotelPaymentEntity
-import com.gomezmart.app.data.HotelRoomEntity
-import com.gomezmart.app.databinding.FragmentHotelMetricsBinding
+import com.gomezmart.app.featured.FeaturedApi
+import com.gomezmart.app.featured.FeaturedPromoteActivity
+import com.gomezmart.app.performance.BasePerformanceFragment
+import com.gomezmart.app.performance.HotelPerformanceEngine
+import com.gomezmart.app.performance.PerformancePeriod
+import com.gomezmart.app.performance.PerformanceUi
+import com.gomezmart.app.performance.PerformanceUi.Palette
+import com.gomezmart.app.performance.PerformanceUi.Tile
+import com.gomezmart.app.performance.StorePerformanceEngine
+import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.SafePrefs
+import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.*
-import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.withTimeoutOrNull
 
-class HotelMetricsFragment : Fragment() {
+/**
+ * Rendimiento del Hospedaje (rediseño 2026-12): ganancia con meta del mes, ocupación, tarifa
+ * promedio por noche, ingreso por habitación, ocupación por día, tipos de habitación, huéspedes
+ * y dinero pendiente. Lo avanzado (12 meses y temporadas, PDF) es de los planes de pago.
+ */
+class HotelMetricsFragment : BasePerformanceFragment() {
 
-    private var _binding: FragmentHotelMetricsBinding? = null
-    private val binding get() = _binding!!
-    private val database: AppDatabase?
-        get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
-    private val adapter = HotelMovementAdapter()
+    override val system = "HOTEL"
+    override val defaultName = "Mi hospedaje"
+    override val showMenuButton = true
 
-    private var startDate: Long = 0
-    private var endDate: Long = Long.MAX_VALUE
-    private var metricsJob: Job? = null
-
-    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        _binding = FragmentHotelMetricsBinding.inflate(inflater, container, false)
-        return binding.root
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        setupToolbar()
-        setupRecyclerView()
-        activity?.let { com.gomezmart.app.featured.FeaturedMetricsSection.attach(it, viewLifecycleOwner, view, "HOTEL") }
-        setupFilters()
-        setupGoalListeners()
-        setFilterToToday()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (_binding != null && metricsJob != null) {
-            loadMetrics()
+    override suspend fun buildContent(into: LinearLayout, period: PerformancePeriod, isPaid: Boolean): List<Pair<String, String>> = coroutineScope {
+        val ctx = requireContext().applicationContext
+        val db = AppDatabase.getDatabase(ctx)
+        val statsAsync = async { loadStats(period) }
+        val r = withContext(Dispatchers.IO) {
+            StorePerformanceEngine.money = { v -> CurrencyManager.format(v, ctx) }
+            val dao = db.hotelDao()
+            HotelPerformanceEngine.compute(
+                payments = dao.getAllPaymentsFlow().first(),
+                bookings = dao.getAllBookingsOnce(),
+                rooms = dao.getAllRoomsOnce(),
+                types = dao.getAllRoomTypesOnce(),
+                charges = dao.getAllChargesFlow().first(),
+                allExpenses = db.expenseDao().getAllExpenses(),
+                from = period.from, to = period.to, prevFrom = period.prevFrom, prevTo = period.prevTo,
+                now = System.currentTimeMillis()
+            )
         }
-    }
+        val stats = statsAsync.await()
+        val cur = r.current
+        val prev = r.previous
+        val theme = PerformanceUi.HERO_HOTEL
 
-    private fun setupToolbar() {
-        val base = activity as? BaseActivity
-        base?.applyWindowInsets(binding.toolbarMetrics, applyTop = true, applyBottom = false)
-
-        binding.toolbarMetrics.setNavigationIcon(android.R.drawable.ic_menu_sort_by_size)
-        binding.toolbarMetrics.setNavigationOnClickListener { (activity as? MainActivity)?.openSideMenu() }
-    }
-
-    private fun setupFilters() {
-        binding.chipGroupTime.setOnCheckedStateChangeListener { _, checkedIds ->
-            when (checkedIds.firstOrNull()) {
-                R.id.chipToday -> setFilterToToday()
-                R.id.chipYesterday -> setFilterToYesterday()
-                R.id.chipMonth -> setFilterToMonth()
+        // 1. Ganancia + meta del mes
+        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
+        val goal = if (prefs.getBoolean("hotel_monthly_target_customized", false)) SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
+        val goalView = if (goal > 0) {
+            val cal = java.util.Calendar.getInstance()
+            val dayOfMonth = cal.get(java.util.Calendar.DAY_OF_MONTH)
+            val daysInMonth = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+            val projected = r.monthIncome / dayOfMonth * daysInMonth
+            val pct = (r.monthIncome / goal * 100).toInt()
+            ui.heroGoal(theme, "Meta del mes ${money(goal)}", "$pct%", (r.monthIncome / goal).toFloat(),
+                if (r.monthIncome >= goal) "¡Meta alcanzada!" else "A este ritmo cierras el mes en ${money(projected)}").apply {
+                isClickable = true
+                setOnClickListener { showGoalDialog() }
             }
+        } else null
+        into.addView(ui.hero(
+            theme = theme,
+            label = "Ganancia real " + period.heroSuffix(),
+            amount = money(cur.net),
+            delta = StorePerformanceEngine.pctChange(cur.net, prev.net),
+            seriesNow = if (period.days > 1) r.dailyIncomeNow else emptyList(),
+            seriesBefore = if (period.days > 1) r.dailyIncomeBefore else emptyList(),
+            stats = listOf("Ingresos" to money(cur.income), "Gastos" to money(cur.expenses), "Margen" to "${cur.marginPct}%"),
+            footnote = if (cur.isEmpty) "Aún no hay movimientos en este periodo." else null,
+            extra = goalView,
+            deltaSuffix = period.compareLabel()
+        ))
+        if (goal <= 0) {
+            into.addView(ui.text("🎯 Fijar una meta de ingresos del mes", 13f, Palette.PURPLE, bold = true).apply {
+                minHeight = ui.dp(40); gravity = android.view.Gravity.CENTER_VERTICAL
+                setOnClickListener { showGoalDialog() }
+            })
         }
 
-        binding.chipCustom.setOnClickListener {
-            if (!binding.chipCustom.isChecked) {
-                binding.chipGroupTime.check(R.id.chipCustom)
+        // 2. Indicadores hoteleros
+        val occDelta = if (prev.roomNightsAvailable > 0 && !prev.isEmpty) cur.occupancyPct - prev.occupancyPct else null
+        into.addView(ui.tiles(listOf(
+            Tile("Ocupación", "${cur.occupancyPct}%", occDelta?.let { "${if (it >= 0) "▲" else "▼"} ${kotlin.math.abs(it)} pts ${period.compareLabel()}" } ?: "${cur.nightsSold} noches vendidas",
+                bg = Color.WHITE, noteColor = if ((occDelta ?: 0) >= 0) Palette.GREEN else Palette.RED),
+            Tile("Precio prom. por noche", money(cur.adr), "lo que cobras por noche", bg = Color.WHITE),
+            Tile("Ingreso por habitación", money(cur.revPar), "por noche disponible", bg = Color.WHITE),
+            Tile("Estadía promedio", if (cur.stays > 0) String.format(PerformancePeriod.LOCALE, "%.1f noches", cur.avgStay) else "—", "${cur.nightsSold} noches vendidas", bg = Color.WHITE)
+        )))
+
+        // 3. Salud
+        into.addView(ui.healthCard(r.health.score, r.health.label, r.health.signals))
+
+        // 4. Avisos
+        if (r.insights.isNotEmpty()) {
+            into.addView(ui.dismissiblePanel("insights_hidden_HOTEL", "Lo que debes saber", r.insights.map { ins ->
+                if (ins.action == StorePerformanceEngine.Insight.Action.FEATURED)
+                    ui.insightRow(ins.text, "Destacar") { activity?.let { FeaturedPromoteActivity.start(it, system, open = FeaturedPromoteActivity.OPEN_PRODUCTS) } }
+                else ui.insightRow(ins.text, null, null)
+            }))
+        }
+
+        // 5. Ocupación por día
+        into.addView(ui.card().apply {
+            addView(ui.titleRow("Ocupación por día", "promedio del periodo"))
+            if (r.weekdayOccupancy.all { it == 0 }) addView(ui.empty("Aún no hay noches ocupadas en este periodo."))
+            else addView(ui.bars(listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"), r.weekdayOccupancy.map { it.toDouble() }, null,
+                Color.parseColor("#0284C7"), Color.parseColor("#BAE6FD"), r.weekdayOccupancy.map { "$it%" }))
+        })
+
+        // 6. Tipos de habitación
+        if (r.byType.isNotEmpty()) {
+            into.addView(ui.card().apply {
+                addView(ui.title("Qué habitación rinde más"))
+                val top = r.byType.maxOf { it.income }.coerceAtLeast(0.01)
+                r.byType.take(if (isPaid) 10 else 4).forEach { t ->
+                    addView(ui.rankRow("${t.name} (${t.rooms})", "${money(t.income)} · ${t.occupancyPct}% ocup.", (t.income / top).toFloat(), Color.parseColor("#0284C7"), Color.parseColor("#E0F2FE")))
+                }
+                if (r.extras > 0) {
+                    val share = if (cur.income > 0) (r.extras / cur.income * 100) else 0.0
+                    addView(ui.text("Extras y minibar: ${money(r.extras)} (${String.format(PerformancePeriod.LOCALE, "%.1f", share)}% de tus ingresos)", 12f, Palette.MUTED))
+                }
+            })
+        }
+
+        // 7. Huéspedes
+        into.addView(ui.card().apply {
+            addView(ui.title("Tus huéspedes"))
+            addView(ui.tiles(listOf(
+                Tile("Llegadas", cur.stays.toString()),
+                Tile("Vuelven", "${r.returningPct}%"),
+                Tile("Cancelan", "${r.cancelPct}%", valueColor = if (r.cancelPct >= 15) Palette.RED else Palette.INK)
+            ), columns = 3))
+            if (r.upcoming7 > 0) addView(ui.text("Próximos 7 días: ${r.upcoming7} reservas confirmadas (${money(r.upcomingDeposits)} en anticipos).", 12.5f, Palette.MUTED))
+            stats?.let { s ->
+                val visits = s.pageVisits + s.productViews
+                if (visits > 0) addView(ui.highlight("$visits personas vieron tu hospedaje en el Mercado de GoMezMart y ${s.productClicks} mostraron interés en reservar."))
             }
-            showDatePicker()
+        })
+
+        // 8. Dinero pendiente
+        into.addView(ui.card().apply {
+            addView(ui.title("Dinero pendiente"))
+            addView(ui.tiles(listOf(
+                Tile("Por cobrar a alojados", money(r.pendingNow), "${r.pendingGuests} huéspedes", if (r.pendingNow > 0) Palette.GREEN else Palette.INK),
+                Tile("Anticipos por llegar", money(r.upcomingDeposits), "próximos 7 días")
+            )))
+        })
+
+        // 9. Avanzado
+        if (isPaid) {
+            into.addView(ui.card().apply {
+                addView(ui.titleRow("Últimos 12 meses", "ingresos"))
+                val months = r.monthly
+                if (months.all { it.second.isEmpty }) addView(ui.empty("Aún no hay historial suficiente."))
+                else addView(ui.bars(months.map { it.first }, months.map { it.second.income }, null, Color.parseColor("#0284C7"), Color.parseColor("#BAE6FD"),
+                    months.map { "${it.second.occupancyPct}%" }))
+                val high = months.filter { !it.second.isEmpty }.maxByOrNull { it.second.occupancyPct }
+                val low = months.filter { !it.second.isEmpty }.minByOrNull { it.second.occupancyPct }
+                if (high != null && low != null && high != low) {
+                    addView(ui.text("Temporada alta: ${high.first} (${high.second.occupancyPct}% ocupación). Temporada baja: ${low.first} (${low.second.occupancyPct}%).", 12f, Palette.MUTED))
+                }
+                if (cur.adr > 0 && r.weekdayOccupancy.drop(4).take(2).average() >= 85) {
+                    addView(ui.highlight("Precio sugerido para viernes y sábado: ${money(cur.adr * 1.1)} por noche (+10%), porque esos días se llenan."))
+                }
+            })
+        } else {
+            into.addView(ui.lockedCard("Temporadas y precio sugerido",
+                "Compara 12 meses, detecta tu temporada alta, recibe un precio sugerido por noche y descarga un PDF para tu banco o socio.") { openPlans() })
+        }
+
+        buildList {
+            add("" to "Resumen")
+            add("Ingresos" to money(cur.income))
+            add("Gastos" to money(cur.expenses))
+            add("Ganancia real" to money(cur.net))
+            add("Margen" to "${cur.marginPct}%")
+            add("Ocupación" to "${cur.occupancyPct}%")
+            add("Noches vendidas" to cur.nightsSold.toString())
+            add("Precio promedio por noche" to money(cur.adr))
+            add("Ingreso por habitación disponible" to money(cur.revPar))
+            add("Salud del negocio" to "${r.health.score}/100 (${r.health.label})")
+            add("" to "Tipos de habitación")
+            r.byType.forEach { add("${it.name} (${it.rooms})" to "${money(it.income)} · ${it.occupancyPct}%") }
+            add("" to "Huéspedes y cobros")
+            add("Llegadas" to cur.stays.toString())
+            add("Huéspedes que vuelven" to "${r.returningPct}%")
+            add("Cancelaciones" to "${r.cancelPct}%")
+            add("Por cobrar a alojados" to money(r.pendingNow))
+            add("" to "Últimos 12 meses")
+            r.monthly.forEach { (m, s) -> add(m to "${money(s.income)} · ${s.occupancyPct}%") }
         }
     }
 
-    private fun setFilterToToday() {
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-        startDate = cal.timeInMillis
-        endDate = System.currentTimeMillis()
-        binding.chipCustom.text = "Elegir Fecha"
-        loadMetrics()
-    }
-
-    private fun setFilterToYesterday() {
-        val cal = Calendar.getInstance()
-        cal.add(Calendar.DAY_OF_YEAR, -1)
-        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-        startDate = cal.timeInMillis
-        cal.set(Calendar.HOUR_OF_DAY, 23); cal.set(Calendar.MINUTE, 59); cal.set(Calendar.SECOND, 59); cal.set(Calendar.MILLISECOND, 999)
-        endDate = cal.timeInMillis
-        binding.chipCustom.text = "Elegir Fecha"
-        loadMetrics()
-    }
-
-    private fun setFilterToMonth() {
-        val cal = Calendar.getInstance()
-        cal.set(Calendar.DAY_OF_MONTH, 1)
-        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-        startDate = cal.timeInMillis
-        endDate = System.currentTimeMillis()
-        binding.chipCustom.text = "Elegir Fecha"
-        loadMetrics()
-    }
-
-    private fun showDatePicker() {
-        if (childFragmentManager.findFragmentByTag("DATE_PICKER") != null) return
-
-        val picker = MaterialDatePicker.Builder.datePicker()
-            .setTitleText("Seleccionar Día para Reporte")
-            .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
-            .build()
-
-        picker.addOnPositiveButtonClickListener { selection ->
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
-            cal.timeInMillis = selection
-
-            cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0)
-            cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
-            startDate = cal.timeInMillis
-
-            cal.set(Calendar.HOUR_OF_DAY, 23); cal.set(Calendar.MINUTE, 59)
-            cal.set(Calendar.SECOND, 59); cal.set(Calendar.MILLISECOND, 999)
-            endDate = cal.timeInMillis
-
-            val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            _binding?.chipCustom?.text = sdf.format(Date(selection))
-
-            loadMetrics()
-        }
-
-        picker.show(childFragmentManager, "DATE_PICKER")
-    }
-
-    private fun setupRecyclerView() {
-        val ctx = context ?: return
-        binding.rvFinancialMovements.layoutManager = LinearLayoutManager(ctx)
-        binding.rvFinancialMovements.adapter = adapter
-    }
-
-    private fun setupGoalListeners() {
-        binding.btnSetGoal.setOnClickListener {
-            showSetGoalDialog()
-        }
-        binding.btnSetGoalEmpty.setOnClickListener {
-            showSetGoalDialog()
+    private suspend fun loadStats(period: PerformancePeriod): FeaturedApi.BusinessStats? {
+        val user = FirebaseAuth.getInstance().currentUser ?: return null
+        if (user.isAnonymous) return null
+        return withTimeoutOrNull(8000) {
+            runCatching { FeaturedApi.businessStats(system, period.days.coerceIn(1, 90)) }.getOrNull()
+                ?.takeIf { it.ok }?.let { FeaturedApi.parseBusinessStats(it.result) }
         }
     }
 
-    private fun showSetGoalDialog() {
+    private fun showGoalDialog() {
         val ctx = context ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val isCustomized = prefs.getBoolean("hotel_monthly_target_customized", false)
-        val currentGoal = if (isCustomized) com.gomezmart.app.util.SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
-
+        val current = if (prefs.getBoolean("hotel_monthly_target_customized", false)) SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
         val input = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            if (currentGoal > 0) {
-                setText(com.gomezmart.app.util.CurrencyManager.formatNumber(currentGoal))
-            }
-            setPadding(50, 40, 50, 40)
+            if (current > 0) setText(CurrencyManager.formatNumber(current))
             hint = "Ej: 3000"
+            setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(14))
         }
-
-        val builder = AlertDialog.Builder(ctx)
-            .setTitle(if (currentGoal > 0) "🎯 Modificar Meta Mensual" else "🎯 Fijar Meta de Ingresos del Mes")
-            .setMessage("Establece el objetivo de ventas mensual para tu hotel:")
+        val b = AlertDialog.Builder(ctx)
+            .setTitle("Meta de ingresos del mes")
+            .setMessage("¿Cuánto quieres cobrar este mes?")
             .setView(input)
             .setPositiveButton("Guardar") { _, _ ->
-                val newGoal = input.text.toString().toDoubleOrNull()
-                if (newGoal != null && newGoal > 0) {
-                    prefs.edit()
-                        .putFloat("hotel_monthly_target", newGoal.toFloat())
-                        .putBoolean("hotel_monthly_target_customized", true)
-                        .apply()
-                    Toast.makeText(ctx, "✓ Meta guardada correctamente", Toast.LENGTH_SHORT).show()
-                    loadMetrics()
-                } else {
-                    Toast.makeText(ctx, "Ingresa un monto válido", Toast.LENGTH_SHORT).show()
-                }
+                val v = input.text.toString().replace(",", "").toDoubleOrNull()
+                if (v != null && v > 0) {
+                    prefs.edit().putFloat("hotel_monthly_target", v.toFloat()).putBoolean("hotel_monthly_target_customized", true).apply()
+                    reload()
+                } else Toast.makeText(ctx, "Ingresa un monto válido", Toast.LENGTH_SHORT).show()
             }
             .setNegativeButton("Cancelar", null)
-
-        if (currentGoal > 0) {
-            builder.setNeutralButton("Quitar Meta") { _, _ ->
-                prefs.edit()
-                    .remove("hotel_monthly_target")
-                    .remove("hotel_monthly_target_customized")
-                    .apply()
-                Toast.makeText(ctx, "Meta mensual eliminada", Toast.LENGTH_SHORT).show()
-                loadMetrics()
-            }
+        if (current > 0) b.setNeutralButton("Quitar meta") { _, _ ->
+            prefs.edit().remove("hotel_monthly_target").remove("hotel_monthly_target_customized").apply()
+            reload()
         }
-
-        builder.show()
-    }
-
-    private fun loadMetrics() {
-        val dbInstance = database ?: return
-        metricsJob?.cancel()
-        metricsJob = viewLifecycleOwner.lifecycleScope.launch {
-            combine(
-                dbInstance.hotelDao().getAllPaymentsFlow(),
-                dbInstance.hotelDao().getAllBookings(),
-                dbInstance.hotelDao().getAllRooms()
-            ) { payments, bookings, rooms ->
-                Triple(payments, bookings, rooms)
-            }.collectLatest { (payments, bookings, rooms) ->
-                val result = withContext(Dispatchers.IO) {
-                    val expenses = dbInstance.expenseDao().getExpensesInRange(startDate, endDate)
-                        .filter { !it.isPersonal }
-
-                    // Calcular inicio y fin del mes actual para la meta mensual
-                    val calMonth = Calendar.getInstance()
-                    calMonth.set(Calendar.DAY_OF_MONTH, 1)
-                    calMonth.set(Calendar.HOUR_OF_DAY, 0); calMonth.set(Calendar.MINUTE, 0); calMonth.set(Calendar.SECOND, 0); calMonth.set(Calendar.MILLISECOND, 0)
-                    val startOfMonth = calMonth.timeInMillis
-                    val endOfMonth = System.currentTimeMillis()
-
-                    val monthPayments = payments.filter { it.timestamp in startOfMonth..endOfMonth }
-                    val monthPaymentBookingIds = monthPayments.map { it.bookingId }.toSet()
-                    val monthBookingsDeposit = bookings.filter { it.timestamp in startOfMonth..endOfMonth && it.status != "CANCELLED" && it.id !in monthPaymentBookingIds }.sumOf { it.deposit }
-                    val monthIncome = monthPayments.sumOf { it.amount } + monthBookingsDeposit
-
-                    processCompleteMetrics(payments, bookings, rooms, expenses, monthIncome)
-                }
-                updateUI(result)
-            }
-        }
-    }
-
-    private fun processCompleteMetrics(
-        payments: List<HotelPaymentEntity>,
-        bookings: List<HotelBookingEntity>,
-        rooms: List<HotelRoomEntity>,
-        expenses: List<ExpenseEntity>,
-        currentMonthIncome: Double
-    ): CompleteMetricsResult {
-        val fP = payments.filter { it.timestamp in startDate..endDate }
-        val fB = bookings.filter { it.timestamp in startDate..endDate && it.status != "CANCELLED" }
-
-        val paymentBookingIds = fP.map { it.bookingId }.toSet()
-        val uniqueBookingsDeposit = fB.filter { it.id !in paymentBookingIds }.sumOf { it.deposit }
-        val income = fP.sumOf { it.amount } + uniqueBookingsDeposit
-        val expense = expenses.sumOf { it.monto }
-
-        // KPIs Hoteleros
-        val totalRooms = rooms.size.coerceAtLeast(1)
-        val occupiedRooms = rooms.count { it.status == "OCCUPIED" }
-        val occupancyPercent = ((occupiedRooms.toDouble() / totalRooms.toDouble()) * 100).toInt()
-
-        // Noches vendidas en este período
-        val nightsSold = fB.sumOf { booking ->
-            val diff = booking.checkOutDate - booking.checkInDate
-            TimeUnit.MILLISECONDS.toDays(diff).toInt().coerceAtLeast(1)
-        }
-
-        // Deuda activa por cobrar de habitaciones con Check-in
-        val activeBookings = bookings.filter { it.status == "CHECKED_IN" }
-        val pendingDebt = activeBookings.sumOf { (it.totalAmount - it.deposit).coerceAtLeast(0.0) }
-
-        // Lista de operaciones
-        val movements = mutableListOf<HotelMovementItem>()
-        fP.forEach {
-            val label = if (it.nightsPaid > 0) "Pago (${it.nightsPaid} noches)" else "Pago Recibido"
-            movements.add(HotelMovementItem(it.id, "PAYMENT", label, it.amount, it.timestamp))
-        }
-        fB.forEach {
-            if (it.deposit > 0 && it.id !in paymentBookingIds) {
-                movements.add(HotelMovementItem(it.id + "_dep", "PAYMENT", "Anticipo: ${it.guestName}", it.deposit, it.timestamp))
-            }
-        }
-        expenses.forEach {
-            movements.add(HotelMovementItem("exp_${it.id}", "CHARGE", "${it.categoria}: ${it.concepto}", it.monto, it.fecha))
-        }
-
-        return CompleteMetricsResult(
-            totalIncome = income,
-            totalExpense = expense,
-            netProfit = income - expense,
-            currentMonthIncome = currentMonthIncome,
-            occupancyPercent = occupancyPercent,
-            nightsSold = nightsSold,
-            pendingDebt = pendingDebt,
-            movements = movements.sortedByDescending { it.timestamp }
-        )
-    }
-
-    private fun updateUI(result: CompleteMetricsResult) {
-        val ctx = context ?: return
-        val b = _binding ?: return
-
-        // 1. Termómetro de Metas
-        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val isCustomized = prefs.getBoolean("hotel_monthly_target_customized", false)
-        val goalTarget = if (isCustomized) com.gomezmart.app.util.SafePrefs.float(prefs, "hotel_monthly_target", 0f).toDouble() else 0.0
-
-        val cal = Calendar.getInstance()
-        val monthName = SimpleDateFormat("MMMM yyyy", Locale.forLanguageTag("es-PE")).format(cal.time).replaceFirstChar { it.uppercase() }
-        b.tvGoalPeriod.text = "• $monthName"
-
-        if (goalTarget <= 0.0) {
-            // Estado: Sin meta establecida
-            b.layoutGoalConfigured.visibility = View.GONE
-            b.layoutGoalUnset.visibility = View.VISIBLE
-            b.btnSetGoal.visibility = View.GONE
-        } else {
-            // Estado: Meta configurada y activa
-            b.layoutGoalConfigured.visibility = View.VISIBLE
-            b.layoutGoalUnset.visibility = View.GONE
-            b.btnSetGoal.visibility = View.VISIBLE
-            b.btnSetGoal.text = "✏️ Cambiar Meta"
-
-            val percent = ((result.currentMonthIncome / goalTarget) * 100).toInt().coerceIn(0, 100)
-            b.tvGoalCurrent.text = com.gomezmart.app.util.CurrencyManager.format(result.currentMonthIncome, ctx)
-            b.tvGoalTarget.text = "de ${com.gomezmart.app.util.CurrencyManager.format(goalTarget, ctx)}"
-            b.tvGoalPercent.text = "$percent%"
-            b.progressGoal.progress = percent
-
-            if (result.currentMonthIncome >= goalTarget) {
-                b.tvGoalMotivational.text = "🎉 ¡Meta mensual alcanzada y superada! Excelente gestión."
-                b.tvGoalMotivational.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_600))
-            } else {
-                val remaining = (goalTarget - result.currentMonthIncome).coerceAtLeast(0.0)
-                b.tvGoalMotivational.text = "🌟 Te faltan ${com.gomezmart.app.util.CurrencyManager.format(remaining, ctx)} para alcanzar tu objetivo del mes"
-                b.tvGoalMotivational.setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
-            }
-        }
-
-        // 2. Mini-KPIs Hoteleros
-        b.tvKpiOccupancy.text = "${result.occupancyPercent}%"
-        b.tvKpiNights.text = result.nightsSold.toString()
-        b.tvKpiPendingDebt.text = com.gomezmart.app.util.CurrencyManager.format(result.pendingDebt, ctx)
-
-        // 3. Resumen Financiero
-        b.tvTotalIncome.text = com.gomezmart.app.util.CurrencyManager.format(result.totalIncome, ctx)
-        b.tvTotalExpense.text = com.gomezmart.app.util.CurrencyManager.format(result.totalExpense, ctx)
-        b.tvNetProfit.text = com.gomezmart.app.util.CurrencyManager.format(result.netProfit, ctx)
-        b.tvNetProfit.setTextColor(ContextCompat.getColor(ctx, if (result.netProfit < 0) R.color.red_600 else R.color.emerald_600))
-
-        // Badge de Margen de Ganancia
-        if (result.totalIncome > 0) {
-            val margin = ((result.netProfit / result.totalIncome) * 100).toInt()
-            b.tvProfitMarginBadge.visibility = View.VISIBLE
-            b.tvProfitMarginBadge.text = "$margin% Margen"
-            b.tvProfitMarginBadge.setTextColor(ContextCompat.getColor(ctx, if (margin >= 0) R.color.emerald_700 else R.color.red_600))
-        } else {
-            b.tvProfitMarginBadge.visibility = View.VISIBLE
-            b.tvProfitMarginBadge.text = "0% Margen"
-            b.tvProfitMarginBadge.setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
-        }
-
-        // 4. Gráfico y Estado Vacío
-        val hasFinancialData = result.totalIncome > 0 || result.totalExpense > 0
-        b.layoutEmptyChart.visibility = if (hasFinancialData) View.GONE else View.VISIBLE
-        b.barChartFinancial.visibility = if (hasFinancialData) View.VISIBLE else View.GONE
-        if (hasFinancialData) {
-            setupChart(result.totalIncome, result.totalExpense)
-        }
-
-        // 5. Lista de Operaciones
-        val isEmptyMovements = result.movements.isEmpty()
-        b.rvFinancialMovements.visibility = if (isEmptyMovements) View.GONE else View.VISIBLE
-        b.layoutEmptyMovements.visibility = if (isEmptyMovements) View.VISIBLE else View.GONE
-        adapter.submitList(result.movements)
-    }
-
-    private fun setupChart(income: Double, expense: Double) {
-        val ctx = context ?: return
-        val b = _binding ?: return
-
-        val entries = listOf(
-            BarEntry(0f, income.toFloat()),
-            BarEntry(1f, expense.toFloat())
-        )
-        val dataSet = BarDataSet(entries, "Flujo Financiero").apply {
-            colors = listOf(
-                ContextCompat.getColor(ctx, R.color.emerald_600),
-                ContextCompat.getColor(ctx, R.color.red_600)
-            )
-            valueTextSize = 12f
-            valueTextColor = ContextCompat.getColor(ctx, R.color.slate_700)
-        }
-        b.barChartFinancial.apply {
-            data = BarData(dataSet).apply { barWidth = 0.45f }
-            description.isEnabled = false
-            legend.isEnabled = false
-            xAxis.apply {
-                valueFormatter = IndexAxisValueFormatter(listOf("Ingresos", "Gastos"))
-                position = XAxis.XAxisPosition.BOTTOM
-                granularity = 1f
-                setDrawGridLines(false)
-                textColor = ContextCompat.getColor(ctx, R.color.slate_700)
-                textSize = 12f
-            }
-            axisLeft.apply {
-                setDrawGridLines(true)
-                gridColor = ContextCompat.getColor(ctx, R.color.slate_100)
-                textColor = ContextCompat.getColor(ctx, R.color.slate_400)
-                axisMinimum = 0f
-            }
-            axisRight.isEnabled = false
-            animateY(500)
-            invalidate()
-        }
-    }
-
-    data class CompleteMetricsResult(
-        val totalIncome: Double,
-        val totalExpense: Double,
-        val netProfit: Double,
-        val currentMonthIncome: Double,
-        val occupancyPercent: Int,
-        val nightsSold: Int,
-        val pendingDebt: Double,
-        val movements: List<HotelMovementItem>
-    )
-
-    override fun onDestroyView() {
-        super.onDestroyView()
-        metricsJob?.cancel()
-        metricsJob = null
-        _binding = null
+        b.show()
     }
 }
