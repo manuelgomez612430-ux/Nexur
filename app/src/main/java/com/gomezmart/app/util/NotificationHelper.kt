@@ -1,7 +1,6 @@
 package com.gomezmart.app.util
 
 import android.Manifest
-import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
@@ -31,13 +30,13 @@ import java.util.concurrent.ConcurrentHashMap
 
 object NotificationHelper {
 
-    // Canales categorizados
-    const val CHANNEL_CHATS_ID = "gomezmart_chats"
-    const val CHANNEL_ORDERS_ID = "gomezmart_orders"
-    const val CHANNEL_SALES_ID = "gomezmart_sales"
-    const val CHANNEL_SYSTEM_ID = "gomezmart_system"
-    const val CHANNEL_ANNOUNCEMENTS_ID = "gomezmart_announcements_v2"
-    private const val CHANNEL_FALLBACK_ID = "gomezmart_notifications"
+    // Canales categorizados con sonido propio: ver NotificationSounds (ids nuevos porque Android no deja cambiar
+    // el sonido de un canal ya creado).
+    const val CHANNEL_CHATS_ID = NotificationSounds.CH_CHATS
+    const val CHANNEL_ORDERS_ID = NotificationSounds.CH_ORDERS
+    const val CHANNEL_SALES_ID = NotificationSounds.CH_SALES
+    const val CHANNEL_SYSTEM_ID = NotificationSounds.CH_SYSTEM
+    const val CHANNEL_ANNOUNCEMENTS_ID = NotificationSounds.CH_ANNOUNCEMENTS
     private const val SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG = "gomezmart_sys_announcement"
     private val recentSystemAnnouncements = ConcurrentHashMap<String, Long>()
 
@@ -107,80 +106,14 @@ object NotificationHelper {
         }
     }
 
+    /** Crea los canales con su sonido (seguro de llamar desde cualquier aviso, también fuera de esta clase). */
+    fun ensureChannels(context: Context) {
+        NotificationSounds.ensureChannels(context.applicationContext)
+    }
+
     private fun getManager(context: Context): NotificationManager {
-        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            // 1. Canal de Chats y Mensajes Directos (Conversaciones)
-            val chatsChannel = NotificationChannel(
-                CHANNEL_CHATS_ID,
-                "Mensajes y Chats 💬",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Mensajes directos de clientes, compradores y amigos"
-                enableLights(true)
-                lightColor = Color.parseColor("#7C3AED")
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            // 2. Canal de Pedidos y Envíos
-            val ordersChannel = NotificationChannel(
-                CHANNEL_ORDERS_ID,
-                "Pedidos y Envíos 🛵",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Alertas de pedidos nuevos y estado de entregas"
-                enableLights(true)
-                lightColor = Color.parseColor("#2563EB")
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            // 3. Canal de Ventas y Finanzas
-            val salesChannel = NotificationChannel(
-                CHANNEL_SALES_ID,
-                "Ventas y Cobros 💰",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Notificaciones de cobros, ventas registradas y movimientos de caja"
-                enableLights(true)
-                lightColor = Color.parseColor("#16A34A")
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            // 4. Canal de Sistema y Novedades (legacy)
-            val systemChannel = NotificationChannel(
-                CHANNEL_SYSTEM_ID,
-                "Avisos y Novedades 🚀",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Actualizaciones de la app, colaboraciones y noticias"
-                enableLights(true)
-                lightColor = Color.parseColor("#7C3AED")
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            // 5. Canal dedicado de Comunicados Oficiales y Soporte (Alta prioridad + Heads-up)
-            val announcementsChannel = NotificationChannel(
-                CHANNEL_ANNOUNCEMENTS_ID,
-                "Comunicados GoMezMart 📢",
-                NotificationManager.IMPORTANCE_HIGH
-            ).apply {
-                description = "Comunicados oficiales, respuestas de soporte y avisos de moderación"
-                enableLights(true)
-                lightColor = Color.parseColor("#7C3AED")
-                enableVibration(true)
-                setShowBadge(true)
-            }
-
-            // Registrar todos los canales
-            manager.createNotificationChannels(
-                listOf(chatsChannel, ordersChannel, salesChannel, systemChannel, announcementsChannel)
-            )
-        }
-        return manager
+        ensureChannels(context)
+        return context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
 
     private fun isNotificationEnabled(context: Context, categoryKey: String): Boolean {
@@ -579,7 +512,7 @@ object NotificationHelper {
 
         if (shouldPlaySound) {
             builder.setSilent(false)
-            builder.setDefaults(NotificationCompat.DEFAULT_ALL)
+            NotificationSounds.applySound(builder, context, NotificationSounds.Kind.MENSAJE)
         } else {
             builder.setSilent(true)
             builder.setOnlyAlertOnce(true)
@@ -627,7 +560,11 @@ object NotificationHelper {
         )
     }
 
-    fun showSaleNotification(context: Context, total: String, businessName: String) {
+    /**
+     * @param silent true cuando la venta la registra el usuario en este teléfono: la app ya hizo
+     * su propio sonido de venta y no hace falta que la notificación suene encima.
+     */
+    fun showSaleNotification(context: Context, total: String, businessName: String, silent: Boolean = false) {
         if (!isNotificationEnabled(context, "notify_orders")) return
         val builder = NotificationCompat.Builder(context, CHANNEL_SALES_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
@@ -636,8 +573,10 @@ object NotificationHelper {
             .setContentText("Se registró una venta por $total en $businessName")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
+
+        if (silent) builder.setSilent(true)
+        else NotificationSounds.applySound(builder, context, NotificationSounds.Kind.VENTA)
 
         getManager(context).notify((System.currentTimeMillis() % 1000000).toInt(), builder.build())
     }
@@ -651,8 +590,9 @@ object NotificationHelper {
             .setContentText("$name ha realizado un pedido en tu tienda.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.PEDIDO)
 
         getManager(context).notify(3003, builder.build())
     }
@@ -665,8 +605,9 @@ object NotificationHelper {
             .setContentText("$name desea colaborar con tu negocio.")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.AVISO)
 
         getManager(context).notify(2002, builder.build())
     }
@@ -692,6 +633,8 @@ object NotificationHelper {
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.AVISO)
 
         getManager(context).notify(2024, builder.build())
     }
@@ -755,10 +698,11 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(cleanMessage))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_MESSAGE)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setNumber(1)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.COMUNICADO)
 
         getManager(context).notify(SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG, notifId, builder.build())
     }
@@ -803,10 +747,11 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(cleanMessage))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_PROMO)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setNumber(1)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.COMUNICADO)
 
         getManager(context).notify(SYSTEM_ANNOUNCEMENT_NOTIFICATION_TAG, notifId, builder.build())
     }
@@ -845,9 +790,11 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.MENSAJE)
+
         try {
             getManager(context).notify(notificationId, builder.build())
         } catch (_: SecurityException) {}
@@ -897,9 +844,10 @@ object NotificationHelper {
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.COMUNICADO)
 
         getManager(context).notify(notificationId, builder.build())
     }
@@ -947,9 +895,10 @@ object NotificationHelper {
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_SOCIAL)
-            .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
+
+        NotificationSounds.applySound(builder, context, NotificationSounds.Kind.AVISO)
 
         try {
             getManager(context).notify(notificationId, builder.build())

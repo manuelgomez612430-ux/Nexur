@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.gomezmart.app.R
 import com.gomezmart.app.util.NotificationHelper
+import com.gomezmart.app.util.NotificationSounds
 
 /** Aviso al dueño: "X se unió a tu equipo". Al tocarlo abre la pantalla del equipo de ese negocio. */
 object TeamNotifications {
@@ -17,6 +18,7 @@ object TeamNotifications {
             context, 3101, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        NotificationHelper.ensureChannels(context)
         val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_SYSTEM_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle(title)
@@ -25,6 +27,7 @@ object TeamNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pending)
+            .also { NotificationSounds.applySound(it, context, NotificationSounds.Kind.AVISO) }
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         try {
@@ -53,6 +56,7 @@ object TeamNotifications {
         val intent = TeamWorkActivity.intent(context, tab, data["businessType"]).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
         val id = 3200 + ((data["refId"] ?: title).hashCode() and 0x3FF)
         val pending = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        NotificationHelper.ensureChannels(context)
         val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_SYSTEM_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle(title)
@@ -61,6 +65,7 @@ object TeamNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pending)
+            .also { NotificationSounds.applySound(it, context, NotificationSounds.Kind.AVISO) }
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         try {

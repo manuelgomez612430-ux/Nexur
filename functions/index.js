@@ -978,18 +978,28 @@ exports.sendPushNotificationOnNewMessage = onDocumentCreated(
       const chatId = messageData.chatId || senderId;
       const senderPhoto = messageData.senderPhoto || "";
 
-      let channelId = "gomezmart_chats";
-      if (type === "order") channelId = "gomezmart_orders";
-      else if (type === "sale") channelId = "gomezmart_sales";
-      else if (type === "request") channelId = "gomezmart_system";
-      else if (
+      // Canal y sonido propio de GoMezMart por tipo (ver NotificationSounds.kt en la app).
+      // `sound` solo lo usa Android 7; desde Android 8 suena el sonido del canal.
+      let channelId = "gomezmart_chats_s1";
+      let sound = "gm_notif_mensaje";
+      if (type === "order") {
+        channelId = "gomezmart_orders_s1";
+        sound = "gm_notif_pedido";
+      } else if (type === "sale") {
+        channelId = "gomezmart_sales_s1";
+        sound = "gm_notif_venta";
+      } else if (type === "request") {
+        channelId = "gomezmart_system_s1";
+        sound = "gm_notif_aviso";
+      } else if (
         type === "store_update" ||
         type === "support_reply" ||
         type === "moderation" ||
         type === "system_announcement" ||
         type === "courtesy_gift"
       ) {
-        channelId = "gomezmart_announcements_v2";
+        channelId = "gomezmart_announcements_s1";
+        sound = "gm_notif_comunicado";
       }
 
       // 2. Construir el payload según el estándar oficial FCM HTTP v1
@@ -1014,8 +1024,8 @@ exports.sendPushNotificationOnNewMessage = onDocumentCreated(
           priority: "high",
           notification: {
             channelId: channelId,
-            sound: "default",
-            defaultSound: true,
+            sound: sound,
+            defaultSound: false,
             defaultVibrateTimings: true,
             icon: "ic_notification_gomezmart",
           },
@@ -1314,9 +1324,9 @@ exports.notifyUsersOnGlobalAnnouncement = onDocumentCreated(
           android: {
             priority: "high",
             notification: {
-              channelId: "gomezmart_announcements_v2",
-              sound: "default",
-              defaultSound: true,
+              channelId: "gomezmart_announcements_s1",
+              sound: "gm_notif_comunicado",
+              defaultSound: false,
               defaultVibrateTimings: true,
               icon: "ic_notification_gomezmart",
             },

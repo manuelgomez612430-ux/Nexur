@@ -771,7 +771,8 @@ object CourtesyExperienceManager {
                     HapticFeedbackConstants.LONG_PRESS
                 }
                 sheetView.performHapticFeedback(hapticFlag)
-                NexiSoundManager.playSuccess(activity)
+                // Momento especial: regalo Pro/VIP. Sonido de celebración de la marca.
+                AppSounds.play(activity, AppSounds.Sound.CELEBRACION)
             }
         }
     }

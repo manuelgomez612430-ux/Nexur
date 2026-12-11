@@ -261,7 +261,7 @@
         <!-- Configuración predeterminada de Notificaciones Push (FCM) -->
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="gomezmart_notifications" />
+            android:value="gomezmart_system_s1" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_icon"
             android:resource="@drawable/ic_notification_gomezmart" />

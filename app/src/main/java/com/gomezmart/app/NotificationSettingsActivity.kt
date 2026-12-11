@@ -1,9 +1,15 @@
 package com.gomezmart.app
 
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.widget.Toast
 import com.gomezmart.app.databinding.ActivityNotificationSettingsBinding
+import com.gomezmart.app.util.AppSounds
+import com.gomezmart.app.util.NotificationHelper
 
 class NotificationSettingsActivity : BaseActivity() {
 
@@ -36,6 +42,8 @@ class NotificationSettingsActivity : BaseActivity() {
         binding.switchNotifySystem.isChecked = notifySystem
 
         updateCategorySwitchesEnabledState(notifyAll)
+
+        binding.switchAppSounds.isChecked = AppSounds.isEnabled(this)
     }
 
     private fun setupSwitchListeners() {
@@ -61,6 +69,14 @@ class NotificationSettingsActivity : BaseActivity() {
         binding.switchNotifySystem.setOnCheckedChangeListener { _, isChecked ->
             savePreference("notify_system", isChecked)
         }
+
+        binding.switchAppSounds.setOnCheckedChangeListener { _, isChecked ->
+            AppSounds.setEnabled(this, isChecked)
+            // Muestra cómo suenan al activarlos.
+            if (isChecked) AppSounds.play(this, AppSounds.Sound.EXITO)
+        }
+
+        binding.rowNotificationTones.setOnClickListener { openSystemNotificationSettings() }
     }
 
     private fun updateCategorySwitchesEnabledState(enabled: Boolean) {
@@ -69,6 +85,22 @@ class NotificationSettingsActivity : BaseActivity() {
         binding.switchNotifyChats.isEnabled = enabled
         binding.switchNotifyPromos.isEnabled = enabled
         binding.switchNotifySystem.isEnabled = enabled
+    }
+
+    /** Ajustes de notificaciones de Android para esta app: ahí se cambia o silencia el tono de cada canal. */
+    private fun openSystemNotificationSettings() {
+        NotificationHelper.ensureChannels(this)
+        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        } else {
+            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))
+        }
+        try {
+            startActivity(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No se pudieron abrir los ajustes de Android", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private fun savePreference(key: String, value: Boolean) {

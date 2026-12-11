@@ -295,6 +295,7 @@ object BusinessChatNotifications {
             context, id, intent,
             android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
         )
+        com.gomezmart.app.util.NotificationHelper.ensureChannels(context)
         val notification = androidx.core.app.NotificationCompat.Builder(context, com.gomezmart.app.util.NotificationHelper.CHANNEL_CHATS_ID)
             .setSmallIcon(com.gomezmart.app.R.drawable.ic_notification_gomezmart)
             .setContentTitle(title)
@@ -304,6 +305,11 @@ object BusinessChatNotifications {
             .setCategory(androidx.core.app.NotificationCompat.CATEGORY_MESSAGE)
             .setAutoCancel(true)
             .setContentIntent(pending)
+            .also {
+                com.gomezmart.app.util.NotificationSounds.applySound(
+                    it, context, com.gomezmart.app.util.NotificationSounds.Kind.MENSAJE
+                )
+            }
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         try {

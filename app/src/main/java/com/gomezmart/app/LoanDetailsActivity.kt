@@ -1811,6 +1811,8 @@ class LoanDetailsActivity : BaseActivity() {
                 Toast.makeText(this@LoanDetailsActivity, "Cobro registrado$accToast ✅", Toast.LENGTH_SHORT).show() 
                 if (allPaid) {
                     showCelebrationAnimation()
+                } else {
+                    com.gomezmart.app.util.AppSounds.play(this@LoanDetailsActivity, com.gomezmart.app.util.AppSounds.Sound.DINERO)
                 }
             }
         }
@@ -1826,6 +1828,8 @@ class LoanDetailsActivity : BaseActivity() {
             .create()
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
+        // Momento especial: deuda liquidada por completo.
+        com.gomezmart.app.util.AppSounds.play(this, com.gomezmart.app.util.AppSounds.Sound.CELEBRACION)
 
         tvEmoji.scaleX = 0f
         tvEmoji.scaleY = 0f

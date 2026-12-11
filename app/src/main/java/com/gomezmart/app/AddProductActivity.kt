@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -50,6 +49,7 @@ import com.gomezmart.app.databinding.ActivityAddProductBinding
 import com.gomezmart.app.dialog.ProductAiPhotoStudioSheet
 import com.gomezmart.app.dialog.StoreFullScreenGalleryDialog
 import com.gomezmart.app.util.AppRemoteConfigGuard
+import com.gomezmart.app.util.AppSounds
 import com.gomezmart.app.util.BillingManager
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.GeminiHelper
@@ -2116,9 +2116,9 @@ class AddProductActivity : BaseActivity() {
                     .setMessage("Este código ya pertenece al producto:\n\n${owner.nombre}")
                     .setPositiveButton("Entendido", null)
                     .show()
-                beep(error = true)
+                AppSounds.play(this@AddProductActivity, AppSounds.Sound.ERROR)
             } else {
-                beep(error = false)
+                AppSounds.play(this@AddProductActivity, AppSounds.Sound.ESCANEO)
                 addedCodes.add(code)
                 refreshCodesUI()
             }
@@ -2140,14 +2140,6 @@ class AddProductActivity : BaseActivity() {
                 String.format(Locale.US, "775%010d", max + 1)
             }
             validarYAgregarCodigo(next)
-        }
-    }
-
-    private fun beep(error: Boolean) {
-        try {
-            val tg = ToneGenerator(android.media.AudioManager.STREAM_RING, 100)
-            tg.startTone(if (error) ToneGenerator.TONE_PROP_BEEP2 else ToneGenerator.TONE_PROP_BEEP, if (error) 400 else 150)
-        } catch (_: Exception) {
         }
     }
 

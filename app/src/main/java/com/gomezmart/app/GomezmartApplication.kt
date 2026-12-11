@@ -147,6 +147,16 @@ class GomezmartApplication : Application() {
             Log.e("GomezmartApp", "FirebaseApp init error: ${e.message}")
         }
 
+        // Canales de notificación con sonido propio (y retiro de los canales antiguos sin sonido de marca).
+        // Se hace al arrancar para que también los push que muestra el sistema (app en segundo plano)
+        // encuentren su canal. Los sonidos de la app se precargan para que suenen al instante.
+        try {
+            com.gomezmart.app.util.NotificationSounds.ensureChannels(this)
+            com.gomezmart.app.util.AppSounds.preload(this)
+        } catch (e: Exception) {
+            Log.w("GomezmartApp", "Sonidos no inicializados: ${e.message}")
+        }
+
         // Forzar modo claro en toda la aplicación (Safe point)
         try {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)

@@ -1747,6 +1747,7 @@ class ChatActivity : BaseActivity() {
 
         stopMyTypingImmediately()
         binding.etChatMessage.setText("")
+        com.gomezmart.app.util.AppSounds.play(this, com.gomezmart.app.util.AppSounds.Sound.ENVIADO)
         initialUnreadCount = 0
         unreadSeparatorBoundaryTs = -1L
 

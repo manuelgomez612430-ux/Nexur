@@ -1288,6 +1288,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                     PaymentMode.PARTIAL -> "Check-in exitoso • Abono registrado"
                     PaymentMode.PENDING -> "Check-in exitoso • Pago pendiente"
                 }
+                com.gomezmart.app.util.AppSounds.play(this@HotelCheckInActivity, com.gomezmart.app.util.AppSounds.Sound.EXITO)
                 Toast.makeText(this@HotelCheckInActivity, msg, Toast.LENGTH_SHORT).show()
                 finish()
             }
