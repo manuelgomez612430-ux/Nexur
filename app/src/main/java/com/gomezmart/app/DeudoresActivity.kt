@@ -135,11 +135,6 @@ class DeudoresActivity : BaseActivity() {
         }.onFailure { Toast.makeText(this, "No se pudo leer el contacto", Toast.LENGTH_SHORT).show() }
     }
 
-    private val requestContactsPermissionLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { isGranted ->
-        if (isGranted) openContactPicker()
-        else Toast.makeText(this, "Permiso denegado para acceder a contactos", Toast.LENGTH_SHORT).show()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityDeudoresBinding.inflate(layoutInflater)
@@ -854,13 +849,7 @@ class DeudoresActivity : BaseActivity() {
             })
             onNameChanged()
         }
-        sheet.btnChargeContacts.setOnClickListener {
-            if (ContextCompat.checkSelfPermission(this, android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-                openContactPicker()
-            } else {
-                requestContactsPermissionLauncher.launch(android.Manifest.permission.READ_CONTACTS)
-            }
-        }
+        sheet.btnChargeContacts.setOnClickListener { openContactPicker() }
         if (mode == ChargeMode.EDIT) sheet.btnChargeContacts.visibility = View.GONE
 
         // --- Conceptos rápidos
@@ -1471,6 +1460,7 @@ class DeudoresActivity : BaseActivity() {
     // Utilidades
     // =====================================================================
 
+    // El selector del sistema da acceso solo al contacto elegido: no hace falta READ_CONTACTS.
     private fun openContactPicker() {
         runCatching { pickContactLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
             .onFailure { toast("No se pudo abrir tus contactos") }
