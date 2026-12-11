@@ -3,16 +3,16 @@ package com.gomezmart.app.fragment
 import android.app.AlertDialog
 import android.content.Context
 import android.content.Intent
-import android.graphics.Bitmap
+import android.content.res.ColorStateList
 import android.graphics.Color
-import android.net.Uri
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.Environment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.TextView
+import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import androidx.core.view.GravityCompat
@@ -22,72 +22,92 @@ import androidx.core.widget.addTextChangedListener
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.firebase.firestore.ListenerRegistration
-import com.bumptech.glide.Glide
-import com.google.mlkit.vision.barcode.common.Barcode
-import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
-import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
-import com.google.zxing.BarcodeFormat
-import com.google.zxing.MultiFormatWriter
 import com.gomezmart.app.*
 import com.gomezmart.app.adapter.ProductAdapter
 import com.gomezmart.app.data.AppDatabase
-import com.gomezmart.app.data.MovementLogEntity
 import com.gomezmart.app.data.ProductEntity
+import com.gomezmart.app.data.SaleEntity
 import com.gomezmart.app.databinding.ActivityInventarioBinding
+import com.gomezmart.app.inventory.InventoryInsights
+import com.gomezmart.app.inventory.InventoryInsights.Status
+import com.gomezmart.app.inventory.InventoryLabels
+import com.gomezmart.app.inventory.InventoryProSheets
+import com.gomezmart.app.inventory.InventoryQuickSheet
+import com.gomezmart.app.inventory.InventoryStockOps
+import com.gomezmart.app.performance.PerformanceReportPdf
+import com.gomezmart.app.performance.PerformanceUi
+import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.gomezmart.app.util.VoiceRecognitionHelper
+import com.google.android.material.chip.Chip
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import kotlinx.coroutines.*
 import java.io.File
-import java.io.FileOutputStream
-import java.text.SimpleDateFormat
-import java.util.*
 
+/**
+ * Inventario (rediseño 2026-12): resumen del valor de la mercadería, buscador con voz y escáner,
+ * chips rápidos por estado, filtros (categoría, Mercado, orden, umbral de poco stock), panel
+ * "Necesitan atención", ficha rápida con ajustes y las funciones PRO de reponer y conteo físico.
+ */
 class StockFragment : Fragment() {
 
     private var _binding: ActivityInventarioBinding? = null
     private val binding get() = _binding!!
-    
-    private val adapter by lazy { 
+
+    private val adapter by lazy {
         ProductAdapter(
-            onEdit = { product -> 
-                val intent = Intent(requireContext(), AddProductActivity::class.java)
-                intent.putExtra("PRODUCT_ID", product.id)
-                startActivity(intent)
+            onEdit = { product ->
+                startActivity(Intent(requireContext(), AddProductActivity::class.java).putExtra("PRODUCT_ID", product.id))
             },
-            onViewLabel = { product -> showProductLabel(product) },
-            onStockQuickChange = { product, delta -> 
-                handleStockQuickChange(product, delta)
-            },
+            onViewLabel = { product -> openQuickSheet(product) },
+            onStockQuickChange = { product, delta -> handleStockQuickChange(product, delta) },
             onSelectionChanged = { count -> updateMultiSelectUI(count) }
         )
     }
-    
+
+    private enum class Sort(val label: String) {
+        URGENTE("Más urgente"), NOMBRE("Nombre"), STOCK("Stock"), PRECIO("Precio"), GANANCIA("Ganancia %"), VENDIDOS("Más vendidos")
+    }
+
+    private enum class Quick { TODOS, AGOTADOS, POCO, POR_VENCER, SIN_MOVERSE }
+
     private val database: AppDatabase?
         get() = context?.applicationContext?.let { AppDatabase.getDatabase(it) }
     private var loadJob: Job? = null
-    private var lastLoadedList: List<ProductEntity> = emptyList()
-    private var currentSortAttribute: String = "NOMBRE"
-    private var isAscending: Boolean = true
+    private var currentSort = Sort.URGENTE
+    private var isReversed = false
     private var currentCategory: String = "Todos"
     private var currentSearchQuery: String = ""
     /** null = Todos. */
-    private var marketFilter: com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState? = null
-    private var filterLowStock: Boolean = false
+    private var marketFilter: ProductMarketplacePolicy.InventoryPublishState? = null
+    private var quickFilter = Quick.TODOS
     private var isMultiSelectMode: Boolean = false
     private val voiceHelper by lazy { context?.let { VoiceRecognitionHelper(it) } }
-    private var syncStatusText: String = "Sincronizado"
     private var lastUnsyncedCount: Int = 0
     private var isNetworkAvailable: Boolean = true
     private var syncEventsJob: Job? = null
+    private var networkCallback: android.net.ConnectivityManager.NetworkCallback? = null
+
+    // Último cálculo (para la ficha rápida, el PDF y el panel de atención)
+    private var lastInsights: Map<String, InventoryInsights.ProductInsight> = emptyMap()
+    private var lastSummary: InventoryInsights.Summary? = null
+    private var lastAllProducts: List<ProductEntity> = emptyList()
+    private var lastAttentionKey: String? = null
+    private val quickChips = mutableMapOf<Quick, Chip>()
+
+    // Ventas de 30 días en memoria: no se releen en cada tecla del buscador.
+    private var cachedSales: List<SaleEntity> = emptyList()
+    private var cachedLastSale: Map<String, Long> = emptyMap()
+    private var cachedSalesAt: Long = 0L
 
     fun openDrawer() {
-        if (_binding != null) {
-            binding.drawerLayoutInventario.openDrawer(GravityCompat.START)
-        }
+        if (_binding != null) binding.drawerLayoutInventario.openDrawer(GravityCompat.START)
     }
 
     override fun onStart() {
         super.onStart()
+        invalidateSales()
         loadProducts()
         syncEventsJob?.cancel()
         syncEventsJob = viewLifecycleOwner.lifecycleScope.launch {
@@ -95,7 +115,7 @@ class StockFragment : Fragment() {
                 if (ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.INVENTORY ||
                     ev.domain == com.gomezmart.app.sync.BusinessRealtimeSyncEngine.SyncDomain.UPLOAD_COMPLETED
                 ) {
-                    if (_binding != null) loadProducts()
+                    if (_binding != null) { invalidateSales(); loadProducts() }
                 }
             }
         }
@@ -115,15 +135,9 @@ class StockFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        
-        // Manejar insets para que la cabecera no sea tapada por la barra de estado y el FAB
+
         val base = activity as? BaseActivity
         base?.applyWindowInsets(binding.layoutStockHeader, applyTop = true, applyBottom = false)
-        activity?.let {
-            com.gomezmart.app.featured.FeaturedEntry.bind(
-                it, binding.layoutFeaturedEntry, binding.btnFeaturedEntryPromote, binding.btnFeaturedEntryStats, "PRODUCTS"
-            )
-        }
         keepFabOutOfKeyboard()
 
         ViewCompat.setOnApplyWindowInsetsListener(binding.drawerScrollViewInventario) { v, insets ->
@@ -137,14 +151,19 @@ class StockFragment : Fragment() {
         val businessType = prefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
         adapter.setBusinessType(businessType)
 
+        val name = InventoryLabels.businessName(requireContext())
+        binding.tvInvBusinessName.text = name
+        binding.tvInvBusinessName.visibility = View.VISIBLE
+
+        setupQuickChips()
         setupSyncIndicator()
         setupRecyclerView()
         setupListeners()
+        renderThreshold()
     }
 
     /**
-     * El botón "+" no sube con el teclado (antes su margen sumaba el alto del teclado y quedaba
-     * flotando sobre la lista al usar el buscador): se oculta mientras el teclado está abierto
+     * El botón "Producto" no sube con el teclado: se oculta mientras el teclado está abierto
      * y vuelve a su sitio al cerrarlo. Solo respeta la barra de navegación del sistema.
      */
     private fun keepFabOutOfKeyboard() {
@@ -177,6 +196,7 @@ class StockFragment : Fragment() {
     override fun onHiddenChanged(hidden: Boolean) {
         super.onHiddenChanged(hidden)
         if (!hidden) {
+            invalidateSales()
             loadProducts()
             refreshMarketplaceVisibility()
         } else {
@@ -196,7 +216,7 @@ class StockFragment : Fragment() {
 
     /**
      * Escucha en tiempo real qué productos ven de verdad los compradores, para el indicador del
-     * inventario ("Publicando en el Mercado…" pasa a "En Mercado" en cuanto el servidor lo publica).
+     * inventario ("Publicando…" pasa a "Mercado" en cuanto el servidor lo publica).
      */
     private fun refreshMarketplaceVisibility() {
         val ctx = context ?: return
@@ -229,13 +249,15 @@ class StockFragment : Fragment() {
         }
     }
 
+    // ------------------------------------------------------------------ Sincronización
+
     private fun setupSyncIndicator() {
         if ((activity as? BaseActivity)?.isGuestUser() == true) {
             binding.btnSyncIndicator.visibility = View.GONE
             return
         }
         val cm = requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager
-        val networkCallback = object : android.net.ConnectivityManager.NetworkCallback() {
+        val callback = object : android.net.ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: android.net.Network) {
                 isNetworkAvailable = true
                 activity?.runOnUiThread { updateSyncIconState() }
@@ -245,7 +267,7 @@ class StockFragment : Fragment() {
                 activity?.runOnUiThread { updateSyncIconState() }
             }
         }
-        cm.registerDefaultNetworkCallback(networkCallback)
+        runCatching { cm.registerDefaultNetworkCallback(callback); networkCallback = callback }
         updateSyncIconState()
     }
 
@@ -255,31 +277,26 @@ class StockFragment : Fragment() {
             return
         }
         val dbInstance = database ?: return
-        lifecycleScope.launch(Dispatchers.IO) {
+        viewLifecycleOwnerOrNull()?.lifecycleScope?.launch(Dispatchers.IO) {
             val activeProducts = dbInstance.productDao().allProducts.filter { !it.isDeleted }
             val unsynced = activeProducts.count { !it.isSynced }
             lastUnsyncedCount = unsynced
-            val pendingPhotos = activeProducts.sumOf { p ->
-                runCatching {
-                    com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
-                        com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
-                    ) { path -> File(path).exists() }
-                }.getOrDefault(0)
-            }
+            val pendingPhotos = activeProducts.sumOf { countPendingPhotos(it) }
 
             withContext(Dispatchers.Main) {
                 if (_binding == null) return@withContext
                 renderPendingPhotosBanner(pendingPhotos)
                 val networkStatus = if (isNetworkAvailable) "Conectado" else "Sin internet"
-                syncStatusText = if (unsynced > 0) "Sincronizando ($unsynced pendientes)" else "Todo al día"
-                
-                if (unsynced > 0) {
-                    binding.btnSyncIndicator.setImageResource(android.R.drawable.stat_notify_sync)
-                    binding.btnSyncIndicator.imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
-                } else {
-                    binding.btnSyncIndicator.setImageResource(android.R.drawable.stat_sys_download_done)
-                    binding.btnSyncIndicator.imageTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
+                val syncStatusText = if (unsynced > 0) "Sincronizando ($unsynced pendientes)" else "Todo al día"
+                val pill = binding.btnSyncIndicator
+                val (text, fg, bg) = when {
+                    !isNetworkAvailable -> Triple("Sin internet", Color.parseColor("#374151"), Color.parseColor("#F3F4F6"))
+                    unsynced > 0 -> Triple("⟳ $unsynced pendiente${if (unsynced == 1) "" else "s"}", Color.parseColor("#92400E"), Color.parseColor("#FEF3C7"))
+                    else -> Triple("● Al día", Color.parseColor("#065F46"), Color.parseColor("#ECFDF5"))
                 }
+                pill.text = text
+                pill.setTextColor(fg)
+                pill.background = GradientDrawable().apply { setColor(bg); cornerRadius = 999f }
 
                 if (showDialog) {
                     AlertDialog.Builder(requireContext())
@@ -292,9 +309,11 @@ class StockFragment : Fragment() {
         }
     }
 
+    private fun viewLifecycleOwnerOrNull() = if (_binding != null) viewLifecycleOwner else null
+
     /**
      * Las fotos sin subir viven solo en la carpeta de la app: si se desinstala o se borran sus datos,
-     * se pierden para siempre. Avisar al dueño y dejarle forzar la subida.
+     * se pierden para siempre. Avisar al dueño y dejarle forzar la subida (este aviso no se oculta).
      */
     private fun renderPendingPhotosBanner(pendingPhotos: Int) {
         val card = binding.cardPendingPhotosBanner
@@ -316,9 +335,7 @@ class StockFragment : Fragment() {
     private var isUploadingPendingPhotos = false
 
     private fun countPendingPhotos(p: ProductEntity): Int = runCatching {
-        com.gomezmart.app.util.ProductMarketplacePolicy.countPendingLocalPhotos(
-            com.gomezmart.app.util.ProductMarketplacePolicy.readSlots(p)
-        ) { path -> File(path).exists() }
+        ProductMarketplacePolicy.countPendingLocalPhotos(ProductMarketplacePolicy.readSlots(p)) { path -> File(path).exists() }
     }.getOrDefault(0)
 
     private fun uploadPendingPhotosNow() {
@@ -380,14 +397,16 @@ class StockFragment : Fragment() {
         loadProducts()
     }
 
+    // ------------------------------------------------------------------ Controles
+
     private fun setupListeners() {
-        binding.btnBackInventario.visibility = View.GONE
-        binding.btnHelpInventario.setOnClickListener { showHelpDialog() }
         binding.btnSyncIndicator.setOnClickListener { updateSyncIconState(true) }
-        
-        binding.btnOpenFilters.setOnClickListener { 
-            binding.drawerLayoutInventario.openDrawer(GravityCompat.START)
-        }
+        binding.btnInvMenu.setOnClickListener { showOverflowMenu(it) }
+        binding.chipOpenFilters.setOnClickListener { openDrawer() }
+        binding.chipMarketMenu.setOnClickListener { showMarketMenu(it) }
+        binding.chipSortMenu.setOnClickListener { showSortSelector() }
+        binding.btnScanInventario.setOnClickListener { checkProductByCode() }
+        binding.btnEmptyShowAll.setOnClickListener { clearAllFilters() }
 
         binding.btnVoiceSearch.setOnClickListener {
             voiceHelper?.startListening { text ->
@@ -398,60 +417,204 @@ class StockFragment : Fragment() {
         }
 
         binding.fabAddProducto.setOnClickListener { showAddProductOptions() }
-        
-        binding.btnExitEditorMode.setOnClickListener { 
-            if (isMultiSelectMode) toggleMultiSelectMode(false)
-        }
+        binding.btnExitEditorMode.setOnClickListener { if (isMultiSelectMode) toggleMultiSelectMode(false) }
 
-        binding.etSearchInventario.addTextChangedListener { 
+        binding.etSearchInventario.addTextChangedListener {
             currentSearchQuery = it.toString()
-            loadProducts() 
-            val isExpanded = currentSearchQuery.isNotEmpty() || binding.etSearchInventario.hasFocus()
-            binding.btnSearchClear.visibility = if (isExpanded) View.VISIBLE else View.GONE
+            loadProducts()
+            binding.btnSearchClear.visibility = if (currentSearchQuery.isNotEmpty()) View.VISIBLE else View.GONE
         }
-
         binding.btnSearchClear.setOnClickListener {
             binding.etSearchInventario.setText("")
             binding.etSearchInventario.clearFocus()
             hideKeyboard()
         }
 
-        // Filtro de publicación en Mercado
-        binding.chipGroupMarketFilter.setOnCheckedStateChangeListener { _, checkedIds ->
-            marketFilter = when (checkedIds.firstOrNull()) {
-                R.id.chipMarketPublished -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE
-                R.id.chipMarketInternal -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY
-                R.id.chipMarketIncomplete -> com.gomezmart.app.util.ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE
-                else -> null
-            }
-            loadProducts()
-        }
-
-        // Filtros en el Drawer
-        binding.chipGroupFilters.setOnCheckedStateChangeListener { _, checkedIds ->
-            filterLowStock = checkedIds.contains(R.id.chipFilterLowStock)
-            loadProducts()
-        }
-
+        // Menú lateral
         binding.btnFilterCategory.setOnClickListener { showCategorySelector() }
-        binding.btnSortAttribute.setOnClickListener { showSortAttributeSelector() }
-        binding.btnSortOrder.setOnClickListener { 
-            isAscending = !isAscending
-            binding.btnSortOrder.text = if (isAscending) "Orden: Ascendente" else "Orden: Descendente"
-            binding.btnSortOrder.setIconResource(if (isAscending) android.R.drawable.arrow_up_float else android.R.drawable.arrow_down_float)
+        binding.btnSortAttribute.setOnClickListener { showSortSelector() }
+        binding.btnSortOrder.setOnClickListener {
+            isReversed = !isReversed
+            renderSortLabels()
             loadProducts()
         }
+        binding.btnThresholdMinus.setOnClickListener { changeThreshold(-1) }
+        binding.btnThresholdPlus.setOnClickListener { changeThreshold(1) }
+        binding.btnDrawerRestock.setOnClickListener { closeDrawer(); openRestock() }
+        binding.btnDrawerCount.setOnClickListener { closeDrawer(); openCount() }
+        binding.btnMultiDelete.setOnClickListener { closeDrawer(); toggleMultiSelectMode(true) }
+        binding.btnExportExcel.setOnClickListener { closeDrawer(); exportInventoryToCsv() }
+    }
 
-        binding.btnMultiDelete.setOnClickListener { 
-            binding.drawerLayoutInventario.closeDrawer(GravityCompat.START)
-            toggleMultiSelectMode(true) 
+    private fun closeDrawer() = binding.drawerLayoutInventario.closeDrawer(GravityCompat.START)
+
+    private fun setupQuickChips() {
+        val group = binding.chipGroupQuick
+        group.removeAllViews()
+        quickChips.clear()
+        val d = resources.displayMetrics.density
+        Quick.values().forEach { q ->
+            val (fg, bg) = when (q) {
+                Quick.TODOS -> Color.parseColor("#374151") to Color.WHITE
+                Quick.AGOTADOS -> Color.parseColor("#991B1B") to Color.parseColor("#FEE2E2")
+                Quick.POCO -> Color.parseColor("#92400E") to Color.parseColor("#FEF3C7")
+                Quick.POR_VENCER -> Color.parseColor("#9A3412") to Color.parseColor("#FFEDD5")
+                Quick.SIN_MOVERSE -> Color.parseColor("#374151") to Color.WHITE
+            }
+            val checked = intArrayOf(android.R.attr.state_checked)
+            val chip = Chip(requireContext()).apply {
+                id = View.generateViewId()
+                isCheckable = true
+                isCheckedIconVisible = false
+                chipBackgroundColor = ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(Color.parseColor("#111827"), bg))
+                setTextColor(ColorStateList(arrayOf(checked, intArrayOf()), intArrayOf(Color.WHITE, fg)))
+                chipStrokeWidth = if (bg == Color.WHITE) 1 * d else 0f
+                chipStrokeColor = ColorStateList.valueOf(Color.parseColor("#E5E7EB"))
+                chipCornerRadius = 999f
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                chipMinHeight = 40 * d
+                isChecked = q == quickFilter
+                text = quickLabel(q, null)
+            }
+            group.addView(chip)
+            quickChips[q] = chip
         }
-        
-        binding.btnExportExcel.setOnClickListener {
-            binding.drawerLayoutInventario.closeDrawer(GravityCompat.START)
-            exportInventoryToCsv()
+        group.setOnCheckedStateChangeListener { _, ids ->
+            val q = quickChips.entries.firstOrNull { it.value.id == ids.firstOrNull() }?.key ?: Quick.TODOS
+            if (q != quickFilter) {
+                quickFilter = q
+                loadProducts()
+            }
         }
     }
+
+    private fun quickLabel(q: Quick, s: InventoryInsights.Summary?): String {
+        fun n(v: Int?) = if (v == null) "" else " $v"
+        return when (q) {
+            Quick.TODOS -> "Todos" + n(s?.productCount)
+            Quick.AGOTADOS -> "Agotados" + n(s?.count(Status.AGOTADO))
+            Quick.POCO -> "Poco stock" + n(s?.count(Status.POCO))
+            Quick.POR_VENCER -> "Por vencer" + n(s?.count(Status.POR_VENCER))
+            Quick.SIN_MOVERSE -> "Sin moverse" + n(s?.count(Status.SIN_MOVERSE))
+        }
+    }
+
+    private fun selectQuick(q: Quick) {
+        quickChips[q]?.let { it.visibility = View.VISIBLE; it.isChecked = true }
+    }
+
+    private fun clearAllFilters() {
+        currentCategory = "Todos"
+        marketFilter = null
+        if (currentSearchQuery.isNotEmpty()) binding.etSearchInventario.setText("")
+        binding.btnFilterCategory.text = "Categoría: todas"
+        binding.chipMarketMenu.text = "Mercado: todos"
+        selectQuick(Quick.TODOS)
+        renderFilterCount()
+        loadProducts()
+    }
+
+    private fun showOverflowMenu(anchor: View) {
+        val menu = PopupMenu(requireContext(), anchor)
+        val m = menu.menu
+        val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        val canFeature = user != null && !user.isAnonymous
+        val paid = InventoryStockOps.isPaid(requireContext())
+        val pro = if (paid) "" else " (PRO)"
+        m.add(0, 1, 0, "Exportar a Excel")
+        m.add(0, 2, 1, "Reporte PDF de inventario$pro")
+        m.add(0, 3, 2, "Seleccionar varios")
+        if (canFeature) {
+            m.add(0, 4, 3, "Destacar productos")
+            m.add(0, 5, 4, "Rendimiento de destacados")
+        }
+        m.add(0, 6, 5, "Lista para reponer$pro")
+        m.add(0, 7, 6, "Conteo físico$pro")
+        m.add(0, 8, 7, "Ayuda")
+        menu.setOnMenuItemClickListener { item ->
+            when (item.itemId) {
+                1 -> exportInventoryToCsv()
+                2 -> shareInventoryPdf()
+                3 -> toggleMultiSelectMode(true)
+                4 -> activity?.let {
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.start(it, "PRODUCTS", open = com.gomezmart.app.featured.FeaturedPromoteActivity.OPEN_PRODUCTS)
+                }
+                5 -> activity?.let {
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.start(it, "PRODUCTS", tab = com.gomezmart.app.featured.FeaturedPromoteActivity.TAB_STATS)
+                }
+                6 -> openRestock()
+                7 -> openCount()
+                8 -> showHelpDialog()
+            }
+            true
+        }
+        menu.show()
+    }
+
+    private fun showMarketMenu(anchor: View) {
+        val menu = PopupMenu(requireContext(), anchor)
+        val options = listOf(
+            "Todos" to null,
+            "En Mercado" to ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE,
+            "Solo internos" to ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY,
+            "Por completar" to ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE
+        )
+        options.forEachIndexed { i, (label, _) -> menu.menu.add(0, i, i, label) }
+        menu.setOnMenuItemClickListener { item ->
+            val (label, state) = options[item.itemId]
+            marketFilter = state
+            binding.chipMarketMenu.text = if (state == null) "Mercado: todos" else "Mercado: ${label.lowercase()}"
+            loadProducts()
+            true
+        }
+        menu.show()
+    }
+
+    private fun showSortSelector() {
+        val sorts = Sort.values()
+        AlertDialog.Builder(requireContext())
+            .setTitle("Ordenar por")
+            .setSingleChoiceItems(sorts.map { it.label }.toTypedArray(), currentSort.ordinal) { d, which ->
+                currentSort = sorts[which]
+                isReversed = false
+                renderSortLabels()
+                loadProducts()
+                d.dismiss()
+            }
+            .setNegativeButton("Cerrar", null)
+            .show()
+    }
+
+    private fun renderSortLabels() {
+        binding.chipSortMenu.text = "Orden: ${currentSort.label}${if (isReversed) " ↑" else ""} ▾"
+        binding.btnSortAttribute.text = "Ordenar por: ${currentSort.label}"
+        binding.btnSortOrder.text = if (isReversed) "Orden: invertido" else "Orden: normal"
+        binding.btnSortOrder.setIconResource(if (isReversed) android.R.drawable.arrow_down_float else android.R.drawable.arrow_up_float)
+    }
+
+    private fun renderThreshold() {
+        val t = InventoryStockOps.lowThreshold(requireContext())
+        binding.tvThresholdValue.text = t.toString()
+        binding.btnThresholdMinus.isEnabled = t > 0
+        renderFilterCount()
+    }
+
+    private fun changeThreshold(delta: Int) {
+        val ctx = context ?: return
+        InventoryStockOps.setLowThreshold(ctx, InventoryStockOps.lowThreshold(ctx) + delta)
+        renderThreshold()
+        loadProducts()
+    }
+
+    private fun renderFilterCount() {
+        val ctx = context ?: return
+        val n = (if (currentCategory != "Todos") 1 else 0) +
+            (if (InventoryStockOps.lowThreshold(ctx) != InventoryInsights.DEFAULT_LOW_THRESHOLD) 1 else 0)
+        binding.chipOpenFilters.text = if (n == 0) "Filtros" else "Filtros · $n"
+    }
+
+    // ------------------------------------------------------------------ Exportar / PDF
 
     private fun exportInventoryToCsv() {
         val dbInstance = database ?: return
@@ -464,9 +627,9 @@ class StockFragment : Fragment() {
             }
             val csvBuilder = StringBuilder("Codigo,Nombre,Categoria,Stock,CostoTotal,PrecioVenta\n")
             products.forEach { p ->
-                val code = (p.codigo ?: "").replace(",", ";")
-                val name = (p.nombre ?: "").replace(",", " ")
-                val cat = (p.categoria ?: "").replace(",", " ")
+                val code = p.codigo.replace(",", ";")
+                val name = p.nombre.replace(",", " ")
+                val cat = p.categoria.replace(",", " ")
                 csvBuilder.append("$code,$name,$cat,${p.stock},${p.precioCosto},${p.precioVenta}\n")
             }
             try {
@@ -487,29 +650,82 @@ class StockFragment : Fragment() {
         }
     }
 
+    /** Reporte PDF del inventario (planes de pago), con el mismo formato que el Rendimiento. */
+    private fun shareInventoryPdf() {
+        val ctx = context ?: return
+        val act = activity ?: return
+        if (!InventoryStockOps.isPaid(ctx)) {
+            Toast.makeText(ctx, "El reporte PDF es parte de los planes de pago", Toast.LENGTH_SHORT).show()
+            com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(act, null)
+            return
+        }
+        val s = lastSummary ?: return Toast.makeText(ctx, "Espera a que termine de calcular", Toast.LENGTH_SHORT).show()
+        val products = lastAllProducts
+        val ins = lastInsights
+        val threshold = InventoryStockOps.lowThreshold(ctx)
+        fun money(v: Double) = CurrencyManager.format(v, ctx)
+        val rows = mutableListOf<Pair<String, String>>()
+        rows += "" to "Resumen"
+        rows += "Productos" to s.productCount.toString()
+        rows += "Unidades en stock" to s.units.toString()
+        rows += "Invertido (al costo)" to money(s.invested)
+        rows += "Valor si vendes todo" to money(s.saleValue)
+        rows += "Ganancia posible" to money(s.potentialProfit)
+        rows += "" to "Estado del stock (poco stock = $threshold o menos)"
+        Status.values().forEach { st -> rows += InventoryLabels.statusName(st) to s.count(st).toString() }
+        val restock = InventoryInsights.restockList(products, ins, threshold)
+        if (restock.isNotEmpty()) {
+            rows += "" to "Para reponer (cubre 2 semanas de ventas)"
+            restock.take(60).forEach { l -> rows += l.name to "${l.quantity} und. · ${money(l.cost)}" }
+            rows += "Total a comprar" to money(restock.sumOf { it.cost })
+        }
+        rows += "" to "Productos"
+        products.sortedWith(InventoryInsights.urgencyComparator(ins)).forEach { p ->
+            val badge = ins[p.id]?.let { InventoryInsights.badgeText(it) } ?: "${p.stock} en stock"
+            rows += p.nombre.ifBlank { "Producto" } to badge
+        }
+        runCatching {
+            val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
+            val file = File(dir, "Inventario_${System.currentTimeMillis()}.pdf")
+            val business = InventoryLabels.businessName(ctx)
+            PerformanceReportPdf.write(file, business, "Reporte de inventario", rows)
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "Inventario - $business")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(send, "Compartir reporte"))
+        }.onFailure {
+            Toast.makeText(ctx, "No se pudo crear el reporte", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ------------------------------------------------------------------ Selección múltiple y alta
+
     private fun toggleMultiSelectMode(enabled: Boolean) {
+        if (_binding == null) return
         isMultiSelectMode = enabled
         adapter.setMultiSelectMode(enabled)
         binding.cardEditorBanner.visibility = if (enabled) View.VISIBLE else View.GONE
-        
+        val fab = binding.fabAddProducto
         if (enabled) {
-            val tv = binding.cardEditorBanner.findViewById<TextView>(android.R.id.text1) ?: 
-                     binding.cardEditorBanner.getChildAt(0).let { if(it is android.view.ViewGroup) it.getChildAt(1) as? TextView else null }
-            tv?.text = "Seleccione los productos para eliminar"
-            binding.btnExitEditorMode.text = "CANCELAR"
-            binding.fabAddProducto.setImageResource(android.R.drawable.ic_menu_delete)
-            binding.fabAddProducto.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#DC2626"))
-            binding.fabAddProducto.setOnClickListener { showMultiDeleteConfirmation() }
+            binding.tvEditorBannerText.text = "Toca los productos que quieres eliminar"
+            fab.text = "Eliminar"
+            fab.setIconResource(android.R.drawable.ic_menu_delete)
+            fab.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
+            fab.setOnClickListener { showMultiDeleteConfirmation() }
         } else {
-            binding.btnExitEditorMode.text = "SALIR"
-            binding.fabAddProducto.setImageResource(android.R.drawable.ic_input_add)
-            binding.fabAddProducto.backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#9333EA"))
-            binding.fabAddProducto.setOnClickListener { showAddProductOptions() }
+            fab.text = "Producto"
+            fab.setIconResource(R.drawable.ic_add_rounded_24)
+            fab.backgroundTintList = ColorStateList.valueOf(InventoryLabels.C.PURPLE)
+            fab.setOnClickListener { showAddProductOptions() }
             loadProducts()
         }
     }
 
-    /** Botón + del inventario: ficha completa o carga rápida múltiple. */
+    /** Botón "Producto": ficha completa o carga rápida múltiple. */
     private fun showAddProductOptions() {
         val ctx = context ?: return
         val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(ctx)
@@ -534,80 +750,110 @@ class StockFragment : Fragment() {
     private fun updateMultiSelectUI(count: Int) {
         if (count == -1) { toggleMultiSelectMode(true); return }
         if (isMultiSelectMode && count == 0) { toggleMultiSelectMode(false); return }
-        val tv = binding.cardEditorBanner.findViewById<TextView>(android.R.id.text1) ?: 
-                 binding.cardEditorBanner.getChildAt(0).let { if(it is android.view.ViewGroup) it.getChildAt(1) as? TextView else null }
-        tv?.text = "$count seleccionados"
+        binding.tvEditorBannerText.text = if (count == 1) "1 seleccionado" else "$count seleccionados"
     }
 
     private fun handleStockQuickChange(product: ProductEntity, delta: Int) {
-        val dbInstance = database ?: return
-        val ctx = context ?: return
+        val ctx = context?.applicationContext ?: return
+        // Copia: el objeto de la lista no se toca, así la lista detecta el cambio al recargar.
+        val p = product.copy()
         lifecycleScope.launch(Dispatchers.IO) {
-            product.stock += delta
-            if (product.stock < 0) product.stock = 0
-            product.isSynced = false
-            dbInstance.productDao().update(product)
-            SyncManager(ctx).syncProductToCloud(product)
-            
+            p.stock = (p.stock + delta).coerceAtLeast(0)
+            p.isSynced = false
+            database?.productDao()?.update(p)
+            SyncManager(ctx).syncProductToCloud(p)
             withContext(Dispatchers.Main) {
                 loadProducts()
-                Toast.makeText(ctx, "${product.nombre}: ${product.stock}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, "${p.nombre}: ${p.stock}", Toast.LENGTH_SHORT).show()
             }
         }
     }
 
+    // ------------------------------------------------------------------ Carga
+
+    private fun invalidateSales() { cachedSalesAt = 0L }
+
     private fun loadProducts() {
         val ctx = context ?: return
         val dbInstance = database ?: return
-        val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-        val businessCurrency = prefs.getString("currency_symbol", "S/") ?: "S/"
+        if (_binding == null) return
+        val threshold = InventoryStockOps.lowThreshold(ctx)
+        val query = currentSearchQuery.trim().lowercase()
+        val category = currentCategory
+        val publishFilter = marketFilter
+        val quick = quickFilter
+        val sort = currentSort
+        val reversed = isReversed
 
         loadJob?.cancel()
-        loadJob = lifecycleScope.launch(Dispatchers.IO) {
+        loadJob = viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val searchPattern = if (currentSearchQuery.isBlank()) "%%" else "%$currentSearchQuery%"
-                var dbList = dbInstance.productDao().getFilteredAndSorted(searchPattern, currentCategory)
-                
-                val totalInvestment = dbList.sumOf { it.precioCosto * it.stock }
-                val totalSaleValue = dbList.sumOf { it.precioVenta * it.stock }
-
-                if (filterLowStock) {
-                    dbList = dbList.filter { it.stock <= 5 && !it.isDeleted }
+                val now = System.currentTimeMillis()
+                val all = dbInstance.productDao().allProducts.filter { !it.isDeleted }
+                if (now - cachedSalesAt > 60_000L) {
+                    cachedSales = runCatching { dbInstance.saleDao().getSalesInRange(now - InventoryInsights.WINDOW_DAYS * InventoryInsights.DAY_MS, now) }.getOrDefault(emptyList())
+                    cachedLastSale = runCatching { dbInstance.saleDao().getLastSalePerProduct().associate { it.productId to it.lastSale } }.getOrDefault(emptyMap())
+                    cachedSalesAt = now
                 }
-
-                val publishFilter = marketFilter
-                if (publishFilter != null) {
-                    dbList = dbList.filter {
-                        runCatching {
-                            com.gomezmart.app.util.ProductMarketplacePolicy.evaluateEntity(it).publishState == publishFilter
-                        }.getOrDefault(false)
-                    }
-                }
-
-                val fullList = when (currentSortAttribute) {
-                    "STOCK" -> if (isAscending) dbList.sortedBy { it.stock } else dbList.sortedByDescending { it.stock }
-                    "PRECIO" -> if (isAscending) dbList.sortedBy { it.precioVenta } else dbList.sortedByDescending { it.precioVenta }
-                    else -> if (isAscending) {
-                        dbList.sortedBy { it.nombre?.lowercase() ?: "" }
-                    } else {
-                        dbList.sortedByDescending { it.nombre?.lowercase() ?: "" }
-                    }
-                }
-
+                val insights = InventoryInsights.analyze(all, cachedSales, cachedLastSale, threshold, now)
+                val summary = InventoryInsights.summarize(all, insights, threshold)
                 if (!isActive) return@launch
 
-                withContext(Dispatchers.Main) {
-                    if (_binding != null && isAdded) {
-                        val isListEmpty = fullList.isEmpty()
-                        binding.rvInventario.visibility = if (isListEmpty) View.GONE else View.VISIBLE
-                        binding.layoutEmptyInventario.visibility = if (isListEmpty) View.VISIBLE else View.GONE
-
-                        adapter.updateList(fullList)
-                        lastLoadedList = fullList
-                        
-                        updateDrawerHeader(totalSaleValue, totalInvestment)
-                        updateSyncIconState()
+                var list = all.asSequence()
+                if (query.isNotEmpty()) {
+                    list = list.filter {
+                        it.nombre.lowercase().contains(query) || it.categoria.lowercase().contains(query) ||
+                            it.codigo.lowercase().contains(query) || it.location.lowercase().contains(query)
                     }
+                }
+                if (category != "Todos") list = list.filter { it.categoria.equals(category, ignoreCase = true) }
+                if (publishFilter != null) {
+                    list = list.filter {
+                        runCatching { ProductMarketplacePolicy.evaluateEntity(it).publishState == publishFilter }.getOrDefault(false)
+                    }
+                }
+                val wanted = when (quick) {
+                    Quick.TODOS -> null
+                    Quick.AGOTADOS -> Status.AGOTADO
+                    Quick.POCO -> Status.POCO
+                    Quick.POR_VENCER -> Status.POR_VENCER
+                    Quick.SIN_MOVERSE -> Status.SIN_MOVERSE
+                }
+                if (wanted != null) list = list.filter { insights[it.id]?.status == wanted }
+
+                val byName = compareBy<ProductEntity> { it.nombre.lowercase() }
+                val comparator: Comparator<ProductEntity> = when (sort) {
+                    Sort.URGENTE -> InventoryInsights.urgencyComparator(insights)
+                    Sort.NOMBRE -> byName
+                    Sort.STOCK -> compareBy<ProductEntity> { it.stock }.then(byName)
+                    Sort.PRECIO -> compareByDescending<ProductEntity> { it.precioVenta }.then(byName)
+                    Sort.GANANCIA -> compareByDescending<ProductEntity> { insights[it.id]?.marginPct ?: -1.0 }.then(byName)
+                    Sort.VENDIDOS -> compareByDescending<ProductEntity> { insights[it.id]?.sold30 ?: 0 }.then(byName)
+                }
+                val finalList = list.sortedWith(if (reversed) comparator.reversed() else comparator).toList()
+
+                withContext(Dispatchers.Main) {
+                    if (_binding == null || !isAdded) return@withContext
+                    lastInsights = insights
+                    lastSummary = summary
+                    lastAllProducts = all
+
+                    val empty = finalList.isEmpty()
+                    binding.rvInventario.visibility = if (empty) View.GONE else View.VISIBLE
+                    binding.layoutEmptyInventario.visibility = if (empty) View.VISIBLE else View.GONE
+                    if (empty) {
+                        val noProducts = all.isEmpty()
+                        binding.tvEmptyInventarioTitle.text = if (noProducts) "Aún no tienes productos" else "No hay productos con este filtro"
+                        binding.tvEmptyInventarioSubtitle.text = if (noProducts) "Toca \"Producto\" para agregar el primero." else "Prueba con otro nombre o muestra todos."
+                        binding.btnEmptyShowAll.visibility = if (noProducts) View.GONE else View.VISIBLE
+                    }
+                    adapter.updateList(finalList, insights)
+
+                    renderHero(summary)
+                    renderQuickChips(summary)
+                    renderAttention(summary)
+                    updateDrawerHeader(summary.saleValue, summary.invested)
+                    updateSyncIconState()
                 }
             } catch (e: Exception) {
                 if (e !is CancellationException) e.printStackTrace()
@@ -615,16 +861,96 @@ class StockFragment : Fragment() {
         }
     }
 
-    private fun updateDrawerHeader(totalSale: Double, investment: Double) {
-        try {
-            if (_binding != null) {
-                val ctx = context ?: return
-                binding.includedDrawerHeader.tvDrawerValorTotal.text = com.gomezmart.app.util.CurrencyManager.format(totalSale, ctx)
-                binding.includedDrawerHeader.tvDrawerInversionTotal.text = com.gomezmart.app.util.CurrencyManager.format(investment, ctx)
-            }
-        } catch (e: Exception) {}
+    private fun renderHero(s: InventoryInsights.Summary) {
+        val ctx = context ?: return
+        val unid = String.format(java.util.Locale.US, "%,d", s.units)
+        binding.tvInvHeroCounts.text = "${s.productCount} producto${if (s.productCount == 1) "" else "s"} · $unid unid."
+        binding.tvInvHeroInvested.text = CurrencyManager.format(s.invested, ctx)
+        binding.tvInvHeroSaleValue.text = CurrencyManager.format(s.saleValue, ctx)
+        binding.tvInvHeroProfit.text = CurrencyManager.format(s.potentialProfit, ctx)
+        binding.tvInvHeroProfit.setTextColor(if (s.potentialProfit < 0) Color.parseColor("#FCA5A5") else Color.parseColor("#6EE7B7"))
+        fun weight(v: View, w: Float) {
+            (v.layoutParams as LinearLayout.LayoutParams).weight = w
+        }
+        weight(binding.viewHeroBarOk, s.healthyFraction)
+        weight(binding.viewHeroBarLow, s.lowFraction)
+        weight(binding.viewHeroBarOut, s.outFraction)
+        binding.layoutInvHeroBar.weightSum = if (s.productCount == 0) 1f else 1f
+        binding.layoutInvHeroBar.requestLayout()
+        binding.layoutInvHeroBar.contentDescription =
+            "${s.productCount - s.count(Status.POCO) - s.count(Status.AGOTADO)} con stock sano, ${s.count(Status.POCO)} con poco stock, ${s.count(Status.AGOTADO)} agotados"
     }
 
+    private fun renderQuickChips(s: InventoryInsights.Summary) {
+        quickChips.forEach { (q, chip) ->
+            chip.text = quickLabel(q, s)
+            chip.visibility = if (q == Quick.POR_VENCER && s.count(Status.POR_VENCER) == 0 && quickFilter != q) View.GONE else View.VISIBLE
+        }
+    }
+
+    /** Panel "Necesitan atención": botón Ocultar visible y pastilla para volver a mostrarlo. */
+    private fun renderAttention(s: InventoryInsights.Summary) {
+        val ctx = context ?: return
+        val holder = binding.layoutAttentionHolder
+        val out = s.count(Status.AGOTADO)
+        val low = s.count(Status.POCO)
+        val exp = s.count(Status.POR_VENCER)
+        val key = "$out|$low|$exp|${s.urgentRestockCost}"
+        if (key == lastAttentionKey) return
+        lastAttentionKey = key
+        holder.removeAllViews()
+        if (out + low + exp == 0) {
+            holder.visibility = View.GONE
+            return
+        }
+        val ui = PerformanceUi(ctx)
+        val rows = mutableListOf<View>()
+        if (out + low > 0) {
+            val parts = buildList {
+                if (out > 0) add(if (out == 1) "1 agotado" else "$out agotados")
+                if (low > 0) add(if (low == 1) "1 por agotarse" else "$low por agotarse")
+            }.joinToString(" y ")
+            val cost = if (s.urgentRestockCost > 0) ". Reponerlos cuesta ${CurrencyManager.format(s.urgentRestockCost, ctx)}" else ""
+            rows += ui.insightRow("${parts.replaceFirstChar { it.uppercase() }}$cost.", "Ver lista para reponer") { openRestock() }
+        }
+        if (exp > 0) {
+            rows += ui.insightRow(
+                if (exp == 1) "1 producto vence en 7 días o menos." else "$exp productos vencen en 7 días o menos.",
+                "Ver cuáles"
+            ) { selectQuick(Quick.POR_VENCER) }
+        }
+        holder.addView(ui.dismissiblePanel("inventory_attention_hidden", "Necesitan atención", rows))
+        holder.visibility = View.VISIBLE
+    }
+
+    private fun updateDrawerHeader(totalSale: Double, investment: Double) {
+        val ctx = context ?: return
+        runCatching {
+            binding.includedDrawerHeader.tvDrawerValorTotal.text = CurrencyManager.format(totalSale, ctx)
+            binding.includedDrawerHeader.tvDrawerInversionTotal.text = CurrencyManager.format(investment, ctx)
+        }
+    }
+
+    // ------------------------------------------------------------------ Ficha, escáner, PRO
+
+    private fun openQuickSheet(p: ProductEntity) {
+        val act = activity ?: return
+        InventoryQuickSheet.show(act, viewLifecycleOwner, p, lastInsights[p.id]) {
+            if (_binding != null) loadProducts()
+        }
+    }
+
+    private fun openRestock() {
+        val act = activity ?: return
+        InventoryProSheets.showRestock(act, viewLifecycleOwner) { if (_binding != null) loadProducts() }
+    }
+
+    private fun openCount() {
+        val act = activity ?: return
+        InventoryProSheets.showCount(act, viewLifecycleOwner) { if (_binding != null) loadProducts() }
+    }
+
+    /** Escanea un código: si el producto existe abre su ficha; si no, ofrece agregarlo. */
     private fun checkProductByCode() {
         val ctx = context ?: return
         val dbInstance = database ?: return
@@ -635,34 +961,26 @@ class StockFragment : Fragment() {
 
         com.gomezmart.app.util.CodeScannerHelper.startScan(ctx, options)
             .addOnSuccessListener { barcode ->
-                val code = barcode.rawValue ?: ""
-                if (code.isNotEmpty()) {
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        val product = dbInstance.productDao().allProducts.find { 
-                            it.codigo?.split(",")?.contains(code) == true || it.codigo == code 
+                val code = barcode.rawValue?.trim().orEmpty()
+                if (code.isEmpty() || _binding == null) return@addOnSuccessListener
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val product = withContext(Dispatchers.IO) {
+                        dbInstance.productDao().allProducts.find { p ->
+                            !p.isDeleted && (p.codigo == code || p.codigo.split(",").any { it.trim() == code })
                         }
-                        withContext(Dispatchers.Main) {
-                            val alertCtx = context ?: return@withContext
-                            if (product != null) {
-                                AlertDialog.Builder(alertCtx)
-                                    .setTitle("Producto Encontrado ✅")
-                                    .setMessage("Nombre: ${product.nombre}\nStock: ${product.stock}\nPrecio: S/ ${product.precioVenta}")
-                                    .setPositiveButton("Ver Ficha") { _, _ -> showProductLabel(product) }
-                                    .setNegativeButton("Cerrar", null)
-                                    .show()
-                            } else {
-                                AlertDialog.Builder(alertCtx)
-                                    .setTitle("No registrado ❌")
-                                    .setMessage("El código $code no existe.")
-                                    .setPositiveButton("Añadir") { _, _ ->
-                                        val intent = Intent(alertCtx, AddProductActivity::class.java)
-                                        intent.putExtra("EXTRA_SCANNED_CODE", code)
-                                        startActivity(intent)
-                                    }
-                                    .setNegativeButton("Cerrar", null)
-                                    .show()
+                    }
+                    val alertCtx = context ?: return@launch
+                    if (product != null) {
+                        openQuickSheet(product)
+                    } else {
+                        AlertDialog.Builder(alertCtx)
+                            .setTitle("No registrado")
+                            .setMessage("El código $code no está en tu inventario.")
+                            .setPositiveButton("Añadir producto") { _, _ ->
+                                startActivity(Intent(alertCtx, AddProductActivity::class.java).putExtra("EXTRA_SCANNED_CODE", code))
                             }
-                        }
+                            .setNegativeButton("Cerrar", null)
+                            .show()
                     }
                 }
             }
@@ -673,16 +991,15 @@ class StockFragment : Fragment() {
         if (selected.isEmpty()) return
         val ctx = context ?: return
         val dbInstance = database ?: return
-        
+
         AlertDialog.Builder(ctx)
             .setTitle("Eliminar")
             .setMessage("¿Borrar ${selected.size} productos?")
             .setPositiveButton("Eliminar") { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     val sm = SyncManager(ctx)
-                    selected.forEach { p ->
-                        p.isDeleted = true
-                        p.isSynced = false
+                    selected.forEach { original ->
+                        val p = original.copy(isDeleted = true, isSynced = false)
                         dbInstance.productDao().update(p)
                         sm.deleteProductFromCloud(p.id)
                     }
@@ -700,42 +1017,34 @@ class StockFragment : Fragment() {
         val dbInstance = database ?: return
         val ctx = context ?: return
         lifecycleScope.launch {
-            val categories = withContext(Dispatchers.IO) { 
-                val list = dbInstance.productDao().uniqueCategories.toMutableList()
-                if (!list.contains("Todos")) list.add(0, "Todos")
+            val categories = withContext(Dispatchers.IO) {
+                val list = dbInstance.productDao().uniqueCategories.filter { it.isNotBlank() }.toMutableList()
+                list.remove("Todos")
+                list.add(0, "Todos")
                 list.toTypedArray()
             }
             AlertDialog.Builder(ctx)
                 .setTitle("Categoría")
                 .setItems(categories) { _, which ->
                     currentCategory = categories[which]
-                    binding.btnFilterCategory.text = if (currentCategory == "Todos") "Categoría" else currentCategory
+                    binding.btnFilterCategory.text = if (currentCategory == "Todos") "Categoría: todas" else "Categoría: $currentCategory"
+                    renderFilterCount()
                     loadProducts()
                 }.show()
         }
     }
 
-    private fun showSortAttributeSelector() {
-        val options = arrayOf("Nombre", "Stock", "Precio")
-        val values = arrayOf("NOMBRE", "STOCK", "PRECIO")
-        AlertDialog.Builder(requireContext())
-            .setTitle("Ordenar por")
-            .setItems(options) { _, which ->
-                currentSortAttribute = values[which]
-                binding.btnSortAttribute.text = "Ordenar por: ${options[which]}"
-                loadProducts()
-            }.show()
-    }
-
-    private fun toggleSortOrder() {
-        isAscending = !isAscending
-        loadProducts()
-    }
-
     private fun showHelpDialog() {
         AlertDialog.Builder(requireContext())
             .setTitle("Inventario")
-            .setMessage("Mantén tus existencias actualizadas.")
+            .setMessage(
+                "• La tarjeta de arriba muestra cuánto vale tu mercadería: lo invertido, lo que cobrarías si vendes todo y lo que ganarías.\n\n" +
+                    "• Los colores de cada producto: rojo agotado, ámbar poco stock (o se acaba en 7 días al ritmo de tus ventas), naranja por vencer y gris sin ventas en 30 días.\n\n" +
+                    "• Toca un producto para ver su ficha y ajustar el stock con un motivo. Mantén presionado para seleccionar varios.\n\n" +
+                    "• Usa − y + en la lista para cambios rápidos de una unidad.\n\n" +
+                    "• En Filtros eliges la categoría, el orden y desde cuántas unidades es \"poco stock\".\n\n" +
+                    "• Con PRO: lista para reponer con cantidades sugeridas, conteo físico, historial completo y reporte PDF."
+            )
             .setPositiveButton("Entendido", null).show()
     }
 
@@ -744,14 +1053,15 @@ class StockFragment : Fragment() {
         imm.hideSoftInputFromWindow(binding.etSearchInventario.windowToken, 0)
     }
 
-    private fun showProductLabel(p: ProductEntity) {
-        com.gomezmart.app.dialog.ProductQuickViewSheet.show(requireActivity(), viewLifecycleOwner, p) { product ->
-            startActivity(Intent(requireContext(), AddProductActivity::class.java).putExtra("PRODUCT_ID", product.id))
-        }
-    }
-
     override fun onDestroyView() {
         super.onDestroyView()
+        networkCallback?.let { cb ->
+            runCatching {
+                (requireContext().getSystemService(Context.CONNECTIVITY_SERVICE) as android.net.ConnectivityManager).unregisterNetworkCallback(cb)
+            }
+        }
+        networkCallback = null
+        lastAttentionKey = null
         _binding = null
     }
 }

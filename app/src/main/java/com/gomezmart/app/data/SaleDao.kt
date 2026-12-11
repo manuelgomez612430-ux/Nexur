@@ -64,4 +64,14 @@ interface SaleDao {
 
     @Query("DELETE FROM sales WHERE id = :id")
     fun deleteById(id: String)
+
+    /** Ventas de un producto, la más reciente primero (ficha rápida del Inventario). */
+    @Query("SELECT * FROM sales WHERE productId = :productId AND isDeleted = 0 AND timestamp >= :fromTime ORDER BY timestamp DESC LIMIT :limit")
+    fun getSalesForProduct(productId: String, fromTime: Long, limit: Int): List<SaleEntity>
+
+    /** Última venta de cada producto (para "Sin ventas N días" en el Inventario). */
+    @Query("SELECT productId, MAX(timestamp) AS lastSale FROM sales WHERE isDeleted = 0 AND productId != '' GROUP BY productId")
+    fun getLastSalePerProduct(): List<ProductLastSale>
 }
+
+data class ProductLastSale(val productId: String, val lastSale: Long)

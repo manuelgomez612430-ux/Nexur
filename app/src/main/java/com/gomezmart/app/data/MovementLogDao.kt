@@ -57,4 +57,8 @@ interface MovementLogDao {
 
     @Query("DELETE FROM movement_logs WHERE id = :id")
     suspend fun deleteById(id: String)
+
+    /** Movimientos de un tipo ligados a un registro (p. ej. ajustes de stock de un producto). */
+    @Query("SELECT * FROM movement_logs WHERE type = :type AND referenceId = :referenceId AND isDeleted = 0 AND timestamp >= :fromTime ORDER BY timestamp DESC LIMIT :limit")
+    suspend fun getLogsByTypeAndReference(type: String, referenceId: String, fromTime: Long, limit: Int): List<MovementLogEntity>
 }
