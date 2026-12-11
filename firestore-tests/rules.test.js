@@ -1054,3 +1054,19 @@ describe('Pedidos confiables (perfil de comprador, NO_SHOW)', () => {
     await assertSucceeds(updateDoc(doc(ctx.owner(), 'orders/n5'), { lastMessage: 'ok' }));
   });
 });
+
+describe('Cambiar de cuenta (account_switch_keys)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await setDoc(doc(c.firestore(), 'account_switch_keys/k1'), { uid: 'owner1', secretHash: 'abc', createdAt: 1 });
+    });
+  });
+  it('nadie lee ni escribe las llaves desde la app, ni el dueño', async () => {
+    for (const c of [ctx.owner, ctx.buyer, ctx.evil, ctx.anon, ctx.unauth]) {
+      await assertFails(getDoc(doc(c(), 'account_switch_keys/k1')));
+      await assertFails(setDoc(doc(c(), 'account_switch_keys/k2'), { uid: 'owner1', secretHash: 'x' }));
+      await assertFails(deleteDoc(doc(c(), 'account_switch_keys/k1')));
+    }
+    await assertFails(getDocs(query(collection(ctx.owner(), 'account_switch_keys'), where('uid', '==', 'owner1'))));
+  });
+});

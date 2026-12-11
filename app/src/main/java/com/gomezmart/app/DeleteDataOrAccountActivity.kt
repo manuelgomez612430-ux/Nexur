@@ -353,6 +353,8 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                 }
 
                 progressDialog.dismiss()
+                // La cuenta ya no existe: sale de "Cambiar de cuenta" (el servidor ya borró sus llaves).
+                com.gomezmart.app.accountswitch.AccountSwitcher.removeLocalOnly(this@DeleteDataOrAccountActivity, userId)
                 SessionManager.signOutCompletely(this@DeleteDataOrAccountActivity)
 
                 Toast.makeText(this@DeleteDataOrAccountActivity, "Tu cuenta, tienda y productos han sido eliminados por completo del mercado ✅", Toast.LENGTH_LONG).show()

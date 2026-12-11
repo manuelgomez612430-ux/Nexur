@@ -26,6 +26,78 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
     companion object {
         val isRunning = AtomicBoolean(false)
         val resyncRequested = AtomicBoolean(false)
+
+        /**
+         * ¿Quedan cambios hechos en este teléfono sin subir a la nube? (ventas, productos, préstamos,
+         * ajustes…). Se usa antes de cambiar de cuenta: al cambiar se borra la base local.
+         */
+        suspend fun hasPendingLocalChanges(context: Context): Boolean {
+            val ldb = try { AppDatabase.getDatabase(context.applicationContext) } catch (_: Exception) { return false }
+            return try {
+                pendingChangesIn(context.applicationContext, ldb)
+            } catch (_: Exception) {
+                false
+            }
+        }
+
+        private suspend fun pendingChangesIn(context: Context, ldb: AppDatabase): Boolean {
+            if (PendingSettingsSyncStore.hasPending(context)) return true
+            return ldb.productDao().allUnsyncedProducts.isNotEmpty() ||
+                ldb.productDao().deletedProducts.isNotEmpty() ||
+                ldb.saleDao().allUnsyncedSales.isNotEmpty() ||
+                ldb.saleDao().deletedSales.isNotEmpty() ||
+                ldb.expenseDao().getAllUnsyncedExpenses().isNotEmpty() ||
+                ldb.expenseDao().getDeletedExpenses().isNotEmpty() ||
+                ldb.expenseCategoryDao().getUnsynced().isNotEmpty() ||
+                ldb.debtorDao().getAllUnsyncedDebtors().isNotEmpty() ||
+                ldb.debtorDao().getDeletedDebtors().isNotEmpty() ||
+                ldb.debtorDao().getAllUnsyncedDebtDetails().isNotEmpty() ||
+                ldb.debtorDao().getDeletedDebtDetails().isNotEmpty() ||
+                ldb.customerDao().getAllUnsyncedCustomers().isNotEmpty() ||
+                ldb.customerDao().getDeletedCustomers().isNotEmpty() ||
+                ldb.providerDao().getAllUnsyncedProviders().isNotEmpty() ||
+                ldb.providerDao().getDeletedProviders().isNotEmpty() ||
+                ldb.movementLogDao().getUnsyncedLogs().isNotEmpty() ||
+                ldb.movementLogDao().getDeletedLogs().isNotEmpty() ||
+                ldb.cashDao().getAllUnsyncedSessions().isNotEmpty() ||
+                ldb.cashDao().getDeletedSessions().isNotEmpty() ||
+                ldb.businessDebtDao().getUnsynced().isNotEmpty() ||
+                ldb.businessDebtDao().getDeletedDebts().isNotEmpty() ||
+                ldb.accountDao().getUnsyncedAccounts().isNotEmpty() ||
+                ldb.accountDao().getDeletedAccounts().isNotEmpty() ||
+                ldb.commitmentDao().getUnsynced().isNotEmpty() ||
+                ldb.commitmentDao().getDeletedCommitments().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedClients().isNotEmpty() ||
+                ldb.loanDao().getDeletedClients().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedLoans().isNotEmpty() ||
+                ldb.loanDao().getDeletedLoans().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedInstallments().isNotEmpty() ||
+                ldb.loanDao().getDeletedInstallments().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedLoanExpenses().isNotEmpty() ||
+                ldb.loanDao().getDeletedLoanExpenses().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedPayments().isNotEmpty() ||
+                ldb.loanDao().getDeletedPayments().isNotEmpty() ||
+                ldb.loanDao().getUnsyncedBudgets().isNotEmpty() ||
+                ldb.loanDao().getDeletedBudgets().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedRooms().isNotEmpty() ||
+                ldb.hotelDao().getDeletedRooms().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedBookings().isNotEmpty() ||
+                ldb.hotelDao().getDeletedBookings().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedCharges().isNotEmpty() ||
+                ldb.hotelDao().getDeletedCharges().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedPayments().isNotEmpty() ||
+                ldb.hotelDao().getDeletedPayments().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedMaintenance().isNotEmpty() ||
+                ldb.hotelDao().getDeletedMaintenance().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedLayouts().isNotEmpty() ||
+                ldb.hotelDao().getDeletedLayouts().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedClients().isNotEmpty() ||
+                ldb.hotelDao().getDeletedClients().isNotEmpty() ||
+                ldb.hotelDao().getUnsyncedExtraProducts().isNotEmpty() ||
+                ldb.hotelDao().getDeletedExtraProducts().isNotEmpty() ||
+                ldb.hotelToolDao().getUnsyncedTools().isNotEmpty() ||
+                ldb.hotelToolDao().getDeletedTools().isNotEmpty()
+        }
     }
 
     private val db: FirebaseFirestore? by lazy {
@@ -139,64 +211,8 @@ class SyncWorker(appContext: Context, workerParams: WorkerParameters) :
         }
     }
 
-    private suspend fun hasRemainingPendingChanges(ldb: AppDatabase): Boolean {
-        if (PendingSettingsSyncStore.hasPending(applicationContext)) return true
-        return ldb.productDao().allUnsyncedProducts.isNotEmpty() ||
-            ldb.productDao().deletedProducts.isNotEmpty() ||
-            ldb.saleDao().allUnsyncedSales.isNotEmpty() ||
-            ldb.saleDao().deletedSales.isNotEmpty() ||
-            ldb.expenseDao().getAllUnsyncedExpenses().isNotEmpty() ||
-            ldb.expenseDao().getDeletedExpenses().isNotEmpty() ||
-            ldb.expenseCategoryDao().getUnsynced().isNotEmpty() ||
-            ldb.debtorDao().getAllUnsyncedDebtors().isNotEmpty() ||
-            ldb.debtorDao().getDeletedDebtors().isNotEmpty() ||
-            ldb.debtorDao().getAllUnsyncedDebtDetails().isNotEmpty() ||
-            ldb.debtorDao().getDeletedDebtDetails().isNotEmpty() ||
-            ldb.customerDao().getAllUnsyncedCustomers().isNotEmpty() ||
-            ldb.customerDao().getDeletedCustomers().isNotEmpty() ||
-            ldb.providerDao().getAllUnsyncedProviders().isNotEmpty() ||
-            ldb.providerDao().getDeletedProviders().isNotEmpty() ||
-            ldb.movementLogDao().getUnsyncedLogs().isNotEmpty() ||
-            ldb.movementLogDao().getDeletedLogs().isNotEmpty() ||
-            ldb.cashDao().getAllUnsyncedSessions().isNotEmpty() ||
-            ldb.cashDao().getDeletedSessions().isNotEmpty() ||
-            ldb.businessDebtDao().getUnsynced().isNotEmpty() ||
-            ldb.businessDebtDao().getDeletedDebts().isNotEmpty() ||
-            ldb.accountDao().getUnsyncedAccounts().isNotEmpty() ||
-            ldb.accountDao().getDeletedAccounts().isNotEmpty() ||
-            ldb.commitmentDao().getUnsynced().isNotEmpty() ||
-            ldb.commitmentDao().getDeletedCommitments().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedClients().isNotEmpty() ||
-            ldb.loanDao().getDeletedClients().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedLoans().isNotEmpty() ||
-            ldb.loanDao().getDeletedLoans().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedInstallments().isNotEmpty() ||
-            ldb.loanDao().getDeletedInstallments().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedLoanExpenses().isNotEmpty() ||
-            ldb.loanDao().getDeletedLoanExpenses().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedPayments().isNotEmpty() ||
-            ldb.loanDao().getDeletedPayments().isNotEmpty() ||
-            ldb.loanDao().getUnsyncedBudgets().isNotEmpty() ||
-            ldb.loanDao().getDeletedBudgets().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedRooms().isNotEmpty() ||
-            ldb.hotelDao().getDeletedRooms().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedBookings().isNotEmpty() ||
-            ldb.hotelDao().getDeletedBookings().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedCharges().isNotEmpty() ||
-            ldb.hotelDao().getDeletedCharges().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedPayments().isNotEmpty() ||
-            ldb.hotelDao().getDeletedPayments().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedMaintenance().isNotEmpty() ||
-            ldb.hotelDao().getDeletedMaintenance().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedLayouts().isNotEmpty() ||
-            ldb.hotelDao().getDeletedLayouts().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedClients().isNotEmpty() ||
-            ldb.hotelDao().getDeletedClients().isNotEmpty() ||
-            ldb.hotelDao().getUnsyncedExtraProducts().isNotEmpty() ||
-            ldb.hotelDao().getDeletedExtraProducts().isNotEmpty() ||
-            ldb.hotelToolDao().getUnsyncedTools().isNotEmpty() ||
-            ldb.hotelToolDao().getDeletedTools().isNotEmpty()
-    }
+    private suspend fun hasRemainingPendingChanges(ldb: AppDatabase): Boolean =
+        pendingChangesIn(applicationContext, ldb)
 
     private suspend fun syncPendingSettings(
         firestore: FirebaseFirestore,

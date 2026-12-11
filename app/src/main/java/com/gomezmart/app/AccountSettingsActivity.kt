@@ -349,6 +349,7 @@ class AccountSettingsActivity : BaseActivity() {
             binding.btnLinkGoogle.alpha = 1.0f
 
             binding.tvSignOutLabel.text = "Salir del Modo Invitado"
+            binding.cardSwitchAccount.visibility = View.GONE
 
             updateGoogleLinkStatus()
             return
@@ -380,6 +381,8 @@ class AccountSettingsActivity : BaseActivity() {
             binding.btnSaveAccountPassword.alpha = 1.0f
 
             binding.tvSignOutLabel.text = "Cerrar Sesión"
+            binding.cardSwitchAccount.visibility =
+                if (com.gomezmart.app.accountswitch.AccountSwitcher.isAvailable(this)) View.VISIBLE else View.GONE
         }
 
         binding.tvProfileEmailDisplay.text = user.email
@@ -1011,6 +1014,9 @@ class AccountSettingsActivity : BaseActivity() {
             com.gomezmart.app.util.ChangelogDialogHelper.show(this)
         }
 
+        binding.cardSwitchAccount.setOnClickListener {
+            com.gomezmart.app.accountswitch.AccountSwitcherSheet.show(this)
+        }
         binding.cardSignOutAccount.setOnClickListener { showSignOutConfirmationDialog() }
         binding.cardBuyerProfileSettings.setOnClickListener { showBuyerProfileOptions() }
         binding.cardOpenDeleteOptions.setOnClickListener {
@@ -1537,7 +1543,7 @@ class AccountSettingsActivity : BaseActivity() {
     private fun signOutAndGoToLogin() {
         lifecycleScope.launch {
             try {
-                SessionManager.signOutCompletely(this@AccountSettingsActivity)
+                SessionManager.signOutCompletely(this@AccountSettingsActivity, forgetFromAccountSwitcher = true)
 
                 val intent = Intent(this@AccountSettingsActivity, LoginActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)

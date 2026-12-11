@@ -121,9 +121,24 @@ object SessionManager {
     /**
      * Cierra completamente la sesión de Firebase Auth, Google Sign-In y limpia toda la base
      * de datos local, caché y SharedPreferences de forma atómica y con timeouts para evitar bloqueos.
+     *
+     * [forgetFromAccountSwitcher] = true solo cuando el USUARIO elige "Cerrar sesión": esa cuenta
+     * sale también de "Cambiar de cuenta" (para que no se pueda volver a entrar sin contraseña).
+     * Al cambiar de cuenta, o en cierres forzados (suspensión, etc.), la lista no se toca.
      */
-    suspend fun signOutCompletely(context: Context) = withContext(Dispatchers.IO) {
+    suspend fun signOutCompletely(
+        context: Context,
+        forgetFromAccountSwitcher: Boolean = false
+    ) = withContext(Dispatchers.IO) {
         AuthBootstrapRepository.clearCache()
+
+        if (forgetFromAccountSwitcher) {
+            try {
+                withTimeoutOrNull(4000.milliseconds) {
+                    com.gomezmart.app.accountswitch.AccountSwitcher.forgetCurrentOnSignOut(context)
+                }
+            } catch (_: Exception) {}
+        }
 
         // Antes de salir: este teléfono deja de recibir avisos de la cuenta (necesita la sesión activa).
         try {

@@ -538,7 +538,7 @@ class WelcomeRoleActivity : BaseActivity() {
                 .setMessage("¿Deseas salir de $userEmail para cambiar de cuenta?")
                 .setPositiveButton("Salir") { _, _ ->
                     lifecycleScope.launch {
-                        SessionManager.signOutCompletely(this@WelcomeRoleActivity)
+                        SessionManager.signOutCompletely(this@WelcomeRoleActivity, forgetFromAccountSwitcher = true)
                         startActivity(Intent(this@WelcomeRoleActivity, LoginActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                         })
