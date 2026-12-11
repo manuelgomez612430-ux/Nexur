@@ -40,6 +40,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
 
+private const val HOTEL_HOY_PREF = "home_hotel_hoy_hidden"
+
 class HotelHomeFragment : Fragment() {
 
     private var _binding: FragmentHotelHomeBinding? = null
@@ -50,6 +52,27 @@ class HotelHomeFragment : Fragment() {
     
     private var hasNewBooking = false
     private var hasNewCollabRequest = false
+    private var hotelHoyPendingRequests = 0
+    private var hotelHoyCheckouts = 0
+
+    private fun setupHotelHoy() {
+        val b = _binding ?: return
+        com.gomezmart.app.util.TodayPanel.setup(requireContext(), b.btnHideHotelHoy, b.tvShowHotelHoy, HOTEL_HOY_PREF) { renderHotelHoy() }
+        b.rowHotelHoyReservas.setOnClickListener { b.cardToolBookings.performClick() }
+        b.rowHotelHoySalidas.setOnClickListener { b.cardQuickSalida.performClick() }
+    }
+
+    private fun renderHotelHoy() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val requests = hotelHoyPendingRequests
+        val checkouts = hotelHoyCheckouts
+        b.rowHotelHoyReservas.visibility = if (requests > 0) View.VISIBLE else View.GONE
+        b.tvHotelHoyReservas.text = if (requests == 1) "1 reserva nueva por confirmar" else "$requests reservas nuevas por confirmar"
+        b.rowHotelHoySalidas.visibility = if (checkouts > 0) View.VISIBLE else View.GONE
+        b.tvHotelHoySalidas.text = if (checkouts == 1) "1 salida hoy" else "$checkouts salidas hoy"
+        com.gomezmart.app.util.TodayPanel.render(ctx, b.cardHotelHoy, b.tvShowHotelHoy, HOTEL_HOY_PREF, "Hoy", requests + checkouts)
+    }
     private var billingManager: BillingManager? = null
     private var isStoreVerified = false
 
@@ -66,6 +89,7 @@ class HotelHomeFragment : Fragment() {
         setupPlanProButton()
         com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, binding.btnAiCreditsChip) { billingManager }
         setupBentoActions()
+        setupHotelHoy()
         setupNexiCompanion()
         updateDashboard()
         updateWelcomeMessage()
@@ -322,7 +346,9 @@ class HotelHomeFragment : Fragment() {
                 if (e != null || snapshot == null || !isAdded || _binding == null) return@addSnapshotListener
 
                 hasNewBooking = !snapshot.isEmpty
+                hotelHoyPendingRequests = snapshot.size()
                 renderTools()
+                renderHotelHoy()
 
                 val safeCtx = context ?: return@addSnapshotListener
                 if (hasNewBooking && !snapshot.metadata.hasPendingWrites()) {
@@ -542,6 +568,13 @@ class HotelHomeFragment : Fragment() {
 
                         b.tvQuickLimpiezaLabel.text = if (dirtyCount > 0) "Aseo ($dirtyCount)" else "Aseo al día"
                         b.tvRoomsSummary.text = "$free de $total habitaciones disponibles"
+
+                        // Salidas de hoy (incluye las vencidas): huéspedes alojados con salida hasta el fin del día.
+                        val endOfToday = startOfToday + 24L * 60 * 60 * 1000
+                        hotelHoyCheckouts = bookings.count {
+                            it.status == "CHECKED_IN" && it.checkOutDate in 1 until endOfToday
+                        }
+                        renderHotelHoy()
                     }
                 }
         }

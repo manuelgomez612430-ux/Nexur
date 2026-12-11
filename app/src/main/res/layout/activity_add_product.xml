@@ -62,7 +62,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="16dp"
-            android:paddingBottom="24dp">
+            android:paddingBottom="88dp"> <!-- espacio para el botón flotante de Nexi -->
 
             <!-- SELECTOR DE MODO -->
             <com.google.android.material.button.MaterialButtonToggleGroup

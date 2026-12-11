@@ -129,7 +129,7 @@
             android:layout_height="wrap_content"
             android:descendantFocusability="beforeDescendants"
             android:focusableInTouchMode="true"
-            android:paddingBottom="24dp">
+            android:paddingBottom="96dp"> <!-- espacio para el botón flotante de Nexi -->
 
             <!-- FONDO CURVO MORADO INFERIOR QUE CONTINÚA SIN COSTURAS DESDE LA CABECERA -->
             <View
@@ -671,6 +671,20 @@
                             android:text="Toca aquí para ver tu lista de cobranzas"
                             android:textColor="#E9D5FF"
                             android:textSize="11.5sp" />
+
+                        <!-- Hasta 2 nombres con su monto (vencidos primero); oculto si no hay cobros hoy -->
+                        <TextView
+                            android:id="@+id/tvCollectionsNames"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:lineSpacingExtra="1dp"
+                            android:maxLines="2"
+                            android:textColor="@color/white"
+                            android:textSize="12sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
                     </LinearLayout>
 
                     <ImageView
@@ -909,7 +923,7 @@
                     app:strokeWidth="1dp" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
-            <!-- 6. CUADRÍCULA LIMPIA 2x3 (ESCALA UNIFORME 58dp + CHEVRON SUTIL) -->
+            <!-- 6. CUADRÍCULA 3x2 DE HERRAMIENTAS -->
             <LinearLayout
                 android:id="@+id/layoutLoansBentoGrid"
                 android:layout_width="0dp"
@@ -923,19 +937,21 @@
                 app:layout_constraintTop_toBottomOf="@id/layoutLoansToolsHeader"
                 app:layout_constraintWidth_max="620dp">
 
-                <!-- FILA 1: CLIENTES + CUENTAS -->
+                <!-- CUADRÍCULA 3 x 2: ÍCONO ARRIBA Y TEXTO ABAJO (mismos ids y clics) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="0dp"
                     android:baselineAligned="false"
                     android:orientation="horizontal"
-                    android:weightSum="2">
+                    android:weightSum="3">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansClients"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -948,10 +964,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -961,31 +978,24 @@
                                 android:src="@drawable/ic_gm3d_guests" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Clientes"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansAccounts"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -998,10 +1008,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -1011,41 +1022,24 @@
                                 android:src="@drawable/ic_gm3d_accounts" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Cuentas"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
-
-                <!-- FILA 2: FECHAS + HISTORIAL -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal"
-                    android:weightSum="2">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansCommitments"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="0dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -1058,10 +1052,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -1071,31 +1066,33 @@
                                 android:src="@drawable/ic_gm3d_calendar" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Fechas"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal"
+                    android:weightSum="3">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansMovements"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="0dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -1108,10 +1105,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -1121,41 +1119,24 @@
                                 android:src="@drawable/ic_gm3d_history" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Historial"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
-                </LinearLayout>
-
-                <!-- FILA 3: REORGANIZAR + MIS GASTOS -->
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:baselineAligned="false"
-                    android:orientation="horizontal"
-                    android:weightSum="2">
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansReorganization"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginEnd="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -1168,10 +1149,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -1181,31 +1163,24 @@
                                 android:src="@drawable/ic_gm3d_reorganize" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Reorganizar"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.card.MaterialCardView
                         android:id="@+id/toolLoansExpenses"
                         android:layout_width="0dp"
-                        android:layout_height="58dp"
-                        android:layout_marginStart="5dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="0dp"
                         android:layout_weight="1"
                         android:clickable="true"
                         android:focusable="true"
@@ -1218,10 +1193,11 @@
 
                         <LinearLayout
                             android:layout_width="match_parent"
-                            android:layout_height="match_parent"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="11dp">
+                            android:layout_height="wrap_content"
+                            android:gravity="center_horizontal"
+                            android:orientation="vertical"
+                            android:paddingHorizontal="4dp"
+                            android:paddingVertical="10dp">
 
                             <ImageView
                                 android:layout_width="32dp"
@@ -1231,23 +1207,15 @@
                                 android:src="@drawable/ic_gm3d_expenses" />
 
                             <TextView
-                                android:layout_width="0dp"
+                                android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_marginStart="10dp"
-                                android:layout_weight="1"
+                                android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
                                 android:text="Mis Gastos"
                                 android:textColor="@color/slate_900"
-                                android:textSize="13.5sp"
+                                android:textSize="12sp"
                                 android:textStyle="bold" />
-
-                            <ImageView
-                                android:layout_width="15dp"
-                                android:layout_height="15dp"
-                                android:contentDescription="@null"
-                                android:src="@drawable/ic_chevron_right"
-                                app:tint="@color/slate_300" />
                         </LinearLayout>
                     </com.google.android.material.card.MaterialCardView>
                 </LinearLayout>

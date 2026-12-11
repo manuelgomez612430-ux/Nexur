@@ -19,7 +19,7 @@
             android:id="@+id/layoutMainContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingBottom="16dp">
+            android:paddingBottom="88dp"> <!-- espacio para que el botón flotante de Nexi no tape botones -->
 
             <!-- FONDO DE CABECERA CURVO CON GRADIENTE -->
             <View

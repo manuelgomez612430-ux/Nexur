@@ -784,6 +784,7 @@ class LoansHomeFragment : Fragment() {
         val dbInstance = database ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
         val currency = prefs.getString("currency_symbol", "S/")
+        loadTodayCollections(dbInstance, currency ?: "S/")
 
         dashboardJob = viewLifecycleOwner.lifecycleScope.launch {
             val totalExpensesFlow = dbInstance.loanDao().getAllExpenses()
@@ -858,6 +859,61 @@ class LoansHomeFragment : Fragment() {
                     binding.tvStatNetProfit.setTextColor(Color.parseColor("#059669"))
                 }
             }
+        }
+    }
+
+    /**
+     * "¿A quién cobramos hoy?": misma fuente que Cobranzas (la cuota pendiente más antigua de cada
+     * cliente con préstamo activo o vencido), limitada a las que vencen hoy o ya vencieron.
+     * Si no hay ninguna, se deja el texto original de la tarjeta.
+     */
+    private var collectionsJob: Job? = null
+
+    private data class TodayCollection(val name: String, val amount: Double, val overdue: Boolean)
+
+    private fun loadTodayCollections(dbInstance: com.gomezmart.app.data.AppDatabase, sym: String) {
+        if (collectionsJob?.isActive == true) return
+        collectionsJob = viewLifecycleOwner.lifecycleScope.launch {
+            dbInstance.loanDao().getAllPendingInstallmentsFlow()
+                .conflate()
+                .collectLatest { installments ->
+                    val items = withContext(Dispatchers.IO) {
+                        val startOfToday = Calendar.getInstance().apply {
+                            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+                        }.timeInMillis
+                        val endOfToday = startOfToday + 24L * 60 * 60 * 1000
+                        val loansById = dbInstance.loanDao().getAllLoansOnce().associateBy { it.id }
+                        val clientsById = dbInstance.loanDao().getAllClientsOnce().associateBy { it.id }
+                        val seenClients = HashSet<String>()
+                        val result = mutableListOf<TodayCollection>()
+                        // La consulta ya viene ordenada por fecha de vencimiento: lo vencido sale primero.
+                        for (inst in installments) {
+                            val loan = loansById[inst.loanId] ?: continue
+                            if (loan.isDeleted || (loan.status != "ACTIVE" && loan.status != "OVERDUE")) continue
+                            if (!seenClients.add(loan.clientId)) continue
+                            if (inst.dueDate <= 0L || inst.dueDate >= endOfToday) continue
+                            val pending = (inst.amount - inst.amountPaid).coerceAtLeast(0.0)
+                            if (pending <= 0.0) continue
+                            val name = clientsById[loan.clientId]?.name?.takeIf { it.isNotBlank() } ?: "Cliente"
+                            result.add(TodayCollection(name, pending, inst.dueDate < startOfToday))
+                        }
+                        result
+                    }
+                    val b = _binding ?: return@collectLatest
+                    if (items.isEmpty()) {
+                        b.tvCollectionsSummary.text = "Toca aquí para ver tu lista de cobranzas"
+                        b.tvCollectionsNames.visibility = View.GONE
+                        return@collectLatest
+                    }
+                    val total = items.sumOf { it.amount }
+                    val n = items.size
+                    b.tvCollectionsSummary.text = "$n ${if (n == 1) "cobro" else "cobros"} · ${com.gomezmart.app.util.CurrencyManager.format(total, sym)} en total"
+                    b.tvCollectionsNames.text = items.take(2).joinToString("\n") {
+                        val tag = if (it.overdue) " · vencido" else ""
+                        "${it.name.substringBefore(" ")} · ${com.gomezmart.app.util.CurrencyManager.format(it.amount, sym)}$tag"
+                    }
+                    b.tvCollectionsNames.visibility = View.VISIBLE
+                }
         }
     }
 
