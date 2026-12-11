@@ -26,8 +26,8 @@ android {
         applicationId = "com.naxor.app"
         minSdk = 24
         targetSdk = 36
-        versionCode = 96
-        versionName = "1.5.83"
+        versionCode = 97
+        versionName = "1.5.84"
 
         // Idiomas incluidos en el APK (ver AppLanguage). Agregar aquí cada idioma nuevo.
         resourceConfigurations += listOf("es", "en", "pt", "it")
