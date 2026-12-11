@@ -186,6 +186,18 @@
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
 
+                        <!-- Comparación con ayer: se oculta si ayer no hubo ventas -->
+                        <TextView
+                            android:id="@+id/tvVentasVsAyer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="6dp"
+                            android:maxLines="1"
+                            android:textColor="@color/emerald_700"
+                            android:textSize="10.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
                         <ImageButton
                             android:id="@+id/btnInfoDashboard"
                             android:layout_width="24dp"
@@ -368,6 +380,160 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- PARA HOY: pendientes del día (pedidos por enviar y agotados). Se oculta si no hay nada. -->
+            <LinearLayout
+                android:id="@+id/layoutParaHoyContainer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginEnd="16dp"
+                android:orientation="vertical"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/cardDashboard"
+                app:layout_constraintWidth_max="620dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardParaHoy"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:visibility="gone"
+                    app:cardBackgroundColor="@color/orange_50"
+                    app:cardCornerRadius="16dp"
+                    app:cardElevation="0dp"
+                    app:strokeColor="@color/orange_200"
+                    app:strokeWidth="1dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:paddingStart="14dp"
+                        android:paddingTop="6dp"
+                        android:paddingEnd="8dp"
+                        android:paddingBottom="8dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:letterSpacing="0.06"
+                                android:text="PARA HOY"
+                                android:textColor="@color/orange_700"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnHideParaHoy"
+                                style="@style/App.InfoPanelHideButton"
+                                android:layout_width="wrap_content"
+                                android:contentDescription="Ocultar el panel Para hoy"
+                                android:textColor="@color/orange_700"
+                                app:backgroundTint="#1FC2410C"
+                                app:iconTint="@color/orange_700"
+                                app:strokeColor="@color/orange_200" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/rowParaHoyPedidos"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:minHeight="44dp"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_gm3d_delivery" />
+
+                            <TextView
+                                android:id="@+id/tvParaHoyPedidos"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="6dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/orange_700" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/rowParaHoyAgotados"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:background="?attr/selectableItemBackground"
+                            android:gravity="center_vertical"
+                            android:minHeight="44dp"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="30dp"
+                                android:layout_height="30dp"
+                                android:contentDescription="@null"
+                                android:scaleType="fitCenter"
+                                android:src="@drawable/ic_gm3d_expenses" />
+
+                            <TextView
+                                android:id="@+id/tvParaHoyAgotados"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:textColor="@color/slate_900"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="6dp"
+                                android:contentDescription="@null"
+                                android:src="@drawable/ic_chevron_right"
+                                app:tint="@color/orange_700" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Pastilla para volver a mostrar el panel oculto -->
+                <TextView
+                    android:id="@+id/tvShowParaHoy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="end"
+                    android:layout_marginTop="10dp"
+                    android:alpha="0.85"
+                    android:background="@drawable/bg_pill_purple_light"
+                    android:backgroundTint="@color/orange_50"
+                    android:contentDescription="Mostrar el panel Para hoy"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="6dp"
+                    android:textColor="@color/orange_700"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+            </LinearLayout>
+
             <!-- TÍTULO SECCIÓN 1: OPERACIÓN DIARIA + CHIPS ADAPTATIVOS SIN COLISIÓN -->
             <androidx.constraintlayout.widget.ConstraintLayout
                 android:id="@+id/layoutSectionDailyOps"
@@ -378,7 +544,7 @@
                 android:layout_marginEnd="16dp"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@id/cardDashboard"
+                app:layout_constraintTop_toBottomOf="@id/layoutParaHoyContainer"
                 app:layout_constraintWidth_max="620dp">
 
                 <TextView
@@ -505,6 +671,20 @@
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_accounts" />
 
+                            <TextView
+                                android:id="@+id/tvCajaBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:letterSpacing="0.04"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="1dp"
+                                android:textColor="@color/white"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+
                             <ImageView
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
@@ -573,6 +753,20 @@
                                 android:contentDescription="Delivery"
                                 android:scaleType="fitCenter"
                                 android:src="@drawable/ic_gm3d_delivery" />
+
+                            <TextView
+                                android:id="@+id/tvDeliveryBadge"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentStart="true"
+                                android:layout_alignParentTop="true"
+                                android:letterSpacing="0.04"
+                                android:paddingHorizontal="6dp"
+                                android:paddingVertical="1dp"
+                                android:textColor="@color/white"
+                                android:textSize="9sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
 
                             <ImageView
                                 android:layout_width="16dp"

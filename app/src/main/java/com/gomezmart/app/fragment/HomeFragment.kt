@@ -102,6 +102,7 @@ class HomeFragment : Fragment() {
         loadActivityFilters()
         updateUIForBusinessType()
         setupListeners()
+        setupParaHoyListeners()
         setupPlanProButton()
         com.gomezmart.app.dialog.AiCreditsStoreSheet.bindChip(this, homeBinding.btnAiCreditsChip) { billingManager }
         setupActivityListeners()
@@ -521,10 +522,132 @@ class HomeFragment : Fragment() {
                     homeBinding.tvGastosHoyMain.text = "- ${com.gomezmart.app.util.CurrencyManager.format(totalExpenses, currency)}"
                     homeBinding.tvCapitalMain.text = com.gomezmart.app.util.CurrencyManager.format(capital.toDouble(), currency)
                 }
+
+                // Venta de hoy frente a ayer (ayer = desde el inicio de ayer menos lo de hoy).
+                val startOfYesterday = startOfToday - 24L * 60 * 60 * 1000
+                val sinceYesterday = withContext(Dispatchers.IO) { dbInstance.saleDao().getSalesAmountFrom(startOfYesterday) }
+                renderSalesVsYesterday(totalSales, sinceYesterday - totalSales)
+
+                // Caja abierta/cerrada y productos agotados: consultas locales baratas.
+                val cajaOpen = withContext(Dispatchers.IO) {
+                    runCatching { dbInstance.cashDao()?.getOpenSession() != null }.getOrNull()
+                }
+                val outOfStock = withContext(Dispatchers.IO) {
+                    runCatching { dbInstance.productDao()?.getAgotados()?.size ?: 0 }.getOrDefault(0)
+                }
+                renderCajaBadge(cajaOpen)
+                paraHoyOutOfStock = outOfStock
+                renderParaHoy()
+                loadPendingOrdersCount()
             } catch (e: Exception) {
                 e.printStackTrace()
             }
         }
+    }
+
+    // ---- Inicio de Tienda: venta vs ayer, panel "Para hoy" y etiquetas de Caja/Delivery ----
+
+    private var paraHoyOutOfStock = 0
+    private var paraHoyPendingOrders = 0
+
+    private fun pillBackground(colorRes: Int): android.graphics.drawable.GradientDrawable =
+        android.graphics.drawable.GradientDrawable().apply {
+            cornerRadius = 8f * resources.displayMetrics.density
+            setColor(androidx.core.content.ContextCompat.getColor(requireContext(), colorRes))
+        }
+
+    private fun renderSalesVsYesterday(today: Double, yesterday: Double) {
+        if (_binding == null || !isAdded) return
+        val tv = homeBinding.tvVentasVsAyer
+        if (yesterday <= 0.0) { tv.visibility = View.GONE; return }
+        val pct = ((today - yesterday) / yesterday * 100).let { Math.round(it).toInt() }
+        val up = pct >= 0
+        tv.text = if (up) "▲ $pct% vs ayer" else "▼ ${-pct}% vs ayer"
+        tv.setTextColor(androidx.core.content.ContextCompat.getColor(requireContext(),
+            if (up) R.color.emerald_700 else R.color.red_600))
+        tv.visibility = View.VISIBLE
+    }
+
+    private fun renderCajaBadge(open: Boolean?) {
+        if (_binding == null || !isAdded) return
+        val tv = homeBinding.tvCajaBadge
+        if (open == null) { tv.visibility = View.GONE; return }
+        tv.text = if (open) "ABIERTA" else "CERRADA"
+        tv.background = pillBackground(if (open) R.color.emerald_700 else R.color.slate_400)
+        tv.visibility = View.VISIBLE
+    }
+
+    private fun renderDeliveryBadge(newOrders: Int) {
+        if (_binding == null || !isAdded) return
+        val tv = homeBinding.tvDeliveryBadge
+        if (newOrders <= 0) { tv.visibility = View.GONE; return }
+        tv.text = if (newOrders > 99) "99+ NUEVOS" else "$newOrders NUEVOS"
+        tv.background = pillBackground(R.color.orange_500)
+        tv.visibility = View.VISIBLE
+    }
+
+    private fun isParaHoyHidden(): Boolean =
+        requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
+            .getBoolean("home_para_hoy_hidden", false)
+
+    private fun setParaHoyHidden(hidden: Boolean) {
+        requireContext().getSharedPreferences("AppPrefs", Context.MODE_PRIVATE).edit()
+            .putBoolean("home_para_hoy_hidden", hidden).apply()
+        renderParaHoy()
+    }
+
+    private fun renderParaHoy() {
+        if (_binding == null || !isAdded) return
+        val pending = paraHoyPendingOrders
+        val out = paraHoyOutOfStock
+        val total = pending + out
+        homeBinding.rowParaHoyPedidos.visibility = if (pending > 0) View.VISIBLE else View.GONE
+        homeBinding.tvParaHoyPedidos.text =
+            if (pending == 1) "1 pedido espera envío" else "$pending pedidos esperan envío"
+        homeBinding.rowParaHoyAgotados.visibility = if (out > 0) View.VISIBLE else View.GONE
+        homeBinding.tvParaHoyAgotados.text =
+            if (out == 1) "1 producto agotado" else "$out productos agotados"
+        val hidden = isParaHoyHidden()
+        homeBinding.cardParaHoy.visibility = if (total > 0 && !hidden) View.VISIBLE else View.GONE
+        homeBinding.tvShowParaHoy.visibility = if (total > 0 && hidden) View.VISIBLE else View.GONE
+        homeBinding.tvShowParaHoy.text = "Para hoy ($total) · Mostrar ▾"
+    }
+
+    private fun setupParaHoyListeners() {
+        homeBinding.btnHideParaHoy.setOnClickListener { setParaHoyHidden(true) }
+        homeBinding.tvShowParaHoy.setOnClickListener { setParaHoyHidden(false) }
+        homeBinding.rowParaHoyPedidos.setOnClickListener { homeBinding.btnDeliveriesCentral.performClick() }
+        homeBinding.rowParaHoyAgotados.setOnClickListener {
+            try {
+                startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_products.InventarioActivity"))
+            } catch (e: Exception) {
+                Toast.makeText(requireContext(), "No se pudo abrir el inventario.", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    /**
+     * Cuenta los pedidos que esperan envío con una consulta de conteo (1 lectura por cada 1000),
+     * con la misma tienda que usa DeliveriesActivity. Si falla, el panel y la etiqueta se omiten.
+     */
+    private fun loadPendingOrdersCount() {
+        val ctx = context ?: return
+        val storeId = if (com.gomezmart.app.team.TeamAccess.isCollaboratorMode(ctx)) {
+            if (!com.gomezmart.app.team.TeamAccess.can(ctx, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) return
+            com.gomezmart.app.team.TeamAccess.ownerUid(ctx) ?: return
+        } else FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val orders = FirebaseFirestore.getInstance().collection("orders").whereEqualTo("storeId", storeId)
+        orders.whereIn("status", listOf("PENDING", "ACCEPTED", "READY_FOR_PICKUP"))
+            .count().get(com.google.firebase.firestore.AggregateSource.SERVER)
+            .addOnSuccessListener { snap ->
+                paraHoyPendingOrders = snap.count.toInt()
+                renderParaHoy()
+            }
+            .addOnFailureListener { Log.w("HomeFragment", "Conteo de pedidos por enviar falló", it) }
+        orders.whereEqualTo("status", "PENDING")
+            .count().get(com.google.firebase.firestore.AggregateSource.SERVER)
+            .addOnSuccessListener { snap -> renderDeliveryBadge(snap.count.toInt()) }
+            .addOnFailureListener { Log.w("HomeFragment", "Conteo de pedidos nuevos falló", it) }
     }
 
     fun refreshQuickActions() {
