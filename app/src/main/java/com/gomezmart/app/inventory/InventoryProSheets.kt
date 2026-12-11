@@ -195,7 +195,7 @@ object InventoryProSheets {
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
                 activity.startActivity(Intent.createChooser(intent, "Enviar pedido"))
-            }.apply { setBackgroundColor(Color.parseColor("#059669")) }
+            }.apply { backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#059669")) }
             val arrived = ui.primaryButton("Ya llegó: sumar stock") {
                 val toAdd = lines.filter { (qty[it.productId] ?: 0) > 0 }
                 if (toAdd.isEmpty()) return@primaryButton
@@ -220,7 +220,7 @@ object InventoryProSheets {
                     .setNegativeButton("Cancelar", null)
                     .show()
             }.apply {
-                setBackgroundColor(Color.WHITE)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
                 setTextColor(InventoryLabels.C.PURPLE_DARK)
                 strokeColor = android.content.res.ColorStateList.valueOf(Color.parseColor("#DDD6FE"))
                 strokeWidth = ui.dp(1)
@@ -296,7 +296,7 @@ object InventoryProSheets {
             val actions = ui.row(8)
             val apply = ui.primaryButton("Aplicar diferencias") {}
             val reset = ui.primaryButton("Empezar de nuevo") {}.apply {
-                setBackgroundColor(Color.WHITE); setTextColor(InventoryLabels.C.RED)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); setTextColor(InventoryLabels.C.RED)
             }
             actions.addView(reset, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
             actions.addView(apply, LinearLayout.LayoutParams(0, ui.dp(52), 1f))

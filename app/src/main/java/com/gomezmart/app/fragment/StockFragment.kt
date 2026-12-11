@@ -869,6 +869,18 @@ class StockFragment : Fragment() {
         binding.tvInvHeroSaleValue.text = CurrencyManager.format(s.saleValue, ctx)
         binding.tvInvHeroProfit.text = CurrencyManager.format(s.potentialProfit, ctx)
         binding.tvInvHeroProfit.setTextColor(if (s.potentialProfit < 0) Color.parseColor("#FCA5A5") else Color.parseColor("#6EE7B7"))
+        // Sin costo registrado la ganancia saldría igual al precio: avisar en vez de inflarla.
+        val withStock = lastAllProducts.count { it.stock > 0 }
+        val noCost = lastAllProducts.count { it.stock > 0 && it.precioCosto <= 0 }
+        binding.tvInvHeroLegend.text = when {
+            withStock > 0 && noCost == withStock -> {
+                binding.tvInvHeroInvested.text = "—"
+                binding.tvInvHeroProfit.text = "—"
+                "Registra el costo de tus productos para ver cuánto invertiste y cuánto ganarías."
+            }
+            noCost > 0 -> "Falta el costo en $noCost producto${if (noCost == 1) "" else "s"}: la ganancia real será menor."
+            else -> "Verde: stock sano · Ámbar: poco · Rojo: agotado"
+        }
         fun weight(v: View, w: Float) {
             (v.layoutParams as LinearLayout.LayoutParams).weight = w
         }

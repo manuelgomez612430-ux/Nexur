@@ -228,12 +228,15 @@ object InventoryQuickSheet {
         // --- Mosaicos ---
         val profit = p.precioVenta - p.precioCosto
         val tiles = listOf(
-            PerformanceUi.Tile("Costo", if (p.precioCosto > 0) CurrencyManager.format(p.precioCosto, activity) else "—"),
+            PerformanceUi.Tile("Costo", if (p.precioCosto > 0) CurrencyManager.format(p.precioCosto, activity) else "—",
+                note = if (p.precioCosto > 0) null else "Sin registrar", noteColor = InventoryLabels.C.AMBER),
             PerformanceUi.Tile("Precio", CurrencyManager.format(p.precioVenta, activity)),
             PerformanceUi.Tile("Ganas c/u", if (p.precioCosto > 0) CurrencyManager.format(profit, activity) else "—",
                 valueColor = if (p.precioCosto <= 0) InventoryLabels.C.MUTED else if (profit < 0) InventoryLabels.C.RED else InventoryLabels.C.GREEN),
             PerformanceUi.Tile("Vendidos 30 días", (insight?.sold30 ?: 0).toString()),
-            PerformanceUi.Tile("Última venta", lastSaleLabel(insight?.lastSaleAt))
+            PerformanceUi.Tile("Última venta", lastSaleLabel(insight?.lastSaleAt)),
+            // Sexto mosaico: con 3 columnas una fila incompleta queda sin alto (PerformanceUi.tiles).
+            PerformanceUi.Tile("Margen", InventoryInsights.marginPct(p.precioCosto, p.precioVenta)?.let { "${Math.round(it * 100)}%" } ?: "—")
         )
         content.addView(ui.tiles(tiles, columns = 3))
 
@@ -278,7 +281,7 @@ object InventoryQuickSheet {
                 if (!full) {
                     val btn = if (paid) ui.primaryButton("Ver historial completo") { loadMoves(true) }
                     else ui.primaryButton("Ver todo con PRO") { BillingManager.showSubscriptionBottomSheet(activity, null) }
-                    btn.setBackgroundColor(InventoryLabels.C.PURPLE_SOFT)
+                    btn.backgroundTintList = android.content.res.ColorStateList.valueOf(InventoryLabels.C.PURPLE_SOFT)
                     btn.setTextColor(InventoryLabels.C.PURPLE_DARK)
                     movesList.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(48)).apply { topMargin = ui.dp(6) })
                 }
@@ -298,7 +301,7 @@ object InventoryQuickSheet {
                 iconPadding = ui.dp(2)
                 iconTint = android.content.res.ColorStateList.valueOf(InventoryLabels.C.PURPLE_DARK)
                 setTextColor(InventoryLabels.C.PURPLE_DARK)
-                setBackgroundColor(InventoryLabels.C.PURPLE_SOFT)
+                backgroundTintList = android.content.res.ColorStateList.valueOf(InventoryLabels.C.PURPLE_SOFT)
                 cornerRadius = ui.dp(14)
                 minHeight = ui.dp(64)
                 insetTop = 0; insetBottom = 0
