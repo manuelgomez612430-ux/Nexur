@@ -1717,5 +1717,11 @@ service cloud.firestore {
       allow read: if isSuperAdmin();
       allow write: if false;
     }
+
+    // 4) Llaves de "Cambiar de cuenta": solo las usan las Cloud Functions (accountSwitch.js).
+    //    Guardan el hash del secreto de cada teléfono; nadie las lee ni escribe desde la app.
+    match /account_switch_keys/{keyId} {
+      allow read, write: if false;
+    }
   }
 }

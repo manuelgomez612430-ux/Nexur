@@ -1246,6 +1246,7 @@ class MainActivity : BaseActivity() {
         if (!checkCurrentModuleInstalled()) {
             return
         }
+        refreshDrawerSwitchAccountRow()
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
         if (appPrefs.getString("last_active_interface", null) != "BUSINESS" ||
             appPrefs.getBoolean("login_in_progress", false)
@@ -1530,10 +1531,22 @@ class MainActivity : BaseActivity() {
             showReportErrorDialog(this)
         }
 
+        drawer.rowDrawerSwitchAccount.setOnClickListener {
+            binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
+            com.gomezmart.app.accountswitch.AccountSwitcherSheet.show(this)
+        }
+        refreshDrawerSwitchAccountRow()
+
         drawer.rowDrawerLogout.setOnClickListener {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
             showLogoutDialog()
         }
+    }
+
+    /** "Cambiar de cuenta" solo con una cuenta real (no invitado). */
+    private fun refreshDrawerSwitchAccountRow() {
+        binding.compactDrawer.rowDrawerSwitchAccount.visibility =
+            if (!isGuestUser() && com.gomezmart.app.accountswitch.AccountSwitcher.isAvailable(this)) View.VISIBLE else View.GONE
     }
 
     /**
@@ -1824,7 +1837,7 @@ class MainActivity : BaseActivity() {
             .setMessage("¿Deseas salir?")
             .setPositiveButton("Salir") { _, _ ->
                 lifecycleScope.launch {
-                    SessionManager.signOutCompletely(this@MainActivity)
+                    SessionManager.signOutCompletely(this@MainActivity, forgetFromAccountSwitcher = true)
                     startActivity(Intent(this@MainActivity, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                     finish()
                 }

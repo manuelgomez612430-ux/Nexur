@@ -29,6 +29,7 @@ const httpGuards = require("./httpGuards");
 const orderPriceCheck = require("./orderPriceCheck");
 const exchangeRates = require("./exchangeRates");
 const playRtdn = require("./playRtdn");
+const accountSwitch = require("./accountSwitch");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 
 admin.initializeApp();
@@ -1957,6 +1958,14 @@ exports.deleteMyAccount = onCall({ region: "us-central1", timeoutSeconds: 120 },
     console.warn(`deleteMyAccount(${uid}) team cleanup warning:`, err);
   }
 
+  // 4c. Quitar las llaves de "Cambiar de cuenta" guardadas en los teléfonos (sin ellas nadie
+  //     podría volver a entrar; y signInWithCustomToken no debe recrear la cuenta borrada).
+  try {
+    await accountSwitchApi().deleteAllForUid(uid);
+  } catch (err) {
+    console.warn(`deleteMyAccount(${uid}) account_switch_keys cleanup warning:`, err);
+  }
+
   // 5. Eliminar recursivamente `users/{uid}` y todas sus subcolecciones con Admin SDK
   await db.recursiveDelete(userRef).catch((err) => {
     console.warn(`deleteMyAccount(${uid}) recursiveDelete warning:`, err);
@@ -3069,7 +3078,9 @@ exports.claimAiFreeTrial = onCall({ region: "us-central1", enforceAppCheck: true
   const uid = request.auth?.uid;
   if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para usar la prueba gratuita.");
   const provider = String(request.auth?.token?.firebase?.sign_in_provider || "");
-  if (!provider || provider === "anonymous" || provider === "custom") {
+  // "custom" solo vale si viene de "Cambiar de cuenta" (una cuenta real ya creada con Google o correo).
+  const viaAccountSwitch = provider === "custom" && request.auth?.token?.via === "account_switch";
+  if (!provider || provider === "anonymous" || (provider === "custom" && !viaAccountSwitch)) {
     throw new HttpsError("permission-denied", "Crea tu cuenta (Google o correo) para usar la prueba gratuita.");
   }
   if (isRateLimited(`aiTrial:${uid}`)) {
@@ -4116,3 +4127,72 @@ exports.reconcileVoidedFeaturedPurchases = onSchedule(
     }
   }
 );
+
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CAMBIAR DE CUENTA EN EL MISMO TELÉFONO (sin cerrar sesión y sin guardar contraseñas).
+// Detalle del diseño en accountSwitch.js. Requiere que la cuenta de servicio de las funciones pueda
+// firmar tokens (rol "Creador de tokens de cuenta de servicio"); si no, accountSwitchToken responde
+// SWITCH_NOT_CONFIGURED y la app pide iniciar sesión de la forma normal.
+// ─────────────────────────────────────────────────────────────────────────────
+let cachedAccountSwitchApi = null;
+function accountSwitchApi() {
+  if (!cachedAccountSwitchApi) {
+    cachedAccountSwitchApi = accountSwitch.createAccountSwitchApi({ db: admin.firestore(), adminAuth: admin.auth() });
+  }
+  return cachedAccountSwitchApi;
+}
+
+function callerIp(request) {
+  const raw = request.rawRequest;
+  const forwarded = String(raw?.headers?.["x-forwarded-for"] || "").split(",")[0].trim();
+  return forwarded || raw?.ip || "sin-ip";
+}
+
+async function runAccountSwitchCall(fn) {
+  try {
+    return await fn();
+  } catch (err) {
+    if (err instanceof accountSwitch.AccountSwitchError) {
+      throw new HttpsError(err.httpsCode, err.message, { code: err.code });
+    }
+    const text = String(err?.message || err || "");
+    if (text.includes("signBlob") || text.includes("iam.serviceAccounts") || err?.code === "auth/insufficient-permission") {
+      console.error("accountSwitch: la cuenta de servicio no puede firmar tokens personalizados:", text);
+      throw new HttpsError("failed-precondition", "El cambio de cuenta aún no está activado en el servidor.", {
+        code: "SWITCH_NOT_CONFIGURED",
+      });
+    }
+    console.error("accountSwitch error:", err);
+    throw new HttpsError("internal", "No se pudo cambiar de cuenta. Inténtalo de nuevo.", { code: "INTERNAL" });
+  }
+}
+
+/** Con sesión (no invitado): guarda esta cuenta en el teléfono. data: { deviceLabel?, replaceKeyId? } */
+exports.accountSwitchRegister = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid || request.auth?.token?.firebase?.sign_in_provider === "anonymous") {
+    throw new HttpsError("unauthenticated", "Inicia sesión con tu cuenta.", { code: "UNAUTHENTICATED" });
+  }
+  if (isRateLimited(`switchRegister:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.", { code: "RATE_LIMITED" });
+  }
+  return runAccountSwitchCall(() => accountSwitchApi().register(uid, request.data || {}));
+});
+
+/** Sin sesión o con otra cuenta: cambia a la cuenta de esa llave. data: { keyId, secret } */
+exports.accountSwitchToken = onCall({ region: "us-central1" }, async (request) => {
+  const keyId = String(request.data?.keyId || "").slice(0, 64);
+  if (isRateLimited(`switchToken:ip:${callerIp(request)}`) || isRateLimited(`switchToken:key:${keyId}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.", { code: "RATE_LIMITED" });
+  }
+  return runAccountSwitchCall(() => accountSwitchApi().issueToken(request.data || {}));
+});
+
+/** Quita una cuenta guardada del teléfono. data: { keyId, secret? } */
+exports.accountSwitchRevoke = onCall({ region: "us-central1" }, async (request) => {
+  if (isRateLimited(`switchRevoke:ip:${callerIp(request)}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiados intentos. Espera un momento.", { code: "RATE_LIMITED" });
+  }
+  return runAccountSwitchCall(() => accountSwitchApi().revoke(request.auth?.uid || null, request.data || {}));
+});
