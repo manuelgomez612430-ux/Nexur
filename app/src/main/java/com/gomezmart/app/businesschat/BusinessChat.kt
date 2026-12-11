@@ -24,6 +24,10 @@ import java.util.UUID
  *
  * Se enciende con `app_config/global.feature_flags.business_chat` (apagado por defecto) para
  * publicar primero las funciones y reglas, y recién entonces mostrar la pestaña.
+ *
+ * Solo existe para negocios PUBLICADOS en el Mercado: la pestaña Negocio aparece en un sistema
+ * (tienda, hospedaje, préstamos) solo si ese sistema tiene su ficha en
+ * `marketplace_stores/{dueño}_{TIPO}`. Las reglas y el servidor aplican la misma condición.
  */
 data class BizThread(
     val ownerUid: String,
@@ -79,19 +83,115 @@ object BusinessChat {
     fun isEnabled(context: Context): Boolean =
         AppRemoteConfigGuard.isFeatureEnabled(context, FEATURE_FLAG, defaultValue = false)
 
+    val BUSINESS_TYPES = listOf("PRODUCTS", "HOTEL", "LOANS")
+    private const val BIZ_PREFS = "BusinessPrefs"
+    private const val PUBLISHED_PREFS = "BusinessChatPublished"
+    private const val PUBLISHED_INDEX = "marketplace_stores"
+
+    /** Sistema en el que está la app ahora (tienda, hospedaje o préstamos). "" si no hay. */
+    fun activeBusinessType(context: Context): String =
+        context.getSharedPreferences(BIZ_PREFS, Context.MODE_PRIVATE)
+            .getString("business_type", "").orEmpty().trim().uppercase()
+
     /**
-     * Bandeja que atiende esta cuenta: la del dueño para el que trabaja (si tiene el permiso) o la
-     * suya propia si tiene un negocio. null = no ve la pestaña Negocio.
+     * Bandeja que atendería esta cuenta en el sistema activo, sin mirar si está publicado: la del
+     * dueño para el que trabaja (si tiene el permiso) o la suya propia si tiene un negocio.
      */
-    fun inboxOwnerUid(context: Context): String? {
+    fun inboxCandidateUid(context: Context): String? {
         val me = FirebaseAuth.getInstance().currentUser ?: return null
         if (me.isAnonymous) return null
         if (TeamAccess.isCollaboratorMode(context)) {
             return TeamAccess.ownerUid(context)?.takeIf { TeamAccess.can(context, TeamPermissions.CHAT_BUSINESS) }
         }
-        val type = context.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
-            .getString("business_type", "").orEmpty()
-        return me.uid.takeIf { type.isNotBlank() }
+        return me.uid.takeIf { activeBusinessType(context).isNotBlank() }
+    }
+
+    /**
+     * Bandeja que atiende esta cuenta. null = no ve la pestaña Negocio: no tiene negocio, no tiene
+     * el permiso o el sistema activo no está publicado en el Mercado.
+     */
+    fun inboxOwnerUid(context: Context): String? {
+        val owner = inboxCandidateUid(context) ?: return null
+        return owner.takeIf { isActiveSystemPublished(context, owner) }
+    }
+
+    /** ¿El sistema activo de [ownerUid] está publicado en el Mercado? */
+    fun isActiveSystemPublished(context: Context, ownerUid: String): Boolean {
+        val type = activeBusinessType(context)
+        if (type.isBlank()) return false
+        val local = if (TeamAccess.isCollaboratorMode(context)) null else localPublishedFlag(context, type)
+        return decidePublished(cachedPublished(context, ownerUid, type), local)
+    }
+
+    /**
+     * Regla: si el dueño acaba de despublicar en este teléfono, manda eso; si no, lo último que dijo
+     * el Mercado; sin dato del Mercado, el interruptor local del dueño. Pura.
+     */
+    fun decidePublished(fromMarket: Boolean?, localOwnerFlag: Boolean?): Boolean = when {
+        localOwnerFlag == false -> false
+        fromMarket != null -> fromMarket
+        else -> localOwnerFlag == true
+    }
+
+    /**
+     * Interruptor "publicar en el Mercado" de ESE sistema en este teléfono. No usa la marca general
+     * `is_online_store` para préstamos u hospedaje, porque puede ser la de la tienda.
+     */
+    private fun localPublishedFlag(context: Context, type: String): Boolean? {
+        val prefs = context.getSharedPreferences(BIZ_PREFS, Context.MODE_PRIVATE)
+        val typedKey = "${type}_is_online"
+        if (prefs.contains(typedKey)) return prefs.getBoolean(typedKey, false)
+        if (type == "PRODUCTS" && prefs.contains("is_online_store")) return prefs.getBoolean("is_online_store", false)
+        return null
+    }
+
+    private fun cachedPublished(context: Context, ownerUid: String, type: String): Boolean? {
+        val prefs = context.getSharedPreferences(PUBLISHED_PREFS, Context.MODE_PRIVATE)
+        val key = "${ownerUid}_$type"
+        return if (prefs.contains(key)) prefs.getBoolean(key, false) else null
+    }
+
+    /**
+     * ¿[ownerUid] tiene algún sistema publicado? null = aún no se sabe. Es la condición del servidor
+     * para llevar los pedidos al chat del negocio.
+     */
+    fun ownerHasPublishedBusiness(context: Context, ownerUid: String): Boolean? {
+        val cached = BUSINESS_TYPES.map { cachedPublished(context, ownerUid, it) }
+        if (cached.any { it == true }) return true
+        if (cached.all { it != null }) return false
+        val myUid = FirebaseAuth.getInstance().currentUser?.uid
+        if (ownerUid == myUid && !TeamAccess.isCollaboratorMode(context)) {
+            val local = BUSINESS_TYPES.map { localPublishedFlag(context, it) }
+            if (local.any { it == true }) return true
+        }
+        return null
+    }
+
+    /**
+     * Pregunta al Mercado qué sistemas de [ownerUid] están publicados y lo guarda. [onDone] recibe
+     * true si algo cambió respecto de lo guardado.
+     */
+    fun refreshPublished(context: Context, ownerUid: String, onDone: (changed: Boolean) -> Unit = {}) {
+        if (ownerUid.isBlank()) { onDone(false); return }
+        val app = context.applicationContext
+        val tasks = BUSINESS_TYPES.map { type ->
+            db().collection(PUBLISHED_INDEX).document("${ownerUid}_$type").get()
+        }
+        com.google.android.gms.tasks.Tasks.whenAllComplete(tasks).addOnCompleteListener {
+            val prefs = app.getSharedPreferences(PUBLISHED_PREFS, Context.MODE_PRIVATE)
+            val edit = prefs.edit()
+            var changed = false
+            BUSINESS_TYPES.forEachIndexed { i, type ->
+                val task = tasks[i]
+                if (!task.isSuccessful) return@forEachIndexed
+                val published = task.result?.exists() == true
+                val key = "${ownerUid}_$type"
+                if (!prefs.contains(key) || prefs.getBoolean(key, false) != published) changed = true
+                edit.putBoolean(key, published)
+            }
+            edit.apply()
+            onDone(changed)
+        }
     }
 
     /**

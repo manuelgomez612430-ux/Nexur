@@ -26,6 +26,10 @@
  *   - Versiones viejas del cliente siguen escribiendo al buzón personal del dueño: los pedidos y las
  *     tarjetas de producto dirigidos a la tienda (`productStoreId == dueño`) se mueven aquí.
  *   - Marca de leído del equipo → ✓✓ azul para el cliente (`chat_status.lastReadAt.{dueño}`).
+ *
+ * El chat del negocio solo existe para negocios PUBLICADOS en el Mercado: los que tienen su ficha en
+ * `marketplace_stores/{dueño}_{TIPO}` (el índice solo guarda páginas con `is_online` y no suspendidas).
+ * Si el dueño no tiene ningún sistema publicado, los mensajes se quedan en su chat personal.
  */
 
 const { buildChatPreview, collectRecipientTokens, findInvalidTokens } = require("./chatPush");
@@ -38,6 +42,7 @@ const THREAD_STATUSES = ["OPEN", "DONE"];
 const MESSAGE_TYPES = ["TEXT", "IMAGE", "PRODUCT_CARD", "ORDER_ALERT"];
 const BUSINESS_TYPES = ["PRODUCTS", "HOTEL", "LOANS"];
 const MAX_AGENT_PUSH = 20;
+const PUBLISHED_INDEX = "marketplace_stores";
 const PENDING_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** Primera versión de la app con la bandeja del negocio (1.5.83). Dueños con versiones viejas siguen como antes. */
 const MIN_APP_VERSION_CODE = 96;
@@ -244,6 +249,23 @@ function buildCustomerPending(msg, ctx) {
   return pending;
 }
 
+/**
+ * ¿Se lleva este mensaje al chat del negocio, según los sistemas publicados del dueño?
+ * - Si el mensaje dice de qué sistema es (`productStoreType`), ese sistema debe estar publicado.
+ * - Si no lo dice, basta con que el dueño tenga algún sistema publicado; si tiene uno solo, la
+ *   conversación queda marcada con ese sistema (préstamos u hospedaje en vez de tienda por defecto).
+ * Devuelve `{ route, type }`. Pura.
+ */
+function routeDecisionForPublished(data, publishedTypes) {
+  const published = (publishedTypes || []).filter((t) => BUSINESS_TYPES.includes(t));
+  const wanted = clean(data && data.productStoreType, 40).toUpperCase();
+  if (BUSINESS_TYPES.includes(wanted)) {
+    return published.includes(wanted) ? { route: true, type: wanted } : { route: false, type: "" };
+  }
+  if (published.length === 0) return { route: false, type: "" };
+  return { route: true, type: published.length === 1 ? published[0] : "" };
+}
+
 /** ¿Este miembro del equipo atiende el chat del negocio? Pura. */
 function memberHandlesChat(member) {
   if (!member || typeof member !== "object") return false;
@@ -299,6 +321,17 @@ async function loadBusinessIdentity(db, ownerUid, businessType) {
     }
   }
   return { name: "", logo: "" };
+}
+
+/** Sistemas del dueño publicados en el Mercado (fichas de `marketplace_stores`). Nunca falla. */
+async function loadPublishedBusinessTypes(db, ownerUid) {
+  const uid = clean(ownerUid, 128);
+  if (!uid) return [];
+  const checks = await Promise.all(BUSINESS_TYPES.map((type) =>
+    db.collection(PUBLISHED_INDEX).doc(`${uid}_${type}`).get()
+      .then((snap) => (snap.exists ? type : ""))
+      .catch(() => "")));
+  return checks.filter(Boolean);
 }
 
 async function loadCustomerPhoto(db, customerUid) {
@@ -444,10 +477,14 @@ async function routePendingToBusiness(admin, { recipientUid, messageId, data }) 
   if (!(await isBusinessChatEnabled(db))) return false;
   const ownerSnap = await db.collection("users").doc(recipientUid).get().catch(() => null);
   if (!ownerAppSupportsBusinessChat(ownerSnap && ownerSnap.exists ? ownerSnap.data() : null)) return false;
+  // Sin negocio publicado en el Mercado no hay chat del negocio: se queda en el chat personal.
+  const decision = routeDecisionForPublished(data, await loadPublishedBusinessTypes(db, recipientUid));
+  if (!decision.route) return false;
   const customerUid = clean(data.senderId, 128);
   const msgRef = db.collection("business_inbox").doc(recipientUid)
     .collection("threads").doc(customerUid).collection("messages").doc(messageId);
   const copy = { ...data, side: SIDE_CUSTOMER, senderUid: customerUid, routedFrom: "chat_inbox" };
+  if (decision.type && !clean(copy.productStoreType, 40)) copy.productStoreType = decision.type;
   delete copy.expiresAt;
   delete copy.requestStatus;
   delete copy.requestedBy;
@@ -491,6 +528,8 @@ module.exports = {
   threadPatchForBusinessMessage,
   buildCustomerPending,
   memberHandlesChat,
+  routeDecisionForPublished,
+  loadPublishedBusinessTypes,
   buildBusinessChatPushData,
   buildStatusAck,
   loadBusinessIdentity,

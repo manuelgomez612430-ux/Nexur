@@ -51,4 +51,18 @@ class BusinessChatTest {
         assertEquals("Producto", BusinessChat.sourceLabel(t("a", 1, source = "PRODUCT")))
         assertEquals("Pregunta", BusinessChat.sourceLabel(t("a", 1)))
     }
+
+    @Test
+    fun chatDelNegocioSoloConElSistemaPublicadoEnElMercado() {
+        // El Mercado dice publicado o no
+        assertTrue(BusinessChat.decidePublished(fromMarket = true, localOwnerFlag = null))
+        assertFalse(BusinessChat.decidePublished(fromMarket = false, localOwnerFlag = null))
+        // El dueño acaba de despublicar en este teléfono: se apaga aunque el Mercado aún no se entere
+        assertFalse(BusinessChat.decidePublished(fromMarket = true, localOwnerFlag = false))
+        // Sin dato del Mercado, vale el interruptor del dueño; sin nada, apagado
+        assertTrue(BusinessChat.decidePublished(fromMarket = null, localOwnerFlag = true))
+        assertFalse(BusinessChat.decidePublished(fromMarket = null, localOwnerFlag = null))
+        // Lo que diga el Mercado gana sobre un interruptor local encendido (p. ej. página sin nombre)
+        assertFalse(BusinessChat.decidePublished(fromMarket = false, localOwnerFlag = true))
+    }
 }

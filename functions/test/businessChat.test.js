@@ -217,6 +217,42 @@ test("trigger: un cliente no puede firmar como otro cliente", async () => {
 });
 
 const FLAG_ON = { "app_config/global": { feature_flags: { business_chat: true } } };
+const PUBLISHED_STORE = { "marketplace_stores/own_PRODUCTS": { ownerUid: "own" } };
+
+test("decisión por sistemas publicados: sin publicar no hay chat del negocio", () => {
+  assert.deepEqual(bc.routeDecisionForPublished({}, []), { route: false, type: "" });
+  assert.deepEqual(bc.routeDecisionForPublished({ productStoreType: "LOANS" }, ["PRODUCTS"]), { route: false, type: "" });
+  assert.deepEqual(bc.routeDecisionForPublished({ productStoreType: "loans" }, ["LOANS"]), { route: true, type: "LOANS" });
+  // sin tipo en el mensaje: basta un sistema publicado; si es uno solo, la conversación lleva ese tipo
+  assert.deepEqual(bc.routeDecisionForPublished({}, ["HOTEL"]), { route: true, type: "HOTEL" });
+  assert.deepEqual(bc.routeDecisionForPublished({}, ["HOTEL", "PRODUCTS"]), { route: true, type: "" });
+  assert.deepEqual(bc.routeDecisionForPublished({ productStoreType: "RARO" }, ["PRODUCTS"]), { route: true, type: "PRODUCTS" });
+});
+
+test("sistemas publicados: los lee del índice del Mercado", async () => {
+  const admin = fakeAdmin({ "marketplace_stores/own_LOANS": { ownerUid: "own" }, "marketplace_stores/otro_HOTEL": {} });
+  assert.deepEqual(await bc.loadPublishedBusinessTypes(admin.firestore(), "own"), ["LOANS"]);
+  assert.deepEqual(await bc.loadPublishedBusinessTypes(admin.firestore(), ""), []);
+});
+
+test("enrutador: dueño sin negocio publicado en el Mercado → el pedido se queda en su chat personal", async () => {
+  const data = { id: "m7", senderId: "cus", message: "Hola", messageType: "TEXT", productStoreId: "own" };
+  bc._resetFlagCacheForTests();
+  const none = fakeAdmin({ ...FLAG_ON, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m7": data });
+  assert.equal(await bc.routePendingToBusiness(none, { recipientUid: "own", messageId: "m7", data }), false);
+  assert.equal(none.store.has("chat_inbox/own/pending/m7"), true);
+  // tienda publicada pero el mensaje es del sistema de préstamos, que no lo está
+  bc._resetFlagCacheForTests();
+  const loans = { ...data, productStoreType: "LOANS" };
+  const other = fakeAdmin({ ...FLAG_ON, ...PUBLISHED_STORE, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m7": loans });
+  assert.equal(await bc.routePendingToBusiness(other, { recipientUid: "own", messageId: "m7", data: loans }), false);
+  // solo préstamos publicado: entra y la conversación queda como préstamos
+  bc._resetFlagCacheForTests();
+  const onlyLoans = fakeAdmin({ ...FLAG_ON, "marketplace_stores/own_LOANS": {}, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m7": data });
+  assert.equal(await bc.routePendingToBusiness(onlyLoans, { recipientUid: "own", messageId: "m7", data }), true);
+  assert.equal(onlyLoans.store.get("business_inbox/own/threads/cus/messages/m7").productStoreType, "LOANS");
+  bc._resetFlagCacheForTests();
+});
 
 test("enrutador: apagado (bandera) o dueño con app vieja → el pedido se queda en su chat como antes", async () => {
   const data = { id: "m8", senderId: "cus", message: "Pedido", messageType: "ORDER_ALERT", productStoreId: "own" };
@@ -235,7 +271,7 @@ test("enrutador: pedido de versión vieja sale del buzón personal y entra al de
   const data = { id: "m9", senderId: "cus", senderName: "Ana", message: "Pedido", messageType: "ORDER_ALERT",
     productStoreId: "own", linkedOrderId: "o1", timestamp: NOW, expiresAt: NOW + 1, requestStatus: "ACCEPTED" };
   bc._resetFlagCacheForTests();
-  const admin = fakeAdmin({ ...FLAG_ON, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m9": data });
+  const admin = fakeAdmin({ ...FLAG_ON, ...PUBLISHED_STORE, "users/own": { appVersionCode: bc.MIN_APP_VERSION_CODE }, "chat_inbox/own/pending/m9": data });
   assert.equal(await bc.routePendingToBusiness(admin, { recipientUid: "own", messageId: "m9", data }), true);
   assert.equal(admin.store.has("chat_inbox/own/pending/m9"), false);
   const copy = admin.store.get("business_inbox/own/threads/cus/messages/m9");

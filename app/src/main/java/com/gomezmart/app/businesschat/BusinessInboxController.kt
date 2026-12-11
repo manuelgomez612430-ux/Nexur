@@ -50,9 +50,34 @@ class BusinessInboxController(
         }
     }
 
-    /** Al volver a la pantalla: decide si se ven las pestañas y empieza a escuchar. */
+    /**
+     * Al volver a la pantalla: decide si se ven las pestañas y empieza a escuchar. La pestaña Negocio
+     * solo aparece si el sistema activo está publicado en el Mercado; se vuelve a preguntar al
+     * Mercado cada vez y, si cambió, se redibuja.
+     */
     fun start(openBusiness: Boolean = false) {
-        val owner = if (BusinessChat.isEnabled(context)) BusinessChat.inboxOwnerUid(context) else null
+        val enabled = BusinessChat.isEnabled(context)
+        showOwner(if (enabled) BusinessChat.inboxOwnerUid(context) else null, openBusiness)
+        val candidate = if (enabled) BusinessChat.inboxCandidateUid(context) else null
+        if (candidate != null && !refreshing) {
+            refreshing = true
+            BusinessChat.refreshPublished(context, candidate) { changed ->
+                refreshing = false
+                if (changed && started) showOwner(BusinessChat.inboxOwnerUid(context), openBusiness && !showingBusiness)
+            }
+        }
+    }
+
+    private var refreshing = false
+    private var started = false
+
+    private fun showOwner(owner: String?, openBusiness: Boolean) {
+        started = true
+        if (owner != ownerUid) {
+            reg?.remove()
+            reg = null
+            all = emptyList()
+        }
         ownerUid = owner
         if (owner == null) {
             binding.segBizTabs.visibility = View.GONE
@@ -74,6 +99,7 @@ class BusinessInboxController(
     }
 
     fun stop() {
+        started = false
         reg?.remove()
         reg = null
     }
