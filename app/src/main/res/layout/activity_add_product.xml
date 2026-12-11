@@ -135,18 +135,6 @@
                             android:textSize="11sp"
                             android:textStyle="bold" />
 
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnAiStudio"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="wrap_content"
-                            android:layout_height="40dp"
-                            android:minWidth="0dp"
-                            android:paddingHorizontal="12dp"
-                            android:text="✨ Estudio IA"
-                            android:textColor="@color/purple_700"
-                            android:textSize="12sp"
-                            app:backgroundTint="@color/purple_50"
-                            app:cornerRadius="12dp" />
                     </LinearLayout>
 
                     <com.google.android.material.button.MaterialButtonToggleGroup
@@ -304,6 +292,28 @@
                         android:textColor="@color/slate_400"
                         android:textSize="11sp" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnAiStudio"
+                        style="@style/Widget.Material3.Button.TonalButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical|start"
+                        android:paddingHorizontal="14dp"
+                        android:text="✨ Estudio IA con Nexi · fondo blanco y escenarios"
+                        android:textAllCaps="false"
+                        android:textColor="@color/purple_700"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:backgroundTint="@color/purple_50"
+                        app:cornerRadius="14dp"
+                        app:icon="@drawable/ic_nexi_avatar"
+                        app:iconSize="32dp"
+                        app:iconTint="@null"
+                        app:iconPadding="10dp"
+                        app:strokeColor="@color/purple_200"
+                        app:strokeWidth="1dp" />
+
                     <!-- Barra de requisitos en vivo -->
                     <LinearLayout
                         android:id="@+id/layoutRequirementsBar"
@@ -424,8 +434,8 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="8dp"
-                            android:layout_weight="1.4"
-                            android:hint="Precio de venta"
+                            android:layout_weight="1"
+                            android:hint="Precio"
                             app:prefixText="S/ ">
 
                             <com.google.android.material.textfield.TextInputEditText
@@ -438,11 +448,45 @@
                                 android:textStyle="bold" />
                         </com.google.android.material.textfield.TextInputLayout>
 
+                        <LinearLayout
+                            android:id="@+id/layoutProdCostoContainer"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="8dp"
+                            android:layout_weight="1"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                android:id="@+id/layoutProdCosto"
+                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:hint="Me costó"
+                                app:prefixText="S/ ">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/etProdCosto"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="numberDecimal" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <ImageButton
+                                android:id="@+id/btnInfoCosto"
+                                android:layout_width="24dp"
+                                android:layout_height="40dp"
+                                android:background="?attr/selectableItemBackgroundBorderless"
+                                android:contentDescription="Qué es el costo"
+                                android:src="@android:drawable/ic_dialog_info"
+                                app:tint="@color/slate_400" />
+                        </LinearLayout>
                         <com.google.android.material.textfield.TextInputLayout
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_weight="1"
+                            android:layout_weight="0.8"
                             android:hint="Stock"
                             app:suffixText="uds">
 
@@ -455,6 +499,29 @@
                                 android:text="1" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
+
+                    <!-- Ganancia en vivo (precio - costo) -->
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardProfitPreview"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:visibility="gone"
+                            app:cardBackgroundColor="@color/emerald_50"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp">
+
+                            <TextView
+                                android:id="@+id/tvProfitPreview"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center"
+                                android:padding="12dp"
+                                android:text="Ganancia estimada"
+                                android:textColor="@color/emerald_600"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </com.google.android.material.card.MaterialCardView>
 
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/layoutProdCategoria"
@@ -494,7 +561,13 @@
                         android:layout_marginTop="12dp"
                         android:orientation="vertical" />
 
-                    <!-- Descripción (obligatoria para publicar en el Mercado) -->
+                    <!-- Descripción: solo en modo Para Mercado -->
+                    <LinearLayout
+                        android:id="@+id/layoutDescriptionSection"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -552,6 +625,7 @@
                             android:minLines="2"
                             android:maxLines="5" />
                     </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -576,7 +650,7 @@
                         android:background="?attr/selectableItemBackground"
                         android:gravity="center_vertical"
                         android:paddingHorizontal="16dp"
-                        android:text="▸ Más detalles (costo, código, ubicación, vencimiento…)"
+                        android:text="▸ Más detalles (código, ubicación, vencimiento…)"
                         android:textColor="@color/slate_700"
                         android:textSize="14sp"
                         android:textStyle="bold" />
@@ -596,66 +670,12 @@
                             android:id="@+id/cbShowBatchCost"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:visibility="gone"
                             android:layout_marginBottom="8dp"
                             android:text="Registrar cuánto me costó" />
 
-                        <LinearLayout
-                            android:id="@+id/layoutProdCostoContainer"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:visibility="gone">
 
-                            <com.google.android.material.textfield.TextInputLayout
-                                android:id="@+id/layoutProdCosto"
-                                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_marginBottom="12dp"
-                                android:layout_weight="1"
-                                android:hint="Lo que me costó cada uno"
-                                app:prefixText="S/ ">
-
-                                <com.google.android.material.textfield.TextInputEditText
-                                    android:id="@+id/etProdCosto"
-                                    android:layout_width="match_parent"
-                                    android:layout_height="wrap_content"
-                                    android:inputType="numberDecimal" />
-                            </com.google.android.material.textfield.TextInputLayout>
-
-                            <ImageButton
-                                android:id="@+id/btnInfoCosto"
-                                android:layout_width="40dp"
-                                android:layout_height="40dp"
-                                android:layout_marginBottom="12dp"
-                                android:background="?attr/selectableItemBackgroundBorderless"
-                                android:contentDescription="Qué es el costo"
-                                android:src="@android:drawable/ic_dialog_info"
-                                app:tint="@color/slate_400" />
-                        </LinearLayout>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cardProfitPreview"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="12dp"
-                            android:visibility="gone"
-                            app:cardBackgroundColor="@color/emerald_50"
-                            app:cardCornerRadius="12dp"
-                            app:cardElevation="0dp">
-
-                            <TextView
-                                android:id="@+id/tvProfitPreview"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:gravity="center"
-                                android:padding="12dp"
-                                android:text="Ganancia estimada"
-                                android:textColor="@color/emerald_600"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-                        </com.google.android.material.card.MaterialCardView>
 
                         <!-- Códigos -->
                         <TextView

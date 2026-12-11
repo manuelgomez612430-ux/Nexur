@@ -366,9 +366,7 @@ class AddProductActivity : BaseActivity() {
                 hasDetails = true
             }
             if (p.precioCosto > 0) {
-                binding.cbShowBatchCost.isChecked = true
                 binding.etProdCosto.setText(formatNumber(p.precioCosto))
-                hasDetails = true
             }
             if (p.expirationDate > 0) {
                 binding.cbShowExpiration.isChecked = true
@@ -416,10 +414,6 @@ class AddProductActivity : BaseActivity() {
             setMoreDetailsExpanded(binding.layoutMoreDetails.visibility != View.VISIBLE)
         }
 
-        binding.cbShowBatchCost.setOnCheckedChangeListener { _, checked ->
-            binding.layoutProdCostoContainer.visibility = if (checked) View.VISIBLE else View.GONE
-            updateProfitPreview()
-        }
         binding.btnInfoCosto.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle("¿Qué es el costo?")
@@ -547,7 +541,7 @@ class AddProductActivity : BaseActivity() {
         binding.tvMoreDetailsToggle.text = if (expanded) {
             "▾ Más detalles"
         } else {
-            "▸ Más detalles (costo, código, ubicación, vencimiento…)"
+            "▸ Más detalles (código, ubicación, vencimiento…)"
         }
     }
 
@@ -560,6 +554,8 @@ class AddProductActivity : BaseActivity() {
         val targetId = if (market) R.id.btnModeMarket else R.id.btnModeQuick
         if (binding.toggleProductMode.checkedButtonId != targetId) binding.toggleProductMode.check(targetId)
         binding.cardMarketplaceSection.visibility = if (market) View.VISIBLE else View.GONE
+        // La descripción solo se pide cuando se publica en el Mercado.
+        binding.layoutDescriptionSection.visibility = if (market) View.VISIBLE else View.GONE
         binding.tvModeHint.text = if (market) {
             "Se publica en el Mercado cuando cumple: foto, nombre, precio y categoría."
         } else {
@@ -1720,7 +1716,7 @@ class AddProductActivity : BaseActivity() {
         val category = if (rawCat.isNotBlank()) rawCat else if (isMarketMode) "" else "General"
         val stock = binding.etProdStock.text?.toString()?.trim()?.toIntOrNull()?.coerceAtLeast(0) ?: 1
         val sale = parseDecimal(binding.etProdVenta.text?.toString()).coerceAtLeast(0.0)
-        val cost = if (binding.cbShowBatchCost.isChecked) parseDecimal(binding.etProdCosto.text?.toString()).coerceAtLeast(0.0) else 0.0
+        val cost = parseDecimal(binding.etProdCosto.text?.toString()).coerceAtLeast(0.0)
         val location = if (binding.cbShowLocation.isChecked) binding.etProdLocation.text?.toString()?.trim().orEmpty() else ""
         val desc = binding.etProdDescripcion.text?.toString()?.trim().orEmpty()
         // Para el Mercado la descripción es obligatoria (los compradores necesitan saber qué es).
@@ -2054,7 +2050,7 @@ class AddProductActivity : BaseActivity() {
 
     private fun updateProfitPreview() {
         val venta = parseDecimal(binding.etProdVenta.text?.toString())
-        val costo = if (binding.cbShowBatchCost.isChecked) parseDecimal(binding.etProdCosto.text?.toString()) else 0.0
+        val costo = parseDecimal(binding.etProdCosto.text?.toString())
         if (venta > 0 && costo > 0) {
             val ganancia = venta - costo
             val porcentaje = (ganancia / venta) * 100
