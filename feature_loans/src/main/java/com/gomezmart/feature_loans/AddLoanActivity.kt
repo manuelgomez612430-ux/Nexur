@@ -1,9 +1,7 @@
 package com.gomezmart.feature_loans
 
-import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Intent
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Rect
 import android.net.ConnectivityManager
@@ -23,7 +21,6 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
-import androidx.core.app.ActivityCompat
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -163,9 +160,7 @@ class AddLoanActivity : BaseActivity() {
                 binding.layoutAdvancedOptions.visibility = if (isChecked) View.VISIBLE else View.GONE
             }
 
-            binding.btnPickContact.setOnClickListener {
-                checkContactsPermissionAndPick()
-            }
+            binding.btnPickContact.setOnClickListener { openContactPicker() }
 
             val preselectedId = intent.getStringExtra("SELECTED_CLIENT_ID")
             if (preselectedId != null) {
@@ -335,20 +330,13 @@ class AddLoanActivity : BaseActivity() {
         }
     }
 
-    private fun checkContactsPermissionAndPick() {
-        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
-            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_CONTACTS), 1002)
-        } else {
-            val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
-            pickContactLauncher.launch(intent)
-        }
-    }
-
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == 1002 && grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-            val intent = Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
-            pickContactLauncher.launch(intent)
+    // El selector del sistema da acceso solo al contacto elegido: no hace falta READ_CONTACTS
+    // (Google Play no lo permite solo para elegir un contacto; la app lo quita del manifiesto).
+    private fun openContactPicker() {
+        try {
+            pickContactLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
+        } catch (e: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, "No hay una app de contactos disponible", Toast.LENGTH_SHORT).show()
         }
     }
 

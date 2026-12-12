@@ -22,7 +22,14 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
       - name: Compilar debug y ejecutar tests unitarios
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin --console=plain
+        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:compileDebugAndroidTestKotlin :feature_loans:compileDebugKotlin :feature_loans:processDebugManifest --console=plain
+      - name: Comprobar que ningún manifiesto final pide READ_CONTACTS (Google Play, 27/01/2027)
+        run: |
+          manifests=$(find app/build/intermediates feature_loans/build/intermediates -name AndroidManifest.xml -path '*merged_manifest*')
+          if [ -z "$manifests" ]; then echo "No encontré manifiestos finales para revisar"; exit 1; fi
+          echo "$manifests"
+          if grep -l 'android.permission.READ_CONTACTS"' $manifests; then echo "READ_CONTACTS sigue en los manifiestos de arriba"; exit 1; fi
+          echo "Ningún manifiesto final pide READ_CONTACTS"
       - name: Publicar reporte de tests
         if: failure()
         uses: actions/upload-artifact@v4
