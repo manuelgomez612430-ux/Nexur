@@ -1,6 +1,6 @@
 const fs = require('fs');
 const { initializeTestEnvironment, assertSucceeds, assertFails } = require('@firebase/rules-unit-testing');
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, query, where, getDocs, collectionGroup, addDoc } = require('firebase/firestore');
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, deleteField, collection, query, where, getDocs, collectionGroup, addDoc } = require('firebase/firestore');
 
 const path = require('path');
 const RULES = process.env.RULES || path.join(__dirname, '..', 'firestore.moderation.rules');
@@ -363,6 +363,27 @@ describe('Seguridad dic 2026: planes, PII, amigos y buzón', () => {
     await assertSucceeds(getDoc(doc(ctx.collab(), 'users/owner1/sales/s1')));
     await assertFails(updateDoc(doc(ctx.collab(), 'users/owner1/team/collab1'), { 'permissions.cash': true }));
     await assertFails(setDoc(doc(ctx.collab(), 'users/owner1/collaborators/otro@x.com'), { email: 'otro@x.com' }));
+  });
+});
+
+describe('Datos personales fuera de la ficha pública (app_config/security.block_public_pii)', () => {
+  it('sin el interruptor, la app anterior todavía puede escribirlos (los mueve el servidor)', async () => {
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { email: 'nuevo@x.com' }));
+    await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/profile/info'), { name: 'Dueño', phone: '999' }, { merge: true }));
+  });
+  it('con el interruptor, no se pueden poner ni cambiar en users ni en profile', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'app_config/security'), { block_public_pii: true }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { email: 'nuevo@x.com' }));
+    await assertFails(updateDoc(doc(ctx.owner(), 'users/owner1'), { address: 'Calle 1' }));
+    await assertFails(setDoc(doc(ctx.owner(), 'users/owner1/profile/info'), { name: 'Dueño', phone: '999' }, { merge: true }));
+    await assertFails(setDoc(doc(ctx.buyer(), 'users/buyer1'), { name: 'Comprador', user_phone: '999' }));
+  });
+  it('con el interruptor, el resto de la ficha y el borrado de esos campos siguen funcionando', async () => {
+    await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'app_config/security'), { block_public_pii: true }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { name: 'Nuevo nombre' }));
+    await assertSucceeds(updateDoc(doc(ctx.owner(), 'users/owner1'), { email: deleteField(), phone: deleteField() }));
+    await assertSucceeds(setDoc(doc(ctx.buyer(), 'users/buyer1'), { name: 'Comprador' }));
+    await assertSucceeds(setDoc(doc(ctx.owner(), 'users/owner1/private/contact'), { email: 'nuevo@x.com', phone: '+51999' }));
   });
 });
 

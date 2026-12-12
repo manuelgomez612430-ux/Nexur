@@ -148,6 +148,65 @@ object SupabaseManager {
     }
 
     /**
+     * El bucket privado no está listo en este proceso (no existe o no tiene políticas): las rutas
+     * privadas vuelven al bucket público, como antes. Se vuelve a intentar al reiniciar la app.
+     */
+    @Volatile private var privateBucketUnavailable = false
+
+    private fun usePrivateBucketFor(bucket: String, path: String): Boolean =
+        bucket == USER_IMAGES_BUCKET && !privateBucketUnavailable && PrivateStorageRouting.isPrivatePath(path)
+
+    /**
+     * Sube [bytes] y devuelve la URL con la que se mostrará el archivo.
+     * - Catálogo (productos, logos, portadas, perfiles): bucket público y URL pública, sin cambios.
+     * - Chats, respaldos y reportes ([PrivateStorageRouting.PRIVATE_PREFIXES]): bucket privado y un
+     *   enlace firmado que vence. Nunca con la clave anon. Si el bucket privado aún no existe o no
+     *   tiene políticas, se sube al público como hasta ahora, para no romper el envío.
+     */
+    private suspend fun uploadRouted(
+        bucket: String,
+        path: String,
+        bytes: ByteArray,
+        allowPublicUploadCompatFallback: Boolean
+    ): String {
+        if (usePrivateBucketFor(bucket, path)) {
+            try {
+                storageCall(allowPublicUploadCompatFallback = false) {
+                    it.storage.from(PrivateStorageRouting.PRIVATE_BUCKET).upload(path, bytes) { upsert = true }
+                }
+                val signed = storageCall(allowPublicUploadCompatFallback = false) {
+                    it.storage.from(PrivateStorageRouting.PRIVATE_BUCKET)
+                        .createSignedUrl(path, PrivateStorageRouting.signedUrlLifetime(path))
+                }
+                if (path.startsWith("chat_backups/")) {
+                    // El respaldo anterior quedó en el bucket público con la misma ruta: se quita.
+                    runCatching {
+                        storageCall(allowPublicUploadCompatFallback = false) {
+                            it.storage.from(bucket).delete(listOf(path))
+                        }
+                    }
+                }
+                return signed
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                val rest = e as? io.github.jan.supabase.exceptions.RestException
+                val text = listOfNotNull(e.message, rest?.error, rest?.description).joinToString(" ")
+                if (PrivateStorageRouting.isPrivateBucketNotReady(rest?.statusCode, text)) {
+                    privateBucketUnavailable = true
+                    Log.w("SupabaseManager", "Bucket privado no listo; se usa el público para $path")
+                } else {
+                    Log.w("SupabaseManager", "Subida al bucket privado falló (${e.message?.lineSequence()?.firstOrNull()}); se usa el público.")
+                }
+            }
+        }
+        storageCall(allowPublicUploadCompatFallback = allowPublicUploadCompatFallback) {
+            it.storage.from(bucket).upload(path, bytes) { upsert = true }
+        }
+        return client.storage.from(bucket).publicUrl(path)
+    }
+
+    /**
      * Sube una imagen a Supabase Storage comprimiéndola automáticamente para ahorrar hasta 90% de espacio
      * real en el servidor y devuelve la URL pública.
      */
@@ -169,9 +228,7 @@ object SupabaseManager {
 
             if (!isSafeStoragePath(path)) return null
             val isPrivatePath = path.startsWith("chat_backups/") || path.startsWith("temp_chat_media/")
-            storageCall(allowPublicUploadCompatFallback = !isPrivatePath) {
-                it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true }
-            }
+            val url = uploadRouted(bucket, path, optimizedBytes, allowPublicUploadCompatFallback = !isPrivatePath)
 
             // Registrar uso comercial de nube si no es simple reemplazo de logo/portada
             val isReplacement = path.startsWith("logos/") || path.startsWith("covers/")
@@ -180,8 +237,7 @@ object SupabaseManager {
                 addedRealServerBytes = optimizedBytes.size.toLong()
             )
 
-            val url = client.storage.from(bucket).publicUrl(path)
-            Log.d("SupabaseManager", "Subida exitosa. URL generada: $url")
+            Log.d("SupabaseManager", "Subida exitosa: $path")
             url
         } catch (e: Exception) {
             if (!allowDataUriFallback) {
@@ -326,10 +382,7 @@ object SupabaseManager {
         if (!isSafeStoragePath(path) || !path.startsWith("temp_chat_media/")) return null
         return try {
             val optimizedBytes = compressImageBytesForServer(file) ?: file.readBytes()
-            storageCall(allowPublicUploadCompatFallback = true) {
-                it.storage.from(bucket).upload(path, optimizedBytes) { upsert = true }
-            }
-            client.storage.from(bucket).publicUrl(path)
+            uploadRouted(bucket, path, optimizedBytes, allowPublicUploadCompatFallback = true)
         } catch (e: Exception) {
             Log.w("SupabaseManager", "Fallo subida temporal de chat (${e.message?.lineSequence()?.firstOrNull()}), usando Data URI en tránsito")
             encodeFileAsCompressedDataUri(file)
@@ -343,10 +396,7 @@ object SupabaseManager {
     suspend fun uploadBackupBytes(bucket: String, path: String, bytes: ByteArray): String? {
         if (!isSafeStoragePath(path)) return null
         return try {
-            storageCall(allowPublicUploadCompatFallback = false) {
-                it.storage.from(bucket).upload(path, bytes) { upsert = true }
-            }
-            client.storage.from(bucket).publicUrl(path)
+            uploadRouted(bucket, path, bytes, allowPublicUploadCompatFallback = false)
         } catch (e: Exception) {
             Log.e("SupabaseManager", "Error subiendo bytes de respaldo ($path): ${e.message}")
             null
@@ -359,6 +409,18 @@ object SupabaseManager {
      */
     suspend fun downloadBackupBytes(bucket: String, path: String): ByteArray? {
         if (!isSafeStoragePath(path)) return null
+        // Respaldos nuevos: bucket privado. Los anteriores siguen en el público hasta el próximo respaldo.
+        if (usePrivateBucketFor(bucket, path)) {
+            try {
+                return storageCall(allowPublicUploadCompatFallback = false) {
+                    it.storage.from(PrivateStorageRouting.PRIVATE_BUCKET).downloadAuthenticated(path)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // No está en el privado (respaldo antiguo o bucket aún sin crear): probar el público.
+            }
+        }
         return try {
             storageCall(allowPublicUploadCompatFallback = false) {
                 it.storage.from(bucket).downloadAuthenticated(path)
@@ -470,6 +532,20 @@ object SupabaseManager {
         val safePaths = paths.map { it.trim() }.filter { isSafeStoragePath(it) }.distinct()
         return try {
             if (safePaths.isNotEmpty()) {
+                // Rutas privadas (chats, respaldos, reportes): pueden estar en el bucket privado
+                // (subidas nuevas) o en el público (antiguas). Se borran en los dos.
+                val privatePaths = safePaths.filter { usePrivateBucketFor(bucket, it) }
+                if (privatePaths.isNotEmpty()) {
+                    try {
+                        storageCall(allowPublicUploadCompatFallback = false) {
+                            it.storage.from(PrivateStorageRouting.PRIVATE_BUCKET).delete(privatePaths)
+                        }
+                    } catch (e: kotlinx.coroutines.CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        Log.w("SupabaseManager", "Borrado en bucket privado omitido: ${e.message?.lineSequence()?.firstOrNull()}")
+                    }
+                }
                 // Borrados SIEMPRE autenticados: jamás degradar a anonClient para eliminar archivos.
                 storageCall(allowPublicUploadCompatFallback = false) {
                     it.storage.from(bucket).delete(safePaths)

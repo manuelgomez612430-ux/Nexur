@@ -580,6 +580,8 @@ object AppLocationEngine {
                 readTimeout = 5000
                 setRequestProperty("Accept", "application/json")
             }
+            // App Check: la función lo vigila y lo exigirá cuando se active (ver functions/httpGuards.js).
+            AppCheckHeaderHelper.attachHeaderBlocking(conn)
             if (conn.responseCode !in 200..299) return null
             val body = conn.inputStream.bufferedReader().use { it.readText() }
             val json = JSONObject(body)

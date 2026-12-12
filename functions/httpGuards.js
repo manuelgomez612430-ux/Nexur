@@ -20,6 +20,11 @@ function isAppCheckEnforced(env = process.env) {
   return String(env?.NEXUR_ENFORCE_APP_CHECK || "").trim().toLowerCase() === "true";
 }
 
+/** Opciones globales de Firebase para las funciones onCall (index.js las aplica al cargar). */
+function appCheckGlobalOptions(env = process.env) {
+  return { enforceAppCheck: isAppCheckEnforced(env) };
+}
+
 function bearerFrom(req) {
   const header = String(req?.headers?.authorization || "");
   if (!header.startsWith("Bearer ")) return "";
@@ -60,4 +65,23 @@ async function checkAppCheck(req, { appCheck, enforced = isAppCheckEnforced() } 
   }
 }
 
-module.exports = { APP_CHECK_HEADER, isAppCheckEnforced, bearerFrom, verifyBearerToken, checkAppCheck };
+/**
+ * Deja en los logs cada llamada que llegó sin token App Check válido, para ver cuántas faltan antes
+ * de exigirlo. Filtro en Logs Explorer: jsonPayload.message="APP_CHECK_NOT_VERIFIED".
+ * No anota nada cuando el token verificó (no llena los logs).
+ */
+function logAppCheckOutcome(functionName, result, { log = defaultWarn, enforced = isAppCheckEnforced() } = {}) {
+  if (!result || result.verified) return false;
+  try {
+    log("APP_CHECK_NOT_VERIFIED", { functionName, reason: result.reason || "UNKNOWN", enforced });
+  } catch (_) {
+    // Un fallo al anotar nunca corta la petición.
+  }
+  return true;
+}
+
+function defaultWarn(message, data) {
+  require("firebase-functions/logger").warn(message, data);
+}
+
+module.exports = { APP_CHECK_HEADER, isAppCheckEnforced, appCheckGlobalOptions, bearerFrom, verifyBearerToken, checkAppCheck, logAppCheckOutcome };

@@ -31,6 +31,14 @@ const exchangeRates = require("./exchangeRates");
 const playRtdn = require("./playRtdn");
 const accountSwitch = require("./accountSwitch");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
+const { setGlobalOptions } = require("firebase-functions/v2");
+
+// App Check en TODAS las funciones onCall (la app las llama con la cabecera X-Firebase-AppCheck).
+// Mientras NEXUR_ENFORCE_APP_CHECK no sea "true" solo se vigila: Firebase anota en los logs si cada
+// llamada traía token (etiqueta firebase-log-type = callable-request-verification) y nadie queda
+// fuera. Con "true" en functions/.env.naxor-9d571 y un nuevo despliegue, se rechaza la llamada sin
+// token válido. Debe ir ANTES de definir cualquier función: Firebase lee la opción al definirla.
+setGlobalOptions(httpGuards.appCheckGlobalOptions());
 
 admin.initializeApp();
 
@@ -320,6 +328,7 @@ exports.nexiAiProxy = onRequest(
       }
       const decoded = auth.decoded;
       const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      httpGuards.logAppCheckOutcome("nexiAiProxy", appCheck);
       if (!appCheck.ok) {
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar a Nexi IA." });
         return;
@@ -583,6 +592,7 @@ exports.generateProductStudioPhotos = onRequest(
       }
       const decoded = auth.decoded;
       const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      httpGuards.logAppCheckOutcome("generateProductStudioPhotos", appCheck);
       if (!appCheck.ok) {
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
         return;
@@ -856,6 +866,7 @@ exports.analyzeProductPhoto = onRequest(
       }
       const decoded = auth.decoded;
       const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      httpGuards.logAppCheckOutcome("analyzeProductPhoto", appCheck);
       if (!appCheck.ok) {
         res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app para usar el Estudio IA." });
         return;
@@ -3689,6 +3700,14 @@ exports.resolveApproximateLocation = onRequest(
       const clientKey = `geo_${geoLocation.extractClientIp(req) || "unknown"}`;
       if (isRateLimited(clientKey)) {
         res.status(429).json({ ok: false, error: "rate_limited" });
+        return;
+      }
+      // App Check solo vigilado aquí (también la usan invitados): la ubicación nunca se corta
+      // mientras no se exija. Con NEXUR_ENFORCE_APP_CHECK=true se rechaza sin token válido.
+      const appCheck = await httpGuards.checkAppCheck(req, { appCheck: admin.appCheck() });
+      httpGuards.logAppCheckOutcome("resolveApproximateLocation", appCheck);
+      if (!appCheck.verified && httpGuards.isAppCheckEnforced()) {
+        res.status(401).json({ ok: false, code: "APP_CHECK_FAILED", error: "Actualiza la app." });
         return;
       }
       const payload = await geoLocation.resolveApproximateLocationForRequest(req);

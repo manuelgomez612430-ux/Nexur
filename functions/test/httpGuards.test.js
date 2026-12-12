@@ -51,3 +51,23 @@ test("App Check encendido: exige token válido", async () => {
   assert.equal((await g.checkAppCheck(req({ "x-firebase-appcheck": "t" }), { appCheck: bad, enforced: true })).ok, false);
   assert.deepEqual(await g.checkAppCheck(req({ "x-firebase-appcheck": "t" }), { appCheck: good, enforced: true }), { ok: true, verified: true });
 });
+
+test("onCall: App Check global solo se exige con NEXUR_ENFORCE_APP_CHECK=true", () => {
+  assert.deepEqual(g.appCheckGlobalOptions({}), { enforceAppCheck: false });
+  assert.deepEqual(g.appCheckGlobalOptions({ NEXUR_ENFORCE_APP_CHECK: "false" }), { enforceAppCheck: false });
+  assert.deepEqual(g.appCheckGlobalOptions({ NEXUR_ENFORCE_APP_CHECK: "true" }), { enforceAppCheck: true });
+});
+
+test("Vigilancia: anota solo las llamadas sin token válido y nunca corta la petición", () => {
+  const seen = [];
+  const log = (msg, data) => seen.push([msg, data]);
+  assert.equal(g.logAppCheckOutcome("f", { ok: true, verified: true }, { log, enforced: false }), false);
+  assert.equal(g.logAppCheckOutcome("f", { ok: true, verified: false, reason: "MISSING" }, { log, enforced: false }), true);
+  assert.equal(g.logAppCheckOutcome("g", { ok: false, verified: false, reason: "INVALID" }, { log, enforced: true }), true);
+  assert.deepEqual(seen, [
+    ["APP_CHECK_NOT_VERIFIED", { functionName: "f", reason: "MISSING", enforced: false }],
+    ["APP_CHECK_NOT_VERIFIED", { functionName: "g", reason: "INVALID", enforced: true }],
+  ]);
+  const boom = () => { throw new Error("log caído"); };
+  assert.equal(g.logAppCheckOutcome("h", { verified: false, reason: "MISSING" }, { log: boom, enforced: false }), true);
+});

@@ -198,6 +198,33 @@ service cloud.firestore {
       ];
     }
 
+    // Datos personales (correo, teléfono, DNI, dirección): viven en users/{uid}/private/contact.
+    // Con app_config/security.block_public_pii == true, la app ya no puede escribirlos en la ficha
+    // pública users/{uid} ni en users/{uid}/profile/*. Borrarlos sí se permite. Se activa cuando la
+    // versión mínima de la app ya no los escriba ahí; mientras tanto la función moveUserPiiToPrivate
+    // los mueve a la bóveda en segundos. El get() solo se evalúa si la escritura toca esos campos.
+    function publicPiiFields() {
+      return ['email', 'user_email', 'phone', 'phoneE164', 'user_phone', 'dni', 'user_dni', 'address', 'user_address'];
+    }
+    function publicPiiBlocked() {
+      return exists(/databases/$(database)/documents/app_config/security)
+        && get(/databases/$(database)/documents/app_config/security).data.get('block_public_pii', false) == true;
+    }
+    function createsPublicPii() {
+      return request.resource.data.keys().hasAny(publicPiiFields());
+    }
+    function setsPublicPii() {
+      return request.resource.data.diff(resource.data).addedKeys()
+        .union(request.resource.data.diff(resource.data).changedKeys())
+        .hasAny(publicPiiFields());
+    }
+    function publicPiiCreateAllowed() {
+      return !createsPublicPii() || !publicPiiBlocked();
+    }
+    function publicPiiUpdateAllowed() {
+      return !setsPublicPii() || !publicPiiBlocked();
+    }
+
     // `is_verified` solo puede ponerse en false desde el cliente (nunca autootorgarse true)
     function notSelfVerifying() {
       return request.resource.data.get('is_verified', false) == false
@@ -745,8 +772,8 @@ service cloud.firestore {
     // =======================================================================
     match /users/{userId} {
       // Lectura individual pública (modo invitado y validaciones).
-      // ⚠️ Paso pendiente tras ejecutar `moveUserPiiToPrivate` en producción:
-      //    restringir `allow get` cuando la app ya no lea PII desde `users/{userId}`.
+      // Los datos personales ya no viven aquí (ver publicPiiFields): tras correr la migración
+      // adminMigratePiiToPrivate, esta lectura pública no expone correo, teléfono, DNI ni dirección.
       allow get: if true;
       allow list: if isSuperAdmin();
 
@@ -756,6 +783,7 @@ service cloud.firestore {
         && !request.resource.data.keys().hasAny(reservedAuthorityFields())
         && !request.resource.data.keys().hasAny(['accountStatus', 'mergedIntoUid'])
         && request.resource.data.get('is_verified', false) == false
+        && publicPiiCreateAllowed()
       ) || isSuperAdmin();
 
       allow update: if (
@@ -764,6 +792,7 @@ service cloud.firestore {
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(reservedAuthorityFields())
         && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['accountStatus', 'mergedIntoUid'])
         && notSelfVerifying()
+        && publicPiiUpdateAllowed()
       ) || isSuperAdmin();
 
       allow delete: if isSuperAdmin();
@@ -776,12 +805,14 @@ service cloud.firestore {
         allow create: if (
           isOwner(userId)
           && !request.resource.data.keys().hasAny(['is_banned', 'isBanned', 'ban_reason', 'banned_at', 'verification_revoked'])
+          && publicPiiCreateAllowed()
         ) || isSuperAdmin();
 
         allow update: if (
           isOwner(userId)
           && !request.resource.data.diff(resource.data).affectedKeys()
               .hasAny(['is_banned', 'isBanned', 'ban_reason', 'banned_at', 'verification_revoked'])
+          && publicPiiUpdateAllowed()
         ) || isSuperAdmin();
 
         allow delete: if (isOwner(userId) && !isModeratedAccountOrStore(resource.data)) || isSuperAdmin();

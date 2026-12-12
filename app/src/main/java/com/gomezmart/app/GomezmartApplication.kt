@@ -157,6 +157,9 @@ class GomezmartApplication : Application() {
             Log.w("GomezmartApp", "Sonidos no inicializados: ${e.message}")
         }
 
+        // Recordatorios diarios (cobranzas, pagos, gastos, herramientas, compromisos y resumen de la mañana).
+        ReminderScheduler.schedule(this)
+
         // Forzar modo claro en toda la aplicación (Safe point)
         try {
             AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)

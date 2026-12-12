@@ -1,7 +1,10 @@
 package com.gomezmart.app.util
 
+import android.os.Looper
 import android.util.Log
+import com.google.android.gms.tasks.Tasks
 import com.google.firebase.appcheck.FirebaseAppCheck
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import java.net.HttpURLConnection
@@ -62,6 +65,29 @@ object AppCheckHeaderHelper {
         } catch (e: Throwable) {
             recordFailure(e)
             null
+        }
+    }
+
+    /**
+     * Igual que [attachHeader] para código que no es `suspend` y ya corre fuera del hilo principal
+     * (por ejemplo AppLocationEngine). En el hilo principal no espera ni adjunta nada.
+     */
+    fun attachHeaderBlocking(connection: HttpURLConnection, timeoutMs: Long = TIMEOUT_MS) {
+        try {
+            if (Looper.myLooper() == Looper.getMainLooper()) return
+            val token = Tasks.await(
+                FirebaseAppCheck.getInstance().getAppCheckToken(false),
+                timeoutMs,
+                TimeUnit.MILLISECONDS
+            )?.token
+            if (!token.isNullOrBlank()) {
+                connection.setRequestProperty(HEADER_NAME, token)
+                lastFailure = null
+            }
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+        } catch (e: Throwable) {
+            Log.d(TAG, "Token App Check no adjuntado: ${e.message}")
         }
     }
 

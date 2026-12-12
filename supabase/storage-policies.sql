@@ -1,6 +1,8 @@
 -- =====================================================================================
 -- Políticas de Supabase Storage para el bucket `gomezmart-imagenes-usuarios`
 -- (GoMezMart · Nexur). NO aplicadas: revisar y ejecutar a mano en el editor SQL de Supabase.
+-- 12 dic 2026: la versión lista para ejecutar (con bucket privado y vuelta atrás) está en
+-- supabase/migrations/20261212_storage_seguro.sql. Este archivo queda como referencia.
 --
 -- Requisitos ANTES de aplicarlas (si no, todas las subidas fallan):
 --   1. Supabase → Authentication → Sign In / Providers → Third-party Auth → Add provider →

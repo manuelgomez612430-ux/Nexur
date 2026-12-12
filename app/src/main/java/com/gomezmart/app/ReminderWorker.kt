@@ -21,6 +21,12 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         
         val now = Calendar.getInstance()
         val hour = now.get(Calendar.HOUR_OF_DAY)
+
+        // Una sola tanda de avisos por día, aunque WorkManager repita la corrida (reinicio, reprogramación).
+        val runPrefs = context.getSharedPreferences("ReminderRuns", Context.MODE_PRIVATE)
+        val todayKey = ReminderScheduler.dayKey(now.timeInMillis, TimeZone.getDefault())
+        if (runPrefs.getString("last_run_day", null) == todayKey) return Result.success()
+        runPrefs.edit().putString("last_run_day", todayKey).apply()
         
         val cal = Calendar.getInstance()
         cal.set(Calendar.HOUR_OF_DAY, 23)
@@ -56,7 +62,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
         val pendingLoans = database.loanDao().getPendingCollections(timeLimit)
         if (pendingLoans.isNotEmpty()) {
             val totalAmount = pendingLoans.sumOf { it.amount - it.amountPaid }
-            if (hour == 8) showMorningSummary(pendingLoans.size, totalAmount)
+            if (ReminderScheduler.isMorningRun(hour)) showMorningSummary(pendingLoans.size, totalAmount)
             else showLoanNotification(pendingLoans.size, totalAmount)
         }
 
