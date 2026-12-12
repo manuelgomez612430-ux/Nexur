@@ -963,9 +963,11 @@ object ChatRelayManager {
                 // encendido lo mueve el servidor a la bandeja del negocio (functions/businessChat.js).
                 // No se guarda como chat personal ni se borra aquí. Si después de unos minutos sigue en el
                 // buzón (el servidor no lo movió), se muestra como siempre: nunca se pierde un pedido.
+                // Sin ningún sistema publicado en el Mercado el servidor no lo mueve: se muestra ya.
                 val pendingAgeMs = System.currentTimeMillis() - extractMillis(doc.get("timestamp"))
                 if (pendingAgeMs < com.gomezmart.app.businesschat.BusinessChat.SERVER_ROUTE_GRACE_MS &&
                     com.gomezmart.app.businesschat.BusinessChat.isEnabled(context) &&
+                    com.gomezmart.app.businesschat.BusinessChat.ownerHasPublishedBusiness(context, myUid) != false &&
                     com.gomezmart.app.businesschat.BusinessChat.isBusinessBoundPending(
                         myUid = myUid,
                         senderId = senderId,

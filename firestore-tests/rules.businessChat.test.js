@@ -36,6 +36,8 @@ beforeEach(async () => {
       unreadForBusiness: 2, unreadForCustomer: 1, assignedTo: '', assignedName: '', businessReadAt: 0, customerReadAt: 0,
     });
     await setDoc(doc(f, `${T}/messages/m0`), msg({ id: 'm0' }));
+    // El negocio está publicado en el Mercado (ficha que arma el servidor).
+    await setDoc(doc(f, `marketplace_stores/${OWNER}_PRODUCTS`), { ownerUid: OWNER, businessType: 'PRODUCTS' });
   });
 });
 
@@ -88,6 +90,19 @@ describe('business_inbox: mensajes', () => {
   it('nadie edita ni borra mensajes', async () => {
     await assertFails(updateDoc(doc(db(CUSTOMER), `${T}/messages/m0`), { message: 'cambiado' }));
     await assertFails(deleteDoc(doc(db(OWNER), `${T}/messages/m0`)));
+  });
+  it('sin negocio publicado en el Mercado nadie escribe en el chat del negocio', async () => {
+    await env.withSecurityRulesDisabled((c) => deleteDoc(doc(c.firestore(), `marketplace_stores/${OWNER}_PRODUCTS`)));
+    await assertFails(setDoc(doc(db(OWNER), `${T}/messages/r1`), msg({ id: 'r1', side: 'BUSINESS', senderUid: OWNER, senderName: 'Manuel' })));
+    await assertFails(setDoc(doc(db(AGENT), `${T}/messages/r2`), msg({ id: 'r2', side: 'BUSINESS', senderUid: AGENT, senderName: 'Luis' })));
+    await assertFails(setDoc(doc(db(CUSTOMER), `${T}/messages/m1`), msg()));
+  });
+  it('vale cualquier sistema publicado (por ejemplo, solo préstamos)', async () => {
+    await env.withSecurityRulesDisabled(async (c) => {
+      await deleteDoc(doc(c.firestore(), `marketplace_stores/${OWNER}_PRODUCTS`));
+      await setDoc(doc(c.firestore(), `marketplace_stores/${OWNER}_LOANS`), { ownerUid: OWNER, businessType: 'LOANS' });
+    });
+    await assertSucceeds(setDoc(doc(db(OWNER), `${T}/messages/r1`), msg({ id: 'r1', side: 'BUSINESS', senderUid: OWNER, senderName: 'Manuel' })));
   });
   it('el dueño no se escribe a sí mismo como cliente', async () => {
     const own = `business_inbox/${OWNER}/threads/${OWNER}/messages/x1`;

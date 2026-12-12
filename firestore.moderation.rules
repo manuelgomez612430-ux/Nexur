@@ -558,6 +558,14 @@ service cloud.firestore {
         && isValidOptionalShortString(data, 'replyToMessageType', 40);
     }
 
+    // ¿El dueño tiene algún sistema publicado en el Mercado? Ficha de `marketplace_stores/{dueño}_{TIPO}`,
+    // que mantiene el servidor solo para páginas publicadas y no suspendidas. Sin eso no hay chat del negocio.
+    function ownerHasPublishedBusiness(ownerId) {
+      return exists(/databases/$(database)/documents/marketplace_stores/$(ownerId + '_PRODUCTS'))
+        || exists(/databases/$(database)/documents/marketplace_stores/$(ownerId + '_HOTEL'))
+        || exists(/databases/$(database)/documents/marketplace_stores/$(ownerId + '_LOANS'));
+    }
+
     // Validación de estado ligero de conversación (`chat_status/{chatId}`)
     function isValidChatStatusPayload(data) {
       return data.keys().hasOnly([
@@ -1372,6 +1380,7 @@ service cloud.firestore {
           allow create: if isNonAnonymousUser()
             && customerId != ownerId
             && isValidBusinessChatMessage(msgId)
+            && ownerHasPublishedBusiness(ownerId)
             && (
               (request.resource.data.side == 'CUSTOMER'
                 && request.auth.uid == customerId

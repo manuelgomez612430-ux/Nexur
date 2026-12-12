@@ -93,6 +93,12 @@ class BusinessChatActivity : BaseActivity() {
         super.onStart()
         if (!::ownerUid.isInitialized || ownerUid.isBlank()) return
         openCustomerUid = customerUid
+        // Sin ningún sistema publicado en el Mercado no se responde desde el chat del negocio
+        // (las reglas lo rechazan): se puede leer el historial, pero no escribir.
+        renderReplyAllowed(BusinessChat.ownerHasPublishedBusiness(this, ownerUid) != false)
+        BusinessChat.refreshPublished(this, ownerUid) {
+            if (!isFinishing && !isDestroyed) renderReplyAllowed(BusinessChat.ownerHasPublishedBusiness(this, ownerUid) != false)
+        }
         threadReg = BusinessChat.listenThread(ownerUid, customerUid) { t ->
             thread = t
             renderThread(t)
@@ -115,6 +121,14 @@ class BusinessChatActivity : BaseActivity() {
         messagesReg?.remove(); messagesReg = null
         if (openCustomerUid == customerUid) openCustomerUid = null
         super.onStop()
+    }
+
+    private fun renderReplyAllowed(allowed: Boolean) {
+        binding.etBizReply.isEnabled = allowed
+        binding.btnBizSend.isEnabled = allowed
+        binding.btnBizSend.alpha = if (allowed) 1f else 0.4f
+        binding.etBizReply.hint =
+            if (allowed) "Responder como el negocio" else "Publica tu negocio en el Mercado para responder desde aquí"
     }
 
     private fun showName(name: String) {
