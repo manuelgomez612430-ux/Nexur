@@ -536,6 +536,22 @@
                     android:textColor="@color/purple_700"
                     android:textAllCaps="false" />
 
+                <!-- CUENTAS GUARDADAS EN ESTE TELÉFONO (Cambiar de cuenta) -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnSavedAccounts"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="Entrar con una cuenta guardada"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/purple_700"
+                    android:textAllCaps="false"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_switch_account_24"
+                    app:iconTint="@color/purple_700"
+                    app:iconGravity="textStart" />
+
                 <!-- BOTÓN DE ENLACE DIRECTO A POLÍTICAS DE PRIVACIDAD Y DERECHOS DEL USUARIO -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/btnPrivacyPolicyLink"

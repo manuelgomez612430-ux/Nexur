@@ -154,6 +154,42 @@ class LoginActivity : BaseActivity() {
         setupListeners()
         setupValidationAndFormReactions()
         animateEntry()
+        setupSavedAccounts()
+
+        intent.getStringExtra(EXTRA_PREFILL_EMAIL)?.takeIf { it.isNotBlank() }?.let { prefillEmail(it) }
+
+        // Viene de "Cambiar de cuenta": la sesión nueva ya está abierta, solo falta cargar sus datos.
+        if (intent.getBooleanExtra(EXTRA_CONTINUE_ACCOUNT_SWITCH, false)) {
+            intent.removeExtra(EXTRA_CONTINUE_ACCOUNT_SWITCH)
+            val switchedUser = auth.currentUser
+            if (switchedUser != null && !switchedUser.isAnonymous) {
+                SessionManager.setLoginInProgress(this, true)
+                setAuthLoading(true, "Cambiando de cuenta...")
+                syncUserProfileAndProceed(switchedUser, isGoogleSignIn = false)
+            }
+        }
+    }
+
+    /** Botón "Entrar con una cuenta guardada" (solo si hay cuentas guardadas en este teléfono). */
+    private fun setupSavedAccounts() {
+        val hasSaved = com.gomezmart.app.accountswitch.AccountSwitcher.hasSwitchableAccounts(this)
+        binding.btnSavedAccounts.visibility = if (hasSaved) View.VISIBLE else View.GONE
+        binding.btnSavedAccounts.setOnClickListener {
+            if (isAuthenticating) return@setOnClickListener
+            com.gomezmart.app.accountswitch.AccountSwitcherSheet.show(this, fromLoginScreen = true)
+        }
+    }
+
+    /** Escribe el correo en el campo para que solo falte la contraseña. */
+    fun prefillEmail(email: String) {
+        if (!::binding.isInitialized || email.isBlank()) return
+        binding.etLoginEmail.setText(email)
+        binding.etLoginPassword.requestFocus()
+    }
+
+    companion object {
+        const val EXTRA_CONTINUE_ACCOUNT_SWITCH = "EXTRA_CONTINUE_ACCOUNT_SWITCH"
+        const val EXTRA_PREFILL_EMAIL = "EXTRA_PREFILL_EMAIL"
     }
 
     override fun onResume() {
@@ -1291,6 +1327,9 @@ class LoginActivity : BaseActivity() {
                 // Tareas secundarias en background sin frenar la transición
                 FavoritesManager.loadFromFirebase(this@LoginActivity)
                 FcmHelper.initUserFcm(this@LoginActivity, force = true)
+                com.gomezmart.app.accountswitch.AccountSwitcher.onLoginCompleted(
+                    this@LoginActivity, name, cloudEmail.ifBlank { email }, photo
+                )
 
                 val targetActivity = if (profileComplete) {
                     WelcomeRoleActivity::class.java
