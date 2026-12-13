@@ -61,6 +61,23 @@ object NotificationHelper {
         }
     )
 
+    /** Ids de transacciones de venta ya avisadas en este proceso (evita duplicados por múltiples líneas). */
+    private val notifiedSaleTxIds = java.util.Collections.synchronizedMap(
+        object : LinkedHashMap<String, Long>(32, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?) = size > 120
+        }
+    )
+
+    fun claimSaleNotification(transactionId: String?): Boolean {
+        val id = transactionId?.trim().orEmpty()
+        if (id.isEmpty()) return true
+        synchronized(notifiedSaleTxIds) {
+            if (notifiedSaleTxIds.containsKey(id)) return false
+            notifiedSaleTxIds[id] = System.currentTimeMillis()
+        }
+        return true
+    }
+
     /** true solo la primera vez que se pide avisar el mensaje [messageId] en este proceso. */
     fun claimChatMessageNotification(messageId: String?): Boolean {
         val id = messageId?.trim().orEmpty()
@@ -566,13 +583,24 @@ object NotificationHelper {
      */
     fun showSaleNotification(context: Context, total: String, businessName: String, silent: Boolean = false) {
         if (!isNotificationEnabled(context, "notify_orders")) return
+        val openIntent = Intent(context, com.gomezmart.app.SalesHistoryActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            3004,
+            openIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val builder = NotificationCompat.Builder(context, CHANNEL_SALES_ID)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setColor(Color.parseColor("#16A34A"))
             .setContentTitle("¡Venta Realizada! 💰")
             .setContentText("Se registró una venta por $total en $businessName")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Se registró una venta por $total en $businessName"))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
+            .setContentIntent(pendingIntent)
             .setAutoCancel(true)
 
         if (silent) builder.setSilent(true)

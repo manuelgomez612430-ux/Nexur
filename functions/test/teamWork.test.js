@@ -306,6 +306,59 @@ test("eventos: pago del hotel avisa a dueño y coordinación sin el que cobró; 
   assert.equal(sent.length, before);
 });
 
+test("eventos: venta multi-dispositivo avisa al dueño y colaboradores con caja o historial sin repetir por transacción", async () => {
+  const { work, db, sent } = setup();
+  // Colaborador con solo permiso de historial en PRODUCTS
+  await db.collection("users").doc(OWNER).collection("team").doc("hist_col").set({
+    status: "ACTIVE",
+    name: "Lucía",
+    businessTypes: ["PRODUCTS"],
+    permissions: { history: true },
+  });
+  // Colaborador de almacén sin caja ni historial: no recibe aviso de venta
+  await db.collection("users").doc(OWNER).collection("team").doc("stock_col").set({
+    status: "ACTIVE",
+    name: "Pedro",
+    businessTypes: ["PRODUCTS"],
+    permissions: { "products.catalog": true },
+  });
+
+  const res1 = await work.notifySaleMultiDeviceAndTeam(
+    OWNER,
+    {
+      transactionId: "tx_sale_1",
+      nombreProducto: "Colonia Kalos",
+      total: 70,
+      transactionTotal: 85,
+      transactionItemCount: 2,
+      saleBusinessName: "Mi Tienda",
+      currencySymbol: "S/",
+      syncActorUid: OWNER,
+      syncDeviceId: "dev-origin-1",
+    },
+    "sale_line_1"
+  );
+  assert.equal(res1.sent >= 2, true);
+  const last = sent.at(-1);
+  assert.equal(last.data.type, "sale");
+  assert.equal(last.data.originSyncDeviceId, "dev-origin-1");
+  assert.equal(last.data.title, "Mi Tienda");
+  assert.ok(last.data.message.includes("S/ 85.00"));
+  assert.ok(last.uids.includes(OWNER));
+  assert.ok(last.uids.includes("hist_col"));
+  assert.ok(!last.uids.includes("stock_col"));
+
+  // Segunda línea de la misma transacción: deduplicada
+  const beforeCount = sent.length;
+  const res2 = await work.notifySaleMultiDeviceAndTeam(
+    OWNER,
+    { transactionId: "tx_sale_1", nombreProducto: "Correa", total: 15, syncDeviceId: "dev-origin-1" },
+    "sale_line_2"
+  );
+  assert.equal(res2.duplicate, true);
+  assert.equal(sent.length, beforeCount);
+});
+
 test("advancePayDate y cleanAmount", () => {
   assert.equal(new Date(advancePayDate(Date.UTC(2026, 0, 31), "MONTHLY")).toISOString().slice(0, 10), "2026-02-28");
   assert.equal(advancePayDate(0, "WEEKLY"), 7 * 86400000);

@@ -3549,7 +3549,18 @@ exports.onHotelBookingForTeam = onDocumentWritten(
 
 exports.onSaleForTeam = onDocumentCreated(
   { document: "users/{ownerUid}/sales/{id}", region: "us-central1" },
-  (event) => teamBusinessEvent(event.params.ownerUid, "SALE", event.data?.data(), event.params.id)
+  async (event) => {
+    const ownerUid = event.params.ownerUid;
+    const data = event.data?.data();
+    const id = event.params.id;
+    if (!ownerUid || !data || data.isDeleted === true) return null;
+    try {
+      await teamWorkApi().notifySaleMultiDeviceAndTeam(ownerUid, data, id);
+    } catch (err) {
+      console.warn("Aviso de venta multi-dispositivo no enviado", { ownerUid, error: err?.message });
+    }
+    return teamBusinessEvent(ownerUid, "SALE", data, id);
+  }
 );
 
 exports.onLoanPaymentForTeam = onDocumentCreated(

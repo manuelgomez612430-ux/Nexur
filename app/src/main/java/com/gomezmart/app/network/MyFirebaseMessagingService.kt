@@ -130,7 +130,22 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
                     }
                 }
                 "order" -> NotificationHelper.showOrderNotification(applicationContext, title)
-                "sale" -> NotificationHelper.showSaleNotification(applicationContext, message, title)
+                "sale" -> {
+                    val target = remoteMessage.data["recipientUid"].orEmpty()
+                    val currentUid = FirebaseAuth.getInstance().currentUser?.uid
+                    if (target.isNotBlank() && currentUid != target) return
+                    val originDeviceId = remoteMessage.data["originSyncDeviceId"].orEmpty()
+                    val myDeviceId = com.gomezmart.app.sync.SyncCompatibilityPolicy.getOrCreateDeviceId(applicationContext)
+                    if (originDeviceId.isNotBlank() && originDeviceId == myDeviceId) return
+                    val txId = remoteMessage.data["transactionId"]
+                    if (!NotificationHelper.claimSaleNotification(txId)) return
+                    NotificationHelper.showSaleNotification(
+                        context = applicationContext,
+                        total = message,
+                        businessName = title,
+                        silent = false
+                    )
+                }
                 "request" -> NotificationHelper.showRequestNotification(applicationContext, title)
                 "team_joined" -> com.gomezmart.app.team.TeamNotifications.showMemberJoined(applicationContext, title, message, remoteMessage.data["businessType"])
                 "team_work" -> com.gomezmart.app.team.TeamNotifications.showTeamWork(applicationContext, remoteMessage.data)

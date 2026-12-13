@@ -876,7 +876,7 @@ function createTeamWork({ db, now = () => Date.now(), planTierOf, send = async (
     const map = {
       HOTEL_CHECKIN: { bt: "HOTEL", spec: { owner: true, perms: ["team.tasks"], roles: ["frontdesk"] }, title: "🛎️ Nuevo ingreso" },
       HOTEL_PAYMENT: { bt: "HOTEL", spec: { owner: true, perms: ["team.tasks", "cash"] }, title: "💰 Pago recibido" },
-      SALE: { bt: "PRODUCTS", spec: { owner: true, perms: ["team.tasks", "cash"] }, title: "🛒 Venta registrada" },
+      SALE: { bt: "PRODUCTS", spec: { owner: true, perms: ["team.tasks", "cash", "history"] }, title: "🛒 Venta registrada" },
       LOAN_PAYMENT: { bt: "LOANS", spec: { owner: true, perms: ["team.tasks", "cash"] }, title: "💰 Cuota cobrada" },
       ORDER: { bt: "PRODUCTS", spec: { owner: true, perms: ["team.tasks"], roles: ["seller"] }, title: "📦 Pedido nuevo" },
     };
@@ -918,13 +918,83 @@ function createTeamWork({ db, now = () => Date.now(), planTierOf, send = async (
     }
     // Sin saber quién lo hizo (versiones antiguas de la app), no se avisa al dueño: puede ser él.
     const spec = { ...def.spec, owner: def.spec.owner && (kind === "ORDER" || (actorUid && actorUid !== ownerUid)), exclude: [actorUid].filter(Boolean) };
+    // Para SALE, el push en tiempo real (multi-dispositivo + colaboradores con caja/historial)
+    // lo envía `notifySaleMultiDeviceAndTeam` con tipo "sale" y sonido `gm_notif_venta`.
+    const sendPush = kind === "SALE" ? null : { title: def.title, message: `${text}${by}` };
     return record(
       ownerUid,
       def.bt,
       { id, type: kind, text: `${text}${by}`, actorUid, actorName, refType: kind.toLowerCase(), refId: docId, amount },
       pickRecipients(ownerUid, team, def.bt, spec),
-      { title: def.title, message: `${text}${by}` }
+      sendPush
     );
+  }
+
+  /**
+   * Notificación de venta en tiempo real (canal `gomezmart_sales_s1` + sonido `gm_notif_venta`):
+   * - Llega a todos los dispositivos con sesión iniciada en la cuenta del dueño (el dispositivo
+   *   de origen ignora el eco mediante `originSyncDeviceId`).
+   * - Llega a todos los colaboradores activos de PRODUCTS con permiso de caja (`cash`),
+   *   historial (`history`) o coordinación (`team.tasks`).
+   * - Deduplicada por `transactionId` para que una venta con varios ítems envíe un solo aviso.
+   */
+  async function notifySaleMultiDeviceAndTeam(ownerUid, doc, docId) {
+    if (!ownerUid || !doc || doc.isDeleted === true) return { skipped: "invalid" };
+    const txId = cleanId(doc.transactionId) || cleanId(docId);
+    if (txId) {
+      const dedupRef = ownerDoc(ownerUid).collection("sale_push_dedup").doc(txId);
+      const prev = await dedupRef.get();
+      if (prev.exists) return { duplicate: true };
+      await dedupRef.set({ at: now(), expireAt: new Date(now() + 24 * 60 * 60 * 1000) });
+    }
+
+    const team = await members(ownerUid);
+    const recipients = new Set([ownerUid]);
+    for (const m of team) {
+      const types = Array.isArray(m.businessTypes) ? m.businessTypes : [];
+      if (types.length > 0 && !types.includes("PRODUCTS")) continue;
+      const perms = m.permissions || {};
+      if (perms.cash === true || perms.history === true || perms["team.tasks"] === true) {
+        recipients.add(m.uid);
+      }
+    }
+
+    const actorUid = cleanId(doc.syncActorUid);
+    const actor = actorUid ? team.find((m) => m.uid === actorUid) : null;
+    const actorName = actorUid === ownerUid ? await ownerName(ownerUid) : actor ? cleanText(actor.name, 60) : "";
+    const by = actorName ? ` · ${actorName}` : "";
+
+    const rawTotal = Number(doc.transactionTotal ?? doc.total) || 0;
+    const currency = cleanText(doc.currencySymbol, 6) || "S/";
+    const amountLabel = `${currency} ${rawTotal.toFixed(2)}`;
+    const itemCount = Number(doc.transactionItemCount) || 0;
+    const itemLabel = itemCount > 1
+      ? `${itemCount} productos`
+      : cleanText(doc.nombreProducto, 60) || "Venta";
+
+    let businessName = cleanText(doc.saleBusinessName, 60);
+    if (!businessName) {
+      try {
+        const snap = await ownerDoc(ownerUid).get();
+        const d = snap.exists ? snap.data() || {} : {};
+        businessName = cleanText(d.businessName || d.business_name || d.storeName || "", 60) || "GoMezMart";
+      } catch (_) {
+        businessName = "GoMezMart";
+      }
+    }
+
+    const uids = [...recipients];
+    await send(uids, {
+      type: "sale",
+      title: businessName,
+      message: `${amountLabel} (${itemLabel}${by})`,
+      total: amountLabel,
+      transactionId: txId,
+      originSyncDeviceId: cleanText(doc.syncDeviceId, 80),
+      actorUid,
+      ownerUid,
+    });
+    return { sent: uids.length, recipients: uids };
   }
 
   return {
@@ -938,6 +1008,7 @@ function createTeamWork({ db, now = () => Date.now(), planTierOf, send = async (
     onRoomStatusChanged,
     releaseCleanedRoom,
     onBusinessEvent,
+    notifySaleMultiDeviceAndTeam,
   };
 }
 

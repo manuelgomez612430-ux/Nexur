@@ -1,344 +1,425 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.drawerlayout.widget.DrawerLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@+id/drawerLayoutVentas"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/slate_50">
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <!-- 1. HEADER + ACCIÓN PRINCIPAL DE ESCANEO + BUSCADOR + CHIPS -->
+    <LinearLayout
+        android:id="@+id/topSection"
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="wrap_content"
+        android:background="@color/white"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:paddingBottom="10dp"
+        app:layout_constraintTop_toTopOf="parent">
 
-        <!-- 1. HEADER & SEARCH SECTION -->
+        <!-- Toolbar limpia (sin menú lateral) -->
         <LinearLayout
-            android:id="@+id/topSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/white"
-            android:elevation="8dp"
-            android:orientation="vertical"
-            android:paddingBottom="20dp"
-            app:layout_constraintTop_toTopOf="parent">
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="8dp">
 
-            <!-- Toolbar -->
-            <RelativeLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:padding="16dp">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/btnBackVentas"
-                    android:layout_width="44dp"
-                    android:layout_height="44dp"
-                    android:layout_alignParentStart="true"
-                    android:layout_centerVertical="true"
-                    app:cardBackgroundColor="@color/slate_50"
-                    app:cardCornerRadius="14dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp"
-                    android:clickable="true"
-                    android:focusable="true">
-                    <ImageView
-                        android:layout_width="22dp"
-                        android:layout_height="22dp"
-                        android:layout_gravity="center"
-                        android:src="@android:drawable/ic_menu_revert"
-                        app:tint="@color/slate_900" />
-                </com.google.android.material.card.MaterialCardView>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_centerInParent="true"
-                    android:text="Punto de Venta"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    android:textColor="@color/slate_900" />
-
-                <LinearLayout
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_alignParentEnd="true"
-                    android:layout_centerVertical="true"
-                    android:orientation="horizontal">
-
-                    <ImageButton
-                        android:id="@+id/btnOpenMenuVentas"
-                        android:layout_width="44dp"
-                        android:layout_height="44dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@android:drawable/ic_menu_more"
-                        app:tint="@color/slate_600" />
-                </LinearLayout>
-            </RelativeLayout>
-
-            <!-- Search Bar -->
             <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSearch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="20dp"
-                android:layout_marginEnd="20dp"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="2dp"
-                app:strokeWidth="1.5dp"
-                app:strokeColor="@color/slate_100">
+                android:id="@+id/btnBackVentas"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardBackgroundColor="@color/slate_100"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingHorizontal="16dp">
-
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:src="@android:drawable/ic_menu_search"
-                        app:tint="@color/slate_400" />
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/layoutVentaBusqueda"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="wrap_content"
-                        app:boxStrokeWidth="0dp"
-                        app:boxStrokeWidthFocused="0dp"
-                        app:endIconMode="clear_text"
-                        app:hintEnabled="false">
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/autoVentaBusqueda"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:hint="¿Qué vendemos hoy?"
-                            android:inputType="text"
-                            android:textSize="15sp"
-                            android:paddingVertical="14dp"
-                            android:paddingHorizontal="8dp"
-                            android:background="@android:color/transparent"
-                            android:completionThreshold="1"
-                            android:textColor="@color/slate_900" />
-                    </com.google.android.material.textfield.TextInputLayout>
-
-                    <ImageButton
-                        android:id="@+id/btnVoiceSearchVentas"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@android:drawable/ic_btn_speak_now"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        app:tint="@color/purple_600" />
-
-                    <ImageButton
-                        android:id="@+id/btnScanBarcodeVentas"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@android:drawable/ic_menu_camera"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        app:tint="@color/slate_500" />
-
-                    <View
-                        android:layout_width="1dp"
-                        android:layout_height="24dp"
-                        android:background="@color/slate_200"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp" />
-
-                    <ImageButton
-                        android:id="@+id/btnQuickAddManual"
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:background="?attr/selectableItemBackgroundBorderless"
-                        android:src="@android:drawable/ic_input_add"
-                        app:tint="@color/purple_600" />
-                </LinearLayout>
+                <ImageView
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="Volver"
+                    android:src="@android:drawable/ic_menu_revert"
+                    app:tint="@color/slate_900" />
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- BARRA DE FAVORITOS (ACCESO RÁPIDO) -->
-            <LinearLayout
-                android:id="@+id/layoutFavorites"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:layout_marginTop="16dp"
-                android:paddingHorizontal="20dp"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="MÁS VENDIDOS ⭐"
-                    android:textSize="10sp"
-                    android:textStyle="bold"
-                    android:letterSpacing="0.1"
-                    android:textColor="@color/slate_400"
-                    android:layout_marginBottom="8dp" />
-
-                <androidx.recyclerview.widget.RecyclerView
-                    android:id="@+id/rvFavorites"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    app:layoutManager="androidx.recyclerview.widget.LinearLayoutManager"
-                    tools:listitem="@layout/item_quick_action" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- 2. CART ITEMS SECTION -->
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvCartItems"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:clipToPadding="false"
-            android:paddingVertical="20dp"
-            android:paddingHorizontal="20dp"
-            app:layout_constraintBottom_toTopOf="@id/paymentFooter"
-            app:layout_constraintTop_toBottomOf="@id/topSection" />
-
-        <!-- Empty State -->
-        <LinearLayout
-            android:id="@+id/layoutEmptyCart"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:gravity="center"
-            app:layout_constraintBottom_toTopOf="@id/paymentFooter"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/topSection">
-
-            <ImageView
-                android:layout_width="100dp"
-                android:layout_height="100dp"
-                android:src="@android:drawable/ic_menu_agenda"
-                android:alpha="0.1"
-                app:tint="@color/slate_900" />
             <TextView
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="Tu carrito está esperando..."
-                android:textSize="15sp"
-                android:textColor="@color/slate_400"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Punto de Venta"
+                android:textColor="@color/slate_900"
+                android:textSize="19sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSalesHistoryQuick"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="Historial"
+                android:textAllCaps="false"
+                android:textColor="@color/slate_700"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 3. PAYMENT FOOTER SECTION -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/paymentFooter"
+        <!-- ACCIONES PRINCIPALES DE MOSTRADOR: ESCANEAR (PROTAGONISTA) + SIN REGISTRO -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone"
-            app:cardCornerRadius="12dp"
-            app:cardElevation="24dp"
-            app:strokeWidth="0dp"
-            app:cardBackgroundColor="@color/white"
-            app:layout_constraintBottom_toBottomOf="parent">
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginBottom="10dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnScanBarcodeVentas"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1.55"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:text="Escanear código"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/emerald_600"
+                app:cornerRadius="16dp"
+                app:icon="@android:drawable/ic_menu_camera"
+                app:iconGravity="textStart"
+                app:iconPadding="8dp"
+                app:iconTint="@color/white" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQuickAddManual"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="0dp"
+                android:layout_height="52dp"
+                android:layout_weight="1"
+                android:insetTop="0dp"
+                android:insetBottom="0dp"
+                android:paddingHorizontal="10dp"
+                android:text="Sin registro"
+                android:textAllCaps="false"
+                android:textColor="@color/purple_700"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/purple_50"
+                app:cornerRadius="16dp"
+                app:icon="@android:drawable/ic_input_add"
+                app:iconGravity="textStart"
+                app:iconPadding="4dp"
+                app:iconSize="18dp"
+                app:iconTint="@color/purple_700"
+                app:strokeColor="@color/purple_200"
+                app:strokeWidth="1dp" />
+        </LinearLayout>
+
+        <!-- Buscador + Voz -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardSearch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            app:cardBackgroundColor="@color/slate_50"
+            app:cardCornerRadius="14dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/slate_200"
+            app:strokeWidth="1.2dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="12dp"
+                android:paddingEnd="6dp">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:layout_marginBottom="16dp">
+                <ImageView
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:contentDescription="Buscar"
+                    android:src="@android:drawable/ic_menu_search"
+                    app:tint="@color/slate_400" />
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="TOTAL A PAGAR"
-                            android:textSize="10sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/slate_500"
-                            android:letterSpacing="0.1" />
-                        <TextView
-                            android:id="@+id/tvVentaTotalDinamico"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="S/ 0.00"
-                            android:textSize="32sp"
-                            android:textStyle="bold"
-                            android:textColor="@color/slate_900" />
-                    </LinearLayout>
-                </LinearLayout>
+                <EditText
+                    android:id="@+id/etPosSearch"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_weight="1"
+                    android:background="@android:color/transparent"
+                    android:hint="Buscar por nombre o código..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
+                    android:maxLines="1"
+                    android:paddingHorizontal="10dp"
+                    android:textColor="@color/slate_900"
+                    android:textColorHint="@color/slate_400"
+                    android:textSize="14sp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                <ImageButton
+                    android:id="@+id/btnClearPosSearch"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Limpiar búsqueda"
+                    android:src="@android:drawable/ic_menu_close_clear_cancel"
+                    android:visibility="gone"
+                    app:tint="@color/slate_500" />
 
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPayCash"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="64dp"
-                        android:text="Efectivo"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@android:drawable/ic_menu_save"
-                        app:iconGravity="top"
-                        android:layout_marginEnd="6dp"
-                        app:backgroundTint="@color/emerald_600"
-                        app:cornerRadius="12dp"
-                        android:padding="4dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPayDigital"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="64dp"
-                        android:text="Digital"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@android:drawable/ic_menu_send"
-                        app:iconGravity="top"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        app:backgroundTint="@color/vibrant_purple"
-                        app:cornerRadius="12dp"
-                        android:padding="4dp" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/btnPayCard"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:layout_height="64dp"
-                        android:text="Tarjeta"
-                        android:textSize="12sp"
-                        android:textStyle="bold"
-                        app:icon="@android:drawable/ic_menu_camera"
-                        app:iconGravity="top"
-                        android:layout_marginStart="8dp"
-                        app:backgroundTint="@color/sky_600"
-                        app:cornerRadius="12dp"
-                        android:padding="4dp" />
-                </LinearLayout>
-
+                <ImageButton
+                    android:id="@+id/btnVoiceSearchVentas"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Buscar por voz"
+                    android:src="@android:drawable/ic_btn_speak_now"
+                    app:tint="@color/purple_600" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        <!-- Chips: Más vendidos · Todos · Categorías -->
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:clipToPadding="false"
+            android:paddingHorizontal="14dp"
+            android:scrollbars="none">
 
-    <!-- Sidebar Menu -->
-    <com.google.android.material.navigation.NavigationView
-        android:id="@+id/navigationViewVentas"
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/chipGroupPosCategories"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                app:chipSpacingHorizontal="6dp"
+                app:selectionRequired="true"
+                app:singleLine="true"
+                app:singleSelection="true" />
+        </HorizontalScrollView>
+
+        <!-- Pill de escaneo continuo -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardScanBanner"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="14dp"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/emerald_50"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/emerald_500"
+            app:strokeWidth="1.2dp"
+            tools:visibility="visible">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="8dp">
+
+                <TextView
+                    android:id="@+id/tvScanBannerText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/emerald_800"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    tools:text="+1 Coca Cola 500ml · S/ 3.50" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnScanNext"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="Otro"
+                    android:textAllCaps="false"
+                    android:textColor="@color/emerald_700"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnStopContinuousScan"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginStart="4dp"
+                    android:insetTop="0dp"
+                    android:insetBottom="0dp"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="Listo"
+                    android:textAllCaps="false"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/emerald_600"
+                    app:cornerRadius="10dp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- 2. GRILLA VISUAL DE PRODUCTOS -->
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvPosCatalog"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="9dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp"
+        app:layout_constraintBottom_toTopOf="@id/cartBottomBar"
+        app:layout_constraintTop_toBottomOf="@id/topSection" />
+
+    <!-- Estado vacío del catálogo / búsqueda -->
+    <LinearLayout
+        android:id="@+id/layoutEmptyCatalog"
         android:layout_width="wrap_content"
-        android:layout_height="match_parent"
-        android:layout_gravity="start"
-        app:menu="@menu/menu_ventas_drawer"
-        app:headerLayout="@layout/drawer_header_simple" />
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/cartBottomBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/topSection">
 
-</androidx.drawerlayout.widget.DrawerLayout>
+        <ImageView
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:alpha="0.2"
+            android:contentDescription="Sin productos"
+            android:src="@android:drawable/ic_menu_agenda"
+            app:tint="@color/slate_900" />
+
+        <TextView
+            android:id="@+id/tvEmptyCatalogTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="No se encontraron productos"
+            android:textColor="@color/slate_600"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvEmptyCatalogSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Escanea un código o toca 'Sin registro' para cobrar al instante."
+            android:textColor="@color/slate_400"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <!-- 3. BARRA FIJA INFERIOR DEL CARRITO -->
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/cartBottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:cardBackgroundColor="@color/white"
+        app:cardCornerRadius="0dp"
+        app:cardElevation="16dp"
+        app:strokeColor="@color/slate_200"
+        app:strokeWidth="1dp"
+        app:layout_constraintBottom_toBottomOf="parent">
+
+        <LinearLayout
+            android:id="@+id/cartBottomBarContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp">
+
+            <!-- Resumen clickeable para abrir PosCartSheet -->
+            <LinearLayout
+                android:id="@+id/layoutCartSummaryTap"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingEnd="10dp">
+
+                <TextView
+                    android:id="@+id/tvCartUnitsBadge"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_pos_pill_emerald"
+                    android:gravity="center"
+                    android:text="0"
+                    android:textColor="@color/white"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvCartSummaryLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Escanea o toca un producto"
+                        android:textColor="@color/slate_500"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvVentaTotalDinamico"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="S/ 0.00"
+                        android:textColor="@color/slate_900"
+                        android:textSize="22sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnOpenCheckout"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:enabled="false"
+                android:paddingHorizontal="22dp"
+                android:text="Cobrar"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                app:backgroundTint="@color/emerald_600"
+                app:cornerRadius="14dp" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -171,11 +171,14 @@ class SyncManager(private val context: Context) {
     private suspend fun writeEntityAdditive(
         firestore: FirebaseFirestore,
         docRef: com.google.firebase.firestore.DocumentReference,
-        entity: Any
+        entity: Any,
+        extraFields: Map<String, Any> = emptyMap()
     ) {
         val batch = firestore.batch()
         batch.set(docRef, entity, SetOptions.merge())
-        batch.set(docRef, SyncCompatibilityPolicy.buildAdditiveSyncMetadata(context), SetOptions.merge())
+        val meta = SyncCompatibilityPolicy.buildAdditiveSyncMetadata(context).toMutableMap()
+        if (extraFields.isNotEmpty()) meta.putAll(extraFields)
+        batch.set(docRef, meta, SetOptions.merge())
         batch.commit().await()
     }
 
@@ -245,12 +248,17 @@ class SyncManager(private val context: Context) {
         }
     }
 
-    fun syncSaleToCloud(sale: SaleEntity) {
+    fun syncSaleToCloud(sale: SaleEntity, extraFields: Map<String, Any> = emptyMap()) {
         val userId = getEffectiveUserId() ?: return
         val firestore = db ?: return
         syncScope.launch {
             try {
-                writeEntityAdditive(firestore, firestore.collection("users").document(userId).collection("sales").document(sale.id), sale)
+                writeEntityAdditive(
+                    firestore,
+                    firestore.collection("users").document(userId).collection("sales").document(sale.id),
+                    sale,
+                    extraFields
+                )
                 sale.isSynced = true
                 localDb?.saleDao()?.update(sale)
                 markOwnModuleActive(firestore, userId, "PRODUCTS")

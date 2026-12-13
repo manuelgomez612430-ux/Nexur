@@ -1,0 +1,197 @@
+package com.gomezmart.app.pos
+
+import android.os.Bundle
+import android.text.InputType
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.FrameLayout
+import androidx.appcompat.app.AlertDialog
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import com.gomezmart.app.databinding.ItemPosCartRowBinding
+import com.gomezmart.app.databinding.SheetPosCartBinding
+import com.gomezmart.app.util.CurrencyManager
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import kotlin.math.max
+
+interface PosCartSheetHost {
+    fun getCartLines(): List<PosCartItem>
+    fun getCartTotal(): Double
+    fun isProductBusiness(): Boolean
+    fun onCartLineIncrement(lineId: String)
+    fun onCartLineDecrement(lineId: String)
+    fun onCartLineSetQuantity(lineId: String, newQty: Int)
+    fun onCartLineRemove(lineId: String)
+    fun onCartClearRequested()
+    fun onCartProceedToCheckout()
+}
+
+class PosCartSheet : BottomSheetDialogFragment() {
+
+    private var _binding: SheetPosCartBinding? = null
+    private val binding get() = _binding!!
+    private lateinit var adapter: CartLinesAdapter
+
+    private val host: PosCartSheetHost?
+        get() = activity as? PosCartSheetHost
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = SheetPosCartBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        // Edge-to-edge: sumar navigationBars / IME al padding inferior base del sheet
+        val baseBottomPadding = binding.rootCartSheet.paddingBottom
+        ViewCompat.setOnApplyWindowInsetsListener(binding.rootCartSheet) { v, insets ->
+            val navBottom = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val imeBottom = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, baseBottomPadding + max(navBottom, imeBottom))
+            insets
+        }
+        ViewCompat.requestApplyInsets(binding.rootCartSheet)
+
+        adapter = CartLinesAdapter()
+        binding.rvPosCartLines.layoutManager = LinearLayoutManager(requireContext())
+        binding.rvPosCartLines.adapter = adapter
+
+        binding.btnCartSheetClear.setOnClickListener {
+            AlertDialog.Builder(requireContext())
+                .setTitle("Vaciar carrito")
+                .setMessage("¿Deseas quitar todos los productos de esta venta?")
+                .setPositiveButton("Vaciar") { _, _ ->
+                    host?.onCartClearRequested()
+                    dismiss()
+                }
+                .setNegativeButton("Cancelar", null)
+                .show()
+        }
+
+        binding.btnCartSheetCheckout.setOnClickListener {
+            dismiss()
+            host?.onCartProceedToCheckout()
+        }
+
+        refresh()
+    }
+
+    fun refresh() {
+        val currentHost = host ?: return
+        if (_binding == null) return
+        val lines = currentHost.getCartLines()
+        if (lines.isEmpty()) {
+            dismissAllowingStateLoss()
+            return
+        }
+        adapter.submit(lines, currentHost.isProductBusiness())
+        val units = lines.sumOf { it.cantidad }
+        binding.tvCartSheetCount.text = if (units == 1) "1 unidad" else "$units unidades"
+        binding.tvCartSheetTotal.text = CurrencyManager.format(currentHost.getCartTotal(), requireContext())
+    }
+
+    private fun showDirectQtyDialog(item: PosCartItem) {
+        val ctx = requireContext()
+        val input = EditText(ctx).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+            setText(item.cantidad.toString())
+            setSelection(text.length)
+            hint = "Cantidad"
+        }
+        val container = FrameLayout(ctx).apply {
+            val pad = (20 * resources.displayMetrics.density).toInt()
+            setPadding(pad, pad / 2, pad, 0)
+            addView(input)
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle(item.nombre)
+            .setMessage("Ingresa la cantidad deseada (0 para quitar):")
+            .setView(container)
+            .setPositiveButton("Aplicar") { _, _ ->
+                val qty = input.text.toString().trim().toIntOrNull() ?: return@setPositiveButton
+                host?.onCartLineSetQuantity(item.lineId, qty)
+                refresh()
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    private inner class CartLinesAdapter : RecyclerView.Adapter<CartLinesAdapter.RowVH>() {
+
+        private var items: List<PosCartItem> = emptyList()
+        private var showStock: Boolean = true
+
+        fun submit(newItems: List<PosCartItem>, showStockFlag: Boolean) {
+            items = newItems
+            showStock = showStockFlag
+            notifyDataSetChanged()
+        }
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RowVH {
+            val rowBinding = ItemPosCartRowBinding.inflate(
+                LayoutInflater.from(parent.context),
+                parent,
+                false
+            )
+            return RowVH(rowBinding)
+        }
+
+        override fun getItemCount(): Int = items.size
+
+        override fun onBindViewHolder(holder: RowVH, position: Int) {
+            holder.bind(items[position])
+        }
+
+        inner class RowVH(private val rb: ItemPosCartRowBinding) : RecyclerView.ViewHolder(rb.root) {
+            fun bind(item: PosCartItem) {
+                val ctx = rb.root.context
+                rb.tvCartRowName.text = item.nombre
+                rb.tvCartRowUnitPrice.text = "${CurrencyManager.format(item.precioVenta, ctx)} c/u"
+                rb.tvCartRowSubtotal.text = CurrencyManager.format(item.subtotal, ctx)
+                rb.tvCartRowQty.text = item.cantidad.toString()
+
+                val stock = item.product?.stock
+                if (showStock && stock != null && item.cantidad > stock) {
+                    rb.tvCartRowStockWarn.visibility = View.VISIBLE
+                    rb.tvCartRowStockWarn.text = if (stock <= 0) "Sin stock" else "Stock: $stock"
+                } else {
+                    rb.tvCartRowStockWarn.visibility = View.GONE
+                }
+
+                rb.btnCartRowMinus.setOnClickListener {
+                    host?.onCartLineDecrement(item.lineId)
+                    refresh()
+                }
+                rb.btnCartRowPlus.setOnClickListener {
+                    host?.onCartLineIncrement(item.lineId)
+                    refresh()
+                }
+                rb.tvCartRowQty.setOnClickListener {
+                    showDirectQtyDialog(item)
+                }
+                rb.btnCartRowRemove.setOnClickListener {
+                    host?.onCartLineRemove(item.lineId)
+                    refresh()
+                }
+            }
+        }
+    }
+
+    companion object {
+        const val TAG = "PosCartSheet"
+    }
+}

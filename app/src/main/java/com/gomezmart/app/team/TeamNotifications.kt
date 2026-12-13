@@ -57,7 +57,10 @@ object TeamNotifications {
         val id = 3200 + ((data["refId"] ?: title).hashCode() and 0x3FF)
         val pending = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         NotificationHelper.ensureChannels(context)
-        val notification = NotificationCompat.Builder(context, NotificationHelper.CHANNEL_SYSTEM_ID)
+        val isSaleEvent = event.equals("SALE", ignoreCase = true)
+        val channelId = if (isSaleEvent) NotificationHelper.CHANNEL_SALES_ID else NotificationHelper.CHANNEL_SYSTEM_ID
+        val soundKind = if (isSaleEvent) NotificationSounds.Kind.VENTA else NotificationSounds.Kind.AVISO
+        val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
             .setContentTitle(title)
             .setContentText(message)
@@ -65,7 +68,7 @@ object TeamNotifications {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pending)
-            .also { NotificationSounds.applySound(it, context, NotificationSounds.Kind.AVISO) }
+            .also { NotificationSounds.applySound(it, context, soundKind) }
             .build()
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager
         try {
