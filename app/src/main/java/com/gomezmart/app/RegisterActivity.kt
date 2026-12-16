@@ -29,6 +29,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 class RegisterActivity : BaseActivity() {
 
@@ -157,7 +158,7 @@ class RegisterActivity : BaseActivity() {
     ) {
         val credential = GoogleAuthProvider.getCredential(idToken, null)
         val loading = AlertDialog.Builder(this)
-            .setMessage("Verificando cuenta de Google...")
+            .setMessage(tr(R.string.c_verificando_cuenta_de_google))
             .setCancelable(false)
             .show()
 
@@ -203,10 +204,10 @@ class RegisterActivity : BaseActivity() {
                     // Si la cuenta ya existe en la nube con nombre y correo completos -> ofrecer iniciar sesión
                     if ((profileDoc.exists() || rootDoc.exists()) && SessionManager.isProfileComplete(savedName, savedEmail)) {
                         AlertDialog.Builder(this@RegisterActivity)
-                            .setTitle("Cuenta Existente")
-                            .setMessage("Esta cuenta de Google ya está registrada en GoMezMart. ¿Deseas iniciar sesión?")
+                            .setTitle(tr(R.string.c_cuenta_existente))
+                            .setMessage(tr(R.string.c_esta_cuenta_de_google_ya_esta))
                             .setCancelable(false)
-                            .setPositiveButton("Iniciar Sesión") { _, _ ->
+                            .setPositiveButton(tr(R.string.c_iniciar_sesion_2)) { _, _ ->
                                 lifecycleScope.launch {
                                     SessionManager.clearSessionData(this@RegisterActivity)
                                     SessionManager.setLoginInProgress(this@RegisterActivity, true)
@@ -250,7 +251,7 @@ class RegisterActivity : BaseActivity() {
                                     finish()
                                 }
                             }
-                            .setNegativeButton("Usar otra cuenta") { _, _ ->
+                            .setNegativeButton(tr(R.string.c_usar_otra_cuenta)) { _, _ ->
                                 lifecycleScope.launch {
                                     SessionManager.signOutCompletely(this@RegisterActivity)
                                     isGoogleMode = false
@@ -298,20 +299,20 @@ class RegisterActivity : BaseActivity() {
         binding.switchKeepSensitiveDataPrivate.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
                 binding.tvSensitivePrivacyStatus.text =
-                    "🔒 Datos protegidos: En la red global lo único que se mostrará será tu foto de perfil y tu nombre. Tu celular, DNI y correo se mantienen ocultos y solo para ti."
+                    tr(R.string.c_datos_protegidos_en_la_red_global)
             } else {
                 binding.tvSensitivePrivacyStatus.text =
-                    "🤝 Compartir con amigos: En la red global solo se verá tu nombre y foto, pero las personas que aceptes en tu lista de amigos podrán ver tu número de contacto."
+                    tr(R.string.c_compartir_con_amigos_en_la_red)
             }
         }
 
         binding.switchAppearInGlobalNetwork.setOnCheckedChangeListener { _, isChecked ->
             if (isChecked) {
                 binding.tvGlobalNetworkExplanation.text =
-                    "✅ Visible en la red global: Cualquier persona (amigos, familiares o cualquier usuario del mundo) podrá encontrarte fácilmente mostrando solo tu nombre y foto de perfil.\n\nSi lo desactivas, tu cuenta será privada y podrás usar tu código QR para que te agreguen como amigo."
+                    tr(R.string.c_visible_en_la_red_global_cualquier)
             } else {
                 binding.tvGlobalNetworkExplanation.text =
-                    "🔒 Cuenta Privada: No aparecerás en las búsquedas de la red global y será difícil encontrarte. Podrás usar tu código QR personal para ser agregado directamente en la lista de amigos."
+                    tr(R.string.c_cuenta_privada_no_apareceras_en_las)
             }
         }
 
@@ -416,7 +417,7 @@ class RegisterActivity : BaseActivity() {
             isGoogleMode && currentStep == 3 -> 3
             else -> currentStep + 1
         }
-        binding.tvStepIndicator.text = "Paso $displayStep de $totalSteps"
+        binding.tvStepIndicator.text = tr(R.string.c_paso_de, displayStep, totalSteps)
 
         when (currentStep) {
             0 -> {
@@ -425,7 +426,7 @@ class RegisterActivity : BaseActivity() {
                 } else {
                     "¡Vamos a crear tu cuenta!\nIngresa tu correo, nombres y apellidos."
                 }
-                binding.btnCompleteRegistration.text = "Siguiente"
+                binding.btnCompleteRegistration.text = tr(R.string.c_siguiente)
             }
             1 -> {
                 binding.tvStepDescription.text = if (isGoogleMode) {
@@ -433,16 +434,16 @@ class RegisterActivity : BaseActivity() {
                 } else {
                     "Ingresa un número de celular (opcional) para poder contactarte si es necesario."
                 }
-                binding.btnCompleteRegistration.text = "Siguiente"
+                binding.btnCompleteRegistration.text = tr(R.string.c_siguiente)
             }
             2 -> {
-                binding.tvStepDescription.text = "Crea una contraseña segura de al menos 8 caracteres (sin espacios)."
-                binding.btnCompleteRegistration.text = "Siguiente"
+                binding.tvStepDescription.text = tr(R.string.c_crea_una_contrasena_segura_de_al)
+                binding.btnCompleteRegistration.text = tr(R.string.c_siguiente)
             }
             3 -> {
                 populateConfirmationSummary()
-                binding.tvStepDescription.text = "Confirma tus datos y elige tus preferencias de privacidad en la red global."
-                binding.btnCompleteRegistration.text = "Confirmar y Crear Cuenta ✨"
+                binding.tvStepDescription.text = tr(R.string.c_confirma_tus_datos_y_elige_tus)
+                binding.btnCompleteRegistration.text = tr(R.string.c_confirmar_y_crear_cuenta)
             }
         }
         binding.vfRegisterSteps.requestLayout()
@@ -492,7 +493,7 @@ class RegisterActivity : BaseActivity() {
 
         binding.btnGoogleRegister.setOnClickListener {
             if (!isNetworkAvailable()) {
-                Toast.makeText(this, "Sin conexión a internet. Verifica tu red.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_sin_conexion_a_internet_verifica_tu), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             lifecycleScope.launch {
@@ -503,7 +504,7 @@ class RegisterActivity : BaseActivity() {
 
         binding.btnCompleteRegistration.setOnClickListener {
             if (!isNetworkAvailable()) {
-                Toast.makeText(this, "Sin conexión a internet.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_sin_conexion_a_internet), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -535,7 +536,7 @@ class RegisterActivity : BaseActivity() {
     }
 
     private fun registerWithEmail() {
-        val loading = AlertDialog.Builder(this).setMessage("Creando cuenta...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_creando_cuenta)).setCancelable(false).show()
         val email = binding.etRegEmail.text.toString().trim()
         val password = binding.etRegPassword.text.toString().trim()
 
@@ -551,7 +552,7 @@ class RegisterActivity : BaseActivity() {
                         ?.addOnSuccessListener {
                             Toast.makeText(
                                 this@RegisterActivity,
-                                "Te enviamos un enlace a $email para verificar tu correo.",
+                                tr(R.string.c_te_enviamos_un_enlace_a_para, email),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -562,18 +563,18 @@ class RegisterActivity : BaseActivity() {
                     val ex = task.exception
                     if (ex is com.google.firebase.auth.FirebaseAuthUserCollisionException) {
                         AlertDialog.Builder(this@RegisterActivity)
-                            .setTitle("Cuenta ya registrada")
-                            .setMessage("El correo $email ya pertenece a una cuenta existente (con correo o con Google). Inicia sesión para acceder a tu cuenta sin crear duplicados.")
-                            .setPositiveButton("Ir a Iniciar Sesión") { _, _ ->
+                            .setTitle(tr(R.string.c_cuenta_ya_registrada))
+                            .setMessage(tr(R.string.c_el_correo_ya_pertenece_a_una, email))
+                            .setPositiveButton(tr(R.string.c_ir_a_iniciar_sesion)) { _, _ ->
                                 startActivity(Intent(this@RegisterActivity, LoginActivity::class.java).apply {
                                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                                 })
                                 finish()
                             }
-                            .setNegativeButton("Usar otro correo", null)
+                            .setNegativeButton(tr(R.string.c_usar_otro_correo), null)
                             .show()
                     } else {
-                        Toast.makeText(this@RegisterActivity, "Error: ${ex?.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@RegisterActivity, tr(R.string.c_error, ex?.message), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -581,7 +582,7 @@ class RegisterActivity : BaseActivity() {
     }
 
     private fun completeGoogleRegistration() {
-        val loading = AlertDialog.Builder(this).setMessage("Confirmando tu cuenta...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_confirmando_tu_cuenta)).setCancelable(false).show()
         saveProfileAndProceed(loading)
     }
 
@@ -628,9 +629,9 @@ class RegisterActivity : BaseActivity() {
                         SessionManager.setLoginInProgress(this@RegisterActivity, false)
                         loadingDialog.dismiss()
                         AlertDialog.Builder(this@RegisterActivity)
-                            .setTitle("Dato ya registrado 🚫")
+                            .setTitle(tr(R.string.c_dato_ya_registrado))
                             .setMessage(claimOutcome.message)
-                            .setPositiveButton("Entendido", null)
+                            .setPositiveButton(tr(R.string.c_entendido), null)
                             .show()
                         return@launch
                     }
@@ -656,7 +657,7 @@ class RegisterActivity : BaseActivity() {
                             val duplicate = duplicatePhoneQuery?.documents?.find { it.id != user.uid }
                             if (duplicate != null) {
                                 loadingDialog.dismiss()
-                                Toast.makeText(this@RegisterActivity, "Este número de celular ya está registrado en otra cuenta 🚫", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@RegisterActivity, tr(R.string.c_este_numero_de_celular_ya_esta_2), Toast.LENGTH_LONG).show()
                                 return@launch
                             }
                         }
@@ -710,7 +711,7 @@ class RegisterActivity : BaseActivity() {
                 com.gomezmart.app.util.NexiGuestTourController.markPendingForNewUser(this@RegisterActivity, user.uid)
 
                 loadingDialog.dismiss()
-                Toast.makeText(this@RegisterActivity, "¡Cuenta creada exitosamente! 🎉", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@RegisterActivity, tr(R.string.c_cuenta_creada_exitosamente), Toast.LENGTH_LONG).show()
 
                 // Ir a WelcomeRoleActivity para que el usuario elija si va a Comprar o Gestionar un Negocio
                 val intent = Intent(this@RegisterActivity, WelcomeRoleActivity::class.java).apply {
@@ -720,7 +721,7 @@ class RegisterActivity : BaseActivity() {
                 finish()
             } catch (e: Exception) {
                 loadingDialog.dismiss()
-                Toast.makeText(this@RegisterActivity, "Error al guardar perfil: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@RegisterActivity, tr(R.string.c_error_al_guardar_perfil, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }

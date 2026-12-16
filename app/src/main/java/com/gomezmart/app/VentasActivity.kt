@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, PosQuickSaleSheetHost, PosSaleNoteHost {
 
@@ -100,7 +101,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         } else if (!granted) {
             Toast.makeText(
                 this,
-                "Sin acceso a dispositivos cercanos no se puede imprimir por Bluetooth",
+                tr(R.string.c_sin_acceso_a_dispositivos_cercanos_no),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -199,7 +200,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
 
         binding.layoutCartSummaryTap.setOnClickListener {
             if (cartEngine.isEmpty()) {
-                Toast.makeText(this, "Toca cualquier producto para agregarlo al carrito", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_toca_cualquier_producto_para_agregarlo_a), Toast.LENGTH_SHORT).show()
             } else {
                 openCartSheet()
             }
@@ -207,7 +208,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
 
         binding.btnOpenCheckout.setOnClickListener {
             if (cartEngine.isEmpty()) {
-                Toast.makeText(this, "El carrito está vacío", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_el_carrito_esta_vacio), Toast.LENGTH_SHORT).show()
             } else {
                 hideKeyboard()
                 stopContinuousScan()
@@ -264,7 +265,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
             binding.tvScanBannerText.text = "+1 ${matched.nombre} · $priceStr"
         } else {
             AppSounds.play(this, AppSounds.Sound.ERROR)
-            Toast.makeText(this, "Producto no encontrado: $scannedCode", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_producto_no_encontrado_2, scannedCode), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -356,11 +357,11 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                 binding.layoutEmptyCatalog.visibility = if (showEmpty) View.VISIBLE else View.GONE
                 if (showEmpty) {
                     if (querySnapshot.isNotBlank()) {
-                        binding.tvEmptyCatalogTitle.text = "Sin resultados para \"$querySnapshot\""
-                        binding.tvEmptyCatalogSubtitle.text = "Prueba con otro nombre, código o usa + Manual."
+                        binding.tvEmptyCatalogTitle.text = tr(R.string.c_sin_resultados_para, querySnapshot)
+                        binding.tvEmptyCatalogSubtitle.text = tr(R.string.c_prueba_con_otro_nombre_codigo_o)
                     } else {
-                        binding.tvEmptyCatalogTitle.text = "Aún no tienes productos"
-                        binding.tvEmptyCatalogSubtitle.text = "Agrega productos en Inventario o usa + Manual para vender al instante."
+                        binding.tvEmptyCatalogTitle.text = tr(R.string.c_aun_no_tienes_productos)
+                        binding.tvEmptyCatalogSubtitle.text = tr(R.string.c_agrega_productos_en_inventario_o_usa)
                     }
                 }
             }
@@ -403,7 +404,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         binding.btnOpenCheckout.isEnabled = units > 0
 
         if (units == 0) {
-            binding.tvCartSummaryLabel.text = "Toca productos para sumar"
+            binding.tvCartSummaryLabel.text = tr(R.string.c_toca_productos_para_sumar)
             binding.tvCartUnitsBadge.alpha = 0.45f
             binding.btnOpenCheckout.alpha = 0.55f
         } else {
@@ -646,14 +647,14 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         onUpdated: (updatedItems: List<SaleEntity>, customerPhone: String) -> Unit
     ) {
         AlertDialog.Builder(this)
-            .setTitle("Comprobantes de Pago")
+            .setTitle(tr(R.string.c_comprobantes_de_pago))
             .setMessage(
-                "✅ Nota de Venta — Activa (emitida automáticamente)\n" +
+                tr(R.string.c_nota_de_venta_activa_emitida_automaticam) +
                     "🔒 Boleta Electrónica — Próximamente\n" +
                     "🔒 Factura Electrónica — Próximamente\n\n" +
                     "Estamos preparando la integración oficial con SUNAT. Por ahora solo está habilitada la emisión de Nota de Venta."
             )
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -712,7 +713,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         AlertDialog.Builder(this)
             .setTitle(if (docType == "FACTURA") "Datos para Factura" else "Datos para Boleta")
             .setView(view)
-            .setPositiveButton("Guardar comprobante") { _, _ ->
+            .setPositiveButton(tr(R.string.c_guardar_comprobante)) { _, _ ->
                 val phone = etPhone.text.toString().trim()
                 val doc = etDoc.text.toString().trim()
                 val name = etName.text.toString().trim()
@@ -720,10 +721,10 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
 
                 persistReceiptUpdate(items, docType, doc, name, address) { updated ->
                     onUpdated(updated, phone)
-                    Toast.makeText(this, "Comprobante actualizado ✅", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_comprobante_actualizado), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -738,7 +739,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         if (docType != "NOTA_VENTA") {
             Toast.makeText(
                 this,
-                "Boleta y Factura electrónica estarán disponibles próximamente. Usa Nota de Venta.",
+                tr(R.string.c_boleta_y_factura_electronica_estaran_dis_2),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -779,7 +780,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
             } catch (e: Exception) {
                 Log.e("Ventas", "Error actualizando comprobante: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@VentasActivity, "No se pudo actualizar el comprobante", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@VentasActivity, tr(R.string.c_no_se_pudo_actualizar_el_comprobante), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -803,13 +804,13 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                     shareIntent.putExtra("jid", "$whatsappNum@s.whatsapp.net")
                     startActivity(shareIntent)
                 } catch (_: Exception) {
-                    startActivity(Intent.createChooser(shareIntent, "Enviar Comprobante"))
+                    startActivity(Intent.createChooser(shareIntent, tr(R.string.c_enviar_comprobante)))
                 }
             } else {
-                startActivity(Intent.createChooser(shareIntent, "Enviar Comprobante"))
+                startActivity(Intent.createChooser(shareIntent, tr(R.string.c_enviar_comprobante)))
             }
         } else {
-            Toast.makeText(this, "Error al generar PDF", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_generar_pdf), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -822,11 +823,11 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         }
         val devices = printerHelper.getPairedDevices()
         if (devices.isEmpty()) {
-            Toast.makeText(this, "No hay impresoras vinculadas", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_impresoras_vinculadas), Toast.LENGTH_SHORT).show()
         } else {
             val deviceNames = devices.map { printerHelper.deviceName(it) }.toTypedArray()
             AlertDialog.Builder(this)
-                .setTitle("Seleccionar Impresora")
+                .setTitle(tr(R.string.c_seleccionar_impresora))
                 .setItems(deviceNames) { _, which ->
                     val selectedDevice = devices[which]
                     val receiptContent = generateReceiptText(items)
@@ -891,7 +892,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                             ?: "${res.data.nombres ?: res.data.nombre ?: ""} ${res.data.apellidoPaterno ?: ""} ${res.data.apellidoMaterno ?: ""}"
                         etName.setText(fullName.trim().uppercase())
                     } else {
-                        Toast.makeText(this@VentasActivity, "DNI no encontrado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@VentasActivity, tr(R.string.c_dni_no_encontrado), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     val res = withContext(Dispatchers.IO) { RetrofitClient.api.buscarRuc(code, token) }
@@ -901,12 +902,12 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                         etName.setText(bizName?.uppercase())
                         etAddress.setText(bizAddr?.uppercase())
                     } else {
-                        Toast.makeText(this@VentasActivity, "RUC no encontrado o inválido", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@VentasActivity, tr(R.string.c_ruc_no_encontrado_o_invalido), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 Log.e("Ventas", "Error en consulta: ${e.message}")
-                Toast.makeText(this@VentasActivity, "Error de conexión con SUNAT/RENIEC", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@VentasActivity, tr(R.string.c_error_de_conexion_con_sunat_reniec), Toast.LENGTH_SHORT).show()
             } finally {
                 progress.visibility = View.GONE
             }
@@ -920,7 +921,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
     private fun startContinuousBarcodeScanner() {
         continuousScanActive = true
         binding.cardScanBanner.visibility = View.VISIBLE
-        binding.tvScanBannerText.text = "Escaneo rápido activo · toca Listo al terminar"
+        binding.tvScanBannerText.text = tr(R.string.c_escaneo_rapido_activo_toca_listo_al)
         launchSingleScanStep()
     }
 
@@ -947,7 +948,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                 } else {
                     AppSounds.play(this, AppSounds.Sound.ERROR)
                     binding.cardScanBanner.visibility = View.VISIBLE
-                    binding.tvScanBannerText.text = "No encontrado: $code"
+                    binding.tvScanBannerText.text = tr(R.string.c_no_encontrado, code)
                 }
 
                 if (continuousScanActive) {

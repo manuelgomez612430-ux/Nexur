@@ -93,6 +93,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import java.text.SimpleDateFormat
 import java.util.*
 import java.io.File
+import com.gomezmart.app.util.tr
 
 /** Chats de pedido: mensajes en vivo (los más recientes) y tamaño de cada página anterior. */
 private const val ORDER_LIVE_WINDOW = 40L
@@ -174,7 +175,7 @@ class ChatActivity : BaseActivity() {
             if (file != null) {
                 uploadChatImage(file)
             } else {
-                Toast.makeText(this, "Error al procesar la imagen seleccionada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_error_al_procesar_la_imagen_seleccionada), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -251,7 +252,7 @@ class ChatActivity : BaseActivity() {
         // Sin id de chat (notificación o enlace incompleto) Firestore lanza IllegalArgumentException
         // con document(""): cerrar la pantalla en vez de cerrar la app.
         if (orderId.isBlank()) {
-            Toast.makeText(this, "No se pudo abrir este chat", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_este_chat), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -319,7 +320,7 @@ class ChatActivity : BaseActivity() {
             binding.etChatMessage.isEnabled = false
             binding.etChatMessage.isFocusable = false
             binding.etChatMessage.isClickable = false
-            binding.etChatMessage.hint = "🔒 Canal oficial solo de lectura (Sistema)"
+            binding.etChatMessage.hint = tr(R.string.c_canal_oficial_solo_de_lectura_sistema)
         } else {
             binding.layoutChatHeaderAvatarContainer.visibility = View.VISIBLE
             val prefillMsg = intent.getStringExtra("PREFILL_MESSAGE")?.trim().orEmpty()
@@ -485,12 +486,12 @@ class ChatActivity : BaseActivity() {
             if (!dirExists && rootSnap != null && !rootExists && !rootSnap.metadata.isFromCache) {
                 otherAccountStatusCurrent = "DELETED"
                 applyOtherHeaderPlanVisuals()
-                binding.tvChatHeaderRole.text = "Cuenta eliminada"
+                binding.tvChatHeaderRole.text = tr(R.string.c_cuenta_eliminada)
                 updateRoleColor("Cuenta eliminada")
                 binding.btnSendMessage.visibility = View.GONE
                 binding.btnShareOptions.visibility = View.GONE
                 binding.etChatMessage.isEnabled = false
-                binding.etChatMessage.hint = "Esta cuenta fue eliminada (solo lectura)"
+                binding.etChatMessage.hint = tr(R.string.c_esta_cuenta_fue_eliminada_solo_lectura)
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         com.gomezmart.app.data.ChatDatabase.getInstance(this@ChatActivity).chatDao().updateOtherIdentityStatus(
@@ -860,15 +861,15 @@ class ChatActivity : BaseActivity() {
         }
         binding.btnBlockMessageRequest.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Bloquear a $otherUserName 🚫")
-                .setMessage("No volverás a recibir mensajes ni solicitudes de este usuario.")
-                .setPositiveButton("Bloquear") { _, _ ->
+                .setTitle(tr(R.string.c_bloquear_a, otherUserName))
+                .setMessage(tr(R.string.c_no_volveras_a_recibir_mensajes_ni))
+                .setPositiveButton(tr(R.string.c_bloquear)) { _, _ ->
                     lifecycleScope.launch {
                         ChatRelayManager.rejectMessageRequest(this@ChatActivity, orderId)
                     }
                     executeBlockUserProcess()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
         updateMessageRequestUi()
@@ -883,7 +884,7 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun showShareOptions() {
-        if (requireLoginForGuest("compartir imágenes o productos en el chat")) return
+        if (requireLoginForGuest(tr(R.string.c_compartir_imagenes_o_productos_en_el))) return
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val businessType = prefs.getString("business_type", "") ?: ""
         val isCollab = prefs.getBoolean("is_collaborator_mode", false)
@@ -926,12 +927,12 @@ class ChatActivity : BaseActivity() {
         lifecycleScope.launch {
             val list = com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)
             if (list.isEmpty()) {
-                Toast.makeText(this@ChatActivity, "No tienes colaboraciones activas", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_no_tienes_colaboraciones_activas), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             val items = list.map { "${it.businessName} (${it.roleLabel})" }.toTypedArray()
             AlertDialog.Builder(this@ChatActivity)
-                .setTitle("¿De qué negocio compartir?")
+                .setTitle(tr(R.string.c_de_que_negocio_compartir))
                 .setItems(items) { _, which -> showProductPicker(list[which].ownerUid) }
                 .show()
         }
@@ -947,7 +948,7 @@ class ChatActivity : BaseActivity() {
                 val products = loadPickerProducts(ownerId ?: myUid, myUid)
                 
                 if (products.isEmpty()) {
-                    Toast.makeText(this@ChatActivity, "No hay productos disponibles", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ChatActivity, tr(R.string.c_no_hay_productos_disponibles), Toast.LENGTH_SHORT).show()
                     return@launch
                 }
 
@@ -955,20 +956,20 @@ class ChatActivity : BaseActivity() {
                 val selectedItems = mutableListOf<Int>()
 
                 AlertDialog.Builder(this@ChatActivity)
-                    .setTitle("Selecciona productos para enviar")
+                    .setTitle(tr(R.string.c_selecciona_productos_para_enviar))
                     .setMultiChoiceItems(productNames, null) { _, which, isChecked ->
                         if (isChecked) selectedItems.add(which) else selectedItems.remove(which)
                     }
-                    .setPositiveButton("Enviar") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_enviar)) { _, _ ->
                         selectedItems.forEach { idx ->
                             val p = products[idx]
                             sendProductCard(p)
                         }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             } catch (e: Exception) {
-                Toast.makeText(this@ChatActivity, "Error al cargar stock", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_error_al_cargar_stock), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1020,7 +1021,7 @@ class ChatActivity : BaseActivity() {
             startActivityForResult(intent, 301)
         } catch (e: Exception) {
             com.gomezmart.app.util.ErrorReporter.report("ChatCamera", e, "No se pudo abrir la cámara del chat")
-            Toast.makeText(this, "No se pudo abrir la cámara de este teléfono.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_camara), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1031,7 +1032,7 @@ class ChatActivity : BaseActivity() {
         if (com.gomezmart.app.util.CameraPermissionRules.isGranted(grantResults)) {
             launchCamera()
         } else {
-            Toast.makeText(this, "Sin permiso de cámara no se pueden tomar fotos. Actívalo en Ajustes.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_sin_permiso_de_camara_no_se), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -1073,7 +1074,7 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun uploadChatImage(file: File) {
-        if (requireLoginForGuest("enviar imágenes")) return
+        if (requireLoginForGuest(tr(R.string.c_enviar_imagenes))) return
         val myUid = auth.currentUser?.uid ?: return
         val messageId = UUID.randomUUID().toString()
         val replyTarget = replyingToMessage
@@ -1115,7 +1116,7 @@ class ChatActivity : BaseActivity() {
                 if (res.isFailure) {
                     Toast.makeText(
                         this@ChatActivity,
-                        "No se pudo enviar la imagen. Toca la imagen para reintentar.",
+                        tr(R.string.c_no_se_pudo_enviar_la_imagen),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -1164,17 +1165,17 @@ class ChatActivity : BaseActivity() {
                         }
                 } else {
                     adapter.removeTempMessage(messageId)
-                    Toast.makeText(this@ChatActivity, "Error al subir imagen. Inténtalo nuevamente.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ChatActivity, tr(R.string.c_error_al_subir_imagen_intentalo_nuevamen), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 adapter.removeTempMessage(messageId)
-                Toast.makeText(this@ChatActivity, "Error al subir imagen: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_error_al_subir_imagen, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun sendProductCard(p: ProductEntity) {
-        if (requireLoginForGuest("compartir productos")) return
+        if (requireLoginForGuest(tr(R.string.c_compartir_productos))) return
         if (orderId.isEmpty()) return
         val user = auth.currentUser ?: return
         initialUnreadCount = 0
@@ -1203,7 +1204,7 @@ class ChatActivity : BaseActivity() {
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             this@ChatActivity,
-                            "No se pudo enviar el producto. Toca el botón para reintentar.",
+                            tr(R.string.c_no_se_pudo_enviar_el_producto),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -1494,10 +1495,10 @@ class ChatActivity : BaseActivity() {
             "REJECTED" -> {
                 binding.cardMessageRequestBanner.visibility = View.VISIBLE
                 binding.layoutMessageRequestActions.visibility = View.GONE
-                binding.tvMessageRequestTitle.text = "🚫 Solicitud rechazada"
-                binding.tvMessageRequestSubtitle.text = "Esta conversación está cerrada."
+                binding.tvMessageRequestTitle.text = tr(R.string.c_solicitud_rechazada)
+                binding.tvMessageRequestSubtitle.text = tr(R.string.c_esta_conversacion_esta_cerrada)
                 binding.etChatMessage.isEnabled = false
-                binding.etChatMessage.hint = "No puedes enviar mensajes aquí"
+                binding.etChatMessage.hint = tr(R.string.c_no_puedes_enviar_mensajes_aqui)
                 binding.btnSendMessage.isEnabled = false
                 binding.btnShareOptions.visibility = View.GONE
             }
@@ -1510,27 +1511,27 @@ class ChatActivity : BaseActivity() {
                 binding.cardMessageRequestBanner.visibility = View.VISIBLE
                 if (isRecipient) {
                     binding.layoutMessageRequestActions.visibility = View.VISIBLE
-                    binding.tvMessageRequestTitle.text = "📩 Solicitud de mensaje de $otherUserName"
-                    binding.tvMessageRequestSubtitle.text = "Si aceptas, podrá escribirte y el chat pasará a tu bandeja principal."
+                    binding.tvMessageRequestTitle.text = tr(R.string.c_solicitud_de_mensaje_de, otherUserName)
+                    binding.tvMessageRequestSubtitle.text = tr(R.string.c_si_aceptas_podra_escribirte_y_el)
                     binding.etChatMessage.isEnabled = false
-                    binding.etChatMessage.hint = "Acepta la solicitud arriba para responder"
+                    binding.etChatMessage.hint = tr(R.string.c_acepta_la_solicitud_arriba_para_responde)
                     binding.btnSendMessage.isEnabled = false
                     binding.btnShareOptions.visibility = View.GONE
                 } else {
                     binding.layoutMessageRequestActions.visibility = View.GONE
                     val alreadySent = lastMessagesSnapshot.any { it.senderId == myUid }
                     if (alreadySent) {
-                        binding.tvMessageRequestTitle.text = "⏳ Solicitud de mensaje enviada"
-                        binding.tvMessageRequestSubtitle.text = "Podrás seguir escribiendo cuando $otherUserName acepte tu solicitud."
+                        binding.tvMessageRequestTitle.text = tr(R.string.c_solicitud_de_mensaje_enviada)
+                        binding.tvMessageRequestSubtitle.text = tr(R.string.c_podras_seguir_escribiendo_cuando_acepte, otherUserName)
                         binding.etChatMessage.isEnabled = false
-                        binding.etChatMessage.hint = "Esperando aceptación de solicitud..."
+                        binding.etChatMessage.hint = tr(R.string.c_esperando_aceptacion_de_solicitud)
                         binding.btnSendMessage.isEnabled = false
                         binding.btnShareOptions.visibility = View.GONE
                     } else {
-                        binding.tvMessageRequestTitle.text = "💬 Enviar solicitud de mensaje"
-                        binding.tvMessageRequestSubtitle.text = "Puedes enviar 1 mensaje inicial. $otherUserName decidirá si acepta chatear contigo."
+                        binding.tvMessageRequestTitle.text = tr(R.string.c_enviar_solicitud_de_mensaje)
+                        binding.tvMessageRequestSubtitle.text = tr(R.string.c_puedes_enviar_1_mensaje_inicial_decidira, otherUserName)
                         binding.etChatMessage.isEnabled = true
-                        binding.etChatMessage.hint = "Escribe tu mensaje de presentación..."
+                        binding.etChatMessage.hint = tr(R.string.c_escribe_tu_mensaje_de_presentacion)
                         binding.btnSendMessage.isEnabled = true
                         binding.btnShareOptions.visibility = View.GONE
                     }
@@ -1540,7 +1541,7 @@ class ChatActivity : BaseActivity() {
                 binding.cardMessageRequestBanner.visibility = View.GONE
                 binding.layoutMessageRequestActions.visibility = View.GONE
                 binding.etChatMessage.isEnabled = true
-                binding.etChatMessage.hint = "Escribe un mensaje..."
+                binding.etChatMessage.hint = tr(R.string.c_escribe_un_mensaje)
                 binding.btnSendMessage.isEnabled = true
                 checkUserRoleForSharing()
             }
@@ -1553,7 +1554,7 @@ class ChatActivity : BaseActivity() {
             ChatRelayManager.acceptMessageRequest(this@ChatActivity, orderId)
             chatRequestStatus = "ACCEPTED"
             updateMessageRequestUi()
-            Toast.makeText(this@ChatActivity, "Solicitud aceptada ✅", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ChatActivity, tr(R.string.c_solicitud_aceptada), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1561,7 +1562,7 @@ class ChatActivity : BaseActivity() {
         if (orderId.isEmpty()) return
         lifecycleScope.launch {
             ChatRelayManager.rejectMessageRequest(this@ChatActivity, orderId)
-            Toast.makeText(this@ChatActivity, "Solicitud rechazada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ChatActivity, tr(R.string.c_solicitud_rechazada_2), Toast.LENGTH_SHORT).show()
             finish()
         }
     }
@@ -1644,14 +1645,14 @@ class ChatActivity : BaseActivity() {
     private fun promptRetryFailedMessage(msg: ChatMessage) {
         if (!isDirectChat || orderId.isEmpty()) return
         AlertDialog.Builder(this)
-            .setTitle("Mensaje no enviado")
-            .setMessage("Este mensaje falló al enviarse y solo está guardado en tu dispositivo. ¿Deseas reintentar el envío ahora?")
-            .setPositiveButton("Reintentar") { _, _ ->
+            .setTitle(tr(R.string.c_mensaje_no_enviado))
+            .setMessage(tr(R.string.c_este_mensaje_fallo_al_enviarse_y))
+            .setPositiveButton(tr(R.string.c_reintentar)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     val res = ChatRelayManager.retryFailedMessage(this@ChatActivity, orderId, msg.id)
                     withContext(Dispatchers.Main) {
                         if (res.isSuccess) {
-                            Toast.makeText(this@ChatActivity, "Mensaje enviado ✓", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@ChatActivity, tr(R.string.c_mensaje_enviado), Toast.LENGTH_SHORT).show()
                         } else {
                             Toast.makeText(
                                 this@ChatActivity,
@@ -1662,13 +1663,13 @@ class ChatActivity : BaseActivity() {
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun sendMessage() {
         if (isSystemChat) return
-        if (requireLoginForGuest("enviar mensajes a usuarios")) return
+        if (requireLoginForGuest(tr(R.string.c_enviar_mensajes_a_usuarios))) return
         val text = binding.etChatMessage.text.toString().trim()
         if (text.isEmpty() || orderId.isEmpty()) return
 
@@ -1695,7 +1696,7 @@ class ChatActivity : BaseActivity() {
                         if (res.isFailure) {
                             Toast.makeText(
                                 this@ChatActivity,
-                                "Editado localmente. Se sincronizará al volver la conexión.",
+                                tr(R.string.c_editado_localmente_se_sincronizara_al_vo),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
@@ -1713,7 +1714,7 @@ class ChatActivity : BaseActivity() {
                         )
                     )
                     .addOnFailureListener {
-                        Toast.makeText(this, "No se pudo editar el mensaje", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_no_se_pudo_editar_el_mensaje), Toast.LENGTH_SHORT).show()
                     }
             }
             return
@@ -1721,16 +1722,16 @@ class ChatActivity : BaseActivity() {
 
         if (isDirectChat) {
             if (chatRequestStatus == "REJECTED") {
-                Toast.makeText(this, "Esta solicitud fue rechazada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_esta_solicitud_fue_rechazada), Toast.LENGTH_SHORT).show()
                 return
             }
             if (chatRequestStatus == "PENDING") {
                 if (chatDocExists && chatRequestedBy.isNotEmpty() && chatRequestedBy != user.uid) {
-                    Toast.makeText(this, "Acepta la solicitud arriba para responder", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_acepta_la_solicitud_arriba_para_responde), Toast.LENGTH_SHORT).show()
                     return
                 }
                 if (lastMessagesSnapshot.any { it.senderId == user.uid }) {
-                    Toast.makeText(this, "Espera a que acepte tu solicitud de mensaje", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_espera_a_que_acepte_tu_solicitud), Toast.LENGTH_SHORT).show()
                     return
                 }
             }
@@ -1774,7 +1775,7 @@ class ChatActivity : BaseActivity() {
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             this@ChatActivity,
-                            "No se pudo enviar el mensaje. Toca el ! rojo para reintentar.",
+                            tr(R.string.c_no_se_pudo_enviar_el_mensaje),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -1970,9 +1971,9 @@ class ChatActivity : BaseActivity() {
             "¿Confirmas que el pedido fue entregado al cliente?"
         }
         AlertDialog.Builder(this)
-            .setTitle("Confirmar entrega ✅")
+            .setTitle(tr(R.string.c_confirmar_entrega))
             .setMessage(message)
-            .setPositiveButton("Sí, entregado") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_entregado)) { _, _ ->
                 transitionLinkedOrderStatus(
                     linkedOrderId = linkedOrderId,
                     targetStatus = com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED,
@@ -1980,7 +1981,7 @@ class ChatActivity : BaseActivity() {
                     isPickup = isPickup
                 )
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -2677,13 +2678,13 @@ class ChatActivity : BaseActivity() {
 
             if (isDirectChat && isMe && msg.deliveryStatus == "FAILED") {
                 btnOrder?.alpha = 1.0f
-                btnOrder?.text = "REINTENTAR !"
+                btnOrder?.text = tr(R.string.c_reintentar_2)
                 val retryClick = View.OnClickListener { promptRetryFailedMessage(msg) }
                 btnOrder?.setOnClickListener(retryClick)
                 holder.itemView.setOnClickListener(retryClick)
             } else if (isFriendRecommendation) {
                 btnOrder?.alpha = 1.0f
-                btnOrder?.text = "VER PRODUCTO 🔍"
+                btnOrder?.text = tr(R.string.c_ver_producto)
                 val openProductDetail = View.OnClickListener {
                     val intent = Intent(holder.itemView.context, ProductDetailActivity::class.java).apply {
                         putExtra("PROD_ID", msg.productId)
@@ -2701,12 +2702,12 @@ class ChatActivity : BaseActivity() {
                 holder.itemView.setOnClickListener(openProductDetail)
             } else if (isMe) {
                 btnOrder?.alpha = 0.5f
-                btnOrder?.text = "ENVIADO 📦"
+                btnOrder?.text = tr(R.string.c_enviado)
                 btnOrder?.setOnClickListener(null)
                 holder.itemView.setOnClickListener(null)
             } else {
                 btnOrder?.alpha = 1.0f
-                btnOrder?.text = "PEDIR 🛵"
+                btnOrder?.text = tr(R.string.c_pedir)
                 btnOrder?.setOnClickListener {
                     startProductOrderFlow(msg)
                 }
@@ -2845,7 +2846,7 @@ class ChatActivity : BaseActivity() {
                         ContextCompat.getColor(ctx, primaryTintRes)
                     )
                     btnAccept.setOnClickListener {
-                        if (requireLoginForGuest("responder a este pedido")) return@setOnClickListener
+                        if (requireLoginForGuest(tr(R.string.c_responder_a_este_pedido))) return@setOnClickListener
                         if (primaryAction.requiresConfirmation &&
                             primaryAction.targetStatus == com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED
                         ) {
@@ -2874,7 +2875,7 @@ class ChatActivity : BaseActivity() {
                     btnReject.alpha = if (isUpdating) 0.65f else 1.0f
                     btnReject.text = if (isUpdating) "Actualizando..." else dangerAction.label
                     btnReject.setOnClickListener {
-                        if (requireLoginForGuest("actualizar este pedido")) return@setOnClickListener
+                        if (requireLoginForGuest(tr(R.string.c_actualizar_este_pedido))) return@setOnClickListener
                         showOrderCancelOrRejectDialog(
                             linkedOrderId = linkedId,
                             isBuyer = isMe,
@@ -3052,7 +3053,7 @@ class ChatActivity : BaseActivity() {
                 }
                 val priceFormatted = com.gomezmart.app.util.CurrencyManager.format(item.price * item.quantity, ctx)
                 val tvMeta = TextView(ctx).apply {
-                    text = "Cant: x${item.quantity} · $priceFormatted"
+                    text = tr(R.string.c_cant_x, item.quantity, priceFormatted)
                     textSize = 11.5f
                     setTextColor(
                         if (isMe) android.graphics.Color.parseColor("#E2FFFFFF")
@@ -3070,7 +3071,7 @@ class ChatActivity : BaseActivity() {
             if (order.items.size > maxVisible) {
                 val extra = order.items.size - maxVisible
                 val tvMore = TextView(ctx).apply {
-                    text = "+ $extra producto(s) más en este pedido"
+                    text = tr(R.string.c_producto_s_mas_en_este_pedido, extra)
                     textSize = 11f
                     setPadding(0, (6 * d).toInt(), 0, 0)
                     setTextColor(
@@ -3085,7 +3086,7 @@ class ChatActivity : BaseActivity() {
             if (totalVal > 0.0) {
                 val tvTotal = TextView(ctx).apply {
                     val formatted = com.gomezmart.app.util.CurrencyManager.format(totalVal, ctx)
-                    text = "Total: $formatted"
+                    text = tr(R.string.c_total, formatted)
                     textSize = 12f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setPadding(0, (8 * d).toInt(), 0, 0)
@@ -3237,10 +3238,10 @@ class ChatActivity : BaseActivity() {
     // Pedido desde una tarjeta de producto del chat: pasa por «Confirmar pedido» y lo crea el
     // servidor con el perfil verificado del comprador (ya no se escribe orders/ desde aquí).
     private fun startProductOrderFlow(msg: ChatMessage) {
-        if (requireLoginForGuest("realizar pedidos")) return
+        if (requireLoginForGuest(tr(R.string.c_realizar_pedidos))) return
         val storeId = msg.productStoreId.ifBlank { msg.senderId }
         if (storeId.isBlank() || storeId == auth.currentUser?.uid) {
-            Toast.makeText(this, "No puedes pedir en tu propio negocio", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_puedes_pedir_en_tu_propio), Toast.LENGTH_SHORT).show()
             return
         }
         val item = CartItem(
@@ -3286,7 +3287,7 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun showUserProfilePreviewDialog() {
-        if (requireLoginForGuest("ver los datos de los usuarios")) return
+        if (requireLoginForGuest(tr(R.string.c_ver_los_datos_de_los_usuarios))) return
         if (otherUserId.isEmpty()) return
 
         val currentPhoto = intent.getStringExtra("OTHER_USER_PHOTO") ?: ""
@@ -3315,7 +3316,7 @@ class ChatActivity : BaseActivity() {
                     fetchAndOpenStoreProfile(otherUserId)
                 },
                 onDeleteChat = {
-                    if (!requireLoginForGuest("eliminar este chat")) {
+                    if (!requireLoginForGuest(tr(R.string.c_eliminar_este_chat))) {
                         executeChatDeletionProcess()
                     }
                 },
@@ -3374,19 +3375,19 @@ class ChatActivity : BaseActivity() {
 
                 Toast.makeText(
                     this@ChatActivity,
-                    "Este usuario no tiene una tienda publicada en este momento",
+                    tr(R.string.c_este_usuario_no_tiene_una_tienda),
                     Toast.LENGTH_SHORT
                 ).show()
             } catch (e: Exception) {
-                Toast.makeText(this@ChatActivity, "No se pudo cargar la tienda", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_no_se_pudo_cargar_la_tienda), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun executeChatDeletionProcess() {
         val progressDialog = AlertDialog.Builder(this)
-            .setTitle("Eliminando chat... ⏳")
-            .setMessage("Borrando mensajes y fotos de este teléfono y de tu copia en la nube. Por favor espera.")
+            .setTitle(tr(R.string.c_eliminando_chat))
+            .setMessage(tr(R.string.c_borrando_mensajes_y_fotos_de_este))
             .setCancelable(false)
             .create()
 
@@ -3401,7 +3402,7 @@ class ChatActivity : BaseActivity() {
                     lastClearedAt = System.currentTimeMillis()
                     refreshMessagesWithCurrentFilter()
                     progressDialog.dismiss()
-                    Toast.makeText(this@ChatActivity, "Chat eliminado 🗑️", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ChatActivity, tr(R.string.c_chat_eliminado), Toast.LENGTH_SHORT).show()
                     finish()
                     return@launch
                 }
@@ -3431,12 +3432,12 @@ class ChatActivity : BaseActivity() {
                 refreshMessagesWithCurrentFilter()
 
                 progressDialog.dismiss()
-                Toast.makeText(this@ChatActivity, "Chat eliminado con éxito 🗑️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_chat_eliminado_con_exito), Toast.LENGTH_SHORT).show()
                 finish()
 
             } catch (e: Exception) {
                 progressDialog.dismiss()
-                Toast.makeText(this@ChatActivity, "Error al eliminar el chat: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_error_al_eliminar_el_chat, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -3454,10 +3455,10 @@ class ChatActivity : BaseActivity() {
                         "userName" to otherUserName
                     )).await()
 
-                Toast.makeText(this@ChatActivity, "Usuario $otherUserName bloqueado 🚫", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_usuario_bloqueado, otherUserName), Toast.LENGTH_SHORT).show()
                 finish()
             } catch (e: Exception) {
-                Toast.makeText(this@ChatActivity, "Error al bloquear usuario", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ChatActivity, tr(R.string.c_error_al_bloquear_usuario), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -3555,7 +3556,7 @@ class ChatActivity : BaseActivity() {
         binding.viewComposeContextDivider.visibility = View.VISIBLE
         binding.viewComposeContextAccent.backgroundTintList =
             android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
-        binding.tvComposeContextTitle.text = "Respondiendo a ${resolveSenderDisplayName(msg)}"
+        binding.tvComposeContextTitle.text = tr(R.string.c_respondiendo_a, resolveSenderDisplayName(msg))
         binding.tvComposeContextTitle.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
         binding.tvComposeContextSnippet.text = ChatMessageReactionsHelper.buildMessageSnippet(msg.type, msg.message)
 
@@ -3579,7 +3580,7 @@ class ChatActivity : BaseActivity() {
         binding.viewComposeContextDivider.visibility = View.VISIBLE
         binding.viewComposeContextAccent.backgroundTintList =
             android.content.res.ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_600))
-        binding.tvComposeContextTitle.text = "Editando mensaje"
+        binding.tvComposeContextTitle.text = tr(R.string.c_editando_mensaje)
         binding.tvComposeContextTitle.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
         binding.tvComposeContextSnippet.text = msg.message
 
@@ -3623,7 +3624,7 @@ class ChatActivity : BaseActivity() {
         if (!::adapter.isInitialized || targetMessageId.isBlank()) return
         val pos = adapter.findAdapterPositionByMessageId(targetMessageId)
         if (pos == -1) {
-            Toast.makeText(this, "El mensaje original ya no está en este historial", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_el_mensaje_original_ya_no_esta), Toast.LENGTH_SHORT).show()
             return
         }
         highlightedMessageId = targetMessageId
@@ -3664,7 +3665,7 @@ class ChatActivity : BaseActivity() {
             clearMessageSelection()
             val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
             clipboard?.setPrimaryClip(ClipData.newPlainText("Mensaje", msg.message))
-            Toast.makeText(this, "Texto copiado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_texto_copiado), Toast.LENGTH_SHORT).show()
         }
 
         binding.btnSelectionForward.setOnClickListener {
@@ -3895,7 +3896,7 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun toggleReactionOnMessage(msg: ChatMessage, emoji: String) {
-        if (requireLoginForGuest("reaccionar a mensajes")) return
+        if (requireLoginForGuest(tr(R.string.c_reaccionar_a_mensajes))) return
         val myUid = auth.currentUser?.uid ?: return
 
         if (isDirectChat) {
@@ -3917,7 +3918,7 @@ class ChatActivity : BaseActivity() {
         db.collection("orders").document(orderId).collection("messages").document(msg.id)
             .update("reactions.$myUid", updateValue)
             .addOnFailureListener {
-                Toast.makeText(this, "No se pudo actualizar la reacción", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_actualizar_la_reaccion), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -4000,7 +4001,7 @@ class ChatActivity : BaseActivity() {
 
             if (isMine && canSendInThisChat()) {
                 val tvHint = TextView(this).apply {
-                    text = "Toca para quitar tu reacción"
+                    text = tr(R.string.c_toca_para_quitar_tu_reaccion)
                     textSize = 12f
                     setTextColor(Color.parseColor("#64748B"))
                 }
@@ -4025,7 +4026,7 @@ class ChatActivity : BaseActivity() {
     }
 
     private fun showForwardMessageSheet(msg: ChatMessage) {
-        if (requireLoginForGuest("reenviar mensajes")) return
+        if (requireLoginForGuest(tr(R.string.c_reenviar_mensajes))) return
         val myUid = auth.currentUser?.uid ?: return
 
         val dialog = BottomSheetDialog(this)
@@ -4078,9 +4079,9 @@ class ChatActivity : BaseActivity() {
             sheetBinding.rvForwardTargets.visibility = if (isEmpty) View.GONE else View.VISIBLE
             sheetBinding.tvForwardEmpty.visibility = if (isEmpty) View.VISIBLE else View.GONE
             if (isEmpty && allTargets.isNotEmpty()) {
-                sheetBinding.tvForwardEmpty.text = "No se encontraron chats con \"$query\"."
+                sheetBinding.tvForwardEmpty.text = tr(R.string.c_no_se_encontraron_chats_con, query)
             } else if (isEmpty) {
-                sheetBinding.tvForwardEmpty.text = "No hay chats disponibles para reenviar."
+                sheetBinding.tvForwardEmpty.text = tr(R.string.c_no_hay_chats_disponibles_para_reenviar)
             }
         }
 
@@ -4119,7 +4120,7 @@ class ChatActivity : BaseActivity() {
             val chosenChats = allTargets.filter { it.chatId in selectedChatIds }
             if (chosenChats.isEmpty()) return@setOnClickListener
             sheetBinding.btnConfirmForward.isEnabled = false
-            sheetBinding.btnConfirmForward.text = "Enviando..."
+            sheetBinding.btnConfirmForward.text = tr(R.string.c_enviando)
 
             lifecycleScope.launch {
                 var sentCount = 0
@@ -4142,7 +4143,7 @@ class ChatActivity : BaseActivity() {
                     }
                     Toast.makeText(this@ChatActivity, toastText, Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this@ChatActivity, "No se pudo reenviar el mensaje", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@ChatActivity, tr(R.string.c_no_se_pudo_reenviar_el_mensaje), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -4220,7 +4221,7 @@ class ChatActivity : BaseActivity() {
 
     private fun applyHeaderTypingState() {
         if (isOtherUserTyping && canInteractWithMessages()) {
-            binding.tvChatHeaderRole.text = "escribiendo..."
+            binding.tvChatHeaderRole.text = tr(R.string.c_escribiendo)
             binding.tvChatHeaderRole.setTextColor(Color.parseColor("#059669"))
             binding.tvChatHeaderRole.setTypeface(null, android.graphics.Typeface.BOLD)
         } else {

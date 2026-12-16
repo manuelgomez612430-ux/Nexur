@@ -53,6 +53,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HotelBookingsActivity : BaseActivity() {
 
@@ -83,7 +84,7 @@ class HotelBookingsActivity : BaseActivity() {
             getSharedPreferences("AppPrefs", MODE_PRIVATE).edit().putBoolean("has_new_booking_request", false).apply()
         } catch (e: Exception) {
             android.util.Log.e("HotelBookings", "Error al iniciar HotelBookingsActivity", e)
-            Toast.makeText(this, "Error al abrir Reservas: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_reservas, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -146,8 +147,8 @@ class HotelBookingsActivity : BaseActivity() {
                     binding.layoutEmptyBookings.visibility = if (isEmpty) View.VISIBLE else View.GONE
                     if (isEmpty) {
                         binding.tvEmptyBookingsIcon.text = "🛎️"
-                        binding.tvEmptyBookingsTitle.text = "No hay reservas confirmadas"
-                        binding.tvEmptyBookingsDesc.text = "Presiona 'Nueva Reserva' para agendar una habitación o revisa la pestaña de Solicitudes."
+                        binding.tvEmptyBookingsTitle.text = tr(R.string.c_no_hay_reservas_confirmadas)
+                        binding.tvEmptyBookingsDesc.text = tr(R.string.c_presiona_nueva_reserva_para_agendar_una)
                         binding.btnEmptyCreateBooking.visibility = View.VISIBLE
                     }
                     adapter.submitList(confirmed.map { BookableItem.Booking(it) })
@@ -166,8 +167,8 @@ class HotelBookingsActivity : BaseActivity() {
             binding.rvBookings.visibility = View.GONE
             binding.layoutEmptyBookings.visibility = View.VISIBLE
             binding.tvEmptyBookingsIcon.text = "📬"
-            binding.tvEmptyBookingsTitle.text = "Sin solicitudes pendientes"
-            binding.tvEmptyBookingsDesc.text = "Inicia sesión para recibir solicitudes directas de clientes desde el mercado."
+            binding.tvEmptyBookingsTitle.text = tr(R.string.c_sin_solicitudes_pendientes)
+            binding.tvEmptyBookingsDesc.text = tr(R.string.c_inicia_sesion_para_recibir_solicitudes_d)
             binding.btnEmptyCreateBooking.visibility = View.GONE
             return
         }
@@ -188,8 +189,8 @@ class HotelBookingsActivity : BaseActivity() {
                     binding.layoutEmptyBookings.visibility = if (isEmpty) View.VISIBLE else View.GONE
                     if (isEmpty) {
                         binding.tvEmptyBookingsIcon.text = "📬"
-                        binding.tvEmptyBookingsTitle.text = "Sin solicitudes pendientes"
-                        binding.tvEmptyBookingsDesc.text = "Los huéspedes que reserven desde el mercado o tu enlace público aparecerán aquí para ser confirmados."
+                        binding.tvEmptyBookingsTitle.text = tr(R.string.c_sin_solicitudes_pendientes)
+                        binding.tvEmptyBookingsDesc.text = tr(R.string.c_los_huespedes_que_reserven_desde_el)
                         binding.btnEmptyCreateBooking.visibility = View.GONE
                     }
                     adapter.submitList(requests.map { BookableItem.Request(it) })
@@ -216,7 +217,7 @@ class HotelBookingsActivity : BaseActivity() {
             val rooms = freeRoomsFor(request.roomTypeId)
             if (isFinishing || isDestroyed) return@launch
             if (rooms.isEmpty()) {
-                Toast.makeText(this@HotelBookingsActivity, "No tienes habitaciones libres para asignar", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_no_tienes_habitaciones_libres_para_asign), Toast.LENGTH_LONG).show()
                 return@launch
             }
             val labels = rooms.map { r ->
@@ -224,9 +225,9 @@ class HotelBookingsActivity : BaseActivity() {
                 "$mark${r.number} · ${r.type} · ${com.gomezmart.app.util.CurrencyManager.format(r.baseRate, this@HotelBookingsActivity)}"
             }.toTypedArray()
             androidx.appcompat.app.AlertDialog.Builder(this@HotelBookingsActivity)
-                .setTitle("Asignar habitación (${request.roomTypeName.ifBlank { "cualquier tipo" }})")
+                .setTitle(tr(R.string.c_asignar_habitacion, request.roomTypeName.ifBlank { "cualquier tipo" }))
                 .setItems(labels) { _, which -> onPicked(rooms[which]) }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
     }
@@ -254,10 +255,10 @@ class HotelBookingsActivity : BaseActivity() {
             "$assignedRoomName · llegada $date · ${request.stayNights} noche(s).\n" +
             "Cualquier consulta, escríbeme por aquí."
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Reserva aceptada ✅")
-            .setMessage("Coordina con ${request.guestName.ifBlank { "el huésped" }} por chat.")
-            .setPositiveButton("💬 Escribir al huésped") { _, _ -> openChat(summary) }
-            .setNeutralButton("🛏️ Enviar habitaciones libres") { _, _ ->
+            .setTitle(tr(R.string.c_reserva_aceptada))
+            .setMessage(tr(R.string.c_coordina_con_por_chat, request.guestName.ifBlank { "el huésped" }))
+            .setPositiveButton(tr(R.string.c_escribir_al_huesped)) { _, _ -> openChat(summary) }
+            .setNeutralButton(tr(R.string.c_enviar_habitaciones_libres)) { _, _ ->
                 lifecycleScope.launch {
                     val rooms = freeRoomsFor(request.roomTypeId)
                     val text = if (rooms.isEmpty()) summary else
@@ -267,7 +268,7 @@ class HotelBookingsActivity : BaseActivity() {
                     openChat(text)
                 }
             }
-            .setNegativeButton("Ahora no", null)
+            .setNegativeButton(tr(R.string.c_ahora_no), null)
             .show()
     }
 
@@ -364,12 +365,12 @@ class HotelBookingsActivity : BaseActivity() {
                     .update(mapOf("status" to "ACCEPTED", "roomId" to request.roomId, "roomName" to request.roomName))
 
                 if (!isFinishing && !isDestroyed) {
-                    Toast.makeText(this@HotelBookingsActivity, "Reserva Aceptada ✅", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_reserva_aceptada_2), Toast.LENGTH_SHORT).show()
                     offerChatWithGuest(request, request.roomName.ifBlank { "Tu habitación" })
                 }
             } catch (e: Exception) {
                 if (!isFinishing && !isDestroyed) {
-                    Toast.makeText(this@HotelBookingsActivity, "Error al aceptar reserva: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_error_al_aceptar_reserva, e.message), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -397,11 +398,11 @@ class HotelBookingsActivity : BaseActivity() {
                 }
 
                 if (!isFinishing && !isDestroyed) {
-                    Toast.makeText(this@HotelBookingsActivity, "Reserva Rechazada ❌", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_reserva_rechazada), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 if (!isFinishing && !isDestroyed) {
-                    Toast.makeText(this@HotelBookingsActivity, "Error al rechazar reserva: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_error_al_rechazar_reserva, e.message), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -420,23 +421,23 @@ class HotelBookingsActivity : BaseActivity() {
         }
 
         val etReason = EditText(this).apply {
-            hint = "Motivo de cancelación (opcional)"
+            hint = tr(R.string.c_motivo_de_cancelacion_opcional)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or InputType.TYPE_TEXT_FLAG_MULTI_LINE
             maxLines = 3
         }
         container.addView(etReason)
 
         AlertDialog.Builder(this)
-            .setTitle("Cancelar reserva")
+            .setTitle(tr(R.string.c_cancelar_reserva))
             .setMessage(
-                "¿Deseas cancelar la reserva de ${booking.guestName} ($roomLabel)?\n\n" +
+                tr(R.string.c_deseas_cancelar_la_reserva_de, booking.guestName, roomLabel) +
                     "La habitación quedará disponible y, si la reserva proviene de un usuario de la app, se le enviará una notificación automáticamente."
             )
             .setView(container)
-            .setPositiveButton("Sí, cancelar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_cancelar)) { _, _ ->
                 cancelBooking(booking, etReason.text?.toString()?.trim().orEmpty())
             }
-            .setNegativeButton("Volver", null)
+            .setNegativeButton(tr(R.string.c_volver), null)
             .show()
     }
 
@@ -529,7 +530,7 @@ class HotelBookingsActivity : BaseActivity() {
 
     private fun showAddBookingDialog() {
         if (allRooms.isEmpty()) {
-            Toast.makeText(this, "Primero debes registrar habitaciones en la pestaña Hotel", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_primero_debes_registrar_habitaciones_en), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -580,9 +581,9 @@ class HotelBookingsActivity : BaseActivity() {
             styleChip(dialogBinding.chip3Nights, nights == 3)
             styleChip(dialogBinding.chipMoreNights, nights > 3)
             if (nights > 3) {
-                dialogBinding.chipMoreNights.text = "$nights Noches"
+                dialogBinding.chipMoreNights.text = tr(R.string.c_noches, nights)
             } else {
-                dialogBinding.chipMoreNights.text = "+ Más"
+                dialogBinding.chipMoreNights.text = tr(R.string.c_mas)
             }
         }
 
@@ -594,7 +595,7 @@ class HotelBookingsActivity : BaseActivity() {
             val checkOutCal = checkInCalendar.clone() as Calendar
             checkOutCal.add(Calendar.DAY_OF_YEAR, stayNights)
             val formattedCheckOut = checkOutFormat.format(checkOutCal.time).replaceFirstChar { it.uppercase() }
-            dialogBinding.tvCheckOutNotice.text = "🚪 Salida estimada: $formattedCheckOut (12:00 PM)"
+            dialogBinding.tvCheckOutNotice.text = tr(R.string.c_salida_estimada_12_00_pm, formattedCheckOut)
 
             val total = selectedRoom.baseRate * stayNights
             dialogBinding.tvBookingTotalDisplay.text = CurrencyManager.format(total, this)
@@ -702,7 +703,7 @@ class HotelBookingsActivity : BaseActivity() {
         dialogBinding.btnSubmitBooking.setOnClickListener {
             val guestName = dialogBinding.etGuestName.text.toString().trim()
             if (guestName.isEmpty()) {
-                dialogBinding.layoutGuestName.error = "Ingresa el nombre del huésped"
+                dialogBinding.layoutGuestName.error = tr(R.string.c_ingresa_el_nombre_del_huesped)
                 dialogBinding.etGuestName.requestFocus()
                 return@setOnClickListener
             }
@@ -786,7 +787,7 @@ class HotelBookingsActivity : BaseActivity() {
             }
             SyncManager(applicationContext).syncHotelBookingToCloud(booking)
             if (!isFinishing && !isDestroyed) {
-                Toast.makeText(this@HotelBookingsActivity, "Reserva registrada con éxito ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelBookingsActivity, tr(R.string.c_reserva_registrada_con_exito), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -875,7 +876,7 @@ class HotelBookingsActivity : BaseActivity() {
                     val noteText = b.notes?.trim().orEmpty()
                     if (noteText.isNotEmpty()) {
                         tvBookingNotes.visibility = View.VISIBLE
-                        tvBookingNotes.text = "Nota: $noteText"
+                        tvBookingNotes.text = tr(R.string.c_nota, noteText)
                     } else {
                         tvBookingNotes.visibility = View.GONE
                     }
@@ -887,9 +888,9 @@ class HotelBookingsActivity : BaseActivity() {
                 val r = item.request
                 with(holder.binding) {
                     tvReqGuestName.text = r.guestName
-                    tvReqDetails.text = "Hab. ${r.roomName} | ${r.stayNights} noches"
+                    tvReqDetails.text = tr(R.string.c_hab_noches, r.roomName, r.stayNights)
                     tvReqPhone.text = r.guestPhone
-                    tvReqDate.text = "Fecha: ${dateFormat.format(Date(r.bookingDate))}"
+                    tvReqDate.text = tr(R.string.c_fecha, dateFormat.format(Date(r.bookingDate)))
                     btnAcceptRequest.setOnClickListener { onAcceptRequest(r) }
                     btnRejectRequest.setOnClickListener { onRejectRequest(r) }
                     btnCallGuest.setOnClickListener {
@@ -897,7 +898,7 @@ class HotelBookingsActivity : BaseActivity() {
                             val intent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.guestPhone}"))
                             root.context.startActivity(intent)
                         } else {
-                            Toast.makeText(root.context, "El huésped no registró teléfono", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(root.context, tr(R.string.c_el_huesped_no_registro_telefono), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }

@@ -290,15 +290,15 @@ object ModerationReportHelper {
     ) {
         val currentUser = FirebaseAuth.getInstance().currentUser
         if (currentUser == null || currentUser.isAnonymous) {
-            Toast.makeText(activity, "Inicia sesión para enviar un reporte 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_inicia_sesion_para_enviar_un_reporte), Toast.LENGTH_SHORT).show()
             return
         }
         if (targetUid.isBlank()) {
-            Toast.makeText(activity, "No se pudo identificar el destino del reporte", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_no_se_pudo_identificar_el_destino), Toast.LENGTH_SHORT).show()
             return
         }
         if (targetUid == currentUser.uid) {
-            Toast.makeText(activity, "No puedes reportar tu propio contenido", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_no_puedes_reportar_tu_propio_contenido), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -325,16 +325,16 @@ object ModerationReportHelper {
                 }
             }
             TargetType.USER -> {
-                tvTitle.text = "Reportar usuario 🚩"
-                tvSubtitle.text = "Cuéntanos qué sucede con \"$targetName\". Revisaremos este caso de forma confidencial."
+                tvTitle.text = tr(R.string.c_reportar_usuario)
+                tvSubtitle.text = tr(R.string.c_cuentanos_que_sucede_con_revisaremos_est, targetName)
             }
             TargetType.PRODUCT -> {
-                tvTitle.text = "Reportar publicación 🚩"
-                tvSubtitle.text = "¿Qué problema encontraste en \"$targetName\"? Nuestro equipo lo revisará."
+                tvTitle.text = tr(R.string.c_reportar_publicacion)
+                tvSubtitle.text = tr(R.string.c_que_problema_encontraste_en_nuestro_equi, targetName)
             }
             TargetType.REVIEW -> {
-                tvTitle.text = "Reportar reseña 🚩"
-                tvSubtitle.text = "Cuéntanos por qué esta reseña incumple las normas de la comunidad."
+                tvTitle.text = tr(R.string.c_reportar_resena)
+                tvSubtitle.text = tr(R.string.c_cuentanos_por_que_esta_resena_incumple)
             }
         }
 
@@ -370,7 +370,7 @@ object ModerationReportHelper {
         btnSubmit.setOnClickListener {
             val details = etDetails.text?.toString()?.trim().orEmpty()
             if (selectedReason.code == "OTHER" && details.length < 6) {
-                Toast.makeText(activity, "Describe brevemente el motivo del reporte ⚠️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_describe_brevemente_el_motivo_del_report), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -401,12 +401,12 @@ object ModerationReportHelper {
                 if (existing != null && existing.exists() && (existingStatus == "OPEN" || existingStatus == "IN_REVIEW")) {
                     progress.visibility = View.GONE
                     btnSubmit.isEnabled = true
-                    btnSubmit.text = "Enviar denuncia 🚩"
+                    btnSubmit.text = tr(R.string.c_enviar_denuncia)
                     btnCancel.isEnabled = true
                     dialog.dismiss()
                     Toast.makeText(
                         activity,
-                        "Ya enviaste un reporte sobre esto y nuestro equipo lo está revisando 🛡️",
+                        tr(R.string.c_ya_enviaste_un_reporte_sobre_esto),
                         Toast.LENGTH_LONG
                     ).show()
                     return@addOnCompleteListener
@@ -439,7 +439,7 @@ object ModerationReportHelper {
                             dialog.dismiss()
                             Toast.makeText(
                                 activity,
-                                "Reporte enviado correctamente. Gracias por ayudarnos 🛡️",
+                                tr(R.string.c_reporte_enviado_correctamente_gracias_po),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -448,11 +448,11 @@ object ModerationReportHelper {
                         if (!activity.isFinishing && !activity.isDestroyed) {
                             progress.visibility = View.GONE
                             btnSubmit.isEnabled = true
-                            btnSubmit.text = "Enviar denuncia 🚩"
+                            btnSubmit.text = tr(R.string.c_enviar_denuncia)
                             btnCancel.isEnabled = true
                             Toast.makeText(
                                 activity,
-                                "No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.",
+                                tr(R.string.c_no_se_pudo_enviar_el_reporte),
                                 Toast.LENGTH_LONG
                             ).show()
                         }

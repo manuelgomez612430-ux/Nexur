@@ -17,6 +17,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.gomezmart.app.databinding.ActivityLoanStoreProfileBinding
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 class LoanStoreProfileActivity : BaseActivity() {
 
@@ -49,10 +50,10 @@ class LoanStoreProfileActivity : BaseActivity() {
         }
         val showLoanVerifiedInfo = View.OnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Financiera Oficial Verificada")
-                .setMessage("Esta financiera cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea")
+                .setTitle(tr(R.string.c_financiera_oficial_verificada))
+                .setMessage(tr(R.string.c_esta_financiera_cuenta_con_la_insignia))
                 .setIcon(R.drawable.ic_verified_official)
-                .setPositiveButton("Entendido", null)
+                .setPositiveButton(tr(R.string.c_entendido), null)
                 .show()
         }
         binding.ivVerifiedBadgeLoanStore.setOnClickListener(showLoanVerifiedInfo)
@@ -63,7 +64,7 @@ class LoanStoreProfileActivity : BaseActivity() {
             binding.btnEditLoanStore.visibility = View.VISIBLE
             binding.btnReportLoanStore.visibility = View.GONE
             binding.btnEditLoanStore.setOnClickListener {
-                if (requireLoginForGuest("editar tu financiera en el Mercado en Línea")) return@setOnClickListener
+                if (requireLoginForGuest(tr(R.string.c_editar_tu_financiera_en_el_mercado))) return@setOnClickListener
                 startActivity(Intent(this, LoanStoreEditorActivity::class.java))
             }
         } else {
@@ -94,7 +95,7 @@ class LoanStoreProfileActivity : BaseActivity() {
             } else return
             startActivity(Intent(Intent.ACTION_VIEW, uri))
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir el mapa", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_el_mapa), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -110,7 +111,7 @@ class LoanStoreProfileActivity : BaseActivity() {
                 if (doc.exists()) {
                     val isBanned = com.gomezmart.app.util.ModerationReportHelper.isDocBanned(doc)
                     if (isBanned && !isOwner) {
-                        Toast.makeText(this@LoanStoreProfileActivity, "Esta página no está disponible temporalmente", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@LoanStoreProfileActivity, tr(R.string.c_esta_pagina_no_esta_disponible_temporalm), Toast.LENGTH_LONG).show()
                         finish()
                         return@launch
                     } else if (isBanned && isOwner) {
@@ -121,10 +122,10 @@ class LoanStoreProfileActivity : BaseActivity() {
                             "Tu página fue suspendida temporalmente del Mercado por revisión de moderación."
                         }
                         androidx.appcompat.app.AlertDialog.Builder(this@LoanStoreProfileActivity)
-                            .setTitle("⚠️ Página suspendida")
+                            .setTitle(tr(R.string.c_pagina_suspendida))
                             .setMessage(msg)
-                            .setPositiveButton("Entendido", null)
-                            .setNeutralButton("Contactar soporte") { _, _ ->
+                            .setPositiveButton(tr(R.string.c_entendido), null)
+                            .setNeutralButton(tr(R.string.c_contactar_soporte)) { _, _ ->
                                 showReportErrorDialog(this@LoanStoreProfileActivity)
                             }
                             .show()
@@ -233,7 +234,7 @@ class LoanStoreProfileActivity : BaseActivity() {
                         val methodsNames = rawMethods.mapNotNull { it["type"]?.toString() }.distinct()
                         if (methodsNames.isNotEmpty()) {
                             binding.layoutLoanServices.addView(TextView(this@LoanStoreProfileActivity).apply {
-                                text = "💳 Medios de desembolso / pago: ${methodsNames.joinToString(", ")}"
+                                text = tr(R.string.c_medios_de_desembolso_pago, methodsNames.joinToString(", "))
                                 textSize = 13f
                                 setTypeface(null, Typeface.BOLD)
                                 setTextColor(Color.parseColor("#059669"))
@@ -248,26 +249,26 @@ class LoanStoreProfileActivity : BaseActivity() {
                             val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=${Uri.encode("Hola, vi tu negocio de préstamos ($name) en GoMezMart y deseo más información.")}"
                             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                         } else {
-                            Toast.makeText(this@LoanStoreProfileActivity, "Contacto no disponible", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@LoanStoreProfileActivity, tr(R.string.c_contacto_no_disponible), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
             } catch (e: Exception) {
-                Toast.makeText(this@LoanStoreProfileActivity, "Error al cargar perfil", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LoanStoreProfileActivity, tr(R.string.c_error_al_cargar_perfil), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun openChatWithStoreOwner(sId: String, sName: String) {
-        if (requireLoginForGuest("chatear con la financiera")) return
+        if (requireLoginForGuest(tr(R.string.c_chatear_con_la_financiera))) return
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para chatear con la financiera 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_chatear_con_la), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = user.uid
         if (sId.isEmpty() || sId == myUid) {
-            Toast.makeText(this, "Esta es tu propia financiera", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_esta_es_tu_propia_financiera), Toast.LENGTH_SHORT).show()
             return
         }
 

@@ -60,6 +60,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class GastosActivity : BaseActivity() {
 
@@ -174,13 +175,13 @@ class GastosActivity : BaseActivity() {
             val snap = latestSnapshot ?: return@setOnClickListener
             val items = snap.dailyGroups.flatMap { it.items }
             if (items.isEmpty()) {
-                Toast.makeText(this, "No hay gastos en este filtro para exportar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_hay_gastos_en_este_filtro), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val periodLabel = ExpenseAnalyticsEngine.formatPeriodLabel(currentPeriodFilter, anchorTimeMs)
             val ok = ExpenseExportHelper.exportAndShareCsv(this, items, periodLabel, currentSystemFilter.label)
             if (!ok) {
-                Toast.makeText(this, "No se pudo generar el reporte CSV", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_generar_el_reporte), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -219,7 +220,7 @@ class GastosActivity : BaseActivity() {
             val labels = filters.map { it.label }.toTypedArray()
             val idx = filters.indexOf(currentPeriodFilter)
             AlertDialog.Builder(this)
-                .setTitle("Periodo de consulta")
+                .setTitle(tr(R.string.c_periodo_de_consulta))
                 .setSingleChoiceItems(labels, idx) { dlg, which ->
                     currentPeriodFilter = filters[which]
                     anchorTimeMs = System.currentTimeMillis()
@@ -235,7 +236,7 @@ class GastosActivity : BaseActivity() {
             val labels = scopes.map { it.label }.toTypedArray()
             val idx = scopes.indexOf(currentScopeFilter)
             AlertDialog.Builder(this)
-                .setTitle("Tipo de gasto")
+                .setTitle(tr(R.string.c_tipo_de_gasto))
                 .setSingleChoiceItems(labels, idx) { dlg, which ->
                     currentScopeFilter = scopes[which]
                     binding.chipScopeSelector.text = "${currentScopeFilter.label} ▾"
@@ -251,7 +252,7 @@ class GastosActivity : BaseActivity() {
             } else {
                 ExpenseSortOrder.DATE_DESC
             }
-            binding.btnToggleSort.text = "Orden: ${currentSortOrder.label} ⇅"
+            binding.btnToggleSort.text = tr(R.string.c_orden_2, currentSortOrder.label)
             recomputeAndRender()
         }
 
@@ -314,7 +315,7 @@ class GastosActivity : BaseActivity() {
         rankingAdapter = CategoryRankAdapter { summary ->
             selectedCategoryFilter = summary.category
             binding.layoutActiveCategoryFilter.visibility = View.VISIBLE
-            binding.chipClearCategoryFilter.text = "Categoría: ${summary.category}"
+            binding.chipClearCategoryFilter.text = tr(R.string.c_categoria_2, summary.category)
             binding.toggleHubTabs.check(R.id.btnTabMovements)
             recomputeAndRender()
         }
@@ -406,13 +407,13 @@ class GastosActivity : BaseActivity() {
             val online = NetworkConnectivityMonitor.isCurrentlyOnlineValidated(this)
             val netLabel = if (online) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización en la nube")
-                .setMessage("Estado: $syncStatusText\nRed: $netLabel\n\n¿Deseas sincronizar ahora?")
-                .setPositiveButton("Sincronizar") { _, _ ->
+                .setTitle(tr(R.string.c_sincronizacion_en_la_nube))
+                .setMessage(tr(R.string.c_estado_red_deseas_sincronizar_ahora, syncStatusText, netLabel))
+                .setPositiveButton(tr(R.string.c_sincronizar)) { _, _ ->
                     SyncManager(this).scheduleOfflineSync()
-                    Toast.makeText(this, "Sincronización iniciada ☁️", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_sincronizacion_iniciada), Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Cerrar", null)
+                .setNegativeButton(tr(R.string.c_cerrar), null)
                 .show()
         }
     }
@@ -507,15 +508,15 @@ class GastosActivity : BaseActivity() {
         binding.btnPrevPeriod.visibility = if (canNavigatePeriod) View.VISIBLE else View.INVISIBLE
         binding.btnNextPeriod.visibility = if (canNavigatePeriod) View.VISIBLE else View.INVISIBLE
 
-        binding.tvHeroPeriodCaption.text = "GASTADO · ${periodLabel.uppercase(Locale.getDefault())}"
+        binding.tvHeroPeriodCaption.text = tr(R.string.c_gastado, periodLabel.uppercase(Locale.getDefault()))
         binding.tvTotalGastosMes.text = CurrencyManager.format(snapshot.totalSpent, this)
-        binding.tvTotalNegocioPill.text = "Negocio: ${CurrencyManager.format(snapshot.businessSpent, this)}"
-        binding.tvTotalPersonal.text = "Personal: ${CurrencyManager.format(snapshot.personalSpent, this)}"
+        binding.tvTotalNegocioPill.text = tr(R.string.c_negocio, CurrencyManager.format(snapshot.businessSpent, this))
+        binding.tvTotalPersonal.text = tr(R.string.c_personal_2, CurrencyManager.format(snapshot.personalSpent, this))
 
         if (snapshot.pendingCount > 0) {
             binding.tvPendingSummary.visibility = View.VISIBLE
             binding.tvPendingSummary.text =
-                "⏰ ${snapshot.pendingCount} programado(s) · ${CurrencyManager.format(snapshot.pendingAmount, this)}"
+                tr(R.string.c_programado_s, snapshot.pendingCount, CurrencyManager.format(snapshot.pendingAmount, this))
         } else {
             binding.tvPendingSummary.visibility = View.GONE
         }
@@ -525,10 +526,10 @@ class GastosActivity : BaseActivity() {
             binding.tvDeltaBadge.visibility = View.VISIBLE
             val absVal = kotlin.math.abs(delta).toInt()
             if (delta <= 0f) {
-                binding.tvDeltaBadge.text = "▼ $absVal% vs anterior"
+                binding.tvDeltaBadge.text = tr(R.string.c_vs_anterior, absVal)
                 binding.tvDeltaBadge.setTextColor(ContextCompat.getColor(this, R.color.emerald_600))
             } else {
-                binding.tvDeltaBadge.text = "▲ $absVal% vs anterior"
+                binding.tvDeltaBadge.text = tr(R.string.c_vs_anterior_2, absVal)
                 binding.tvDeltaBadge.setTextColor(ContextCompat.getColor(this, R.color.red_500))
             }
         } else {
@@ -553,12 +554,12 @@ class GastosActivity : BaseActivity() {
                 "Excedido por ${CurrencyManager.format(-bStatus.remaining, this)}"
             }
             binding.tvHeroBudgetText.text =
-                "Presupuesto: ${CurrencyManager.format(bStatus.limit, this)} · $remText"
+                tr(R.string.c_presupuesto_2, CurrencyManager.format(bStatus.limit, this), remText)
         } else {
             binding.progressHeroBudget.progress = 0
-            binding.tvHeroBudgetPercent.text = "Definir"
+            binding.tvHeroBudgetPercent.text = tr(R.string.c_definir)
             binding.tvHeroBudgetPercent.setTextColor(ContextCompat.getColor(this, R.color.purple_200))
-            binding.tvHeroBudgetText.text = "Toca aquí para establecer un presupuesto mensual"
+            binding.tvHeroBudgetText.text = tr(R.string.c_toca_aqui_para_establecer_un_presupuesto)
         }
     }
 
@@ -573,7 +574,7 @@ class GastosActivity : BaseActivity() {
                 totalItems++
             }
         }
-        binding.tvMovementsCount.text = "$totalItems movimiento(s)"
+        binding.tvMovementsCount.text = tr(R.string.c_movimiento_s, totalItems)
         timelineAdapter.submitList(rows)
         binding.layoutEmptyGastos.visibility = if (totalItems == 0) View.VISIBLE else View.GONE
         binding.rvGastos.visibility = if (totalItems == 0) View.GONE else View.VISIBLE
@@ -702,21 +703,21 @@ class GastosActivity : BaseActivity() {
         val current = repository.getGlobalMonthlyBudget(currentSystemFilter)
         val input = EditText(this).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
-            hint = "Ej. 1500 (0 para desactivar)"
+            hint = tr(R.string.c_ej_1500_0_para_desactivar)
             if (current > 0.0) setText(current.toInt().toString())
             setPadding(48, 32, 48, 32)
         }
         AlertDialog.Builder(this)
-            .setTitle("Presupuesto mensual (${currentSystemFilter.label})")
-            .setMessage("Define cuánto planeas gastar máximo al mes. La barra cambiará a verde, ámbar o rojo automáticamente.")
+            .setTitle(tr(R.string.c_presupuesto_mensual, currentSystemFilter.label))
+            .setMessage(tr(R.string.c_define_cuanto_planeas_gastar_maximo_al))
             .setView(input)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                 val value = input.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0
                 repository.setGlobalMonthlyBudget(currentSystemFilter, value)
                 recomputeAndRender()
-                Toast.makeText(this, "Presupuesto actualizado ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_presupuesto_actualizado), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -725,10 +726,10 @@ class GastosActivity : BaseActivity() {
             "\n\nSe devolverá ${CurrencyManager.format(item.amount, this)} a ${item.accountName}."
         } else ""
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar gasto?")
+            .setTitle(tr(R.string.c_eliminar_gasto))
             .setMessage("${item.concept} (${CurrencyManager.format(item.amount, this)})$accNote")
-            .setPositiveButton("Eliminar") { _, _ -> deleteExpenseWithUndoSnackbar(item) }
-            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ -> deleteExpenseWithUndoSnackbar(item) }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -736,7 +737,7 @@ class GastosActivity : BaseActivity() {
         lifecycleScope.launch {
             repository.softDeleteExpense(item)
             refreshAllData()
-            Snackbar.make(binding.coordinatorGastos, "Gasto eliminado (${item.concept})", Snackbar.LENGTH_LONG)
+            Snackbar.make(binding.coordinatorGastos, tr(R.string.c_gasto_eliminado, item.concept), Snackbar.LENGTH_LONG)
                 .setAnchorView(binding.fabAddGasto)
                 .setAction("Deshacer") {
                     lifecycleScope.launch {
@@ -753,7 +754,7 @@ class GastosActivity : BaseActivity() {
             repository.markScheduledAsPaid(item)
             refreshAllData()
             val extra = if (item.recurrenceRule != "NONE") " y se programó el próximo ciclo" else ""
-            Toast.makeText(this@GastosActivity, "✅ Pagado$extra", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@GastosActivity, tr(R.string.c_pagado, extra), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -933,7 +934,7 @@ class GastosActivity : BaseActivity() {
             holder.tvAmt.text = CurrencyManager.format(item.totalAmount, this@GastosActivity)
             holder.bar.progress = item.percentage.toInt().coerceIn(1, 100)
             holder.bar.setIndicatorColor(accent)
-            holder.tvSub.text = "${item.transactionCount} movimiento(s) · Toca para filtrar"
+            holder.tvSub.text = tr(R.string.c_movimiento_s_toca_para_filtrar, item.transactionCount)
             holder.itemView.setOnClickListener { onCategoryTap(item) }
         }
     }
@@ -995,9 +996,9 @@ class GastosActivity : BaseActivity() {
                 holder.bar.progress = status.percentUsed.toInt().coerceIn(0, 100)
                 holder.bar.setIndicatorColor(color)
                 holder.tvStatus.text =
-                    "${CurrencyManager.format(row.spentThisMonth, this@GastosActivity)} de ${CurrencyManager.format(cat.monthlyBudget, this@GastosActivity)}"
+                    tr(R.string.c_de, CurrencyManager.format(row.spentThisMonth, this@GastosActivity), CurrencyManager.format(cat.monthlyBudget, this@GastosActivity))
             } else {
-                holder.tvPct.text = "Definir"
+                holder.tvPct.text = tr(R.string.c_definir)
                 holder.tvPct.setTextColor(ContextCompat.getColor(this@GastosActivity, R.color.purple_600))
                 holder.bar.progress = 0
                 holder.tvStatus.text = if (row.spentThisMonth > 0.0) {

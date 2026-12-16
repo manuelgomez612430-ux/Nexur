@@ -19,6 +19,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HistorialActivity : BaseActivity() {
 
@@ -43,7 +44,7 @@ class HistorialActivity : BaseActivity() {
             loadData()
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(this, "Error al iniciar historial: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_iniciar_historial, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -84,7 +85,7 @@ class HistorialActivity : BaseActivity() {
         intent.putExtra(Intent.EXTRA_TEXT, ticketBody.toString())
         
         // Abrir selector de aplicaciones (WhatsApp, Telegram, etc.)
-        startActivity(Intent.createChooser(intent, "Enviar ticket por:"))
+        startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_ticket_por)))
     }
 
     private fun setupListeners() {
@@ -148,7 +149,7 @@ class HistorialActivity : BaseActivity() {
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@HistorialActivity, "Error al cargar datos", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HistorialActivity, tr(R.string.c_error_al_cargar_datos), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -191,10 +192,10 @@ class HistorialActivity : BaseActivity() {
 
     private fun showDeleteConfirmation(calculation: CalculationEntity) {
         AlertDialog.Builder(this)
-            .setTitle("Eliminar registro")
-            .setMessage("¿Estás seguro de que deseas eliminar el análisis de '${calculation.nombre}'?")
-            .setPositiveButton("Eliminar") { _, _ -> deleteItem(calculation) }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(R.string.c_eliminar_registro))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_eliminar_2, calculation.nombre))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ -> deleteItem(calculation) }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -204,7 +205,7 @@ class HistorialActivity : BaseActivity() {
                 database.calculationDao().delete(calculation)
                 withContext(Dispatchers.Main) {
                     loadData()
-                    Toast.makeText(this@HistorialActivity, "Análisis eliminado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HistorialActivity, tr(R.string.c_analisis_eliminado), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
@@ -212,10 +213,10 @@ class HistorialActivity : BaseActivity() {
 
     private fun showDeleteAllConfirmation() {
         AlertDialog.Builder(this)
-            .setTitle("Limpiar Historial")
-            .setMessage("¿Estás seguro de que deseas borrar todos los registros? Esta acción no se puede deshacer.")
-            .setPositiveButton("Limpiar Todo") { _, _ -> deleteAllItems() }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(R.string.c_limpiar_historial))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_borrar))
+            .setPositiveButton(tr(R.string.c_limpiar_todo)) { _, _ -> deleteAllItems() }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -225,7 +226,7 @@ class HistorialActivity : BaseActivity() {
                 database.calculationDao().deleteAllCalculations()
                 withContext(Dispatchers.Main) {
                     loadData()
-                    Toast.makeText(this@HistorialActivity, "Historial vaciado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HistorialActivity, tr(R.string.c_historial_vaciado), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }

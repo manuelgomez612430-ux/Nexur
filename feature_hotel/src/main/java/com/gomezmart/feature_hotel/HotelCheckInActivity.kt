@@ -54,6 +54,7 @@ import java.util.Date
 import java.util.Locale
 import com.gomezmart.app.util.NexiCheckInFormFiller
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
@@ -99,7 +100,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
     private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) launchDniCamera()
-        else Toast.makeText(this, "Se necesita permiso de cámara para fotografiar el DNI", Toast.LENGTH_LONG).show()
+        else Toast.makeText(this, tr(R.string.c_se_necesita_permiso_de_camara_para), Toast.LENGTH_LONG).show()
     }
 
     // Modos de Pago
@@ -153,8 +154,8 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 isApplyingAutofill = false
             }
 
-            binding.tvRoomInfo.text = "Habitación: ${roomNumber ?: "-"}"
-            binding.tvRoomRateBadge.text = "${CurrencyManager.format(baseRate, this)} / noche"
+            binding.tvRoomInfo.text = tr(R.string.c_habitacion_2, roomNumber ?: "-")
+            binding.tvRoomRateBadge.text = tr(R.string.c_noche_2, CurrencyManager.format(baseRate, this))
             binding.toolbarCheckIn.setNavigationOnClickListener { finish() }
 
             setupDocumentSearchAndScanner()
@@ -168,7 +169,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             }
         } catch (e: Exception) {
             android.util.Log.e("HotelCheckIn", "Error al iniciar HotelCheckInActivity", e)
-            Toast.makeText(this, "Error al abrir Check-in: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_check_in, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -212,7 +213,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
     /** Opciones de escaneo: foto del DNI (lee todo en el teléfono) o el código de barras/QR de siempre. */
     private fun showScanOptions() {
         if (confirmedSignature != null) {
-            Toast.makeText(this, "Los datos ya están firmados. Borra la firma para cambiarlos.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_los_datos_ya_estan_firmados_borra), Toast.LENGTH_LONG).show()
             return
         }
         val options = arrayOf(
@@ -221,19 +222,19 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             "▦ Escanear código de barras / QR"
         )
         AlertDialog.Builder(this)
-            .setTitle("Escanear DNI")
+            .setTitle(tr(R.string.c_escanear_dni))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> startDniPhotoCapture()
                     1 -> try {
                         pickDniPhotoLauncher.launch("image/*")
                     } catch (e: Exception) {
-                        Toast.makeText(this, "No se pudo abrir la galería", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_galeria), Toast.LENGTH_SHORT).show()
                     }
                     else -> startBarcodeScan()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -255,7 +256,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             takeDniPhotoLauncher.launch(uri)
         } catch (e: Exception) {
             Log.e("HotelCheckIn", "No se pudo abrir la cámara: ${e.message}")
-            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_camara_3), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -264,7 +265,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         binding.layoutDocStatus.visibility = View.VISIBLE
         binding.progressDocSearch.visibility = View.VISIBLE
         binding.tvDocStatus.setOnClickListener(null)
-        binding.tvDocStatus.text = "Leyendo el DNI..."
+        binding.tvDocStatus.text = tr(R.string.c_leyendo_el_dni)
         try {
             val image = InputImage.fromFilePath(this, uri)
             val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
@@ -278,7 +279,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                         vibrateFeedback()
                         applyDniOcrResult(result)
                     } else {
-                        binding.tvDocStatus.text = "No se pudo leer el DNI. Toma la foto de cerca, con buena luz y sin reflejos."
+                        binding.tvDocStatus.text = tr(R.string.c_no_se_pudo_leer_el_dni)
                     }
                 }
                 .addOnFailureListener { e ->
@@ -303,7 +304,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             Log.e("HotelCheckIn", "OCR DNI: ${e.message}")
             tempFile?.delete()
             binding.progressDocSearch.visibility = View.GONE
-            binding.tvDocStatus.text = "No se pudo leer la foto. Intenta de nuevo."
+            binding.tvDocStatus.text = tr(R.string.c_no_se_pudo_leer_la_foto)
         }
     }
 
@@ -364,18 +365,18 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                             val parsed = DniBarcodeParser.parse(raw)
                             parsed.dni?.let { binding.etGuestDoc.setText(it) }
                             parsed.fullName?.let { setFullNameSingleField(it) }
-                            Toast.makeText(this, "✓ DNI escaneado correctamente", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, tr(R.string.c_dni_escaneado_correctamente), Toast.LENGTH_SHORT).show()
                             binding.layoutDocStatus.visibility = View.VISIBLE
                             binding.progressDocSearch.visibility = View.GONE
-                            binding.tvDocStatus.text = "✓ Datos leídos desde documento"
+                            binding.tvDocStatus.text = tr(R.string.c_datos_leidos_desde_documento)
                         }
                     }
                     .addOnFailureListener {
-                        Toast.makeText(this, "Escaneo cancelado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_escaneo_cancelado), Toast.LENGTH_SHORT).show()
                     }
             } catch (e: Exception) {
                 Log.e("HotelCheckIn", "Error scanner: ${e.message}")
-                Toast.makeText(this, "Escáner no disponible", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_escaner_no_disponible), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -387,7 +388,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             if (doc.isNotEmpty()) {
                 searchGuestDocument(doc, force = true)
             } else {
-                Toast.makeText(this, "Ingresa un número de DNI o RUC", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_ingresa_un_numero_de_dni_o), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -418,10 +419,10 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         binding.toggleNationality.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 if (checkedId == R.id.btnForeigner) {
-                    binding.layoutGuestDoc.hint = "Pasaporte / Carnet Extranjería"
+                    binding.layoutGuestDoc.hint = tr(R.string.c_pasaporte_carnet_extranjeria)
                     binding.etGuestDoc.inputType = android.text.InputType.TYPE_CLASS_TEXT
                 } else {
-                    binding.layoutGuestDoc.hint = "DNI o RUC del Huésped"
+                    binding.layoutGuestDoc.hint = tr(R.string.c_dni_o_ruc_del_huesped)
                     binding.etGuestDoc.inputType = android.text.InputType.TYPE_CLASS_NUMBER
                 }
                 applyPhoneModeForNationality(checkedId == R.id.btnForeigner)
@@ -515,12 +516,12 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val current = binding.etGuestPhone.text?.toString().orEmpty()
         if (isForeigner) {
             binding.layoutGuestPhone.prefixText = null
-            binding.layoutGuestPhone.hint = "Celular con código de país *"
+            binding.layoutGuestPhone.hint = tr(R.string.c_celular_con_codigo_de_pais)
             binding.etGuestPhone.filters = arrayOf(android.text.InputFilter.LengthFilter(18))
             binding.etGuestPhone.inputType = android.text.InputType.TYPE_CLASS_PHONE
         } else {
             binding.layoutGuestPhone.prefixText = "+51 "
-            binding.layoutGuestPhone.hint = "Celular *"
+            binding.layoutGuestPhone.hint = tr(R.string.c_celular)
             binding.etGuestPhone.filters = arrayOf(android.text.InputFilter.LengthFilter(9))
             binding.etGuestPhone.inputType = android.text.InputType.TYPE_CLASS_NUMBER
             val digits = current.filter { it.isDigit() }
@@ -591,12 +592,12 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
         AlertDialog.Builder(this)
             .setTitle(dialogTitle)
-            .setMessage("Se encontró este cliente en tu Registro de Clientes:\n\n$details\n\n¿Deseas autocompletar sus datos?")
-            .setPositiveButton("Autocompletar datos") { _, _ ->
+            .setMessage(tr(R.string.c_se_encontro_este_cliente_en_tu, details))
+            .setPositiveButton(tr(R.string.c_autocompletar_datos)) { _, _ ->
                 isClientMatchDialogShowing = false
                 applyMatchedClient(client)
             }
-            .setNegativeButton("No es el mismo (Cancelar)") { _, _ ->
+            .setNegativeButton(tr(R.string.c_no_es_el_mismo_cancelar)) { _, _ ->
                 isClientMatchDialogShowing = false
                 onDismissed()
             }
@@ -630,12 +631,12 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         }.toTypedArray()
 
         AlertDialog.Builder(this)
-            .setTitle("Clientes similares detectados (${matches.size})")
+            .setTitle(tr(R.string.c_clientes_similares_detectados, matches.size))
             .setItems(labels) { _, which ->
                 isClientMatchDialogShowing = false
                 applyMatchedClient(matches[which])
             }
-            .setNegativeButton("Es un cliente nuevo (Cancelar)") { _, _ ->
+            .setNegativeButton(tr(R.string.c_es_un_cliente_nuevo_cancelar)) { _, _ ->
                 isClientMatchDialogShowing = false
                 onDismissed()
             }
@@ -654,7 +655,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.cardClientTagBanner.strokeColor = Color.parseColor("#FECACA")
                 binding.tvClientTagBannerTitle.setTextColor(Color.parseColor("#B91C1C"))
                 binding.tvClientTagBannerBody.setTextColor(Color.parseColor("#7F1D1D"))
-                binding.tvClientTagBannerTitle.text = "⚠️ CLIENTE CON ALERTA"
+                binding.tvClientTagBannerTitle.text = tr(R.string.c_cliente_con_alerta)
                 binding.tvClientTagBannerBody.text = notes.ifBlank {
                     "Este cliente fue marcado con alerta en tu Registro de Clientes. Verifica sus antecedentes antes de hospedar."
                 }
@@ -665,7 +666,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.cardClientTagBanner.strokeColor = Color.parseColor("#FDE68A")
                 binding.tvClientTagBannerTitle.setTextColor(Color.parseColor("#B45309"))
                 binding.tvClientTagBannerBody.setTextColor(Color.parseColor("#92400E"))
-                binding.tvClientTagBannerTitle.text = "⭐ CLIENTE VIP"
+                binding.tvClientTagBannerTitle.text = tr(R.string.c_cliente_vip)
                 binding.tvClientTagBannerBody.text = notes.ifBlank {
                     "Cliente destacado del hotel. Brindar atención preferencial."
                 }
@@ -710,8 +711,8 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
             binding.layoutDocStatus.visibility = View.VISIBLE
             binding.progressDocSearch.visibility = View.GONE
-            binding.tvDocStatus.text = "✓ Datos autocompletados del Registro de Clientes"
-            Toast.makeText(this, "Datos de ${client.name} completados ✓", Toast.LENGTH_SHORT).show()
+            binding.tvDocStatus.text = tr(R.string.c_datos_autocompletados_del_registro_de_cl)
+            Toast.makeText(this, tr(R.string.c_datos_de_completados, client.name), Toast.LENGTH_SHORT).show()
         } finally {
             isApplyingAutofill = false
         }
@@ -725,7 +726,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         lifecycleScope.launch {
             binding.layoutDocStatus.visibility = View.VISIBLE
             binding.progressDocSearch.visibility = View.VISIBLE
-            binding.tvDocStatus.text = "Consultando registro..."
+            binding.tvDocStatus.text = tr(R.string.c_consultando_registro)
             binding.tvDocStatus.setOnClickListener(null)
 
             // 1. Memoria Local en Registro de Clientes (Offline en 0 ms) con confirmación
@@ -733,7 +734,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
             if (registeredClient != null) {
                 binding.progressDocSearch.visibility = View.GONE
-                binding.tvDocStatus.text = "✓ Cliente registrado encontrado (${registeredClient.name})"
+                binding.tvDocStatus.text = tr(R.string.c_cliente_registrado_encontrado, registeredClient.name)
                 if (force || normDoc !in dismissedDocPrompts) {
                     showSingleClientMatchDialog(
                         client = registeredClient,
@@ -748,14 +749,14 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
             if (apiToken.isEmpty()) {
                 binding.progressDocSearch.visibility = View.GONE
-                binding.tvDocStatus.text = "ℹ️ Configurar Token de API RENIEC/SUNAT"
+                binding.tvDocStatus.text = tr(R.string.c_configurar_token_de_api_reniec_sunat)
                 binding.tvDocStatus.setOnClickListener { showApiTokenDialog() }
                 return@launch
             }
 
             try {
                 if (doc.length == 8) {
-                    binding.tvDocStatus.text = "Consultando en RENIEC..."
+                    binding.tvDocStatus.text = tr(R.string.c_consultando_en_reniec)
                     val res = withContext(Dispatchers.IO) { RetrofitClient.api.buscarDni(doc, apiToken) }
                     val dniData = res.data
                     if (res.success && dniData != null) {
@@ -768,12 +769,12 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                             val fullName = dniData.nombreCompleto ?: dniData.nombre_completo ?: "$given $surnames"
                             setFullNameSingleField(fullName.trim().uppercase())
                         }
-                        binding.tvDocStatus.text = "✓ Datos obtenidos de RENIEC"
+                        binding.tvDocStatus.text = tr(R.string.c_datos_obtenidos_de_reniec)
                     } else {
-                        binding.tvDocStatus.text = "DNI no encontrado en RENIEC"
+                        binding.tvDocStatus.text = tr(R.string.c_dni_no_encontrado_en_reniec)
                     }
                 } else if (doc.length == 11) {
-                    binding.tvDocStatus.text = "Consultando en SUNAT..."
+                    binding.tvDocStatus.text = tr(R.string.c_consultando_en_sunat)
                     val res = withContext(Dispatchers.IO) { RetrofitClient.api.buscarRuc(doc, apiToken) }
                     val rucData = res.data
                     if (res.success && rucData != null) {
@@ -781,14 +782,14 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                         val bizAddr = rucData.direccion ?: rucData.direccion_completa
                         bizName?.let { setFullNameSingleField(it.trim().uppercase()) }
                         bizAddr?.let { binding.etGuestOrigin.setText(it.trim().uppercase(), false) }
-                        binding.tvDocStatus.text = "✓ Razón Social obtenida de SUNAT"
+                        binding.tvDocStatus.text = tr(R.string.c_razon_social_obtenida_de_sunat)
                     } else {
-                        binding.tvDocStatus.text = "RUC no encontrado en SUNAT"
+                        binding.tvDocStatus.text = tr(R.string.c_ruc_no_encontrado_en_sunat)
                     }
                 }
             } catch (e: Exception) {
                 Log.e("HotelCheckIn", "Error en consulta de documento: ${e.message}")
-                binding.tvDocStatus.text = "Sin conexión a RENIEC/SUNAT"
+                binding.tvDocStatus.text = tr(R.string.c_sin_conexion_a_reniec_sunat)
             } finally {
                 binding.progressDocSearch.visibility = View.GONE
             }
@@ -797,26 +798,26 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
     private fun showApiTokenDialog() {
         val input = EditText(this)
-        input.hint = "Pega aquí tu Token de apisperu.com"
+        input.hint = tr(R.string.c_pega_aqui_tu_token_de_apisperu)
         val currentToken = com.gomezmart.app.util.ApiTokenStore.get(this)
         input.setText(currentToken)
         input.setPadding(40, 30, 40, 30)
 
         AlertDialog.Builder(this)
-            .setTitle("Token de Consultas RENIEC / SUNAT")
-            .setMessage("Ingresa tu token de apisperu.com para autocompletar DNI y RUC al instante:")
+            .setTitle(tr(R.string.c_token_de_consultas_reniec_sunat))
+            .setMessage(tr(R.string.c_ingresa_tu_token_de_apisperu_com))
             .setView(input)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                 val token = input.text.toString().trim()
                 if (!com.gomezmart.app.util.ApiTokenStore.save(this, token)) {
-                    Toast.makeText(this, "No se pudo guardar el token de forma segura. Inténtalo de nuevo.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_guardar_el_token), Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
-                Toast.makeText(this, "Token guardado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_token_guardado), Toast.LENGTH_SHORT).show()
                 val doc = binding.etGuestDoc.text.toString().trim()
                 if (doc.isNotEmpty()) searchGuestDocument(doc, force = true)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -895,9 +896,9 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val name = currentFullName()
         val doc = binding.etGuestDoc.text?.toString()?.trim().orEmpty()
         if (doc.isEmpty() || name.isEmpty()) {
-            if (doc.isEmpty()) binding.layoutGuestDoc.error = "Ingresa el documento antes de firmar"
-            if (name.isEmpty()) binding.layoutGuestName.error = "Ingresa el nombre antes de firmar"
-            Toast.makeText(this, "Primero completa el documento y el nombre del huésped", Toast.LENGTH_SHORT).show()
+            if (doc.isEmpty()) binding.layoutGuestDoc.error = tr(R.string.c_ingresa_el_documento_antes_de_firmar)
+            if (name.isEmpty()) binding.layoutGuestName.error = tr(R.string.c_ingresa_el_nombre_antes_de_firmar)
+            Toast.makeText(this, tr(R.string.c_primero_completa_el_documento_y_el), Toast.LENGTH_SHORT).show()
             return
         }
         binding.layoutGuestDoc.error = null
@@ -926,13 +927,13 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             if (dialogBinding.signaturePadFull.isEmpty()) return@setOnClickListener
             val bitmap = renderSignatureSheet(dialogBinding.signatureSheet)
             if (bitmap == null) {
-                Toast.makeText(this, "No se pudo guardar la firma, intenta de nuevo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_guardar_la_firma), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             confirmedSignature = bitmap
             renderSignatureState()
             dialog.dismiss()
-            Toast.makeText(this, "✓ Firma registrada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_firma_registrada), Toast.LENGTH_SHORT).show()
         }
         dialog.show()
     }
@@ -959,13 +960,13 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
     private fun confirmDeleteSignature() {
         AlertDialog.Builder(this)
-            .setTitle("¿Borrar la firma?")
+            .setTitle(tr(R.string.c_borrar_la_firma))
             .setMessage(
-                "La firma no se puede editar. Si la borras, también se borrarán todos los datos del cliente " +
+                tr(R.string.c_la_firma_no_se_puede_editar) +
                     "(documento, nombres, apellidos, sexo, edad, celular y procedencia) y tendrás que registrarlos de nuevo."
             )
-            .setPositiveButton("Borrar firma y datos") { _, _ -> clearSignatureAndGuestData() }
-            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(tr(R.string.c_borrar_firma_y_datos)) { _, _ -> clearSignatureAndGuestData() }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -994,7 +995,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             isApplyingAutofill = false
         }
         renderSignatureState()
-        Toast.makeText(this, "Firma y datos del cliente borrados", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_firma_y_datos_del_cliente_borrados), Toast.LENGTH_SHORT).show()
     }
 
     /** Muestra la firma confirmada (solo lectura) y bloquea los datos del huésped mientras exista. */
@@ -1053,7 +1054,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                     val total = baseRate * days
                     val deposit = s?.toString()?.toDoubleOrNull() ?: 0.0
                     val debt = (total - deposit).coerceAtLeast(0.0)
-                    binding.tvPaymentStatusNotice.text = "⚠️ Quedará un saldo pendiente de ${CurrencyManager.format(debt, this@HotelCheckInActivity)} por cobrar"
+                    binding.tvPaymentStatusNotice.text = tr(R.string.c_quedara_un_saldo_pendiente_de_por, CurrencyManager.format(debt, this@HotelCheckInActivity))
                     binding.tvPaymentStatusNotice.setTextColor(Color.parseColor("#D97706")) // Amber/Naranja
                 }
             }
@@ -1092,7 +1093,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.layoutDeposit.visibility = View.VISIBLE
                 binding.etDeposit.setText(CurrencyManager.formatNumber(total))
                 binding.etDeposit.isEnabled = false
-                binding.tvPaymentStatusNotice.text = "✓ Estancia cancelada en su totalidad"
+                binding.tvPaymentStatusNotice.text = tr(R.string.c_estancia_cancelada_en_su_totalidad)
                 binding.tvPaymentStatusNotice.setTextColor(purpleColor)
             }
             PaymentMode.PARTIAL -> {
@@ -1105,7 +1106,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 val half = if (total > 0) total / 2 else 0.0
                 binding.etDeposit.setText(CurrencyManager.formatNumber(half))
                 val debt = total - half
-                binding.tvPaymentStatusNotice.text = "⚠️ Quedará un saldo pendiente de ${CurrencyManager.format(debt, this)} por cobrar"
+                binding.tvPaymentStatusNotice.text = tr(R.string.c_quedara_un_saldo_pendiente_de_por, CurrencyManager.format(debt, this))
                 binding.tvPaymentStatusNotice.setTextColor(Color.parseColor("#D97706"))
             }
             PaymentMode.PENDING -> {
@@ -1115,7 +1116,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
 
                 binding.layoutDeposit.visibility = View.GONE
                 binding.etDeposit.setText("0.00")
-                binding.tvPaymentStatusNotice.text = "🔴 Pago pendiente: Se cobrará ${CurrencyManager.format(total, this)} durante la estancia"
+                binding.tvPaymentStatusNotice.text = tr(R.string.c_pago_pendiente_se_cobrara_durante_la, CurrencyManager.format(total, this))
                 binding.tvPaymentStatusNotice.setTextColor(Color.parseColor("#DC2626"))
             }
         }
@@ -1130,7 +1131,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         cal.add(Calendar.DAY_OF_YEAR, days)
         val sdf = SimpleDateFormat("EEEE d 'de' MMMM", Locale("es", "PE"))
         val dateStr = sdf.format(cal.time).replaceFirstChar { it.uppercase() }
-        binding.tvStayCheckoutEstimate.text = "$dateStr, 12:00 PM"
+        binding.tvStayCheckoutEstimate.text = tr(R.string.c_12_00_pm, dateStr)
 
         selectPaymentMode(currentPayMode)
     }
@@ -1142,7 +1143,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val origin = binding.etGuestOrigin.text.toString().trim()
         var firstError: com.google.android.material.textfield.TextInputLayout? = null
         if (binding.etGuestName.text.isNullOrBlank()) {
-            binding.layoutGuestName.error = "Ingresa el nombre"
+            binding.layoutGuestName.error = tr(R.string.c_ingresa_el_nombre)
             firstError = firstError ?: binding.layoutGuestName
         } else binding.layoutGuestName.error = null
 
@@ -1156,12 +1157,12 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         } else binding.layoutGuestPhone.error = null
 
         if (origin.isEmpty()) {
-            binding.layoutGuestOrigin.error = "Elige o escribe la procedencia"
+            binding.layoutGuestOrigin.error = tr(R.string.c_elige_o_escribe_la_procedencia)
             firstError = firstError ?: binding.layoutGuestOrigin
         } else binding.layoutGuestOrigin.error = null
 
         if (firstError != null) {
-            Toast.makeText(this, "Completa los datos marcados en rojo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_completa_los_datos_marcados_en_rojo), Toast.LENGTH_SHORT).show()
             // Al enfocar el campo, el scroll lo trae a la vista
             if (confirmedSignature == null) firstError.editText?.requestFocus()
             return false
@@ -1184,7 +1185,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val age = binding.etGuestAge.text?.toString()?.trim()?.toIntOrNull()?.takeIf { it in 0..120 }
 
         if (targetRoomId.isNullOrBlank()) {
-            Toast.makeText(this, "No se especificó la habitación para el registro", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_especifico_la_habitacion_para), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1193,7 +1194,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val daysText = binding.etStayDays.text.toString().trim()
         val days = if (daysText.isEmpty()) 1 else (daysText.toIntOrNull() ?: 0)
         if (days <= 0) {
-            Toast.makeText(this, "Ingresa una cantidad válida de noches (mínimo 1)", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ingresa_una_cantidad_valida_de_noches), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1247,7 +1248,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             val existingActive = database.hotelDao().getActiveBookingForRoom(targetRoomId)
             if (existingActive != null) {
                 if (!isFinishing && !isDestroyed) {
-                    Toast.makeText(this@HotelCheckInActivity, "Esta habitación ya tiene una estancia activa", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelCheckInActivity, tr(R.string.c_esta_habitacion_ya_tiene_una_estancia), Toast.LENGTH_SHORT).show()
                 }
                 return@launch
             }

@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class CommitmentsActivity : BaseActivity() {
 
@@ -79,12 +80,12 @@ class CommitmentsActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Sincronización de Compromisos")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus")
-                .setPositiveButton("Sincronizar ahora") { _, _ -> 
+                .setTitle(tr(R.string.c_sincronizacion_de_compromisos))
+                .setMessage(tr(R.string.c_estado_red, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ -> 
                     SyncManager(this).scheduleOfflineSync()
                 }
-                .setNegativeButton("Cerrar", null).show()
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -184,13 +185,13 @@ class CommitmentsActivity : BaseActivity() {
                 // Selector simple de día o reusar DatePicker y extraer solo el día
                 android.app.DatePickerDialog(this, { _, y, m, d ->
                     selectedDay = d
-                    btnDate.text = "📅 Día del mes: $d"
+                    btnDate.text = tr(R.string.c_dia_del_mes, d)
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), selectedDay).show()
             } else {
                 android.app.DatePickerDialog(this, { _, y, m, d ->
                     cal.set(y, m, d)
                     selectedDate = cal.timeInMillis
-                    btnDate.text = "📅 Fecha: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate))}"
+                    btnDate.text = tr(R.string.c_fecha_2, SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate)))
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
             }
         }
@@ -207,11 +208,11 @@ class CommitmentsActivity : BaseActivity() {
             val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
             
             if (desc.isEmpty()) {
-                etDesc.error = "Ingresa una descripción"
+                etDesc.error = tr(R.string.c_ingresa_una_descripcion)
                 return@setOnClickListener
             }
             if (amount <= 0) {
-                etAmount.error = "Monto inválido"
+                etAmount.error = tr(R.string.c_monto_invalido)
                 return@setOnClickListener
             }
 
@@ -238,7 +239,7 @@ class CommitmentsActivity : BaseActivity() {
                 SyncManager(this@CommitmentsActivity).syncLogToCloud(commitmentLog)
 
                 SyncManager(this@CommitmentsActivity).scheduleOfflineSync()
-                Toast.makeText(this@CommitmentsActivity, "Compromiso anotado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@CommitmentsActivity, tr(R.string.c_compromiso_anotado), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
@@ -292,10 +293,10 @@ class CommitmentsActivity : BaseActivity() {
 
                 root.setOnLongClickListener {
                     AlertDialog.Builder(root.context)
-                        .setTitle("Eliminar compromiso")
-                        .setMessage("¿Estás seguro de eliminar '${item.description}'?")
-                        .setPositiveButton("Eliminar") { _, _ -> onDelete(item) }
-                        .setNegativeButton("Cancelar", null)
+                        .setTitle(tr(R.string.c_eliminar_compromiso))
+                        .setMessage(tr(R.string.c_estas_seguro_de_eliminar, item.description))
+                        .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ -> onDelete(item) }
+                        .setNegativeButton(tr(R.string.c_cancelar), null)
                         .show()
                     true
                 }

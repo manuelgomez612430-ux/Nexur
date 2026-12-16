@@ -173,9 +173,9 @@ object UserProfileSheetHelper {
                         }
                         idBlock -> {
                             AlertDialog.Builder(activity)
-                                .setTitle("¿Bloquear a ${input.displayName}?")
-                                .setMessage("Ya no podrás recibir ni enviar mensajes a este usuario y desaparecerá de tu lista.")
-                                .setPositiveButton("Bloquear") { _, _ ->
+                                .setTitle(tr(R.string.c_bloquear_a_2, input.displayName))
+                                .setMessage(tr(R.string.c_ya_no_podras_recibir_ni_enviar))
+                                .setPositiveButton(tr(R.string.c_bloquear)) { _, _ ->
                                     activity.lifecycleScope.launch {
                                         runCatching {
                                             db.collection("users").document(myUid)
@@ -188,26 +188,26 @@ object UserProfileSheetHelper {
                                                 ).await()
                                         }.onSuccess {
                                             dialog.dismiss()
-                                            Toast.makeText(activity, "${input.displayName} fue bloqueado", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(activity, tr(R.string.c_fue_bloqueado, input.displayName), Toast.LENGTH_SHORT).show()
                                             callbacks.onUserBlocked?.invoke(input.uid)
                                         }.onFailure {
-                                            Toast.makeText(activity, "No se pudo bloquear al usuario", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(activity, tr(R.string.c_no_se_pudo_bloquear_al_usuario), Toast.LENGTH_SHORT).show()
                                         }
                                     }
                                 }
-                                .setNegativeButton("Cancelar", null)
+                                .setNegativeButton(tr(R.string.c_cancelar), null)
                                 .show()
                             true
                         }
                         idDeleteChat -> {
                             AlertDialog.Builder(activity)
-                                .setTitle("¿Eliminar este chat?")
-                                .setMessage("Se borrará de este teléfono y de tu copia de seguridad en la nube, con sus fotos. No se podrá recuperar. La otra persona conserva su propia copia.")
-                                .setPositiveButton("Eliminar") { _, _ ->
+                                .setTitle(tr(R.string.c_eliminar_este_chat_2))
+                                .setMessage(tr(R.string.c_se_borrara_de_este_telefono_y))
+                                .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                                     dialog.dismiss()
                                     callbacks.onDeleteChat?.invoke()
                                 }
-                                .setNegativeButton("Cancelar", null)
+                                .setNegativeButton(tr(R.string.c_cancelar), null)
                                 .show()
                             true
                         }
@@ -413,7 +413,7 @@ object UserProfileSheetHelper {
             if (!shouldQuery) {
                 binding.cardContactInfo.visibility = View.GONE
                 binding.layoutPreviewPrivacyFooter.visibility = View.VISIBLE
-                binding.tvPreviewPrivacyFooter.text = "Contacto privado · Comunicación por chat seguro"
+                binding.tvPreviewPrivacyFooter.text = tr(R.string.c_contacto_privado_comunicacion_por_chat_s)
                 return
             }
 
@@ -424,7 +424,7 @@ object UserProfileSheetHelper {
                 if (!contact.authorized) {
                     binding.cardContactInfo.visibility = View.GONE
                     binding.layoutPreviewPrivacyFooter.visibility = View.VISIBLE
-                    binding.tvPreviewPrivacyFooter.text = "Contacto privado · Comunicación por chat seguro"
+                    binding.tvPreviewPrivacyFooter.text = tr(R.string.c_contacto_privado_comunicacion_por_chat_s)
                     return@launch
                 }
 
@@ -483,7 +483,7 @@ object UserProfileSheetHelper {
                                 val waUri = Uri.parse("https://wa.me/$waNumber")
                                 activity.startActivity(Intent(Intent.ACTION_VIEW, waUri))
                             }.onFailure {
-                                Toast.makeText(activity, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(activity, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
                             }
                         }
                     } else {
@@ -496,11 +496,11 @@ object UserProfileSheetHelper {
                 if (hasEmailOrAddressRow) {
                     binding.layoutContactEmailRow.visibility = View.VISIBLE
                     val valueToCopy = if (displayEmail.isNotBlank()) {
-                        binding.tvPreviewEmailLabel.text = "Correo · Toca para copiar"
+                        binding.tvPreviewEmailLabel.text = tr(R.string.c_correo_toca_para_copiar)
                         binding.tvPreviewUserEmail.text = displayEmail
                         displayEmail
                     } else {
-                        binding.tvPreviewEmailLabel.text = "Dirección comercial · Toca para copiar"
+                        binding.tvPreviewEmailLabel.text = tr(R.string.c_direccion_comercial_toca_para_copiar)
                         binding.tvPreviewUserEmail.text = displayAddress
                         displayAddress
                     }
@@ -568,7 +568,7 @@ object UserProfileSheetHelper {
                         refreshAuthorizedContact()
                     }
                 }.onFailure {
-                    Toast.makeText(activity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_no_se_pudo_enviar_la_solicitud), Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) renderActions()
                 }
             }
@@ -577,9 +577,9 @@ object UserProfileSheetHelper {
         fun confirmCancelFriendRequestInline() {
             if (myUid.isBlank() || isSocialActionBusy) return
             AlertDialog.Builder(activity)
-                .setTitle("Cancelar solicitud de amistad")
-                .setMessage("¿Deseas cancelar la solicitud de amistad enviada a ${input.displayName}?")
-                .setPositiveButton("Sí, cancelar") { _, _ ->
+                .setTitle(tr(R.string.c_cancelar_solicitud_de_amistad))
+                .setMessage(tr(R.string.c_deseas_cancelar_la_solicitud_de_amistad, input.displayName))
+                .setPositiveButton(tr(R.string.c_si_cancelar)) { _, _ ->
                     isSocialActionBusy = true
                     renderActions()
                     activity.lifecycleScope.launch {
@@ -588,15 +588,15 @@ object UserProfileSheetHelper {
                         res.onSuccess {
                             currentRelation = FriendRelationStatus.NONE
                             callbacks.onRelationChanged?.invoke(input.uid, FriendRelationStatus.NONE)
-                            Toast.makeText(activity, "Solicitud de amistad cancelada", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_solicitud_de_amistad_cancelada), Toast.LENGTH_SHORT).show()
                             if (dialog.isShowing) renderActions()
                         }.onFailure {
-                            Toast.makeText(activity, "No se pudo cancelar", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_no_se_pudo_cancelar), Toast.LENGTH_SHORT).show()
                             if (dialog.isShowing) renderActions()
                         }
                     }
                 }
-                .setNegativeButton("No", null)
+                .setNegativeButton(tr(R.string.c_no), null)
                 .show()
         }
 
@@ -622,13 +622,13 @@ object UserProfileSheetHelper {
                     currentRelation = FriendRelationStatus.FRIENDS
                     currentIncomingNote = ""
                     callbacks.onRelationChanged?.invoke(input.uid, FriendRelationStatus.FRIENDS)
-                    Toast.makeText(activity, "¡Ahora son amigos! 🤝", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_ahora_son_amigos), Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) {
                         renderActions()
                         refreshAuthorizedContact()
                     }
                 }.onFailure {
-                    Toast.makeText(activity, "Error al aceptar solicitud", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_error_al_aceptar_solicitud), Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) renderActions()
                 }
             }
@@ -645,10 +645,10 @@ object UserProfileSheetHelper {
                     currentRelation = FriendRelationStatus.NONE
                     currentIncomingNote = ""
                     callbacks.onRelationChanged?.invoke(input.uid, FriendRelationStatus.NONE)
-                    Toast.makeText(activity, "Solicitud rechazada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_solicitud_rechazada_2), Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) renderActions()
                 }.onFailure {
-                    Toast.makeText(activity, "Error al rechazar solicitud", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_error_al_rechazar_solicitud), Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) renderActions()
                 }
             }
@@ -657,9 +657,9 @@ object UserProfileSheetHelper {
         fun confirmRemoveFriendInline() {
             if (myUid.isBlank() || isSocialActionBusy) return
             AlertDialog.Builder(activity)
-                .setTitle("Quitar de amigos")
-                .setMessage("¿Deseas eliminar a ${input.displayName} de tu lista de amigos? Tus chats anteriores se conservan.")
-                .setPositiveButton("Eliminar") { _, _ ->
+                .setTitle(tr(R.string.c_quitar_de_amigos))
+                .setMessage(tr(R.string.c_deseas_eliminar_a_de_tu_lista, input.displayName))
+                .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                     isSocialActionBusy = true
                     renderActions()
                     activity.lifecycleScope.launch {
@@ -668,18 +668,18 @@ object UserProfileSheetHelper {
                         res.onSuccess {
                             currentRelation = FriendRelationStatus.NONE
                             callbacks.onRelationChanged?.invoke(input.uid, FriendRelationStatus.NONE)
-                            Toast.makeText(activity, "${input.displayName} eliminado de tus amigos", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_eliminado_de_tus_amigos, input.displayName), Toast.LENGTH_SHORT).show()
                             if (dialog.isShowing) {
                                 renderActions()
                                 refreshAuthorizedContact()
                             }
                         }.onFailure {
-                            Toast.makeText(activity, "No se pudo eliminar", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_no_se_pudo_eliminar), Toast.LENGTH_SHORT).show()
                             if (dialog.isShowing) renderActions()
                         }
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 
@@ -693,7 +693,7 @@ object UserProfileSheetHelper {
                 // Chip compacto de relación
                 if (currentRelation == FriendRelationStatus.FRIENDS) {
                     binding.tvPreviewRelationBadge.visibility = View.VISIBLE
-                    binding.tvPreviewRelationBadge.text = "✓ Amigos"
+                    binding.tvPreviewRelationBadge.text = tr(R.string.c_amigos)
                     binding.tvPreviewRelationBadge.setTextColor(Color.parseColor("#047857"))
                     binding.tvPreviewRelationBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                 } else {
@@ -971,28 +971,28 @@ object UserProfileSheetHelper {
                     if (!dialog.isShowing) return@withContext
                     if (totalBytes > 0L) {
                         val sizeText = ChatMediaStorageHelper.formatSize(totalBytes)
-                        binding.tvStorageUsed.text = "$sizeText en archivos locales de este chat"
+                        binding.tvStorageUsed.text = tr(R.string.c_en_archivos_locales_de_este_chat, sizeText)
                         binding.btnClearChatMedia.visibility = View.VISIBLE
                         binding.btnClearChatMedia.setOnClickListener {
                             AlertDialog.Builder(activity)
-                                .setTitle("Limpiar archivos locales")
-                                .setMessage("Se borrarán las imágenes/archivos en caché de este chat ($sizeText) para liberar espacio. Tus mensajes de texto se mantendrán intactos.")
-                                .setPositiveButton("Limpiar") { _, _ ->
+                                .setTitle(tr(R.string.c_limpiar_archivos_locales))
+                                .setMessage(tr(R.string.c_se_borraran_las_imagenes_archivos_en, sizeText))
+                                .setPositiveButton(tr(R.string.c_limpiar)) { _, _ ->
                                     activity.lifecycleScope.launch(Dispatchers.IO) {
                                         chatMediaDir?.walkTopDown()?.forEach { file ->
                                             if (file.isFile) runCatching { file.delete() }
                                         }
                                         withContext(Dispatchers.Main) {
-                                            Toast.makeText(activity, "Espacio liberado ($sizeText)", Toast.LENGTH_SHORT).show()
+                                            Toast.makeText(activity, tr(R.string.c_espacio_liberado, sizeText), Toast.LENGTH_SHORT).show()
                                             refreshStorageAndMedia()
                                         }
                                     }
                                 }
-                                .setNegativeButton("Cancelar", null)
+                                .setNegativeButton(tr(R.string.c_cancelar), null)
                                 .show()
                         }
                     } else {
-                        binding.tvStorageUsed.text = "Sin archivos multimedia locales (0 KB)"
+                        binding.tvStorageUsed.text = tr(R.string.c_sin_archivos_multimedia_locales_0_kb)
                         binding.btnClearChatMedia.visibility = View.GONE
                     }
 
@@ -1026,7 +1026,7 @@ object UserProfileSheetHelper {
     ) {
         if (photoUrls.isNotEmpty()) {
             binding.layoutSharedPhotosSection.visibility = View.VISIBLE
-            binding.tvSharedPhotosTitle.text = "Fotos compartidas (${photoUrls.size})"
+            binding.tvSharedPhotosTitle.text = tr(R.string.c_fotos_compartidas, photoUrls.size)
             binding.rvSharedPhotos.adapter = SharedMediaThumbAdapter(photoUrls) { url ->
                 showFullScreenImageDialog(activity, url)
             }
@@ -1077,7 +1077,7 @@ object UserProfileSheetHelper {
                 }
                 when {
                     stores.isEmpty() -> {
-                        Toast.makeText(activity, "Esta tienda ya no está publicada en el Mercado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, tr(R.string.c_esta_tienda_ya_no_esta_publicada), Toast.LENGTH_SHORT).show()
                     }
                     stores.size == 1 -> {
                         val (bType, sName, _) = stores.first()
@@ -1091,7 +1091,7 @@ object UserProfileSheetHelper {
                     else -> {
                         val labels = stores.map { "${it.third} · ${it.second}" }.toTypedArray()
                         AlertDialog.Builder(activity)
-                            .setTitle("Tiendas publicadas de $userDisplayName")
+                            .setTitle(tr(R.string.c_tiendas_publicadas_de, userDisplayName))
                             .setItems(labels) { _, which ->
                                 val (bType, sName, _) = stores[which]
                                 val intent = Intent(activity, StoreProfileActivity::class.java).apply {
@@ -1101,7 +1101,7 @@ object UserProfileSheetHelper {
                                 }
                                 activity.startActivity(intent)
                             }
-                            .setNegativeButton("Cancelar", null)
+                            .setNegativeButton(tr(R.string.c_cancelar), null)
                             .show()
                     }
                 }
@@ -1122,7 +1122,7 @@ object UserProfileSheetHelper {
         runCatching {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
-            Toast.makeText(context, "$label copiado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr(R.string.c_copiado, label), Toast.LENGTH_SHORT).show()
         }
     }
 

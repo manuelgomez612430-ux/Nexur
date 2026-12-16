@@ -8,6 +8,7 @@ import com.gomezmart.app.databinding.ItemHistorialBinding
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HistorialAdapter(
     private var items: List<CalculationEntity>,
@@ -30,7 +31,7 @@ class HistorialAdapter(
             tvHistorialNombre.text = item.nombre
             tvHistorialCategoria.text = item.categoria
             tvHistorialPrecio.text = com.gomezmart.app.util.CurrencyManager.format(item.precioSugerido, root.context)
-            tvHistorialUnidades.text = "${item.unidades} uds"
+            tvHistorialUnidades.text = tr(com.gomezmart.app.R.string.c_uds, item.unidades)
             
             val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
             tvHistorialFecha.text = sdf.format(Date(item.timestamp))

@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 /**
  * Pantalla «Confirmar pedido» (estilo Mercado Libre / Temu). Admite varias tiendas: se crea un pedido
@@ -165,7 +166,7 @@ class OrderConfirmActivity : BaseActivity() {
             .filter { it.storeId != myUid }
             .map { StoreState(it) }
         if (stores.isEmpty()) {
-            Toast.makeText(this, "No hay productos para pedir.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_productos_para_pedir), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -323,7 +324,7 @@ class OrderConfirmActivity : BaseActivity() {
         binding.tvOrderAddress.text = address?.oneLine() ?: "Agrega tu dirección (para delivery o envío)"
         binding.tvOrderAddress.setTextColor(getColor(if (address == null) R.color.red_600 else R.color.slate_800))
         binding.tvOrderAddressRef.visibility = if (!address?.reference.isNullOrBlank()) View.VISIBLE else View.GONE
-        binding.tvOrderAddressRef.text = "Ref.: ${address?.reference.orEmpty()}"
+        binding.tvOrderAddressRef.text = tr(R.string.c_ref, address?.reference.orEmpty())
         binding.btnOrderChangeAddress.text = if (address == null) "Agregar" else "Cambiar"
 
         binding.tvOrderReceiver.text = if (profile.fullName.isBlank()) "Completa tu nombre" else
@@ -447,7 +448,7 @@ class OrderConfirmActivity : BaseActivity() {
                     AlertDialog.Builder(this@OrderConfirmActivity)
                         .setTitle(title)
                         .setMessage(head + detail)
-                        .setPositiveButton("Entendido") { _, _ ->
+                        .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                             if (sentIds.isNotEmpty()) finishWithResult(sentIds, firstOrderId)
                         }
                         .setOnCancelListener { if (sentIds.isNotEmpty()) finishWithResult(sentIds, firstOrderId) }

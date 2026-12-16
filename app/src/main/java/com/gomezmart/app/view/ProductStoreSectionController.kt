@@ -31,6 +31,7 @@ import com.gomezmart.app.dialog.StorePromoEditorDialog
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductStoreComplianceValidator
 import com.gomezmart.app.util.ProductStoreScheduleHelper
+import com.gomezmart.app.util.tr
 
 /**
  * Controlador modular de los bloques comerciales exclusivos del rubro PRODUCTS
@@ -349,14 +350,14 @@ class ProductStoreSectionController(
 
     private fun confirmDeletePromo(promo: StorePromoBanner) {
         AlertDialog.Builder(context)
-            .setTitle("Eliminar oferta")
-            .setMessage("¿Deseas quitar \"${promo.title}\" de tu tienda?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_oferta))
+            .setMessage(tr(R.string.c_deseas_quitar_de_tu_tienda, promo.title))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 promos.removeAll { it.id == promo.id }
                 callbacks.onSaveStorePromos(promos.toList())
                 renderPromos()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -449,14 +450,14 @@ class ProductStoreSectionController(
             }
             else -> {
                 tvPillDelivery.visibility = View.VISIBLE
-                tvPillDelivery.text = "🛵 Sin delivery"
+                tvPillDelivery.text = tr(R.string.c_sin_delivery)
             }
         }
 
         // Pill 2: Retiro en local
         if (config.offersStorePickup) {
             tvPillPickup.visibility = View.VISIBLE
-            tvPillPickup.text = "🏪 Retiro en local"
+            tvPillPickup.text = tr(R.string.c_retiro_en_local)
         } else {
             tvPillPickup.visibility = View.GONE
         }
@@ -493,7 +494,7 @@ class ProductStoreSectionController(
 
         // Pill 5: Más info (siempre visible)
         tvPillMoreInfo.visibility = View.VISIBLE
-        tvPillMoreInfo.text = "Más info ›"
+        tvPillMoreInfo.text = tr(R.string.c_mas_info)
     }
 
     private fun buildCompactReturnPillLabel(): String {
@@ -553,7 +554,7 @@ class ProductStoreSectionController(
         val btnSheetEdit: View = sheetView.findViewById(R.id.btnSheetEditLogistics)
         val btnSheetEditPolicies: View = sheetView.findViewById(R.id.btnSheetEditPolicies)
 
-        tvTitle.text = "Información de la tienda"
+        tvTitle.text = tr(R.string.c_informacion_de_la_tienda)
         tvSubtitle.text = if (config.isConfigured) {
             config.getEntityBadgeLabel()
         } else {
@@ -576,7 +577,7 @@ class ProductStoreSectionController(
             tvDeliverySub.text = deliverySubText
             tvDeliverySub.visibility = if (deliverySubText.isBlank()) View.GONE else View.VISIBLE
         } else {
-            tvDeliveryValue.text = "No aplica"
+            tvDeliveryValue.text = tr(R.string.c_no_aplica)
             val deliverySubText = when {
                 config.offersNationalShipping && config.offersStorePickup ->
                     "Retiro en local y envíos nacionales"
@@ -596,7 +597,7 @@ class ProductStoreSectionController(
             tvPickupSub.text = config.pickupNote.ifBlank { "Retiro en mostrador" }
             tvPickupSub.visibility = View.VISIBLE
         } else {
-            tvPickupValue.text = "Solo envíos"
+            tvPickupValue.text = tr(R.string.c_solo_envios)
             tvPickupSub.text = if (config.isOnlineOnly) "Tienda 100% online" else "Coordinar entrega"
             tvPickupSub.visibility = View.VISIBLE
         }
@@ -793,7 +794,7 @@ class ProductStoreSectionController(
         val featuredSet = config.featuredProductIds.toSet()
 
         if (eligible.isEmpty()) {
-            tvShowcaseSubtitle.text = "Aún sin productos en inventario"
+            tvShowcaseSubtitle.text = tr(R.string.c_aun_sin_productos_en_inventario)
             tvShowcaseViewAllLink.visibility = View.GONE
             rvShowcase.visibility = View.GONE
             layoutShowcaseEmpty.visibility = View.VISIBLE

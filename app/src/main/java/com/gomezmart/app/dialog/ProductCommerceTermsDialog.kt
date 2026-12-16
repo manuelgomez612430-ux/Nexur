@@ -10,6 +10,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import com.google.android.material.button.MaterialButton
 import com.gomezmart.app.data.ProductStoreConfig
+import com.gomezmart.app.util.tr
 
 /**
  * Compromiso obligatorio de Comercio Responsable y Protección al Consumidor
@@ -32,14 +33,14 @@ object ProductCommerceTermsDialog {
         scroll.addView(container)
 
         container.addView(TextView(context).apply {
-            text = "🛡️ Compromiso de Comercio Responsable"
+            text = tr(com.gomezmart.app.R.string.c_compromiso_de_comercio_responsable)
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
         })
 
         container.addView(TextView(context).apply {
-            text = "Para mantener el Mercado GoMezMart seguro y transparente para todos los compradores, confirma los siguientes compromisos antes de publicar tu tienda:"
+            text = tr(com.gomezmart.app.R.string.c_para_mantener_el_mercado_gomezmart_segur)
             textSize = 13f
             setTextColor(Color.parseColor("#475569"))
             setPadding(0, (8 * d).toInt(), 0, (12 * d).toInt())
@@ -63,7 +64,7 @@ object ProductCommerceTermsDialog {
         }
 
         val cbAccept = CheckBox(context).apply {
-            text = "Declaro haber leído y acepto cumplir este Compromiso de Comercio Responsable (v${ProductStoreConfig.CURRENT_COMMERCE_TERMS_VERSION})."
+            text = tr(com.gomezmart.app.R.string.c_declaro_haber_leido_y_acepto_cumplir, ProductStoreConfig.CURRENT_COMMERCE_TERMS_VERSION)
             textSize = 13f
             setTextColor(Color.parseColor("#0F172A"))
             setPadding(0, (12 * d).toInt(), 0, (8 * d).toInt())
@@ -72,8 +73,8 @@ object ProductCommerceTermsDialog {
 
         val dialog = AlertDialog.Builder(context)
             .setView(scroll)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Aceptar y continuar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_aceptar_y_continuar_2), null)
             .create()
 
         dialog.setOnShowListener {

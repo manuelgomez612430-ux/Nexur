@@ -51,6 +51,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class LoansHomeFragment : Fragment() {
 
@@ -212,7 +213,7 @@ class LoansHomeFragment : Fragment() {
             binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, strokeColorRes))
             binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, bgColorRes))
         } else {
-            binding.btnLoansPlanPro.text = "⭐ Comprar Plan Profesional"
+            binding.btnLoansPlanPro.text = tr(R.string.c_comprar_plan_profesional)
             binding.btnLoansPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
             binding.btnLoansPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_200))
             binding.btnLoansPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_50))
@@ -239,10 +240,10 @@ class LoansHomeFragment : Fragment() {
         budgetJob = viewLifecycleOwner.lifecycleScope.launch {
             dbInstance.loanDao().getLatestBudget().collectLatest { budget ->
                 if (budget == null) {
-                    binding.tvBudgetTitle.text = "Presupuesto Operativo"
+                    binding.tvBudgetTitle.text = tr(R.string.c_presupuesto_operativo)
                     binding.tvBudgetRemaining.text = com.gomezmart.app.util.CurrencyManager.format(0.0, requireContext())
                     binding.tvBudgetRemaining.setTextColor(Color.parseColor("#64748B"))
-                    binding.tvBudgetDetail.text = "Sin presupuesto activo. Pulsa 'Ajustar Capital Operativo' para configurar."
+                    binding.tvBudgetDetail.text = tr(R.string.c_sin_presupuesto_activo_pulsa_ajustar_cap)
                     binding.progressBudget.progress = 0
                     binding.progressBudget.setIndicatorColor(Color.parseColor("#94A3B8"))
                     return@collectLatest
@@ -305,9 +306,9 @@ class LoansHomeFragment : Fragment() {
                     withContext(Dispatchers.Main) {
                         if (_binding == null) return@withContext
                         
-                        binding.tvBudgetTitle.text = "Presupuesto ${if(budget.period == "MONTHLY") "Mensual" else "Semanal"}"
-                        binding.tvBudgetRemaining.text = "${com.gomezmart.app.util.CurrencyManager.format(remaining, requireContext())} disponibles"
-                        binding.tvBudgetDetail.text = "Has usado ${com.gomezmart.app.util.CurrencyManager.format(used, requireContext())} de ${com.gomezmart.app.util.CurrencyManager.format(totalCapital, requireContext())}"
+                        binding.tvBudgetTitle.text = tr(R.string.c_presupuesto, if(budget.period == "MONTHLY") "Mensual" else "Semanal")
+                        binding.tvBudgetRemaining.text = tr(R.string.c_disponibles, com.gomezmart.app.util.CurrencyManager.format(remaining, requireContext()))
+                        binding.tvBudgetDetail.text = tr(R.string.c_has_usado_de, com.gomezmart.app.util.CurrencyManager.format(used, requireContext()), com.gomezmart.app.util.CurrencyManager.format(totalCapital, requireContext()))
                         
                         binding.progressBudget.progress = percent.coerceIn(0, 100)
                         if (percent >= 90) {
@@ -355,12 +356,12 @@ class LoansHomeFragment : Fragment() {
 
                 val btnModeBase = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = View.generateViewId()
-                    text = "Definir Base"
+                    text = tr(R.string.c_definir_base)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 val btnModeInject = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = View.generateViewId()
-                    text = "Inyección Extra"
+                    text = tr(R.string.c_inyeccion_extra)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
 
@@ -369,14 +370,14 @@ class LoansHomeFragment : Fragment() {
                 toggleModeGroup.check(btnModeBase.id)
 
                 val tvExplanation = TextView(requireContext()).apply {
-                    text = "Ingresa tu Capital Total de inversión. El sistema sumará las ganancias automáticamente."
+                    text = tr(R.string.c_ingresa_tu_capital_total_de_inversion)
                     textSize = 13f
                     setTextColor(Color.GRAY)
                     setPadding(0, 0, 0, 15)
                 }
 
                 val etAmount = EditText(requireContext()).apply {
-                    hint = "Ej: 1500.00"
+                    hint = tr(R.string.c_ej_1500_00)
                     setTextColor(Color.BLACK)
                     inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                     currentBudget?.let { 
@@ -389,12 +390,12 @@ class LoansHomeFragment : Fragment() {
                     if (isChecked) {
                         if (checkedId == btnModeInject.id) {
                             etAmount.setText("")
-                            etAmount.hint = "Monto a inyectar (Ej: 500.00)"
-                            tvExplanation.text = "Inyección de Capital Operativo: Ingresa el monto adicional que deseas sumar al capital actual en marcha."
+                            etAmount.hint = tr(R.string.c_monto_a_inyectar_ej_500_00)
+                            tvExplanation.text = tr(R.string.c_inyeccion_de_capital_operativo_ingresa_e)
                         } else {
                             currentBudget?.let { etAmount.setText(it.amount.toString()) }
-                            etAmount.hint = "Nuevo capital total (Ej: 2000.00)"
-                            tvExplanation.text = "Ingresa tu Capital Total de inversión. El sistema sumará las ganancias automáticamente."
+                            etAmount.hint = tr(R.string.c_nuevo_capital_total_ej_2000_00)
+                            tvExplanation.text = tr(R.string.c_ingresa_tu_capital_total_de_inversion)
                         }
                     }
                 }
@@ -411,12 +412,12 @@ class LoansHomeFragment : Fragment() {
 
                 val btnWeekly = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = View.generateViewId()
-                    text = "Semanal"
+                    text = tr(R.string.c_semanal)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 val btnMonthly = MaterialButton(requireContext(), null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
                     id = View.generateViewId()
-                    text = "Mensual"
+                    text = tr(R.string.c_mensual)
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
 
@@ -431,7 +432,7 @@ class LoansHomeFragment : Fragment() {
 
                 val cbResetPeriod = MaterialCheckBox(requireContext()).apply {
                     val initialAmt = etAmount.text.toString().toDoubleOrNull() ?: 0.0
-                    text = "Iniciar presupuesto desde hoy (${com.gomezmart.app.util.CurrencyManager.format(initialAmt, requireContext())} libres)"
+                    text = tr(R.string.c_iniciar_presupuesto_desde_hoy_libres, com.gomezmart.app.util.CurrencyManager.format(initialAmt, requireContext()))
                     isChecked = savedIgnorePast
                     setPadding(0, 20, 0, 10)
                 }
@@ -440,7 +441,7 @@ class LoansHomeFragment : Fragment() {
                     override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                     override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                         val currentAmt = s?.toString()?.toDoubleOrNull() ?: 0.0
-                        cbResetPeriod.text = "Iniciar presupuesto desde hoy (${com.gomezmart.app.util.CurrencyManager.format(currentAmt, requireContext())} libres)"
+                        cbResetPeriod.text = tr(R.string.c_iniciar_presupuesto_desde_hoy_libres, com.gomezmart.app.util.CurrencyManager.format(currentAmt, requireContext()))
                     }
                     override fun afterTextChanged(s: Editable?) {}
                 })
@@ -456,9 +457,9 @@ class LoansHomeFragment : Fragment() {
                 layout.addView(cbResetPeriod)
 
                 val builder = AlertDialog.Builder(requireContext())
-                    .setTitle("⚙️ Ajuste de Capital Operativo")
+                    .setTitle(tr(R.string.c_ajuste_de_capital_operativo))
                     .setView(layout)
-                    .setPositiveButton("Guardar Cambios") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_guardar_cambios_2)) { _, _ ->
                         val inputAmount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
                         val isInject = toggleModeGroup.checkedButtonId == btnModeInject.id
                         val finalAmount = if (isInject && currentBudget != null) currentBudget.amount + inputAmount else inputAmount
@@ -467,10 +468,10 @@ class LoansHomeFragment : Fragment() {
                         val resetStart = cbResetPeriod.isChecked
                         saveBudget(finalAmount, period, resetStart, isInject)
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
 
                 if (currentBudget != null) {
-                    builder.setNeutralButton("Eliminar") { _, _ ->
+                    builder.setNeutralButton(tr(R.string.c_eliminar_2)) { _, _ ->
                         showDeleteBudgetConfirmation()
                     }
                 }
@@ -482,10 +483,10 @@ class LoansHomeFragment : Fragment() {
 
     private fun showDeleteBudgetConfirmation() {
         AlertDialog.Builder(requireContext())
-            .setTitle("¿Eliminar presupuesto?")
-            .setMessage("Se borrará tu capital de trabajo configurado. Los cálculos de disponibilidad volverán a cero.")
-            .setPositiveButton("Eliminar") { _, _ -> deleteBudget() }
-            .setNegativeButton("No, mantener", null)
+            .setTitle(tr(R.string.c_eliminar_presupuesto))
+            .setMessage(tr(R.string.c_se_borrara_tu_capital_de_trabajo))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ -> deleteBudget() }
+            .setNegativeButton(tr(R.string.c_no_mantener), null)
             .show()
     }
 
@@ -509,7 +510,7 @@ class LoansHomeFragment : Fragment() {
                 syncManager.scheduleOfflineSync()
                 withContext(Dispatchers.Main) {
                     if (isAdded) {
-                        Toast.makeText(ctx, "Presupuesto eliminado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, tr(R.string.c_presupuesto_eliminado), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -576,7 +577,7 @@ class LoansHomeFragment : Fragment() {
 
             withContext(Dispatchers.Main) {
                 if (isAdded) {
-                    Toast.makeText(ctx, "Presupuesto guardado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, tr(R.string.c_presupuesto_guardado), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -610,7 +611,7 @@ class LoansHomeFragment : Fragment() {
             ?: "Usuario"
         binding.tvHeaderUserName.text = userName
 
-        binding.tvLoansVersionFooter.text = "GoMezMart Préstamos · Acceso anticipado"
+        binding.tvLoansVersionFooter.text = tr(R.string.c_gomezmart_prestamos_acceso_anticipado)
     }
 
     private fun setupListeners() {
@@ -680,7 +681,7 @@ class LoansHomeFragment : Fragment() {
 
     private fun handleMarketClick() {
         if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "loans_marketplace", true)) {
-            Toast.makeText(requireContext(), "El Mercado en Línea para préstamos está en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), tr(R.string.c_el_mercado_en_linea_para_prestamos), Toast.LENGTH_SHORT).show()
             return
         }
         val baseActivity = activity as? BaseActivity
@@ -709,15 +710,15 @@ class LoansHomeFragment : Fragment() {
             b.cardMarketHero.visibility = View.VISIBLE
             val isOnline = bizPrefs.getBoolean("LOANS_is_online", bizPrefs.getBoolean("is_online_store", false))
             if (isOnline) {
-                b.tvMarketHeroTag.text = "🌐 PÁGINA PUBLICADA · ROL DUEÑO"
-                b.tvMarketHeroTitle.text = "Mi Página & Servicios Online"
-                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Simulador, requisitos y solicitudes"
-                b.tvMarketHeroAction.text = "✏️ Abrir Editor en Vivo ➔"
+                b.tvMarketHeroTag.text = tr(R.string.c_pagina_publicada_rol_dueno)
+                b.tvMarketHeroTitle.text = tr(R.string.c_mi_pagina_servicios_online)
+                b.tvMarketHeroSubtitle.text = tr(R.string.c_visible_en_el_mercado_simulador_requisit)
+                b.tvMarketHeroAction.text = tr(R.string.c_abrir_editor_en_vivo)
             } else {
-                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
-                b.tvMarketHeroTitle.text = "Prepara y publica tu servicio"
-                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
-                b.tvMarketHeroAction.text = "Preparar página ➔"
+                b.tvMarketHeroTag.text = tr(R.string.c_modo_privado_sin_publicar)
+                b.tvMarketHeroTitle.text = tr(R.string.c_prepara_y_publica_tu_servicio)
+                b.tvMarketHeroSubtitle.text = tr(R.string.c_gestiona_en_privado_sin_prisa_al)
+                b.tvMarketHeroAction.text = tr(R.string.c_preparar_pagina)
             }
         }
     }
@@ -734,7 +735,7 @@ class LoansHomeFragment : Fragment() {
     private fun showNewLoanOptions() {
         val options = arrayOf("👤 Cliente existente", "🆕 Nuevo cliente")
         androidx.appcompat.app.AlertDialog.Builder(requireContext())
-            .setTitle("Registrar Préstamo")
+            .setTitle(tr(R.string.c_registrar_prestamo))
             .setItems(options) { _, which ->
                 if (which == 0) {
                     val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansClientsActivity")
@@ -757,9 +758,9 @@ class LoansHomeFragment : Fragment() {
 
     private fun showSummaryExplanationDialog() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Explicación del Resumen ℹ️")
+            .setTitle(tr(R.string.c_explicacion_del_resumen))
             .setMessage(
-                "• 💰 Dinero prestado:\n" +
+                tr(R.string.c_dinero_prestado) +
                 "Es el capital total original que entregaste a tus clientes en tus préstamos activos.\n\n" +
                 "• 💸 Saldo por cobrar:\n" +
                 "Es la cantidad total de dinero que te falta recibir hoy (capital restante + intereses acumulados).\n\n" +
@@ -768,7 +769,7 @@ class LoansHomeFragment : Fragment() {
                 "• 📈 Ganancia Obtenida:\n" +
                 "Es la ganancia neta real (intereses cobrados + moras - gastos del negocio) que ya ha ingresado efectivamente a tu bolsillo."
             )
-            .setPositiveButton("Entendido 👍", null)
+            .setPositiveButton(tr(R.string.c_entendido_2), null)
             .show()
     }
 
@@ -908,13 +909,13 @@ class LoansHomeFragment : Fragment() {
                     }
                     val b = _binding ?: return@collectLatest
                     if (items.isEmpty()) {
-                        b.tvCollectionsSummary.text = "Toca aquí para ver tu lista de cobranzas"
+                        b.tvCollectionsSummary.text = tr(R.string.c_toca_aqui_para_ver_tu_lista)
                         b.tvCollectionsNames.visibility = View.GONE
                         return@collectLatest
                     }
                     val total = items.sumOf { it.amount }
                     val n = items.size
-                    b.tvCollectionsSummary.text = "$n ${if (n == 1) "cobro" else "cobros"} · ${com.gomezmart.app.util.CurrencyManager.format(total, sym)} en total"
+                    b.tvCollectionsSummary.text = tr(R.string.c_en_total, n, if (n == 1) "cobro" else "cobros", com.gomezmart.app.util.CurrencyManager.format(total, sym))
                     b.tvCollectionsNames.text = items.take(2).joinToString("\n") {
                         val tag = if (it.overdue) " · vencido" else ""
                         "${it.name.substringBefore(" ")} · ${com.gomezmart.app.util.CurrencyManager.format(it.amount, sym)}$tag"

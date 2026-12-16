@@ -50,6 +50,7 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class ProductDetailActivity : BaseActivity() {
 
@@ -224,7 +225,7 @@ class ProductDetailActivity : BaseActivity() {
                 val isOwnerViewing = viewerUid != null && viewerUid == sId
                 if (!isOwnerViewing && com.gomezmart.app.util.ModerationReportHelper.isDocBanned(snapshot)) {
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@ProductDetailActivity, "Esta tienda no está disponible actualmente 🛡️", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@ProductDetailActivity, tr(R.string.c_esta_tienda_no_esta_disponible_actualmen), Toast.LENGTH_LONG).show()
                         finish()
                     }
                     return@addSnapshotListener
@@ -397,7 +398,7 @@ class ProductDetailActivity : BaseActivity() {
                 val isOwnerViewing = viewerUid != null && viewerUid == sId
                 if (!isOwnerViewing && com.gomezmart.app.util.ModerationReportHelper.isDocHiddenByAdmin(snapshot)) {
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@ProductDetailActivity, "Esta publicación fue retirada por moderación 🛡️", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@ProductDetailActivity, tr(R.string.c_esta_publicacion_fue_retirada_por_modera), Toast.LENGTH_LONG).show()
                         finish()
                     }
                     return@addSnapshotListener
@@ -714,9 +715,9 @@ class ProductDetailActivity : BaseActivity() {
         applyStoreVerifiedUI(currentStoreVerified)
 
         if (currentStoreType == "HOTEL") {
-            binding.btnDetailDirectOrder.text = "Reservar 🛎️"
+            binding.btnDetailDirectOrder.text = tr(R.string.c_reservar)
         } else {
-            binding.btnDetailDirectOrder.text = "Hacer Pedido 🛵"
+            binding.btnDetailDirectOrder.text = tr(R.string.c_hacer_pedido)
         }
 
         if (!currentStoreLogo.isNullOrEmpty()) {
@@ -815,12 +816,12 @@ class ProductDetailActivity : BaseActivity() {
     private fun openChatWithStore(sId: String, sName: String, sLogo: String?) {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para chatear con la tienda 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_chatear_con_la_2), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = user.uid
         if (sId.isEmpty() || sId == myUid) {
-            Toast.makeText(this, "Esta es tu propia tienda", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_esta_es_tu_propia_tienda), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -906,13 +907,13 @@ class ProductDetailActivity : BaseActivity() {
             )
         }
         binding.btnSubmitProductReview.setOnClickListener {
-            if (requireLoginForGuest("calificar este producto")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_calificar_este_producto))) return@setOnClickListener
             submitProductReview(currentStoreId, currentProductId, currentStoreType)
         }
         binding.etNewProductReviewComment.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && isGuestUser()) {
                 binding.etNewProductReviewComment.clearFocus()
-                requireLoginForGuest("calificar este producto")
+                requireLoginForGuest(tr(R.string.c_calificar_este_producto))
             }
         }
         binding.btnCancelProductReview.setOnClickListener {
@@ -958,14 +959,14 @@ class ProductDetailActivity : BaseActivity() {
         }
         
         binding.btnDetailAddToCartOnly.setOnClickListener {
-            if (requireLoginForGuest("agregar al carrito")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_agregar_al_carrito))) return@setOnClickListener
             com.gomezmart.app.featured.BusinessMetrics.productClick(currentStoreId, currentProductId, currentStoreType)
             if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
                 com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "agregar tus productos al carrito")
                 return@setOnClickListener
             }
             if (!isProductVerifiedFromCloud) {
-                Toast.makeText(this, "Verificando precio y disponibilidad del producto...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_verificando_precio_y_disponibilidad_del), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -984,7 +985,7 @@ class ProductDetailActivity : BaseActivity() {
                             currentProductPhoto
                         )
                     }
-                    Toast.makeText(this, "Añadido al carrito 🛒", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_anadido_al_carrito), Toast.LENGTH_SHORT).show()
                     updateAddToCartUI()
                     FloatingCartHelper.show(this)
                 }
@@ -992,11 +993,11 @@ class ProductDetailActivity : BaseActivity() {
         }
 
         if (currentStoreType == "HOTEL") {
-            binding.btnDetailDirectOrder.text = "Reservar 🛎️"
+            binding.btnDetailDirectOrder.text = tr(R.string.c_reservar)
         }
 
         binding.btnDetailDirectOrder.setOnClickListener {
-            if (requireLoginForGuest("realizar un pedido o reserva")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_realizar_un_pedido_o_reserva))) return@setOnClickListener
             com.gomezmart.app.featured.BusinessMetrics.productClick(currentStoreId, currentProductId, currentStoreType)
             if (com.gomezmart.app.util.OwnBusinessGuard.isOwnBusiness(currentStoreId)) {
                 com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(
@@ -1006,7 +1007,7 @@ class ProductDetailActivity : BaseActivity() {
                 return@setOnClickListener
             }
             if (!isProductVerifiedFromCloud) {
-                Toast.makeText(this, "Verificando precio y disponibilidad del producto...", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_verificando_precio_y_disponibilidad_del), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -1125,7 +1126,7 @@ class ProductDetailActivity : BaseActivity() {
             text = if (isHotel) "✏️ Editar habitación" else "✏️ Editar producto"
             setOnClickListener {
                 if (isHotel) {
-                    Toast.makeText(context, "Edita tus habitaciones desde el sistema Hotel", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr(R.string.c_edita_tus_habitaciones_desde_el_sistema), Toast.LENGTH_SHORT).show()
                 } else {
                     startActivity(
                         Intent(this@ProductDetailActivity, AddProductActivity::class.java)
@@ -1136,7 +1137,7 @@ class ProductDetailActivity : BaseActivity() {
         }
         binding.btnDetailDirectOrder.apply {
             alpha = 1f
-            text = "⭐ Destacar"
+            text = tr(R.string.c_destacar)
             setOnClickListener {
                 val type = if (isHotel) "HOTEL" else "PRODUCTS"
                 startActivity(
@@ -1151,7 +1152,7 @@ class ProductDetailActivity : BaseActivity() {
 
     private fun updateAddToCartUI() {
         binding.btnDetailAddToCartOnly.apply {
-            text = "Añadido 🛒"
+            text = tr(R.string.c_anadido)
             setBackgroundColor(Color.parseColor("#059669")) // emerald_600
             setTextColor(Color.WHITE)
         }
@@ -1160,11 +1161,11 @@ class ProductDetailActivity : BaseActivity() {
     private fun startProductOrderFlow(prodId: String, prodName: String, price: Double, cat: String, sId: String, sName: String, qty: Int) {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para pedir", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_pedir), Toast.LENGTH_SHORT).show()
             return
         }
         if (user.uid == sId) {
-            Toast.makeText(this, "No puedes pedir en tu propio negocio", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_puedes_pedir_en_tu_propio), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1306,13 +1307,13 @@ class ProductDetailActivity : BaseActivity() {
                 if (reviews.isNotEmpty()) {
                     val avg = reviews.map { it.rating }.average()
                     val roundedAvg = kotlin.math.round(avg * 10.0) / 10.0
-                    binding.tvProductAverageRating.text = "★ ${String.format(Locale.US, "%.1f", avg)} (${reviews.size} opiniones)"
+                    binding.tvProductAverageRating.text = tr(R.string.c_opiniones, String.format(Locale.US, "%.1f", avg), reviews.size)
                     binding.tvNoProductReviews.visibility = View.GONE
                     binding.rvProductReviews.visibility = View.VISIBLE
                     db.collection("users").document(sId).collection(collectionName).document(prodId)
                         .update(mapOf("average_rating" to roundedAvg, "review_count" to reviews.size))
                 } else {
-                    binding.tvProductAverageRating.text = "Sin calificaciones aún"
+                    binding.tvProductAverageRating.text = tr(R.string.c_sin_calificaciones_aun)
                     binding.tvNoProductReviews.visibility = View.VISIBLE
                     binding.rvProductReviews.visibility = View.GONE
                 }
@@ -1324,10 +1325,10 @@ class ProductDetailActivity : BaseActivity() {
                     binding.cardAddProductReview.visibility = View.GONE
                 } else if (myProductReview != null) {
                     binding.cardAddProductReview.visibility = View.VISIBLE
-                    binding.btnSubmitProductReview.text = "ACTUALIZAR CALIFICACIÓN"
+                    binding.btnSubmitProductReview.text = tr(R.string.c_actualizar_calificacion)
                 } else {
                     binding.cardAddProductReview.visibility = View.VISIBLE
-                    binding.btnSubmitProductReview.text = "PUBLICAR CALIFICACIÓN"
+                    binding.btnSubmitProductReview.text = tr(R.string.c_publicar_calificacion)
                     binding.btnCancelProductReview.visibility = View.GONE
                 }
             }
@@ -1336,10 +1337,10 @@ class ProductDetailActivity : BaseActivity() {
     }
 
     private fun submitProductReview(sId: String, prodId: String, sType: String) {
-        if (requireLoginForGuest("calificar este producto")) return
+        if (requireLoginForGuest(tr(R.string.c_calificar_este_producto))) return
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para calificar este producto 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_calificar_este_produc), Toast.LENGTH_SHORT).show()
             return
         }
         if (user.uid == sId) {
@@ -1367,11 +1368,11 @@ class ProductDetailActivity : BaseActivity() {
             .document(reviewId)
             .set(review)
             .addOnSuccessListener {
-                Toast.makeText(this, "¡Calificación guardada! ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_calificacion_guardada), Toast.LENGTH_SHORT).show()
                 resetProductReviewForm()
             }
             .addOnFailureListener {
-                Toast.makeText(this, "Error al guardar calificación", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_error_al_guardar_calificacion), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -1383,11 +1384,11 @@ class ProductDetailActivity : BaseActivity() {
     }
 
     private fun startEditProductReview(review: StoreReview) {
-        if (requireLoginForGuest("editar tu calificación")) return
+        if (requireLoginForGuest(tr(R.string.c_editar_tu_calificacion))) return
         binding.etNewProductReviewComment.setText(review.comment)
         binding.rbNewProductReview.rating = review.rating.toFloat()
         binding.btnCancelProductReview.visibility = View.VISIBLE
-        binding.btnSubmitProductReview.text = "ACTUALIZAR CALIFICACIÓN"
+        binding.btnSubmitProductReview.text = tr(R.string.c_actualizar_calificacion)
         
         binding.nsvProductDetail.smoothScrollTo(0, binding.cardAddProductReview.top)
     }

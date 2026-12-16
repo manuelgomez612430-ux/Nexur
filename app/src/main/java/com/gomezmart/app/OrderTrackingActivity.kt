@@ -19,6 +19,7 @@ import com.gomezmart.app.data.OrderModel
 import com.gomezmart.app.databinding.ActivityOrderTrackingBinding
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
+import com.gomezmart.app.util.tr
 
 class OrderTrackingActivity : BaseActivity() {
 
@@ -85,7 +86,7 @@ class OrderTrackingActivity : BaseActivity() {
     }
 
     private fun updateUI(order: OrderModel) {
-        binding.tvTrackingStore.text = "Tienda: ${order.storeName}"
+        binding.tvTrackingStore.text = tr(R.string.c_tienda, order.storeName)
         
         val isCancelled = order.status == "CANCELLED" || order.status == "REJECTED" || order.status == "NO_SHOW"
         binding.cardTrackingCancelled.visibility = if (isCancelled) View.VISIBLE else View.GONE
@@ -219,7 +220,7 @@ class OrderTrackingActivity : BaseActivity() {
 
         if (destinationMarker == null) {
             destinationMarker = Marker(binding.mapTracking)
-            destinationMarker?.title = "Punto de entrega"
+            destinationMarker?.title = tr(R.string.c_punto_de_entrega)
             destinationMarker?.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             binding.mapTracking.overlays.add(destinationMarker)
         }
@@ -265,7 +266,7 @@ class OrderTrackingActivity : BaseActivity() {
         
         if (deliveryMarker == null) {
             deliveryMarker = Marker(binding.mapTracking)
-            deliveryMarker?.title = "Tu repartidor está aquí 🛵"
+            deliveryMarker?.title = tr(R.string.c_tu_repartidor_esta_aqui)
             deliveryMarker?.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             
             try {

@@ -21,6 +21,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Una conversación del chat del negocio: la ven igual el dueño y los colaboradores con permiso.
@@ -77,13 +78,13 @@ class BusinessChatActivity : BaseActivity() {
         binding.btnBizSend.setOnClickListener { send() }
         binding.btnBizTake.setOnClickListener {
             BusinessChat.assignToMe(this, ownerUid, customerUid)
-            Toast.makeText(this, "Ahora atiendes tú esta conversación", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ahora_atiendes_tu_esta_conversacion), Toast.LENGTH_SHORT).show()
         }
         binding.btnBizDone.setOnClickListener {
             val done = thread?.isDone != true
             BusinessChat.setDone(ownerUid, customerUid, done)
             if (done) {
-                Toast.makeText(this, "Conversación terminada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_conversacion_terminada), Toast.LENGTH_SHORT).show()
                 finish()
             }
         }
@@ -106,12 +107,12 @@ class BusinessChatActivity : BaseActivity() {
         messagesReg = BusinessChat.listenMessages(ownerUid, customerUid, { list ->
             adapter.submit(list)
             binding.tvBizChatEmpty.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvBizChatEmpty.text = "Aún no hay mensajes"
+            binding.tvBizChatEmpty.text = tr(R.string.c_aun_no_hay_mensajes)
             if (list.isNotEmpty()) binding.rvBizMessages.scrollToPosition(list.size - 1)
             markReadIfNeeded(list)
         }, { _ ->
             binding.tvBizChatEmpty.visibility = View.VISIBLE
-            binding.tvBizChatEmpty.text = "No tienes permiso para ver el chat de este negocio. Pídele al dueño que lo active en Mi equipo."
+            binding.tvBizChatEmpty.text = tr(R.string.c_no_tienes_permiso_para_ver_el)
             binding.footerBizChat.visibility = View.GONE
         })
     }
@@ -138,7 +139,7 @@ class BusinessChatActivity : BaseActivity() {
 
     private fun renderThread(t: BizThread?) {
         if (t == null) {
-            binding.tvBizAssignee.text = "Sin asignar"
+            binding.tvBizAssignee.text = tr(R.string.c_sin_asignar)
             return
         }
         showName(t.customerName)
@@ -164,7 +165,7 @@ class BusinessChatActivity : BaseActivity() {
         if (BusinessChat.sendReply(this, ownerUid, customerUid, text) != null) {
             binding.etBizReply.setText("")
         } else {
-            Toast.makeText(this, "No se pudo enviar. Revisa tu sesión.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_enviar_revisa_tu), Toast.LENGTH_SHORT).show()
         }
     }
 

@@ -41,6 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HomeFragment : Fragment() {
 
@@ -250,7 +251,7 @@ class HomeFragment : Fragment() {
             b.btnProductsPlanPro.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, strokeColorRes))
             b.btnProductsPlanPro.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, bgColorRes))
         } else {
-            b.btnProductsPlanPro.text = "⭐ Comprar Plan Profesional"
+            b.btnProductsPlanPro.text = tr(com.gomezmart.app.R.string.c_comprar_plan_profesional)
             b.btnProductsPlanPro.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_700))
             b.btnProductsPlanPro.strokeColor = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_200))
             b.btnProductsPlanPro.backgroundTintList = ColorStateList.valueOf(androidx.core.content.ContextCompat.getColor(ctx, R.color.purple_50))
@@ -310,9 +311,9 @@ class HomeFragment : Fragment() {
         val businessType = prefs.getString("business_type", "PRODUCTS")
         
         if (businessType == "SERVICES") {
-            homeBinding.tvRealizarVentaText.text = "REGISTRAR SERVICIO"
+            homeBinding.tvRealizarVentaText.text = tr(com.gomezmart.app.R.string.c_registrar_servicio)
         } else {
-            homeBinding.tvRealizarVentaText.text = "REALIZAR VENTA"
+            homeBinding.tvRealizarVentaText.text = tr(com.gomezmart.app.R.string.c_realizar_venta)
         }
     }
 
@@ -350,7 +351,7 @@ class HomeFragment : Fragment() {
 
         homeBinding.btnDeliveriesCentral.setOnClickListener {
             if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "products_delivery", true)) {
-                Toast.makeText(requireContext(), "Delivery se encuentra en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_delivery_se_encuentra_en_mantenimiento_t), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             startToolActivity(Intent(requireContext(), DeliveriesActivity::class.java))
@@ -406,16 +407,16 @@ class HomeFragment : Fragment() {
             b.cardMarketHero.visibility = View.VISIBLE
             val isOnline = com.gomezmart.app.util.StorePublishPrefs.isOnline(bizPrefs, "PRODUCTS")
             if (isOnline) {
-                b.tvMarketHeroTag.text = "🌐 TIENDA PUBLICADA · ROL DUEÑO"
-                b.tvMarketHeroTitle.text = "Mi Tienda & Catálogo Online"
-                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Edita vitrina, ofertas y pedidos"
-                b.tvMarketHeroAction.text = "✏️ Abrir Editor en Vivo ➔"
+                b.tvMarketHeroTag.text = tr(com.gomezmart.app.R.string.c_tienda_publicada_rol_dueno)
+                b.tvMarketHeroTitle.text = tr(com.gomezmart.app.R.string.c_mi_tienda_catalogo_online)
+                b.tvMarketHeroSubtitle.text = tr(com.gomezmart.app.R.string.c_visible_en_el_mercado_edita_vitrina)
+                b.tvMarketHeroAction.text = tr(com.gomezmart.app.R.string.c_abrir_editor_en_vivo)
                 loadWeeklyPageVisits()
             } else {
-                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
-                b.tvMarketHeroTitle.text = "Prepara y publica tu tienda"
-                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
-                b.tvMarketHeroAction.text = "Preparar página ➔"
+                b.tvMarketHeroTag.text = tr(com.gomezmart.app.R.string.c_modo_privado_sin_publicar)
+                b.tvMarketHeroTitle.text = tr(com.gomezmart.app.R.string.c_prepara_y_publica_tu_tienda)
+                b.tvMarketHeroSubtitle.text = tr(com.gomezmart.app.R.string.c_gestiona_en_privado_sin_prisa_al)
+                b.tvMarketHeroAction.text = tr(com.gomezmart.app.R.string.c_preparar_pagina)
             }
         }
     }
@@ -537,15 +538,15 @@ class HomeFragment : Fragment() {
 
         val todayFmt = SimpleDateFormat("dd MMM", Locale.forLanguageTag("es-PE"))
         homeBinding.tvHeaderTodayPill.text = todayFmt.format(Date()).replaceFirstChar { it.uppercase() }
-        homeBinding.tvVersionFooterMain.text = "GoMezMart POS · Acceso anticipado"
+        homeBinding.tvVersionFooterMain.text = tr(com.gomezmart.app.R.string.c_gomezmart_pos_acceso_anticipado)
 
         if (isCollab) {
             val collabName = collabPrefs.getString("collab_name", "Colaborador")
-            homeBinding.tvMainBusinessName.text = "¡Hola, $collabName!"
+            homeBinding.tvMainBusinessName.text = tr(com.gomezmart.app.R.string.c_hola, collabName)
             homeBinding.tvWelcomeSubtitle.visibility = View.VISIBLE
             homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel?.let { "Colaborador · $it" } ?: "Modo colaborador"
         } else {
-            homeBinding.tvMainBusinessName.text = "¡Hola, $userFullName!"
+            homeBinding.tvMainBusinessName.text = tr(com.gomezmart.app.R.string.c_hola, userFullName)
             homeBinding.tvWelcomeSubtitle.visibility = View.VISIBLE
             homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel ?: "Panel de control"
         }
@@ -669,7 +670,7 @@ class HomeFragment : Fragment() {
         val hidden = isParaHoyHidden()
         homeBinding.cardParaHoy.visibility = if (total > 0 && !hidden) View.VISIBLE else View.GONE
         homeBinding.tvShowParaHoy.visibility = if (total > 0 && hidden) View.VISIBLE else View.GONE
-        homeBinding.tvShowParaHoy.text = "Para hoy ($total) · Mostrar ▾"
+        homeBinding.tvShowParaHoy.text = tr(com.gomezmart.app.R.string.c_para_hoy_mostrar, total)
     }
 
     private fun setupParaHoyListeners() {
@@ -680,7 +681,7 @@ class HomeFragment : Fragment() {
             try {
                 startToolActivity(Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_products.InventarioActivity"))
             } catch (e: Exception) {
-                Toast.makeText(requireContext(), "No se pudo abrir el inventario.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_no_se_pudo_abrir_el_inventario), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -716,26 +717,26 @@ class HomeFragment : Fragment() {
 
     private fun showFinancialInfoDialog() {
         AlertDialog.Builder(requireContext())
-            .setTitle("Dashboard Financiero")
-            .setMessage("Resumen de tus operaciones de hoy.")
-            .setPositiveButton("Cerrar", null).show()
+            .setTitle(tr(com.gomezmart.app.R.string.c_dashboard_financiero))
+            .setMessage(tr(com.gomezmart.app.R.string.c_resumen_de_tus_operaciones_de_hoy))
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_cerrar), null).show()
     }
 
     fun checkPinAndNavigate(onSuccess: () -> Unit) {
         if (!com.gomezmart.app.util.SecurityPinStore.hasPin(requireContext())) { onSuccess(); return }
         val etPin = android.widget.EditText(requireContext()).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "Escribe el PIN"
+            hint = tr(com.gomezmart.app.R.string.c_escribe_el_pin)
         }
         AlertDialog.Builder(requireContext())
-            .setTitle("Acceso Restringido")
-            .setMessage("Para ver esta sección, ingresa tu PIN de seguridad:")
+            .setTitle(tr(com.gomezmart.app.R.string.c_acceso_restringido))
+            .setMessage(tr(com.gomezmart.app.R.string.c_para_ver_esta_seccion_ingresa_tu))
             .setView(etPin)
-            .setPositiveButton("Entrar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_entrar)) { _, _ ->
                 if (com.gomezmart.app.util.SecurityPinStore.verifyPin(requireContext(), etPin.text.toString())) onSuccess()
-                else Toast.makeText(requireContext(), "PIN Incorrecto", Toast.LENGTH_SHORT).show()
+                else Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_pin_incorrecto), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null).show()
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null).show()
     }
 
     private fun setupActivityListeners() {

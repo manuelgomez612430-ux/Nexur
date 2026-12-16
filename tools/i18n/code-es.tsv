@@ -1,0 +1,2383 @@
+c_0_reservas_registradas	0 reservas registradas
+c_1_abrir_escribe_el_sencillo_con	1. ABRIR: escribe el sencillo con el que empiezas (base).\n\n
+c_1_credito_ia	✨ 1 CRÉDITO IA
+c_1_nuevo_fiado_escribe_a_quien	1. NUEVO FIADO: escribe a quién le fías, cuánto y cuándo te paga. Si el cliente ya existe, se suma a su cuenta.\n\n
+c_12_00_pm	%1$s, 12:00 PM
+c_58_mm_termico_b_n	58 mm · Térmico B/N
+c_80_mm_termico_b_n	80 mm · Térmico B/N
+c_a_que_tienda_le_escribes	¿A qué tienda le escribes?
+c_a_quien	¿A quién?
+c_a_quien_2	A quién: 
+c_a_quien_le_pagas	¿A quién le pagas?
+c_a4_documento_pdf	A4 · Documento PDF
+c_abierta	● Abierta
+c_abierta_desde_las_del	Abierta desde las %1$s del %2$s%3$s
+c_abono_de	Abono de %1$s
+c_abono_guardado	Abono guardado
+c_abre_ajustes_bluetooth_en_tu_telefono	Abre Ajustes > Bluetooth en tu teléfono
+c_abre_ajustes_bluetooth_para_vincular_tu	Abre Ajustes > Bluetooth para vincular tu tiquetera
+c_abre_habitaciones_en_tu_panel_del	Abre Habitaciones en tu panel del hotel y agrega 2 fotos y características a cada una
+c_abre_la_caja_con_el_sencillo	💡 Abre la caja con el sencillo que tienes. Durante el día anota cada entrada o salida de efectivo y, al cerrar, cuenta billetes y monedas: te diremos si sobra o falta.
+c_abre_un_turno_para_empezar_a	Abre un turno para empezar a controlar tu efectivo
+c_abriendo_tu_negocio	Abriendo tu negocio
+c_abrir_ahora	Abrir ahora
+c_abrir_bluetooth	Abrir Bluetooth
+c_abrir_editor_en_vivo	✏️ Abrir Editor en Vivo ➔
+c_abrir_pdf_simulado	Abrir PDF simulado
+c_abrir_producto	Abrir producto
+c_acceder_a_tu_carrito	acceder a tu carrito
+c_acceso_a_sistema_en_modo_invitado	Acceso a Sistema en Modo Invitado ⚡
+c_acceso_anticipado	Acceso anticipado
+c_acceso_restringido	Acceso Restringido
+c_acceso_revocado	Acceso Revocado 🚫
+c_accion_irreversible_requerira_escribir_e	Acción irreversible · Requerirá escribir ELIMINAR
+c_acepta_la_solicitud_arriba_para_responde	Acepta la solicitud arriba para responder
+c_aceptada	ACEPTADA ✅
+c_aceptar	Aceptar
+c_aceptar_y_continuar	Aceptar y Continuar
+c_aceptar_y_continuar_2	Aceptar y continuar
+c_aclaraciones_o_horarios_de_evaluacion_op	Aclaraciones o horarios de evaluación (opcional)
+c_activa	Activa
+c_activa_al_menos_delivery_retiro_en	Activa al menos Delivery, Retiro en local o Envíos nacionales
+c_activa_el_gps_para_detectar_tu	Activa el GPS para detectar tu ciudad y ver tiendas cercanas.
+c_activa_el_gps_preciso_para_ver	Activa el GPS preciso para ver distancias exactas en km y acelerar tus entregas.
+c_activa_solo_las_acciones_que_puede	Activa solo las acciones que puede realizar en tu %1$s.
+c_activado_compradores_de_cualquier_pais_p	Activado: compradores de cualquier país pueden pedirte con envío. Apagado: solo los de tu país.
+c_activado_faltan	⭐ Activado. Faltan %1$s.
+c_activando	Activando…
+c_activar_plan_empresarial	👑 Activar Plan Empresarial
+c_activar_plan_profesional	⭐ Activar Plan Profesional
+c_activo	ACTIVO
+c_activo_2	✓ Activo
+c_activo_3	ACTIVO ✔
+c_activo_hasta_el	Activo hasta el %1$s
+c_activo_registrado_exitosamente	Activo %1$s (#%2$s) registrado exitosamente
+c_activos_eliminados	Activos eliminados
+c_actualiza_los_datos_y_foto_de	Actualiza los datos y foto de esta habitación
+c_actualiza_los_detalles_y_fotos_de	Actualiza los detalles y fotos de esta habitación
+c_actualizando_negocio_principal	Actualizando negocio principal...
+c_actualizando_pedido	Actualizando pedido...
+c_actualizando_rol_principal	Actualizando rol principal...
+c_actualizar	Actualizar
+c_actualizar_ahora	Actualizar ahora
+c_actualizar_calificacion	ACTUALIZAR CALIFICACIÓN
+c_actualizar_este_pedido	actualizar este pedido
+c_actualizar_existente	Actualizar existente
+c_adjuntar_comprobante_de_pago	Adjuntar Comprobante de Pago
+c_agotado	Agotado
+c_agrega_al_menos_un_producto_para	Agrega al menos un producto para imprimir la prueba.
+c_agrega_productos_en_inventario_o_usa	Agrega productos en Inventario o usa + Manual para vender al instante.
+c_agregado	🛒 Agregado: %1$s
+c_agregando_foto_1_de	Agregando foto (1 de %1$s)...
+c_agregando_foto_de	Agregando foto (%1$s de %2$s)...
+c_agregar	Agregar
+c_agregar_a_amigos	Agregar a amigos
+c_agregar_al_carrito	agregar al carrito
+c_agregar_foto_del_producto	Agregar foto del producto
+c_agregar_mi_primer_producto	➕ Agregar mi primer producto
+c_agregar_numero	Agregar número
+c_agregar_otra_cuenta	Agregar otra cuenta
+c_agregar_otra_foto	📷 Agregar otra foto
+c_agregar_producto	Agregar producto
+c_ahora_atiendes_tu_esta_conversacion	Ahora atiendes tú esta conversación
+c_ahora_debe_lo_que_anotes_se	Ahora debe %1$s. Lo que anotes se suma a su cuenta.
+c_ahora_no	Ahora no
+c_ahora_son_amigos	¡Ahora son amigos! 🤝
+c_ahora_son_amigos_con	¡Ahora son amigos con %1$s! 🤝
+c_ajuste_de_capital_operativo	⚙️ Ajuste de Capital Operativo
+c_ajuste_rapido_de_cuentas	🏦 Ajuste Rápido de Cuentas
+c_al_dia	Al día ✅
+c_al_dia_2	Al día
+c_al_tocar_la_oferta_filtrar_categoria	Al tocar la oferta, filtrar categoría (opcional):
+c_alerta	⚠️ Alerta
+c_almacenamiento_masivo_para_catalogos_ext	Almacenamiento masivo para catálogos extensos, galerías y respaldos.
+c_alquiler_de_local	Alquiler de Local
+c_amigos	✓ Amigos
+c_ampliar_plan	Ampliar plan
+c_amplio_espacio_para_catalogo_galerias_y	Amplio espacio para catálogo, galerías y Mi ticketera con tu marca.
+c_anadido	Añadido 🛒
+c_anadido_al_carrito	Añadido al carrito 🛒
+c_anadir_consumo_hab	Añadir Consumo · Hab. %1$s
+c_anadir_producto	Añadir producto
+c_analisis_eliminado	Análisis eliminado
+c_animado	✨ Animado
+c_animado_plan_empresarial	✨ Animado · Plan Empresarial
+c_antes_de_subir_al_mercado_tu	Antes de subir al mercado tu negocio, vamos a crear tu página.
+c_anual_ref	~%1$s%% anual ref.
+c_anular	Anular
+c_anular_del_quedara_debiendo	¿Anular %1$s del %2$s? %3$s quedará debiendo %4$s.%5$s
+c_anular_este_codigo	¿Anular este código?
+c_anular_movimiento	Anular movimiento
+c_anular_por_el_efectivo_esperado_se	¿Anular %1$s por %2$s? El efectivo esperado se recalculará.
+c_anuncio	📢 Anuncio
+c_aplicando_foto_de_fondo	Aplicando foto de fondo... ✨
+c_aplicar	Aplicar
+c_aplicar_diferencias	¿Aplicar diferencias?
+c_aqui_puedes_registrar_lo_que_tu	Aquí puedes registrar lo que tu negocio debe a proveedores, bancos o préstamos personales.\n\n• REGISTRO: Usa el botón '+ Nueva Deuda' para anotar una cuenta.\n• PAGO: Presiona 'PAGAR' cuando realices un abono o liquides la deuda.
+c_aqui_se_reparten_las_tareas_del	Aquí se reparten las tareas del negocio. A cada persona le llega aviso solo de lo que le toca. 
+c_aseado	Aseado
+c_aseo_registrado_correctamente	Aseo registrado correctamente ✨
+c_asi_lo_ven_tus_clientes	Así lo ven tus clientes 👁️
+c_asignar_habitacion	Asignar habitación (%1$s)
+c_asistente_nexi_activado_en_pantalla	Asistente Nexi activado en pantalla ✨
+c_asistente_nexi_ocultado_de_la_pantalla	Asistente Nexi ocultado de la pantalla
+c_aspiradora	Aspiradora
+c_atras	Atrás
+c_aumento	Aumento: + %1$s
+c_aun_falta_pagar_que_desea_hacer	Aún falta pagar %1$s.\n\n¿Qué desea hacer?
+c_aun_no_aparece_verificado_abre_el	Aún no aparece verificado. Abre el enlace del correo y vuelve a intentar.
+c_aun_no_colaboras_en_ningun_equipo	Aún no colaboras en ningún equipo
+c_aun_no_hay_cierres_de_caja	Aún no hay cierres de caja. Cuando cierres tu primer turno aparecerá aquí.
+c_aun_no_hay_clientes_registrados	Aún no hay clientes registrados
+c_aun_no_hay_deudas_para_exportar	Aún no hay deudas para exportar
+c_aun_no_hay_mensajes	Aún no hay mensajes
+c_aun_no_hay_movimientos	Aún no hay movimientos.
+c_aun_no_hay_personas_en_el	Aún no hay personas en el equipo de este negocio.
+c_aun_no_tienes_amigos_en_gomezmart	Aún no tienes amigos en GoMezMart 👥
+c_aun_no_tienes_productos	Aún no tienes productos
+c_aun_no_tienes_productos_en_tu	Aún no tienes productos en tu inventario. Puedes probar con el producto de ejemplo.
+c_aun_no_tienes_productos_registrados_en	Aún no tienes productos registrados en tu inventario.
+c_aun_no_tienes_resenas	Aún no tienes reseñas ✨
+c_aun_no_tienes_una_tienda_publicada	Aún no tienes una tienda publicada en Mercado. Puedes verificar tu cuenta personal.
+c_aun_sin_productos_en_inventario	Aún sin productos en inventario
+c_autocompletar_datos	Autocompletar datos
+c_automatizacion_esta_lista_muestra_solo_p	• AUTOMATIZACIÓN: Esta lista muestra solo productos con stock de 5 unidades o menos.\n
+c_aviso_de_poco_stock_o_menos	Aviso de poco stock: %1$s o menos · %2$s
+c_bajar	⬇️ Bajar
+c_banco_caja	Banco / Caja
+c_base_inicial_aumentos	Base inicial: %1$s • Aumentos: +%2$s
+c_base_inicial_aumentos_interes	Base inicial: %1$s • Aumentos: +%2$s (%3$s%% interés)
+c_beneficio_exclusivo_pro_y_premium	Beneficio exclusivo Pro y Premium
+c_bienvenido_al_control_de_activos	¡Bienvenido al Control de Activos! 🛠️\n\n
+c_bloquear	Bloquear
+c_bloquear_a	Bloquear a %1$s 🚫
+c_bloquear_a_2	¿Bloquear a %1$s?
+c_bluetooth	Bluetooth · %1$s
+c_boleta	Boleta
+c_boleta_electronica_disponible_proximamen	Boleta electrónica disponible próximamente. Por ahora emite con Nota de Venta.
+c_boleta_y_factura_electronica_estaran_dis	Boleta y Factura electrónica estarán disponibles próximamente. Por ahora emite con Nota de Venta.
+c_boleta_y_factura_electronica_estaran_dis_2	Boleta y Factura electrónica estarán disponibles próximamente. Usa Nota de Venta.
+c_boleta_y_factura_electronica_estaran_dis_3	Boleta y Factura electrónica estarán disponibles próximamente. Puedes emitir una Nota de Venta.
+c_borra_los_registros_de_prueba_de	Borra los registros de prueba de Firebase y de este teléfono
+c_borrando_cuenta_y_tienda	Borrando Cuenta y Tienda ⏳
+c_borrando_mensajes_y_fotos_de_este	Borrando mensajes y fotos de este teléfono y de tu copia en la nube. Por favor espera.
+c_borrando_sistema	Borrando Sistema
+c_borrando_todos_los_datos_del_restaurando	Borrando todos los datos del %1$s...\nRestaurando sistema a estado limpio.
+c_borrar	Borrar
+c_borrar_2	¿Borrar %1$s?
+c_borrar_conteo	Borrar conteo
+c_borrar_datos_locales	¿Borrar Datos Locales? 🗑️
+c_borrar_este_registro	🗑️ ¿Borrar este registro?
+c_borrar_firma_y_datos	Borrar firma y datos
+c_borrar_la_firma	¿Borrar la firma?
+c_borrar_modulo_de	⚠️ Borrar Módulo de %1$s
+c_borrar_productos	¿Borrar %1$s productos?
+c_borrar_todo	Borrar Todo
+c_borrar_todo_el_historial	¿Borrar todo el historial?
+c_borrar_tu_perfil_de_comprador	¿Borrar tu perfil de comprador?
+c_borraremos_tu_nombre_real_tu_celular	Borraremos tu nombre real, tu celular verificado, tu dirección y tu DNI. 
+c_buen_dia_resumen_de_hoy	🌅 ¡Buen día! Resumen de hoy
+c_busca_o_selecciona_una_colaboracion_acti	Busca o selecciona una colaboración activa para entrar a trabajar.
+c_buscando_perfil_del_usuario	Buscando perfil del usuario...
+c_buscar_en_comunidad	Buscar en Comunidad
+c_buscar_habitacion	Buscar habitación...
+c_buscar_o_escanear_producto	Buscar o escanear producto
+c_buscar_producto	Buscar producto...
+c_buscar_producto_por_nombre_o_codigo	Buscar producto por nombre o código...
+c_c_u_subtotal	%1$s %2$s c/u · Subtotal: %3$s %4$s
+c_cada_tipo_sale_en_el_mercado	Cada tipo sale en el Mercado cuando al menos una de sus habitaciones tiene 
+c_cada_una_necesita_fotos_y_sus	Cada una necesita %1$s fotos y sus características. Ábrela para ver qué le falta.
+c_caja_negocio	💼 Caja Negocio
+c_calculando	Calculando…
+c_calculando_cuenta_actualizada	Calculando cuenta actualizada...
+c_calcular	= Calcular
+c_calificacion_guardada	¡Calificación guardada! ✨
+c_calificacion_guardada_2	¡Calificación guardada! ⭐
+c_calificar_esta_tienda	calificar esta tienda
+c_calificar_este_producto	calificar este producto
+c_cambia_el_filtro_a_todos_o	Cambia el filtro a "Todos" o selecciona otra fecha en el calendario.
+c_cambia_o_recorta_la_imagen_principal	Cambia o recorta la imagen principal
+c_cambia_su_nombre_celular_o_fecha	Cambia su nombre, celular o fecha de pago. Para cambiar el saldo usa Abonar, Fiar más o anula un movimiento.
+c_cambiando	Cambiando...
+c_cambiando_a	Cambiando a %1$s...
+c_cambiar	Cambiar
+c_cambiar_de_negocio_en_la_nube	cambiar de negocio en la nube
+c_cambiar_de_sistema	Cambiar de sistema
+c_cambiar_foto_de_perfil	Cambiar Foto de Perfil
+c_cambiar_igual	Cambiar igual
+c_cambiar_tu_foto_de_perfil	cambiar tu foto de perfil
+c_cambios_sin_subir	Cambios sin subir
+c_canal_oficial_solo_de_lectura_sistema	🔒 Canal oficial solo de lectura (Sistema)
+c_cancelada	CANCELADA ❌
+c_cancelar	Cancelar
+c_cancelar_2	✕ Cancelar
+c_cancelar_reserva	Cancelar reserva
+c_cancelar_solicitud	Cancelar solicitud
+c_cancelar_solicitud_de_amistad	Cancelar solicitud de amistad
+c_cant_x	Cant: x%1$s · %2$s
+c_cantidad	Cantidad
+c_cantidad_a_sumar_ej_10	Cantidad a sumar (Ej: 10)
+c_cantidad_de_noches_extra	Cantidad de noches extra
+c_cantidad_invalida	Cantidad inválida
+c_capital_personal	👤 Capital Personal
+c_capital_prestado	💰 Capital Prestado: %1$s
+c_caracteristicas_necesarias_para_el_merca	✨ Características (necesarias para el Mercado)
+c_cargado_a_hab	✅ %1$s cargado a Hab. %2$s (%3$s)
+c_cargando_anuncio	Cargando anuncio…
+c_cargando_catalogo_almacen_y_ventas	Cargando catálogo, almacén y ventas 🛒
+c_cargando_editor_de_negocio_virtual	Cargando Editor de Negocio Virtual
+c_cargando_habitaciones_disponibles	Cargando habitaciones disponibles...
+c_cargando_historial	Cargando historial...
+c_cargando_productos_disponibles	Cargando productos disponibles...
+c_cargando_tu_lista_de_amigos	Cargando tu lista de amigos...
+c_cargar_hab	Cargar %1$s · Hab. %2$s
+c_cargo_agregado	Cargo agregado: %1$s (%2$s) ✅
+c_categoria	Categoría
+c_categoria_2	Categoría: %1$s
+c_categoria_todas	Categoría: todas
+c_cel_orig	Cel: %1$s | Orig: %2$s | %3$s
+c_celular	Celular *
+c_celular_con_codigo_de_pais	Celular con código de país *
+c_celular_verificado	✔ Celular verificado
+c_celular_verificado_escribe_otro_numero_s	✔ Celular verificado: %1$s. Escribe otro número solo si quieres cambiarlo.
+c_cerrada	● Cerrada
+c_cerrar	Cerrar
+c_cerrar_caja	🔒 Cerrar caja
+c_cerrar_caja_2	Cerrar caja
+c_cerrar_igual	Cerrar igual
+c_cerrar_sesion	Cerrar Sesión
+c_cerrar_sesion_2	Cerrar Sesión 🚪
+c_cerrar_sesion_3	Cerrar sesión
+c_chat_eliminado	Chat eliminado 🗑️
+c_chat_eliminado_2	Chat eliminado
+c_chat_eliminado_con_exito	Chat eliminado con éxito 🗑️
+c_chatear_con_la_financiera	chatear con la financiera
+c_chats_mensajes_comprimido_fotos_locales	%1$s chats · %2$s mensajes (%3$s comprimido) · %4$s fotos locales (%5$s).\nTamaño estimado de subida: %6$s
+c_check_out_completado	Check-out completado
+c_cierre_del	Cierre del %1$s
+c_cliente	Cliente: %1$s
+c_cliente_con_alerta	⚠️ CLIENTE CON ALERTA
+c_cliente_eliminado	Cliente eliminado
+c_cliente_eliminado_correctamente	Cliente eliminado correctamente
+c_cliente_guardado_y_sincronizado	Cliente guardado y sincronizado ☁️
+c_cliente_registrado_encontrado	✓ Cliente registrado encontrado (%1$s)
+c_cliente_seleccionado	Cliente seleccionado: %1$s
+c_cliente_vip	⭐ CLIENTE VIP
+c_clientes	CLIENTES (%1$s)
+c_clientes_2	CLIENTES
+c_clientes_similares_detectados	Clientes similares detectados (%1$s)
+c_cobrar	Cobrar · %1$s
+c_cobrar_2	Cobrar %1$s
+c_cobrar_ahora	Cobrar ahora
+c_cobrar_el	📅 Cobrar el: 
+c_cobrar_y_dar_salida	Cobrar y dar salida
+c_cobro_gasto	Cobro %1$s / Gasto %2$s
+c_cobro_gasto_2	Cobro %1$s  ·  Gasto %2$s
+c_cobro_registrado	Cobro registrado%1$s ✅
+c_cobro_registrado_correctamente	Cobro registrado correctamente
+c_cobros_de_prestamos	💰 Cobros de Préstamos
+c_codigo	CÓDIGO: #%1$s%2$s
+c_codigo_copiado	Código copiado
+c_codigo_de_color_no_valido	Código de color no válido
+c_codigo_duplicado	Código duplicado
+c_codigo_en_uso_cambialo_o_pulsa	Código en uso, cámbialo o pulsa ⚡ Auto
+c_codigo_incorrecto_o_vencido	Código incorrecto o vencido
+c_codigo_qr_no_valido_para_gomezmart	Código QR no válido para GoMezMart
+c_codigos_de_invitacion_activos	Códigos de invitación activos
+c_colaborador_aceptado	Colaborador aceptado
+c_colaborador_dni_email	👤 Colaborador: %1$s\n🆔 DNI: %2$s\n📧 Email: %3$s
+c_color_de_la_tarjeta	Color de la tarjeta:
+c_color_hex	Color Hex: %1$s
+c_color_hex_personalizado	Color Hex Personalizado ✏️
+c_color_personalizado_hex	Color Personalizado (Hex)
+c_colores_usados_toca_para_repetir	Colores usados (toca para repetir):
+c_comenzar	Comenzar
+c_comenzar_en_gomezmart	Comenzar en GoMezMart
+c_como_funciona	ⓘ Cómo funciona
+c_como_funciona_el_control_de_deudas	Cómo funciona el control de deudas
+c_como_funciona_la_caja	Cómo funciona la caja
+c_como_invitado_no_puedes_ver_la	Como invitado no puedes ver la lista de personas y negocios. Crea una cuenta o ingresa para verlos a todos.
+c_compartir	Compartir
+c_compartir_compromiso_de_pago	Compartir Compromiso de Pago
+c_compartir_con_amigos_en_la_red	🤝 Compartir con amigos: En la red global solo se verá tu nombre y foto, pero las personas que aceptes en tu lista de amigos podrán ver tu número de contacto.
+c_compartir_imagenes_o_productos_en_el	compartir imágenes o productos en el chat
+c_compartir_por_whatsapp	Compartir por WhatsApp
+c_compartir_producto_mediante	Compartir producto mediante
+c_compartir_productos	compartir productos
+c_compartir_registro_de_clientes	Compartir Registro de Clientes
+c_compartir_reporte	Compartir reporte
+c_compartir_reporte_de_caja	Compartir reporte de caja
+c_compartir_reporte_de_gastos	Compartir reporte de gastos
+c_compartir_reporte_pdf	Compartir Reporte PDF
+c_compartir_tienda_mediante	Compartir tienda mediante
+c_completa_acreedor_y_monto_total	Completa Acreedor y Monto Total
+c_completa_el_titulo_y_la_direccion	Completa el título y la dirección
+c_completa_los_datos_basicos	Completa los datos básicos ✨
+c_completa_los_datos_marcados_en_rojo	Completa los datos marcados en rojo
+c_completa_tus_nombres_y_apellidos	Completa tus nombres y apellidos ⚠️
+c_completar	Completar
+c_completar_ahora	Completar ahora
+c_compra_de_mercaderia_insumos	Compra de Mercadería / Insumos
+c_comprador	🛒 COMPRADOR
+c_comprar_plan_profesional	⭐ Comprar Plan Profesional
+c_comprar_producto	Comprar %1$s producto%2$s
+c_comprobante_actualizado	Comprobante actualizado ✅
+c_comprobante_adjunto	Comprobante adjunto
+c_comprobante_de_pago	Comprobante de Pago
+c_comprobantes_de_pago	Comprobantes de Pago
+c_comprobantes_que_emites	Comprobantes que emites:
+c_compromiso_anotado	Compromiso anotado
+c_compromiso_de_comercio_responsable	🛡️ Compromiso de Comercio Responsable
+c_compromiso_etico_y_legal	🛡️ Compromiso Ético y Legal
+c_con_mora	¡CON MORA! ⚡
+c_con_mora_2	Con Mora (%1$s)
+c_con_mora_d	Con Mora (%1$s d)
+c_con_stock_sano_con_poco_stock	%1$s con stock sano, %2$s con poco stock, %3$s agotados
+c_con_tu_plan_puedes_solicitar_la	Con tu Plan %1$s puedes solicitar la insignia azul oficial para tu tienda publicada o tu cuenta.
+c_concepto_prestamo_luz_mercancia	Concepto (Préstamo, Luz, Mercancía) *
+c_concepto_prestamo_mercancia	Concepto (Préstamo, Mercancía...)
+c_condiciones_guardadas	✅ Condiciones guardadas
+c_condiciones_y_transparencia	⚙️ Condiciones y Transparencia
+c_conecta_con_personas_en_la_comunidad	Conecta con personas en la Comunidad para recomendarles productos directamente en su chat.
+c_conecta_una_impresora_termica_bluetooth	Conecta una impresora térmica Bluetooth o elige A4
+c_conectando_con_google_play	Conectando con Google Play...
+c_conectando_con_google_play_por_favor	Conectando con Google Play... Por favor espera un momento
+c_conectar	Conectar
+c_conectar_con_usuarios	conectar con usuarios
+c_conectar_por_codigo_qr	Conectar por Código QR 🤝
+c_conectar_ticketera	Conectar ticketera
+c_configura_condiciones_claras_para_tus_cl	Configura condiciones claras para tus clientes y activa el simulador interactivo en tu página.
+c_configura_el_token_de_api_en	Configura el Token de API en Ajustes
+c_configuracion_de_mi_ticketera_guardada	Configuración de Mi ticketera guardada
+c_configuracion_de_negocio_virtual	Configuración de Negocio Virtual
+c_configuracion_de_tienda_guardada	✅ Configuración de tienda guardada
+c_configurando_tu_espacio_de_trabajo	Configurando tu espacio de trabajo... ⚡
+c_configurar_token_de_api_reniec_sunat	ℹ️ Configurar Token de API RENIEC/SUNAT
+c_configurar_tu_cuenta	configurar tu cuenta
+c_configurar_una_contrasena	configurar una contraseña
+c_confirma_los_datos_para_aplicar_la	Confirma los datos para aplicar la reorganización financiera. Esto sobreescribirá tus saldos y registrará el ajuste en el historial.
+c_confirma_tus_datos_y_elige_tus	Confirma tus datos y elige tus preferencias de privacidad en la red global.
+c_confirmacion_final	Confirmación Final 🗑️
+c_confirmacion_reforzada	Confirmación Reforzada 🗑️
+c_confirmada_s_en_total	%1$s confirmada(s) • %2$s en total
+c_confirmando_tu_cuenta	Confirmando tu cuenta...
+c_confirmar	Confirmar
+c_confirmar_eliminacion	⚠️ Confirmar Eliminación
+c_confirmar_entrega	Confirmar entrega ✅
+c_confirmar_reserva	Confirmar reserva
+c_confirmar_salida	✅ Confirmar salida
+c_confirmar_salida_2	Confirmar Salida
+c_confirmar_salida_hab	✅ Confirmar salida · Hab. %1$s
+c_confirmar_venta	Confirmar venta · %1$s
+c_confirmar_venta_2	Confirmar Venta
+c_confirmar_y_borrar	Confirmar y Borrar
+c_confirmar_y_crear_cuenta	Confirmar y Crear Cuenta ✨
+c_confirmas_la_renovacion_del_activo_el	¿Confirmas la renovación del activo #%1$s? El contador de vida útil se reiniciará.
+c_confirmas_que_el_activo_sera_retirado	¿Confirmas que el activo #%1$s será retirado?
+c_conseguir_creditos	✨ Conseguir créditos
+c_consultando_en_reniec	Consultando en RENIEC...
+c_consultando_en_sunat	Consultando en SUNAT...
+c_consultando_registro	Consultando registro...
+c_consultando_saldo	Consultando saldo…
+c_consultando_tu_saldo_de_creditos_ia	Consultando tu saldo de créditos IA…
+c_consultar_por_chat_gomezmart	💬 Consultar por Chat GoMezMart
+c_consultar_por_whatsapp	📱 Consultar por WhatsApp
+c_consultar_precio	Consultar precio
+c_contactar_soporte	Contactar soporte
+c_contacto	Contacto: %1$s
+c_contacto_no_disponible	Contacto no disponible
+c_contacto_privado_comunicacion_por_chat_s	Contacto privado · Comunicación por chat seguro
+c_contado_esperado	Contado %1$s · Esperado %2$s
+c_continuar	Continuar
+c_continuar_con_el_pedido	Continuar con el pedido
+c_continuar_pedidos	Continuar (%1$s pedidos)
+c_contrasena_actualizada_con_exito	Contraseña actualizada con éxito ✅
+c_contrasena_creada_y_vinculada_con_exito	Contraseña creada y vinculada con éxito ✅
+c_control_de_vida_util	🛠️ Control de Vida Útil
+c_control_remoto_tv	Control Remoto TV
+c_controla_multiples_cajas_ventas_e_invent	Controla múltiples cajas, ventas e inventario sincronizados al instante.
+c_conversacion_reiniciada	Conversación reiniciada ✨
+c_conversacion_terminada	Conversación terminada
+c_coordina_con_por_chat	Coordina con %1$s por chat.
+c_copia_creada_revisa_nombre_codigo_y	Copia creada: revisa nombre, código y stock
+c_copia_de_seguridad_encontrada	☁️ Copia de seguridad encontrada
+c_copia_guardada	Copia guardada (%1$s) ✅
+c_copiado	%1$s copiado
+c_correo_ejemplo_com	correo@ejemplo.com
+c_correo_toca_para_copiar	Correo · Toca para copiar
+c_correo_verificado	✔ Correo verificado
+c_cortesia	%1$s · Cortesía
+c_costo_credito	Costo: %1$s crédito%2$s
+c_costo_lote	Costo lote
+c_crea_tu_cuenta_para_unirte_a	Crea tu cuenta para unirte a un equipo.
+c_crea_una_contrasena_segura_de_al	Crea una contraseña segura de al menos 8 caracteres (sin espacios).
+c_creadas_habitaciones_en_piso	✓ Creadas %1$s habitaciones en Piso %2$s
+c_creadas_habitaciones_en_pisos	✓ Creadas %1$s habitaciones en %2$s pisos
+c_creando_cuenta	Creando cuenta...
+c_crear	Crear
+c_crear_cuenta_ingresar	Crear cuenta / Ingresar
+c_crear_habitaciones	Crear %1$s Habitaciones
+c_crear_mi_cuenta	Crear mi Cuenta
+c_crear_mi_pagina	Crear mi página
+c_crear_pagina_de_negocio	Crear página de negocio
+c_credito	✨ %1$s crédito%2$s
+c_credito_2	%1$s crédito%2$s
+c_creditos	✨ %1$s créditos
+c_creditos_alcanza_para_producto_con_fotos	créditos · alcanza para %1$s producto%2$s con fotos IA
+c_creditos_ia	✨ Créditos IA
+c_creditos_ia_2	✨ CRÉDITOS IA
+c_creditos_ia_cada_mes	%1$s créditos IA cada mes
+c_creditos_ia_mes_nube_colab	✨ %1$s créditos IA/mes · %2$s nube · %3$s colab
+c_creditos_ia_mes_nube_logo_propio	✨ %1$s créditos IA/mes · %2$s nube · Logo propio en tickets
+c_creditos_mes	%1$s · %2$s créditos/mes
+c_creditos_productos	%1$s créditos = %2$s productos
+c_cuadro	Cuadró
+c_cuando_te_paga	¿Cuándo te paga %1$s?
+c_cuando_tus_clientes_califiquen_tu_negoci	Cuando tus clientes califiquen tu negocio, sus comentarios aparecerán aquí.
+c_cuando_tus_clientes_toquen_esta_tarjeta	Cuando tus clientes toquen esta tarjeta, el simulador cargará estos valores automáticamente.
+c_cuanto_quieres_cobrar_este_mes	¿Cuánto quieres cobrar este mes?
+c_cuenta	%1$s\n\nCuenta: %2$s
+c_cuenta_al_dia	Cuenta al día
+c_cuenta_con_la_insignia_azul_oficial	%1$s cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea
+c_cuenta_creada_exitosamente	¡Cuenta creada exitosamente! 🎉
+c_cuenta_de_destino_a_donde_entra	Cuenta de Destino (a donde entra):
+c_cuenta_de_origen	Cuenta de origen
+c_cuenta_de_origen_de_donde_sale	Cuenta de Origen (de donde sale):
+c_cuenta_eliminada	Cuenta eliminada
+c_cuenta_eliminada_correctamente	Cuenta eliminada correctamente
+c_cuenta_existente	Cuenta Existente
+c_cuenta_guardada_correctamente	Cuenta guardada correctamente ✅
+c_cuenta_los_billetes_y_monedas_antes	Cuenta los billetes y monedas antes de cerrar
+c_cuenta_migrada_manten_pulsado_para_borra	Cuenta migrada · Mantén pulsado para borrar
+c_cuenta_no_disponible_manten_pulsado_para	Cuenta no disponible · Mantén pulsado para borrar
+c_cuenta_obligatoria	Cuenta Obligatoria 💼
+c_cuenta_privada_no_apareceras_en_las	🔒 Cuenta Privada: No aparecerás en las búsquedas de la red global y será difícil encontrarte. Podrás usar tu código QR personal para ser agregado directamente en la lista de amigos.
+c_cuenta_restaurada_a_su_estado_original	Cuenta restaurada a su estado original ✅
+c_cuenta_suspendida	🚫 Cuenta suspendida
+c_cuenta_vinculada_con_exito	Cuenta vinculada con éxito ✅
+c_cuenta_ya_registrada	Cuenta ya registrada
+c_cuentanos_por_que_esta_resena_incumple	Cuéntanos por qué esta reseña incumple las normas de la comunidad.
+c_cuentanos_que_sucede_con_revisaremos_est	Cuéntanos qué sucede con "%1$s". Revisaremos este caso de forma confidencial.
+c_cuentas_guardadas	Cuentas guardadas
+c_cuota	Cuota %1$s | %2$s
+c_cuota_diaria_agotada_0	Cuota diaria agotada (0/%1$s)
+c_cuota_diaria_agotada_subir_a_empresarial	👑 Cuota diaria agotada · Subir a Empresarial
+c_cuota_diaria_de_nexi_completada	Cuota Diaria de Nexi Completada
+c_cuota_estimada	Cuota estimada · %1$s
+c_cuota_prestamo_bancario	Cuota Préstamo Bancario
+c_cuota_x	Cuota (%1$sx): %2$s
+c_dar_de_baja	Dar de baja
+c_dar_salida_y_liberar_habitacion	DAR SALIDA Y LIBERAR HABITACIÓN
+c_dashboard_financiero	Dashboard Financiero
+c_dato_ya_registrado	Dato ya registrado 🚫
+c_datos_actualizados	Datos actualizados
+c_datos_autocompletados_del_registro_de_cl	✓ Datos autocompletados del Registro de Clientes
+c_datos_completados_por_nexi_sin_costo	✅ Datos completados por Nexi (sin costo)
+c_datos_de_completados	Datos de %1$s completados ✓
+c_datos_del_cliente	Datos del Cliente
+c_datos_encontrados	¡Datos Encontrados! ☁️
+c_datos_leidos_desde_documento	✓ Datos leídos desde documento
+c_datos_obtenidos_de_reniec	✓ Datos obtenidos de RENIEC
+c_datos_protegidos_en_la_red_global	🔒 Datos protegidos: En la red global lo único que se mostrará será tu foto de perfil y tu nombre. Tu celular, DNI y correo se mantienen ocultos y solo para ti.
+c_datos_ya_registrados	Datos ya registrados
+c_de	%1$s de %2$s
+c_de_almacenamiento_en_la_nube	%1$s de Almacenamiento en la Nube
+c_de_baja	DE BAJA
+c_de_dias	%1$s de %2$s días
+c_de_habitaciones_disponibles	%1$s de %2$s habitaciones disponibles
+c_de_peticiones_hoy	⏱️ %1$s de %2$s peticiones hoy
+c_de_productos	%1$s de %2$s productos
+c_de_que_negocio_compartir	¿De qué negocio compartir?
+c_debe	DEBE %1$s
+c_debe_2	Debe %1$s
+c_debe_en_total	Debe %1$s en total.
+c_debes_escribir_eliminar_para_confirmar	Debes escribir ELIMINAR para confirmar.
+c_debes_establecer_un_presupuesto_antes_de	Debes establecer un presupuesto antes de continuar
+c_debes_tener_una_cuenta_registrada_para	Debes tener una cuenta registrada para %1$s.
+c_declaro_haber_leido_y_acepto_cumplir	Declaro haber leído y acepto cumplir este Compromiso de Comercio Responsable (v%1$s).
+c_define_como_entregas_tus_productos_tu	Define cómo entregas tus productos, tu horario de atención y los comprobantes que emites.
+c_define_cuanto_planeas_gastar_maximo_al	Define cuánto planeas gastar máximo al mes. La barra cambiará a verde, ámbar o rojo automáticamente.
+c_define_el_capital_de_trabajo_o	Define el capital de trabajo o presupuesto total asignado para el negocio.
+c_definir	Definir
+c_definir_base	Definir Base
+c_degradado	Degradado
+c_degradado_plan_empresarial	👑 Degradado · Plan Empresarial
+c_dejaras_de_ver_los_datos_de	Dejarás de ver los datos de %1$s (%2$s). Para volver necesitarás un código nuevo del dueño.
+c_del_plan_se_renuevan_cada_ciclo	🎁 Del plan: %1$s\nSe renuevan cada ciclo
+c_del_total	% del total
+c_delivery_se_encuentra_en_mantenimiento_t	Delivery se encuentra en mantenimiento temporal.
+c_descarga_disponible_en_google_play	Descarga disponible en Google Play
+c_descargando	Descargando %1$s 🚀
+c_descargando_copia_de_seguridad	Descargando copia de seguridad...
+c_descargando_e_instalando	Descargando e instalando %1$s: %2$s%%
+c_descargando_e_instalando_0	Descargando e instalando %1$s: 0%%
+c_descargando_toda_tu_informacion	Descargando toda tu información...
+c_describe_brevemente_el_motivo_del_report	Describe brevemente el motivo del reporte ⚠️
+c_describe_el_producto_min_letras_si	Describe el producto (mín. %1$s letras). Si es solo para tu inventario, usa ⚡ Rápido.
+c_descripcion_o_detalles_de_esta_seccion	Descripción o detalles de esta sección...
+c_descubre_y_compra_productos	Descubre y compra productos
+c_descubriendo_productos_y_comercios	Descubriendo productos y comercios 🛍️
+c_desde_basico	DESDE BÁSICO
+c_desea_colaborar_con_tu_negocio	%1$s desea colaborar con tu negocio.
+c_deseas_anular_esta_venta_el_stock	¿Deseas anular esta venta? El stock de los productos se devolverá automáticamente al inventario.
+c_deseas_cancelar_la_reserva_de	¿Deseas cancelar la reserva de %1$s (%2$s)?\n\n
+c_deseas_cancelar_la_solicitud_de_amistad	¿Deseas cancelar la solicitud de amistad enviada a %1$s?
+c_deseas_cancelar_la_solicitud_enviada_a	¿Deseas cancelar la solicitud enviada a %1$s?
+c_deseas_eliminar_a	¿Deseas eliminar a %1$s?
+c_deseas_eliminar_a_de_tu_lista	¿Deseas eliminar a %1$s de tu lista de amigos? Tus chats anteriores se conservan.
+c_deseas_eliminar_de_tus_cuentas_registrad	¿Deseas eliminar '%1$s' de tus cuentas registradas?
+c_deseas_ocultar_a_nexi_de_la	¿Deseas ocultar a Nexi de la pantalla?\n\nPuedes volver a mostrarlo en cualquier momento desde el Menú lateral ☰ > Asistente Nexi en Pantalla.
+c_deseas_quitar_a_de_tu_lista	¿Deseas quitar a %1$s de tu lista de amigos?
+c_deseas_quitar_de_tu_pagina	¿Deseas quitar "%1$s" de tu página?
+c_deseas_quitar_de_tu_tienda	¿Deseas quitar "%1$s" de tu tienda?
+c_deseas_quitar_todos_los_productos_de	¿Deseas quitar todos los productos de esta venta?
+c_deseas_reiniciar_la_sesion_con_nexi	¿Deseas reiniciar la sesión con Nexi y volver a ver las sugerencias?
+c_deseas_salir	¿Deseas salir?
+c_deseas_salir_de_para_cambiar_de	¿Deseas salir de %1$s para cambiar de cuenta?
+c_deshacer_este_cobro	↩️ ¿Deshacer este cobro?
+c_desinstalado	%1$s desinstalado
+c_desinstalado_mb_liberados_tus_datos_y	%1$s desinstalado (~%2$s MB liberados). Tus datos y rol de negocio siguen seguros en la nube ✅
+c_desinstalar	Desinstalar
+c_desinstalar_modulo	Desinstalar módulo
+c_desinstalar_modulo_del_telefono	¿Desinstalar módulo del teléfono?
+c_desmarcar	✕ Desmarcar
+c_despues	Después
+c_destacado	⭐ Destacado
+c_destacados	⭐ Destacados
+c_destacar	⭐ Destacar
+c_destacar_habitaciones	Destacar habitaciones
+c_destacar_tipos_de_habitacion	⭐ Destacar tipos de habitación
+c_destino	Destino: %1$s
+c_detalle_claro_de_tu_politica_de	Detalle claro de tu política de cambios/devoluciones
+c_detalles_del_producto	Detalles del producto
+c_detectando_ubicacion	Detectando ubicación...
+c_deuda	Deuda: %1$s
+c_deuda_liquidada	¡Deuda liquidada%1$s!
+c_deuda_total_con_interes	📄 Deuda Total (con interés): %1$s
+c_dia_del_mes	📅 Día del mes: %1$s
+c_dias_credito_por	%1$s días · %2$s crédito%3$s por %4$s
+c_dinero_prestado	• 💰 Dinero prestado:\n
+c_dinero_prestado_2	💰 Dinero Prestado: %1$s
+c_direccion_comercial_toca_para_copiar	Dirección comercial · Toca para copiar
+c_direccion_o_ciudad_del	Dirección o Ciudad del %1$s:
+c_disp_total_u	%1$s · Disp.: %2$s · Total (%3$s u.): %4$s
+c_disponible	Disponible
+c_disponible_con_plan_profesional_empresar	Disponible con Plan Profesional, Empresarial o VIP activo para solicitar la insignia azul oficial ✓.
+c_disponibles	%1$s disponibles
+c_distribuidor_mayorista	Distribuidor / Mayorista
+c_dni_escaneado_correctamente	✓ DNI escaneado correctamente
+c_dni_no_encontrado	DNI no encontrado
+c_dni_no_encontrado_en_reniec	DNI no encontrado en RENIEC
+c_dni_o_ruc_del_huesped	DNI o RUC del Huésped
+c_dni_pasaporte	DNI / Pasaporte
+c_dni_ruc_documento	DNI / RUC / Documento
+c_doc	Doc: %1$s
+c_documento	Documento: %1$s
+c_documento_copiado	Documento copiado
+c_documento_escaneado	✓ Documento escaneado
+c_documento_ya_registrado	Documento ya registrado
+c_donde_aplicar_esta_foto	¿Dónde aplicar esta foto?
+c_duplicar_como_habitacion	Duplicar como Habitación...
+c_duplicar_habitacion	Duplicar habitación %1$s
+c_duracion_aproximada	Duración aproximada: %1$s
+c_duro	Duró
+c_edita_tus_habitaciones_desde_el_sistema	Edita tus habitaciones desde el sistema Hotel
+c_editado_localmente_se_sincronizara_al_vo	Editado localmente. Se sincronizará al volver la conexión.
+c_editando_mensaje	Editando mensaje
+c_editar	Editar
+c_editar_categoria	Editar Categoría
+c_editar_cliente	Editar cliente
+c_editar_cuenta	Editar Cuenta 💳
+c_editar_datos	Editar datos
+c_editar_datos_de	Editar datos de %1$s
+c_editar_habitacion	Editar Habitación
+c_editar_producto	Editar producto
+c_editar_producto_2	✏️ Editar producto
+c_editar_producto_adicional	Editar Producto Adicional
+c_editar_tu_calificacion	editar tu calificación
+c_editar_tu_financiera_en_el_mercado	editar tu financiera en el Mercado en Línea
+c_editor_piso	Editor - Piso %1$s
+c_efectivo_contado_en_el_ultimo_cierre	EFECTIVO CONTADO EN EL ÚLTIMO CIERRE
+c_efectivo_que_debe_haber_en_caja	EFECTIVO QUE DEBE HABER EN CAJA
+c_ej_01_al_09	Ej: %1$s01 al %2$s09
+c_ej_1500_0_para_desactivar	Ej. 1500 (0 para desactivar)
+c_ej_1500_00	Ej: 1500.00
+c_ej_3000	Ej: 3000
+c_ej_requena_peru_o_av_principal	Ej: Requena, Perú o Av. Principal 123
+c_ejemplo_3b82f6_o_111827	Ejemplo: #3B82F6 o #111827
+c_el_carrito_esta_vacio	El carrito está vacío
+c_el_cliente_no_tiene_un_numero	El cliente %1$s no tiene un número de teléfono registrado. ¿Deseas ir a su ficha para agregarlo?
+c_el_codigo_no_esta_en_tu	El código %1$s no está en tu inventario.
+c_el_codigo_no_esta_en_tu_2	El código %1$s no está en tu inventario
+c_el_codigo_tiene_8_letras_y	El código tiene 8 letras y números.
+c_el_correo_ya_pertenece_a_una	El correo %1$s ya pertenece a una cuenta existente (con correo o con Google). Inicia sesión para acceder a tu cuenta sin crear duplicados.
+c_el_costo_es_mayor_que_el	El costo es mayor que el precio
+c_el_dictado_por_voz_no_esta	El dictado por voz no está disponible en este dispositivo
+c_el_documento_es_obligatorio	El documento es obligatorio
+c_el_equipo_de_gomezmart_esta_revisando	El equipo de GoMezMart está revisando tu solicitud. Te avisaremos en el buzón del sistema.
+c_el_huesped_no_registro_telefono	El huésped no registró teléfono
+c_el_huesped_no_tiene_numero_registrado	El huésped no tiene número registrado
+c_el_margen_de_ganancia_se_asigna	El margen de ganancia se asigna según la categoría.
+c_el_margen_debe_estar_entre_1	El margen debe estar entre 1% y 99%
+c_el_mensaje_original_ya_no_esta	El mensaje original ya no está en este historial
+c_el_mercado_en_linea_para_prestamos	El Mercado en Línea para préstamos está en mantenimiento temporal.
+c_el_modulo_se_instalo_correctamente_en	El módulo se instaló correctamente en tu dispositivo. ¿Deseas abrirlo ahora?
+c_el_monto_excede_el_saldo_pendiente	⚠️ El monto excede el saldo pendiente (Máx: %1$s)
+c_el_monto_supera_el_saldo_disponible	El monto supera el saldo disponible en esta cuenta
+c_el_motivo_es_obligatorio	El motivo es obligatorio
+c_el_nombre_es_obligatorio	El nombre es obligatorio
+c_el_nombre_no_puede_estar_vacio	El nombre no puede estar vacío
+c_el_numero_inicial_debe_ser_menor	El número inicial debe ser menor o igual al final
+c_el_plazo_maximo_debe_ser_de	El plazo máximo debe ser de al menos 60 días (ej. 2 meses o 9 semanas)
+c_el_producto_ya_existe_en_el	El producto '%1$s' ya existe en el inventario
+c_el_reporte_pdf_es_parte_de	El reporte PDF es parte de los planes de pago
+c_el_saldo_total_acumulado_de_todas	El saldo total acumulado de todas las deudas es de %1$s.\n\n¿Deseas marcar TODO como pagado ahora?
+c_el_servicio_de_reconocimiento_de_voz	El servicio de reconocimiento de voz no está habilitado en este dispositivo
+c_el_sistema_no_se_cambia_al	El sistema no se cambia al editar un gasto existente
+c_el_telefono_sirve_para_mandarle_recordat	El teléfono sirve para mandarle recordatorios por WhatsApp.
+c_el_vendedor_no_ha_registrado_whatsapp	El vendedor no ha registrado WhatsApp
+c_elegible_para_la_insignia_azul_oficial	Elegible para la insignia azul oficial ✓ y marcos exclusivos para tu logo.
+c_elegir_a_quien	Elegir a quién
+c_elegir_de_la_lista	Elegir de la lista
+c_elegir_producto_solo_simulacion	Elegir producto (solo simulación)
+c_elige_a_un_cliente_de_la	Elige a un cliente de la lista
+c_elige_al_cliente_y_escribe_cuanto	Elige al cliente y escribe cuánto te paga.
+c_elige_como_quieres_anadir_las_fotos	Elige cómo quieres añadir las fotos de tu producto
+c_elige_dos_cuentas_diferentes	Elige dos cuentas diferentes
+c_elige_el_negocio_a_verificar	Elige el negocio a verificar
+c_elige_los_productos_estrella_que_aparece	Elige los productos estrella que aparecerán primero en la vitrina de tu tienda.
+c_elige_o_escribe_la_procedencia	Elige o escribe la procedencia
+c_elige_una_nueva_imagen_para_este	Elige una nueva imagen para este espacio
+c_eliminacion_masiva	Eliminación Masiva
+c_eliminado_de_tus_amigos	%1$s eliminado de tus amigos
+c_eliminado_del_historial	Eliminado del historial
+c_eliminando_chat	Eliminando chat... ⏳
+c_eliminando_datos_de_en_la_nube	Eliminando datos de %1$s en la nube y en este teléfono...
+c_eliminando_datos_de_y_actualizando_tu	Eliminando datos de %1$s y actualizando tu rol...
+c_eliminando_liberando_mb_de_almacenamient	Eliminando %1$s...\nLiberando ~%2$s MB de almacenamiento.
+c_eliminando_perfiles_tiendas_catalogo_del	Eliminando perfiles, tiendas, catálogo del mercado, inventarios, chats e imágenes. Por favor no cierres la app...
+c_eliminar	¿Eliminar "%1$s"? ⚠️
+c_eliminar_2	Eliminar
+c_eliminar_3	🗑️ Eliminar
+c_eliminar_4	¿Eliminar?
+c_eliminar_chat	¿Eliminar chat?
+c_eliminar_cliente	Eliminar Cliente
+c_eliminar_cliente_2	Eliminar cliente
+c_eliminar_cliente_3	🗑️ ¿Eliminar Cliente?
+c_eliminar_compromiso	Eliminar compromiso
+c_eliminar_conversacion_obsoleta	🗑️  Eliminar conversación obsoleta
+c_eliminar_copia	Eliminar copia
+c_eliminar_copia_de_la_nube	¿Eliminar copia de la nube?
+c_eliminar_cuenta	🗑️ ¿Eliminar Cuenta?
+c_eliminar_cuenta_2	¿Eliminar cuenta?
+c_eliminar_cuenta_definitivamente	¿Eliminar Cuenta Definitivamente? ⚠️
+c_eliminar_de_amigos	Eliminar de amigos
+c_eliminar_este_chat	eliminar este chat
+c_eliminar_este_chat_2	¿Eliminar este chat?
+c_eliminar_foto	¿Eliminar foto?
+c_eliminar_gasto	¿Eliminar gasto?
+c_eliminar_modalidad	Eliminar modalidad
+c_eliminar_negocio	Eliminar negocio
+c_eliminar_negocio_y_todos_sus_datos	Eliminar negocio y todos sus datos
+c_eliminar_oferta	Eliminar oferta
+c_eliminar_por_rango	Eliminar por Rango
+c_eliminar_presupuesto	¿Eliminar presupuesto?
+c_eliminar_producto	Eliminar producto
+c_eliminar_proveedor	Eliminar Proveedor
+c_eliminar_registro	Eliminar registro
+c_eliminar_seleccionados	¿Eliminar seleccionados?
+c_eliminar_ubicacion	¿Eliminar ubicación?
+c_eliminar_venta	Eliminar Venta
+c_emitir	Emitir
+c_emitir_comprobante	Emitir Comprobante
+c_emitir_nota_de_venta	Emitir Nota de Venta
+c_empecemos	Empecemos 👋
+c_empezar	Empezar
+c_empezar_de_cero	Empezar de cero
+c_empezar_de_nuevo	¿Empezar de nuevo?
+c_empieza	Empieza: %1$s
+c_emprendimiento_tienda_independiente	Emprendimiento / Tienda independiente
+c_empresa_de_agua	Empresa de Agua
+c_empresa_electrica	Empresa Eléctrica
+c_empresarial	👑 Empresarial
+c_en_archivos_locales_de_este_chat	%1$s en archivos locales de este chat
+c_en_el_sistema_cuantos_contaste	En el sistema: %1$s. ¿Cuántos contaste?
+c_en_la_nube_ia_mes	%1$s en la Nube + %2$s IA/mes
+c_en_la_nube_logo_propio_en	%1$s en la Nube + Logo propio en tickets
+c_en_linea	%1$s EN LÍNEA
+c_en_plan_gratuito_los_tickets_muestran	En plan Gratuito los tickets muestran el logo de GoMezMart. Desbloquéalo desde Plan Básico (%1$s).
+c_en_que_area_se_especializa_tu	¿En qué área se especializa tu negocio?
+c_en_total	%1$s %2$s · %3$s en total
+c_enciende_la_ubicacion_del_telefono_para	Enciende la Ubicación del teléfono para GPS preciso; actualizando por red...
+c_encontramos_un_respaldo_de_tus_chats	Encontramos un respaldo de tus chats del %1$s 
+c_enlace_enviado_a	Enlace enviado a %1$s 📩
+c_enlace_enviado_a_abrelo_y_vuelve	Enlace enviado a %1$s. Ábrelo y vuelve a esta pantalla.
+c_entendido	Entendido
+c_entendido_2	Entendido 👍
+c_entiendo_que_se_borraran_los_datos	Entiendo que se borrarán los datos de esta página y quedará como nueva
+c_entorno_compartido	ENTORNO COMPARTIDO ✨
+c_entrada_entrega	Entrada: %1$s • Entrega: %2$s
+c_entrando_como_colaborador	Entrando como colaborador...
+c_entrar	Entrar
+c_entrar_de_todas_maneras	Entrar de todas maneras
+c_enviado	ENVIADO 📦
+c_enviando	Enviando...
+c_enviar	Enviar
+c_enviar_comprobante	Enviar Comprobante
+c_enviar_comprobante_2	Enviar comprobante
+c_enviar_comprobante_pdf	Enviar Comprobante PDF
+c_enviar_denuncia	Enviar denuncia 🚩
+c_enviar_enlace	Enviar Enlace
+c_enviar_habitaciones_libres	🛏️ Enviar habitaciones libres
+c_enviar_imagenes	enviar imágenes
+c_enviar_mensajes_a_usuarios	enviar mensajes a usuarios
+c_enviar_pedido	Enviar pedido
+c_enviar_pedido_por	Enviar pedido por:
+c_enviar_por	Enviar por...
+c_enviar_por_whatsapp	Enviar por WhatsApp
+c_enviar_reporte_a_soporte	ENVIAR REPORTE A SOPORTE 🚀
+c_enviar_solicitud_de_mensaje	💬 Enviar solicitud de mensaje
+c_enviar_solicitud_de_reserva	ENVIAR SOLICITUD DE RESERVA
+c_enviar_solicitud_de_verificacion	Enviar solicitud de verificación
+c_enviar_solicitudes_de_amistad	enviar solicitudes de amistad
+c_enviar_ticket_por	Enviar ticket por:
+c_enviar_un_pedido	enviar un pedido
+c_enviar_whatsapp_a_cliente	📲 Enviar WhatsApp a Cliente
+c_envios_a_nivel_nacional	📦 Envíos a nivel nacional
+c_envios_horarios_y_tienda	⚙️ Envíos, Horarios y Tienda
+c_equipo	Equipo · %1$s
+c_error	Error: %1$s
+c_error_al_abrir_activos	Error al abrir Activos: %1$s
+c_error_al_abrir_camara	Error al abrir cámara: %1$s
+c_error_al_abrir_check_in	Error al abrir Check-in: %1$s
+c_error_al_abrir_clientes	Error al abrir Clientes: %1$s
+c_error_al_abrir_cobranzas	Error al abrir Cobranzas: %1$s
+c_error_al_abrir_gestion_de_equipo	Error al abrir Gestión de Equipo: %1$s
+c_error_al_abrir_inventario	Error al abrir Inventario: %1$s
+c_error_al_abrir_la_camara	Error al abrir la cámara
+c_error_al_abrir_la_foto_para	Error al abrir la foto para recortar
+c_error_al_abrir_la_gestion	Error al abrir la gestión: %1$s
+c_error_al_abrir_la_opcion	Error al abrir la opción: %1$s
+c_error_al_abrir_mantenimiento	Error al abrir Mantenimiento: %1$s
+c_error_al_abrir_nuevo_prestamo	Error al abrir Nuevo Préstamo: %1$s
+c_error_al_abrir_reservas	Error al abrir Reservas: %1$s
+c_error_al_abrir_whatsapp	Error al abrir WhatsApp
+c_error_al_aceptar	Error al aceptar
+c_error_al_aceptar_reserva	Error al aceptar reserva: %1$s
+c_error_al_aceptar_solicitud	Error al aceptar solicitud
+c_error_al_actualizar_el_prestamo	Error al actualizar el préstamo
+c_error_al_actualizar_prioridad	Error al actualizar prioridad
+c_error_al_bloquear_usuario	Error al bloquear usuario
+c_error_al_buscar_datos_del_cliente	Error al buscar datos del cliente
+c_error_al_cargar_algunos_pedidos	Error al cargar algunos pedidos
+c_error_al_cargar_datos	Error al cargar datos
+c_error_al_cargar_la_imagen_para	Error al cargar la imagen para editar
+c_error_al_cargar_perfil	Error al cargar perfil
+c_error_al_cargar_stock	Error al cargar stock
+c_error_al_cerrar_sesion	Error al cerrar sesión: %1$s
+c_error_al_crear_contrasena	Error al crear contraseña: %1$s
+c_error_al_eliminar_cliente	Error al eliminar cliente
+c_error_al_eliminar_cuenta	Error al eliminar cuenta: %1$s
+c_error_al_eliminar_datos	Error al eliminar datos: %1$s
+c_error_al_eliminar_el_chat	Error al eliminar el chat: %1$s
+c_error_al_eliminar_negocio	Error al eliminar negocio: %1$s
+c_error_al_enviar_solicitud	Error al enviar solicitud: %1$s
+c_error_al_exportar	Error al exportar: %1$s
+c_error_al_generar_comprobante	Error al generar comprobante
+c_error_al_generar_excel	Error al generar Excel: %1$s
+c_error_al_generar_pdf	Error al generar PDF
+c_error_al_generar_pdf_2	Error al generar PDF: %1$s
+c_error_al_guardar	Error al guardar: %1$s
+c_error_al_guardar_calificacion	Error al guardar calificación
+c_error_al_guardar_en_inventario	Error al guardar en inventario
+c_error_al_guardar_en_la_nube	Error al guardar en la nube
+c_error_al_guardar_perfil	Error al guardar perfil: %1$s
+c_error_al_iniciar_historial	Error al iniciar historial: %1$s
+c_error_al_instalar	Error al instalar: %1$s
+c_error_al_obtener_ciudad	Error al obtener ciudad
+c_error_al_procesar_la_imagen_seleccionada	Error al procesar la imagen seleccionada
+c_error_al_publicar_novedad	Error al publicar novedad
+c_error_al_rechazar_reserva	Error al rechazar reserva: %1$s
+c_error_al_rechazar_solicitud	Error al rechazar solicitud
+c_error_al_recomendar_producto	Error al recomendar producto: %1$s
+c_error_al_remover_colaborador	Error al remover colaborador
+c_error_al_renderizar_pdf	Error al renderizar PDF
+c_error_al_subir_imagen	Error al subir imagen: %1$s
+c_error_al_subir_imagen_intentalo_nuevamen	Error al subir imagen. Inténtalo nuevamente.
+c_error_de_conexion_con_sunat_reniec	Error de conexión con SUNAT/RENIEC
+c_error_de_impresion	Error de impresión: %1$s
+c_error_en_propuesta_ia	Error en propuesta IA
+c_error_ia	Error IA: %1$s
+c_es_el_dinero_total_que_has	Es el dinero total que has invertido en tu negocio o el dinero que tienes disponible para trabajar.
+c_es_la_portada_de_la_habitacion	Es la portada de la habitación
+c_es_lo_que_tu_pagaste_por	Es lo que tú pagaste por el producto. El sistema lo usa para decirte cuánta ganancia real tienes.
+c_es_un_cliente_nuevo_cancelar	Es un cliente nuevo (Cancelar)
+c_escanear_dni	Escanear DNI
+c_escanear_gasto_con_nexi_ia	Escanear gasto con Nexi IA
+c_escaneo_cancelado	Escaneo cancelado
+c_escaneo_rapido_activo_toca_listo_al	Escaneo rápido activo · toca Listo al terminar
+c_escaner_no_disponible	Escáner no disponible
+c_escribe_a_quien_le_fias	Escribe a quién le fías
+c_escribe_cuanto_efectivo_contaste	Escribe cuánto efectivo contaste
+c_escribe_el_monto	Escribe el monto
+c_escribe_el_monto_para_calcular	Escribe el monto para calcular
+c_escribe_el_motivo	Escribe el motivo
+c_escribe_el_nombre	Escribe el nombre
+c_escribe_el_nombre_del_huesped	Escribe el nombre del huésped
+c_escribe_el_nombre_del_producto	Escribe el nombre del producto
+c_escribe_el_nombre_del_producto_primero	Escribe el nombre del producto primero
+c_escribe_el_pin	Escribe el PIN
+c_escribe_el_precio	Escribe el precio
+c_escribe_eliminar	Escribe ELIMINAR
+c_escribe_lo_que_contaste	Escribe lo que contaste
+c_escribe_los_6_digitos_del_sms	Escribe los 6 dígitos del SMS
+c_escribe_los_detalles_del_reporte	Escribe los detalles del reporte ⚠️
+c_escribe_tu_mensaje_de_presentacion	Escribe tu mensaje de presentación...
+c_escribe_tu_pin_actual_para_quitarlo	Escribe tu PIN actual para quitarlo.
+c_escribe_un_celular_valido_ej_987	Escribe un celular válido (ej. 987 654 321)
+c_escribe_un_mensaje	Escribe un mensaje...
+c_escribe_un_monto_mayor_a_0	Escribe un monto mayor a 0
+c_escribe_un_monto_valido	Escribe un monto válido
+c_escribe_un_nombre	Escribe un nombre
+c_escribe_un_nombre_para_la_categoria	Escribe un nombre para la categoría
+c_escribe_un_titulo_claro_para_la	Escribe un título claro para la oferta
+c_escribe_una_politica_clara_de_al	Escribe una política clara de al menos 10 caracteres
+c_escribiendo	escribiendo...
+c_escribir_al_huesped	💬 Escribir al huésped
+c_escribir_resena	⭐ Escribir reseña
+c_escuchando_toca_para_detener	Escuchando... Toca para detener
+c_escuchando_tu_voz	Escuchando tu voz...
+c_ese_correo_no_es_valido	Ese correo no es válido.
+c_ese_es_tu_propio_codigo_qr	Ese es tu propio código QR 😄
+c_ese_qr_no_es_una_invitacion	Ese QR no es una invitación de equipo.
+c_espacio_en_la_nube_lleno_15	☁️ Espacio en la Nube Lleno (15 MB)
+c_espacio_en_nube_insuficiente	Espacio en nube insuficiente
+c_espacio_liberado	Espacio liberado (%1$s)
+c_espera_a_que_acepte_tu_solicitud	Espera a que acepte tu solicitud de mensaje
+c_espera_a_que_termine_de_calcular	Espera a que termine de calcular
+c_esperando_aceptacion_de_solicitud	Esperando aceptación de solicitud...
+c_esta_accion_eliminara_a_y_todos	Esta acción eliminará a %1$s y TODOS sus préstamos, pagos e historial de forma permanente. ¿Estás seguro?
+c_esta_accion_eliminara_todos_los_reportes	Esta acción eliminará todos los reportes registrados. No se puede deshacer.
+c_esta_accion_es_irreversible_se_borraran	Esta acción es IRREVERSIBLE. Se borrarán permanentemente:\n\n
+c_esta_caja_ya_fue_cerrada	Esta caja ya fue cerrada
+c_esta_conversacion_esta_cerrada	Esta conversación está cerrada.
+c_esta_cuenta_de_google_ya_esta	Esta cuenta de Google ya está registrada en GoMezMart. ¿Deseas iniciar sesión?
+c_esta_cuenta_fue_eliminada_solo_lectura	Esta cuenta fue eliminada (solo lectura)
+c_esta_cuenta_ya_no_esta_disponible	Esta cuenta ya no está disponible
+c_esta_es_tu_propia_financiera	Esta es tu propia financiera
+c_esta_es_tu_propia_tienda	Esta es tu propia tienda
+c_esta_financiera_cuenta_con_la_insignia	Esta financiera cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea
+c_esta_habitacion_ya_existe	Esta habitación ya existe
+c_esta_habitacion_ya_tiene_una_estancia	Esta habitación ya tiene una estancia activa
+c_esta_pagina_no_esta_disponible_temporalm	Esta página no está disponible temporalmente
+c_esta_pared_ahora_es_independiente	Esta pared ahora es independiente
+c_esta_pared_ahora_se_sincronizara_en	Esta pared ahora se sincronizará en todos los pisos
+c_esta_publicacion_fue_retirada_por_modera	Esta publicación fue retirada por moderación 🛡️
+c_esta_solicitud_fue_rechazada	Esta solicitud fue rechazada
+c_esta_tienda_no_esta_disponible_actualmen	Esta tienda no está disponible actualmente 🛡️
+c_esta_tienda_ya_no_esta_publicada	Esta tienda ya no está publicada en el Mercado
+c_establecer_presupuesto	Establecer presupuesto
+c_estadia_eliminada	Estadía eliminada
+c_estadia_noches	Estadía: %1$s noches
+c_estadias	ESTADÍAS
+c_estado_de_cuenta_de	Estado de cuenta de %1$s
+c_estado_de_cuotas_unificado	ESTADO DE CUOTAS (UNIFICADO)
+c_estado_de_pago	ESTADO DE PAGO
+c_estado_de_sincronizacion	Estado de Sincronización
+c_estado_de_tu_suscripcion	ESTADO DE TU SUSCRIPCIÓN
+c_estado_red	Estado: %1$s\nRed: %2$s
+c_estado_red_deseas_forzar_la_subida	Estado: %1$s\nRed: %2$s\n\n¿Deseas forzar la subida de todos los datos ahora?
+c_estado_red_deseas_sincronizar_ahora	Estado: %1$s\nRed: %2$s\n\n¿Deseas sincronizar ahora?
+c_estado_red_los_datos_de_tus	Estado: %1$s\nRed: %2$s\n\nLos datos de tus clientes y préstamos se guardan automáticamente en la nube cuando tienes internet.
+c_estancia_cancelada_en_su_totalidad	✓ Estancia cancelada en su totalidad
+c_estancia_extendida_correctamente	Estancia extendida correctamente
+c_estara_disponible_proximamente	🚧 %1$s estará disponible próximamente.
+c_estas_intentando_entrar_a_un_sistema	Estás intentando entrar a un sistema en modo invitado. Podrás usarlos, pero tus datos se guardarán en tu teléfono y no tendrás acceso a copia de seguridad, sincronización con tus otros dispositivos, ni podrás vender en el mercado en línea.
+c_estas_probando_un_marco_solido_del	⭐ Estás probando un marco sólido del Plan Profesional. Activa Plan Profesional para guardarlo o Plan Empresarial para desbloquear los 45 diseños.
+c_estas_seguro_de_eliminar	¿Estás seguro de eliminar '%1$s'?
+c_estas_seguro_de_que_deseas_borrar	¿Estás seguro de que deseas borrar todos los registros? Esta acción no se puede deshacer.
+c_estas_seguro_de_que_deseas_borrar_2	¿Estás seguro de que deseas borrar TODAS las ventas? Esta acción no se puede deshacer.
+c_estas_seguro_de_que_deseas_cerrar	¿Estás seguro de que deseas cerrar sesión en tu cuenta?
+c_estas_seguro_de_que_deseas_eliminar	¿Estás seguro de que deseas eliminar esta cuenta por pagar? Esta acción no se puede deshacer.
+c_estas_seguro_de_que_deseas_eliminar_2	¿Estás seguro de que deseas eliminar el análisis de '%1$s'?
+c_estas_seguro_de_que_deseas_eliminar_3	¿Estás seguro de que deseas eliminar %1$s activos del inventario?
+c_estas_viendo_como_lo_ven_tus	👁️ Estás viendo %1$s como lo ven tus clientes
+c_este_canal_oficial_siempre_permanece_fij	Este canal oficial siempre permanece fijado arriba
+c_este_codigo_ya_esta_en_la	Este código ya está en la lista
+c_este_codigo_ya_pertenece_a	⚠️ Este código ya pertenece a: %1$s
+c_este_codigo_ya_pertenece_al_producto	Este código ya pertenece al producto:\n\n%1$s
+c_este_es_tu_propio_hospedaje	Este es tu propio hospedaje
+c_este_es_tu_propio_negocio	Este es tu propio negocio
+c_este_fiado_ya_fue_cubierto_en	Este fiado ya fue cubierto en parte por abonos. Anula primero los abonos posteriores o registra un abono de ajuste.
+c_este_huesped_no_tiene_saldo_pendiente	Este huésped no tiene saldo pendiente, así que no se puede registrar otro pago.\n\nSi va a pagar noches o consumos adicionales, agrégalos primero con "+ Noches" o "+ Consumo".
+c_este_mensaje_fallo_al_enviarse_y	Este mensaje falló al enviarse y solo está guardado en tu dispositivo. ¿Deseas reintentar el envío ahora?
+c_este_mensaje_no_contiene_un_cuerpo	(Este mensaje no contiene un cuerpo de texto adicional)
+c_este_negocio_acepta_los_siguientes_medio	Este negocio acepta los siguientes medios de pago:\n\n• %1$s\n\nPuedes acordar el pago y solicitar datos o QR directamente con el vendedor por Chat o WhatsApp.
+c_este_numero_de_celular_ya_esta	Este número de celular ya está registrado 🚫
+c_este_numero_de_celular_ya_esta_2	Este número de celular ya está registrado en otra cuenta 🚫
+c_este_sistema_no_esta_instalado_en	Este sistema no está instalado en tu dispositivo. ¿Deseas descargarlo e instalarlo para acceder a %1$s?
+c_este_tipo_tiene_habitaciones_cambialas_d	Este tipo tiene habitaciones: cámbialas de tipo antes de borrarlo
+c_este_usuario_no_tiene_una_tienda	Este usuario no tiene una tienda publicada en este momento
+c_estructura_copiada_al_piso	Estructura copiada al Piso %1$s
+c_estructurado_en_cuotas_de	Estructurado en %1$s cuotas de %2$s.
+c_estudio_fotografico_ia	Estudio fotográfico IA
+c_estudio_fotografico_ia_2	Estudio Fotográfico IA
+c_excelente	Excelente
+c_excelente_2	¡Excelente!
+c_explicacion_del_resumen	Explicación del Resumen ℹ️
+c_explorar_tiendas	Explorar Tiendas
+c_exportar	Exportar %1$s
+c_exportar_cierres_de_caja	Exportar cierres de caja
+c_exportar_deudas	Exportar deudas
+c_exportar_inventario_csv_excel	Exportar Inventario (CSV / Excel)
+c_exportar_registro_de_clientes	Exportar Registro de Clientes
+c_extender	Extender
+c_extender_estancia	Extender Estancia
+c_extranjero	Extranjero
+c_factura	Factura
+c_factura_electronica_disponible_proximame	Factura electrónica disponible próximamente. Por ahora emite con Nota de Venta.
+c_facturacion_mensual_gestionada_de_forma	Facturación mensual gestionada de forma segura en Google Play.
+c_facturacion_mensual_segura_con_google_pl	Facturación mensual segura con Google Play · Cancela cuando quieras
+c_falla_marcada_como_reparada	Falla marcada como reparada ✅
+c_falla_marcada_como_solucionada	Falla marcada como solucionada
+c_falla_reparada	Falla reparada
+c_falta_la_descripcion_del_producto	Falta la descripción del producto
+c_falta_por_cubrir	Falta por cubrir
+c_falto	Faltó %1$s
+c_fecha	Fecha: %1$s
+c_fecha_2	📅 Fecha: %1$s
+c_fecha_actualizada	Fecha actualizada
+c_fecha_del_gasto	Fecha del gasto
+c_fecha_del_prestamo	📅 Fecha del Préstamo: 
+c_fecha_del_proximo_pago	Fecha del próximo pago
+c_fecha_invalida	Fecha inválida
+c_fecha_limite	Fecha límite
+c_fiado	📝 Fiado · %1$s
+c_fiar_mas_a	Fiar más a %1$s
+c_finalizado	Finalizado ✅
+c_financiado_con_capital_oficial_del_negoc	Financiado con capital oficial del negocio
+c_financiado_con_dinero_propio_fuera_del	Financiado con dinero propio (fuera del presupuesto del negocio)
+c_financiera_oficial_verificada	Financiera Oficial Verificada
+c_financiera_transformada_por_la_ia	¡Financiera transformada por la IA! 🪄✨
+c_firma_registrada	✓ Firma registrada
+c_firma_y_datos_del_cliente_borrados	Firma y datos del cliente borrados
+c_fondo_aplicado	Fondo aplicado ✨
+c_fondo_de_cabecera_aplicado_localmente	Fondo de cabecera aplicado localmente ✨
+c_fondo_de_cabecera_guardado	Fondo de cabecera guardado ✨
+c_fondo_de_descripcion_aplicado_localmente	Fondo de descripción aplicado localmente ✨
+c_fondo_de_descripcion_guardado	Fondo de descripción guardado ✨
+c_fondo_transparente_predeterminado	Fondo Transparente / Predeterminado 🔄
+c_fondos_insuficientes	⚠️ Fondos Insuficientes
+c_fondos_insuficientes_en_la_s_cuenta	⚠️ Fondos insuficientes en la(s) cuenta(s) seleccionada(s). Requerido: %1$s, Disponible: %2$s. Selecciona más cuentas o ajusta el saldo.
+c_formato	Formato %1$s
+c_formula_del_simulador	Fórmula del simulador:
+c_foto_actualizada	🎉 Foto actualizada
+c_foto_asignada_al_piso	✓ Foto asignada al Piso %1$s
+c_foto_de_fondo_personalizada	Foto de Fondo Personalizada 📷
+c_foto_de_la_garantia_capturada	Foto de la garantía capturada
+c_foto_de_la_habitacion	Foto de la habitación
+c_foto_de_perfil	Foto de Perfil
+c_foto_de_referencia_para_la_ia	Foto de referencia para la IA
+c_foto_de_toca_la_miniatura_para	Foto %1$s de %2$s · Toca la miniatura para ampliar
+c_foto_del_cliente_capturada	Foto del cliente capturada 📸
+c_foto_del_documento_capturada	Foto del documento capturada
+c_foto_del_piso_para_el_mercado	Foto del Piso %1$s (para el Mercado)
+c_foto_del_producto	Foto del producto
+c_foto_guardada_para_habitacion	✓ Foto guardada para Habitación %1$s
+c_foto_lista	Foto lista ✓
+c_foto_principal_lista	Foto principal lista ✓
+c_foto_s_agregadas_a_la_seccion	🎉 ¡%1$s foto(s) agregadas a la sección!
+c_foto_s_ia_agregadas	✨ %1$s foto(s) IA agregadas
+c_foto_seleccionada	Foto seleccionada 📸
+c_fotos	🖼️ Fotos (%1$s)
+c_fotos_2	🖼️ + Fotos
+c_fotos_compartidas	Fotos compartidas (%1$s)
+c_frecuencias_de_cuota_permitidas	Frecuencias de cuota permitidas:
+c_frecuentes	FRECUENTES
+c_fue_bloqueado	%1$s fue bloqueado
+c_funcion_pro_empresarial	✨ Función Pro / Empresarial
+c_galeria	🖼️ Galería
+c_ganancia_de_interes	Ganancia: %1$s (%2$s de interés)
+c_ganancia_estimada	Ganancia estimada: %1$s (%2$s)
+c_ganancia_total_lote	Ganancia total lote
+c_ganancia_x_unidad	Ganancia x unidad
+c_gastado	GASTADO · %1$s
+c_gasto_eliminado	Gasto eliminado (%1$s)
+c_general	General
+c_generando	Generando...
+c_generando_2	Generando %1$s...
+c_generando_codigo	Generando código...
+c_generar_ahora	✨ Generar ahora
+c_generar_codigo_y_qr	Generar código y QR
+c_genial	¡Genial!
+c_gestion_de_activos	💡 Gestión de Activos
+c_gestion_de_deudas_propias	Gestión de Deudas Propias
+c_gestiona_en_privado_sin_prisa_al	Gestiona en privado sin prisa · Al publicar activas tu rol Dueño
+c_gestionar	Gestionar
+c_gestionar_fotos_de_la_seccion	Gestionar Fotos de la Sección 🖼️
+c_gestionar_imagen	Gestionar Imagen
+c_gestionar_logo	Gestionar logo
+c_gestionar_portada	Gestionar portada
+c_gestionar_tu_equipo	gestionar tu equipo
+c_gestionar_tu_perfil_de_comprador	gestionar tu perfil de comprador
+c_gomezmart	%1$s · GoMezMart
+c_gomezmart_acceso_anticipado	GoMezMart · Acceso anticipado
+c_gomezmart_pos_acceso_anticipado	GoMezMart POS · Acceso anticipado
+c_gomezmart_prestamos_acceso_anticipado	GoMezMart Préstamos · Acceso anticipado
+c_gomezmart_protege_tu_privacidad_conforme	GoMezMart protege tu privacidad conforme a la Ley N.° 29733 de Protección de Datos Personales del Perú y a las políticas de Google Play.\n\n
+c_google_play_aun_no_ofrece_este	Google Play aún no ofrece este destacado. Paga con créditos o inténtalo más tarde.
+c_gps_preciso	GPS preciso
+c_gracias_nexi_empezar_a_usarlo	¡Gracias, Nexi! Empezar a usarlo
+c_gran_capacidad_para_fotos_respaldos_y	Gran capacidad para fotos, respaldos y Mi ticketera personalizada.
+c_gratis	GRATIS
+c_guardado_agregados	✓ Guardado (%1$s agregados)
+c_guardado_como_solo_interno	Guardado como 📦 Solo interno
+c_guardando_cambios_de_cuenta	Guardando cambios de cuenta...
+c_guardando_contrasena	Guardando contraseña...
+c_guardando_imagen_recortada	Guardando imagen recortada... ⏳
+c_guardando_perfil	Guardando perfil...
+c_guardar	Guardar
+c_guardar_cambios	Guardar cambios
+c_guardar_cambios_2	Guardar Cambios
+c_guardar_cambios_3	GUARDAR CAMBIOS
+c_guardar_comprobante	Guardar comprobante
+c_guardar_condiciones	Guardar condiciones ✨
+c_guardar_configuracion	Guardar configuración ✨
+c_guardar_direcciones_en_tu_cuenta	guardar direcciones en tu cuenta
+c_guardar_fiado	Guardar fiado
+c_guardar_igual	Guardar igual
+c_guardar_marco	Guardar marco
+c_guardar_permisos	Guardar permisos
+c_guardar_politicas	Guardar políticas ✨
+c_guardar_producto	Guardar producto
+c_guardar_reorganizacion	💾 Guardar Reorganización
+c_guardar_requisitos	Guardar requisitos
+c_guardar_tu_perfil_en_la_nube	guardar tu perfil en la nube
+c_guardar_una_direccion_en_tu_cuenta	guardar una dirección en tu cuenta
+c_guardar_vitrina	Guardar vitrina ✨
+c_guia_de_clientes_vip	Guía de Clientes VIP
+c_guia_de_inventario	🚀 Guía de Inventario
+c_guia_de_lista_de_compras	Guía de Lista de Compras
+c_guia_de_proveedores	Guía de Proveedores
+c_ha_realizado_un_pedido_en_tu	%1$s ha realizado un pedido en tu tienda.
+c_hab	Hab. %1$s · %2$s
+c_hab_noche_total	Hab. %1$s (%2$s) · %3$s/noche · Total (%4$s %5$s): %6$s
+c_hab_noches	Hab. %1$s | %2$s noches
+c_hab_piso_noche_s	Hab. %1$s (Piso %2$s) · %3$s noche(s)
+c_habitacion	Habitación %1$s
+c_habitacion_2	Habitación: %1$s
+c_habitacion_actualizada	Habitación actualizada
+c_habitacion_el_hospedaje_te_asigna_una	Habitación %1$s · el hospedaje te asigna una libre
+c_habitacion_guardada	Habitación %1$s guardada ✓
+c_habitacion_guardada_siguiente	✓ Habitación %1$s guardada · Siguiente: %2$s
+c_habitacion_liberada_correctamente	Habitación liberada correctamente ✅
+c_habitacion_marcada_como_limpia	Habitación marcada como limpia ✨
+c_habitacion_marcada_como_limpia_2	Habitación marcada como LIMPIA ✨
+c_habitacion_sin_huesped_activo	Habitación sin Huésped Activo
+c_hacer_pedido	Hacer Pedido 🛵
+c_has_alcanzado_el_limite_de_15	Has alcanzado el límite de 15 MB de tu nube gratuita para fotos de tienda virtual.\n\nAmplía a 250 MB + Insignia Oficial con el Plan Profesional (S/ 15/mes) o a 1.5 GB con el Plan Empresarial (S/ 30/mes).
+c_has_alcanzado_tu_limite_de_hoy	Has alcanzado tu límite de hoy en el Plan %1$s (%2$s/%3$s peticiones).\n\n%4$s
+c_has_usado_de	Has usado %1$s de %2$s
+c_hasta	Hasta %1$s
+c_hasta_colaboradores_en_tiempo_real	Hasta %1$s colaboradores en tiempo real
+c_hasta_colaboradores_todos_los_sistemas	Hasta %1$s colaboradores + Todos los sistemas
+c_he_leido_y_acepto_el_compromiso	He leído y acepto el Compromiso Ético y Legal de Préstamos en GoMezMart.
+c_hemos_detectado_informacion_guardada_en	Hemos detectado información guardada en tu cuenta para este rubro. ¿Deseas restaurar tus datos ahora?
+c_hex	HEX
+c_historial	HISTORIAL (%1$s)
+c_historial_de_actividad	HISTORIAL DE ACTIVIDAD
+c_historial_de_estadias	HISTORIAL DE ESTADÍAS (%1$s)
+c_historial_eliminado	Historial eliminado
+c_historial_vaciado	Historial vaciado
+c_hola	¡Hola, %1$s!
+c_hola_2	¡Hola, %1$s! 👋
+c_hospedar	Hospedar
+c_hospedar_ahora	Hospedar ahora
+c_hospedar_rapido	🔑 Hospedar rápido
+c_hoy_tienes_cobros_pendientes	Hoy tienes %1$s cobros pendientes (%2$s).
+c_huesped	Huésped: %1$s\n
+c_ia_mes_sync_colab_nube	✨ %1$s IA/mes · Sync + %2$s colab · %3$s nube
+c_id_de_tienda_no_disponible	ID de tienda no disponible
+c_idioma_language	Idioma / Language
+c_ilimitada	Ilimitada
+c_imagen_marco_y_posicion_en_tu	Imagen, marco y posición en tu página
+c_imprime_o_comparte_tickets_de_venta	Imprime o comparte tickets de venta con tu marca. Facturación electrónica SUNAT: próximamente.
+c_imprimiendo	Imprimiendo...
+c_imprimiendo_comprobante	Imprimiendo comprobante...
+c_imprimir	🖨️ Imprimir
+c_imprimir_prueba	Imprimir prueba
+c_incluido_en_plan_basico	Incluido en Plan Básico
+c_incluido_en_plan_empresarial_recomendado	Incluido en Plan Empresarial · Recomendado
+c_incluido_en_plan_profesional	Incluido en Plan Profesional
+c_incluido_en_plan_vip_ideal_hoteles	Incluido en Plan VIP · Ideal Hoteles y Alto Volumen
+c_incompleto	⚠️ Incompleto: %1$s
+c_indica_cuantas_unidades_ingresan_al_inve	Indica cuántas unidades ingresan al inventario:
+c_informacion_actualizada	Información actualizada
+c_informacion_de_cuenta_actualizada	¡Información de cuenta actualizada! ✨
+c_informacion_de_la_tienda	Información de la tienda
+c_ingresa_al_menos_el_nombre_del	Ingresa al menos el nombre del negocio para guardar
+c_ingresa_el_documento_antes_de_firmar	Ingresa el documento antes de firmar
+c_ingresa_el_monto_del_nuevo_presupuesto	Ingresa el monto del nuevo presupuesto de trabajo (%1$s):
+c_ingresa_el_nombre	Ingresa el nombre
+c_ingresa_el_nombre_antes_de_firmar	Ingresa el nombre antes de firmar
+c_ingresa_el_nombre_del_activo	Ingresa el nombre del activo
+c_ingresa_el_nombre_del_cliente	Ingresa el nombre del cliente
+c_ingresa_el_nombre_del_huesped	Ingresa el nombre del huésped
+c_ingresa_el_nombre_del_producto	Ingresa el nombre del producto
+c_ingresa_el_numero_de_habitacion	Ingresa el número de habitación
+c_ingresa_el_precio_por_noche	Ingresa el precio por noche
+c_ingresa_el_rango_inicial_y_final	Ingresa el rango inicial y final
+c_ingresa_el_saldo_real_disponible_en	Ingresa el saldo real disponible en cada una de tus cuentas registradas para sobreescribir y dejar al día tu dinero.
+c_ingresa_el_saldo_real_para_cada	Ingresa el saldo real para cada cuenta:
+c_ingresa_la_cantidad_deseada_0_para	Ingresa la cantidad deseada (0 para quitar):
+c_ingresa_o_genera_un_codigo	Ingresa o genera un código
+c_ingresa_tu_capital_total_de_inversion	Ingresa tu Capital Total de inversión. El sistema sumará las ganancias automáticamente.
+c_ingresa_tu_correo_electronico_y_te	Ingresa tu correo electrónico y te enviaremos un enlace para crear una nueva contraseña.
+c_ingresa_tu_pin	Ingresa tu PIN:
+c_ingresa_tu_token_de_apisperu_com	Ingresa tu token de apisperu.com para autocompletar DNI y RUC al instante:
+c_ingresa_un_concepto_y_un_monto	Ingresa un concepto y un monto mayor a 0
+c_ingresa_un_correo_electronico_valido	Ingresa un correo electrónico válido 📧
+c_ingresa_un_monto_mayor_a_0	Ingresa un monto mayor a 0
+c_ingresa_un_monto_valido	Ingresa un monto válido
+c_ingresa_un_nombre_valido_para_el	Ingresa un nombre válido para el plan
+c_ingresa_un_numero_de_celular_valido	Ingresa un número de celular válido 📱
+c_ingresa_un_numero_de_dni_o	Ingresa un número de DNI o RUC
+c_ingresa_un_precio_valido	Ingresa un precio válido
+c_ingresa_un_rango_valido_inicio_final	Ingresa un rango válido (Inicio ≤ Final)
+c_ingresa_un_titulo_para_la_novedad	Ingresa un título para la novedad
+c_ingresa_una_cantidad_mayor_a_0	Ingresa una cantidad mayor a 0
+c_ingresa_una_cantidad_valida	Ingresa una cantidad válida
+c_ingresa_una_cantidad_valida_de_noches	Ingresa una cantidad válida de noches (mínimo 1)
+c_ingresa_una_descripcion	Ingresa una descripción
+c_ingresa_una_tasa_referencial_valida	Ingresa una tasa referencial válida
+c_ingrese_un_nombre	Ingrese un nombre
+c_inicia_sesion	Inicia sesión
+c_inicia_sesion_con_una_cuenta_para	Inicia sesión con una cuenta para usar esta opción.
+c_inicia_sesion_otra_vez	Inicia sesión otra vez
+c_inicia_sesion_para_calificar_este_produc	Inicia sesión para calificar este producto 🔐
+c_inicia_sesion_para_chatear_con_el	Inicia sesión para chatear con el hospedaje 🔐
+c_inicia_sesion_para_chatear_con_el_2	Inicia sesión para chatear con el vendedor 🔐
+c_inicia_sesion_para_chatear_con_la	Inicia sesión para chatear con la financiera 🔐
+c_inicia_sesion_para_chatear_con_la_2	Inicia sesión para chatear con la tienda 🔐
+c_inicia_sesion_para_compartir_tu_experien	Inicia sesión para compartir tu experiencia con otros compradores.
+c_inicia_sesion_para_destacar_tu_negocio	Inicia sesión para destacar tu negocio
+c_inicia_sesion_para_enviar_un_reporte	Inicia sesión para enviar un reporte 🔐
+c_inicia_sesion_para_gestionar_tu_verifica	Inicia sesión para gestionar tu verificación oficial.
+c_inicia_sesion_para_guardar_en_la	Inicia sesión para guardar en la nube
+c_inicia_sesion_para_pedir	Inicia sesión para pedir
+c_inicia_sesion_para_recibir_solicitudes_d	Inicia sesión para recibir solicitudes directas de clientes desde el mercado.
+c_inicia_sesion_para_usar_el_equipo	Inicia sesión para usar el equipo.
+c_inicia_sesion_para_ver_como_entregas	Inicia sesión para ver cómo entregas tus pedidos.
+c_inicia_sesion_para_ver_la_comunidad	Inicia sesión para ver la Comunidad
+c_inicia_sesion_para_ver_tus_creditos	Inicia sesión para ver tus créditos IA
+c_iniciando_gestion_de_hotel	Iniciando Gestión de Hotel
+c_iniciando_gestion_de_prestamos	Iniciando Gestión de Préstamos
+c_iniciando_mercado_en_linea	Iniciando Mercado en Línea
+c_iniciando_sincronizacion	Iniciando sincronización...
+c_iniciando_sincronizacion_total	Iniciando sincronización total...
+c_iniciando_sistema_de_gestion	Iniciando Sistema de Gestión
+c_iniciando_subida_forzada	Iniciando subida forzada...
+c_iniciando_venta_de_productos	Iniciando Venta de Productos
+c_iniciar_presupuesto_desde_hoy_libres	Iniciar presupuesto desde hoy (%1$s libres)
+c_iniciar_sesion	Iniciar sesión
+c_iniciar_sesion_2	Iniciar Sesión
+c_iniciar_sesion_para_calificar	⭐ Iniciar sesión para calificar
+c_inicio_el	📅 Inició el: 
+c_instalado	Instalado
+c_instalado_con_exito	%1$s instalado con éxito ✅
+c_instalado_con_exito_vuelve_a_tocar	Instalado con éxito. Vuelve a tocar la opción para ingresar.
+c_instalando	Instalando %1$s
+c_instalando_2	Instalando %1$s: %2$s%%
+c_instalar_e_ingresar	Instalar e Ingresar
+c_instalar_modulo	Instalar módulo
+c_instalar_sistema	Instalar Sistema
+c_intenta_con_otro_nombre_numero_de	Intenta con otro nombre, número de DNI o limpia el buscador.
+c_interes_invalido	Interés inválido
+c_internet_estado	Internet: %1$s\nEstado: %2$s
+c_internet_wifi	Internet / WiFi
+c_interpretacion_de_estadisticas	Interpretación de Estadísticas
+c_inversion_total	Inversión Total
+c_investigacion_ia	🔎 INVESTIGACIÓN IA
+c_invitacion_enviada	Invitación enviada ✨
+c_invitado	INVITADO
+c_invitado_2	👀 INVITADO
+c_invitar_colaboradores_a_tu_equipo	invitar colaboradores a tu equipo
+c_inyeccion_de_capital_operativo_ingresa_e	Inyección de Capital Operativo: Ingresa el monto adicional que deseas sumar al capital actual en marcha.
+c_inyeccion_extra	Inyección Extra
+c_ir_a_google_play	Ir a Google Play
+c_ir_a_iniciar_sesion	Ir a Iniciar Sesión
+c_ir_a_otro_sistema_instalado	Ir a otro sistema instalado
+c_ir_al_chat	💬 Ir al Chat
+c_ir_al_chat_2	Ir al chat
+c_juego_de_sabanas	Juego de Sábanas
+c_la_busqueda_por_voz_no_esta	La búsqueda por voz no está disponible
+c_la_caja_ya_no_esta_abierta	La caja ya no está abierta
+c_la_cantidad_de_unidades_debe_ser	La cantidad de unidades debe ser mayor a 0
+c_la_contrasena_debe_tener_al_menos	La contraseña debe tener al menos 6 caracteres ⚠️
+c_la_cuenta_no_se_borra_solo	La cuenta no se borra: solo deja de aparecer en este teléfono. Para volver a usarla aquí tendrás que iniciar sesión otra vez.
+c_la_entrada_por_voz_esta_pausada	La entrada por voz está pausada temporalmente. Escribe tu consulta abajo.
+c_la_fecha_programada_para_este_pago	La fecha programada para este pago es el %1$s.\n\n¿Deseas registrar el pago de todos modos?
+c_la_firma_no_se_puede_editar	La firma no se puede editar. Si la borras, también se borrarán todos los datos del cliente 
+c_la_habitacion_figura_como_ocupada_pero	La Habitación %1$s figura como ocupada, pero no tiene una estancia activa registrada en el sistema.\n\n¿Qué deseas hacer?
+c_la_insignia_azul_oficial_esta_activa	La insignia azul oficial (✓) está activa en %1$s mientras mantengas vigente tu %2$s.
+c_la_noche	%1$s la noche
+c_la_solicitud_de_verificacion_oficial_est	La solicitud de Verificación Oficial (✓) está disponible únicamente para cuentas con Plan Pro o Plan Premium activo.\n\n
+c_la_tarjeta_de_arriba_muestra_cuanto	• La tarjeta de arriba muestra cuánto vale tu mercadería: lo invertido, lo que cobrarías si vendes todo y lo que ganarías.\n\n
+c_las_reservas_online_del_mercado_estan	Las reservas online del mercado están en mantenimiento temporal.
+c_leyendo_el_dni	Leyendo el DNI...
+c_liberar_habitacion	Liberar Habitación
+c_libre	LIBRE
+c_limite_alcanzado_maximo_5_herramientas	Límite alcanzado: Máximo 5 herramientas
+c_limite_diario_alcanzado	Límite diario alcanzado
+c_limpia	Limpia
+c_limpiando_datos	Limpiando Datos
+c_limpiar	Limpiar
+c_limpiar_archivos_locales	Limpiar archivos locales
+c_limpiar_datos	Limpiar datos
+c_limpiar_datos_de	🗑️ Limpiar Datos de %1$s
+c_limpiar_datos_de_prueba	Limpiar datos de prueba
+c_limpiar_historial	Limpiar Historial
+c_limpiar_todo	Limpiar Todo
+c_limpieza_de_datos	LIMPIEZA DE DATOS
+c_liquidar_deuda_total	Liquidar Deuda Total (%1$s)
+c_liquidar_total	Liquidar Total
+c_lista_de_seguidores	Lista de seguidores
+c_listo	Listo
+c_listo_2	%1$s listo
+c_listo_para_aplicar	✅ Listo para aplicar
+c_listo_ya_esta_destacado_lo_revisaremos	⭐ ¡Listo! Ya está destacado. Lo revisaremos en breve.
+c_llamar_huesped	Llamar Huésped
+c_lleno_por_ahora_escribele_al_hospedaje	Lleno por ahora. Escríbele al hospedaje para consultar otras fechas 💬
+c_llevas_en_la_nube_y_consultas	Llevas %1$s en la nube y %2$s consultas con Nexi. Activa tu suscripción cuando quieras para no perder tus beneficios.
+c_logo_propio_en_tickets	Logo propio en tickets
+c_los_clientes_pueden_visitarte_desde_el	Los clientes pueden visitarte desde el Mercado, Directorio y Chats. Cualquier edición (✏️) se actualiza en vivo.
+c_los_clientes_se_guardan_automaticamente	Los clientes se guardan automáticamente al alquilar una habitación, o toca "Nuevo cliente" para agregarlo manualmente.
+c_los_codigos_vencen_automaticamente_o_pue	Los códigos vencen automáticamente o puedes anularlos antes de que se usen.
+c_los_datos_ya_estan_firmados_borra	Los datos ya están firmados. Borra la firma para cambiarlos.
+c_los_fiados_y_abonos_apareceran_aqui	Los fiados y abonos aparecerán aquí
+c_los_huespedes_que_reserven_desde_el	Los huéspedes que reserven desde el mercado o tu enlace público aparecerán aquí para ser confirmados.
+c_los_planes_pagados_incluyen_creditos_ia	🎁 Los planes pagados incluyen créditos IA cada mes:\n• Básico 15 · Profesional 40 · Empresarial 100 · VIP 250\nTambién puedes comprar recargas cuando quieras.
+c_luego	Luego
+c_marca_los_requisitos_reales_que_solicita	Marca los requisitos reales que solicitas durante la evaluación (recuerda: nunca pidas pagos por adelantado ni claves bancarias).
+c_marcar_no_se_presento	Marcar «No se presentó»
+c_marco_actual	Marco actual: %1$s
+c_marco_original	✨ Marco original
+c_marcos_empresariales	Marcos Empresariales
+c_marcos_exclusivos_para_tu_logo_y	Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓.
+c_marcos_vip	Marcos VIP
+c_mas	+ Más
+c_mas_info	Más info ›
+c_mas_interes_del	Más interés del %1$s: %2$s
+c_mas_tarde	Más tarde
+c_matematicamente_exacto	Matemáticamente exacto: %1$s
+c_maximo	Máximo %1$s
+c_maximo_60_habitaciones_por_lote	Máximo 60 habitaciones por lote
+c_maximo_60_habitaciones_por_lote_o	Máximo 60 habitaciones por lote (o usa Configurar por Pisos)
+c_maximo_foto_s_se_usaran_las	Máximo %1$s foto(s); se usarán las primeras %2$s
+c_maximo_fotos_de_referencia_se_usaran	Máximo %1$s fotos de referencia; se usarán las primeras %2$s
+c_medios_de_desembolso_pago	💳 Medios de desembolso / pago: %1$s
+c_mejor_precio	MEJOR PRECIO
+c_mejora_fotos_de_productos_y_redacta	Mejora fotos de productos y redacta descripciones con Estudio IA y Nexi.
+c_mensaje	Mensaje
+c_mensaje_breve_ej_horario_disponible_o	Mensaje breve (ej. horario disponible o consulta)
+c_mensaje_enviado	Mensaje enviado ✓
+c_mensaje_no_enviado	Mensaje no enviado
+c_mensajes_vaciados	Mensajes vaciados
+c_mensual	Mensual
+c_mercado_en_linea	Mercado en Línea
+c_mercado_todos	Mercado: todos
+c_mes	%1$s / mes
+c_mes_2	%1$s · %2$s/mes
+c_meta_de_ingresos_del_mes	Meta de ingresos del mes
+c_metodos_de_pago_aceptados	Métodos de Pago Aceptados 💳
+c_metodos_de_pago_actualizados	Métodos de pago actualizados ✨
+c_metodos_de_pago_que_aceptas	Métodos de Pago que Aceptas 💳
+c_mi_codigo_qr_gomezmart	Mi Código QR GoMezMart
+c_mi_pagina_catalogo_online	Mi Página & Catálogo Online
+c_mi_pagina_servicios_online	Mi Página & Servicios Online
+c_mi_tienda_catalogo_online	Mi Tienda & Catálogo Online
+c_minimo_1_cuota	Mínimo 1 cuota
+c_mira_anuncios_completos_cada_anuncios_re	Mira anuncios completos: cada %1$s anuncios recibes 1 crédito = 1 foto IA.%2$s
+c_mis_colaboraciones	Mis Colaboraciones 🤝
+c_mis_tiendas_online	Mis Tiendas Online
+c_misma_foto_lista_toca_para_cambiar	Misma foto lista · Toca para cambiar o × quitar
+c_mismo_tipo_precio_y_caracteristicas_solo	Mismo tipo, precio y características. Solo agrega su número y sus fotos.
+c_mixto	🔀 Mixto
+c_modalidades_actualizadas	✅ Modalidades actualizadas
+c_modo_invitado_sesion_local	Modo invitado · Sesión local
+c_modo_privado_sin_publicar	🔒 MODO PRIVADO · SIN PUBLICAR
+c_modo_vista_previa_activa_pro_o	Modo vista previa · Activa Pro o Empresarial para guardar
+c_modo_vista_previa_asi_veran_tus	👁️ Modo vista previa: así verán tus clientes la solicitud rápida antes de iniciar chat contigo.
+c_modulo_de_desinstalado_tus_datos_en	Módulo de %1$s desinstalado. Tus datos en la nube siguen seguros.
+c_moneda	Moneda: %1$s
+c_moneda_actualizada_a	Moneda actualizada a %1$s ✨
+c_monto	Monto (%1$s)
+c_monto_2	Monto
+c_monto_a_inyectar_ej_500_00	Monto a inyectar (Ej: 500.00)
+c_monto_a_pagar_ahora	Monto a pagar ahora
+c_monto_a_transferir	Monto a transferir (%1$s)
+c_monto_cuota	Monto Cuota
+c_monto_del_servicio	Monto del Servicio
+c_monto_ej_100_00	Monto (%1$s) (Ej: 100.00)
+c_monto_invalido	Monto inválido
+c_monto_no_valido	Monto no válido
+c_monto_por_cuota_x	Monto por cuota (%1$sx): %2$s
+c_monto_prestado	Monto prestado: %1$s
+c_monto_prestado_con_de_interes	Monto prestado: %1$s con %2$s%% de interés
+c_mora_por_atraso	⚠️ Mora por atraso: %1$s
+c_mostrando	Mostrando: %1$s
+c_mostrando_del_al	Mostrando: del %1$s al %2$s
+c_mostrando_historial_completo	Mostrando: Historial completo
+c_mostrar	%1$s (%2$s) · Mostrar ▾
+c_mostrar_el_panel	Mostrar el panel %1$s
+c_mostrar_hechas_y_canceladas	Mostrar hechas y canceladas
+c_mostrar_productos_agotados_en_mi_vitrina	Mostrar productos agotados en mi vitrina
+c_motivo	Motivo
+c_motivo_de_cancelacion_opcional	Motivo de cancelación (opcional)
+c_motivo_de_la_consulta_opcional	Motivo de la consulta (opcional)
+c_movimiento_s	%1$s movimiento(s)
+c_movimiento_s_toca_para_filtrar	%1$s movimiento(s) · Toca para filtrar
+c_movimientos	📋 Movimientos: %1$s
+c_movimientos_del_turno	MOVIMIENTOS DEL TURNO (%1$s)
+c_muestra_el_logo_de_tu_negocio	Muestra el logo de tu negocio en la cabecera del ticket y documento A4 (Plan %1$s).
+c_muy_pronto_estara_disponible_el_enlace	Muy pronto estará disponible el enlace de descarga 🚀✨
+c_nadie_podra_usarlo_para_unirse_a	Nadie podrá usarlo para unirse a tu equipo.
+c_nadie_te_debe_ahora_mismo	Nadie te debe ahora mismo
+c_nadie_ve_esta_pagina_ni_cambia	Nadie ve esta página ni cambia tu perfil público (Comprador) hasta que presiones Publicar. Agrega fotos, catálogo y datos a tu ritmo.
+c_necesaria_para_mostrarla_en_el_mercado	Necesaria para mostrarla en el Mercado
+c_necesitas_adicionales_y_te_quedan	Necesitas %1$s adicionales y te quedan 
+c_necesitas_al_menos_2_cuentas_registradas	Necesitas al menos 2 cuentas registradas para transferir entre ellas
+c_necesitas_permiso_de_camara_para_tomar	Necesitas permiso de cámara para tomar la foto
+c_negocio	Negocio: %1$s
+c_negocio_eliminado_tu_rol_actual_es	Negocio eliminado. Tu rol actual es: %1$s
+c_negocio_formal_con_ruc_rfc	Negocio formal (con RUC / RFC)
+c_negocio_oficial_verificado	Negocio Oficial Verificado
+c_negocio_publicado_en_el_mercado	🎉 ¡Negocio publicado en el Mercado!
+c_negocios_que_pagan_para_salir_primero	Negocios que pagan para salir primero en todo el Mercado. El orden cambia en cada visita.
+c_nexi_crea_fotos_comerciales_listas_para	%1$s · Nexi crea fotos comerciales listas para el Mercado.\n%2$sCosto: 1 crédito por foto lograda%3$s
+c_nexi_investiga_tu_producto_en_linea	%1$s · Nexi investiga tu producto en línea para rellenar los datos (sin costo de créditos).
+c_nexi_ocultado_reactivalo_en_el_menu	Nexi ocultado. Reactívalo en el menú lateral ☰
+c_nexi_reconoce_el_producto_y_crea	%1$s · Nexi reconoce el producto y crea fotos comerciales.\n%2$sCosto: 1 crédito por foto lograda%3$s
+c_nexi_va_a_ver_tu_foto	Nexi va a ver tu foto y a investigar en línea sobre el producto para rellenar los datos (nombre, categoría, precio referencial y descripción).\n\n
+c_no	No
+c_no_aplica	No aplica
+c_no_encontrado	No encontrado: %1$s
+c_no_encontramos_ningun_producto_adicional	No encontramos ningún producto adicional con el código "%1$s".\n\n¿Deseas registrarlo ahora en la tienda del hotel?
+c_no_es_el_mismo_cancelar	No es el mismo (Cancelar)
+c_no_hay_anuncios_ahora_reintentar	No hay anuncios ahora · Reintentar
+c_no_hay_chats_disponibles_para_reenviar	No hay chats disponibles para reenviar.
+c_no_hay_clientes_con_deuda_pendiente	No hay clientes con deuda pendiente
+c_no_hay_clientes_en_la_lista	No hay clientes en la lista actual para exportar
+c_no_hay_clientes_vencidos_con_celular	No hay clientes vencidos con celular
+c_no_hay_cobros_hoy_para_exportar	No hay cobros hoy para exportar
+c_no_hay_coincidencias_para	No hay coincidencias para '%1$s'.
+c_no_hay_cuotas_pendientes_para_reprograma	No hay cuotas pendientes para reprogramar
+c_no_hay_fotos_en_esta_seccion	No hay fotos en esta sección.
+c_no_hay_gastos_en_este_filtro	No hay gastos en este filtro para exportar
+c_no_hay_habitaciones_disponibles_aun	No hay habitaciones disponibles aún 🛎️
+c_no_hay_habitaciones_disponibles_en_este	No hay habitaciones disponibles en este momento.
+c_no_hay_habitaciones_libres_en_este	No hay habitaciones libres en este momento
+c_no_hay_habitaciones_ocupadas_en_este	No hay habitaciones ocupadas en este momento
+c_no_hay_habitaciones_para_eliminar	No hay habitaciones para eliminar
+c_no_hay_imagen_para_editar	No hay imagen para editar
+c_no_hay_impresoras_vinculadas	No hay impresoras vinculadas
+c_no_hay_ningun_cliente_registrado	No hay ningún cliente registrado
+c_no_hay_productos_disponibles	No hay productos disponibles
+c_no_hay_productos_en_inventario_para	No hay productos en inventario para exportar
+c_no_hay_productos_para_pedir	No hay productos para pedir.
+c_no_hay_reservas_confirmadas	No hay reservas confirmadas
+c_no_hay_suficiente_stock_disponible	No hay suficiente stock disponible
+c_no_hay_un_numero_de_telefono	No hay un número de teléfono registrado para este cliente.
+c_no_hay_una_app_de_contactos	No hay una app de contactos disponible
+c_no_hay_una_app_para_abrir	No hay una app para abrir el archivo
+c_no_instalado	📥 %1$s no instalado
+c_no_mantener	No, mantener
+c_no_pude_verificar_tu_cuenta	No pude verificar tu cuenta
+c_no_puede_cobrar_mas_de_la	⚠️ No puede cobrar más de la deuda total (Máx: %1$s)
+c_no_puede_cobrar_mas_del_saldo	⚠️ No puede cobrar más del saldo (Máx: %1$s)
+c_no_puedes_dejar_mas_de_lo	No puedes dejar más de lo contado
+c_no_puedes_enviar_mensajes_aqui	No puedes enviar mensajes aquí
+c_no_puedes_pedir_en_tu_propio	No puedes pedir en tu propio negocio
+c_no_puedes_reportar_tu_propio_contenido	No puedes reportar tu propio contenido
+c_no_registrado	No registrado
+c_no_se_agregaron_productos	No se agregaron productos
+c_no_se_aplico_interes_para_este	No se aplicó interés para este cliente
+c_no_se_encontraron_chats_con	No se encontraron chats con "%1$s".
+c_no_se_encontraron_clientes	No se encontraron clientes
+c_no_se_encontraron_productos_con_ese	No se encontraron productos con ese filtro 🛍️
+c_no_se_encontro_correo_electronico_asocia	No se encontró correo electrónico asociado
+c_no_se_encontro_el_archivo_de	No se encontró el archivo de respaldo
+c_no_se_encontro_el_cobro_original	No se encontró el cobro original
+c_no_se_encontro_el_producto	No se encontró el producto
+c_no_se_encontro_el_usuario_del	No se encontró el usuario del QR
+c_no_se_encontro_un_navegador_para	No se encontró un navegador para abrir la política de privacidad.
+c_no_se_encontro_una_reserva_activa	No se encontró una reserva activa en esta habitación.
+c_no_se_especifico_la_habitacion	No se especificó la habitación
+c_no_se_especifico_la_habitacion_para	No se especificó la habitación para el registro
+c_no_se_pudieron_abrir_los_ajustes	No se pudieron abrir los ajustes de Android
+c_no_se_pudieron_abrir_los_planes	No se pudieron abrir los planes
+c_no_se_pudieron_preparar_las_fotos	No se pudieron preparar las fotos de referencia
+c_no_se_pudieron_subir_las_fotos	No se pudieron subir las fotos
+c_no_se_pudo_abrir_el_editor	No se pudo abrir el editor de recorte
+c_no_se_pudo_abrir_el_escaner	No se pudo abrir el escáner QR
+c_no_se_pudo_abrir_el_inventario	No se pudo abrir el inventario.
+c_no_se_pudo_abrir_el_mapa	No se pudo abrir el mapa
+c_no_se_pudo_abrir_el_marcador	No se pudo abrir el marcador
+c_no_se_pudo_abrir_el_verificador	No se pudo abrir el verificador de actualizaciones
+c_no_se_pudo_abrir_este_chat	No se pudo abrir este chat
+c_no_se_pudo_abrir_google_play	No se pudo abrir Google Play.
+c_no_se_pudo_abrir_la_aplicacion	No se pudo abrir la aplicación destino
+c_no_se_pudo_abrir_la_camara	No se pudo abrir la cámara de este teléfono.
+c_no_se_pudo_abrir_la_camara_2	No se pudo abrir la cámara: %1$s
+c_no_se_pudo_abrir_la_camara_3	No se pudo abrir la cámara
+c_no_se_pudo_abrir_la_foto	No se pudo abrir la foto
+c_no_se_pudo_abrir_la_foto_2	No se pudo abrir la foto seleccionada
+c_no_se_pudo_abrir_la_galeria	No se pudo abrir la galería
+c_no_se_pudo_abrir_la_pantalla	No se pudo abrir la pantalla: %1$s
+c_no_se_pudo_abrir_play_store	No se pudo abrir Play Store
+c_no_se_pudo_abrir_tus_contactos	No se pudo abrir tus contactos
+c_no_se_pudo_abrir_whatsapp	No se pudo abrir WhatsApp
+c_no_se_pudo_actualizar_el_comprobante	No se pudo actualizar el comprobante
+c_no_se_pudo_actualizar_el_negocio	No se pudo actualizar el negocio principal
+c_no_se_pudo_actualizar_el_seguimiento	No se pudo actualizar el seguimiento
+c_no_se_pudo_actualizar_la_reaccion	No se pudo actualizar la reacción
+c_no_se_pudo_agregar_otra_cuenta	No se pudo agregar otra cuenta
+c_no_se_pudo_bloquear_al_usuario	No se pudo bloquear al usuario
+c_no_se_pudo_cambiar_de_cuenta	No se pudo cambiar de cuenta
+c_no_se_pudo_cancelar	No se pudo cancelar
+c_no_se_pudo_cancelar_ahora_revisa	No se pudo cancelar ahora. Revisa tu conexión.
+c_no_se_pudo_cancelar_la_solicitud	No se pudo cancelar la solicitud
+c_no_se_pudo_cargar_la_entrega	No se pudo cargar la entrega de tu tienda. Revisa tu conexión.
+c_no_se_pudo_cargar_la_foto	No se pudo cargar la foto
+c_no_se_pudo_cargar_la_imagen	No se pudo cargar la imagen
+c_no_se_pudo_cargar_la_tienda	No se pudo cargar la tienda
+c_no_se_pudo_cargar_tus_amigos	No se pudo cargar tus amigos
+c_no_se_pudo_continuar	No se pudo continuar
+c_no_se_pudo_crear_el_archivo	No se pudo crear el archivo
+c_no_se_pudo_crear_el_reporte	No se pudo crear el reporte
+c_no_se_pudo_crear_la_ficha	No se pudo crear la ficha
+c_no_se_pudo_editar_el_mensaje	No se pudo editar el mensaje
+c_no_se_pudo_eliminar	No se pudo eliminar
+c_no_se_pudo_enviar	No se pudo enviar: %1$s
+c_no_se_pudo_enviar_el_mensaje	No se pudo enviar el mensaje. Toca el ! rojo para reintentar.
+c_no_se_pudo_enviar_el_producto	No se pudo enviar el producto. Toca el botón para reintentar.
+c_no_se_pudo_enviar_el_reporte	No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.
+c_no_se_pudo_enviar_el_reporte_2	No se pudo enviar el reporte
+c_no_se_pudo_enviar_la_imagen	No se pudo enviar la imagen. Toca la imagen para reintentar.
+c_no_se_pudo_enviar_la_solicitud	No se pudo enviar la solicitud
+c_no_se_pudo_enviar_la_solicitud_2	No se pudo enviar la solicitud. Verifica tu conexión a internet.
+c_no_se_pudo_enviar_revisa_tu	No se pudo enviar. Revisa tu sesión.
+c_no_se_pudo_generar_el_pdf	No se pudo generar el PDF de prueba
+c_no_se_pudo_generar_el_qr	No se pudo generar el QR: %1$s
+c_no_se_pudo_generar_el_reporte	No se pudo generar el reporte CSV
+c_no_se_pudo_guardar_el_envio	No se pudo guardar el envío
+c_no_se_pudo_guardar_el_producto	No se pudo guardar el producto
+c_no_se_pudo_guardar_el_token	No se pudo guardar el token de forma segura. Inténtalo de nuevo.
+c_no_se_pudo_guardar_la_firma	No se pudo guardar la firma, intenta de nuevo
+c_no_se_pudo_guardar_la_foto	No se pudo guardar la foto
+c_no_se_pudo_guardar_la_foto_2	No se pudo guardar la foto recortada
+c_no_se_pudo_guardar_privacidad_en	No se pudo guardar privacidad en la nube
+c_no_se_pudo_identificar_el_destino	No se pudo identificar el destino del reporte
+c_no_se_pudo_iniciar_el_modulo	No se pudo iniciar el módulo: %1$s
+c_no_se_pudo_iniciar_el_modulo_2	No se pudo iniciar el módulo %1$s
+c_no_se_pudo_instalar	No se pudo instalar %1$s
+c_no_se_pudo_leer_el_contacto	No se pudo leer el contacto
+c_no_se_pudo_leer_el_dni	No se pudo leer el DNI. Toma la foto de cerca, con buena luz y sin reflejos.
+c_no_se_pudo_leer_la_foto	No se pudo leer la foto. Intenta de nuevo.
+c_no_se_pudo_leer_la_imagen	No se pudo leer la imagen seleccionada
+c_no_se_pudo_obtener_la_posicion	No se pudo obtener la posición del mapa
+c_no_se_pudo_obtener_senal_gps	No se pudo obtener señal GPS. Puedes mover el pin manualmente en el mapa.
+c_no_se_pudo_obtener_ubicacion_gps	No se pudo obtener ubicación GPS
+c_no_se_pudo_preparar_la_foto	No se pudo preparar la foto. Revisa tu conexión.
+c_no_se_pudo_preparar_la_foto_2	No se pudo preparar la foto base. Revisa tu conexión.
+c_no_se_pudo_recortar_la_foto	No se pudo recortar la foto
+c_no_se_pudo_redactar_ahora_verifica	No se pudo redactar ahora. Verifica tu conexión e inténtalo de nuevo.
+c_no_se_pudo_reenviar_el_mensaje	No se pudo reenviar el mensaje
+c_no_se_pudo_reiniciar_la_pagina	No se pudo reiniciar la página. Revisa tu conexión.
+c_no_se_pudo_sincronizar	No se pudo sincronizar
+c_no_se_pudo_subir_la_imagen	No se pudo subir la imagen
+c_no_se_pudo_unificar	No se pudo unificar
+c_no_se_pudo_verificar_en_este	No se pudo verificar en este momento. Intenta con mejor señal.
+c_no_se_puede_anular	No se puede anular
+c_no_se_puede_efectuar_el_prestamo	No se puede efectuar el préstamo de %1$s porque el saldo total disponible en la(s) cuenta(s) seleccionada(s) es de solo %2$s.\n\nPor favor, selecciona más cuentas vinculadas o ajusta tus saldos en Ajustes > Cuentas.
+c_no_tiene_celular_registrado_quieres_agre	%1$s no tiene celular registrado. ¿Quieres agregarlo?
+c_no_tienes_colaboraciones_activas	No tienes colaboraciones activas
+c_no_tienes_cuentas_registradas_para_ajust	No tienes cuentas registradas para ajustar
+c_no_tienes_cuentas_registradas_ve_a	No tienes cuentas registradas. Ve a Ajustes > Cuentas para agregar tus tarjetas o efectivo.
+c_no_tienes_habitaciones_libres_para_asign	No tienes habitaciones libres para asignar
+c_no_tienes_mensajes_locales_para_respalda	No tienes mensajes locales para respaldar todavía.
+c_no_tienes_mensajes_sin_leer_en	No tienes mensajes sin leer en este momento.
+c_no_tienes_ningun_sistema_instalado_en	No tienes ningún sistema instalado en este teléfono. Puedes descargarlo desde Gestión en el Mercado.
+c_no_tienes_permiso_para_atender_el	No tienes permiso para atender el chat de este negocio.\nPídele al dueño que lo active en Mi equipo.
+c_no_tienes_permiso_para_ver_el	No tienes permiso para ver el chat de este negocio. Pídele al dueño que lo active en Mi equipo.
+c_no_tienes_productos_disponibles_para_ven	No tienes productos disponibles para vender.
+c_no_vinculado_con_google	No vinculado con Google
+c_no_volver	No, Volver
+c_no_volver_a_mostrar_otra_vez	No volver a mostrar otra vez
+c_no_volveras_a_recibir_mensajes_ni	No volverás a recibir mensajes ni solicitudes de este usuario.
+c_noche	%1$s · %2$s %3$s / noche\n
+c_noche_2	%1$s / noche
+c_noches	%1$s Noches
+c_noches_2	NOCHES
+c_noches_invalidas	Noches inválidas
+c_nombre_completo	Nombre Completo
+c_nombre_del_cliente	Nombre del cliente
+c_nombre_y_celular_son_obligatorios	Nombre y Celular son obligatorios ⚠️
+c_nota	Nota: %1$s
+c_nota_de_venta_activa_emitida_automaticam	✅ Nota de Venta — Activa (emitida automáticamente)\n
+c_nota_de_venta_enviada_a	Nota de venta enviada a %1$s ✅
+c_nota_venta	Nota venta
+c_novedad_publicada_para_tus_seguidores	¡Novedad publicada para tus seguidores! 📢
+c_nueva_actualizacion_disponible	¡Nueva actualización disponible! 🚀
+c_nueva_solicitud	Nueva Solicitud 🤝
+c_nueva_tarea	Nueva tarea
+c_nuevo	Nuevo
+c_nuevo_capital_total_ej_2000_00	Nuevo capital total (Ej: 2000.00)
+c_nuevo_cliente	Nuevo Cliente
+c_nuevo_cliente_2	👤 Nuevo cliente
+c_nuevo_pedido	¡Nuevo Pedido! 🛵
+c_nuevo_producto	🆕 Nuevo producto
+c_nuevo_producto_adicional	Nuevo Producto Adicional
+c_nuevo_proveedor	Nuevo Proveedor
+c_nuevo_tipo	＋ Nuevo tipo
+c_numero_guardado_correctamente	Número guardado correctamente ✅
+c_numero_ya_registrado	Número ya registrado
+c_ocultar	Ocultar
+c_ocultar_a_nexi	Ocultar a Nexi
+c_ocultar_del_mercado_temporalmente	⏸️ ¿Ocultar del Mercado temporalmente?
+c_ocupada	OCUPADA
+c_ocupado	%1$s%% Ocupado
+c_oferta	🏷️ Oferta
+c_ofrezco_delivery	🛵 Ofrezco Delivery
+c_ok	OK
+c_opcion_de_en_vivo	Opción %1$s de %2$s • En vivo
+c_opciones	Opciones: %1$s
+c_opciones_2	🔼 Opciones
+c_opciones_de_elemento	Opciones de Elemento
+c_operacion_multi_equipo_en_tiempo_real	Operación multi-equipo en tiempo real en tienda, hotel y préstamos.
+c_operador_de_internet	Operador de Internet
+c_opiniones	★ %1$s (%2$s opiniones)
+c_orden	Orden: %1$s%2$s ▾
+c_orden_2	Orden: %1$s ⇅
+c_ordenar_clientes	Ordenar clientes
+c_ordenar_lista_por	Ordenar lista por
+c_ordenar_por	Ordenar por
+c_ordenar_por_2	Ordenar por: %1$s
+c_origen_capital_personal	Origen: Capital Personal
+c_origen_de_fondos_actualizado_correctamen	Origen de fondos actualizado correctamente 💼
+c_origen_presupuesto_del_negocio	Origen: Presupuesto del Negocio
+c_original	↺ Original
+c_oscurecimiento_actual	Oscurecimiento actual: %1$s%%
+c_pagado	✅ Pagado%1$s
+c_pagar_el	📅 Pagar el: %1$s
+c_pagar_el_2	Pagar el: %1$s
+c_pagina_publicada_rol_dueno	🌐 PÁGINA PUBLICADA · ROL DUEÑO
+c_pagina_reiniciada_como_nueva	✨ Página reiniciada como nueva
+c_pagina_suspendida	⚠️ Página suspendida
+c_pago_a	Pago a %1$s
+c_pago_anticipado	⚠️ Pago Anticipado
+c_pago_de_registrado	Pago de %1$s registrado ✅
+c_pago_de_sueldos_personal	Pago de Sueldos / Personal
+c_pago_exacto	Pago exacto
+c_pago_pendiente_se_activara_cuando_google	Pago pendiente: se activará cuando Google Play lo confirme.
+c_pago_pendiente_se_cobrara_durante_la	🔴 Pago pendiente: Se cobrará %1$s durante la estancia
+c_pago_programado_de	Pago programado de %1$s
+c_pago_registrado_con_exito	Pago registrado con éxito ✅
+c_pago_unico	Pago Único: %1$s
+c_pago_unico_se_cobrara_la_totalidad	Pago Único: Se cobrará la totalidad en un solo pago.
+c_panel_de_configuracion_publica	PANEL DE CONFIGURACIÓN PÚBLICA: %1$s
+c_para_descargar_bajo_demanda_la_aplicacio	Para descargar %1$s bajo demanda, la aplicación debe estar instalada desde Google Play Store (o mediante el paquete completo con sus módulos).\n\n
+c_para_gestionar_un_negocio_en_gomezmart	Para gestionar un negocio en GoMezMart es necesario crear una cuenta. Esto asegura que tus productos, préstamos y ventas estén siempre a salvo en la nube.
+c_para_hacer_pedidos_falta_tu_nombre	Para hacer pedidos falta tu nombre real y verificar tu correo o tu celular.
+c_para_hoy_mostrar	Para hoy (%1$s) · Mostrar ▾
+c_para_mantener_el_mercado_gomezmart_segur	Para mantener el Mercado GoMezMart seguro y transparente para todos los compradores, confirma los siguientes compromisos antes de publicar tu tienda:
+c_para_negocios_de_alto_volumen_y	Para negocios de alto volumen y hoteles. Facturación electrónica SUNAT: próximamente.
+c_para_publicar_en_el_mercado_completa	⚠️ Para publicar en el mercado, completa: %1$s
+c_para_que_aparezca_en_el_mercado	Para que aparezca en el Mercado le falta:\n\n• 
+c_para_usar_el_dinero_del_negocio	Para usar el dinero del negocio, primero debes configurar un presupuesto de capital activo.
+c_para_ver_esta_seccion_ingresa_tu	Para ver esta sección, ingresa tu PIN de seguridad:
+c_pared_base_activado	Pared Base: ACTIVADO
+c_participando_como	Participando como: %1$s
+c_pasaporte_carnet_extranjeria	Pasaporte / Carnet Extranjería
+c_paso_1_ajuste_de_saldos_de	Paso 1: Ajuste de Saldos de Cuentas
+c_paso_2_de_2	PASO 2 DE 2 · %1$s
+c_paso_2_presupuesto_del_negocio	Paso 2: Presupuesto del Negocio
+c_paso_3_confirmacion_y_sincronizacion	Paso 3: Confirmación y Sincronización
+c_paso_de	Paso %1$s de %2$s
+c_paso_de_3	Paso %1$s de 3
+c_pedido_actualizado_con_exito	Pedido actualizado con éxito ✅
+c_pedido_cancelado	PEDIDO CANCELADO 🚫
+c_pedir	PEDIR 🛵
+c_pedir_aseo	Pedir Aseo
+c_pega_aqui_tu_token_de_apisperu	Pega aquí tu Token de apisperu.com
+c_pendiente	PENDIENTE
+c_pendiente_2	Pendiente
+c_pendiente_de_programar	Pendiente de programar
+c_pendientes	%1$s pendientes
+c_perfil_de_comprador	Perfil de comprador
+c_perfil_de_negocio_actualizado_con_exito	¡Perfil de negocio actualizado con éxito! ✨
+c_perfil_guardado_con_exito	¡Perfil guardado con éxito! ✨
+c_periodo_de_consulta	Periodo de consulta
+c_permiso_bluetooth_requerido	Permiso Bluetooth requerido
+c_permiso_de_camara_necesario_para_tomar	Permiso de cámara necesario para tomar fotos
+c_permiso_de_camara_requerido_para_tomar	Permiso de cámara requerido para tomar fotos
+c_permiso_de_microfono_requerido_para_dict	Permiso de micrófono requerido para dictar
+c_permisos_de	Permisos de %1$s
+c_permite_el_acceso_a_dispositivos_cercano	Permite el acceso a dispositivos cercanos para imprimir
+c_permite_el_acceso_a_dispositivos_cercano_2	Permite el acceso a dispositivos cercanos para vincular tu tiquetera
+c_personal	👤 Personal
+c_personal_2	Personal: %1$s
+c_personalizado_en_vivo	Personalizado • En vivo
+c_personalizar_tus_tickets_con_el_logo	Personalizar tus tickets con el logo de tu empresa se desbloquea desde el 
+c_pide_a_tu_amigo_que_escanee	Pide a tu amigo que escanee este QR desde Comunidad y Usuarios. Tu teléfono y correo siguen protegidos 🔒.
+c_pierde_el_acceso_al_instante_pero	Pierde el acceso al instante, pero conservas su rol y permisos para reactivarlo después.
+c_pin_activo_vacio_mantener	PIN activo (vacío = mantener)
+c_pin_actual	PIN actual
+c_pin_incorrecto	PIN Incorrecto
+c_pin_incorrecto_2	PIN incorrecto
+c_pin_quitado	PIN quitado
+c_piso	PISO %1$s
+c_piso_guardado_con_exito	Piso guardado con éxito
+c_piso_hab	Piso %1$s - Hab %2$s
+c_piso_vaciado	Piso %1$s vaciado
+c_plan_aun_no_esta_disponible_en	Plan '%1$s' aún no está disponible en Google Play Console.
+c_plan_empresarial_activo_todos_los_45	Plan Empresarial activo · Todos los 45 marcos desbloqueados
+c_plan_profesional_15_solidos_incluidos_vi	Plan Profesional · 15 sólidos incluidos + vista previa Empresarial
+c_podras_seguir_escribiendo_cuando_acepte	Podrás seguir escribiendo cuando %1$s acepte tu solicitud.
+c_politica_de_cambios_y_garantia	🔄 Política de Cambios y Garantía
+c_politica_de_privacidad_y_datos	📄 Política de Privacidad y Datos
+c_por	%1$s · Por %2$s
+c_por_cobrar	⚠️ POR COBRAR
+c_por_definir	Por definir
+c_por_favor_completa_todos_los_campos	Por favor, completa todos los campos
+c_por_favor_completa_todos_los_campos_2	Por favor, completa todos los campos requeridos
+c_por_favor_completa_tu_perfil_para	Por favor completa tu perfil para continuar
+c_por_favor_cuentanos_el_nombre_de	Por favor, cuéntanos el nombre de tu negocio para poder continuar.
+c_por_favor_describe_brevemente_la_falla	Por favor describe brevemente la falla
+c_por_favor_escribe_o_selecciona_un	Por favor escribe o selecciona un número
+c_por_favor_ingresa_el_nombre_y	⚠️ Por favor, ingresa el nombre y el monto
+c_por_favor_ingresa_un_correo_y	Por favor ingresa un correo y nombre válidos
+c_por_favor_selecciona_una_ubicacion_en	Por favor selecciona una ubicación en el mapa
+c_por_la_sensibilidad_legal_de_los	Por la sensibilidad legal de los servicios financieros, antes de publicar tu página debes confirmar este compromiso:
+c_por_que_cancelas_el_pedido	¿Por qué cancelas el pedido?
+c_por_seguridad_presiona_confirmar_para_in	Por seguridad, presiona 'Confirmar' para iniciar el borrado total e irrecuperable de tu cuenta.
+c_por_subir	⏳ Por subir
+c_precio	Precio (%1$s)
+c_precio_base_por_noche	Precio base por noche
+c_predeterminado_de_tu_plan	Predeterminado de tu plan
+c_prepara_y_publica_tu_hospedaje	Prepara y publica tu hospedaje
+c_prepara_y_publica_tu_servicio	Prepara y publica tu servicio
+c_prepara_y_publica_tu_tienda	Prepara y publica tu tienda
+c_preparando_enlace_de_la_tienda	Preparando enlace de la tienda... ⏳
+c_preparando_foto_para_recortar	Preparando foto para recortar... ⏳
+c_preparando_habitaciones_y_reservaciones	Preparando habitaciones y reservaciones 🏨
+c_preparando_imagen	Preparando imagen...
+c_preparando_imagen_y_enlace	Preparando imagen y enlace... ⏳
+c_preparar_pagina	Preparar página ➔
+c_presiona_nueva_reserva_para_agendar_una	Presiona 'Nueva Reserva' para agendar una habitación o revisa la pestaña de Solicitudes.
+c_prestamo_otorgado	Préstamo otorgado: %1$s
+c_prestamo_y_cuotas_actualizados	Préstamo y cuotas actualizados ✅
+c_presupuesto	Presupuesto %1$s
+c_presupuesto_2	Presupuesto: %1$s · %2$s
+c_presupuesto_actualizado	Presupuesto actualizado ✅
+c_presupuesto_actualizado_a	✅ Presupuesto actualizado a %1$s
+c_presupuesto_del_negocio	💼 Presupuesto del Negocio
+c_presupuesto_eliminado	Presupuesto eliminado
+c_presupuesto_guardado	Presupuesto guardado
+c_presupuesto_mensual	Presupuesto mensual (%1$s)
+c_presupuesto_mensual_de_trabajo	Presupuesto Mensual de Trabajo (%1$s):
+c_presupuesto_operativo	Presupuesto Operativo
+c_primero_agrega_la_foto_anterior	Primero agrega la foto anterior
+c_primero_completa_el_documento_y_el	Primero completa el documento y el nombre del huésped
+c_primero_debes_registrar_habitaciones_en	Primero debes registrar habitaciones en la pestaña Hotel
+c_primero_debes_registrar_habitaciones_en_2	Primero debes registrar habitaciones en el hotel
+c_primero_edita_el_nombre_de_tu	⚠️ Primero edita el nombre de tu %1$s (✏️)
+c_primero_empareja_tu_ticketera_termica_de	Primero empareja tu ticketera térmica desde los Ajustes de Bluetooth de Android 
+c_primero_publica_una_tienda_en_el	Primero publica una tienda en el Mercado, o selecciona Cuenta Personal.
+c_privacidad_actualizada	Privacidad actualizada 🔒
+c_pro	PRO
+c_pro_2	PRO 🔒
+c_procedencia	Procedencia
+c_procesando_tu_orden	Procesando tu orden...
+c_producto	🆕 Producto
+c_producto_2	Producto
+c_producto_agotado_repon_stock_en_tienda	Producto agotado. Repón stock en Tienda / Extras para venderlo.
+c_producto_anadido_al_inventario	¡Producto añadido al Inventario!
+c_producto_eliminado	Producto eliminado
+c_producto_existente	Producto existente
+c_producto_no_encontrado	Producto no encontrado
+c_producto_no_encontrado_2	Producto no encontrado: %1$s
+c_producto_s	🛒 %1$s producto(s) · %2$s
+c_producto_s_mas_en_este_pedido	+ %1$s producto(s) más en este pedido
+c_producto_unid	%1$s producto%2$s · %3$s unid.
+c_productos_destacados_max	📌 Productos Destacados (máx. %1$s)
+c_productos_mas	+%1$s productos más
+c_productos_total	%1$s productos - Total: %2$s
+c_productos_unificados	Productos unificados
+c_programacion_y_recordatorio	Programación y recordatorio
+c_programado_s	⏰ %1$s programado(s) · %2$s
+c_programar_inicio	Programar inicio
+c_promociones_actualizadas	✅ Promociones actualizadas
+c_propietario	Propietario
+c_propuesta_de_re_diseno_total	✨ Propuesta de RE-DISEÑO TOTAL
+c_proteger_direccion_exacta_mostrar_solo_z	Proteger dirección exacta (mostrar solo zona/distrito)
+c_proximo_pago	Próximo pago: %1$s
+c_proximo_vencimiento_toca_para_revisar_o	Próximo vencimiento: %1$s · Toca para revisar o anular
+c_prueba_con_otro_nombre_codigo_o	Prueba con otro nombre, código o usa + Manual.
+c_pruebas_agotadas_activar_plan_para_segui	⭐ Pruebas agotadas · Activar Plan para seguir
+c_publicando	Publicando...
+c_publicar	PUBLICAR %1$s
+c_publicar_ahora	Publicar Ahora 🚀
+c_publicar_calificacion	PUBLICAR CALIFICACIÓN
+c_publicar_en_el_mercado	Publicar %1$s en el Mercado 🌐
+c_publicar_novedad	PUBLICAR NOVEDAD
+c_publicar_o_administrar_tu_tienda_en	publicar o administrar tu tienda en el Mercado en Línea
+c_publicar_o_editar_tu_tienda_en	publicar o editar tu tienda en el Mercado en Línea
+c_publicar_tu_pagina_en_el_mercado	publicar tu página en el Mercado en Línea
+c_publicar_tu_tienda_de_prestamos_en	publicar tu tienda de préstamos en el Mercado en Línea
+c_publicar_un_comentario_o_resena	publicar un comentario o reseña
+c_puedes_destacar_hasta_20_a_la	Puedes destacar hasta 20 a la vez
+c_puedes_destacar_maximo_productos_en_port	Puedes destacar máximo %1$s productos en portada
+c_puedes_enviar_1_mensaje_inicial_decidira	Puedes enviar 1 mensaje inicial. %1$s decidirá si acepta chatear contigo.
+c_puedes_etiquetar_clientes_como_vip_o	Puedes etiquetar clientes como VIP o Alerta desde su ficha o al registrarlos.
+c_punto_de_entrega	Punto de entrega
+c_que_es_el_capital	¿Qué es el Capital?
+c_que_es_el_costo	¿Qué es el costo?
+c_que_problema_encontraste_en_nuestro_equi	¿Qué problema encontraste en "%1$s"? Nuestro equipo lo revisará.
+c_que_vamos_a_gestionar_hoy	¿Qué vamos a gestionar hoy?
+c_quedan	Quedan %1$s
+c_quedara_un_saldo_pendiente_de_por	⚠️ Quedará un saldo pendiente de %1$s por cobrar
+c_quedo_como_solo_interno_falta	"%1$s" quedó como 📦 Solo interno. Falta: %2$s
+c_quien_puede_enviarme_mensajes	Quién puede enviarme mensajes 🔒
+c_quincenal	Quincenal
+c_quita_una_cuenta_para_poder_agregar	Quita una cuenta para poder agregar otra.
+c_quitar	¿Quitar %1$s?
+c_quitar_2	Quitar
+c_quitar_a	¿Quitar a %1$s?
+c_quitar_de_amigos	Quitar de amigos
+c_quitar_meta	Quitar meta
+c_quitar_pin	Quitar PIN
+c_rango	Rango: %1$s – %2$s
+c_rango_eliminado_correctamente	Rango eliminado correctamente
+c_rango_invalido	Rango inválido
+c_razon_social_obtenida_de_sunat	✓ Razón Social obtenida de SUNAT
+c_reaccionar_a_mensajes	reaccionar a mensajes
+c_reactivar	Reactivar
+c_realizar_pedidos	realizar pedidos
+c_realizar_reservas	realizar reservas
+c_realizar_un_pedido_o_reserva	realizar un pedido o reserva
+c_realizar_venta	REALIZAR VENTA
+c_recaudacion	RECAUDACIÓN
+c_rechazada	RECHAZADA ❌
+c_recomendacion_enviada	¡Recomendación enviada! ✨
+c_recomendada_para_mostrarla_en_el_mercado	Recomendada para mostrarla en el Mercado
+c_recomendada_se_aplicara_a_estas_hab	Recomendada · Se aplicará a estas %1$s hab.
+c_recomendar_a	Recomendar "%1$s" a:
+c_reconfigurar_presupuesto	💰 Reconfigurar Presupuesto
+c_recordar_a	Recordar a %1$s %2$s
+c_recordatorio_de_compromiso	🤝 Recordatorio de Compromiso
+c_recordatorio_de_seguridad_no_envies_clav	🛡️ Recordatorio de seguridad: No envíes claves, fotos de tarjetas ni dinero por adelantado. Toda evaluación inicial es gratuita.
+c_recortar	✂️ Recortar
+c_recortar_portada	Recortar portada
+c_redactando	✨ Redactando...
+c_redactar_con_nexi	✨ Redactar con Nexi
+c_redirigiendo_a_gestion_y_reorganizacion	👥 Redirigiendo a gestión y reorganización de préstamos...
+c_redisenada_con_ia	✨ %1$s rediseñada con IA
+c_rediseno_individual_nexi_mejora_fondo_lu	Rediseño individual · Nexi mejora fondo, luz y presentación manteniendo fiel tu producto.\n%1$sCosto: 1 crédito%2$s
+c_reemplazar_foto	Reemplazar foto
+c_reemplazar_y_aplicar	REEMPLAZAR Y APLICAR
+c_reenviar_mensajes	reenviar mensajes
+c_ref	Ref.: %1$s
+c_ref_2	Ref: %1$s
+c_registrado_manualmente_aun_no_registra_e	Registrado manualmente. Aún no registra estadías en habitaciones.
+c_registrar	Registrar
+c_registrar_cliente	Registrar cliente
+c_registrar_cobro	Registrar Cobro
+c_registrar_fiado	Registrar fiado
+c_registrar_huesped	Registrar Huésped
+c_registrar_pago	Registrar Pago
+c_registrar_pago_2	REGISTRAR PAGO
+c_registrar_pago_a	Registrar Pago a %1$s
+c_registrar_pago_o_adelanto_adicional	+ Registrar Pago o Adelanto Adicional
+c_registrar_prestamo	Registrar Préstamo
+c_registrar_producto	Registrar producto
+c_registrar_salida_con_saldo_pendiente	Registrar Salida con Saldo Pendiente
+c_registrar_servicio	REGISTRAR SERVICIO
+c_registro_guarda_a_tus_clientes_frecuente	• REGISTRO: Guarda a tus clientes frecuentes con su teléfono y dirección.\n
+c_registro_guarda_aqui_los_contactos_de	• REGISTRO: Guarda aquí los contactos de quienes te venden mercancía.\n
+c_reiniciar_conversacion	Reiniciar conversación
+c_reiniciar_pagina	Reiniciar página
+c_reiniciar_pagina_desde_cero	Reiniciar página desde cero
+c_reintentar	Reintentar
+c_reintentar_2	REINTENTAR !
+c_rellenar_datos_del_producto	Rellenar datos del producto
+c_remover	¿Remover?
+c_renovar	Renovar
+c_renovar_o_mantener_mi_plan	💎 Renovar o mantener mi plan
+c_renovar_para_mantener	Renovar para mantener ✓
+c_renovar_para_reactivar	Renovar para reactivar ✓
+c_reordena_las_fotos_con_las_flechas	Reordena las fotos con las flechas o elimina las que desees. La primera foto (Foto 1) será la portada principal de la sección.
+c_reorganizacion_financiera_guardada_con_e	✅ Reorganización Financiera guardada con éxito
+c_reparacion_completada	Reparación completada ✅
+c_reparado	Reparado
+c_reponer	📦 Reponer · %1$s
+c_reponer_stock	Reponer stock · %1$s
+c_reportado	Reportado: %1$s
+c_reportar_al_dueno_y_administracion	Reportar al dueño y administración
+c_reportar_publicacion	Reportar publicación 🚩
+c_reportar_resena	Reportar reseña 🚩
+c_reportar_usuario	Reportar usuario 🚩
+c_reporte	Reporte
+c_reporte_enviado_a_soporte_correctamente	Reporte enviado a soporte correctamente ✅
+c_reporte_enviado_con_exito	Reporte enviado con éxito
+c_reporte_enviado_correctamente_gracias_po	Reporte enviado correctamente. Gracias por ayudarnos 🛡️
+c_requiere_plan_profesional_o_empresarial	Requiere Plan Profesional o Empresarial
+c_requisitos_para_solicitar	📋 Requisitos para solicitar
+c_resenas_y_comentarios	RESEÑAS Y COMENTARIOS (%1$s)
+c_resenas_y_comentarios_2	RESEÑAS Y COMENTARIOS
+c_reserva_aceptada	Reserva aceptada ✅
+c_reserva_aceptada_2	Reserva Aceptada ✅
+c_reserva_hab	📅 Reserva · Hab. %1$s
+c_reserva_rechazada	Reserva Rechazada ❌
+c_reserva_registrada_con_exito	Reserva registrada con éxito ✅
+c_reservada	RESERVADA
+c_reservada_2	Reservada
+c_reservar	Reservar 🛎️
+c_respaldar_solo_texto	Respaldar solo texto (%1$s)
+c_respaldo_seguro_para_tu_catalogo_fotos	Respaldo seguro para tu catálogo, fotos y movimientos del negocio.
+c_responder_a_este_pedido	responder a este pedido
+c_respondiendo_a	Respondiendo a %1$s
+c_restablecer_contrasena	Restablecer Contraseña 🔑
+c_restaurados_chats_y_mensajes	Restaurados %1$s chats y %2$s mensajes ✅
+c_restaurando_chats	Restaurando chats... ⏳
+c_restaurando_cuenta_a_su_estado_original	Restaurando cuenta a su estado original...
+c_restaurar_ahora	Restaurar ahora
+c_restaurar_cuenta_de_cero	¿Restaurar Cuenta de Cero? 🗑️
+c_resultado	Resultado
+c_resultados_actualizados	Resultados actualizados
+c_resumen_de_garantia_o_autenticidad	Resumen de garantía o autenticidad
+c_resumen_de_tus_operaciones_de_hoy	Resumen de tus operaciones de hoy.
+c_resumen_del_ajuste_financiero	📊 Resumen del Ajuste Financiero
+c_retiro_en_local	🏪 Retiro en local
+c_revisa_los_cambios_y_guarda	Revisa los cambios y guarda.
+c_revisa_los_montos_minimo_y_maximo	Revisa los montos mínimo y máximo
+c_revisa_o_completa_los_datos_despues	Revisa o completa los datos. Después puedes agregar la foto.
+c_revisar	Revisar
+c_rol	Rol: %1$s
+c_rol_2	Rol: %1$s · %2$s
+c_ruc	RUC: %1$s
+c_ruc_2	RUC %1$s
+c_ruc_no_encontrado_en_sunat	RUC no encontrado en SUNAT
+c_ruc_no_encontrado_o_invalido	RUC no encontrado o inválido
+c_saldo_actual	Saldo actual: %1$s
+c_saldo_actualizado	Saldo actualizado: %1$s
+c_saldo_disponible_ahora	Saldo disponible ahora (%1$s)
+c_saldo_disponible_en_cuenta_s_seleccionad	Saldo disponible en cuenta(s) seleccionada(s): %1$s
+c_saldo_en	Saldo en %1$s (%2$s):
+c_saldo_insuficiente_en	Saldo insuficiente en %1$s
+c_saldo_pendiente	Saldo pendiente: %1$s
+c_saldo_pendiente_2	SALDO PENDIENTE
+c_saldo_pendiente_3	Saldo Pendiente
+c_saldo_restante_acumulado	SALDO RESTANTE ACUMULADO
+c_saldos_actualizados	✅ Saldos actualizados
+c_salida_estimada_12_00_pm	🚪 Salida estimada: %1$s (12:00 PM)
+c_salir	Salir
+c_salir_del_equipo	Salir del equipo
+c_salir_del_modo_invitado	Salir del Modo Invitado
+c_saliste_del_equipo	Saliste del equipo.
+c_se_abrira_whatsapp_con_el_mensaje	Se abrirá WhatsApp con el mensaje listo para cada cliente vencido. Envíalo y vuelve a la app: te mostraré el siguiente.\n\n
+c_se_anulara_el_cobro_de	Se anulará el cobro de %1$s 
+c_se_anulara_el_cobro_de_2	Se anulará el cobro de %1$s.\n\n
+c_se_aplicara_a_estas_habitaciones	Se aplicará a estas %1$s habitaciones
+c_se_aplico_el_de_interes_para	Se aplicó el %1$s%% de interés para este cliente
+c_se_aplico_un_de_margen_para	Se aplicó un %1$s%% de margen para %2$s. Puedes modificarlo.
+c_se_borrara_de_este_telefono_y	Se borrará de este teléfono y de tu copia de seguridad en la nube, con sus fotos. No se podrá recuperar. La otra persona conserva su propia copia.
+c_se_borrara_lo_que_llevas_contado	Se borrará lo que llevas contado (%1$s productos). El stock no cambia.
+c_se_borrara_tu_capital_de_trabajo	Se borrará tu capital de trabajo configurado. Los cálculos de disponibilidad volverán a cero.
+c_se_borraran_las_imagenes_archivos_en	Se borrarán las imágenes/archivos en caché de este chat (%1$s) para liberar espacio. Tus mensajes de texto se mantendrán intactos.
+c_se_borraran_los_mensajes_y_fotos	Se borrarán los mensajes y fotos de este chat en este teléfono y en tu copia de seguridad en la nube. No se podrán recuperar. El chat queda en tu lista.
+c_se_cargara_a	Se cargará a %1$s
+c_se_compartio_en_tu_chat_con	Se compartió "%1$s" en tu chat con %2$s.
+c_se_corregira_el_stock_de_producto	Se corregirá el stock de %1$s producto(s) con lo que contaste y quedará registrado como "%2$s".
+c_se_crearan_habitaciones_en_piso	✓ Se crearán %1$s habitaciones (%2$s – %3$s) en Piso %4$s
+c_se_crearan_nuevas_en_piso_ya	Se crearán %1$s nuevas en Piso %2$s (%3$s ya existen y se omitirán)
+c_se_detectaron_terminos_prohibidos_cobros	⚠️ Se detectaron términos prohibidos (cobros por adelantado o claves)
+c_se_el_primero_en_calificar	☆ Sé el primero en calificar
+c_se_el_primero_en_calificar_este	Sé el primero en calificar este negocio ✨
+c_se_eliminara_del_historial_de_movimiento	Se eliminará %1$s del historial de movimientos.\n\n
+c_se_eliminaran_de_la_memoria_de	Se eliminarán de la memoria de tu dispositivo todos los datos guardados en Modo Invitado. Esta acción no se puede deshacer.
+c_se_eliminaran_de_tu_telefono_y	Se eliminarán de tu teléfono y de la nube todos los productos, configuraciones, inventarios, registros, clientes y movimientos guardados.%1$s\n\nTu cuenta quedará como nueva, lista para empezar desde cero.
+c_se_encontro_este_cliente_en_tu	Se encontró este cliente en tu Registro de Clientes:\n\n%1$s\n\n¿Deseas autocompletar sus datos?
+c_se_enviara_un_pedido_a_cada	🧾 Se enviará un pedido a cada tienda. En el siguiente paso eliges cómo recibir cada uno.
+c_se_incluyeron_movimientos_registrados_mi	Se incluyeron movimientos registrados mientras contabas
+c_se_liberara_espacio_en_este_dispositivo	Se liberará espacio en este dispositivo quitando el módulo de %1$s.\n\n
+c_se_liberara_todo_el_espacio_que	Se liberará todo el espacio que ocupa tu respaldo de chats en la nube. Tus mensajes locales en este teléfono NO se borrarán.
+c_se_muestran_en_el_mercado_llena	Se muestran en el Mercado. Llena solo lo que aplique.
+c_se_necesita_el_permiso_de_dispositivos	Se necesita el permiso de dispositivos cercanos (Bluetooth) para buscar tu ticketera.
+c_se_necesita_permiso_de_camara_para	Se necesita permiso de cámara para fotografiar el DNI
+c_se_quitara_esta_imagen_de_la	Se quitará esta imagen de la sección.
+c_se_registro_una_venta_por_en	Se registró una venta por %1$s en %2$s
+c_se_requiere_permiso_de_camara_para	Se requiere permiso de cámara para tomar fotos
+c_se_requiere_permiso_de_microfono_para	Se requiere permiso de micrófono para hablar con Nexi
+c_se_requiere_permiso_de_microfono_para_2	Se requiere permiso de micrófono para dictar 🎙️
+c_se_sumara_a_la_cuenta_de	Se sumará a la cuenta de la habitación o huésped
+c_se_sumara_el_costo_proporcional_segun	Se sumará el costo proporcional según la tarifa de la habitación.
+c_se_sumaran_unidades_en_producto_s	Se sumarán %1$s unidades en %2$s producto(s) y quedará registrado como "%3$s".
+c_seguimiento	Seguimiento
+c_seguir	+ Seguir
+c_seguir_aqui	Seguir aquí
+c_seguir_con_recorte_manual	Seguir con recorte manual
+c_seguir_esta_tienda_y_recibir_sus	seguir esta tienda y recibir sus novedades
+c_seguir_tiendas	seguir tiendas
+c_segun_el_sistema_solo_deberia_haber	Según el sistema solo debería haber %1$s en caja y vas a sacar %2$s. Si vendiste algo sin registrarlo, regístralo primero.
+c_seguro	¿Seguro?
+c_seguro_que_deseas_eliminar_de_la	¿Seguro que deseas eliminar "%1$s" de la tienda del hotel?
+c_seleccion_multiple	Selección múltiple
+c_selecciona_al_menos_un_requisito_o	Selecciona al menos un requisito o escribe una aclaración
+c_selecciona_el_tipo_de_rubro_para	Selecciona el tipo de rubro para tu cuenta
+c_selecciona_la_moneda_de_tu_negocio	Selecciona la moneda de tu negocio 🌎
+c_selecciona_productos_para_enviar	Selecciona productos para enviar
+c_selecciona_tu_negocio	Selecciona tu Negocio
+c_selecciona_tu_pais_y_moneda	Selecciona tu país y moneda 🌎
+c_selecciona_tu_ticketera_bluetooth	Selecciona tu ticketera Bluetooth
+c_selecciona_una_foto_desde_tus_albumes	Selecciona una foto desde tus álbumes
+c_selecciona_una_habitacion_o_huesped	Selecciona una habitación o huésped
+c_selecciona_una_o_varias_desde_tus	Selecciona una o varias desde tus álbumes
+c_seleccionada	Seleccionada: %1$s
+c_seleccionados	Seleccionados: %1$s/%2$s
+c_seleccionar_cliente	Seleccionar Cliente
+c_seleccionar_fecha_final	Seleccionar fecha final
+c_seleccionar_fecha_inicial	Seleccionar fecha inicial
+c_seleccionar_imagen	Seleccionar Imagen
+c_seleccionar_impresora	Seleccionar Impresora
+c_seleccionar_piso_a_vaciar	Seleccionar Piso a vaciar
+c_seleccionar_piso_para_editar	Seleccionar Piso para Editar
+c_seleccionar_tiquetera	Seleccionar tiquetera
+c_seleccione_cuota_a_reprogramar	Seleccione Cuota a Reprogramar
+c_seleccione_el_tipo_de_documento	Seleccione el tipo de documento
+c_semana_completa	Semana completa
+c_semanal	Semanal
+c_servicio_de_agua_potable	Servicio de Agua Potable
+c_servicio_de_luz_electricidad	Servicio de Luz / Electricidad
+c_servicio_internet_luz_agua	Servicio (Internet, Luz, Agua...)
+c_servicios_de_nube_no_disponibles	Servicios de nube no disponibles ☁️
+c_servicios_especializados	Servicios Especializados
+c_sesion_local_anonima	⚡ SESIÓN LOCAL ANÓNIMA
+c_si	Sí
+c_si_aceptas_podra_escribirte_y_el	Si aceptas, podrá escribirte y el chat pasará a tu bandeja principal.
+c_si_borrar_datos	Sí, Borrar Datos
+c_si_borrar_modulo	Sí, Borrar Módulo
+c_si_cancelar	Sí, cancelar
+c_si_cerrar_sesion	Sí, Cerrar Sesión
+c_si_deshacer	Sí, deshacer
+c_si_eliminar	Sí, Eliminar
+c_si_eliminar_cuenta	Sí, Eliminar Cuenta
+c_si_eliminar_negocio	Sí, Eliminar Negocio
+c_si_eliminar_todo	Sí, Eliminar Todo
+c_si_entregado	Sí, entregado
+c_si_ingresas_un_celular_debe_ser	Si ingresas un celular, debe ser un número válido 📱
+c_si_limpiar_datos	Sí, Limpiar Datos
+c_si_limpiar_datos_2	Sí, limpiar datos
+c_si_liquidar_todo	Sí, Liquidar Todo
+c_si_no_se_presento	Sí, no se presentó
+c_si_ocultar	Sí, ocultar
+c_si_pagar_ahora	Sí, Pagar ahora
+c_si_reiniciar	Sí, reiniciar
+c_si_restaurar	Sí, Restaurar
+c_si_restaurar_datos	Sí, Restaurar Datos
+c_si_retirar	Sí, Retirar
+c_si_unificar	Sí, unificar
+c_siguiendo	Siguiendo ✓
+c_siguiendo_2	✓ Siguiendo
+c_siguiente	Siguiente
+c_siguiente_2	Siguiente ➔
+c_siguiente_pago	Siguiente pago: %1$s
+c_siguiente_recordatorio_de_enviados	Siguiente recordatorio (%1$s de %2$s enviados)
+c_silencio	Silencio
+c_sin_acceso_a_dispositivos_cercanos_no	Sin acceso a dispositivos cercanos no se puede imprimir por Bluetooth
+c_sin_archivos_multimedia_locales_0_kb	Sin archivos multimedia locales (0 KB)
+c_sin_asignar	Sin asignar
+c_sin_calificaciones_aun	Sin calificaciones aún
+c_sin_celular	Sin celular
+c_sin_clientes_en	Sin clientes en "%1$s"
+c_sin_conexion_a_internet	Sin conexión a internet.
+c_sin_conexion_a_internet_2	Sin conexión a internet 📶
+c_sin_conexion_a_internet_para_verificar	Sin conexión a internet para verificar actualizaciones
+c_sin_conexion_a_internet_verifica_tu	Sin conexión a internet. Verifica tu red.
+c_sin_conexion_a_reniec_sunat	Sin conexión a RENIEC/SUNAT
+c_sin_correo_modo_invitado	Sin correo (Modo Invitado)
+c_sin_cuenta_registrada	Sin cuenta registrada
+c_sin_datos_guardados_limpio	Sin datos guardados (Limpio)
+c_sin_delivery	🛵 Sin delivery
+c_sin_estadias_en	Sin estadías en %1$s
+c_sin_foto_de_fondo	Sin foto de fondo 📷
+c_sin_habitaciones_disponibles	Sin habitaciones disponibles
+c_sin_impresoras_bluetooth_emparejadas	Sin impresoras Bluetooth emparejadas
+c_sin_interes	Sin interés
+c_sin_interes_registrado	Sin interés registrado
+c_sin_limite	Sin límite
+c_sin_metodos_de_pago_configurados_toca	Sin métodos de pago configurados (toca ✏️ Editar pagos)
+c_sin_modulos_instalados_listos_en_la	Sin módulos instalados · Listos en la nube
+c_sin_movimientos	Sin movimientos
+c_sin_numero_de_telefono	Sin número de teléfono
+c_sin_numero_de_telefono_registrado	Sin número de teléfono registrado
+c_sin_numero_registrado	📵 Sin número registrado
+c_sin_numero_registrado_2	Sin número registrado
+c_sin_permiso_de_camara_no_se	Sin permiso de cámara no se pueden tomar fotos. Actívalo en Ajustes.
+c_sin_presupuesto_activo_pulsa_ajustar_cap	Sin presupuesto activo. Pulsa 'Ajustar Capital Operativo' para configurar.
+c_sin_productos_en_la_simulacion	Sin productos en la simulación
+c_sin_productos_en_la_simulacion_elige	Sin productos en la simulación. Elige uno de tu inventario.
+c_sin_resultados_para	Sin resultados para "%1$s"
+c_sin_solicitudes_pendientes	Sin solicitudes pendientes
+c_sin_stock	Sin stock
+c_sin_stock_disponible	Sin stock disponible
+c_sin_ticketera_bluetooth_vinculada	⚪ Sin ticketera Bluetooth vinculada
+c_sin_ticketera_bluetooth_vinculada_2	Sin ticketera Bluetooth vinculada
+c_sin_tiendas_exactas_en_mostrando_negocio	Sin tiendas exactas en %1$s; mostrando negocios cercanos en %2$s.
+c_sin_tiquetera_vinculada	Sin tiquetera vinculada
+c_sincronizacion	Sincronización
+c_sincronizacion_completa	¡Sincronización completa!
+c_sincronizacion_de_cartera	Sincronización de Cartera
+c_sincronizacion_de_compromisos	Sincronización de Compromisos
+c_sincronizacion_de_cuentas	Sincronización de Cuentas
+c_sincronizacion_en_la_nube	Sincronización en la nube
+c_sincronizacion_finalizada	Sincronización finalizada
+c_sincronizacion_iniciada	Sincronización iniciada ☁️
+c_sincronizando	Sincronizando...
+c_sincronizando_cobros_y_cronogramas	Sincronizando cobros y cronogramas 💰
+c_sincronizando_datos_con_la_nube	Sincronizando datos con la nube... ☁️
+c_sincronizando_datos_de	Sincronizando datos de %1$s...
+c_sincronizando_secciones_y_datos_con_la	Sincronizando secciones y datos con la nube ☁️
+c_sincronizando_tus_chats	Sincronizando tus chats...
+c_sincronizar	Sincronizar
+c_sincronizar_ahora	Sincronizar ahora
+c_sincronizar_entre_pisos	Sincronizar entre pisos
+c_sincronizar_todo	Sincronizar Todo
+c_sincronizar_tus_datos_en_la_nube	sincronizar tus datos en la nube
+c_sistema_del_gasto	Sistema del gasto
+c_sistemas_base_de_gomezmart_incluidos	Sistemas base de GoMezMart incluidos
+c_sobro	Sobró %1$s
+c_solicitar_informacion_de_prestamo	💬 Solicitar información de préstamo
+c_solicitar_informacion_de_prestamo_2	solicitar información de préstamo
+c_solicitar_prestamo	SOLICITAR PRÉSTAMO
+c_solicitar_verificacion	🛡️ Solicitar Verificación
+c_solicitud_aceptada	Solicitud aceptada ✅
+c_solicitud_cancelada	Solicitud cancelada
+c_solicitud_de_amistad_cancelada	Solicitud de amistad cancelada
+c_solicitud_de_aseo_registrada	Solicitud de aseo registrada 🧹
+c_solicitud_de_aseo_registrada_2	Solicitud de ASEO registrada 🧹
+c_solicitud_de_mensaje_de	📩 Solicitud de mensaje de %1$s
+c_solicitud_de_mensaje_enviada	⏳ Solicitud de mensaje enviada
+c_solicitud_de_verificacion_enviada_te_avi	✅ Solicitud de verificación enviada. Te avisaremos pronto.
+c_solicitud_en_revision	Solicitud en revisión ⏳
+c_solicitud_en_revision_2	Solicitud en revisión
+c_solicitud_enviada_con_exito	Solicitud enviada con éxito ✅
+c_solicitud_enviada_esperando_respuesta	⏳ Solicitud enviada · esperando respuesta
+c_solicitud_no_aprobada	Solicitud no aprobada
+c_solicitud_rechazada	🚫 Solicitud rechazada
+c_solicitud_rechazada_2	Solicitud rechazada
+c_solicitudes	Solicitudes (%1$s)
+c_solido	Sólido
+c_solido_plan_profesional	🎨 Sólido · Plan Profesional
+c_solo_dar_salida	Solo dar salida
+c_solo_el_dueno_del_negocio_puede	Solo el dueño del negocio puede gestionar el equipo.
+c_solo_envios	Solo envíos
+c_solo_hay_disponibles_en_inventario	Solo hay %1$s disponibles en inventario
+c_solo_llenar_datos_sin_gastar_creditos	Solo llenar datos (sin gastar créditos)
+c_solucionado	SOLUCIONADO
+c_stock	Stock: %1$s
+c_stock_actual_und	Stock actual: %1$s und.
+c_stock_actual_unidades_categoria	Stock actual: %1$s unidades | Categoría: %2$s
+c_stock_actualizado_en_producto_s	Stock actualizado en %1$s producto(s)
+c_stock_actualizado_und	Stock actualizado: %1$s und.
+c_stock_al_limite	⚠️ Stock al límite
+c_stock_corregido_en_producto_s	Stock corregido en %1$s producto(s)
+c_stock_invalido	Stock inválido
+c_sube_el_logo_de_tu_hotel	⚠️ Sube el logo de tu hotel antes de publicar
+c_sube_una_foto_de_portada_para	⚠️ Sube una foto de portada para tu hotel antes de publicar
+c_subiendo	SUBIENDO…
+c_subiendo_fotografias	Subiendo fotografías 📸
+c_subir	⬆️ Subir
+c_subir_2	Subir
+c_subir_3	SUBIR
+c_subir_a_plan_empresarial_1_5	👑 Subir a Plan Empresarial (1.5 GB + 50/día)
+c_sumar	Sumar
+c_sumar_a_su_cuenta	Sumar a su cuenta
+c_sumar_al_stock	¿Sumar al stock?
+c_sumar_al_stock_2	Sumar al stock
+c_sumar_unidades	Sumar unidades
+c_superaste_el_stock_disponible	⚠️ Superaste el stock disponible (%1$s)
+c_suspender	Suspender
+c_suspender_a	¿Suspender a %1$s?
+c_suspendida	SUSPENDIDA
+c_suspendido	Suspendido
+c_sync_en_tiempo_real_colaboradores	Sync en tiempo real + %1$s colaboradores
+c_taladro_herramienta	Taladro / Herramienta
+c_tambien_crear_fotos_comerciales	✨ También crear fotos comerciales
+c_tambien_envio_a_otros_paises	🌎 También envío a otros países
+c_te_deben_con_la_fecha_ya	Te deben %1$s con la fecha ya pasada
+c_te_enviamos_un_enlace_a_para	Te enviamos un enlace a %1$s para verificar tu correo.
+c_te_faltan	Te faltan %1$s
+c_te_leo	Te leo 👀
+c_te_quedan_vence_el_ver_uso	Te quedan %1$s%2$s · Vence el %3$s · Ver uso de beneficios
+c_te_quedaran	Te quedarán %1$s
+c_te_regala_creditos_ia_cada_mes	%1$s te regala %2$s créditos IA cada mes. Si necesitas más, compra una recarga.
+c_tel	Tel: %1$s
+c_telefono	Teléfono
+c_terminar	Terminar
+c_texto_bloqueado_por_politicas	⚠️ Texto bloqueado por políticas: "%1$s"
+c_texto_copiado	Texto copiado
+c_texto_no_permitido_por_politicas	⚠️ Texto no permitido por políticas: "%1$s"
+c_texto_no_permitido_por_politicas_al	⚠️ Texto no permitido por políticas al consumidor: "%1$s"
+c_texto_rechazado_no_se_permiten_cobros	⚠️ Texto rechazado: no se permiten cobros por adelantado ni solicitudes de claves
+c_ticket_de_prueba_enviado_a	Ticket de prueba enviado a %1$s
+c_ticketera_bluetooth_desvinculada	Ticketera Bluetooth desvinculada
+c_ticketera_vinculada	Ticketera vinculada: %1$s
+c_tickets_de_venta_con_tu_marca	Tickets de venta con tu marca para imprimir o compartir. Facturación electrónica SUNAT: próximamente.
+c_tickets_y_comprobantes_internos_con_tu	Tickets y comprobantes internos con tu logo
+c_tiempo_de_uso_tiempo_transcurrido	⏱️ TIEMPO DE USO: Tiempo transcurrido.\n\n
+c_tienda	Tienda: %1$s
+c_tienda_100_online_ocultar_direccion_exac	🔒 Tienda 100% online (ocultar dirección exacta en mapa)
+c_tienda_no_disponible	Tienda no disponible
+c_tienda_no_disponible_2	Tienda no disponible 🏪
+c_tienda_online_activa	Tienda Online Activa ●
+c_tienda_online_cobertura	📍 Tienda online · Cobertura: %1$s
+c_tienda_publicada_rol_dueno	🌐 TIENDA PUBLICADA · ROL DUEÑO
+c_tienda_transformada_por_la_ia	¡Tienda transformada por la IA! 🪄✨
+c_tiendas	%1$s tiendas
+c_tiendas_publicadas_de	Tiendas publicadas de %1$s
+c_tienes_cuotas_por_cobrar_hoy_total	Tienes %1$s cuotas por cobrar hoy. Total: %2$s.
+c_tienes_la_ultima_version_de_gomezmart	Tienes la última versión de GoMezMart instalada ✅
+c_tienes_productos_por_agotarse	Tienes %1$s productos por agotarse
+c_tienes_solicitudes_nuevas	Tienes %1$s solicitudes nuevas
+c_tipo_actualizado_en_habitaciones	Tipo actualizado en %1$s habitaciones
+c_tipo_de_gasto	Tipo de gasto
+c_tipos	⚙ Tipos
+c_tipos_de_habitacion	Tipos de habitación
+c_titulo_de_la_seccion_ej_nuestras	Título de la sección (ej. Nuestras Instalaciones)
+c_toallas_de_bano	Toallas de Baño
+c_toca_1_o_mas_palabras	🎨 Toca 1 o más palabras:
+c_toca_abajo_para_elegir_o_tomar	Toca abajo para elegir o tomar una foto
+c_toca_aqui_para_establecer_un_presupuesto	Toca aquí para establecer un presupuesto mensual
+c_toca_aqui_para_ver_tu_lista	Toca aquí para ver tu lista de cobranzas
+c_toca_cualquier_producto_para_agregarlo_a	Toca cualquier producto para agregarlo al carrito
+c_toca_el_boton_para_registrar_tu	Toca el botón para registrar tu primer cliente o préstamo.
+c_toca_los_productos_que_quieres_eliminar	Toca los productos que quieres eliminar
+c_toca_para_descargar_y_actualizar_ahora	Toca para descargar y actualizar ahora.
+c_toca_para_escribir_tu_codigo_hex	Toca para escribir tu código #HEX
+c_toca_para_habilitar_y_detectar_tu	Toca para habilitar y detectar tu tiquetera
+c_toca_para_quitar_tu_reaccion	Toca para quitar tu reacción
+c_toca_para_ver_tu_uso_de	%1$s · Toca para ver tu uso de beneficios
+c_toca_productos_para_sumar	Toca productos para sumar
+c_toca_una_cuenta_para_entrar_sin	Toca una cuenta para entrar sin escribir la contraseña.
+c_tocar_para_aseo	Tocar para aseo
+c_todas_las_habitaciones_del_al_ya	Todas las habitaciones del %1$s al %2$s ya existen
+c_todas_las_habitaciones_del_rango_ya	Todas las habitaciones del rango ya existen
+c_todas_las_habitaciones_estan_aseadas	¡Todas las habitaciones están aseadas! ✨
+c_todas_las_habitaciones_registradas_ya_es	Todas las habitaciones registradas ya están colocadas en el plano.
+c_todas_las_habitaciones_ya_estan_en	Todas las habitaciones ya están en el mapa.
+c_todo_al_dia	¡Todo al día!
+c_todo_el_catalogo	Todo el catálogo
+c_todo_listo_para_actualizar_tu_informacio	✅ Todo listo para actualizar tu información financiera.\n\nAl hacer clic en Guardar Reorganización, tus nuevos saldos y presupuestos quedarán guardados y sincronizados.
+c_todos_los_datos_de_han_sido	Todos los datos de %1$s han sido borrados. Sistema completamente limpio ✅
+c_token_de_consultas_reniec_sunat	Token de Consultas RENIEC / SUNAT
+c_token_guardado	Token guardado
+c_toma_o_elige_una_foto_rapida	Toma o elige una foto rápida del producto para que la IA genere su imagen profesional y complete nombre, descripción y precio.
+c_tomar_foto	📷 Tomar foto
+c_total	Total: %1$s
+c_total_a_cobrar	Total a cobrar: %1$s%2$s
+c_total_a_devolver	Total a devolver: %1$s
+c_total_a_devolver_capital	Total a devolver: %1$s (Capital: %2$s + %3$s%%)
+c_total_a_pagar	Total a pagar: %1$s
+c_total_al_dia	✓ TOTAL AL DÍA
+c_total_estadia_noche_s	Total estadía: %1$s (%2$s noche(s))
+c_total_fiado_se_suma_a_la	Total fiado: %1$s · se suma a la deuda del cliente.
+c_total_habitaciones	Total: %1$s habitaciones (%2$s)%3$s
+c_trabaja_en_paralelo_con_tu_equipo	Trabaja en paralelo con tu equipo manteniendo caja y stock al día.
+c_transferencia_realizada	Transferencia realizada: %1$s ➔ %2$s ✅
+c_transferir	Transferir
+c_transferir_entre_cuentas	🔄 Transferir entre Cuentas
+c_transporte	Transporte
+c_tu_aun_no_esta_descargado_en	Tu %1$s aún no está descargado en este dispositivo.\n\nPresiona 'Instalar Sistema' para descargarlo e ingresar.
+c_tu_caja_esta_lista	TU CAJA ESTÁ LISTA
+c_tu_correo_aun_no_esta_verificado	Tu correo %1$s aún no está verificado. Te enviamos un enlace; ábrelo y vuelve aquí.
+c_tu_correo_esta_verificado_con_eso	✔ Tu correo %1$s está verificado. Con eso ya puedes pedir.
+c_tu_cuenta_no_tiene_correo_verifica	Tu cuenta no tiene correo. Verifica tu celular abajo para poder pedir.
+c_tu_cuenta_sigue_aprobada_renueva_tu	Tu cuenta sigue aprobada. Renueva tu Plan Profesional, Empresarial o VIP para reactivar la insignia ✓.
+c_tu_cuenta_tienda_y_productos_han	Tu cuenta, tienda y productos han sido eliminados por completo del mercado ✅
+c_tu_cuenta_ya_cuenta_con_aprobacion	Tu cuenta ya cuenta con aprobación oficial, pero la insignia ✓ se pausó al vencer tu plan Pro o Premium.\n\n
+c_tu_dejara_de_mostrarse_en_el	Tu %1$s dejará de mostrarse en el Mercado en Línea.\n\n
+c_tu_es_de_cortesia_no_incluye	🎁 Tu %1$s es de cortesía: no incluye cuota mensual de créditos IA. 
+c_tu_esta_en_linea	Tu %1$s está en línea 🌐
+c_tu_gps_esta_activo_para_mostrar	Tu GPS está activo para mostrar tiendas locales, distancias exactas y acelerar entregas.
+c_tu_insignia_oficial_fue_retirada_por	Tu insignia oficial fue retirada por administración.
+c_tu_insignia_oficial_fue_revocada_por	Tu insignia oficial fue revocada por la administración de GoMezMart. Si crees que es un error, comunícate con soporte.
+c_tu_nube_actual	☁️ Tu nube actual (%1$s)
+c_tu_nube_gratuita_20_mb_esta	⚠️ Tu nube gratuita (20 MB) está casi llena. Amplía desde 150 MB hasta 5 GB.
+c_tu_opinion_ayuda_a_otros_compradores	Tu opinión ayuda a otros compradores a elegir con confianza.
+c_tu_pagina_fue_suspendida_temporalmente	Tu página fue suspendida temporalmente
+c_tu_perfil_ahora_muestra	Tu perfil ahora muestra: %1$s ✨
+c_tu_perfil_ahora_muestra_2	Tu perfil ahora muestra: %1$s
+c_tu_perfil_publico_no_cambiara	Tu perfil público no cambiará.
+c_tu_regalo_vence_en_horas	⏳ Tu regalo vence en %1$s horas
+c_tu_repartidor	Tu repartidor 🛵
+c_tu_repartidor_esta_aqui	Tu repartidor está aquí 🛵
+c_tu_rol_en_el_equipo_no	Tu rol en el equipo no incluye ver ni atender pedidos. Pídeselo al dueño.
+c_tu_saldo	Tu saldo
+c_tu_saldo_credito_plan_comprados	Tu saldo: %1$s crédito%2$s (plan %3$s · comprados %4$s)
+c_tu_se_oculto_del_mercado_modo	Tu %1$s se ocultó del Mercado (modo privado activo)
+c_tu_sesion_es_correcta_pero_la	Tu sesión es correcta, pero la conexión falló al cargar tus datos. Revisa tu internet e inténtalo de nuevo: tu cuenta y tus datos siguen intactos.
+c_tu_suscripcion_actual_cubre_este_plan	Tu suscripción actual cubre este plan · Puedes elegir otro nivel para actualizar
+c_tu_ultimo_inicio_de_sesion_supera	Tu último inicio de sesión supera los 10 minutos. Por seguridad, escribe ELIMINAR para confirmar el borrado definitivo e irrecuperable de tu cuenta.
+c_tu_ya_esta_visible_para_clientes	Tu %1$s "%2$s" ya está visible para clientes.\n\n
+c_turno	Turno
+c_tus_colaboraciones	Tus Colaboraciones
+c_tus_fotos_se_recortaron_en_otro	Tus fotos se recortaron en otro formato. ¿Quieres recortar la portada ahora para que encaje en %1$s? Las demás puedes recortarlas tocándolas.
+c_ubicacion_del_negocio	Ubicación del Negocio
+c_ubicacion_del_negocio_no_disponible	Ubicación del negocio no disponible
+c_ubicacion_detectada	Ubicación detectada: %1$s
+c_ubicacion_estimada_por_red_activa_el	Ubicación estimada por red (%1$s). Activa el GPS para detectar tu ciudad exacta.
+c_ubicacion_guardada_con_exito	Ubicación guardada con éxito ✨
+c_ubicacion_principal_establecida	Ubicación principal establecida 📍
+c_uds	%1$s uds
+c_uds_x	%1$s uds x %2$s = %3$s
+c_ultima_copia	Última copia: %1$s (%2$s)
+c_ultima_copia_sin_respaldo_en_la	Última copia: Sin respaldo en la nube
+c_ultimo_cierre_a_las	Último cierre: %1$s a las %2$s
+c_ultimo_precio	Último precio: %1$s
+c_ultimos	Últimos %1$s
+c_ultimos_2	✓ Últimos: %1$s
+c_ultimos_30_dias_cierres_ventas	Últimos 30 días: %1$s cierres · ventas %2$s\n
+c_una_politica_transparente_protege_a_tus	Una política transparente protege a tus clientes y aumenta las ventas en tu tienda.
+c_unirme_al_equipo	Unirme al equipo
+c_unirte_a_un_equipo	unirte a un equipo
+c_usa_ingreso_cuando_entra_efectivo_que	💡 Usa Ingreso cuando entra efectivo que no es venta, Egreso para pagos sacados del cajón y Retiro cuando llevas dinero al banco o a casa. Así el cierre siempre cuadra.
+c_usadas	%1$s / %2$s usadas
+c_usalo_solo_si_el_cliente_no	Úsalo solo si el cliente no recibió el pedido ni respondió. Queda en su reputación y con 2 en un mes solo podrá pedir con retiro en tienda.
+c_usar_el_asesor_ia	usar el Asesor IA
+c_usar_marco_original	Usar marco original
+c_usar_otra_cuenta	Usar otra cuenta
+c_usar_otro_correo	Usar otro correo
+c_usar_tu_codigo_qr_de_amistad	usar tu Código QR de amistad
+c_usuario_bloqueado	Usuario %1$s bloqueado 🚫
+c_usuario_no_autenticado	Usuario no autenticado
+c_vaciar	Vaciar
+c_vaciar_carrito	Vaciar carrito
+c_vaciar_historial	Vaciar Historial
+c_vaciar_mensajes	¿Vaciar mensajes?
+c_vaciar_todo	Vaciar Todo
+c_validando_codigo	Validando código...
+c_vas_a_iniciar_sesion_con_otra	Vas a iniciar sesión con otra cuenta. %1$s queda guardada en este teléfono y podrás volver a ella con un toque, sin contraseña.
+c_vence	%1$s · vence %2$s
+c_vence_2	Vence: %1$s
+c_vence_el_en	✓ Vence el: %1$s (en %2$s)
+c_vence_en_h_y_consultas_ia	⏳ Vence en %1$sh (%2$s) · %3$s y %4$s consultas IA. Toca para ver.
+c_vencido	VENCIDO
+c_vender_producto_adicional	Vender Producto Adicional
+c_vendidos_unidades	Vendidos: %1$s unidades
+c_venta_de_varios_productos	🧾 Venta de varios productos
+c_venta_rapida	🛒 Venta Rápida
+c_venta_realizada	¡Venta Realizada! 💰
+c_ventas_inventario_clientes_y_reportes_li	Ventas, inventario, clientes y reportes listos para trabajar.
+c_ver_a_las_personas_y_negocios	ver a las personas y negocios de la Comunidad
+c_ver_anuncio_1_punto	▶ Ver anuncio (+1 punto)
+c_ver_cancelar_solicitud	Ver / Cancelar solicitud
+c_ver_catalogo_virtual	VER CATÁLOGO VIRTUAL
+c_ver_colaboraciones	ver colaboraciones
+c_ver_en_la_web	Ver en la Web
+c_ver_en_vivo	Ver en vivo ➔
+c_ver_estado_oficial	Ver estado oficial ✓
+c_ver_fondo	👁️ Ver fondo
+c_ver_habitaciones	VER HABITACIONES
+c_ver_las_tareas_y_pagos_del	ver las tareas y pagos del equipo
+c_ver_los_datos_de_los_usuarios	ver los datos de los usuarios
+c_ver_mas	Ver más
+c_ver_menos	Ver menos
+c_ver_mis_chats	Ver mis chats
+c_ver_oferta	Ver oferta ›
+c_ver_plan_vip_s_30	Ver Plan VIP (S/ 30)
+c_ver_planes	Ver Planes ⭐
+c_ver_planes_2	Ver planes
+c_ver_planes_3	Ver Planes
+c_ver_planes_gomezmart	⭐ Ver planes GoMezMart
+c_ver_planes_pro	Ver Planes Pro
+c_ver_planes_pro_y_premium	Ver planes Pro y Premium
+c_ver_planes_y_regalos	Ver Planes y Regalos ⭐
+c_ver_producto	VER PRODUCTO 🔍
+c_ver_producto_2	Ver producto ›
+c_ver_tienda	Ver tienda ›
+c_ver_todo_el_catalogo	Ver todo el catálogo →
+c_ver_todos_los_resultados_para	Ver todos los resultados para "%1$s"
+c_ver_tus_pedidos	ver tus pedidos
+c_ver_tus_reservas	ver tus reservas
+c_ver_ubicacion	Ver Ubicación
+c_verificacion_no_disponible	Verificación no disponible
+c_verificacion_oficial_activa	Verificación Oficial Activa ✓
+c_verificacion_oficial_desde_profesional	Verificación Oficial (Desde Profesional)
+c_verificacion_oficial_disponible	Verificación Oficial disponible
+c_verificacion_oficial_y_marcos_pro	Verificación Oficial (✓) y Marcos Pro
+c_verificacion_pausada_plan_vencido	Verificación pausada (Plan vencido)
+c_verificacion_pausada_temporalmente	Verificación pausada temporalmente
+c_verificacion_revocada	Verificación revocada
+c_verificados	Verificados ✓
+c_verificando	Verificando…
+c_verificando_cuenta_de_google	Verificando cuenta de Google...
+c_verificando_datos_en_la_nube	Verificando datos en la nube...
+c_verificando_precio_y_disponibilidad_del	Verificando precio y disponibilidad del producto...
+c_vida_util_ilimitada_sin_vencimiento	✓ Vida útil ilimitada (Sin vencimiento)
+c_vigencia_de_tu_regalo	VIGENCIA DE TU REGALO
+c_vigente	%1$s vigente
+c_vincula_tu_impresora_termica_por_bluetoo	Vincula tu impresora térmica por Bluetooth
+c_vincula_tu_tiquetera_y_regresa_a	Vincula tu tiquetera y regresa a GoMezMart
+c_vinculada	🟢 Vinculada: %1$s
+c_vinculado_con_google	Vinculado con Google ✅
+c_vinculando_cuenta	Vinculando cuenta...
+c_vincular	Vincular
+c_vincular_habitacion	Vincular Habitación
+c_vincular_tiquetera	Vincular tiquetera
+c_vip	⭐ VIP
+c_vip_2	👑 VIP
+c_visible_en_el_mercado_edita_vitrina	Visible en el Mercado · Edita vitrina, ofertas y pedidos
+c_visible_en_el_mercado_gestiona_vitrina	Visible en el Mercado · Gestiona vitrina y reservas
+c_visible_en_el_mercado_simulador_requisit	Visible en el Mercado · Simulador, requisitos y solicitudes
+c_visible_en_la_red_global_cualquier	✅ Visible en la red global: Cualquier persona (amigos, familiares o cualquier usuario del mundo) podrá encontrarte fácilmente mostrando solo tu nombre y foto de perfil.\n\nSi lo desactivas, tu cuenta será privada y podrás usar tu código QR para que te agreguen como amigo.
+c_visible_para_tus_clientes_en_el	Visible para tus clientes en el Mercado
+c_vista_normal	Vista Normal 🗺️
+c_vista_previa	Vista previa
+c_vista_previa_de	Vista Previa de %1$s
+c_vista_previa_requiere_plan_empresarial	🔒 Vista previa · Requiere Plan Empresarial
+c_vista_previa_requiere_plan_profesional	🔒 Vista previa · Requiere Plan Profesional
+c_vista_previa_se_abriria_el_chat	Vista previa: se abriría el Chat con tu resumen prellenado
+c_vista_previa_se_abriria_whatsapp_con	Vista previa: se abriría WhatsApp con el mensaje estructurado
+c_vista_satelital	Vista Satelital 🛰️
+c_volver	Volver
+c_volver_a_mis_fotos	Volver a mis fotos
+c_voz	Voz
+c_voz_de_nexi_activada	Voz de Nexi activada
+c_voz_de_nexi_silenciada	Voz de Nexi silenciada
+c_voz_pausada_usa_el_cuadro_de	Voz pausada · Usa el cuadro de texto
+c_vs_anterior	▼ %1$s%% vs anterior
+c_vs_anterior_2	▲ %1$s%% vs anterior
+c_vuelto_a_entregar	Vuelto a entregar
+c_whatsapp	🟢 WhatsApp
+c_whatsapp_no_disponible	WhatsApp no disponible
+c_whatsapp_no_esta_instalado	WhatsApp no está instalado
+c_ya_enviaste_un_reporte_sobre_esto	Ya enviaste un reporte sobre esto y nuestro equipo lo está revisando 🛡️
+c_ya_enviaste_una_solicitud_de_verificacio	Ya enviaste una solicitud de Verificación Oficial. Nuestro equipo la revisará pronto y recibirás un aviso en tu buzón del Sistema GoMezMart.
+c_ya_estas_en_el_primer_piso	Ya estás en el primer piso
+c_ya_estas_en_esta_cuenta	Ya estás en esta cuenta.
+c_ya_estas_verificado	¡Ya estás verificado!
+c_ya_existe_un_cliente_registrado_con	Ya existe un cliente registrado con el documento %1$s (%2$s). ¿Deseas actualizar su ficha existente con estos datos?
+c_ya_hay_una_caja_abierta	Ya hay una caja abierta
+c_ya_no_debe_nada	%1$s ya no debe nada
+c_ya_no_formas_parte_del_equipo	Ya no formas parte del equipo de %1$s.
+c_ya_no_podras_recibir_ni_enviar	Ya no podrás recibir ni enviar mensajes a este usuario y desaparecerá de tu lista.
+c_ya_no_tienes_acceso_a_ese	Ya no tienes acceso a ese negocio.
+c_ya_pago_todo	%1$s ya pagó todo
+c_ya_registrada_en_esta_sesion	Ya registrada en esta sesión
+c_ya_te_lo_enviamos_revisa_tu	Ya te lo enviamos. Revisa tu correo (también spam).
+c_ya_tienes_creditos_genera_tus_fotos	✅ Ya tienes %1$s créditos. ¡Genera tus fotos!
+c_ya_tienes_sumar_el_stock_a	Ya tienes "%1$s". ¿Sumar el stock a ese producto?
+c_ya_tienes_un_tipo_con_ese	Ya tienes un tipo con ese nombre
+c_zona_de_cobertura_direccion_protegida	📍 Zona de cobertura: %1$s (dirección protegida)
+c_zona_de_peligro	ZONA DE PELIGRO

@@ -58,6 +58,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class HotelExtraProductsActivity : BaseActivity() {
 
@@ -82,7 +83,7 @@ class HotelExtraProductsActivity : BaseActivity() {
         if (granted) {
             launchCameraInternal()
         } else {
-            Toast.makeText(this, "Necesitas permiso de cámara para tomar la foto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_necesitas_permiso_de_camara_para_tomar), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -109,7 +110,7 @@ class HotelExtraProductsActivity : BaseActivity() {
             if (savedFile != null) {
                 activePhotoReadyCallback?.invoke(savedFile)
             } else {
-                Toast.makeText(this@HotelExtraProductsActivity, "No se pudo cargar la imagen", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelExtraProductsActivity, tr(R.string.c_no_se_pudo_cargar_la_imagen), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -220,7 +221,7 @@ class HotelExtraProductsActivity : BaseActivity() {
         }
 
         val etAdd = EditText(this).apply {
-            hint = "Cantidad a sumar (Ej: 10)"
+            hint = tr(R.string.c_cantidad_a_sumar_ej_10)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER
             setText("10")
             setSelection(text.length)
@@ -257,13 +258,13 @@ class HotelExtraProductsActivity : BaseActivity() {
         container.addView(etAdd)
 
         AlertDialog.Builder(this)
-            .setTitle("Reponer stock · ${product.name}")
-            .setMessage("Stock actual: ${product.stock} und.")
+            .setTitle(tr(R.string.c_reponer_stock, product.name))
+            .setMessage(tr(R.string.c_stock_actual_und, product.stock))
             .setView(container)
-            .setPositiveButton("Sumar al stock") { _, _ ->
+            .setPositiveButton(tr(R.string.c_sumar_al_stock_2)) { _, _ ->
                 val delta = etAdd.text.toString().trim().toIntOrNull() ?: 0
                 if (delta <= 0) {
-                    Toast.makeText(this, "Ingresa una cantidad mayor a 0", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_ingresa_una_cantidad_mayor_a_0), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 lifecycleScope.launch {
@@ -278,12 +279,12 @@ class HotelExtraProductsActivity : BaseActivity() {
                     }
                     Toast.makeText(
                         this@HotelExtraProductsActivity,
-                        "Stock actualizado: ${updated.stock} und.",
+                        tr(R.string.c_stock_actualizado_und, updated.stock),
                         Toast.LENGTH_SHORT
                     ).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -315,7 +316,7 @@ class HotelExtraProductsActivity : BaseActivity() {
         }
 
         val symbol = CurrencyManager.getSymbol(this)
-        sheetBinding.tilExtraPrice.hint = "Precio ($symbol)"
+        sheetBinding.tilExtraPrice.hint = tr(R.string.c_precio, symbol)
 
         val editingProductId = existing?.id
         var nameDuplicateJob: Job? = null
@@ -371,7 +372,7 @@ class HotelExtraProductsActivity : BaseActivity() {
                 }
                 if (!dialog.isShowing) return@launch
                 if (duplicate != null) {
-                    sheetBinding.tvExtraDuplicateBarcodeHint.text = "⚠️ Este código ya pertenece a: ${duplicate.name}"
+                    sheetBinding.tvExtraDuplicateBarcodeHint.text = tr(R.string.c_este_codigo_ya_pertenece_a, duplicate.name)
                     sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = true
                 } else {
                     sheetBinding.tvExtraDuplicateBarcodeHint.isVisible = false
@@ -445,8 +446,8 @@ class HotelExtraProductsActivity : BaseActivity() {
         }
 
         if (existing != null) {
-            sheetBinding.tvAddExtraTitle.text = "Editar Producto Adicional"
-            sheetBinding.btnSaveExtraProduct.text = "Guardar cambios"
+            sheetBinding.tvAddExtraTitle.text = tr(R.string.c_editar_producto_adicional)
+            sheetBinding.btnSaveExtraProduct.text = tr(R.string.c_guardar_cambios)
             sheetBinding.btnDeleteExtraProduct.isVisible = true
             sheetBinding.etExtraName.setText(existing.name)
             sheetBinding.etExtraPrice.setText(String.format(Locale.US, "%.2f", existing.price))
@@ -455,8 +456,8 @@ class HotelExtraProductsActivity : BaseActivity() {
             sheetBinding.etExtraBarcode.setText(existing.barcode)
             sheetBinding.etExtraDescription.setText(existing.description)
         } else {
-            sheetBinding.tvAddExtraTitle.text = "Nuevo Producto Adicional"
-            sheetBinding.btnSaveExtraProduct.text = "Guardar producto"
+            sheetBinding.tvAddExtraTitle.text = tr(R.string.c_nuevo_producto_adicional)
+            sheetBinding.btnSaveExtraProduct.text = tr(R.string.c_guardar_producto)
             sheetBinding.btnDeleteExtraProduct.isVisible = false
             if (prefillBarcode.isNotBlank()) {
                 sheetBinding.etExtraBarcode.setText(prefillBarcode)
@@ -517,7 +518,7 @@ class HotelExtraProductsActivity : BaseActivity() {
         sheetBinding.btnExtraPhotoGallery.setOnClickListener { requestGalleryForSheet(openAiAfter = false) }
         sheetBinding.cardAddExtraPhoto.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Foto del producto")
+                .setTitle(tr(R.string.c_foto_del_producto))
                 .setItems(arrayOf("📷 Tomar foto", "🖼️ Elegir de galería", "✨ Crear foto y datos con IA")) { _, which ->
                     when (which) {
                         0 -> requestCameraForSheet(openAiAfter = false)
@@ -534,11 +535,11 @@ class HotelExtraProductsActivity : BaseActivity() {
                 launchAiStudioWithFile(existingLocal)
             } else {
                 AlertDialog.Builder(this)
-                    .setTitle("Foto de referencia para la IA")
-                    .setMessage("Toma o elige una foto rápida del producto para que la IA genere su imagen profesional y complete nombre, descripción y precio.")
-                    .setPositiveButton("📷 Tomar foto") { _, _ -> requestCameraForSheet(openAiAfter = true) }
-                    .setNeutralButton("🖼️ Galería") { _, _ -> requestGalleryForSheet(openAiAfter = true) }
-                    .setNegativeButton("Cancelar", null)
+                    .setTitle(tr(R.string.c_foto_de_referencia_para_la_ia))
+                    .setMessage(tr(R.string.c_toma_o_elige_una_foto_rapida))
+                    .setPositiveButton(tr(R.string.c_tomar_foto)) { _, _ -> requestCameraForSheet(openAiAfter = true) }
+                    .setNeutralButton(tr(R.string.c_galeria)) { _, _ -> requestGalleryForSheet(openAiAfter = true) }
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
         }
@@ -557,16 +558,16 @@ class HotelExtraProductsActivity : BaseActivity() {
                     }
                 }
                 .addOnFailureListener {
-                    Toast.makeText(this, "No se pudo abrir el escáner QR", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_el_escaner), Toast.LENGTH_SHORT).show()
                 }
         }
 
         sheetBinding.btnDeleteExtraProduct.setOnClickListener {
             val target = existing ?: return@setOnClickListener
             AlertDialog.Builder(this)
-                .setTitle("Eliminar producto")
-                .setMessage("¿Seguro que deseas eliminar \"${target.name}\" de la tienda del hotel?")
-                .setPositiveButton("Eliminar") { _, _ ->
+                .setTitle(tr(R.string.c_eliminar_producto))
+                .setMessage(tr(R.string.c_seguro_que_deseas_eliminar_de_la, target.name))
+                .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                     lifecycleScope.launch {
                         val deleted = target.copy(
                             isDeleted = true,
@@ -578,10 +579,10 @@ class HotelExtraProductsActivity : BaseActivity() {
                             SyncManager(applicationContext).syncHotelExtraProductToCloud(deleted)
                         }
                         dialog.dismiss()
-                        Toast.makeText(this@HotelExtraProductsActivity, "Producto eliminado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelExtraProductsActivity, tr(R.string.c_producto_eliminado), Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 
@@ -598,13 +599,13 @@ class HotelExtraProductsActivity : BaseActivity() {
             val description = sheetBinding.etExtraDescription.text?.toString()?.trim().orEmpty()
 
             if (name.isEmpty()) {
-                sheetBinding.tilExtraName.error = "Ingresa el nombre del producto"
+                sheetBinding.tilExtraName.error = tr(R.string.c_ingresa_el_nombre_del_producto)
                 return@setOnClickListener
             }
             sheetBinding.tilExtraName.error = null
 
             if (price <= 0.0) {
-                sheetBinding.tilExtraPrice.error = "Ingresa un precio válido"
+                sheetBinding.tilExtraPrice.error = tr(R.string.c_ingresa_un_precio_valido)
                 return@setOnClickListener
             }
             sheetBinding.tilExtraPrice.error = null
@@ -794,7 +795,7 @@ class HotelExtraProductsActivity : BaseActivity() {
                 holder.b.tvExtraItemStockBadge.setTextColor(color)
             } else {
                 holder.b.btnExtraRestock.isVisible = false
-                holder.b.tvExtraItemStockBadge.text = "Sin límite"
+                holder.b.tvExtraItemStockBadge.text = tr(R.string.c_sin_limite)
                 holder.b.tvExtraItemStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
             }
 

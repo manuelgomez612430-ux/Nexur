@@ -21,6 +21,7 @@ import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import java.io.File
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 interface PosCartSheetHost {
     fun getCartLines(): List<PosCartItem>
@@ -71,13 +72,13 @@ class PosCartSheet : BottomSheetDialogFragment() {
 
         binding.btnCartSheetClear.setOnClickListener {
             AlertDialog.Builder(requireContext())
-                .setTitle("Vaciar carrito")
-                .setMessage("¿Deseas quitar todos los productos de esta venta?")
-                .setPositiveButton("Vaciar") { _, _ ->
+                .setTitle(tr(com.gomezmart.app.R.string.c_vaciar_carrito))
+                .setMessage(tr(com.gomezmart.app.R.string.c_deseas_quitar_todos_los_productos_de))
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_vaciar)) { _, _ ->
                     host?.onCartClearRequested()
                     dismiss()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
                 .show()
         }
 
@@ -109,7 +110,7 @@ class PosCartSheet : BottomSheetDialogFragment() {
             inputType = InputType.TYPE_CLASS_NUMBER
             setText(item.cantidad.toString())
             setSelection(text.length)
-            hint = "Cantidad"
+            hint = tr(com.gomezmart.app.R.string.c_cantidad)
         }
         val container = FrameLayout(ctx).apply {
             val pad = (20 * resources.displayMetrics.density).toInt()
@@ -118,14 +119,14 @@ class PosCartSheet : BottomSheetDialogFragment() {
         }
         AlertDialog.Builder(ctx)
             .setTitle(item.nombre)
-            .setMessage("Ingresa la cantidad deseada (0 para quitar):")
+            .setMessage(tr(com.gomezmart.app.R.string.c_ingresa_la_cantidad_deseada_0_para))
             .setView(container)
-            .setPositiveButton("Aplicar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_aplicar)) { _, _ ->
                 val qty = input.text.toString().trim().toIntOrNull() ?: return@setPositiveButton
                 host?.onCartLineSetQuantity(item.lineId, qty)
                 refresh()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 

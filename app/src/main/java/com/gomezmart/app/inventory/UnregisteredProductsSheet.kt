@@ -22,6 +22,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import java.io.File
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 /**
  * Hoja en Inventario para revisar productos que se vendieron en POS "sin registro"
@@ -106,7 +107,7 @@ class UnregisteredProductsSheet : BottomSheetDialogFragment() {
             val item = items[position]
             val ctx = holder.binding.root.context
             holder.binding.tvUnregName.text = item.name
-            holder.binding.tvUnregPrice.text = "Último precio: ${CurrencyManager.format(item.lastPrice, ctx)}"
+            holder.binding.tvUnregPrice.text = tr(com.gomezmart.app.R.string.c_ultimo_precio, CurrencyManager.format(item.lastPrice, ctx))
 
             val photoPath = PosUnregisteredPhotoStore.getPhotoPath(ctx, item.name)
             val file = photoPath?.let { File(it) }?.takeIf { it.exists() && it.length() > 0L }

@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import com.gomezmart.app.R
+import com.gomezmart.app.util.tr
 
 /**
  * Sección "Detalles del producto" (talla, color, marca, garantía…) en la ficha del Mercado.
@@ -37,7 +38,7 @@ object ProductDetailsSectionBinder {
             orientation = LinearLayout.VERTICAL
         }
         section.addView(TextView(ctx).apply {
-            text = "Detalles del producto"
+            text = tr(R.string.c_detalles_del_producto)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(ctx, R.color.slate_900))

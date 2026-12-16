@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import com.gomezmart.app.R
 import com.google.android.material.button.MaterialButton
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 /**
  * Piezas visuales del Rendimiento, compartidas por Tienda, Hospedaje y Préstamos.
@@ -221,7 +222,7 @@ class PerformanceUi(val ctx: Context) {
             backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#EDE9FE"))
             setTextColor(Color.parseColor("#5B21B6"))
             iconTint = android.content.res.ColorStateList.valueOf(Color.parseColor("#5B21B6"))
-            text = "Ocultar"
+            text = tr(R.string.c_ocultar)
             isAllCaps = false
             setIconResource(R.drawable.ic_info_panel_hide)
             iconPadding = dp(4)

@@ -14,6 +14,7 @@ import com.google.android.material.button.MaterialButton
 import com.gomezmart.app.data.MarketplaceProduct
 import com.gomezmart.app.data.ProductStoreConfig
 import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.tr
 
 /**
  * Selector visual para fijar hasta 5 productos destacados en la vitrina principal.
@@ -39,13 +40,13 @@ object ProductFeaturedPickerDialog {
         }
 
         root.addView(TextView(context).apply {
-            text = "📌 Productos Destacados (máx. $maxFeatured)"
+            text = tr(com.gomezmart.app.R.string.c_productos_destacados_max, maxFeatured)
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
         })
         root.addView(TextView(context).apply {
-            text = "Elige los productos estrella que aparecerán primero en la vitrina de tu tienda."
+            text = tr(com.gomezmart.app.R.string.c_elige_los_productos_estrella_que_aparece)
             textSize = 12.5f
             setTextColor(Color.parseColor("#475569"))
             setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
@@ -53,13 +54,13 @@ object ProductFeaturedPickerDialog {
 
         if (allProducts.isEmpty()) {
             root.addView(TextView(context).apply {
-                text = "Aún no tienes productos registrados en tu inventario."
+                text = tr(com.gomezmart.app.R.string.c_aun_no_tienes_productos_registrados_en)
                 textSize = 13.5f
                 setTextColor(Color.parseColor("#64748B"))
                 setPadding(0, (12 * d).toInt(), 0, (14 * d).toInt())
             })
             val btnAdd = MaterialButton(context).apply {
-                text = "➕ Agregar mi primer producto"
+                text = tr(com.gomezmart.app.R.string.c_agregar_mi_primer_producto)
                 isAllCaps = false
                 setBackgroundColor(Color.parseColor("#7C3AED"))
                 setTextColor(Color.WHITE)
@@ -77,7 +78,7 @@ object ProductFeaturedPickerDialog {
 
         val selected = currentFeaturedIds.filter { id -> allProducts.any { it.id == id } }.toMutableList()
         val tvCounter = TextView(context).apply {
-            text = "Seleccionados: ${selected.size}/$maxFeatured"
+            text = tr(com.gomezmart.app.R.string.c_seleccionados, selected.size, maxFeatured)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#6D28D9"))
@@ -106,21 +107,21 @@ object ProductFeaturedPickerDialog {
                 if (isChecked) {
                     if (selected.size >= maxFeatured && !selected.contains(product.id)) {
                         cb.isChecked = false
-                        Toast.makeText(context, "Puedes destacar máximo $maxFeatured productos en portada", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, tr(com.gomezmart.app.R.string.c_puedes_destacar_maximo_productos_en_port, maxFeatured), Toast.LENGTH_SHORT).show()
                     } else if (!selected.contains(product.id)) {
                         selected.add(product.id)
                     }
                 } else {
                     selected.remove(product.id)
                 }
-                tvCounter.text = "Seleccionados: ${selected.size}/$maxFeatured"
+                tvCounter.text = tr(com.gomezmart.app.R.string.c_seleccionados, selected.size, maxFeatured)
             }
             listContainer.addView(cb)
         }
         root.addView(scroll)
 
         val btnSave = MaterialButton(context).apply {
-            text = "Guardar vitrina ✨"
+            text = tr(com.gomezmart.app.R.string.c_guardar_vitrina)
             isAllCaps = false
             setBackgroundColor(Color.parseColor("#7C3AED"))
             setTextColor(Color.WHITE)

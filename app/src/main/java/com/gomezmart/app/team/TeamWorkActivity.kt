@@ -41,6 +41,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Centro de equipo (interfaz mínima; el diseño final lo hace otra IA):
@@ -116,7 +117,7 @@ class TeamWorkActivity : BaseActivity() {
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         val owner = TeamWork.currentOwnerUid(this)
         if (uid == null || owner == null || isGuestUser()) {
-            Toast.makeText(this, "Inicia sesión para usar el equipo.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(com.gomezmart.app.R.string.c_inicia_sesion_para_usar_el_equipo), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -202,7 +203,7 @@ class TeamWorkActivity : BaseActivity() {
             setOnClickListener { finish() }
         }, LinearLayout.LayoutParams(48.px(), 48.px()))
         header.addView(TextView(this).apply {
-            text = "Equipo · ${TeamPermissions.businessLabel(businessType)}"
+            text = tr(com.gomezmart.app.R.string.c_equipo, TeamPermissions.businessLabel(businessType))
             textSize = 20f
             setTypeface(typeface, Typeface.BOLD)
             setPadding(8.px(), 0, 0, 0)
@@ -218,12 +219,12 @@ class TeamWorkActivity : BaseActivity() {
             background = GradientDrawable().apply { setColor(Color.parseColor("#EEF2FF")); cornerRadius = 12 * dp }
         }
         infoPanel.addView(TextView(this).apply {
-            text = "Aquí se reparten las tareas del negocio. A cada persona le llega aviso solo de lo que le toca. " +
+            text = tr(com.gomezmart.app.R.string.c_aqui_se_reparten_las_tareas_del) +
                 "Nexi pide la limpieza sola cuando una habitación queda por limpiar."
             textSize = 13f
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         infoPanel.addView(Button(this).apply {
-            text = "Ocultar"
+            text = tr(com.gomezmart.app.R.string.c_ocultar)
             setOnClickListener {
                 prefs.edit().putBoolean("info_hidden", true).apply()
                 infoPanel.visibility = View.GONE
@@ -231,7 +232,7 @@ class TeamWorkActivity : BaseActivity() {
             }
         })
         infoPill = TextView(this).apply {
-            text = "ⓘ Cómo funciona"
+            text = tr(com.gomezmart.app.R.string.c_como_funciona)
             textSize = 12f
             setPadding(12.px(), 4.px(), 12.px(), 4.px())
             background = GradientDrawable().apply { setColor(Color.parseColor("#80E0E7FF")); cornerRadius = 50 * dp }
@@ -377,7 +378,7 @@ class TeamWorkActivity : BaseActivity() {
         content.removeAllViews()
         if (coordinator) {
             content.addView(CheckBox(this).apply {
-                text = "Mostrar hechas y canceladas"
+                text = tr(com.gomezmart.app.R.string.c_mostrar_hechas_y_canceladas)
                 isChecked = showClosed
                 setOnCheckedChangeListener { _, c -> showClosed = c; renderTasks(all, true) }
             })
@@ -440,7 +441,7 @@ class TeamWorkActivity : BaseActivity() {
             if (action == "DONE" && t.kind == "CLEANING" && t.targetType == "room" && t.targetId.isNotBlank()) {
                 runCatching { NexiBusinessOperations.markHotelRoomClean(this@TeamWorkActivity, roomId = t.targetId) }
             }
-            Toast.makeText(this@TeamWorkActivity, "Listo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@TeamWorkActivity, tr(com.gomezmart.app.R.string.c_listo), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -448,8 +449,8 @@ class TeamWorkActivity : BaseActivity() {
         val input = EditText(this).apply { this.hint = hint }
         AlertDialog.Builder(this)
             .setView(input)
-            .setPositiveButton("Aceptar") { _, _ -> then(input.text.toString().trim()) }
-            .setNegativeButton("Volver", null)
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_aceptar)) { _, _ -> then(input.text.toString().trim()) }
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_volver), null)
             .show()
     }
 
@@ -458,11 +459,11 @@ class TeamWorkActivity : BaseActivity() {
         val roles = roleOptions()
         val labels = people.map { "${it.name} (${TeamPermissions.roleLabel(businessType, it.role)})" } + roles.map { "Todo el rol: ${it.second}" }
         if (labels.isEmpty()) {
-            Toast.makeText(this, "Aún no hay personas en el equipo de este negocio.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(com.gomezmart.app.R.string.c_aun_no_hay_personas_en_el), Toast.LENGTH_LONG).show()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("¿A quién?")
+            .setTitle(tr(com.gomezmart.app.R.string.c_a_quien))
             .setItems(labels.toTypedArray()) { _, i ->
                 if (i < people.size) then(people[i].uid, null) else then(null, roles[i - people.size].first)
             }
@@ -498,9 +499,9 @@ class TeamWorkActivity : BaseActivity() {
         val notes = EditText(this).apply { hint = "Detalle (opcional)" }
         box.addView(title); box.addView(notes)
         AlertDialog.Builder(this)
-            .setTitle("Reportar al dueño y administración")
+            .setTitle(tr(com.gomezmart.app.R.string.c_reportar_al_dueno_y_administracion))
             .setView(box)
-            .setPositiveButton("Enviar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_enviar)) { _, _ ->
                 val text = title.text.toString().trim()
                 if (text.isBlank()) return@setPositiveButton
                 lifecycleScope.launch {
@@ -508,7 +509,7 @@ class TeamWorkActivity : BaseActivity() {
                     Toast.makeText(this@TeamWorkActivity, if (r.ok) "Reporte enviado" else r.message, Toast.LENGTH_LONG).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
@@ -522,11 +523,11 @@ class TeamWorkActivity : BaseActivity() {
         var assigneeUid: String? = null
         var assigneeRole: String? = null
         val chooseBtn = Button(this).apply {
-            text = "Elegir a quién"; isAllCaps = false
+            text = tr(com.gomezmart.app.R.string.c_elegir_a_quien); isAllCaps = false
             setOnClickListener {
                 pickAssignee { uid, role ->
                     assigneeUid = uid; assigneeRole = role
-                    assigneeLabel.text = "A quién: " + (people.firstOrNull { it.uid == uid }?.name ?: TeamPermissions.roleLabel(businessType, role.orEmpty()))
+                    assigneeLabel.text = tr(com.gomezmart.app.R.string.c_a_quien_2) + (people.firstOrNull { it.uid == uid }?.name ?: TeamPermissions.roleLabel(businessType, role.orEmpty()))
                 }
             }
         }
@@ -534,13 +535,13 @@ class TeamWorkActivity : BaseActivity() {
         var dueAt = 0L
         val whenLabel = TextView(this).apply { text = "Empieza: ahora" }
         val scheduleBtn = Button(this).apply {
-            text = "Programar inicio"; isAllCaps = false
-            setOnClickListener { pickDateTime { ms -> scheduledFor = ms; whenLabel.text = "Empieza: ${dateFmt.format(Date(ms))}" } }
+            text = tr(com.gomezmart.app.R.string.c_programar_inicio); isAllCaps = false
+            setOnClickListener { pickDateTime { ms -> scheduledFor = ms; whenLabel.text = tr(com.gomezmart.app.R.string.c_empieza, dateFmt.format(Date(ms))) } }
         }
         val dueLabel = TextView(this).apply { text = "Sin fecha límite" }
         val dueBtn = Button(this).apply {
-            text = "Fecha límite"; isAllCaps = false
-            setOnClickListener { pickDateTime { ms -> dueAt = ms; dueLabel.text = "Vence: ${dateFmt.format(Date(ms))}" } }
+            text = tr(com.gomezmart.app.R.string.c_fecha_limite); isAllCaps = false
+            setOnClickListener { pickDateTime { ms -> dueAt = ms; dueLabel.text = tr(com.gomezmart.app.R.string.c_vence_2, dateFmt.format(Date(ms))) } }
         }
         val repeats = listOf("NONE" to "No se repite", "DAILY" to "Cada día", "WEEKLY" to "Cada semana")
         val repeatSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@TeamWorkActivity, android.R.layout.simple_spinner_dropdown_item, repeats.map { it.second }) }
@@ -548,9 +549,9 @@ class TeamWorkActivity : BaseActivity() {
         listOf(title, notes, kindSpinner, assigneeLabel, chooseBtn, whenLabel, scheduleBtn, dueLabel, dueBtn, repeatSpinner, urgent).forEach { box.addView(it) }
 
         AlertDialog.Builder(this)
-            .setTitle("Nueva tarea")
+            .setTitle(tr(com.gomezmart.app.R.string.c_nueva_tarea))
             .setView(ScrollView(this).apply { addView(box) })
-            .setPositiveButton("Crear") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_crear)) { _, _ ->
                 val kind = kinds[kindSpinner.selectedItemPosition].first
                 val text = title.text.toString().trim().ifBlank { kinds[kindSpinner.selectedItemPosition].second }
                 lifecycleScope.launch {
@@ -563,7 +564,7 @@ class TeamWorkActivity : BaseActivity() {
                     Toast.makeText(this@TeamWorkActivity, if (r.ok) "Tarea creada" else r.message, Toast.LENGTH_LONG).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
@@ -692,11 +693,11 @@ class TeamWorkActivity : BaseActivity() {
 
     private fun pickPersonThen(then: (TeamWorkPerson) -> Unit) {
         if (people.isEmpty()) {
-            Toast.makeText(this, "Aún no hay personas en el equipo de este negocio.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(com.gomezmart.app.R.string.c_aun_no_hay_personas_en_el), Toast.LENGTH_LONG).show()
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("¿A quién le pagas?")
+            .setTitle(tr(com.gomezmart.app.R.string.c_a_quien_le_pagas))
             .setItems(people.map { it.name }.toTypedArray()) { _, i -> then(people[i]) }
             .show()
     }
@@ -719,22 +720,22 @@ class TeamWorkActivity : BaseActivity() {
         var next = current?.nextPayDate ?: 0L
         val nextLabel = TextView(this).apply { text = if (next > 0) "Próximo pago: ${dayFmt.format(Date(next))}" else "Elige la fecha del próximo pago" }
         val nextBtn = Button(this).apply {
-            text = "Fecha del próximo pago"; isAllCaps = false
-            setOnClickListener { pickDate { ms -> next = ms; nextLabel.text = "Próximo pago: ${dayFmt.format(Date(ms))}" } }
+            text = tr(com.gomezmart.app.R.string.c_fecha_del_proximo_pago); isAllCaps = false
+            setOnClickListener { pickDate { ms -> next = ms; nextLabel.text = tr(com.gomezmart.app.R.string.c_proximo_pago, dayFmt.format(Date(ms))) } }
         }
         val active = CheckBox(this).apply { text = "Activo (avisar el día de pago)"; isChecked = current?.active ?: true }
         listOf(amount, concept, freqSpinner, nextLabel, nextBtn, active).forEach { box.addView(it) }
         AlertDialog.Builder(this)
-            .setTitle("Pago programado de ${p.name}")
+            .setTitle(tr(com.gomezmart.app.R.string.c_pago_programado_de, p.name))
             .setView(box)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_guardar)) { _, _ ->
                 val v = amount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
                 lifecycleScope.launch {
                     val r = TeamWork.setPayroll(ownerUid, businessType, p.uid, v, freqs[freqSpinner.selectedItemPosition], next, concept.text.toString().trim(), active.isChecked)
                     Toast.makeText(this@TeamWorkActivity, if (r.ok) "Guardado" else r.message, Toast.LENGTH_LONG).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
@@ -751,9 +752,9 @@ class TeamWorkActivity : BaseActivity() {
         val asExpense = CheckBox(this).apply { text = "Anotar también en Gastos (Sueldos)"; isChecked = canExpense; visibility = if (canExpense) View.VISIBLE else View.GONE }
         listOf(amount, concept, period, methodSpinner, note, asExpense).forEach { box.addView(it) }
         AlertDialog.Builder(this)
-            .setTitle("Pago a ${p.name}")
+            .setTitle(tr(com.gomezmart.app.R.string.c_pago_a, p.name))
             .setView(box)
-            .setPositiveButton("Registrar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_registrar)) { _, _ ->
                 val v = amount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
                 val conceptText = concept.text.toString().trim().ifBlank { "Sueldo" }
                 lifecycleScope.launch {
@@ -767,7 +768,7 @@ class TeamWorkActivity : BaseActivity() {
                     Toast.makeText(this@TeamWorkActivity, if (r.ok) "Pago registrado" else r.message, Toast.LENGTH_LONG).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 

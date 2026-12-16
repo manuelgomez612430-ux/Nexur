@@ -47,6 +47,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class StoreEditorActivity : BaseActivity() {
 
@@ -158,7 +159,7 @@ class StoreEditorActivity : BaseActivity() {
     private fun showImagePickerOptions(type: String) {
         val options = arrayOf("📸 Tomar Fotografía", "🖼️ Elegir de Galería")
         AlertDialog.Builder(this)
-            .setTitle("Seleccionar Imagen")
+            .setTitle(tr(R.string.c_seleccionar_imagen))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> openCamera(type)
@@ -194,7 +195,7 @@ class StoreEditorActivity : BaseActivity() {
         if (isGranted) {
             openCamera(currentCropType)
         } else {
-            Toast.makeText(this, "Se requiere permiso de cámara para tomar fotos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_se_requiere_permiso_de_camara_para), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -213,7 +214,7 @@ class StoreEditorActivity : BaseActivity() {
             cameraImageUri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             takePhotoLauncher.launch(cameraImageUri!!)
         } catch (e: Exception) {
-            Toast.makeText(this, "Error al abrir cámara: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_camara, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -246,7 +247,7 @@ class StoreEditorActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (requireLoginForGuest("publicar o editar tu tienda en el Mercado en Línea")) {
+        if (requireLoginForGuest(tr(R.string.c_publicar_o_editar_tu_tienda_en))) {
             finish()
             return
         }
@@ -315,7 +316,7 @@ class StoreEditorActivity : BaseActivity() {
                 val validation = isDataCompleteForMarket()
                 if (!validation.first) {
                     buttonView.isChecked = false
-                    Toast.makeText(this, "⚠️ Incompleto: ${validation.second}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_incompleto, validation.second), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -377,7 +378,7 @@ class StoreEditorActivity : BaseActivity() {
 
     private fun showMainImageOptions(type: String) {
         val options = arrayOf("🔄 Reemplazar Imagen", "✏️ Editar Imagen")
-        AlertDialog.Builder(this).setTitle("Gestionar Imagen").setItems(options) { _, which ->
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_gestionar_imagen)).setItems(options) { _, which ->
             when (which) {
                 0 -> showImagePickerOptions(type)
                 1 -> {
@@ -387,7 +388,7 @@ class StoreEditorActivity : BaseActivity() {
                     if (currentUri != null) {
                         startCrop(currentUri, type)
                     } else if (!currentTag.isNullOrEmpty()) {
-                        Toast.makeText(this, "Preparando imagen...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_preparando_imagen), Toast.LENGTH_SHORT).show()
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
                                 val file = Glide.with(this@StoreEditorActivity)
@@ -406,12 +407,12 @@ class StoreEditorActivity : BaseActivity() {
                                 }
                             } catch (e: Exception) {
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(this@StoreEditorActivity, "Error al cargar la imagen para editar", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this@StoreEditorActivity, tr(R.string.c_error_al_cargar_la_imagen_para), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     } else {
-                        Toast.makeText(this, "No hay imagen para editar", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_no_hay_imagen_para_editar), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -438,7 +439,7 @@ class StoreEditorActivity : BaseActivity() {
 
     private fun showImageOptions(sectionId: String, imageIndex: Int, isLocal: Boolean) {
         val options = arrayOf("🗑️ Eliminar Imagen", "🔄 Reemplazar Imagen")
-        AlertDialog.Builder(this).setTitle("Gestionar Imagen").setItems(options) { _, which ->
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_gestionar_imagen)).setItems(options) { _, which ->
             val idx = extraSections.indexOfFirst { it.id == sectionId }
             if (idx == -1) return@setItems
             if (which == 0) {
@@ -539,7 +540,7 @@ class StoreEditorActivity : BaseActivity() {
         val isOnline = binding.switchActivateOnlineStore.isChecked
         
         if (name.isEmpty()) { 
-            Toast.makeText(this, "El nombre es obligatorio", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_el_nombre_es_obligatorio), Toast.LENGTH_SHORT).show()
             return 
         }
         
@@ -728,7 +729,7 @@ class StoreEditorActivity : BaseActivity() {
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) { 
                     progress.dismiss()
-                    Toast.makeText(this@StoreEditorActivity, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show() 
+                    Toast.makeText(this@StoreEditorActivity, tr(R.string.c_error_al_guardar, e.message), Toast.LENGTH_LONG).show() 
                     Log.e("StoreEditor", "Fallo crítico al guardar", e)
                 }
             }
@@ -774,7 +775,7 @@ class StoreEditorActivity : BaseActivity() {
         val cat = binding.etEditStoreRubro.text.toString()
         val desc = binding.etEditStoreDesc.text.toString().trim()
         val owner = binding.etEditOwnerName.text.toString().trim()
-        if (name.isEmpty() || desc.isEmpty()) { Toast.makeText(this, "Completa los datos básicos ✨", Toast.LENGTH_LONG).show(); return }
+        if (name.isEmpty() || desc.isEmpty()) { Toast.makeText(this, tr(R.string.c_completa_los_datos_basicos), Toast.LENGTH_LONG).show(); return }
         val progress = ProgressDialog(this).apply { setMessage("La IA está RE-DISEÑANDO tu tienda completa... 🪄🤖"); setCancelable(false); show() }
         lifecycleScope.launch {
             try {
@@ -786,14 +787,14 @@ class StoreEditorActivity : BaseActivity() {
                 val sectionsList = responseMap["sections"] as? List<Map<String, String>> ?: emptyList()
                 progress.dismiss()
                 if (sectionsList.isNotEmpty() || themeMap.isNotEmpty() || businessInfo.isNotEmpty()) showAiPreviewDialog(businessInfo, themeMap, sectionsList)
-                else Toast.makeText(this@StoreEditorActivity, "Error en propuesta IA", Toast.LENGTH_SHORT).show()
-            } catch (e: Exception) { progress.dismiss(); Toast.makeText(this@StoreEditorActivity, "Error IA: ${e.message}", Toast.LENGTH_SHORT).show() }
+                else Toast.makeText(this@StoreEditorActivity, tr(R.string.c_error_en_propuesta_ia), Toast.LENGTH_SHORT).show()
+            } catch (e: Exception) { progress.dismiss(); Toast.makeText(this@StoreEditorActivity, tr(R.string.c_error_ia, e.message), Toast.LENGTH_SHORT).show() }
         }
     }
 
     private fun showAiPreviewDialog(proposedInfo: Map<String, String>, proposedTheme: Map<String, String>, proposedSections: List<Map<String, String>>) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("✨ Propuesta de RE-DISEÑO TOTAL")
+        builder.setTitle(tr(R.string.c_propuesta_de_re_diseno_total))
         val scrollView = ScrollView(this)
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(50, 30, 50, 30) }
         scrollView.addView(container)
@@ -802,16 +803,16 @@ class StoreEditorActivity : BaseActivity() {
             container.addView(tv)
         }
         builder.setView(scrollView)
-        builder.setPositiveButton("REEMPLAZAR Y APLICAR") { _, _ ->
+        builder.setPositiveButton(tr(R.string.c_reemplazar_y_aplicar)) { _, _ ->
             proposedInfo["name"]?.let { binding.etEditStoreName.setText(it) }
             proposedInfo["description"]?.let { binding.etEditStoreDesc.setText(it) }
             currentTheme.clear(); currentTheme.putAll(proposedTheme)
             extraSections.clear()
             proposedSections.forEach { sec -> extraSections.add(StoreSection(id = UUID.randomUUID().toString(), title = sec["title"] ?: "", description = sec["description"] ?: "")) }
             renderExtraSections()
-            Toast.makeText(this, "¡Tienda transformada por la IA! 🪄✨", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_tienda_transformada_por_la_ia), Toast.LENGTH_SHORT).show()
         }
-        builder.setNegativeButton("Cancelar", null)
+        builder.setNegativeButton(tr(R.string.c_cancelar), null)
         builder.show()
     }
 }

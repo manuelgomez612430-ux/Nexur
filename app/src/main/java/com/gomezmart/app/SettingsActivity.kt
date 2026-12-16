@@ -12,6 +12,7 @@ import com.bumptech.glide.Glide
 import com.gomezmart.app.databinding.ActivitySettingsBinding
 import java.io.File
 import java.io.FileOutputStream
+import com.gomezmart.app.util.tr
 
 class SettingsActivity : BaseActivity() {
 
@@ -22,7 +23,7 @@ class SettingsActivity : BaseActivity() {
         uri?.let {
             selectedLogoUri = it
             showSelectedLogo(it)
-            Toast.makeText(this, "Foto seleccionada 📸", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_foto_seleccionada), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -65,9 +66,9 @@ class SettingsActivity : BaseActivity() {
         
         binding.btnInfoCapital.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("¿Qué es el Capital?")
-                .setMessage("Es el dinero total que has invertido en tu negocio o el dinero que tienes disponible para trabajar.")
-                .setPositiveButton("Entendido", null).show()
+                .setTitle(tr(R.string.c_que_es_el_capital))
+                .setMessage(tr(R.string.c_es_el_dinero_total_que_has))
+                .setPositiveButton(tr(R.string.c_entendido), null).show()
         }
 
         binding.etCurrencySymbol.isFocusable = false
@@ -84,14 +85,14 @@ class SettingsActivity : BaseActivity() {
         val currentIndex = com.gomezmart.app.util.CurrencyManager.indexOf(current)
 
         AlertDialog.Builder(this)
-            .setTitle("Selecciona la moneda de tu negocio 🌎")
+            .setTitle(tr(R.string.c_selecciona_la_moneda_de_tu_negocio))
             .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
                 val chosen = options[which]
                 binding.etCurrencySymbol.setText(chosen.symbol)
                 com.gomezmart.app.util.CurrencyManager.setCurrency(this, chosen, syncToCloud = true)
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -107,8 +108,8 @@ class SettingsActivity : BaseActivity() {
         }
         
         binding.toolbarSettings.title = ""
-        binding.txtToolbarTitle.text = "Configuración de Negocio Virtual"
-        binding.tvSystemTypeLabel.text = "PANEL DE CONFIGURACIÓN PÚBLICA: $systemLabel"
+        binding.txtToolbarTitle.text = tr(R.string.c_configuracion_de_negocio_virtual)
+        binding.tvSystemTypeLabel.text = tr(R.string.c_panel_de_configuracion_publica, systemLabel)
         
         // Cargar datos EXCLUSIVOS
         binding.etBusinessName.setText(prefs.getString("${businessType}_name", ""))
@@ -142,7 +143,7 @@ class SettingsActivity : BaseActivity() {
     private fun refreshPinRemoveOption() {
         val til = binding.tilSecurityPin
         if (com.gomezmart.app.util.SecurityPinStore.hasPin(this)) {
-            binding.etSecurityPin.hint = "PIN activo (vacío = mantener)"
+            binding.etSecurityPin.hint = tr(R.string.c_pin_activo_vacio_mantener)
             til.endIconMode = com.google.android.material.textfield.TextInputLayout.END_ICON_CUSTOM
             til.setEndIconDrawable(R.drawable.ic_delete_outline_24)
             til.endIconContentDescription = "Quitar PIN"
@@ -156,23 +157,23 @@ class SettingsActivity : BaseActivity() {
     private fun askRemovePin() {
         val etPin = android.widget.EditText(this).apply {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-            hint = "PIN actual"
+            hint = tr(R.string.c_pin_actual)
         }
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Quitar PIN")
-            .setMessage("Escribe tu PIN actual para quitarlo.")
+            .setTitle(tr(R.string.c_quitar_pin))
+            .setMessage(tr(R.string.c_escribe_tu_pin_actual_para_quitarlo))
             .setView(etPin)
-            .setPositiveButton("Quitar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
                 if (com.gomezmart.app.util.SecurityPinStore.verifyPin(this, etPin.text.toString())) {
                     com.gomezmart.app.util.SecurityPinStore.clearPin(this)
                     binding.etSecurityPin.setText("")
                     refreshPinRemoveOption()
-                    Toast.makeText(this, "PIN quitado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_pin_quitado), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this, "PIN incorrecto", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_pin_incorrecto_2), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -236,10 +237,10 @@ class SettingsActivity : BaseActivity() {
             // Sincronizar con la nube
             SyncManager(this).syncBusinessSettingsToCloud()
             
-            Toast.makeText(this, "¡Perfil de negocio actualizado con éxito! ✨", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_perfil_de_negocio_actualizado_con_exito), Toast.LENGTH_SHORT).show()
             finish()
         } else {
-            Toast.makeText(this, "Por favor, cuéntanos el nombre de tu negocio para poder continuar.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_por_favor_cuentanos_el_nombre_de), Toast.LENGTH_SHORT).show()
         }
     }
 

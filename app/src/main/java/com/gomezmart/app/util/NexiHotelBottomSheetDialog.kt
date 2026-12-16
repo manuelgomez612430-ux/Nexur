@@ -677,7 +677,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     (act ?: ctx).startActivity(outcome.openIntent)
                 }
             } catch (e: Exception) {
-                Toast.makeText(ctx, "No se pudo abrir la aplicación destino", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr(R.string.c_no_se_pudo_abrir_la_aplicacion), Toast.LENGTH_SHORT).show()
             }
             if (outcome.shouldDismissSheet) {
                 dismissAllowingStateLoss()
@@ -777,11 +777,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             b.cardNexiQuotaUpgrade.visibility = View.VISIBLE
             b.tvVoiceStateHint.visibility = View.VISIBLE
             if (status.isFreeUser) {
-                b.tvNexiQuotaUpgradeLabel.text = "⭐ Pruebas agotadas · Activar Plan para seguir"
-                b.tvVoiceStateHint.text = "Requiere Plan Profesional o Empresarial"
+                b.tvNexiQuotaUpgradeLabel.text = tr(R.string.c_pruebas_agotadas_activar_plan_para_segui)
+                b.tvVoiceStateHint.text = tr(R.string.c_requiere_plan_profesional_o_empresarial)
             } else {
-                b.tvNexiQuotaUpgradeLabel.text = "👑 Cuota diaria agotada · Subir a Empresarial"
-                b.tvVoiceStateHint.text = "Cuota diaria agotada (0/${status.limit})"
+                b.tvNexiQuotaUpgradeLabel.text = tr(R.string.c_cuota_diaria_agotada_subir_a_empresarial)
+                b.tvVoiceStateHint.text = tr(R.string.c_cuota_diaria_agotada_0, status.limit)
             }
             b.cardNexiQuotaUpgrade.setOnClickListener {
                 val act = activity ?: return@setOnClickListener
@@ -792,7 +792,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             b.cardNexiQuotaUpgrade.visibility = View.GONE
             if (!voiceEnabled) {
                 b.tvVoiceStateHint.visibility = View.VISIBLE
-                b.tvVoiceStateHint.text = "Voz pausada · Usa el cuadro de texto"
+                b.tvVoiceStateHint.text = tr(R.string.c_voz_pausada_usa_el_cuadro_de)
             } else if (!isListeningVoice) {
                 b.tvVoiceStateHint.visibility = View.GONE
             }
@@ -1256,11 +1256,11 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             if (newStatus) {
                 NexiSoundManager.playPop(context)
                 characterAnimator?.playWink()
-                Toast.makeText(context, "Voz de Nexi activada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_voz_de_nexi_activada), Toast.LENGTH_SHORT).show()
             } else {
                 stopSpeaking()
                 characterAnimator?.playShushMute()
-                Toast.makeText(context, "Voz de Nexi silenciada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_voz_de_nexi_silenciada), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -1273,14 +1273,14 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         if (isSoundOn) {
             b.btnToggleNexiSound.setImageResource(android.R.drawable.ic_lock_silent_mode_off)
             b.btnToggleNexiSound.imageTintList = ColorStateList.valueOf(Color.parseColor("#6D28D9"))
-            b.tvToggleNexiSoundLabel.text = "Voz"
+            b.tvToggleNexiSoundLabel.text = tr(R.string.c_voz)
             b.tvToggleNexiSoundLabel.setTextColor(Color.parseColor("#6D28D9"))
             b.cardToggleNexiSound.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
             b.cardToggleNexiSound.strokeColor = Color.parseColor("#DDD6FE")
         } else {
             b.btnToggleNexiSound.setImageResource(android.R.drawable.ic_lock_silent_mode)
             b.btnToggleNexiSound.imageTintList = ColorStateList.valueOf(Color.parseColor("#64748B"))
-            b.tvToggleNexiSoundLabel.text = "Silencio"
+            b.tvToggleNexiSoundLabel.text = tr(R.string.c_silencio)
             b.tvToggleNexiSoundLabel.setTextColor(Color.parseColor("#64748B"))
             b.cardToggleNexiSound.setCardBackgroundColor(Color.parseColor("#F1F5F9"))
             b.cardToggleNexiSound.strokeColor = Color.parseColor("#E2E8F0")
@@ -1330,14 +1330,14 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         if (isGranted) {
             toggleVoiceListening()
         } else {
-            Toast.makeText(requireContext(), "Se requiere permiso de micrófono para hablar con Nexi", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), tr(R.string.c_se_requiere_permiso_de_microfono_para), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun handleMicClick() {
         val ctx = context ?: return
         if (!AppRemoteConfigGuard.isFeatureEnabled(ctx, "nexi_voice_enabled", true)) {
-            Toast.makeText(ctx, "La entrada por voz está pausada temporalmente. Escribe tu consulta abajo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(R.string.c_la_entrada_por_voz_esta_pausada), Toast.LENGTH_SHORT).show()
             return
         }
         val status = NexiQuotaManager.getQuotaStatus(ctx)
@@ -1398,7 +1398,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                         b.viewMicAura.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
                         b.viewMicAura.animate().scaleX(1.2f).scaleY(1.2f).alpha(0.95f).setDuration(200).start()
                         b.tvVoiceStateHint.visibility = View.VISIBLE
-                        b.tvVoiceStateHint.text = "Escuchando... Toca para detener"
+                        b.tvVoiceStateHint.text = tr(R.string.c_escuchando_toca_para_detener)
                         b.tvVoiceStateHint.setTextColor(Color.parseColor("#DC2626"))
                         setFormattedResponse("Te estoy escuchando... **Habla con confianza.**")
                     }
@@ -1407,7 +1407,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 }
 
                 override fun onBeginningOfSpeech() {
-                    _binding?.tvVoiceStateHint?.text = "Escuchando tu voz..."
+                    _binding?.tvVoiceStateHint?.text = tr(R.string.c_escuchando_tu_voz)
                 }
 
                 override fun onRmsChanged(rmsdB: Float) {
@@ -1426,7 +1426,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     _binding?.let { b ->
                         b.cardVoiceButton.setCardBackgroundColor(Color.parseColor("#6366F1"))
                         b.tvVoiceStateHint.visibility = View.VISIBLE
-                        b.tvVoiceStateHint.text = "Procesando tu orden..."
+                        b.tvVoiceStateHint.text = tr(R.string.c_procesando_tu_orden)
                         b.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
                     }
                     characterAnimator?.setThinkingMode(true)
@@ -1559,7 +1559,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
             speechIntentLauncher.launch(intent)
         } catch (_: Exception) {
-            Toast.makeText(ctx, "El servicio de reconocimiento de voz no está habilitado en este dispositivo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(R.string.c_el_servicio_de_reconocimiento_de_voz), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1790,7 +1790,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         characterAnimator?.setThinkingMode(true)
         binding.progressNexiThinking.visibility = View.VISIBLE
         binding.tvVoiceStateHint.visibility = View.VISIBLE
-        binding.tvVoiceStateHint.text = "Procesando tu orden..."
+        binding.tvVoiceStateHint.text = tr(R.string.c_procesando_tu_orden)
         binding.tvVoiceStateHint.setTextColor(Color.parseColor("#6366F1"))
         setFormattedResponse("Pensando...")
 
@@ -1906,18 +1906,18 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     private fun showHideConfirmationDialog() {
         val context = context ?: return
         AlertDialog.Builder(context)
-            .setTitle("Ocultar a Nexi")
-            .setMessage("¿Deseas ocultar a Nexi de la pantalla?\n\nPuedes volver a mostrarlo en cualquier momento desde el Menú lateral ☰ > Asistente Nexi en Pantalla.")
-            .setPositiveButton("Ocultar") { _, _ ->
+            .setTitle(tr(R.string.c_ocultar_a_nexi))
+            .setMessage(tr(R.string.c_deseas_ocultar_a_nexi_de_la))
+            .setPositiveButton(tr(R.string.c_ocultar)) { _, _ ->
                 hiddenByUser = true
                 val prefs = context.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
                 prefs.edit().putBoolean("hotel_nexi_companion_enabled", false).apply()
                 NexiSoundManager.playDismiss(context)
                 onHideCompanionRequested?.invoke()
                 dismissWithAnimation()
-                Toast.makeText(context, "Nexi ocultado. Reactívalo en el menú lateral ☰", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_nexi_ocultado_reactivalo_en_el_menu), Toast.LENGTH_LONG).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 }

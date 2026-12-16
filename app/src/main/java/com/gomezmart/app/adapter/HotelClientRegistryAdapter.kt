@@ -14,6 +14,7 @@ import com.gomezmart.app.util.CurrencyManager
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 data class ClientRegistryRow(
     val rowId: String,
@@ -59,7 +60,7 @@ class HotelClientRegistryAdapter(
             when (item.client.clientTag.uppercase(Locale.ROOT)) {
                 "VIP" -> {
                     tvClientTagBadge.visibility = View.VISIBLE
-                    tvClientTagBadge.text = "⭐ VIP"
+                    tvClientTagBadge.text = tr(com.gomezmart.app.R.string.c_vip)
                     tvClientTagBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
                     tvClientTagBadge.setTextColor(Color.parseColor("#B45309"))
                     tvClientInitials.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
@@ -68,7 +69,7 @@ class HotelClientRegistryAdapter(
                 }
                 "ALERT" -> {
                     tvClientTagBadge.visibility = View.VISIBLE
-                    tvClientTagBadge.text = "⚠️ Alerta"
+                    tvClientTagBadge.text = tr(com.gomezmart.app.R.string.c_alerta)
                     tvClientTagBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
                     tvClientTagBadge.setTextColor(Color.parseColor("#DC2626"))
                     tvClientInitials.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))

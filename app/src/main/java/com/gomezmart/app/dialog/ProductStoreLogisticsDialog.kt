@@ -25,6 +25,7 @@ import com.gomezmart.app.data.ProductStoreConfig
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductStoreComplianceValidator
 import com.gomezmart.app.util.ProductStoreScheduleHelper
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet completo para configurar rubro, formalidad, horarios,
@@ -88,13 +89,13 @@ object ProductStoreLogisticsDialog {
         }
 
         root.addView(TextView(context).apply {
-            text = "⚙️ Envíos, Horarios y Tienda"
+            text = tr(R.string.c_envios_horarios_y_tienda)
             textSize = 19f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
         })
         root.addView(TextView(context).apply {
-            text = "Define cómo entregas tus productos, tu horario de atención y los comprobantes que emites."
+            text = tr(R.string.c_define_como_entregas_tus_productos_tu)
             textSize = 12.5f
             setTextColor(Color.parseColor("#475569"))
             setPadding(0, (4 * d).toInt(), 0, (6 * d).toInt())
@@ -124,15 +125,15 @@ object ProductStoreLogisticsDialog {
         }
         val rbIndependent = RadioButton(context).apply {
             id = View.generateViewId()
-            text = "Emprendimiento / Tienda independiente"
+            text = tr(R.string.c_emprendimiento_tienda_independiente)
         }
         val rbFormal = RadioButton(context).apply {
             id = View.generateViewId()
-            text = "Negocio formal (con RUC / RFC)"
+            text = tr(R.string.c_negocio_formal_con_ruc_rfc)
         }
         val rbWholesaler = RadioButton(context).apply {
             id = View.generateViewId()
-            text = "Distribuidor / Mayorista"
+            text = tr(R.string.c_distribuidor_mayorista)
         }
         rgEntity.addView(rbIndependent)
         rgEntity.addView(rbFormal)
@@ -156,22 +157,22 @@ object ProductStoreLogisticsDialog {
         root.addView(tilTaxId)
 
         root.addView(TextView(context).apply {
-            text = "Comprobantes que emites:"
+            text = tr(R.string.c_comprobantes_que_emites)
             textSize = 12f
             setTextColor(Color.parseColor("#334155"))
             setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
         })
         val receiptsRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val cbNota = CheckBox(context).apply {
-            text = "Nota venta"
+            text = tr(R.string.c_nota_venta)
             isChecked = current.receiptTypes.contains(ProductStoreConfig.RECEIPT_NOTA_VENTA)
         }
         val cbBoleta = CheckBox(context).apply {
-            text = "Boleta"
+            text = tr(R.string.c_boleta)
             isChecked = current.receiptTypes.contains(ProductStoreConfig.RECEIPT_BOLETA)
         }
         val cbFactura = CheckBox(context).apply {
-            text = "Factura"
+            text = tr(R.string.c_factura)
             isChecked = current.receiptTypes.contains(ProductStoreConfig.RECEIPT_FACTURA)
         }
         receiptsRow.addView(cbNota)
@@ -242,7 +243,7 @@ object ProductStoreLogisticsDialog {
         // 3. DELIVERY, RETIRO EN LOCAL Y ENVÍOS NACIONALES
         sectionHeader("3. ENVÍOS, DELIVERY Y RETIRO EN LOCAL")
         val swDelivery = SwitchMaterial(context).apply {
-            text = "🛵 Ofrezco Delivery"
+            text = tr(R.string.c_ofrezco_delivery)
             isChecked = current.offersDelivery
         }
         root.addView(swDelivery)
@@ -287,7 +288,7 @@ object ProductStoreLogisticsDialog {
         }
 
         val swPickup = SwitchMaterial(context).apply {
-            text = "🏪 Retiro en local"
+            text = tr(R.string.c_retiro_en_local)
             isChecked = current.offersStorePickup
             setPadding(0, (8 * d).toInt(), 0, 0)
         }
@@ -304,7 +305,7 @@ object ProductStoreLogisticsDialog {
         root.addView(tilPickupNote)
 
         val swNationalShipping = SwitchMaterial(context).apply {
-            text = "📦 Envíos a nivel nacional"
+            text = tr(R.string.c_envios_a_nivel_nacional)
             isChecked = current.offersNationalShipping
             setPadding(0, (8 * d).toInt(), 0, 0)
         }
@@ -319,14 +320,14 @@ object ProductStoreLogisticsDialog {
         root.addView(tilNationalNote)
 
         val swGlobalShipping = SwitchMaterial(context).apply {
-            text = "🌎 También envío a otros países"
+            text = tr(R.string.c_tambien_envio_a_otros_paises)
             isChecked = current.offersNationalShipping && current.offersGlobalShipping
             visibility = if (current.offersNationalShipping) View.VISIBLE else View.GONE
             setPadding((16 * d).toInt(), (4 * d).toInt(), 0, 0)
         }
         root.addView(swGlobalShipping)
         val tvGlobalHelp = TextView(context).apply {
-            text = "Activado: compradores de cualquier país pueden pedirte con envío. Apagado: solo los de tu país."
+            text = tr(R.string.c_activado_compradores_de_cualquier_pais_p)
             textSize = 12f
             setTextColor(context.getColor(R.color.slate_500))
             setPadding((16 * d).toInt(), 0, 0, (4 * d).toInt())
@@ -342,20 +343,20 @@ object ProductStoreLogisticsDialog {
         }
 
         val swOnlineOnly = SwitchMaterial(context).apply {
-            text = "🔒 Tienda 100% online (ocultar dirección exacta en mapa)"
+            text = tr(R.string.c_tienda_100_online_ocultar_direccion_exac)
             isChecked = current.isOnlineOnly
             setPadding(0, (8 * d).toInt(), 0, 0)
         }
         root.addView(swOnlineOnly)
 
         val swShowOutOfStock = SwitchMaterial(context).apply {
-            text = "Mostrar productos agotados en mi vitrina"
+            text = tr(R.string.c_mostrar_productos_agotados_en_mi_vitrina)
             isChecked = current.showOutOfStock
         }
         root.addView(swShowOutOfStock)
 
         val btnSave = MaterialButton(context).apply {
-            text = "Guardar configuración ✨"
+            text = tr(R.string.c_guardar_configuracion)
             isAllCaps = false
             setBackgroundColor(Color.parseColor("#7C3AED"))
             setTextColor(Color.WHITE)
@@ -372,7 +373,7 @@ object ProductStoreLogisticsDialog {
             val offersPick = swPickup.isChecked
             val offersNat = swNationalShipping.isChecked
             if (!offersDel && !offersPick && !offersNat) {
-                Toast.makeText(context, "Activa al menos Delivery, Retiro en local o Envíos nacionales", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_activa_al_menos_delivery_retiro_en), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 
@@ -385,7 +386,7 @@ object ProductStoreLogisticsDialog {
 
             val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(zone, prep, pickupNote, nationalNote)
             if (flagged.isNotEmpty()) {
-                Toast.makeText(context, "⚠️ Texto no permitido por políticas: \"${flagged.first()}\"", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_texto_no_permitido_por_politicas, flagged.first()), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 

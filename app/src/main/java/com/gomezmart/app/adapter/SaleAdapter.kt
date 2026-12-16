@@ -11,6 +11,7 @@ import com.gomezmart.app.databinding.ItemVentaBinding
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class SaleAdapter(
     private var items: List<SaleListItem>,
@@ -79,7 +80,7 @@ class SaleAdapter(
                 text1.text = sale.nombreProducto
                 text1.textSize = 14f
                 
-                text2.text = "${sale.cantidad} uds x ${com.gomezmart.app.util.CurrencyManager.format(sale.precioVenta, root.context)} = ${com.gomezmart.app.util.CurrencyManager.format(sale.total, root.context)}"
+                text2.text = tr(R.string.c_uds_x, sale.cantidad, com.gomezmart.app.util.CurrencyManager.format(sale.precioVenta, root.context), com.gomezmart.app.util.CurrencyManager.format(sale.total, root.context))
                 text2.textSize = 12f
                 
                 layoutVentaProductos.addView(productRow)

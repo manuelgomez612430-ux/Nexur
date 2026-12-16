@@ -134,7 +134,7 @@ object SocialShareHelper {
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
         }
 
-        Toast.makeText(activity, "Preparando imagen y enlace... ⏳", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, tr(R.string.c_preparando_imagen_y_enlace), Toast.LENGTH_SHORT).show()
 
         CoroutineScope(Dispatchers.IO).launch {
             var imageUri: Uri? = null
@@ -187,7 +187,7 @@ object SocialShareHelper {
                     putExtra(Intent.EXTRA_SUBJECT, "$productName en GoMezMart")
                 }
 
-                val chooser = Intent.createChooser(sendIntent, "Compartir producto mediante").apply {
+                val chooser = Intent.createChooser(sendIntent, tr(R.string.c_compartir_producto_mediante)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 activity.startActivity(chooser)
@@ -229,7 +229,7 @@ object SocialShareHelper {
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
         }
 
-        Toast.makeText(activity, "Preparando enlace de la tienda... ⏳", Toast.LENGTH_SHORT).show()
+        Toast.makeText(activity, tr(R.string.c_preparando_enlace_de_la_tienda), Toast.LENGTH_SHORT).show()
 
         CoroutineScope(Dispatchers.IO).launch {
             var imageUri: Uri? = null
@@ -278,7 +278,7 @@ object SocialShareHelper {
                     putExtra(Intent.EXTRA_SUBJECT, "Tienda $storeName en GoMezMart")
                 }
 
-                val chooser = Intent.createChooser(sendIntent, "Compartir tienda mediante").apply {
+                val chooser = Intent.createChooser(sendIntent, tr(R.string.c_compartir_tienda_mediante)).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 activity.startActivity(chooser)
@@ -303,7 +303,7 @@ object SocialShareHelper {
         val db = FirebaseFirestore.getInstance()
 
         val loading = AlertDialog.Builder(activity)
-            .setMessage("Cargando tu lista de amigos...")
+            .setMessage(tr(R.string.c_cargando_tu_lista_de_amigos))
             .setCancelable(false)
             .show()
 
@@ -325,12 +325,12 @@ object SocialShareHelper {
 
                 if (friends.isEmpty()) {
                     AlertDialog.Builder(activity)
-                        .setTitle("Aún no tienes amigos en GoMezMart 👥")
-                        .setMessage("Conecta con personas en la Comunidad para recomendarles productos directamente en su chat.")
-                        .setPositiveButton("Buscar en Comunidad") { _, _ ->
+                        .setTitle(tr(R.string.c_aun_no_tienes_amigos_en_gomezmart))
+                        .setMessage(tr(R.string.c_conecta_con_personas_en_la_comunidad))
+                        .setPositiveButton(tr(R.string.c_buscar_en_comunidad)) { _, _ ->
                             activity.startActivity(Intent(activity, SearchUsersActivity::class.java))
                         }
-                        .setNeutralButton("Compartir por WhatsApp") { _, _ ->
+                        .setNeutralButton(tr(R.string.c_compartir_por_whatsapp)) { _, _ ->
                             shareProductExternal(
                                 activity = activity,
                                 productId = productId,
@@ -342,7 +342,7 @@ object SocialShareHelper {
                                 storeType = storeType
                             )
                         }
-                        .setNegativeButton("Cerrar", null)
+                        .setNegativeButton(tr(R.string.c_cerrar), null)
                         .show()
                     return@launch
                 }
@@ -353,7 +353,7 @@ object SocialShareHelper {
                 }.toTypedArray()
 
                 AlertDialog.Builder(activity)
-                    .setTitle("Recomendar \"$productName\" a:")
+                    .setTitle(tr(R.string.c_recomendar_a, productName))
                     .setItems(labels) { _, which ->
                         val friend = friends[which]
                         sendRecommendationToFriend(
@@ -371,11 +371,11 @@ object SocialShareHelper {
                             storeType = storeType
                         )
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             } catch (e: Exception) {
                 loading.dismiss()
-                Toast.makeText(activity, "No se pudo cargar tus amigos", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_no_se_pudo_cargar_tus_amigos), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -431,9 +431,9 @@ object SocialShareHelper {
                 }
 
                 AlertDialog.Builder(activity)
-                    .setTitle("¡Recomendación enviada! ✨")
-                    .setMessage("Se compartió \"$productName\" en tu chat con ${friend.name}.")
-                    .setPositiveButton("Ir al chat") { _, _ ->
+                    .setTitle(tr(R.string.c_recomendacion_enviada))
+                    .setMessage(tr(R.string.c_se_compartio_en_tu_chat_con, productName, friend.name))
+                    .setPositiveButton(tr(R.string.c_ir_al_chat_2)) { _, _ ->
                         val intent = Intent(activity, ChatActivity::class.java).apply {
                             putExtra("ORDER_ID", chatId)
                             putExtra("OTHER_USER_ID", friend.uid)
@@ -444,10 +444,10 @@ object SocialShareHelper {
                         }
                         activity.startActivityWithFade(intent)
                     }
-                    .setNegativeButton("Seguir aquí", null)
+                    .setNegativeButton(tr(R.string.c_seguir_aqui), null)
                     .show()
             } catch (e: Exception) {
-                Toast.makeText(activity, "Error al recomendar producto: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_error_al_recomendar_producto, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }

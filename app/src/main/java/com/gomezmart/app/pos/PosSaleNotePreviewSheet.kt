@@ -35,6 +35,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 interface PosSaleNoteHost {
     fun getSaleNoteItems(): List<SaleEntity>
@@ -70,7 +71,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
         if (!granted) {
             Toast.makeText(
                 requireContext(),
-                "Permite el acceso a dispositivos cercanos para vincular tu tiquetera",
+                tr(R.string.c_permite_el_acceso_a_dispositivos_cercano_2),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -242,9 +243,9 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
         if (!ThermalPrinterManager.hasBluetoothConnectPermission(ctx) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             pairedPrinters = emptyList()
             selectedPrinter = null
-            binding.tvPrinterName.text = "Permiso Bluetooth requerido"
-            binding.tvPrinterStatus.text = "Toca para habilitar y detectar tu tiquetera"
-            binding.btnPrinterAction.text = "Vincular tiquetera"
+            binding.tvPrinterName.text = tr(R.string.c_permiso_bluetooth_requerido)
+            binding.tvPrinterStatus.text = tr(R.string.c_toca_para_habilitar_y_detectar_tu)
+            binding.btnPrinterAction.text = tr(R.string.c_vincular_tiquetera)
             binding.cardPrinterStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.amber_50))
             binding.cardPrinterStatus.strokeColor = ContextCompat.getColor(ctx, R.color.orange_200)
             updatePrintButtonEnabled(false)
@@ -267,14 +268,14 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             } else {
                 "Tiquetera vinculada lista para imprimir"
             }
-            binding.btnPrinterAction.text = "Cambiar"
+            binding.btnPrinterAction.text = tr(R.string.c_cambiar)
             binding.cardPrinterStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.emerald_50))
             binding.cardPrinterStatus.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
             updatePrintButtonEnabled(!isPrinting)
         } else {
-            binding.tvPrinterName.text = "Sin tiquetera vinculada"
-            binding.tvPrinterStatus.text = "Vincula tu impresora térmica por Bluetooth"
-            binding.btnPrinterAction.text = "Vincular tiquetera"
+            binding.tvPrinterName.text = tr(R.string.c_sin_tiquetera_vinculada)
+            binding.tvPrinterStatus.text = tr(R.string.c_vincula_tu_impresora_termica_por_bluetoo)
+            binding.btnPrinterAction.text = tr(R.string.c_vincular_tiquetera)
             binding.cardPrinterStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.slate_50))
             binding.cardPrinterStatus.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
             updatePrintButtonEnabled(false)
@@ -303,7 +304,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
         } + "➕ Vincular nueva tiquetera (Bluetooth)"
 
         AlertDialog.Builder(ctx)
-            .setTitle("Seleccionar tiquetera")
+            .setTitle(tr(R.string.c_seleccionar_tiquetera))
             .setItems(options.toTypedArray()) { _, which ->
                 if (which == pairedPrinters.size) {
                     openBluetoothSettings()
@@ -314,7 +315,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
                     refreshPrinters()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -340,11 +341,11 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             if (_binding == null || !isAdded) return@launch
             isPrinting = false
             binding.progressSaleNotePrint.visibility = View.GONE
-            binding.btnSaleNotePrint.text = "🖨️ Imprimir"
+            binding.btnSaleNotePrint.text = tr(R.string.c_imprimir)
             updatePrintButtonEnabled(selectedPrinter != null)
 
             result.onSuccess {
-                Toast.makeText(ctx, "Nota de venta enviada a ${printer.name} ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr(R.string.c_nota_de_venta_enviada_a, printer.name), Toast.LENGTH_SHORT).show()
             }.onFailure { err ->
                 Toast.makeText(
                     ctx,
@@ -368,11 +369,11 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
             Toast.makeText(
                 requireContext(),
-                "Vincula tu tiquetera y regresa a GoMezMart",
+                tr(R.string.c_vincula_tu_tiquetera_y_regresa_a),
                 Toast.LENGTH_LONG
             ).show()
         } catch (_: Exception) {
-            Toast.makeText(requireContext(), "Abre Ajustes > Bluetooth para vincular tu tiquetera", Toast.LENGTH_LONG).show()
+            Toast.makeText(requireContext(), tr(R.string.c_abre_ajustes_bluetooth_para_vincular_tu), Toast.LENGTH_LONG).show()
         }
     }
 

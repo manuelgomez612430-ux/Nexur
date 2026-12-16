@@ -18,6 +18,7 @@ import com.gomezmart.app.inventory.InventoryInsights
 import com.gomezmart.app.inventory.InventoryLabels
 import com.gomezmart.app.util.MarketplaceVisibilityChecker
 import com.gomezmart.app.util.ProductMarketplacePolicy
+import com.gomezmart.app.util.tr
 
 /**
  * Lista del Inventario. Cada fila muestra foto, nombre, categoría · ubicación, una insignia con
@@ -236,8 +237,8 @@ class ProductAdapter(
                 android.app.AlertDialog.Builder(context)
                     .setTitle(exp.first)
                     .setMessage(exp.second)
-                    .setPositiveButton("Abrir producto") { _, _ -> onEdit(item) }
-                    .setNegativeButton("Cerrar", null)
+                    .setPositiveButton(tr(R.string.c_abrir_producto)) { _, _ -> onEdit(item) }
+                    .setNegativeButton(tr(R.string.c_cerrar), null)
                     .show()
             }
         } else {

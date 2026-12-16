@@ -15,6 +15,7 @@ import com.gomezmart.app.databinding.ActivityPdfViewerBinding
 import com.gomezmart.app.databinding.ItemPdfPageBinding
 import com.gomezmart.app.util.CurrencyManager
 import java.io.File
+import com.gomezmart.app.util.tr
 
 class PdfViewerActivity : BaseActivity() {
 
@@ -65,7 +66,7 @@ class PdfViewerActivity : BaseActivity() {
             pfd.close()
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(this, "Error al renderizar PDF", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_renderizar_pdf), Toast.LENGTH_SHORT).show()
         }
 
         binding.rvPdfPages.layoutManager = LinearLayoutManager(this)
@@ -152,7 +153,7 @@ class PdfViewerActivity : BaseActivity() {
                 intent.putExtra("jid", "$cleanNumber@s.whatsapp.net")
                 startActivity(intent)
             } else {
-                startActivity(Intent.createChooser(intent, "Enviar por..."))
+                startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_por)))
             }
         } catch (e: Exception) {
             val uri = resolveShareablePdfUri(currentPdf)
@@ -161,7 +162,7 @@ class PdfViewerActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, "Enviar por..."))
+            startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_por)))
         }
     }
 

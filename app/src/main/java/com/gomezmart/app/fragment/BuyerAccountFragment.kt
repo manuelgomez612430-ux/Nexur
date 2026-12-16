@@ -28,6 +28,7 @@ import com.gomezmart.app.util.CourtesyExperienceManager
 import com.gomezmart.app.util.NexiCharacterAnimator
 import com.gomezmart.app.util.NexiQuotaManager
 import com.gomezmart.app.util.UserPlanVisualHelper
+import com.gomezmart.app.util.tr
 
 class BuyerAccountFragment : Fragment() {
 
@@ -146,7 +147,7 @@ class BuyerAccountFragment : Fragment() {
         if (isGuest) {
             binding.tvGuestName.text = "Modo Invitado"
             binding.tvAccountEmail.visibility = View.GONE
-            binding.tvAccountBadge.text = "⚡ SESIÓN LOCAL ANÓNIMA"
+            binding.tvAccountBadge.text = tr(R.string.c_sesion_local_anonima)
             binding.tvAccountBadge.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
             binding.cardAccountBadgeContainer.setCardBackgroundColor(Color.parseColor("#F3E8FF"))
             binding.viewAccountGoldRing.visibility = View.GONE
@@ -157,7 +158,7 @@ class BuyerAccountFragment : Fragment() {
             binding.tvAccountPrivateBizHint.visibility = View.GONE
             binding.cardAccountCourtesyBanner.visibility = View.GONE
             miniNexiAnimator?.stop()
-            binding.tvHeaderAccountSummary.text = "Modo invitado · Sesión local"
+            binding.tvHeaderAccountSummary.text = tr(R.string.c_modo_invitado_sesion_local)
             binding.tvAccountProfileInitial.text = "👤"
             binding.ivAccountProfilePhoto.visibility = View.GONE
             binding.cardGuestActionPrompt.visibility = View.VISIBLE
@@ -182,7 +183,7 @@ class BuyerAccountFragment : Fragment() {
             binding.tvHeaderAccountSummary.text = userEmail
         } else {
             binding.tvAccountEmail.visibility = View.GONE
-            binding.tvHeaderAccountSummary.text = "${roleSnapshot.roleLabel} · GoMezMart"
+            binding.tvHeaderAccountSummary.text = tr(R.string.c_gomezmart, roleSnapshot.roleLabel)
         }
 
         // Badge principal SIEMPRE muestra el rol canónico de la cuenta (nunca cambia por estar en Mercado)
@@ -253,11 +254,11 @@ class BuyerAccountFragment : Fragment() {
                         BillingManager.getUsedCloudBytes(ctx).coerceAtLeast(prefs.getLong("chat_backup_bytes", 0L))
                     )
                     val nexiCount = NexiQuotaManager.getTotalLifetimeQueries(ctx)
-                    binding.tvAccountCourtesySub.text = "⏳ Vence en ${time.hoursLeft}h (${time.formattedExpiryDate}) · $cloudStr y $nexiCount consultas IA. Toca para ver."
+                    binding.tvAccountCourtesySub.text = tr(R.string.c_vence_en_h_y_consultas_ia, time.hoursLeft, time.formattedExpiryDate, cloudStr, nexiCount)
                 } else {
                     val remLabel = if (time.daysLeft == 1) "1 día" else "${time.daysLeft} días"
                     val totalSuffix = if (time.totalGrantedDays > 0) " de ${time.totalGrantedDays}" else ""
-                    binding.tvAccountCourtesySub.text = "Te quedan $remLabel$totalSuffix · Vence el ${time.formattedExpiryDate} · Ver uso de beneficios"
+                    binding.tvAccountCourtesySub.text = tr(R.string.c_te_quedan_vence_el_ver_uso, remLabel, totalSuffix, time.formattedExpiryDate)
                 }
                 binding.cardAccountCourtesyBanner.setOnClickListener {
                     val act = activity ?: return@setOnClickListener
@@ -267,7 +268,7 @@ class BuyerAccountFragment : Fragment() {
                 miniNexiAnimator?.playGreetingWave()
                 val limitStr = if (isVip) "1.5 GB Nube · 50 Nexi/día · +20% IA" else "250 MB Nube · 10 Nexi/día · +10% IA"
                 binding.tvAccountCourtesyTitle.text = if (isVip) "👑 Plan Empresarial Activo" else "🛡️ Plan Profesional Activo"
-                binding.tvAccountCourtesySub.text = "$limitStr · Toca para ver tu uso de beneficios"
+                binding.tvAccountCourtesySub.text = tr(R.string.c_toca_para_ver_tu_uso_de, limitStr)
                 binding.cardAccountCourtesyBanner.setOnClickListener {
                     val act = activity ?: return@setOnClickListener
                     CourtesyExperienceManager.showActivePlanDashboardSheet(act, isFirstCelebration = false)

@@ -52,6 +52,7 @@ import com.gomezmart.app.util.NexiGuestTourController
 import com.gomezmart.app.util.SessionManager
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 class BuyerHomeActivity : BaseActivity() {
 
@@ -482,14 +483,14 @@ class BuyerHomeActivity : BaseActivity() {
 
             if (isGuestUser()) {
                 tvName?.text = "Modo Invitado"
-                tvEmail?.text = "Sin cuenta registrada"
-                tvBadge?.text = "👀 INVITADO"
+                tvEmail?.text = tr(R.string.c_sin_cuenta_registrada)
+                tvBadge?.text = tr(R.string.c_invitado_2)
                 ivLogo?.setImageResource(R.drawable.gomezmart_icon)
             } else if (user != null) {
                 val prefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
                 tvName?.text = prefs.getString("user_full_name", user.displayName ?: "Comprador")
                 tvEmail?.text = prefs.getString("user_email", user.email ?: "")
-                tvBadge?.text = "🛒 COMPRADOR"
+                tvBadge?.text = tr(R.string.c_comprador)
 
                 val photoUrl = prefs.getString("user_photo_url", null)?.takeIf { it.isNotBlank() } ?: user.photoUrl?.toString()
                 if (!photoUrl.isNullOrEmpty() && ivLogo != null) {
@@ -502,17 +503,17 @@ class BuyerHomeActivity : BaseActivity() {
             binding.drawerBuyerHome.closeDrawer(GravityCompat.START)
             when (item.itemId) {
                 R.id.buyer_menu_bookings -> {
-                    if (!requireLoginForGuest("ver tus reservas")) {
+                    if (!requireLoginForGuest(tr(R.string.c_ver_tus_reservas))) {
                         startActivity(Intent(this, BuyerBookingsActivity::class.java))
                     }
                 }
                 R.id.buyer_menu_orders -> {
-                    if (!requireLoginForGuest("ver tus pedidos")) {
+                    if (!requireLoginForGuest(tr(R.string.c_ver_tus_pedidos))) {
                         startActivity(Intent(this, BuyerOrdersActivity::class.java))
                     }
                 }
                 R.id.buyer_menu_cart -> {
-                    if (!requireLoginForGuest("acceder a tu carrito")) {
+                    if (!requireLoginForGuest(tr(R.string.c_acceder_a_tu_carrito))) {
                         startActivity(Intent(this, CartCheckoutActivity::class.java).apply {
                             putExtra("STORE_ID", CartManager.currentStoreId)
                             putExtra("STORE_NAME", CartManager.currentStoreName)
@@ -528,7 +529,7 @@ class BuyerHomeActivity : BaseActivity() {
                     }, 240L)
                 }
                 R.id.buyer_menu_join_team -> {
-                    if (!requireLoginForGuest("unirte a un equipo")) {
+                    if (!requireLoginForGuest(tr(R.string.c_unirte_a_un_equipo))) {
                         com.gomezmart.app.team.TeamJoinFlow.start(this) { openTeamChooser() }
                     }
                 }
@@ -572,7 +573,7 @@ class BuyerHomeActivity : BaseActivity() {
     }
 
     private fun openMarketBusiness() {
-        if (requireLoginForGuest("publicar o administrar tu tienda en el Mercado en Línea")) return
+        if (requireLoginForGuest(tr(R.string.c_publicar_o_administrar_tu_tienda_en))) return
         val prefs = getSharedPreferences("BusinessPrefs", MODE_PRIVATE)
         val businessType = prefs.getString("business_type", "PRODUCTS") ?: "PRODUCTS"
         val auth = FirebaseAuth.getInstance()

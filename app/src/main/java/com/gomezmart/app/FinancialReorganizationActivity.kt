@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class FinancialReorganizationActivity : BaseActivity() {
 
@@ -63,7 +64,7 @@ class FinancialReorganizationActivity : BaseActivity() {
         }
 
         binding.cardToolLoans.setOnClickListener {
-            Toast.makeText(this, "👥 Redirigiendo a gestión y reorganización de préstamos...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_redirigiendo_a_gestion_y_reorganizacion), Toast.LENGTH_SHORT).show()
             val intent = android.content.Intent().setClassName(packageName, "com.gomezmart.feature_loans.LoansClientsActivity")
             safeStartToolActivity(intent, "LOANS")
         }
@@ -109,15 +110,15 @@ class FinancialReorganizationActivity : BaseActivity() {
 
                     when (step) {
                         1 -> {
-                            wizardBinding.tvWizardStepTitle.text = "Paso 1: Ajuste de Saldos de Cuentas"
+                            wizardBinding.tvWizardStepTitle.text = tr(R.string.c_paso_1_ajuste_de_saldos_de)
                             wizardBinding.tvWizardStepIndicator.text = "1/3"
-                            wizardBinding.tvWizardStepDescription.text = "Ingresa el saldo real disponible en cada una de tus cuentas registradas para sobreescribir y dejar al día tu dinero."
+                            wizardBinding.tvWizardStepDescription.text = tr(R.string.c_ingresa_el_saldo_real_disponible_en)
                             wizardBinding.btnWizardPrev.visibility = View.GONE
-                            wizardBinding.btnWizardNext.text = "Siguiente ➔"
+                            wizardBinding.btnWizardNext.text = tr(R.string.c_siguiente_2)
 
                             if (accounts.isEmpty()) {
                                 val emptyTv = TextView(this@FinancialReorganizationActivity).apply {
-                                    text = "No tienes cuentas registradas. Ve a Ajustes > Cuentas para agregar tus tarjetas o efectivo."
+                                    text = tr(R.string.c_no_tienes_cuentas_registradas_ve_a)
                                     textSize = 13f
                                     setTextColor(getColor(R.color.slate_500))
                                 }
@@ -129,7 +130,7 @@ class FinancialReorganizationActivity : BaseActivity() {
                                         setPadding(0, 0, 0, 16)
                                     }
                                     val label = TextView(this@FinancialReorganizationActivity).apply {
-                                        text = "Saldo en ${acc.name} (${acc.bankName}):"
+                                        text = tr(R.string.c_saldo_en, acc.name, acc.bankName)
                                         textSize = 13f
                                         setTextColor(getColor(R.color.slate_800))
                                     }
@@ -148,18 +149,18 @@ class FinancialReorganizationActivity : BaseActivity() {
                             }
                         }
                         2 -> {
-                            wizardBinding.tvWizardStepTitle.text = "Paso 2: Presupuesto del Negocio"
+                            wizardBinding.tvWizardStepTitle.text = tr(R.string.c_paso_2_presupuesto_del_negocio)
                             wizardBinding.tvWizardStepIndicator.text = "2/3"
-                            wizardBinding.tvWizardStepDescription.text = "Define el capital de trabajo o presupuesto total asignado para el negocio."
+                            wizardBinding.tvWizardStepDescription.text = tr(R.string.c_define_el_capital_de_trabajo_o)
                             wizardBinding.btnWizardPrev.visibility = View.VISIBLE
-                            wizardBinding.btnWizardNext.text = "Siguiente ➔"
+                            wizardBinding.btnWizardNext.text = tr(R.string.c_siguiente_2)
 
                             val itemLayout = LinearLayout(this@FinancialReorganizationActivity).apply {
                                 orientation = LinearLayout.VERTICAL
                                 setPadding(0, 0, 0, 16)
                             }
                             val label = TextView(this@FinancialReorganizationActivity).apply {
-                                text = "Presupuesto Mensual de Trabajo (${com.gomezmart.app.util.CurrencyManager.getSymbol(this@FinancialReorganizationActivity)}):"
+                                text = tr(R.string.c_presupuesto_mensual_de_trabajo, com.gomezmart.app.util.CurrencyManager.getSymbol(this@FinancialReorganizationActivity))
                                 textSize = 13f
                                 setTextColor(getColor(R.color.slate_800))
                             }
@@ -176,14 +177,14 @@ class FinancialReorganizationActivity : BaseActivity() {
                             wizardBinding.layoutWizardInputsContainer.addView(itemLayout)
                         }
                         3 -> {
-                            wizardBinding.tvWizardStepTitle.text = "Paso 3: Confirmación y Sincronización"
+                            wizardBinding.tvWizardStepTitle.text = tr(R.string.c_paso_3_confirmacion_y_sincronizacion)
                             wizardBinding.tvWizardStepIndicator.text = "3/3"
-                            wizardBinding.tvWizardStepDescription.text = "Confirma los datos para aplicar la reorganización financiera. Esto sobreescribirá tus saldos y registrará el ajuste en el historial."
+                            wizardBinding.tvWizardStepDescription.text = tr(R.string.c_confirma_los_datos_para_aplicar_la)
                             wizardBinding.btnWizardPrev.visibility = View.VISIBLE
-                            wizardBinding.btnWizardNext.text = "💾 Guardar Reorganización"
+                            wizardBinding.btnWizardNext.text = tr(R.string.c_guardar_reorganizacion)
 
                             val confirmTv = TextView(this@FinancialReorganizationActivity).apply {
-                                text = "✅ Todo listo para actualizar tu información financiera.\n\nAl hacer clic en Guardar Reorganización, tus nuevos saldos y presupuestos quedarán guardados y sincronizados."
+                                text = tr(R.string.c_todo_listo_para_actualizar_tu_informacio)
                                 textSize = 14f
                                 setTextColor(getColor(R.color.slate_800))
                             }
@@ -251,7 +252,7 @@ class FinancialReorganizationActivity : BaseActivity() {
 
                                 withContext(Dispatchers.Main) {
                                     dialog.dismiss()
-                                    Toast.makeText(this@FinancialReorganizationActivity, "✅ Reorganización Financiera guardada con éxito", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(this@FinancialReorganizationActivity, tr(R.string.c_reorganizacion_financiera_guardada_con_e), Toast.LENGTH_LONG).show()
                                 }
                             } catch (e: Exception) {
                                 Log.e("FinancialReorganization", "Error applying wizard changes: ${e.message}")
@@ -271,7 +272,7 @@ class FinancialReorganizationActivity : BaseActivity() {
             val accounts = database.accountDao().getAllAccountsList()
             withContext(Dispatchers.Main) {
                 if (accounts.isEmpty()) {
-                    Toast.makeText(this@FinancialReorganizationActivity, "No tienes cuentas registradas para ajustar", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@FinancialReorganizationActivity, tr(R.string.c_no_tienes_cuentas_registradas_para_ajust), Toast.LENGTH_SHORT).show()
                     return@withContext
                 }
 
@@ -299,10 +300,10 @@ class FinancialReorganizationActivity : BaseActivity() {
                 }
 
                 AlertDialog.Builder(this@FinancialReorganizationActivity)
-                    .setTitle("🏦 Ajuste Rápido de Cuentas")
-                    .setMessage("Ingresa el saldo real para cada cuenta:")
+                    .setTitle(tr(R.string.c_ajuste_rapido_de_cuentas))
+                    .setMessage(tr(R.string.c_ingresa_el_saldo_real_para_cada))
                     .setView(container)
-                    .setPositiveButton("Guardar") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                         lifecycleScope.launch(Dispatchers.IO) {
                             accounts.forEach { acc ->
                                 val edit = inputs[acc.id]
@@ -314,11 +315,11 @@ class FinancialReorganizationActivity : BaseActivity() {
                             }
                             SyncManager(this@FinancialReorganizationActivity).scheduleOfflineSync()
                             withContext(Dispatchers.Main) {
-                                Toast.makeText(this@FinancialReorganizationActivity, "✅ Saldos actualizados", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@FinancialReorganizationActivity, tr(R.string.c_saldos_actualizados), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
         }
@@ -344,10 +345,10 @@ class FinancialReorganizationActivity : BaseActivity() {
                 }
 
                 AlertDialog.Builder(this@FinancialReorganizationActivity)
-                    .setTitle("💰 Reconfigurar Presupuesto")
-                    .setMessage("Ingresa el monto del nuevo presupuesto de trabajo (${com.gomezmart.app.util.CurrencyManager.getSymbol(this@FinancialReorganizationActivity)}):")
+                    .setTitle(tr(R.string.c_reconfigurar_presupuesto))
+                    .setMessage(tr(R.string.c_ingresa_el_monto_del_nuevo_presupuesto, com.gomezmart.app.util.CurrencyManager.getSymbol(this@FinancialReorganizationActivity)))
                     .setView(container)
-                    .setPositiveButton("Guardar") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                         val newAmount = input.text.toString().toDoubleOrNull() ?: 0.0
                         if (newAmount > 0) {
                             lifecycleScope.launch(Dispatchers.IO) {
@@ -365,12 +366,12 @@ class FinancialReorganizationActivity : BaseActivity() {
                                 syncManager.syncLoanBudgetToCloud(budget)
                                 syncManager.scheduleOfflineSync()
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(this@FinancialReorganizationActivity, "✅ Presupuesto actualizado a ${com.gomezmart.app.util.CurrencyManager.format(newAmount, this@FinancialReorganizationActivity)}", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this@FinancialReorganizationActivity, tr(R.string.c_presupuesto_actualizado_a, com.gomezmart.app.util.CurrencyManager.format(newAmount, this@FinancialReorganizationActivity)), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
         }
@@ -405,9 +406,9 @@ class FinancialReorganizationActivity : BaseActivity() {
                 """.trimIndent()
 
                 AlertDialog.Builder(this@FinancialReorganizationActivity)
-                    .setTitle("📊 Resumen del Ajuste Financiero")
+                    .setTitle(tr(R.string.c_resumen_del_ajuste_financiero))
                     .setMessage(msg)
-                    .setPositiveButton("Entendido", null)
+                    .setPositiveButton(tr(R.string.c_entendido), null)
                     .show()
             }
         }

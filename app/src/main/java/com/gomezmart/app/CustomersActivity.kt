@@ -20,6 +20,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
+import com.gomezmart.app.util.tr
 
 class CustomersActivity : BaseActivity() {
 
@@ -58,11 +59,11 @@ class CustomersActivity : BaseActivity() {
 
     private fun showHelpDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Guía de Clientes VIP")
-            .setMessage("• REGISTRO: Guarda a tus clientes frecuentes con su teléfono y dirección.\n" +
+            .setTitle(tr(R.string.c_guia_de_clientes_vip))
+            .setMessage(tr(R.string.c_registro_guarda_a_tus_clientes_frecuente) +
                     "• CONTACTO: Usa el botón de WhatsApp para saludarlos o enviarles promociones.\n" +
                     "• ELIMINAR: Mantén presionado el nombre del cliente para borrarlo de la lista.")
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -77,7 +78,7 @@ class CustomersActivity : BaseActivity() {
 
     private fun showAddCustomerDialog() {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("Nuevo Cliente")
+        builder.setTitle(tr(R.string.c_nuevo_cliente))
         
         val layout = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -93,7 +94,7 @@ class CustomersActivity : BaseActivity() {
         layout.addView(etDireccion)
         builder.setView(layout)
 
-        builder.setPositiveButton("Guardar") { _, _ ->
+        builder.setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
             val nombre = etNombre.text.toString()
             val telf = etTelefono.text.toString()
             val dir = etDireccion.text.toString()
@@ -106,7 +107,7 @@ class CustomersActivity : BaseActivity() {
                 }
             }
         }
-        builder.setNegativeButton("Cancelar", null)
+        builder.setNegativeButton(tr(R.string.c_cancelar), null)
         builder.show()
     }
 
@@ -119,15 +120,15 @@ class CustomersActivity : BaseActivity() {
             intent.data = Uri.parse(url)
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showDeleteConfirmation(customer: CustomerEntity) {
         AlertDialog.Builder(this)
-            .setTitle("Eliminar Cliente")
-            .setMessage("¿Deseas eliminar a ${customer.nombre}?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_cliente))
+            .setMessage(tr(R.string.c_deseas_eliminar_a, customer.nombre))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     customer.isDeleted = true
                     customer.isSynced = false
@@ -136,7 +137,7 @@ class CustomersActivity : BaseActivity() {
                     withContext(Dispatchers.Main) { loadCustomers() }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 

@@ -15,6 +15,7 @@ import com.gomezmart.app.team.TeamMembership
 import com.gomezmart.app.team.TeamPermissions
 import com.gomezmart.app.team.TeamRepository
 import kotlinx.coroutines.launch
+import com.gomezmart.app.util.tr
 
 /**
  * "Mi cuenta de colaborador": qué puedo hacer en el negocio donde trabajo y la opción de salir
@@ -91,16 +92,16 @@ class CollabAccountActivity : BaseActivity() {
             }
         }
 
-        binding.btnEditProfile.text = "Salir del equipo"
+        binding.btnEditProfile.text = tr(R.string.c_salir_del_equipo)
         binding.btnEditProfile.setOnClickListener { confirmLeave(m) }
     }
 
     private fun confirmLeave(m: TeamMembership) {
         AlertDialog.Builder(this)
-            .setTitle("Salir del equipo")
-            .setMessage("Dejarás de ver los datos de ${m.businessName} (${TeamPermissions.businessLabel(m.businessType)}). Para volver necesitarás un código nuevo del dueño.")
-            .setPositiveButton("Salir") { _, _ -> leave(m) }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(R.string.c_salir_del_equipo))
+            .setMessage(tr(R.string.c_dejaras_de_ver_los_datos_de, m.businessName, TeamPermissions.businessLabel(m.businessType)))
+            .setPositiveButton(tr(R.string.c_salir)) { _, _ -> leave(m) }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -117,7 +118,7 @@ class CollabAccountActivity : BaseActivity() {
                 .apply()
             TeamAccess.clear(this@CollabAccountActivity)
             getSharedPreferences("CollabPermissions", MODE_PRIVATE).edit().clear().apply()
-            Toast.makeText(this@CollabAccountActivity, "Saliste del equipo.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@CollabAccountActivity, tr(R.string.c_saliste_del_equipo), Toast.LENGTH_SHORT).show()
             startActivity(Intent(this@CollabAccountActivity, WelcomeRoleActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
             finish()

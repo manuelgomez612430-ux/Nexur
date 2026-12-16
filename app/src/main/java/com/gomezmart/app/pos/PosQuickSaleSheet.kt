@@ -35,6 +35,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 interface PosQuickSaleSheetHost {
     fun getUnregisteredSuggestions(): List<UnregisteredProductSuggestion>
@@ -78,7 +79,7 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
         } else {
             Toast.makeText(
                 requireContext(),
-                "Permiso de cámara necesario para tomar fotos",
+                tr(com.gomezmart.app.R.string.c_permiso_de_camara_necesario_para_tomar),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -213,14 +214,14 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
         val ctx = requireContext()
         val options = arrayOf("📷 Tomar foto con cámara", "🖼️ Elegir de la galería")
         AlertDialog.Builder(ctx)
-            .setTitle("Agregar foto del producto")
+            .setTitle(tr(com.gomezmart.app.R.string.c_agregar_foto_del_producto))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> launchCameraCapture()
                     1 -> pickGalleryLauncher.launch("image/*")
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
@@ -237,7 +238,7 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
             takePictureLauncher.launch(uri)
         } catch (e: Exception) {
             pendingCameraFile = null
-            Toast.makeText(ctx, "No se pudo abrir la cámara: ${e.message ?: "error"}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_no_se_pudo_abrir_la_camara_2, e.message ?: "error"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -253,7 +254,7 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
                     renderPhotoSlot()
                     suggestionsAdapter.notifyDataSetChanged()
                 } else {
-                    Toast.makeText(requireContext(), "No se pudo guardar la foto", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_no_se_pudo_guardar_la_foto), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -330,9 +331,9 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
 
         if (hasValidPrice) {
             val totalStr = CurrencyManager.format(price * quantity, requireContext())
-            binding.btnQuickAddAndPay.text = "Cobrar · $totalStr"
+            binding.btnQuickAddAndPay.text = tr(com.gomezmart.app.R.string.c_cobrar, totalStr)
         } else {
-            binding.btnQuickAddAndPay.text = "Cobrar ahora"
+            binding.btnQuickAddAndPay.text = tr(com.gomezmart.app.R.string.c_cobrar_ahora)
         }
     }
 

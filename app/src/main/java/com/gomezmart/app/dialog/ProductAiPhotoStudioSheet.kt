@@ -36,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet del Estudio Fotográfico IA para Productos (Vertex AI, se paga con créditos IA:
@@ -239,20 +240,20 @@ object ProductAiPhotoStudioSheet {
             val charge = lastChargeNote?.let { "\n$it" }.orEmpty()
             when (activeMode) {
                 StudioMode.RESEARCH_ONLY -> {
-                    tvTierBadge.text = "🔎 INVESTIGACIÓN IA"
-                    tvSubtitle.text = "$refCountLabel · Nexi investiga tu producto en línea para rellenar los datos (sin costo de créditos)."
+                    tvTierBadge.text = tr(R.string.c_investigacion_ia)
+                    tvSubtitle.text = tr(R.string.c_nexi_investiga_tu_producto_en_linea, refCountLabel)
                 }
                 StudioMode.REDESIGN_SINGLE_IMAGE -> {
-                    tvTierBadge.text = "✨ 1 CRÉDITO IA"
-                    tvSubtitle.text = "Rediseño individual · Nexi mejora fondo, luz y presentación manteniendo fiel tu producto.\n${balance}Costo: 1 crédito$charge"
+                    tvTierBadge.text = tr(R.string.c_1_credito_ia)
+                    tvSubtitle.text = tr(R.string.c_rediseno_individual_nexi_mejora_fondo_lu, balance, charge)
                 }
                 StudioMode.CREATE_IMAGE_ONLY -> {
-                    tvTierBadge.text = "✨ CRÉDITOS IA"
-                    tvSubtitle.text = "$refCountLabel · Nexi crea fotos comerciales listas para el Mercado.\n${balance}Costo: 1 crédito por foto lograda$charge"
+                    tvTierBadge.text = tr(R.string.c_creditos_ia_2)
+                    tvSubtitle.text = tr(R.string.c_nexi_crea_fotos_comerciales_listas_para, refCountLabel, balance, charge)
                 }
                 StudioMode.STUDY_AND_CREATE_IMAGE -> {
-                    tvTierBadge.text = "✨ CRÉDITOS IA"
-                    tvSubtitle.text = "$refCountLabel · Nexi reconoce el producto y crea fotos comerciales.\n${balance}Costo: 1 crédito por foto lograda$charge"
+                    tvTierBadge.text = tr(R.string.c_creditos_ia_2)
+                    tvSubtitle.text = tr(R.string.c_nexi_reconoce_el_producto_y_crea, refCountLabel, balance, charge)
                 }
             }
         }
@@ -491,7 +492,7 @@ object ProductAiPhotoStudioSheet {
             setLoading(false)
             configVisible = false
             layoutConfig.visibility = View.GONE
-            tvStudioTitle.text = "Estudio Fotográfico IA"
+            tvStudioTitle.text = tr(R.string.c_estudio_fotografico_ia_2)
             nexiReact(
                 if (message.contains("internet", ignoreCase = true) || message.contains("conexión", ignoreCase = true)) {
                     NexiAvatarView.Mood.OFFLINE_CONFUSED
@@ -501,7 +502,7 @@ object ProductAiPhotoStudioSheet {
             )
             needsCredits = false
             btnBuyCredits.visibility = View.GONE
-            btnRetry.text = "Reintentar"
+            btnRetry.text = tr(R.string.c_reintentar)
             layoutResults.visibility = View.GONE
             layoutError.visibility = View.VISIBLE
             tvErrorMsg.text = message
@@ -514,7 +515,7 @@ object ProductAiPhotoStudioSheet {
             needsCredits = true
             btnBuyCredits.visibility = View.VISIBLE
             if (wallet?.canGenerate == true) {
-                btnRetry.text = "✨ Generar ahora"
+                btnRetry.text = tr(R.string.c_generar_ahora)
                 btnRetry.visibility = View.VISIBLE
             }
         }
@@ -533,8 +534,8 @@ object ProductAiPhotoStudioSheet {
                 refreshConfigCreditsUi?.invoke()
             }
             if (needsCredits && w.canGenerate && !isGenerating) {
-                tvErrorMsg.text = "✅ Ya tienes ${w.total} créditos. ¡Genera tus fotos!"
-                btnRetry.text = "✨ Generar ahora"
+                tvErrorMsg.text = tr(R.string.c_ya_tienes_creditos_genera_tus_fotos, w.total)
+                btnRetry.text = tr(R.string.c_generar_ahora)
                 btnRetry.visibility = View.VISIBLE
             }
         }
@@ -554,7 +555,7 @@ object ProductAiPhotoStudioSheet {
             needsCredits = false
             configVisible = false
             layoutConfig.visibility = View.GONE
-            tvStudioTitle.text = "Estudio Fotográfico IA"
+            tvStudioTitle.text = tr(R.string.c_estudio_fotografico_ia_2)
             btnBuyCredits.visibility = View.GONE
             runningJob?.cancel()
             setLoading(
@@ -688,36 +689,36 @@ object ProductAiPhotoStudioSheet {
                 layoutConfigGenerationOptions.visibility = View.GONE
                 btnConfigPrimary.isEnabled = true
                 btnConfigPrimary.backgroundTintList = ColorStateList.valueOf(colorPurple600)
-                btnConfigPrimary.text = "Rellenar datos del producto"
+                btnConfigPrimary.text = tr(R.string.c_rellenar_datos_del_producto)
                 btnConfigSecondary.visibility = View.VISIBLE
-                btnConfigSecondary.text = "✨ También crear fotos comerciales"
+                btnConfigSecondary.text = tr(R.string.c_tambien_crear_fotos_comerciales)
                 return
             }
 
             layoutConfigGenerationOptions.visibility = View.VISIBLE
             val current = wallet
             if (!walletLive || current == null) {
-                tvConfigCostTitle.text = "Costo: $chosenCount crédito${if (chosenCount == 1) "" else "s"}"
-                tvConfigCreditStatus.text = "Verificando…"
+                tvConfigCostTitle.text = tr(R.string.c_costo_credito, chosenCount, if (chosenCount == 1) "" else "s")
+                tvConfigCreditStatus.text = tr(R.string.c_verificando)
                 tvConfigCreditStatus.setBackgroundResource(R.drawable.bg_pill_slate_light)
                 tvConfigCreditStatus.setTextColor(colorSlate600)
-                tvConfigBalanceBreakdown.text = "Consultando tu saldo de créditos IA…"
+                tvConfigBalanceBreakdown.text = tr(R.string.c_consultando_tu_saldo_de_creditos_ia)
                 cardConfigCredits.setCardBackgroundColor(colorSlate50)
                 cardConfigCredits.strokeColor = colorSlate200
                 btnConfigPrimary.isEnabled = false
                 btnConfigPrimary.backgroundTintList = ColorStateList.valueOf(colorPurple600)
-                btnConfigPrimary.text = "Consultando saldo…"
+                btnConfigPrimary.text = tr(R.string.c_consultando_saldo)
             } else {
                 val p = AiCreditsManager.previewStudioSpend(current, cost = chosenCount, photos = chosenCount)
-                tvConfigCostTitle.text = "Costo: ${p.cost} crédito${if (p.cost == 1) "" else "s"}"
+                tvConfigCostTitle.text = tr(R.string.c_costo_credito, p.cost, if (p.cost == 1) "" else "s")
                 tvConfigBalanceBreakdown.text =
-                    "Tu saldo: ${p.total} crédito${if (p.total == 1) "" else "s"} (plan ${p.planCredits} · comprados ${p.purchasedCredits})"
+                    tr(R.string.c_tu_saldo_credito_plan_comprados, p.total, if (p.total == 1) "" else "s", p.planCredits, p.purchasedCredits)
                 if (p.enough) {
                     cardConfigCredits.setCardBackgroundColor(colorEmerald50)
                     cardConfigCredits.strokeColor = colorEmerald200
                     tvConfigCreditStatus.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                     tvConfigCreditStatus.setTextColor(colorEmerald700)
-                    tvConfigCreditStatus.text = "Te quedarán ${p.remainingTotal}"
+                    tvConfigCreditStatus.text = tr(R.string.c_te_quedaran, p.remainingTotal)
                     btnConfigPrimary.isEnabled = true
                     btnConfigPrimary.backgroundTintList = ColorStateList.valueOf(colorPurple600)
                     btnConfigPrimary.text = when {
@@ -735,19 +736,19 @@ object ProductAiPhotoStudioSheet {
                     cardConfigCredits.strokeColor = colorOrange200
                     tvConfigCreditStatus.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     tvConfigCreditStatus.setTextColor(colorAmber700)
-                    tvConfigCreditStatus.text = "Te faltan ${p.cost - p.total}"
+                    tvConfigCreditStatus.text = tr(R.string.c_te_faltan, p.cost - p.total)
                     btnConfigPrimary.isEnabled = true
                     btnConfigPrimary.backgroundTintList = ColorStateList.valueOf(colorAmber600)
-                    btnConfigPrimary.text = "✨ Conseguir créditos"
+                    btnConfigPrimary.text = tr(R.string.c_conseguir_creditos)
                 }
             }
 
             if (configIsRegeneration) {
                 btnConfigSecondary.visibility = View.VISIBLE
-                btnConfigSecondary.text = "Volver a mis fotos"
+                btnConfigSecondary.text = tr(R.string.c_volver_a_mis_fotos)
             } else if (info != null && onProductInfo != null) {
                 btnConfigSecondary.visibility = View.VISIBLE
-                btnConfigSecondary.text = "Solo llenar datos (sin gastar créditos)"
+                btnConfigSecondary.text = tr(R.string.c_solo_llenar_datos_sin_gastar_creditos)
             } else {
                 btnConfigSecondary.visibility = View.GONE
             }
@@ -822,10 +823,10 @@ object ProductAiPhotoStudioSheet {
 
                 if (info.hasPrice) {
                     layoutConfigPriceRow.visibility = View.VISIBLE
-                    tvConfigPrice.text = "Ref: ${com.gomezmart.app.util.CurrencyManager.format(info.priceSuggestedPen, "S/")}"
+                    tvConfigPrice.text = tr(R.string.c_ref_2, com.gomezmart.app.util.CurrencyManager.format(info.priceSuggestedPen, "S/"))
                     if (info.priceMinPen > 0 && info.priceMaxPen > 0) {
                         tvConfigPriceRange.visibility = View.VISIBLE
-                        tvConfigPriceRange.text = "Rango: ${com.gomezmart.app.util.CurrencyManager.format(info.priceMinPen, "S/")} – ${com.gomezmart.app.util.CurrencyManager.format(info.priceMaxPen, "S/")}"
+                        tvConfigPriceRange.text = tr(R.string.c_rango, com.gomezmart.app.util.CurrencyManager.format(info.priceMinPen, "S/"), com.gomezmart.app.util.CurrencyManager.format(info.priceMaxPen, "S/"))
                     } else {
                         tvConfigPriceRange.visibility = View.GONE
                     }
@@ -912,11 +913,11 @@ object ProductAiPhotoStudioSheet {
                     configVisible = false
                     layoutConfig.visibility = View.GONE
                     layoutResults.visibility = View.VISIBLE
-                    tvStudioTitle.text = "Estudio Fotográfico IA"
+                    tvStudioTitle.text = tr(R.string.c_estudio_fotografico_ia_2)
                 }
                 info != null && onProductInfo != null -> {
                     onProductInfo.invoke(info)
-                    android.widget.Toast.makeText(context, "✅ Datos completados por Nexi (sin costo)", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(context, tr(R.string.c_datos_completados_por_nexi_sin_costo), android.widget.Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
                 }
             }
@@ -928,7 +929,7 @@ object ProductAiPhotoStudioSheet {
             activeSteps = ANALYSIS_STEPS
             configVisible = false
             layoutConfig.visibility = View.GONE
-            tvStudioTitle.text = "Estudio Fotográfico IA"
+            tvStudioTitle.text = tr(R.string.c_estudio_fotografico_ia_2)
             setLoading(
                 loading = true,
                 subtitleText = "Nexi observa tu foto e investiga referencias en línea para completar los datos (3-8 seg)."
@@ -1016,11 +1017,11 @@ object ProductAiPhotoStudioSheet {
         onUpgradeProRequested: (() -> Unit)?
     ) {
         val builder = AlertDialog.Builder(context)
-            .setTitle("✨ Función Pro / Empresarial")
+            .setTitle(tr(R.string.c_funcion_pro_empresarial))
             .setMessage(message)
-            .setNegativeButton("Seguir con recorte manual", null)
+            .setNegativeButton(tr(R.string.c_seguir_con_recorte_manual), null)
         if (onUpgradeProRequested != null) {
-            builder.setPositiveButton("Ver Planes Pro") { _, _ -> onUpgradeProRequested() }
+            builder.setPositiveButton(tr(R.string.c_ver_planes_pro)) { _, _ -> onUpgradeProRequested() }
         }
         builder.show()
     }

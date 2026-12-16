@@ -50,6 +50,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class AddLoanActivity : BaseActivity() {
 
@@ -69,7 +70,7 @@ class AddLoanActivity : BaseActivity() {
         if (granted && type != null) {
             launchCamera(type)
         } else if (!granted) {
-            Toast.makeText(this, "Permiso de cámara necesario para tomar fotos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_permiso_de_camara_necesario_para_tomar), Toast.LENGTH_SHORT).show()
         }
     }
     
@@ -107,7 +108,7 @@ class AddLoanActivity : BaseActivity() {
         if (result.resultCode == RESULT_OK) {
             when(activeCaptureType) {
                 "CLIENT" -> {
-                    Toast.makeText(this, "Foto del cliente capturada 📸", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_foto_del_cliente_capturada), Toast.LENGTH_SHORT).show()
                     if (!clientPhotoPath.isNullOrEmpty()) {
                         val file = File(clientPhotoPath!!)
                         if (file.exists()) {
@@ -118,8 +119,8 @@ class AddLoanActivity : BaseActivity() {
                         }
                     }
                 }
-                "DOC" -> Toast.makeText(this, "Foto del documento capturada", Toast.LENGTH_SHORT).show()
-                "COLLATERAL" -> Toast.makeText(this, "Foto de la garantía capturada", Toast.LENGTH_SHORT).show()
+                "DOC" -> Toast.makeText(this, tr(R.string.c_foto_del_documento_capturada), Toast.LENGTH_SHORT).show()
+                "COLLATERAL" -> Toast.makeText(this, tr(R.string.c_foto_de_la_garantia_capturada), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -153,7 +154,7 @@ class AddLoanActivity : BaseActivity() {
             setupFundingAccounts()
             
             val sdfLoanDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-            binding.btnLoanStartDatePicker.text = "📅 Fecha del Préstamo: " + sdfLoanDate.format(Date(selectedStartDate))
+            binding.btnLoanStartDatePicker.text = tr(R.string.c_fecha_del_prestamo) + sdfLoanDate.format(Date(selectedStartDate))
             binding.btnLoanStartDatePicker.setOnClickListener { showStartDatePicker() }
 
             binding.switchEnableDueDate.setOnCheckedChangeListener { _, isChecked ->
@@ -250,7 +251,7 @@ class AddLoanActivity : BaseActivity() {
             }
         } catch (e: Exception) {
             Log.e("AddLoanActivity", "Error in onCreate: ${e.message}", e)
-            Toast.makeText(this, "Error al abrir Nuevo Préstamo: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_nuevo_prestamo, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -291,12 +292,12 @@ class AddLoanActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización de Cartera")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus")
-                .setPositiveButton("Sincronizar ahora") { _, _ -> 
+                .setTitle(tr(R.string.c_sincronizacion_de_cartera))
+                .setMessage(tr(R.string.c_estado_red, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ -> 
                     SyncManager(this).scheduleOfflineSync()
                 }
-                .setNegativeButton("Cerrar", null).show()
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -351,7 +352,7 @@ class AddLoanActivity : BaseActivity() {
         try {
             pickContactLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI))
         } catch (e: android.content.ActivityNotFoundException) {
-            Toast.makeText(this, "No hay una app de contactos disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_una_app_de_contactos), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -383,7 +384,7 @@ class AddLoanActivity : BaseActivity() {
                                             .into(binding.ivClientPhotoPreview)
                                     }
                                 }
-                                Toast.makeText(this@AddLoanActivity, "Cliente seleccionado: ${it.name}", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@AddLoanActivity, tr(R.string.c_cliente_seleccionado, it.name), Toast.LENGTH_SHORT).show()
                                 hideKeyboard()
                             }
                         }
@@ -417,7 +418,7 @@ class AddLoanActivity : BaseActivity() {
             cal.set(y, m, d, 23, 59, 59)
             cal.set(Calendar.MILLISECOND, 999)
             selectedStartDate = cal.timeInMillis
-            binding.btnLoanStartDatePicker.text = "📅 Inició el: " + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(cal.time)
+            binding.btnLoanStartDatePicker.text = tr(R.string.c_inicio_el) + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(cal.time)
             calculate()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
         picker.show()
@@ -429,7 +430,7 @@ class AddLoanActivity : BaseActivity() {
             cal.set(y, m, d, 23, 59, 59)
             cal.set(Calendar.MILLISECOND, 999)
             selectedDueDate = cal.timeInMillis
-            binding.btnLoanDatePicker.text = "📅 Cobrar el: " + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(cal.time)
+            binding.btnLoanDatePicker.text = tr(R.string.c_cobrar_el) + SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(cal.time)
             calculate()
         }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
         picker.show()
@@ -467,7 +468,7 @@ class AddLoanActivity : BaseActivity() {
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
             takePhotoLauncher.launch(intent)
         } catch (_: Exception) {
-            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_camara_3), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -504,13 +505,13 @@ class AddLoanActivity : BaseActivity() {
 
     private fun showNoBudgetDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Debes establecer un presupuesto antes de continuar")
-            .setMessage("Para usar el dinero del negocio, primero debes configurar un presupuesto de capital activo.")
-            .setPositiveButton("Establecer presupuesto") { _, _ ->
+            .setTitle(tr(R.string.c_debes_establecer_un_presupuesto_antes_de))
+            .setMessage(tr(R.string.c_para_usar_el_dinero_del_negocio))
+            .setPositiveButton(tr(R.string.c_establecer_presupuesto)) { _, _ ->
                 val intent = Intent().setClassName(packageName, "com.gomezmart.app.FinancialReorganizationActivity")
                 startActivity(intent)
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -579,11 +580,11 @@ class AddLoanActivity : BaseActivity() {
         val selectedFunds = allOriginAccounts.filter { it.id in selectedAccountIds }.sumOf { it.balance }
 
         binding.tvAvailableFundsSummary.visibility = View.VISIBLE
-        binding.tvAvailableFundsSummary.text = "Saldo disponible en cuenta(s) seleccionada(s): ${CurrencyManager.format(selectedFunds, this)}"
+        binding.tvAvailableFundsSummary.text = tr(R.string.c_saldo_disponible_en_cuenta_s_seleccionad, CurrencyManager.format(selectedFunds, this))
 
         if (loanAmount > 0 && selectedFunds < loanAmount) {
             binding.tvFundsWarning.visibility = View.VISIBLE
-            binding.tvFundsWarning.text = "⚠️ Fondos insuficientes en la(s) cuenta(s) seleccionada(s). Requerido: ${CurrencyManager.format(loanAmount, this)}, Disponible: ${CurrencyManager.format(selectedFunds, this)}. Selecciona más cuentas o ajusta el saldo."
+            binding.tvFundsWarning.text = tr(R.string.c_fondos_insuficientes_en_la_s_cuenta, CurrencyManager.format(loanAmount, this), CurrencyManager.format(selectedFunds, this))
         } else {
             binding.tvFundsWarning.visibility = View.GONE
         }
@@ -648,16 +649,16 @@ class AddLoanActivity : BaseActivity() {
 
             when {
                 hasPlan && installments > 1 -> {
-                    binding.tvLoanCalculatedQuota.text = "Cuota (${installments}x): ${CurrencyManager.format(quota, this)}"
-                    binding.tvLoanCalculatedTotal.text = "Total a devolver: ${CurrencyManager.format(total, this)} (Capital: ${CurrencyManager.format(amount, this)} + ${interest}%)"
+                    binding.tvLoanCalculatedQuota.text = tr(R.string.c_cuota_x, installments, CurrencyManager.format(quota, this))
+                    binding.tvLoanCalculatedTotal.text = tr(R.string.c_total_a_devolver_capital, CurrencyManager.format(total, this), CurrencyManager.format(amount, this), interest)
                 }
                 interest > 0 -> {
-                    binding.tvLoanCalculatedQuota.text = "Total a devolver: ${CurrencyManager.format(total, this)}"
-                    binding.tvLoanCalculatedTotal.text = "Monto prestado: ${CurrencyManager.format(amount, this)} con ${interest}% de interés"
+                    binding.tvLoanCalculatedQuota.text = tr(R.string.c_total_a_devolver, CurrencyManager.format(total, this))
+                    binding.tvLoanCalculatedTotal.text = tr(R.string.c_monto_prestado_con_de_interes, CurrencyManager.format(amount, this), interest)
                 }
                 else -> {
-                    binding.tvLoanCalculatedQuota.text = "Monto prestado: ${CurrencyManager.format(amount, this)}"
-                    binding.tvLoanCalculatedTotal.text = "Sin interés registrado"
+                    binding.tvLoanCalculatedQuota.text = tr(R.string.c_monto_prestado, CurrencyManager.format(amount, this))
+                    binding.tvLoanCalculatedTotal.text = tr(R.string.c_sin_interes_registrado)
                 }
             }
 
@@ -706,7 +707,7 @@ class AddLoanActivity : BaseActivity() {
         val clientAddress = binding.etLoanClientAddress.text.toString().trim()
 
         if (clientName.isEmpty() || amount <= 0) {
-            Toast.makeText(this, "⚠️ Por favor, ingresa el nombre y el monto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_por_favor_ingresa_el_nombre_y), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -714,9 +715,9 @@ class AddLoanActivity : BaseActivity() {
             val selectedFunds = allOriginAccounts.filter { it.id in selectedAccountIds }.sumOf { it.balance }
             if (amount > selectedFunds) {
                 AlertDialog.Builder(this)
-                    .setTitle("⚠️ Fondos Insuficientes")
-                    .setMessage("No se puede efectuar el préstamo de ${CurrencyManager.format(amount, this)} porque el saldo total disponible en la(s) cuenta(s) seleccionada(s) es de solo ${CurrencyManager.format(selectedFunds, this)}.\n\nPor favor, selecciona más cuentas vinculadas o ajusta tus saldos en Ajustes > Cuentas.")
-                    .setPositiveButton("Entendido", null)
+                    .setTitle(tr(R.string.c_fondos_insuficientes))
+                    .setMessage(tr(R.string.c_no_se_puede_efectuar_el_prestamo, CurrencyManager.format(amount, this), CurrencyManager.format(selectedFunds, this)))
+                    .setPositiveButton(tr(R.string.c_entendido), null)
                     .show()
                 return
             }

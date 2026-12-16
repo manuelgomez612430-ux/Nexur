@@ -295,17 +295,17 @@ object NexiQuotaManager {
                 "🔒 Exclusivo de Planes de Pago"
             }
             tvQuotaBadge.setTextColor(Color.parseColor("#B45309"))
-            btnUpgradePlan.text = "Ver Planes y Regalos ⭐"
+            btnUpgradePlan.text = tr(R.string.c_ver_planes_y_regalos)
         } else {
             val planName = BillingManager.getDisplayName(normalizedTier)
-            tvTitle.text = "Cuota Diaria de Nexi Completada"
+            tvTitle.text = tr(R.string.c_cuota_diaria_de_nexi_completada)
             val nextPlanHint = when (normalizedTier) {
                 BillingManager.TIER_VIP -> "Tu cuota se reiniciará automáticamente a la medianoche."
                 BillingManager.TIER_BUSINESS -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan VIP ($vipLimit peticiones/día)."
                 else -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan Empresarial ($businessLimit peticiones/día)."
             }
-            tvDesc.text = "Has alcanzado tu límite de hoy en el Plan $planName (${status.usedToday}/${status.limit} peticiones).\n\n$nextPlanHint"
-            tvQuotaBadge.text = "⏱️ ${status.usedToday} de ${status.limit} peticiones hoy"
+            tvDesc.text = tr(R.string.c_has_alcanzado_tu_limite_de_hoy, planName, status.usedToday, status.limit, nextPlanHint)
+            tvQuotaBadge.text = tr(R.string.c_de_peticiones_hoy, status.usedToday, status.limit)
             tvQuotaBadge.setTextColor(Color.parseColor("#7C3AED"))
             btnUpgradePlan.text = when (normalizedTier) {
                 BillingManager.TIER_VIP -> "Ver Detalles del Plan"

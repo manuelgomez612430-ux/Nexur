@@ -12,6 +12,7 @@ import com.gomezmart.app.data.CommitmentEntity
 import com.gomezmart.app.data.HotelToolEntity
 import com.gomezmart.app.util.NotificationSounds
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
     CoroutineWorker(context, workerParams) {
@@ -160,7 +161,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
-            .setContentTitle("🤝 Recordatorio de Compromiso")
+            .setContentTitle(tr(R.string.c_recordatorio_de_compromiso))
             .setContentText("$message (${com.gomezmart.app.util.CurrencyManager.format(commitment.amount, context)})")
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
@@ -186,8 +187,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
-            .setContentTitle("🌅 ¡Buen día! Resumen de hoy")
-            .setContentText("Hoy tienes $count cobros pendientes (${com.gomezmart.app.util.CurrencyManager.format(total, context)}).")
+            .setContentTitle(tr(R.string.c_buen_dia_resumen_de_hoy))
+            .setContentText(tr(R.string.c_hoy_tienes_cobros_pendientes, count, com.gomezmart.app.util.CurrencyManager.format(total, context)))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -212,8 +213,8 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
-            .setContentTitle("💰 Cobros de Préstamos")
-            .setContentText("Tienes $count cuotas por cobrar hoy. Total: ${com.gomezmart.app.util.CurrencyManager.format(total, context)}.")
+            .setContentTitle(tr(R.string.c_cobros_de_prestamos))
+            .setContentText(tr(R.string.c_tienes_cuotas_por_cobrar_hoy_total, count, com.gomezmart.app.util.CurrencyManager.format(total, context)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
@@ -275,7 +276,7 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
 
         val builder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_notification_gomezmart)
-            .setContentTitle("🛠️ Control de Vida Útil")
+            .setContentTitle(tr(R.string.c_control_de_vida_util))
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setContentIntent(pendingIntent)

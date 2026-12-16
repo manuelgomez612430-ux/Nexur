@@ -15,6 +15,7 @@ import com.gomezmart.app.databinding.ActivityHotelMapEditorBinding
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class HotelMapEditorActivity : BaseActivity() {
 
@@ -37,7 +38,7 @@ class HotelMapEditorActivity : BaseActivity() {
         applyWindowInsetsMargins(binding.cardTools, applyTop = false, applyBottom = true)
 
         currentFloorId = intent.getIntExtra("FLOOR_ID", 1)
-        binding.txtToolbarTitle.text = "Editor - Piso $currentFloorId"
+        binding.txtToolbarTitle.text = tr(com.gomezmart.app.R.string.c_editor_piso, currentFloorId)
         binding.toolbarEditor.setNavigationOnClickListener { finish() }
         
         setupCollapsiblePanel()
@@ -53,10 +54,10 @@ class HotelMapEditorActivity : BaseActivity() {
             if (currentFloorId > 1) {
                 syncCurrentFloorToSnapshot()
                 currentFloorId--
-                binding.txtToolbarTitle.text = "Editor - Piso $currentFloorId"
+                binding.txtToolbarTitle.text = tr(com.gomezmart.app.R.string.c_editor_piso, currentFloorId)
                 loadFloor(currentFloorId)
             } else {
-                Toast.makeText(this, "Ya estás en el primer piso", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(com.gomezmart.app.R.string.c_ya_estas_en_el_primer_piso), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -75,11 +76,11 @@ class HotelMapEditorActivity : BaseActivity() {
                     ) }
                 
                 allLayoutsSnapshot.addAll(structuralElements)
-                Toast.makeText(this, "Estructura copiada al Piso $nextFloorId", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(com.gomezmart.app.R.string.c_estructura_copiada_al_piso, nextFloorId), Toast.LENGTH_SHORT).show()
             }
             
             currentFloorId = nextFloorId
-            binding.txtToolbarTitle.text = "Editor - Piso $currentFloorId"
+            binding.txtToolbarTitle.text = tr(com.gomezmart.app.R.string.c_editor_piso, currentFloorId)
             loadFloor(currentFloorId)
         }
     }
@@ -185,12 +186,12 @@ class HotelMapEditorActivity : BaseActivity() {
                 if (element.baseId == null) {
                     val newBaseId = UUID.randomUUID().toString()
                     element.baseId = newBaseId
-                    binding.btnToggleBaseWall.text = "Pared Base: ACTIVADO"
-                    Toast.makeText(this, "Esta pared ahora se sincronizará en todos los pisos", Toast.LENGTH_SHORT).show()
+                    binding.btnToggleBaseWall.text = tr(com.gomezmart.app.R.string.c_pared_base_activado)
+                    Toast.makeText(this, tr(com.gomezmart.app.R.string.c_esta_pared_ahora_se_sincronizara_en), Toast.LENGTH_SHORT).show()
                 } else {
                     element.baseId = null
-                    binding.btnToggleBaseWall.text = "Sincronizar entre pisos"
-                    Toast.makeText(this, "Esta pared ahora es independiente", Toast.LENGTH_SHORT).show()
+                    binding.btnToggleBaseWall.text = tr(com.gomezmart.app.R.string.c_sincronizar_entre_pisos)
+                    Toast.makeText(this, tr(com.gomezmart.app.R.string.c_esta_pared_ahora_es_independiente), Toast.LENGTH_SHORT).show()
                 }
                 binding.editorMapView.invalidate()
             }
@@ -266,7 +267,7 @@ class HotelMapEditorActivity : BaseActivity() {
         }
         binding.btnAddRoom.setOnClickListener {
             if (allRooms.isEmpty()) {
-                Toast.makeText(this, "Primero debes registrar habitaciones en la pestaña Hotel", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(com.gomezmart.app.R.string.c_primero_debes_registrar_habitaciones_en), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val usedRoomIds = allLayoutsSnapshot.filter { it.type == "ROOM" }.mapNotNull { it.roomId }
@@ -276,14 +277,14 @@ class HotelMapEditorActivity : BaseActivity() {
 
             if (availableRooms.isEmpty()) {
                 AlertDialog.Builder(this)
-                    .setTitle("Sin habitaciones disponibles")
-                    .setMessage("Todas las habitaciones registradas ya están colocadas en el plano.")
-                    .setPositiveButton("OK", null)
+                    .setTitle(tr(com.gomezmart.app.R.string.c_sin_habitaciones_disponibles))
+                    .setMessage(tr(com.gomezmart.app.R.string.c_todas_las_habitaciones_registradas_ya_es))
+                    .setPositiveButton(tr(com.gomezmart.app.R.string.c_ok), null)
                     .show()
                 return@setOnClickListener
             }
             val roomNames = availableRooms.map { it.number }.toTypedArray()
-            AlertDialog.Builder(this).setTitle("Vincular Habitación").setItems(roomNames) { _, which ->
+            AlertDialog.Builder(this).setTitle(tr(com.gomezmart.app.R.string.c_vincular_habitacion)).setItems(roomNames) { _, which ->
                 saveStateToHistory()
                 val selectedRoom = availableRooms[which]
                 val currentSelected = binding.editorMapView.selectedElement
@@ -320,12 +321,12 @@ class HotelMapEditorActivity : BaseActivity() {
                         syncManager.syncHotelLayoutToCloud(toSave)
                     }
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@HotelMapEditorActivity, "Piso guardado con éxito", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelMapEditorActivity, tr(com.gomezmart.app.R.string.c_piso_guardado_con_exito), Toast.LENGTH_SHORT).show()
                         finish()
                     }
                 } catch (e: Exception) {
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@HotelMapEditorActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelMapEditorActivity, tr(com.gomezmart.app.R.string.c_error, e.message), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -341,14 +342,14 @@ class HotelMapEditorActivity : BaseActivity() {
 
             if (availableRooms.isEmpty()) {
                 AlertDialog.Builder(this)
-                    .setTitle("Sin habitaciones disponibles")
-                    .setMessage("Todas las habitaciones ya están en el mapa.")
-                    .setPositiveButton("OK", null)
+                    .setTitle(tr(com.gomezmart.app.R.string.c_sin_habitaciones_disponibles))
+                    .setMessage(tr(com.gomezmart.app.R.string.c_todas_las_habitaciones_ya_estan_en))
+                    .setPositiveButton(tr(com.gomezmart.app.R.string.c_ok), null)
                     .show()
             } else {
                 val roomNames = availableRooms.map { it.number }.toTypedArray()
                 AlertDialog.Builder(this)
-                    .setTitle("Duplicar como Habitación...")
+                    .setTitle(tr(com.gomezmart.app.R.string.c_duplicar_como_habitacion))
                     .setItems(roomNames) { _, which ->
                         saveStateToHistory()
                         val selectedRoom = availableRooms[which]

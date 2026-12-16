@@ -68,6 +68,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Ficha de producto con 2 modos:
@@ -147,7 +148,7 @@ class AddProductActivity : BaseActivity() {
     private val requestCameraPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) launchCamera()
-            else Toast.makeText(this, "Permiso de cámara necesario para tomar fotos", Toast.LENGTH_SHORT).show()
+            else Toast.makeText(this, tr(R.string.c_permiso_de_camara_necesario_para_tomar), Toast.LENGTH_SHORT).show()
         }
 
     private val takePhotoLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
@@ -263,7 +264,7 @@ class AddProductActivity : BaseActivity() {
                 pendingCropQueue.clear()
                 cropBatchTotal = 0
                 cropBatchCurrent = 0
-                Toast.makeText(this@AddProductActivity, "No se pudo guardar la foto", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_guardar_la_foto), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             // URL vacía = pendiente de subir (la URL anterior del slot se limpia en Supabase al sincronizar).
@@ -325,7 +326,7 @@ class AddProductActivity : BaseActivity() {
 
         val productId = intent.getStringExtra(EXTRA_PRODUCT_ID)
         if (productId != null) {
-            binding.tvAddProductTitle.text = "Editar producto"
+            binding.tvAddProductTitle.text = tr(R.string.c_editar_producto)
             binding.btnSaveAndNext.visibility = View.GONE
             loadProduct(productId)
         } else {
@@ -367,7 +368,7 @@ class AddProductActivity : BaseActivity() {
         lifecycleScope.launch {
             val p = withContext(Dispatchers.IO) { runCatching { database.productDao().getProductById(id) }.getOrNull() }
             if (p == null) {
-                Toast.makeText(this@AddProductActivity, "No se encontró el producto", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_encontro_el_producto), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             currentProduct = p
@@ -438,9 +439,9 @@ class AddProductActivity : BaseActivity() {
 
         binding.btnInfoCosto.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("¿Qué es el costo?")
-                .setMessage("Es lo que tú pagaste por el producto. El sistema lo usa para decirte cuánta ganancia real tienes.")
-                .setPositiveButton("Entendido", null).show()
+                .setTitle(tr(R.string.c_que_es_el_costo))
+                .setMessage(tr(R.string.c_es_lo_que_tu_pagaste_por))
+                .setPositiveButton(tr(R.string.c_entendido), null).show()
         }
         binding.cbShowExpiration.setOnCheckedChangeListener { _, checked ->
             binding.layoutProdExpiration.visibility = if (checked) View.VISIBLE else View.GONE
@@ -582,7 +583,7 @@ class AddProductActivity : BaseActivity() {
     private fun loadShippingSummary() {
         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
         if (uid == null) {
-            binding.tvShippingSummary.text = "Inicia sesión para ver cómo entregas tus pedidos."
+            binding.tvShippingSummary.text = tr(R.string.c_inicia_sesion_para_ver_como_entregas)
             return
         }
         shippingLoaded = true
@@ -597,7 +598,7 @@ class AddProductActivity : BaseActivity() {
             }
             .addOnFailureListener {
                 shippingLoaded = false
-                binding.tvShippingSummary.text = "No se pudo cargar la entrega de tu tienda. Revisa tu conexión."
+                binding.tvShippingSummary.text = tr(R.string.c_no_se_pudo_cargar_la_entrega)
             }
     }
 
@@ -635,7 +636,7 @@ class AddProductActivity : BaseActivity() {
                 .collection("users").document(uid).collection("settings").document("PRODUCTS")
                 .set(fields, com.google.firebase.firestore.SetOptions.merge())
                 .addOnFailureListener {
-                    Toast.makeText(this, "No se pudo guardar el envío", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_guardar_el_envio), Toast.LENGTH_SHORT).show()
                 }
         }
     }
@@ -650,7 +651,7 @@ class AddProductActivity : BaseActivity() {
     private fun generateDescriptionWithNexi() {
         val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
         if (name.isEmpty()) {
-            binding.layoutProdNombre.error = "Escribe el nombre del producto primero"
+            binding.layoutProdNombre.error = tr(R.string.c_escribe_el_nombre_del_producto_primero)
             binding.etProdNombre.requestFocus()
             return
         }
@@ -665,7 +666,7 @@ class AddProductActivity : BaseActivity() {
 
         val btn = binding.btnGenerateDescriptionAi
         btn.isEnabled = false
-        btn.text = "✨ Redactando..."
+        btn.text = tr(R.string.c_redactando)
 
         val prompt = buildString {
             append("Redacta una descripción comercial breve, clara y persuasiva en español para vender este producto en un catálogo de tienda local.\n")
@@ -684,7 +685,7 @@ class AddProductActivity : BaseActivity() {
             }
             if (isFinishing || isDestroyed) return@launch
             btn.isEnabled = true
-            btn.text = "✨ Redactar con Nexi"
+            btn.text = tr(R.string.c_redactar_con_nexi)
 
             val cleaned = raw
                 ?.replace("**", "")
@@ -697,7 +698,7 @@ class AddProductActivity : BaseActivity() {
             if (cleaned.length < 10) {
                 Toast.makeText(
                     this@AddProductActivity,
-                    "No se pudo redactar ahora. Verifica tu conexión e inténtalo de nuevo.",
+                    tr(R.string.c_no_se_pudo_redactar_ahora_verifica),
                     Toast.LENGTH_SHORT
                 ).show()
                 return@launch
@@ -812,10 +813,10 @@ class AddProductActivity : BaseActivity() {
         renderPhotoSlots()
         if (photoSlots.isNotEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Formato ${newFormat.label}")
-                .setMessage("Tus fotos se recortaron en otro formato. ¿Quieres recortar la portada ahora para que encaje en ${newFormat.code}? Las demás puedes recortarlas tocándolas.")
-                .setPositiveButton("Recortar portada") { _, _ -> recropSlot(0) }
-                .setNegativeButton("Después", null)
+                .setTitle(tr(R.string.c_formato, newFormat.label))
+                .setMessage(tr(R.string.c_tus_fotos_se_recortaron_en_otro, newFormat.code))
+                .setPositiveButton(tr(R.string.c_recortar_portada)) { _, _ -> recropSlot(0) }
+                .setNegativeButton(tr(R.string.c_despues), null)
                 .show()
         }
     }
@@ -847,7 +848,7 @@ class AddProductActivity : BaseActivity() {
                 tvBadge.visibility = View.VISIBLE
                 tvBadge.text = if (index == 0) "★ Portada" else "${index + 1}"
                 tvPending.visibility = if (slot.url.isBlank()) View.VISIBLE else View.GONE
-                tvPending.text = "⏳ Por subir"
+                tvPending.text = tr(R.string.c_por_subir)
                 ProductCardVisualHelper.loadProductImage(iv, ProductCardVisualHelper.resolveModel(slot.path, slot.url))
                 card.strokeColor = ContextCompat.getColor(this, if (index == 0) R.color.purple_600 else R.color.slate_200)
                 card.strokeWidth = ((if (index == 0) 2f else 1f) * d).toInt()
@@ -869,7 +870,7 @@ class AddProductActivity : BaseActivity() {
                         cropTargetIndex = photoSlots.size
                         showImageSourceOptions(allowMultiple = true)
                     } else {
-                        Toast.makeText(this, "Primero agrega la foto anterior", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_primero_agrega_la_foto_anterior), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -921,7 +922,7 @@ class AddProductActivity : BaseActivity() {
         val isCover = index == 0
         tvTitle.text = if (isCover) "Portada" else "Foto ${index + 1}"
         tvBadge.visibility = if (isCover) View.VISIBLE else View.GONE
-        tvSubtitle.text = "Foto ${index + 1} de ${photoSlots.size} · Toca la miniatura para ampliar"
+        tvSubtitle.text = tr(R.string.c_foto_de_toca_la_miniatura_para, index + 1, photoSlots.size)
 
         val canMakeCover = index > 0
         val canMoveLeft = index > 0
@@ -1000,7 +1001,7 @@ class AddProductActivity : BaseActivity() {
             }
         }
         if (sources.isEmpty()) {
-            Toast.makeText(this, "No se pudo abrir la foto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_foto), Toast.LENGTH_SHORT).show()
             return
         }
         StoreFullScreenGalleryDialog.show(this, sources, start)
@@ -1028,7 +1029,7 @@ class AddProductActivity : BaseActivity() {
         lifecycleScope.launch {
             val uri = withContext(Dispatchers.IO) { resolveSlotToLocalUri(slot) }
             if (uri == null) {
-                Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_preparar_la_foto), Toast.LENGTH_SHORT).show()
             } else {
                 pendingCropQueue.clear()
                 cropBatchTotal = 1
@@ -1101,19 +1102,19 @@ class AddProductActivity : BaseActivity() {
 
         if (allowMultiple) {
             tvTitle.text = if (remaining > 1) "Agregar fotos" else "Agregar foto"
-            tvSubtitle.text = "Elige cómo quieres añadir las fotos de tu producto"
+            tvSubtitle.text = tr(R.string.c_elige_como_quieres_anadir_las_fotos)
         } else {
-            tvTitle.text = "Reemplazar foto"
-            tvSubtitle.text = "Elige una nueva imagen para este espacio"
+            tvTitle.text = tr(R.string.c_reemplazar_foto)
+            tvSubtitle.text = tr(R.string.c_elige_una_nueva_imagen_para_este)
         }
 
         if (remaining > 1) {
             tvGalleryBadge.visibility = View.VISIBLE
-            tvGalleryBadge.text = "Hasta $remaining"
-            tvGallerySubtitle.text = "Selecciona una o varias desde tus álbumes"
+            tvGalleryBadge.text = tr(R.string.c_hasta, remaining)
+            tvGallerySubtitle.text = tr(R.string.c_selecciona_una_o_varias_desde_tus)
         } else {
             tvGalleryBadge.visibility = View.GONE
-            tvGallerySubtitle.text = "Selecciona una foto desde tus álbumes"
+            tvGallerySubtitle.text = tr(R.string.c_selecciona_una_foto_desde_tus_albumes)
         }
 
         btnClose.setOnClickListener { sheet.dismiss() }
@@ -1140,7 +1141,7 @@ class AddProductActivity : BaseActivity() {
                 else -> pickUpToThreeImagesLauncher.launch(request)
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir la galería", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_galeria), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1163,7 +1164,7 @@ class AddProductActivity : BaseActivity() {
         if (uris.size > maxAllowed) {
             Toast.makeText(
                 this,
-                "Máximo $maxAllowed foto(s); se usarán las primeras $maxAllowed",
+                tr(R.string.c_maximo_foto_s_se_usaran_las, maxAllowed, maxAllowed),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -1399,7 +1400,7 @@ class AddProductActivity : BaseActivity() {
             pendingCameraUri = uri
             takePhotoLauncher.launch(uri)
         } catch (e: Exception) {
-            Toast.makeText(this, "Error al abrir la cámara", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_la_camara), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1425,7 +1426,7 @@ class AddProductActivity : BaseActivity() {
             pendingCropQueue.clear()
             cropBatchTotal = 0
             cropBatchCurrent = 0
-            Toast.makeText(this, "No se pudo abrir el editor de recorte", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_el_editor), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1506,14 +1507,14 @@ class AddProductActivity : BaseActivity() {
 
         btnInfo.setOnClickListener {
             com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-                .setTitle("Estudio fotográfico IA")
+                .setTitle(tr(R.string.c_estudio_fotografico_ia))
                 .setMessage(
-                    "Nexi va a ver tu foto y a investigar en línea sobre el producto para rellenar los datos (nombre, categoría, precio referencial y descripción).\n\n" +
+                    tr(R.string.c_nexi_va_a_ver_tu_foto) +
                         "• Estudiar y crear imagen para el mercado: investiga tu producto y genera fotos comerciales (1 crédito por foto lograda).\n\n" +
                         "• Solo crear imagen: genera fotos comerciales directamente sin investigar los datos (1 crédito por foto lograda).\n\n" +
                         "• Solo investigar: analiza tu foto y rellena los datos del producto sin costo de créditos."
                 )
-                .setPositiveButton("Entendido", null)
+                .setPositiveButton(tr(R.string.c_entendido), null)
                 .show()
         }
 
@@ -1586,7 +1587,7 @@ class AddProductActivity : BaseActivity() {
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir la galería", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_galeria), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1605,7 +1606,7 @@ class AddProductActivity : BaseActivity() {
                 return@launch
             }
             if (resolved.isEmpty()) {
-                Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto base. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_preparar_la_foto_2), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             ProductAiPhotoStudioSheet.show(
@@ -1629,7 +1630,7 @@ class AddProductActivity : BaseActivity() {
         if (uris.isEmpty()) return
         val maxRefs = ProductMarketplacePolicy.MAX_PRODUCT_IMAGES
         if (uris.size > maxRefs) {
-            Toast.makeText(this, "Máximo $maxRefs fotos de referencia; se usarán las primeras $maxRefs", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_maximo_fotos_de_referencia_se_usaran, maxRefs, maxRefs), Toast.LENGTH_SHORT).show()
         }
         val selectedUris = uris.take(maxRefs)
         if (selectedUris.size > 1 && !isSystemOrderedSelectionSupported()) {
@@ -1674,7 +1675,7 @@ class AddProductActivity : BaseActivity() {
                 return@launch
             }
             if (tempFiles.isEmpty()) {
-                Toast.makeText(this@AddProductActivity, "No se pudieron preparar las fotos de referencia", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudieron_preparar_las_fotos), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             ProductAiPhotoStudioSheet.show(
@@ -1739,7 +1740,7 @@ class AddProductActivity : BaseActivity() {
                 return@launch
             }
             if (resolved == null) {
-                Toast.makeText(this@AddProductActivity, "No se pudo preparar la foto. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_preparar_la_foto), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             ProductAiPhotoStudioSheet.show(
@@ -1772,7 +1773,7 @@ class AddProductActivity : BaseActivity() {
         renderPhotoSlots()
         updateRequirements()
         val label = if (index == 0) "Portada" else "Foto ${index + 1}"
-        Toast.makeText(this, "✨ $label rediseñada con IA", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_redisenada_con_ia, label), Toast.LENGTH_SHORT).show()
     }
 
     /** Las fotos IA elegidas ocupan los primeros slots; las fotos previas completan los restantes. */
@@ -1786,7 +1787,7 @@ class AddProductActivity : BaseActivity() {
         aiEnhanced = true
         renderPhotoSlots()
         updateRequirements()
-        Toast.makeText(this, "✨ ${aiSlots.size} foto(s) IA agregadas", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_foto_s_ia_agregadas, aiSlots.size), Toast.LENGTH_SHORT).show()
     }
 
     private fun openPlans() {
@@ -1794,7 +1795,7 @@ class AddProductActivity : BaseActivity() {
             if (billingManager == null) billingManager = BillingManager(this) { _, _ -> }
             BillingManager.showSubscriptionBottomSheet(this, billingManager)
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudieron abrir los planes", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudieron_abrir_los_planes), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1895,7 +1896,7 @@ class AddProductActivity : BaseActivity() {
         val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
         if (name.isBlank()) {
             if (isMarketWizard() && marketStep != 1) showMarketStep(1)
-            binding.layoutProdNombre.error = "Escribe el nombre del producto"
+            binding.layoutProdNombre.error = tr(R.string.c_escribe_el_nombre_del_producto)
             binding.etProdNombre.requestFocus()
             return null
         }
@@ -1911,9 +1912,9 @@ class AddProductActivity : BaseActivity() {
         if (isMarketMode && !ProductMarketplacePolicy.isValidDescription(desc)) {
             if (isMarketWizard() && marketStep != 1) showMarketStep(1)
             binding.layoutProdNotas.error =
-                "Describe el producto (mín. ${ProductMarketplacePolicy.MIN_DESCRIPTION_LENGTH} letras). Si es solo para tu inventario, usa ⚡ Rápido."
+                tr(R.string.c_describe_el_producto_min_letras_si, ProductMarketplacePolicy.MIN_DESCRIPTION_LENGTH)
             binding.etProdDescripcion.requestFocus()
-            Toast.makeText(this, "Falta la descripción del producto", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_falta_la_descripcion_del_producto), Toast.LENGTH_SHORT).show()
             return null
         }
         val expStr = binding.etProdExpiration.text?.toString()?.trim().orEmpty()
@@ -1955,10 +1956,10 @@ class AddProductActivity : BaseActivity() {
                 isSaving = false
                 setSavingUi(false)
                 AlertDialog.Builder(this@AddProductActivity)
-                    .setTitle("Producto existente")
-                    .setMessage("Ya tienes \"${existing.nombre}\". ¿Sumar el stock a ese producto?")
-                    .setPositiveButton("Sí, unificar") { _, _ -> unificarProductos(existing, editing, form, andNext) }
-                    .setNegativeButton("No", null)
+                    .setTitle(tr(R.string.c_producto_existente))
+                    .setMessage(tr(R.string.c_ya_tienes_sumar_el_stock_a, existing.nombre))
+                    .setPositiveButton(tr(R.string.c_si_unificar)) { _, _ -> unificarProductos(existing, editing, form, andNext) }
+                    .setNegativeButton(tr(R.string.c_no), null)
                     .show()
                 return@launch
             }
@@ -1972,7 +1973,7 @@ class AddProductActivity : BaseActivity() {
             if (saved == null) {
                 isSaving = false
                 setSavingUi(false)
-                Toast.makeText(this@AddProductActivity, "No se pudo guardar el producto", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_guardar_el_producto), Toast.LENGTH_LONG).show()
                 return@launch
             }
             onSaved(saved, form, andNext && editing == null)
@@ -2059,7 +2060,7 @@ class AddProductActivity : BaseActivity() {
             if (form.market && missing.isNotEmpty()) {
                 Toast.makeText(
                     this,
-                    "\"${product.nombre}\" quedó como 📦 Solo interno. Falta: ${missing.joinToString(", ")}",
+                    tr(R.string.c_quedo_como_solo_interno_falta, product.nombre, missing.joinToString(", ")),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -2070,15 +2071,15 @@ class AddProductActivity : BaseActivity() {
         setSavingUi(false)
         if (form.market && missing.isNotEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Guardado como 📦 Solo interno")
+                .setTitle(tr(R.string.c_guardado_como_solo_interno))
                 .setMessage(
-                    "Para que aparezca en el Mercado le falta:\n\n• " + missing.joinToString("\n• ") +
+                    tr(R.string.c_para_que_aparezca_en_el_mercado) + missing.joinToString("\n• ") +
                         "\n\nCuando lo completes se publicará solo."
                 )
-                .setPositiveButton("Entendido") { _, _ -> finish() }
-                .setNegativeButton("Completar ahora") { _, _ ->
+                .setPositiveButton(tr(R.string.c_entendido)) { _, _ -> finish() }
+                .setNegativeButton(tr(R.string.c_completar_ahora)) { _, _ ->
                     currentProduct = product
-                    binding.tvAddProductTitle.text = "Editar producto"
+                    binding.tvAddProductTitle.text = tr(R.string.c_editar_producto)
                     binding.btnSaveAndNext.visibility = View.GONE
                     binding.btnDeleteProduct.visibility = View.VISIBLE
                     applyMarketSteps()
@@ -2190,14 +2191,14 @@ class AddProductActivity : BaseActivity() {
                 }.getOrDefault(false)
             }
             if (!ok) {
-                Toast.makeText(this@AddProductActivity, "No se pudo unificar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddProductActivity, tr(R.string.c_no_se_pudo_unificar), Toast.LENGTH_SHORT).show()
                 return@launch
             }
-            Toast.makeText(this@AddProductActivity, "Productos unificados", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@AddProductActivity, tr(R.string.c_productos_unificados), Toast.LENGTH_SHORT).show()
             if (andNext && editing == null) {
                 savedInSessionCount++
                 binding.tvSavedCounter.visibility = View.VISIBLE
-                binding.tvSavedCounter.text = "✓ Guardado ($savedInSessionCount agregados)"
+                binding.tvSavedCounter.text = tr(R.string.c_guardado_agregados, savedInSessionCount)
                 resetFormForNext()
             } else {
                 finish()
@@ -2207,9 +2208,9 @@ class AddProductActivity : BaseActivity() {
 
     private fun showDeleteConfirmation(p: ProductEntity) {
         AlertDialog.Builder(this)
-            .setTitle("Eliminar")
-            .setMessage("¿Borrar ${p.nombre}?")
-            .setPositiveButton("Sí") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_2))
+            .setMessage(tr(R.string.c_borrar_2, p.nombre))
+            .setPositiveButton(tr(R.string.c_si)) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
                         runCatching {
@@ -2235,7 +2236,7 @@ class AddProductActivity : BaseActivity() {
                     finish()
                 }
             }
-            .setNegativeButton("No", null)
+            .setNegativeButton(tr(R.string.c_no), null)
             .show()
     }
 
@@ -2260,7 +2261,7 @@ class AddProductActivity : BaseActivity() {
             val ganancia = venta - costo
             val porcentaje = (ganancia / venta) * 100
             binding.cardProfitPreview.visibility = View.VISIBLE
-            binding.tvProfitPreview.text = "Ganancia estimada: ${CurrencyManager.format(ganancia, this)} (${String.format(Locale.getDefault(), "%.1f%%", porcentaje)})"
+            binding.tvProfitPreview.text = tr(R.string.c_ganancia_estimada, CurrencyManager.format(ganancia, this), String.format(Locale.getDefault(), "%.1f%%", porcentaje))
             if (ganancia < 0) {
                 binding.cardProfitPreview.setCardBackgroundColor(ColorStateList.valueOf(getColor(R.color.red_700)))
                 binding.tvProfitPreview.setTextColor(Color.WHITE)
@@ -2302,7 +2303,7 @@ class AddProductActivity : BaseActivity() {
 
     private fun validarYAgregarCodigo(code: String) {
         if (addedCodes.contains(code)) {
-            Toast.makeText(this, "Este código ya está en la lista", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_este_codigo_ya_esta_en_la), Toast.LENGTH_SHORT).show()
             return
         }
         lifecycleScope.launch {
@@ -2313,9 +2314,9 @@ class AddProductActivity : BaseActivity() {
             }
             if (owner != null && owner.id != (currentProduct?.id ?: "")) {
                 AlertDialog.Builder(this@AddProductActivity)
-                    .setTitle("Código duplicado")
-                    .setMessage("Este código ya pertenece al producto:\n\n${owner.nombre}")
-                    .setPositiveButton("Entendido", null)
+                    .setTitle(tr(R.string.c_codigo_duplicado))
+                    .setMessage(tr(R.string.c_este_codigo_ya_pertenece_al_producto, owner.nombre))
+                    .setPositiveButton(tr(R.string.c_entendido), null)
                     .show()
                 AppSounds.play(this@AddProductActivity, AppSounds.Sound.ERROR)
             } else {

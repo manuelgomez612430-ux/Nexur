@@ -40,6 +40,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HotelMaintenanceActivity : BaseActivity() {
 
@@ -54,7 +55,7 @@ class HotelMaintenanceActivity : BaseActivity() {
         androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) launchCamera()
-        else Toast.makeText(this, "Permiso de cámara necesario para tomar fotos", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(this, tr(R.string.c_permiso_de_camara_necesario_para_tomar), Toast.LENGTH_SHORT).show()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,7 +91,7 @@ class HotelMaintenanceActivity : BaseActivity() {
             }
         } catch (e: Exception) {
             android.util.Log.e("HotelMaintenance", "Error al iniciar HotelMaintenanceActivity", e)
-            Toast.makeText(this, "Error al abrir Mantenimiento: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_mantenimiento, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -115,9 +116,9 @@ class HotelMaintenanceActivity : BaseActivity() {
 
     private fun showDeleteAllConfirmation() {
         AlertDialog.Builder(this)
-            .setTitle("¿Borrar todo el historial?")
-            .setMessage("Esta acción eliminará todos los reportes registrados. No se puede deshacer.")
-            .setPositiveButton("Borrar Todo") { _, _ ->
+            .setTitle(tr(R.string.c_borrar_todo_el_historial))
+            .setMessage(tr(R.string.c_esta_accion_eliminara_todos_los_reportes))
+            .setPositiveButton(tr(R.string.c_borrar_todo)) { _, _ ->
                 lifecycleScope.launch {
                     val existing = database.hotelDao().getAllMaintenanceReports().first()
                     database.hotelDao().deleteAllMaintenanceReports()
@@ -127,11 +128,11 @@ class HotelMaintenanceActivity : BaseActivity() {
                     }
                     syncManager.scheduleOfflineSync()
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@HotelMaintenanceActivity, "Historial eliminado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelMaintenanceActivity, tr(R.string.c_historial_eliminado), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -168,7 +169,7 @@ class HotelMaintenanceActivity : BaseActivity() {
             database.hotelDao().updateMaintenanceReport(updatedReport)
             SyncManager(applicationContext).syncHotelMaintenanceToCloud(updatedReport)
             if (!isFinishing && !isDestroyed) {
-                Toast.makeText(this@HotelMaintenanceActivity, "Falla marcada como solucionada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelMaintenanceActivity, tr(R.string.c_falla_marcada_como_solucionada), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -191,7 +192,7 @@ class HotelMaintenanceActivity : BaseActivity() {
 
     private fun showAddReportDialog(preSelectedRoom: HotelRoomEntity? = null) {
         if (allRooms.isEmpty()) {
-            Toast.makeText(this, "Primero debes registrar habitaciones en el hotel", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_primero_debes_registrar_habitaciones_en_2), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -204,7 +205,7 @@ class HotelMaintenanceActivity : BaseActivity() {
         db.actvSelectRoom.setAdapter(adapterRooms)
 
         var selectedRoom: HotelRoomEntity = preSelectedRoom ?: allRooms.first()
-        db.actvSelectRoom.setText("Habitación ${selectedRoom.number}", false)
+        db.actvSelectRoom.setText(tr(R.string.c_habitacion, selectedRoom.number), false)
 
         db.actvSelectRoom.setOnItemClickListener { _, _, position, _ ->
             if (position in allRooms.indices) {
@@ -254,7 +255,7 @@ class HotelMaintenanceActivity : BaseActivity() {
         db.btnSubmitMaint.setOnClickListener {
             val rawDesc = db.etMaintDesc.text?.toString()?.trim() ?: ""
             if (rawDesc.isEmpty()) {
-                db.layoutMaintDesc.error = "Por favor describe brevemente la falla"
+                db.layoutMaintDesc.error = tr(R.string.c_por_favor_describe_brevemente_la_falla)
                 return@setOnClickListener
             }
 
@@ -298,7 +299,7 @@ class HotelMaintenanceActivity : BaseActivity() {
             takePhotoLauncher.launch(intent)
         } catch (_: Exception) {
             currentPhotoPath = null
-            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_camara_3), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -335,7 +336,7 @@ class HotelMaintenanceActivity : BaseActivity() {
             }
 
             if (!isFinishing && !isDestroyed) {
-                Toast.makeText(this@HotelMaintenanceActivity, "Reporte enviado con éxito", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelMaintenanceActivity, tr(R.string.c_reporte_enviado_con_exito), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -368,9 +369,9 @@ class HotelMaintenanceActivity : BaseActivity() {
             val room = roomsMap[item.roomId]
 
             with(holder.binding) {
-                tvRoomLabel.text = "Habitación ${room?.number ?: "?"}"
+                tvRoomLabel.text = tr(R.string.c_habitacion, room?.number ?: "?")
                 tvDescription.text = item.description
-                tvTimestamp.text = "Reportado: ${dateFormat.format(Date(item.timestamp))}"
+                tvTimestamp.text = tr(R.string.c_reportado, dateFormat.format(Date(item.timestamp)))
 
                 val photoPath = item.photoPath
                 if (!photoPath.isNullOrEmpty()) {
@@ -381,12 +382,12 @@ class HotelMaintenanceActivity : BaseActivity() {
                 }
 
                 if (item.status == "FIXED") {
-                    chipStatus.text = "SOLUCIONADO"
+                    chipStatus.text = tr(R.string.c_solucionado)
                     chipStatus.setChipBackgroundColorResource(R.color.green_600)
                     btnMarkFixed.visibility = View.GONE
                     btnMarkFixed.setOnClickListener(null)
                 } else {
-                    chipStatus.text = "PENDIENTE"
+                    chipStatus.text = tr(R.string.c_pendiente)
                     chipStatus.setChipBackgroundColorResource(R.color.orange_600)
                     btnMarkFixed.visibility = View.VISIBLE
                     btnMarkFixed.setOnClickListener { onFixed(item) }

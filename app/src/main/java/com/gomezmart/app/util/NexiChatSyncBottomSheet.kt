@@ -101,9 +101,9 @@ object NexiChatSyncBottomSheet {
             finishedSuccess = false
             dialog.setCancelable(false)
             btnPrimary.isEnabled = false
-            btnPrimary.text = "Sincronizando..."
+            btnPrimary.text = tr(R.string.c_sincronizando)
             btnClose.visibility = View.INVISIBLE
-            tvTitle.text = "Sincronizando tus chats..."
+            tvTitle.text = tr(R.string.c_sincronizando_tus_chats)
             nexiView.setMood(NexiAvatarView.Mood.SPEAKING)
             animatePercentTo(3)
 
@@ -125,11 +125,11 @@ object NexiChatSyncBottomSheet {
                     if (result.success) {
                         finishedSuccess = true
                         animatePercentTo(100)
-                        tvTitle.text = "¡Sincronización completa!"
+                        tvTitle.text = tr(R.string.c_sincronizacion_completa)
                         tvStatChats.text = result.chatsTotal.toString()
                         tvStatMsgs.text = result.messagesTotal.toString()
                         tvStatPhotos.text = result.photosRestored.toString()
-                        btnPrimary.text = "Ver mis chats"
+                        btnPrimary.text = tr(R.string.c_ver_mis_chats)
                         btnClose.visibility = View.GONE
                         nexiView.setMood(
                             if (result.messagesTotal > 0) NexiAvatarView.Mood.CROWN_CELEBRATION
@@ -137,9 +137,9 @@ object NexiChatSyncBottomSheet {
                         )
                         onSyncCompleted?.invoke(result)
                     } else {
-                        tvTitle.text = "No se pudo sincronizar"
-                        btnPrimary.text = "Reintentar"
-                        btnClose.text = "Cerrar"
+                        tvTitle.text = tr(R.string.c_no_se_pudo_sincronizar)
+                        btnPrimary.text = tr(R.string.c_reintentar)
+                        btnClose.text = tr(R.string.c_cerrar)
                         nexiView.setMood(NexiAvatarView.Mood.OFFLINE_CONFUSED)
                     }
                 }

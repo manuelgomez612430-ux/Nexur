@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.round
+import com.gomezmart.app.util.tr
 
 class AsignadorDePreciosActivity : BaseActivity() {
 
@@ -75,7 +76,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
         }
         binding.etMargenDeseado.setText(margenSugerido)
         
-        binding.tvHelperMargen.text = "Se aplicó un $margenSugerido% de margen para $categoria. Puedes modificarlo."
+        binding.tvHelperMargen.text = tr(R.string.c_se_aplico_un_de_margen_para, margenSugerido, categoria)
         binding.tvHelperMargen.setTextColor(resources.getColor(R.color.emerald_600, theme))
     }
 
@@ -128,7 +129,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
             if (validarCampos()) {
                 hideKeyboard()
                 ejecutarCalculos()
-                Toast.makeText(this, "Resultados actualizados", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_resultados_actualizados), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -156,19 +157,19 @@ class AsignadorDePreciosActivity : BaseActivity() {
             binding.etCostoLote.text.isNullOrBlank() ||
             binding.etCantidadUnidades.text.isNullOrBlank() ||
             binding.etMargenDeseado.text.isNullOrBlank()) {
-            Toast.makeText(this, "Por favor, completa todos los campos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_por_favor_completa_todos_los_campos), Toast.LENGTH_SHORT).show()
             return false
         }
         
         val unidades = binding.etCantidadUnidades.text.toString().toIntOrNull() ?: 0
         if (unidades <= 0) {
-            Toast.makeText(this, "La cantidad de unidades debe ser mayor a 0", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_la_cantidad_de_unidades_debe_ser), Toast.LENGTH_SHORT).show()
             return false
         }
 
         val margen = binding.etMargenDeseado.text.toString().toDoubleOrNull() ?: 0.0
         if (margen <= 0 || margen >= 100) {
-            Toast.makeText(this, "El margen debe estar entre 1% y 99%", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_el_margen_debe_estar_entre_1), Toast.LENGTH_SHORT).show()
             return false
         }
 
@@ -201,13 +202,13 @@ class AsignadorDePreciosActivity : BaseActivity() {
         )
 
         // Mostrar datos en resumen
-        binding.rowProducto.tvLabel.text = "Producto"
+        binding.rowProducto.tvLabel.text = tr(R.string.c_producto_2)
         binding.rowProducto.tvValue.text = binding.etNombreProducto.text.toString()
-        binding.rowCostoBase.tvLabel.text = "Costo lote"
+        binding.rowCostoBase.tvLabel.text = tr(R.string.c_costo_lote)
         binding.rowCostoBase.tvValue.text = CurrencyManager.format(costoLote, this)
-        binding.rowTransporte.tvLabel.text = "Transporte"
+        binding.rowTransporte.tvLabel.text = tr(R.string.c_transporte)
         binding.rowTransporte.tvValue.text = CurrencyManager.format(costoTransporte, this)
-        binding.rowTotalInversion.tvLabel.text = "Inversión Total"
+        binding.rowTotalInversion.tvLabel.text = tr(R.string.c_inversion_total)
         binding.rowTotalInversion.tvValue.text = CurrencyManager.format(inversionTotal, this)
 
         // Por defecto, mostrar el escenario sugerido
@@ -251,7 +252,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
                 
                 if (existing != null) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@AsignadorDePreciosActivity, "El producto '$nombre' ya existe en el inventario", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@AsignadorDePreciosActivity, tr(R.string.c_el_producto_ya_existe_en_el, nombre), Toast.LENGTH_LONG).show()
                     }
                 } else {
                     val product = ProductEntity(
@@ -265,13 +266,13 @@ class AsignadorDePreciosActivity : BaseActivity() {
                     database.productDao().insert(product)
                     
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@AsignadorDePreciosActivity, "¡Producto añadido al Inventario!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@AsignadorDePreciosActivity, tr(R.string.c_producto_anadido_al_inventario), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 e.printStackTrace()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@AsignadorDePreciosActivity, "Error al guardar en inventario", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AsignadorDePreciosActivity, tr(R.string.c_error_al_guardar_en_inventario), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -291,14 +292,14 @@ class AsignadorDePreciosActivity : BaseActivity() {
         val gananciaT = gananciaU * unidadesActuales
 
         binding.tvResultadoPrecioSugerido.text = CurrencyManager.format(precioRedondeadoActual, this)
-        binding.tvPrecioExacto.text = "Matemáticamente exacto: ${CurrencyManager.format(precioExacto, this)}"
+        binding.tvPrecioExacto.text = tr(R.string.c_matematicamente_exacto, CurrencyManager.format(precioExacto, this))
         binding.tvMargenGanancia.text = String.format(Locale.getDefault(), "Margen de este escenario: %.0f%%", margenFinal)
         
-        binding.rowGananciaUnidad.tvLabel.text = "Ganancia x unidad"
+        binding.rowGananciaUnidad.tvLabel.text = tr(R.string.c_ganancia_x_unidad)
         binding.rowGananciaUnidad.tvValue.text = CurrencyManager.format(gananciaU, this)
         binding.rowGananciaUnidad.tvValue.setTextColor(resources.getColor(R.color.emerald_600, theme))
 
-        binding.rowGananciaTotal.tvLabel.text = "Ganancia total lote"
+        binding.rowGananciaTotal.tvLabel.text = tr(R.string.c_ganancia_total_lote)
         binding.rowGananciaTotal.tvValue.text = CurrencyManager.format(gananciaT, this)
         binding.rowGananciaTotal.tvValue.setTextColor(resources.getColor(R.color.emerald_600, theme))
     }
@@ -317,7 +318,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
         binding.etCostoTransporte.text?.clear()
         binding.cbIncluirTransporte.isChecked = false
         binding.autoCompleteCategoria.setText("", false)
-        binding.tvHelperMargen.text = "El margen de ganancia se asigna según la categoría."
+        binding.tvHelperMargen.text = tr(R.string.c_el_margen_de_ganancia_se_asigna)
         binding.tvHelperMargen.setTextColor(resources.getColor(R.color.slate_500, theme))
         ocultarResultados()
     }

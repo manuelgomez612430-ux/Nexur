@@ -24,6 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import com.gomezmart.app.util.tr
 
 class MyBusinessesActivity : BaseActivity() {
 
@@ -53,15 +54,15 @@ class MyBusinessesActivity : BaseActivity() {
         
         when {
             isCollabOnlyMode -> {
-                binding.toolbarMyBusinesses.title = "Mis Colaboraciones 🤝"
-                binding.tvSubtitleMyBusinesses.text = "Busca o selecciona una colaboración activa para entrar a trabajar."
+                binding.toolbarMyBusinesses.title = tr(R.string.c_mis_colaboraciones)
+                binding.tvSubtitleMyBusinesses.text = tr(R.string.c_busca_o_selecciona_una_colaboracion_acti)
                 binding.btnAddSystem.visibility = View.GONE
             }
             isManageStoreMode -> {
-                binding.toolbarMyBusinesses.title = "Mis Tiendas Online"
+                binding.toolbarMyBusinesses.title = tr(R.string.c_mis_tiendas_online)
             }
             isOwnOnlyMode -> {
-                binding.toolbarMyBusinesses.title = "Selecciona tu Negocio"
+                binding.toolbarMyBusinesses.title = tr(R.string.c_selecciona_tu_negocio)
             }
         }
 
@@ -189,7 +190,7 @@ class MyBusinessesActivity : BaseActivity() {
                 if (fullList.isEmpty()) {
                     binding.btnSkipToMarket.visibility = View.VISIBLE
                     if (!isManageStoreMode) {
-                        binding.toolbarMyBusinesses.title = "Comenzar en GoMezMart"
+                        binding.toolbarMyBusinesses.title = tr(R.string.c_comenzar_en_gomezmart)
                     }
                 } else {
                     binding.btnSkipToMarket.visibility = View.VISIBLE
@@ -213,23 +214,23 @@ class MyBusinessesActivity : BaseActivity() {
                 else -> "Sistema de Productos"
             }
             AlertDialog.Builder(this)
-                .setTitle("$systemName desinstalado")
-                .setMessage("Este sistema no está instalado en tu dispositivo. ¿Deseas descargarlo e instalarlo para acceder a ${store.name}?")
-                .setPositiveButton("Instalar e Ingresar") { _, _ ->
+                .setTitle(tr(R.string.c_desinstalado, systemName))
+                .setMessage(tr(R.string.c_este_sistema_no_esta_instalado_en, store.name))
+                .setPositiveButton(tr(R.string.c_instalar_e_ingresar)) { _, _ ->
                     dynamicManager.launchOrDownloadModule(
                         module = targetModule,
                         onProgress = { progress ->
-                            Toast.makeText(this, "Instalando $systemName: $progress%", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, tr(R.string.c_instalando_2, systemName, progress), Toast.LENGTH_SHORT).show()
                         },
                         onSuccess = {
                             switchSystem(store)
                         },
                         onError = { err ->
-                            Toast.makeText(this, "Error al instalar: $err", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, tr(R.string.c_error_al_instalar, err), Toast.LENGTH_LONG).show()
                         }
                     )
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
             return
         }
@@ -240,7 +241,7 @@ class MyBusinessesActivity : BaseActivity() {
         }
 
         val loading = AlertDialog.Builder(this)
-            .setMessage("Cambiando a ${store.name}...")
+            .setMessage(tr(R.string.c_cambiando_a, store.name))
             .setCancelable(false)
             .show()
 
@@ -284,7 +285,7 @@ class MyBusinessesActivity : BaseActivity() {
 
     private fun switchToCollaborativeEnvironment(ownerId: String, businessType: String, name: String? = null, logo: String? = null) {
         val loading = AlertDialog.Builder(this)
-            .setMessage("Entrando como colaborador...")
+            .setMessage(tr(R.string.c_entrando_como_colaborador))
             .setCancelable(false)
             .show()
 
@@ -315,7 +316,7 @@ class MyBusinessesActivity : BaseActivity() {
                     getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
                         .putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
                     loading.dismiss()
-                    android.widget.Toast.makeText(this@MyBusinessesActivity, "Ya no tienes acceso a ese negocio.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(this@MyBusinessesActivity, tr(R.string.c_ya_no_tienes_acceso_a_ese), android.widget.Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("local_data_owner_uid", ownerId).apply()
@@ -351,7 +352,7 @@ class MyBusinessesActivity : BaseActivity() {
             .setItems(options.toTypedArray()) { _, which ->
                 val chosen = options[which]
                 if (chosen.startsWith("⭐")) {
-                    val loading = AlertDialog.Builder(this).setMessage("Actualizando rol principal...").setCancelable(false).show()
+                    val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_actualizando_rol_principal)).setCancelable(false).show()
                     lifecycleScope.launch {
                         try {
                             val resolved = com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
@@ -363,10 +364,10 @@ class MyBusinessesActivity : BaseActivity() {
                                 force = true
                             )
                             loading.dismiss()
-                            Toast.makeText(this@MyBusinessesActivity, "Tu perfil ahora muestra: ${resolved.roleLabel} ✨", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@MyBusinessesActivity, tr(R.string.c_tu_perfil_ahora_muestra, resolved.roleLabel), Toast.LENGTH_SHORT).show()
                         } catch (_: Exception) {
                             loading.dismiss()
-                            Toast.makeText(this@MyBusinessesActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@MyBusinessesActivity, tr(R.string.c_no_se_pudo_actualizar_el_negocio), Toast.LENGTH_SHORT).show()
                         }
                     }
                 } else {
@@ -376,11 +377,11 @@ class MyBusinessesActivity : BaseActivity() {
                         activeCollabCount = collabCount
                     )
                     AlertDialog.Builder(this)
-                        .setTitle("¿Eliminar \"${store.name}\"? ⚠️")
+                        .setTitle(tr(R.string.c_eliminar, store.name))
                         .setMessage(msg)
-                        .setPositiveButton("Sí, Eliminar Negocio") { _, _ ->
+                        .setPositiveButton(tr(R.string.c_si_eliminar_negocio)) { _, _ ->
                             val loading = AlertDialog.Builder(this)
-                                .setMessage("Eliminando datos de ${store.name} y actualizando tu rol...")
+                                .setMessage(tr(R.string.c_eliminando_datos_de_y_actualizando_tu, store.name))
                                 .setCancelable(false)
                                 .show()
                             lifecycleScope.launch {
@@ -395,21 +396,21 @@ class MyBusinessesActivity : BaseActivity() {
                                     loading.dismiss()
                                     Toast.makeText(
                                         this@MyBusinessesActivity,
-                                        "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}",
+                                        tr(R.string.c_negocio_eliminado_tu_rol_actual_es, updatedRole.roleLabel),
                                         Toast.LENGTH_LONG
                                     ).show()
                                     loadMyBusinesses()
                                 } catch (e: Exception) {
                                     loading.dismiss()
-                                    Toast.makeText(this@MyBusinessesActivity, "Error al eliminar negocio: ${e.message}", Toast.LENGTH_LONG).show()
+                                    Toast.makeText(this@MyBusinessesActivity, tr(R.string.c_error_al_eliminar_negocio, e.message), Toast.LENGTH_LONG).show()
                                 }
                             }
                         }
-                        .setNegativeButton("Cancelar", null)
+                        .setNegativeButton(tr(R.string.c_cancelar), null)
                         .show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -425,10 +426,10 @@ class MyBusinessesActivity : BaseActivity() {
                 tvBusinessName.text = item.name
                 
                 if (item.phone == "COLLAB") {
-                    tvBusinessType.text = "Participando como: ${item.description}"
+                    tvBusinessType.text = tr(R.string.c_participando_como, item.description)
                     tvBusinessType.setTextColor(root.context.getColor(R.color.purple_600))
                     tvBusinessStatus.visibility = View.VISIBLE
-                    tvBusinessStatus.text = "ENTORNO COMPARTIDO ✨"
+                    tvBusinessStatus.text = tr(R.string.c_entorno_compartido)
                     tvBusinessStatus.setTextColor(root.context.getColor(R.color.sky_600))
                     btnBusinessOptions.visibility = View.GONE
                 } else {
@@ -441,7 +442,7 @@ class MyBusinessesActivity : BaseActivity() {
                     
                     if (item.phone == "ONLINE") {
                         tvBusinessStatus.visibility = View.VISIBLE
-                        tvBusinessStatus.text = "Tienda Online Activa ●"
+                        tvBusinessStatus.text = tr(R.string.c_tienda_online_activa)
                         tvBusinessStatus.setTextColor(root.context.getColor(R.color.emerald_600))
                     } else {
                         tvBusinessStatus.visibility = View.GONE

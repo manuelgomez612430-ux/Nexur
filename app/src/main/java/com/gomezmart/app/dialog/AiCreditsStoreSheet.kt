@@ -27,6 +27,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Tienda de créditos IA: saldo total y desglose, aviso de regalos de los planes (ocultable),
@@ -58,9 +59,9 @@ object AiCreditsStoreSheet {
         }
         chip.visibility = View.VISIBLE
         val observing = AiCreditsManager.observeWallet(ctx, fragment.viewLifecycleOwner) { w ->
-            chip.text = "✨ ${w.total} crédito${if (w.total == 1) "" else "s"}"
+            chip.text = tr(R.string.c_credito, w.total, if (w.total == 1) "" else "s")
         }
-        if (!observing) chip.text = "✨ Créditos IA"
+        if (!observing) chip.text = tr(R.string.c_creditos_ia)
         chip.setOnClickListener {
             val activity = fragment.activity ?: return@setOnClickListener
             show(activity, billingProvider())
@@ -69,7 +70,7 @@ object AiCreditsStoreSheet {
 
     fun show(activity: Activity, billingManager: BillingManager? = null, onDismiss: (() -> Unit)? = null) {
         if (FirebaseAuth.getInstance().currentUser == null) {
-            Toast.makeText(activity, "Inicia sesión para ver tus créditos IA", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_inicia_sesion_para_ver_tus_creditos), Toast.LENGTH_SHORT).show()
             return
         }
         val ownsBilling = billingManager == null
@@ -125,14 +126,14 @@ object AiCreditsStoreSheet {
         }
         when {
             canonicalTier == BillingManager.TIER_FREE -> {
-                tvPlanLabel.text = "Tu saldo"
-                tvPlanGiftsText.text = "🎁 Los planes pagados incluyen créditos IA cada mes:\n• Básico 15 · Profesional 40 · Empresarial 100 · VIP 250\nTambién puedes comprar recargas cuando quieras."
+                tvPlanLabel.text = tr(R.string.c_tu_saldo)
+                tvPlanGiftsText.text = tr(R.string.c_los_planes_pagados_incluyen_creditos_ia)
                 btnSeePlans.visibility = View.VISIBLE
-                btnSeePlans.text = "Ver Planes ⭐"
+                btnSeePlans.text = tr(R.string.c_ver_planes)
             }
             isCourtesy -> {
-                tvPlanLabel.text = "$planName · Cortesía"
-                tvPlanGiftsText.text = "🎁 Tu $planName es de cortesía: no incluye cuota mensual de créditos IA. " +
+                tvPlanLabel.text = tr(R.string.c_cortesia, planName)
+                tvPlanGiftsText.text = tr(R.string.c_tu_es_de_cortesia_no_incluye, planName) +
                     "Puedes usar la prueba gratis del Estudio IA (si aún no la usaste) o comprar una recarga."
                 btnSeePlans.visibility = View.GONE
             }
@@ -140,11 +141,11 @@ object AiCreditsStoreSheet {
                 val gold = canonicalTier == BillingManager.TIER_BUSINESS || canonicalTier == BillingManager.TIER_VIP
                 cardBalance.strokeColor = Color.parseColor(if (gold) "#D97706" else "#2563EB")
                 cardBalance.setCardBackgroundColor(Color.parseColor(if (gold) "#FFFBEB" else "#EFF6FF"))
-                tvPlanLabel.text = "$planName · $monthlyQuota créditos/mes"
+                tvPlanLabel.text = tr(R.string.c_creditos_mes, planName, monthlyQuota)
                 tvPlanLabel.setTextColor(Color.parseColor(if (gold) "#B45309" else "#1D4ED8"))
-                tvPlanGiftsText.text = "$planName te regala $monthlyQuota créditos IA cada mes. Si necesitas más, compra una recarga."
+                tvPlanGiftsText.text = tr(R.string.c_te_regala_creditos_ia_cada_mes, planName, monthlyQuota)
                 btnSeePlans.visibility = if (canonicalTier == BillingManager.TIER_VIP) View.GONE else View.VISIBLE
-                btnSeePlans.text = "Ver Planes ⭐"
+                btnSeePlans.text = tr(R.string.c_ver_planes)
             }
         }
 
@@ -176,7 +177,7 @@ object AiCreditsStoreSheet {
             val earnedNote = if (w.rewardCredits > 0) {
                 "\nYa tienes ${w.rewardCredits} crédito${if (w.rewardCredits == 1) "" else "s"} ganado${if (w.rewardCredits == 1) "" else "s"} con anuncios."
             } else ""
-            tvAdInfo.text = "Mira anuncios completos: cada $perCredit anuncios recibes 1 crédito = 1 foto IA.$earnedNote"
+            tvAdInfo.text = tr(R.string.c_mira_anuncios_completos_cada_anuncios_re, perCredit, earnedNote)
             progressAd.max = perCredit
             progressAd.setProgressCompat(progress, true)
             val left = perCredit - progress
@@ -188,19 +189,19 @@ object AiCreditsStoreSheet {
             when {
                 capped -> {
                     btnWatchAd.isEnabled = false
-                    btnWatchAd.text = "Límite diario alcanzado"
+                    btnWatchAd.text = tr(R.string.c_limite_diario_alcanzado)
                 }
                 adState == RewardedAdManager.State.READY -> {
                     btnWatchAd.isEnabled = true
-                    btnWatchAd.text = "▶ Ver anuncio (+1 punto)"
+                    btnWatchAd.text = tr(R.string.c_ver_anuncio_1_punto)
                 }
                 adState == RewardedAdManager.State.FAILED -> {
                     btnWatchAd.isEnabled = true
-                    btnWatchAd.text = "No hay anuncios ahora · Reintentar"
+                    btnWatchAd.text = tr(R.string.c_no_hay_anuncios_ahora_reintentar)
                 }
                 else -> {
                     btnWatchAd.isEnabled = false
-                    btnWatchAd.text = "Cargando anuncio…"
+                    btnWatchAd.text = tr(R.string.c_cargando_anuncio)
                 }
             }
         }
@@ -212,8 +213,8 @@ object AiCreditsStoreSheet {
             lastWallet = w
             tvTotal.text = w.total.toString()
             val products = w.productsEquivalent
-            tvEquivalent.text = "créditos · alcanza para $products producto${if (products == 1) "" else "s"} con fotos IA"
-            tvFromPlan.text = "🎁 Del plan: ${w.planCredits}\nSe renuevan cada ciclo"
+            tvEquivalent.text = tr(R.string.c_creditos_alcanza_para_producto_con_fotos, products, if (products == 1) "" else "s")
+            tvFromPlan.text = tr(R.string.c_del_plan_se_renuevan_cada_ciclo, w.planCredits)
             tvPurchased.text = if (w.rewardCredits > 0) {
                 "🛒 Comprados: ${w.purchasedCredits}\n📺 Por anuncios: ${w.rewardCredits}"
             } else {
@@ -331,7 +332,7 @@ object AiCreditsStoreSheet {
                 if (best) {
                     // Insignia separada (antes era "· MEJOR PRECIO" pegado al título).
                     texts.addView(TextView(activity).apply {
-                        text = "MEJOR PRECIO"
+                        text = tr(R.string.c_mejor_precio)
                         textSize = 10f
                         letterSpacing = 0.06f
                         setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -348,13 +349,13 @@ object AiCreditsStoreSheet {
                     })
                 }
                 texts.addView(TextView(activity).apply {
-                    text = "✨ ${offer.totalCredits} créditos"
+                    text = tr(R.string.c_creditos, offer.totalCredits)
                     textSize = 15f
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_900))
                 })
                 texts.addView(TextView(activity).apply {
-                    text = "${offer.totalCredits} créditos = ${offer.productsEquivalent} productos"
+                    text = tr(R.string.c_creditos_productos, offer.totalCredits, offer.productsEquivalent)
                     textSize = 12f
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_500))
                 })
@@ -403,7 +404,7 @@ object AiCreditsStoreSheet {
             containerLedger.removeAllViews()
             if (entries.isEmpty()) {
                 containerLedger.addView(TextView(activity).apply {
-                    text = "Aún no hay movimientos."
+                    text = tr(R.string.c_aun_no_hay_movimientos)
                     textSize = 12f
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_500))
                 })

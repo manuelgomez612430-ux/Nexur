@@ -41,6 +41,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import kotlin.math.abs
+import com.gomezmart.app.util.tr
 
 /**
  * Ficha rápida del Inventario: stock grande con ± y motivo del cambio, mosaicos de costo,
@@ -192,7 +193,7 @@ object InventoryQuickSheet {
             }
             val runOut = insight?.salesPerDay?.takeIf { it > 0 }?.let { "Al ritmo actual se agota en ~${InventoryInsights.daysLabel(after / it)}" }
                 ?: "Sin ventas en los últimos 30 días"
-            tvRunOut.text = "Aviso de poco stock: $threshold o menos · $runOut"
+            tvRunOut.text = tr(com.gomezmart.app.R.string.c_aviso_de_poco_stock_o_menos, threshold, runOut)
             btnSave.isEnabled = d != 0
             btnSave.alpha = if (d != 0) 1f else 0.5f
         }
@@ -424,7 +425,7 @@ object InventoryQuickSheet {
                 c
             }
             onChanged()
-            Toast.makeText(activity, "Copia creada: revisa nombre, código y stock", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, tr(com.gomezmart.app.R.string.c_copia_creada_revisa_nombre_codigo_y), Toast.LENGTH_LONG).show()
             activity.startActivity(Intent(activity, AddProductActivity::class.java).putExtra("PRODUCT_ID", copy.id))
         }
     }

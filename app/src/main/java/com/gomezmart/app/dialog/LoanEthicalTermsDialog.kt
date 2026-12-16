@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.gomezmart.app.R
+import com.gomezmart.app.util.tr
 
 /**
  * Declaración jurada obligatoria de cumplimiento legal y ética antes de publicar
@@ -31,7 +32,7 @@ object LoanEthicalTermsDialog {
         scroll.addView(container)
 
         container.addView(TextView(context).apply {
-            text = "Por la sensibilidad legal de los servicios financieros, antes de publicar tu página debes confirmar este compromiso:"
+            text = tr(R.string.c_por_la_sensibilidad_legal_de_los)
             textSize = 13f
             setTextColor(ContextCompat.getColor(context, R.color.slate_700))
             setLineSpacing(4f, 1f)
@@ -56,7 +57,7 @@ object LoanEthicalTermsDialog {
         }
 
         val cbAccept = CheckBox(context).apply {
-            text = "He leído y acepto el Compromiso Ético y Legal de Préstamos en GoMezMart."
+            text = tr(R.string.c_he_leido_y_acepto_el_compromiso)
             textSize = 13f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.purple_800))
@@ -65,12 +66,12 @@ object LoanEthicalTermsDialog {
         container.addView(cbAccept)
 
         val dialog = AlertDialog.Builder(context)
-            .setTitle("🛡️ Compromiso Ético y Legal")
+            .setTitle(tr(R.string.c_compromiso_etico_y_legal))
             .setView(scroll)
-            .setPositiveButton("Aceptar y Continuar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_aceptar_y_continuar)) { _, _ ->
                 onAccepted()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .create()
 
         dialog.setOnShowListener {

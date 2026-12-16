@@ -19,6 +19,7 @@ import com.gomezmart.app.util.GlideHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class StoreRecommendationsAdapter(
     private val onClick: (StoreModel) -> Unit
@@ -94,7 +95,7 @@ class StoreRecommendationsAdapter(
                 tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_amber_light)
                 tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.amber_700))
             } else {
-                tvStoreRatingSmall.text = "Nuevo"
+                tvStoreRatingSmall.text = tr(R.string.c_nuevo)
                 tvStoreRatingSmall.setBackgroundResource(R.drawable.bg_pill_purple_light)
                 tvStoreRatingSmall.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
             }

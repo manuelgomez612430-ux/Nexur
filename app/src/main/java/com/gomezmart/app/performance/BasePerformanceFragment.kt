@@ -27,6 +27,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Calendar
+import com.gomezmart.app.util.tr
 
 /**
  * Esqueleto común del Rendimiento: cabecera, periodos, carga, plan de pago y reporte PDF.
@@ -169,7 +170,7 @@ abstract class BasePerformanceFragment : Fragment() {
         left.addView(ui.text(businessName(), 22f, PerformanceUi.Palette.INK, bold = true).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         addView(left, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         addView(MaterialButton(requireContext()).apply {
-            text = "Reporte"
+            text = tr(com.gomezmart.app.R.string.c_reporte)
             isAllCaps = false
             cornerRadius = ui.dp(12)
             minHeight = ui.dp(44)
@@ -213,12 +214,12 @@ abstract class BasePerformanceFragment : Fragment() {
     private fun shareReport() {
         val ctx = context ?: return
         if (!isPaidPlan(ctx)) {
-            Toast.makeText(ctx, "El reporte PDF es parte de los planes de pago", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_el_reporte_pdf_es_parte_de), Toast.LENGTH_SHORT).show()
             openPlans()
             return
         }
         if (lastReport.isEmpty()) {
-            Toast.makeText(ctx, "Espera a que termine de calcular", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_espera_a_que_termine_de_calcular), Toast.LENGTH_SHORT).show()
             return
         }
         runCatching {
@@ -232,9 +233,9 @@ abstract class BasePerformanceFragment : Fragment() {
                 putExtra(Intent.EXTRA_SUBJECT, "Rendimiento - ${businessName()}")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(send, "Compartir reporte"))
+            startActivity(Intent.createChooser(send, tr(com.gomezmart.app.R.string.c_compartir_reporte)))
         }.onFailure {
-            Toast.makeText(ctx, "No se pudo crear el reporte", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_no_se_pudo_crear_el_reporte), Toast.LENGTH_SHORT).show()
         }
     }
 }

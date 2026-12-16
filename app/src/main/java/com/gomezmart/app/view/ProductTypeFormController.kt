@@ -18,6 +18,7 @@ import com.google.android.material.chip.ChipGroup
 import com.google.android.material.textfield.MaterialAutoCompleteTextView
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
+import com.gomezmart.app.util.tr
 
 /**
  * Selector "Tipo de producto" (General, Prenda, Zapatillas, Electrónico) y los campos
@@ -130,7 +131,7 @@ class ProductTypeFormController(private val container: LinearLayout) {
             (layoutParams as LinearLayout.LayoutParams).topMargin = dp(10)
         })
         fieldsBox.addView(TextView(context).apply {
-            text = "Se muestran en el Mercado. Llena solo lo que aplique."
+            text = tr(R.string.c_se_muestran_en_el_mercado_llena)
             setTextColor(ContextCompat.getColor(context, R.color.slate_500))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f)
         })

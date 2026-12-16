@@ -17,6 +17,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class HotelBookingRequestActivity : BaseActivity() {
 
@@ -26,7 +27,7 @@ class HotelBookingRequestActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (requireLoginForGuest("realizar reservas")) {
+        if (requireLoginForGuest(tr(R.string.c_realizar_reservas))) {
             finish()
             return
         }
@@ -53,7 +54,7 @@ class HotelBookingRequestActivity : BaseActivity() {
         setupUI(roomName, roomPrice)
         if (roomId.isBlank() && roomTypeName.isNotBlank()) {
             // Reserva por tipo: el hospedaje elige la habitación libre al aceptar
-            binding.tvBookingRoomName.text = "Habitación $roomTypeName · el hospedaje te asigna una libre"
+            binding.tvBookingRoomName.text = tr(R.string.c_habitacion_el_hospedaje_te_asigna_una, roomTypeName)
         }
         setupListeners(roomId, roomName, storeId)
     }
@@ -65,7 +66,7 @@ class HotelBookingRequestActivity : BaseActivity() {
     private fun setupUI(name: String, price: Double) {
         binding.toolbarBookingRequest.setNavigationOnClickListener { finish() }
         binding.tvBookingRoomName.text = name
-        binding.tvBookingRoomPrice.text = "${com.gomezmart.app.util.CurrencyManager.format(price, this)} la noche"
+        binding.tvBookingRoomPrice.text = tr(R.string.c_la_noche, com.gomezmart.app.util.CurrencyManager.format(price, this))
         
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         binding.etBookingDate.setText(sdf.format(Date(selectedDate)))
@@ -97,12 +98,12 @@ class HotelBookingRequestActivity : BaseActivity() {
     private fun openChatWithStoreOwner(sId: String, sName: String) {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para chatear con el hospedaje 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_chatear_con_el), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = user.uid
         if (sId.isEmpty() || sId == myUid) {
-            Toast.makeText(this, "Este es tu propio hospedaje", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_este_es_tu_propio_hospedaje), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -126,7 +127,7 @@ class HotelBookingRequestActivity : BaseActivity() {
         val nationality = if (binding.toggleBookingNationality.checkedButtonId == R.id.btnBookingForeigner) "FOREIGNER" else "NATIONAL"
 
         if (name.isEmpty() || doc.isEmpty() || phone.isEmpty() || origin.isEmpty() || stay <= 0) {
-            Toast.makeText(this, "Por favor, completa todos los campos requeridos", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_por_favor_completa_todos_los_campos_2), Toast.LENGTH_LONG).show()
             return
         }
 
@@ -152,19 +153,19 @@ class HotelBookingRequestActivity : BaseActivity() {
         )
 
         binding.btnSubmitBooking.isEnabled = false
-        binding.btnSubmitBooking.text = "Enviando..."
+        binding.btnSubmitBooking.text = tr(R.string.c_enviando)
 
         db.collection("users").document(sId)
             .collection("booking_requests").document(requestId)
             .set(request)
             .addOnSuccessListener {
-                Toast.makeText(this, "Solicitud enviada con éxito ✅", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_solicitud_enviada_con_exito), Toast.LENGTH_LONG).show()
                 finish()
             }
             .addOnFailureListener {
                 binding.btnSubmitBooking.isEnabled = true
-                binding.btnSubmitBooking.text = "ENVIAR SOLICITUD DE RESERVA"
-                Toast.makeText(this, "Error al enviar solicitud: ${it.message}", Toast.LENGTH_SHORT).show()
+                binding.btnSubmitBooking.text = tr(R.string.c_enviar_solicitud_de_reserva)
+                Toast.makeText(this, tr(R.string.c_error_al_enviar_solicitud, it.message), Toast.LENGTH_SHORT).show()
             }
     }
 }

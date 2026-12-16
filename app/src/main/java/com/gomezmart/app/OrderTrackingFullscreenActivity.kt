@@ -16,6 +16,7 @@ import com.gomezmart.app.data.OrderModel
 import com.gomezmart.app.databinding.ActivityOrderTrackingFullscreenBinding
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.overlay.Marker
+import com.gomezmart.app.util.tr
 
 class OrderTrackingFullscreenActivity : BaseActivity() {
 
@@ -98,11 +99,11 @@ class OrderTrackingFullscreenActivity : BaseActivity() {
     }
 
     private fun updateUI(order: OrderModel) {
-        binding.tvFullscreenAddress.text = "Destino: ${order.deliveryAddress}"
+        binding.tvFullscreenAddress.text = tr(R.string.c_destino, order.deliveryAddress)
         
         val isCancelled = order.status == "CANCELLED"
         if (isCancelled) {
-            binding.tvFullscreenStatus.text = "PEDIDO CANCELADO 🚫"
+            binding.tvFullscreenStatus.text = tr(R.string.c_pedido_cancelado)
             binding.tvFullscreenStatus.setTextColor(Color.parseColor("#DC2626")) // red_600
         } else {
             val statusText = when (order.status) {
@@ -118,7 +119,7 @@ class OrderTrackingFullscreenActivity : BaseActivity() {
 
         if (destinationMarker == null && order.deliveryLat != 0.0) {
             destinationMarker = Marker(binding.mapFullscreen)
-            destinationMarker?.title = "Punto de entrega"
+            destinationMarker?.title = tr(R.string.c_punto_de_entrega)
             destinationMarker?.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
             val destPoint = GeoPoint(order.deliveryLat, order.deliveryLng)
             destinationMarker?.position = destPoint
@@ -158,7 +159,7 @@ class OrderTrackingFullscreenActivity : BaseActivity() {
         
         if (deliveryMarker == null) {
             deliveryMarker = Marker(binding.mapFullscreen)
-            deliveryMarker?.title = "Tu repartidor 🛵"
+            deliveryMarker?.title = tr(R.string.c_tu_repartidor)
             deliveryMarker?.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             
             try {

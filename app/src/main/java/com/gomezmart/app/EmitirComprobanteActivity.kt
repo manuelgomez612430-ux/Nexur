@@ -48,6 +48,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 class EmitirComprobanteActivity : BaseActivity() {
 
@@ -101,7 +102,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         } else {
             Toast.makeText(
                 this,
-                "Se necesita el permiso de dispositivos cercanos (Bluetooth) para buscar tu ticketera.",
+                tr(R.string.c_se_necesita_el_permiso_de_dispositivos),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -221,18 +222,18 @@ class EmitirComprobanteActivity : BaseActivity() {
         val planDisplayName = BillingManager.getDisplayName(effectiveTier)
 
         isPopulatingForm = true
-        binding.tvProLogoBadge.text = "DESDE BÁSICO"
+        binding.tvProLogoBadge.text = tr(R.string.c_desde_basico)
         if (canUseCustomLogo) {
             binding.cardProLogoBadge.visibility = View.GONE
             binding.tvUseLogoHelper.text =
-                "Muestra el logo de tu negocio en la cabecera del ticket y documento A4 (Plan $planDisplayName)."
+                tr(R.string.c_muestra_el_logo_de_tu_negocio, planDisplayName)
             if (initialUseLogo != null) {
                 binding.switchUseBusinessLogo.isChecked = initialUseLogo
             }
         } else {
             binding.cardProLogoBadge.visibility = View.VISIBLE
             binding.tvUseLogoHelper.text =
-                "En plan Gratuito los tickets muestran el logo de GoMezMart. Desbloquéalo desde Plan Básico (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC] ?: "S/ 19.90"})."
+                tr(R.string.c_en_plan_gratuito_los_tickets_muestran, BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC] ?: "S/ 19.90")
             binding.switchUseBusinessLogo.isChecked = false
         }
         isPopulatingForm = false
@@ -403,7 +404,7 @@ class EmitirComprobanteActivity : BaseActivity() {
             selectedPrinterAddress = ""
             ComprobantePdfGenerator.saveConfig(this, buildCurrentConfig())
             renderPrinterStatus()
-            Toast.makeText(this, "Ticketera Bluetooth desvinculada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ticketera_bluetooth_desvinculada), Toast.LENGTH_SHORT).show()
         }
 
         binding.chipGroupPaperFormat.setOnCheckedStateChangeListener { _, checkedIds ->
@@ -434,7 +435,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         binding.chipDocBoleta.setOnClickListener {
             Toast.makeText(
                 this,
-                "Boleta electrónica disponible próximamente. Por ahora emite con Nota de Venta.",
+                tr(R.string.c_boleta_electronica_disponible_proximamen),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -442,7 +443,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         binding.chipDocFactura.setOnClickListener {
             Toast.makeText(
                 this,
-                "Factura electrónica disponible próximamente. Por ahora emite con Nota de Venta.",
+                tr(R.string.c_factura_electronica_disponible_proximame),
                 Toast.LENGTH_SHORT
             ).show()
         }
@@ -492,21 +493,21 @@ class EmitirComprobanteActivity : BaseActivity() {
         binding.btnSaveTicketera.setOnClickListener {
             val updated = buildCurrentConfig()
             ComprobantePdfGenerator.saveConfig(this, updated)
-            Toast.makeText(this, "Configuración de Mi ticketera guardada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_configuracion_de_mi_ticketera_guardada), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun renderPrinterStatus() {
         if (selectedPrinterAddress.isNotBlank()) {
             val displayName = selectedPrinterName.ifBlank { "Ticketera Bluetooth" }
-            binding.tvPrinterStatus.text = "🟢 Vinculada: $displayName"
-            binding.tvPrinterSubstatus.text = "Bluetooth · $selectedPrinterAddress"
-            binding.btnConnectPrinter.text = "Cambiar"
+            binding.tvPrinterStatus.text = tr(R.string.c_vinculada, displayName)
+            binding.tvPrinterSubstatus.text = tr(R.string.c_bluetooth, selectedPrinterAddress)
+            binding.btnConnectPrinter.text = tr(R.string.c_cambiar)
             binding.tvDisconnectPrinter.visibility = View.VISIBLE
         } else {
-            binding.tvPrinterStatus.text = "⚪ Sin ticketera Bluetooth vinculada"
-            binding.tvPrinterSubstatus.text = "Conecta una impresora térmica Bluetooth o elige A4"
-            binding.btnConnectPrinter.text = "Conectar"
+            binding.tvPrinterStatus.text = tr(R.string.c_sin_ticketera_bluetooth_vinculada)
+            binding.tvPrinterSubstatus.text = tr(R.string.c_conecta_una_impresora_termica_bluetooth)
+            binding.btnConnectPrinter.text = tr(R.string.c_conectar)
             binding.tvDisconnectPrinter.visibility = View.GONE
         }
     }
@@ -528,35 +529,35 @@ class EmitirComprobanteActivity : BaseActivity() {
         val printers = ThermalPrinterManager.getPairedPrinters(this)
         if (printers.isEmpty()) {
             AlertDialog.Builder(this)
-                .setTitle("Sin impresoras Bluetooth emparejadas")
+                .setTitle(tr(R.string.c_sin_impresoras_bluetooth_emparejadas))
                 .setMessage(
-                    "Primero empareja tu ticketera térmica desde los Ajustes de Bluetooth de Android " +
+                    tr(R.string.c_primero_empareja_tu_ticketera_termica_de) +
                         "(PIN habitual: 0000 o 1234). Luego regresa aquí y pulsa Conectar."
                 )
-                .setPositiveButton("Abrir Bluetooth") { _, _ ->
+                .setPositiveButton(tr(R.string.c_abrir_bluetooth)) { _, _ ->
                     try {
                         startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS))
                     } catch (_: Exception) {
-                        Toast.makeText(this, "Abre Ajustes > Bluetooth en tu teléfono", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_abre_ajustes_bluetooth_en_tu_telefono), Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Entendido", null)
+                .setNegativeButton(tr(R.string.c_entendido), null)
                 .show()
             return
         }
 
         val labels = printers.map { "${it.name}\n${it.address}" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Selecciona tu ticketera Bluetooth")
+            .setTitle(tr(R.string.c_selecciona_tu_ticketera_bluetooth))
             .setItems(labels) { _, which ->
                 val chosen = printers[which]
                 selectedPrinterName = chosen.name
                 selectedPrinterAddress = chosen.address
                 ComprobantePdfGenerator.saveConfig(this, buildCurrentConfig())
                 renderPrinterStatus()
-                Toast.makeText(this, "Ticketera vinculada: ${chosen.name}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_ticketera_vinculada, chosen.name), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -569,15 +570,15 @@ class EmitirComprobanteActivity : BaseActivity() {
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_58MM -> {
                 binding.cardThermalPaper.minimumWidth = dpToPx(220)
                 binding.tvTicketPreviewBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
-                binding.tvPreviewFormatBadge.text = "58 mm · Térmico B/N"
+                binding.tvPreviewFormatBadge.text = tr(R.string.c_58_mm_termico_b_n)
             }
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_80MM -> {
                 binding.cardThermalPaper.minimumWidth = dpToPx(260)
                 binding.tvTicketPreviewBody.setTextSize(TypedValue.COMPLEX_UNIT_SP, 9.5f)
-                binding.tvPreviewFormatBadge.text = "80 mm · Térmico B/N"
+                binding.tvPreviewFormatBadge.text = tr(R.string.c_80_mm_termico_b_n)
             }
             else -> {
-                binding.tvPreviewFormatBadge.text = "A4 · Documento PDF"
+                binding.tvPreviewFormatBadge.text = tr(R.string.c_a4_documento_pdf)
             }
         }
     }
@@ -668,9 +669,9 @@ class EmitirComprobanteActivity : BaseActivity() {
         val cleanRuc = cfg.ruc.trim()
         if (cleanRuc.isNotBlank()) {
             binding.tvA4BusinessRuc.visibility = View.VISIBLE
-            binding.tvA4BusinessRuc.text = "RUC: $cleanRuc"
+            binding.tvA4BusinessRuc.text = tr(R.string.c_ruc, cleanRuc)
             binding.tvA4DocRucHeader.visibility = View.VISIBLE
-            binding.tvA4DocRucHeader.text = "RUC $cleanRuc"
+            binding.tvA4DocRucHeader.text = tr(R.string.c_ruc_2, cleanRuc)
         } else {
             binding.tvA4BusinessRuc.visibility = View.GONE
             binding.tvA4DocRucHeader.visibility = View.GONE
@@ -687,7 +688,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         val cleanPhone = cfg.phone.trim()
         if (cleanPhone.isNotBlank()) {
             binding.tvA4BusinessPhone.visibility = View.VISIBLE
-            binding.tvA4BusinessPhone.text = "Tel: $cleanPhone"
+            binding.tvA4BusinessPhone.text = tr(R.string.c_tel, cleanPhone)
         } else {
             binding.tvA4BusinessPhone.visibility = View.GONE
         }
@@ -702,11 +703,11 @@ class EmitirComprobanteActivity : BaseActivity() {
 
         val dateStr = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
         binding.tvA4DateTime.text = dateStr
-        binding.tvA4CustomerName.text = "Cliente: ${payload.customerName.trim().ifBlank { "CLIENTE VARIOS" }}"
+        binding.tvA4CustomerName.text = tr(R.string.c_cliente, payload.customerName.trim().ifBlank { "CLIENTE VARIOS" })
         val customerDoc = payload.customerDoc.trim()
         if (customerDoc.isNotBlank() && customerDoc != "---") {
             binding.tvA4CustomerDoc.visibility = View.VISIBLE
-            binding.tvA4CustomerDoc.text = "Documento: $customerDoc"
+            binding.tvA4CustomerDoc.text = tr(R.string.c_documento, customerDoc)
         } else {
             binding.tvA4CustomerDoc.visibility = View.GONE
         }
@@ -718,7 +719,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
         if (payload.items.isEmpty()) {
             val emptyRow = TextView(this).apply {
-                text = "Sin productos en la simulación"
+                text = tr(R.string.c_sin_productos_en_la_simulacion)
                 setTextColor(Color.parseColor("#64748B"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
                 gravity = Gravity.CENTER
@@ -937,16 +938,16 @@ class EmitirComprobanteActivity : BaseActivity() {
     private fun showProLogoRequiredDialog() {
         val basicPrice = BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC] ?: "S/ 19.90"
         AlertDialog.Builder(this)
-            .setTitle("Logo propio en tickets")
+            .setTitle(tr(R.string.c_logo_propio_en_tickets))
             .setMessage(
-                "Personalizar tus tickets con el logo de tu empresa se desbloquea desde el " +
+                tr(R.string.c_personalizar_tus_tickets_con_el_logo) +
                     "Plan Básico ($basicPrice/mes) en adelante (Básico, Profesional, Empresarial y VIP).\n\n" +
                     "En el plan Gratuito tus comprobantes se imprimen con el logo oficial de GoMezMart."
             )
-            .setPositiveButton("Ver planes") { _, _ ->
+            .setPositiveButton(tr(R.string.c_ver_planes_2)) { _, _ ->
                 BillingManager.showSubscriptionBottomSheet(this, BillingManager(this), BillingManager.TIER_BASIC)
             }
-            .setNegativeButton("Ahora no", null)
+            .setNegativeButton(tr(R.string.c_ahora_no), null)
             .show()
     }
 
@@ -956,7 +957,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
         if (simulatedItems.isEmpty()) {
             val emptyTv = TextView(this).apply {
-                text = "Sin productos en la simulación. Elige uno de tu inventario."
+                text = tr(R.string.c_sin_productos_en_la_simulacion_elige)
                 setTextColor(Color.parseColor("#64748B"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
                 setPadding(0, dpToPx(6), 0, dpToPx(6))
@@ -997,7 +998,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
             val subtotal = item.unitPrice * item.quantity
             val tvPrice = TextView(this).apply {
-                text = "$currencySymbol ${CurrencyManager.formatNumberGrouped(item.unitPrice)} c/u · Subtotal: $currencySymbol ${CurrencyManager.formatNumberGrouped(subtotal)}"
+                text = tr(R.string.c_c_u_subtotal, currencySymbol, CurrencyManager.formatNumberGrouped(item.unitPrice), currencySymbol, CurrencyManager.formatNumberGrouped(subtotal))
                 setTextColor(Color.parseColor("#64748B"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             }
@@ -1072,7 +1073,7 @@ class EmitirComprobanteActivity : BaseActivity() {
                 if (products.isEmpty()) {
                     Toast.makeText(
                         this@EmitirComprobanteActivity,
-                        "Aún no tienes productos en tu inventario. Puedes probar con el producto de ejemplo.",
+                        tr(R.string.c_aun_no_tienes_productos_en_tu),
                         Toast.LENGTH_LONG
                     ).show()
                     return@withContext
@@ -1089,7 +1090,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         }
 
         val etSearch = EditText(this).apply {
-            hint = "Buscar producto por nombre o código..."
+            hint = tr(R.string.c_buscar_producto_por_nombre_o_codigo)
             setSingleLine(true)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         }
@@ -1111,9 +1112,9 @@ class EmitirComprobanteActivity : BaseActivity() {
         root.addView(listView)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Elegir producto (solo simulación)")
+            .setTitle(tr(R.string.c_elegir_producto_solo_simulacion))
             .setView(root)
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .create()
 
         etSearch.addTextChangedListener(object : TextWatcher {
@@ -1178,7 +1179,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
     private fun handlePrintTestClick() {
         if (simulatedItems.isEmpty()) {
-            Toast.makeText(this, "Agrega al menos un producto para imprimir la prueba.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_agrega_al_menos_un_producto_para), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1194,19 +1195,19 @@ class EmitirComprobanteActivity : BaseActivity() {
             }
         } else {
             AlertDialog.Builder(this)
-                .setTitle("Sin ticketera Bluetooth vinculada")
+                .setTitle(tr(R.string.c_sin_ticketera_bluetooth_vinculada_2))
                 .setMessage(
                     "Vincula una ticketera térmica Bluetooth para imprimir en ${
                         if (config.paperFormat == ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_80MM) "80 mm" else "58 mm"
                     }, o abre una vista previa PDF simulada."
                 )
-                .setPositiveButton("Conectar ticketera") { _, _ ->
+                .setPositiveButton(tr(R.string.c_conectar_ticketera)) { _, _ ->
                     ensureBluetoothPermissionThen { showPairedPrintersDialog() }
                 }
-                .setNeutralButton("Abrir PDF simulado") { _, _ ->
+                .setNeutralButton(tr(R.string.c_abrir_pdf_simulado)) { _, _ ->
                     printSimulatedPdfA4(config, openViewerInsteadOfPrintManager = true)
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
     }
@@ -1214,7 +1215,7 @@ class EmitirComprobanteActivity : BaseActivity() {
     private fun printSimulatedThermalBluetooth(config: ComprobantePdfGenerator.ComprobanteConfig) {
         val payload = buildCurrentTicketPayload(config)
         binding.btnPrintTest.isEnabled = false
-        binding.btnPrintTest.text = "Imprimiendo..."
+        binding.btnPrintTest.text = tr(R.string.c_imprimiendo)
 
         lifecycleScope.launch {
             val result = ThermalPrinterManager.printEscPosBluetooth(
@@ -1224,12 +1225,12 @@ class EmitirComprobanteActivity : BaseActivity() {
             )
             if (isFinishing || isDestroyed) return@launch
             binding.btnPrintTest.isEnabled = true
-            binding.btnPrintTest.text = "Imprimir prueba"
+            binding.btnPrintTest.text = tr(R.string.c_imprimir_prueba)
 
             result.onSuccess {
                 Toast.makeText(
                     this@EmitirComprobanteActivity,
-                    "Ticket de prueba enviado a ${config.printerName.ifBlank { "tu ticketera" }}",
+                    tr(R.string.c_ticket_de_prueba_enviado_a, config.printerName.ifBlank { "tu ticketera" }),
                     Toast.LENGTH_SHORT
                 ).show()
             }.onFailure { err ->
@@ -1248,7 +1249,7 @@ class EmitirComprobanteActivity : BaseActivity() {
     ) {
         val simSales = buildSimulationSaleEntities(config)
         binding.btnPrintTest.isEnabled = false
-        binding.btnPrintTest.text = "Generando..."
+        binding.btnPrintTest.text = tr(R.string.c_generando)
 
         lifecycleScope.launch(Dispatchers.IO) {
             val pdfFile = ComprobantePdfGenerator(this@EmitirComprobanteActivity)
@@ -1260,7 +1261,7 @@ class EmitirComprobanteActivity : BaseActivity() {
             withContext(Dispatchers.Main) {
                 if (isFinishing || isDestroyed) return@withContext
                 binding.btnPrintTest.isEnabled = true
-                binding.btnPrintTest.text = "Imprimir prueba"
+                binding.btnPrintTest.text = tr(R.string.c_imprimir_prueba)
 
                 if (pdfFile != null && pdfFile.exists()) {
                     if (openViewerInsteadOfPrintManager) {
@@ -1280,7 +1281,7 @@ class EmitirComprobanteActivity : BaseActivity() {
                 } else {
                     Toast.makeText(
                         this@EmitirComprobanteActivity,
-                        "No se pudo generar el PDF de prueba",
+                        tr(R.string.c_no_se_pudo_generar_el_pdf),
                         Toast.LENGTH_SHORT
                     ).show()
                 }

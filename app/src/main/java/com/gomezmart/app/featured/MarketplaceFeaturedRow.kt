@@ -13,6 +13,7 @@ import com.gomezmart.app.ads.FeaturedCampaignRepository
 import com.gomezmart.app.data.MarketplaceProduct
 import com.gomezmart.app.databinding.ItemFeaturedRowBinding
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.gomezmart.app.util.tr
 
 /**
  * Fila "Destacados" del Mercado: lo primero que ve el comprador (también en búsquedas y categorías).
@@ -156,13 +157,13 @@ object MarketplaceFeaturedRow {
             setPadding(pad, pad, pad, 0)
         }
         root.addView(TextView(context).apply {
-            text = "⭐ Destacados"
+            text = tr(R.string.c_destacados)
             textSize = 18f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.slate_900))
         })
         root.addView(TextView(context).apply {
-            text = "Negocios que pagan para salir primero en todo el Mercado. El orden cambia en cada visita."
+            text = tr(R.string.c_negocios_que_pagan_para_salir_primero)
             textSize = 12f
             setTextColor(androidx.core.content.ContextCompat.getColor(context, R.color.slate_500))
             setPadding(0, (4 * density).toInt(), 0, (8 * density).toInt())

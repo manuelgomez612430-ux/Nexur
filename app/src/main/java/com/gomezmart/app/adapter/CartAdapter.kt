@@ -8,6 +8,7 @@ import com.gomezmart.app.data.ProductEntity
 import com.gomezmart.app.data.SaleEntity
 import com.gomezmart.app.databinding.ItemCartProductBinding
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class CartAdapter(
     private var items: MutableList<SaleEntity>,
@@ -40,12 +41,12 @@ class CartAdapter(
                 when {
                     item.cantidad > product.stock -> {
                         tvStockWarning.visibility = android.view.View.VISIBLE
-                        tvStockWarning.text = "⚠️ Superaste el stock disponible (${product.stock})"
+                        tvStockWarning.text = tr(com.gomezmart.app.R.string.c_superaste_el_stock_disponible, product.stock)
                         tvStockWarning.setTextColor(android.graphics.Color.RED)
                     }
                     item.cantidad == product.stock -> {
                         tvStockWarning.visibility = android.view.View.VISIBLE
-                        tvStockWarning.text = "⚠️ Stock al límite"
+                        tvStockWarning.text = tr(com.gomezmart.app.R.string.c_stock_al_limite)
                         tvStockWarning.setTextColor(android.graphics.Color.parseColor("#F59E0B")) // Amber
                     }
                     else -> {

@@ -21,6 +21,7 @@ import com.canhub.cropper.CropImageOptions
 import com.canhub.cropper.CropImageView
 import com.gomezmart.app.databinding.ActivityProductPhotoCropBinding
 import com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
+import com.gomezmart.app.util.tr
 
 /**
  * Pantalla de recorte de fotos de producto con selector en vivo entre los dos formatos
@@ -114,7 +115,7 @@ class ProductPhotoCropActivity : AppCompatActivity() {
 
         binding.cropImageView.setOnSetImageUriCompleteListener { _, _, error ->
             if (error != null) {
-                Toast.makeText(this, "No se pudo abrir la foto seleccionada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_foto_2), Toast.LENGTH_SHORT).show()
                 setResult(RESULT_CANCELED)
                 finish()
             }
@@ -134,7 +135,7 @@ class ProductPhotoCropActivity : AppCompatActivity() {
                 setResult(RESULT_OK, data)
                 finish()
             } else {
-                Toast.makeText(this, "No se pudo recortar la foto", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_recortar_la_foto), Toast.LENGTH_SHORT).show()
             }
         }
 

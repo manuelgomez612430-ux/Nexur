@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileOutputStream
+import com.gomezmart.app.util.tr
 
 class HotelInteractiveMapActivity : BaseActivity() {
 
@@ -146,7 +147,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, heightSize).apply { 
                     setMargins((6 * density).toInt(), 0, (6 * density).toInt(), 0) 
                 }
-                text = "PISO $floor"
+                text = tr(R.string.c_piso, floor)
                 textSize = 12f
                 insetTop = 0; insetBottom = 0
                 setPadding((16 * density).toInt(), 0, (16 * density).toInt(), 0)
@@ -233,7 +234,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                             val updatedRoom = room.copy(status = nextStatus, lastCleaned = System.currentTimeMillis())
                             database.hotelDao().updateRoom(updatedRoom)
                             SyncManager(applicationContext).syncHotelRoomToCloud(updatedRoom)
-                            Toast.makeText(this@HotelInteractiveMapActivity, "Habitación marcada como limpia ✨", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@HotelInteractiveMapActivity, tr(R.string.c_habitacion_marcada_como_limpia), Toast.LENGTH_SHORT).show()
                         }
                     }
                     "Solicitar Aseo (Manual)" -> {
@@ -242,7 +243,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                             val updatedRoom = room.copy(status = nextStatus, lastCleaned = 0L)
                             database.hotelDao().updateRoom(updatedRoom)
                             SyncManager(applicationContext).syncHotelRoomToCloud(updatedRoom)
-                            Toast.makeText(this@HotelInteractiveMapActivity, "Solicitud de aseo registrada 🧹", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@HotelInteractiveMapActivity, tr(R.string.c_solicitud_de_aseo_registrada), Toast.LENGTH_SHORT).show()
                         }
                     }
                     "Marcar como Reparada ✅" -> {
@@ -254,7 +255,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                                 database.hotelDao().updateMaintenanceReport(fixed)
                                 sm.syncHotelMaintenanceToCloud(fixed)
                             }
-                            Toast.makeText(this@HotelInteractiveMapActivity, "Falla marcada como reparada ✅", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@HotelInteractiveMapActivity, tr(R.string.c_falla_marcada_como_reparada), Toast.LENGTH_SHORT).show()
                         }
                     }
                     "Reportar Falla 🛠️" -> {
@@ -267,7 +268,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                     }
                 }
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -281,8 +282,8 @@ class HotelInteractiveMapActivity : BaseActivity() {
         var tempPhotoPath: String? = room.photoPath
         var photoCleared = false
 
-        dialogBinding.tvTitleDialog.text = "Editar Habitación"
-        dialogBinding.tvSubtitleDialog.text = "Actualiza los datos y foto de esta habitación"
+        dialogBinding.tvTitleDialog.text = tr(R.string.c_editar_habitacion)
+        dialogBinding.tvSubtitleDialog.text = tr(R.string.c_actualiza_los_datos_y_foto_de)
         dialogBinding.cardToggleAddMode.visibility = View.GONE
         dialogBinding.layoutRoomBulk.visibility = View.GONE
         dialogBinding.btnSaveAndNext.visibility = View.GONE
@@ -297,9 +298,9 @@ class HotelInteractiveMapActivity : BaseActivity() {
                 dialogBinding.ivRoomPhoto.setPadding(0, 0, 0, 0)
                 dialogBinding.ivRoomPhoto.imageTintList = null
                 Glide.with(this).load(source).centerCrop().into(dialogBinding.ivRoomPhoto)
-                dialogBinding.tvPhotoTitle.text = "Foto lista ✓"
-                dialogBinding.tvPhotoHint.text = "Visible para tus clientes en el Mercado"
-                dialogBinding.tvPhotoActionBtn.text = "Cambiar"
+                dialogBinding.tvPhotoTitle.text = tr(R.string.c_foto_lista)
+                dialogBinding.tvPhotoHint.text = tr(R.string.c_visible_para_tus_clientes_en_el)
+                dialogBinding.tvPhotoActionBtn.text = tr(R.string.c_cambiar)
                 dialogBinding.btnClearRoomPhoto.visibility = View.VISIBLE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(this, R.color.emerald_200)
             } else {
@@ -309,9 +310,9 @@ class HotelInteractiveMapActivity : BaseActivity() {
                 val pad = (13 * resources.displayMetrics.density).toInt()
                 dialogBinding.ivRoomPhoto.setPadding(pad, pad, pad, pad)
                 dialogBinding.ivRoomPhoto.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
-                dialogBinding.tvPhotoTitle.text = "Foto de la habitación"
-                dialogBinding.tvPhotoHint.text = "Recomendada para mostrarla en el Mercado"
-                dialogBinding.tvPhotoActionBtn.text = "Subir"
+                dialogBinding.tvPhotoTitle.text = tr(R.string.c_foto_de_la_habitacion)
+                dialogBinding.tvPhotoHint.text = tr(R.string.c_recomendada_para_mostrarla_en_el_mercado)
+                dialogBinding.tvPhotoActionBtn.text = tr(R.string.c_subir_2)
                 dialogBinding.btnClearRoomPhoto.visibility = View.GONE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(this, R.color.slate_200)
             }
@@ -350,7 +351,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
         dialogBinding.etRoomPrice.setText(room.baseRate.toString())
         dialogBinding.etGlobalDescription.setText(room.description)
         dialogBinding.etSpecificDescription.setText(room.specificDescription)
-        dialogBinding.btnSaveRoom.text = "Actualizar"
+        dialogBinding.btnSaveRoom.text = tr(R.string.c_actualizar)
 
         val typeChipId = when {
             room.type.equals("Doble", ignoreCase = true) || room.type.equals("DOUBLE", ignoreCase = true) -> R.id.chipTypeDouble
@@ -421,7 +422,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
             val specificDesc = dialogBinding.etSpecificDescription.text.toString().trim()
 
             if (num.isEmpty()) {
-                dialogBinding.layoutRoomNumber.error = "Ingresa el número de habitación"
+                dialogBinding.layoutRoomNumber.error = tr(R.string.c_ingresa_el_numero_de_habitacion)
                 return@setOnClickListener
             }
 
@@ -431,7 +432,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                     existing != null && existing.id != room.id
                 }
                 if (duplicate) {
-                    dialogBinding.layoutRoomNumber.error = "Esta habitación ya existe"
+                    dialogBinding.layoutRoomNumber.error = tr(R.string.c_esta_habitacion_ya_existe)
                     return@launch
                 }
 
@@ -457,7 +458,7 @@ class HotelInteractiveMapActivity : BaseActivity() {
                 database.hotelDao().updateRoom(updated)
                 SyncManager(applicationContext).syncHotelRoomToCloud(updated)
                 dialog.dismiss()
-                Toast.makeText(this@HotelInteractiveMapActivity, "Habitación actualizada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelInteractiveMapActivity, tr(R.string.c_habitacion_actualizada), Toast.LENGTH_SHORT).show()
             }
         }
         dialog.show()

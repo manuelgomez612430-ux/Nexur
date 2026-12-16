@@ -20,7 +20,7 @@ object ChangelogDialogHelper {
         dialog.setContentView(view)
 
         // La insignia muestra la etiqueta de lanzamiento en lugar del número de versión.
-        view.findViewById<android.widget.TextView>(R.id.tvChangelogVersion)?.text = "Acceso anticipado"
+        view.findViewById<android.widget.TextView>(R.id.tvChangelogVersion)?.text = tr(R.string.c_acceso_anticipado)
 
         view.findViewById<Button>(R.id.btnCloseChangelog)?.setOnClickListener {
             dialog.dismiss()

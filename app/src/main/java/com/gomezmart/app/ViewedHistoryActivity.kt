@@ -17,6 +17,7 @@ import com.gomezmart.app.databinding.ActivityViewedHistoryBinding
 import com.gomezmart.app.databinding.ItemViewedHistoryListBinding
 import com.gomezmart.app.util.GlideHelper
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class ViewedHistoryActivity : BaseActivity() {
 
@@ -84,7 +85,7 @@ class ViewedHistoryActivity : BaseActivity() {
         historyList.removeAll { it.id == product.id }
         saveHistory()
         updateUI()
-        Toast.makeText(this, "Eliminado del historial", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_eliminado_del_historial), Toast.LENGTH_SHORT).show()
     }
 
     private fun saveHistory() {
@@ -144,7 +145,7 @@ class ViewedHistoryActivity : BaseActivity() {
                 
                 val formattedPrice = com.gomezmart.app.util.CurrencyManager.format(p.price, root.context)
                 if (p.storeType == "HOTEL") {
-                    tvHistoryProductPrice.text = "$formattedPrice la noche"
+                    tvHistoryProductPrice.text = tr(R.string.c_la_noche, formattedPrice)
                 } else {
                     tvHistoryProductPrice.text = formattedPrice
                 }

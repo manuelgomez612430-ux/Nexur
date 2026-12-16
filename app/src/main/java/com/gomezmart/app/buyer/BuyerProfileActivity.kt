@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import com.gomezmart.app.util.tr
 
 /**
  * Perfil de comprador, una sola vez antes del primer pedido:
@@ -173,7 +174,7 @@ class BuyerProfileActivity : BaseActivity() {
         }
         if (profile.phoneVerified) {
             binding.tvBuyerPhoneStatus.visibility = View.VISIBLE
-            binding.tvBuyerPhoneStatus.text = "✔ Celular verificado: ${profile.phoneMasked}. Escribe otro número solo si quieres cambiarlo."
+            binding.tvBuyerPhoneStatus.text = tr(com.gomezmart.app.R.string.c_celular_verificado_escribe_otro_numero_s, profile.phoneMasked)
         }
         if (countryCode.isEmpty()) setCountry(Locale.getDefault().country.uppercase().ifBlank { "PE" })
         renderEmail()
@@ -192,15 +193,15 @@ class BuyerProfileActivity : BaseActivity() {
         val email = user?.email.orEmpty()
         when {
             profile.emailVerified -> {
-                binding.tvBuyerEmailStatus.text = "✔ Tu correo ${profile.emailMasked} está verificado. Con eso ya puedes pedir."
+                binding.tvBuyerEmailStatus.text = tr(com.gomezmart.app.R.string.c_tu_correo_esta_verificado_con_eso, profile.emailMasked)
                 binding.layoutBuyerEmailActions.visibility = View.GONE
             }
             email.isBlank() -> {
-                binding.tvBuyerEmailStatus.text = "Tu cuenta no tiene correo. Verifica tu celular abajo para poder pedir."
+                binding.tvBuyerEmailStatus.text = tr(com.gomezmart.app.R.string.c_tu_cuenta_no_tiene_correo_verifica)
                 binding.layoutBuyerEmailActions.visibility = View.GONE
             }
             else -> {
-                binding.tvBuyerEmailStatus.text = "Tu correo $email aún no está verificado. Te enviamos un enlace; ábrelo y vuelve aquí."
+                binding.tvBuyerEmailStatus.text = tr(com.gomezmart.app.R.string.c_tu_correo_aun_no_esta_verificado, email)
                 binding.layoutBuyerEmailActions.visibility = View.VISIBLE
             }
         }
@@ -230,9 +231,9 @@ class BuyerProfileActivity : BaseActivity() {
             renderEmail()
             refreshPrimaryLabel()
             if (profile.emailVerified) {
-                Toast.makeText(this@BuyerProfileActivity, "✔ Correo verificado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@BuyerProfileActivity, tr(com.gomezmart.app.R.string.c_correo_verificado), Toast.LENGTH_SHORT).show()
             } else {
-                Toast.makeText(this@BuyerProfileActivity, "Aún no aparece verificado. Abre el enlace del correo y vuelve a intentar.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@BuyerProfileActivity, tr(com.gomezmart.app.R.string.c_aun_no_aparece_verificado_abre_el), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -250,7 +251,7 @@ class BuyerProfileActivity : BaseActivity() {
         binding.stepBuyerName.visibility = if (n == 1) View.VISIBLE else View.GONE
         binding.stepBuyerPhone.visibility = if (n == 2) View.VISIBLE else View.GONE
         binding.stepBuyerAddress.visibility = if (n == 3) View.VISIBLE else View.GONE
-        binding.tvBuyerStep.text = "Paso $n de 3"
+        binding.tvBuyerStep.text = tr(com.gomezmart.app.R.string.c_paso_de_3, n)
         binding.progressBuyerSteps.setProgressCompat(n, true)
         binding.btnBuyerSkipAddress.visibility = if (n == 3 && !singleStep) View.VISIBLE else View.GONE
         refreshPrimaryLabel()
@@ -316,7 +317,7 @@ class BuyerProfileActivity : BaseActivity() {
         if (verificationId != null) {
             val code = binding.etBuyerSmsCode.text?.toString()?.trim().orEmpty()
             if (code.length != 6) {
-                binding.tilBuyerSmsCode.error = "Escribe los 6 dígitos del SMS"
+                binding.tilBuyerSmsCode.error = tr(com.gomezmart.app.R.string.c_escribe_los_6_digitos_del_sms)
                 return
             }
             binding.tilBuyerSmsCode.error = null
@@ -338,7 +339,7 @@ class BuyerProfileActivity : BaseActivity() {
         val user = FirebaseAuth.getInstance().currentUser ?: return
         val phone = BuyerProfileApi.normalizePhoneInput(binding.etBuyerPhone.text?.toString().orEmpty())
         if (phone.isEmpty()) {
-            binding.tilBuyerPhone.error = "Escribe un celular válido (ej. 987 654 321)"
+            binding.tilBuyerPhone.error = tr(com.gomezmart.app.R.string.c_escribe_un_celular_valido_ej_987)
             return
         }
         binding.tilBuyerPhone.error = null
@@ -400,7 +401,7 @@ class BuyerProfileActivity : BaseActivity() {
                 showPhoneStatus("Ese celular ya está en otra cuenta de GoMezMart. Usa otro número o entra con esa cuenta.")
             } catch (e: FirebaseAuthInvalidCredentialsException) {
                 setBusy(false)
-                binding.tilBuyerSmsCode.error = "Código incorrecto o vencido"
+                binding.tilBuyerSmsCode.error = tr(com.gomezmart.app.R.string.c_codigo_incorrecto_o_vencido)
             } catch (e: Exception) {
                 setBusy(false)
                 showPhoneStatus("No se pudo verificar: ${e.localizedMessage ?: "intenta de nuevo"}")
@@ -424,7 +425,7 @@ class BuyerProfileActivity : BaseActivity() {
             binding.tilBuyerSmsCode.visibility = View.GONE
             binding.btnBuyerResendSms.visibility = View.GONE
             fillFromProfile()
-            Toast.makeText(this@BuyerProfileActivity, "✔ Celular verificado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@BuyerProfileActivity, tr(com.gomezmart.app.R.string.c_celular_verificado), Toast.LENGTH_SHORT).show()
             if (singleStep) finishReady() else showStep(3)
         }
     }
@@ -461,9 +462,9 @@ class BuyerProfileActivity : BaseActivity() {
     private fun finishReady() {
         if (!profile.ready && !singleStep) {
             AlertDialog.Builder(this)
-                .setMessage("Para hacer pedidos falta tu nombre real y verificar tu correo o tu celular.")
-                .setPositiveButton("Completar") { _, _ -> showStep(if (profile.firstName.isBlank()) 1 else 2) }
-                .setNegativeButton("Salir") { _, _ -> finish() }
+                .setMessage(tr(com.gomezmart.app.R.string.c_para_hacer_pedidos_falta_tu_nombre))
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_completar)) { _, _ -> showStep(if (profile.firstName.isBlank()) 1 else 2) }
+                .setNegativeButton(tr(com.gomezmart.app.R.string.c_salir)) { _, _ -> finish() }
                 .show()
             return
         }

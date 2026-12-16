@@ -17,6 +17,7 @@ import com.gomezmart.app.BuildConfig
 import com.gomezmart.app.ManageLocationsActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.databinding.FragmentBuyerSettingsBinding
+import com.gomezmart.app.util.tr
 
 class BuyerSettingsFragment : Fragment() {
 
@@ -39,7 +40,7 @@ class BuyerSettingsFragment : Fragment() {
     }
 
     private fun setupVersionText() {
-        binding.tvAppVersion.text = "GoMezMart · Acceso anticipado"
+        binding.tvAppVersion.text = tr(R.string.c_gomezmart_acceso_anticipado)
     }
 
     private fun setupListeners() {
@@ -84,26 +85,26 @@ class BuyerSettingsFragment : Fragment() {
 
     private fun openPrivacyPolicyDialog() {
         AlertDialog.Builder(requireContext())
-            .setTitle("📄 Política de Privacidad y Datos")
+            .setTitle(tr(R.string.c_politica_de_privacidad_y_datos))
             .setMessage(
-                "GoMezMart protege tu privacidad conforme a la Ley N.° 29733 de Protección de Datos Personales del Perú y a las políticas de Google Play.\n\n" +
+                tr(R.string.c_gomezmart_protege_tu_privacidad_conforme) +
                 "• Datos que usamos: tu cuenta y perfil, pedidos y direcciones de entrega, mensajes, ubicación (con tu permiso), fotos y voz que eliges enviar, y datos técnicos y de anuncios.\n" +
                 "• No vendemos tus datos personales.\n" +
                 "• Eliminación de cuenta: puedes eliminar tus datos o tu cuenta en cualquier momento desde 'Perfil y Seguridad de Cuenta'.\n\n" +
                 "¿Deseas abrir la Política de Privacidad completa en la web?"
             )
-            .setPositiveButton("Ver en la Web") { _, _ ->
+            .setPositiveButton(tr(R.string.c_ver_en_la_web)) { _, _ ->
                 try {
                     val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sites.google.com/view/polticadeprivacidad-gomezmart/p%C3%A1gina-principal"))
                     startActivity(browserIntent)
                 } catch (e: Exception) {}
             }
-            .setNegativeButton("Entendido", null)
+            .setNegativeButton(tr(R.string.c_entendido), null)
             .show()
     }
 
     private fun shareWithFriends() {
-        Toast.makeText(requireContext(), "Muy pronto estará disponible el enlace de descarga 🚀✨", Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), tr(R.string.c_muy_pronto_estara_disponible_el_enlace), Toast.LENGTH_SHORT).show()
     }
 
     override fun onDestroyView() {

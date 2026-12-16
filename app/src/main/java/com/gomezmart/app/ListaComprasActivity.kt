@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
+import com.gomezmart.app.util.tr
 
 class ListaComprasActivity : BaseActivity() {
 
@@ -52,11 +53,11 @@ class ListaComprasActivity : BaseActivity() {
 
     private fun showHelpDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Guía de Lista de Compras")
-            .setMessage("• AUTOMATIZACIÓN: Esta lista muestra solo productos con stock de 5 unidades o menos.\n" +
+            .setTitle(tr(R.string.c_guia_de_lista_de_compras))
+            .setMessage(tr(R.string.c_automatizacion_esta_lista_muestra_solo_p) +
                     "• PEDIDO: Toca el botón azul para enviar toda la lista de faltantes a un proveedor por WhatsApp.\n" +
                     "• ACTUALIZACIÓN: En cuanto registres nuevas entradas en Almacén, el producto desaparecerá de esta lista.")
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -67,7 +68,7 @@ class ListaComprasActivity : BaseActivity() {
             }
             adapter.submitList(list)
             binding.layoutEmptyLista.visibility = if (list.isEmpty()) View.VISIBLE else View.GONE
-            binding.tvCountFaltantes.text = "Tienes ${list.size} productos por agotarse"
+            binding.tvCountFaltantes.text = tr(R.string.c_tienes_productos_por_agotarse, list.size)
             binding.btnEnviarPedido.isEnabled = list.isNotEmpty()
         }
     }
@@ -91,7 +92,7 @@ class ListaComprasActivity : BaseActivity() {
         val intent = Intent(Intent.ACTION_SEND)
         intent.type = "text/plain"
         intent.putExtra(Intent.EXTRA_TEXT, body.toString())
-        startActivity(Intent.createChooser(intent, "Enviar pedido por:"))
+        startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_pedido_por)))
     }
 
     inner class SimpleProductAdapter : RecyclerView.Adapter<SimpleProductAdapter.ViewHolder>() {
@@ -112,7 +113,7 @@ class ListaComprasActivity : BaseActivity() {
             val p = list[position]
             holder.t1.text = p.nombre
             holder.t1.setTextColor(resources.getColor(R.color.slate_900, theme))
-            holder.t2.text = "Stock actual: ${p.stock} unidades | Categoría: ${p.categoria}"
+            holder.t2.text = tr(R.string.c_stock_actual_unidades_categoria, p.stock, p.categoria)
             holder.t2.setTextColor(resources.getColor(R.color.red_600, theme))
         }
         override fun getItemCount() = list.size

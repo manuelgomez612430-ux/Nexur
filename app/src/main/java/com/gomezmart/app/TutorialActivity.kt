@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import com.gomezmart.app.databinding.ActivityTutorialBinding
 import com.gomezmart.app.databinding.ItemTutorialSlideBinding
+import com.gomezmart.app.util.tr
 
 data class TutorialSlide(
     val title: String,
@@ -121,9 +122,9 @@ class TutorialActivity : BaseActivity() {
                 super.onPageSelected(position)
                 setupDots(position)
                 if (position == slides.size - 1) {
-                    binding.btnNextTutorial.text = "Comenzar"
+                    binding.btnNextTutorial.text = tr(R.string.c_comenzar)
                 } else {
-                    binding.btnNextTutorial.text = "Siguiente"
+                    binding.btnNextTutorial.text = tr(R.string.c_siguiente)
                 }
             }
         })

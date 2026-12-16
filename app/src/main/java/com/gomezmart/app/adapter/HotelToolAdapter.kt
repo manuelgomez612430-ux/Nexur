@@ -11,6 +11,7 @@ import com.gomezmart.app.R
 import com.gomezmart.app.data.HotelToolEntity
 import com.gomezmart.app.databinding.ItemHotelToolBinding
 import java.util.concurrent.TimeUnit
+import com.gomezmart.app.util.tr
 
 class HotelToolAdapter(
     private val onRetire: (HotelToolEntity) -> Unit,
@@ -43,7 +44,7 @@ class HotelToolAdapter(
         with(holder.binding) {
             tvToolName.text = tool.name
             val categoryStr = if (!tool.category.isNullOrEmpty()) " • ${tool.category}" else ""
-            tvToolCode.text = "CÓDIGO: #${tool.code}$categoryStr"
+            tvToolCode.text = tr(R.string.c_codigo, tool.code, categoryStr)
 
             // Calcular tiempo de uso
             val now = System.currentTimeMillis()
@@ -57,7 +58,7 @@ class HotelToolAdapter(
                 val remainingDays = TimeUnit.MILLISECONDS.toDays(remainingMs).toInt()
                 
                 if (remainingDays <= 0) {
-                    tvRemainingTime.text = "VENCIDO"
+                    tvRemainingTime.text = tr(R.string.c_vencido)
                     tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, R.color.red_600))
                 } else {
                     tvRemainingTime.text = formatDetailedTime(remainingDays)
@@ -68,24 +69,24 @@ class HotelToolAdapter(
                     )
                 }
             } else {
-                tvRemainingTime.text = "Ilimitada"
+                tvRemainingTime.text = tr(R.string.c_ilimitada)
                 tvRemainingTime.setTextColor(ContextCompat.getColor(root.context, R.color.slate_400))
             }
 
             if (tool.status == "RETIRED") {
-                chipStatus.text = "DE BAJA"
+                chipStatus.text = tr(R.string.c_de_baja)
                 chipStatus.setChipBackgroundColorResource(R.color.slate_200)
                 chipStatus.setTextColor(ContextCompat.getColor(root.context, R.color.slate_600))
                 btnMarkRetired.visibility = View.GONE
                 btnRenew.visibility = View.VISIBLE
-                btnRenew.text = "Reactivar"
+                btnRenew.text = tr(R.string.c_reactivar)
             } else {
-                chipStatus.text = "ACTIVO"
+                chipStatus.text = tr(R.string.c_activo)
                 chipStatus.setChipBackgroundColorResource(R.color.emerald_50)
                 chipStatus.setTextColor(ContextCompat.getColor(root.context, R.color.emerald_600))
                 btnMarkRetired.visibility = View.VISIBLE
                 btnRenew.visibility = View.VISIBLE
-                btnRenew.text = "Renovar"
+                btnRenew.text = tr(R.string.c_renovar)
             }
 
             // --- SELECCIÓN DINÁMICA ---

@@ -43,6 +43,7 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /**
  * Pantalla DEDICADA al detalle del rendimiento financiero.
@@ -105,7 +106,7 @@ class MetricsDetailActivity : BaseActivity() {
             )
         })
         header.addView(TextView(this).apply {
-            text = "Monto"
+            text = tr(R.string.c_monto_2)
             textSize = 11f
             setTextColor(ContextCompat.getColor(this@MetricsDetailActivity, R.color.slate_500))
             typeface = Typeface.defaultFromStyle(Typeface.BOLD)
@@ -116,7 +117,7 @@ class MetricsDetailActivity : BaseActivity() {
             ).apply { marginEnd = (14 * resources.displayMetrics.density).toInt() }
         })
         header.addView(TextView(this).apply {
-            text = "% del total"
+            text = tr(R.string.c_del_total)
             textSize = 11f
             setTextColor(ContextCompat.getColor(this@MetricsDetailActivity, R.color.slate_500))
             gravity = Gravity.END
@@ -499,9 +500,9 @@ class MetricsDetailActivity : BaseActivity() {
             .inflate(R.layout.item_metric_breakdown, breakdown, false)
         summary.findViewById<View>(R.id.viewColorDot)
             .setBackgroundColor(ContextCompat.getColor(this, R.color.slate_500))
-        summary.findViewById<TextView>(R.id.tvRowTitle).text = "Semana completa"
+        summary.findViewById<TextView>(R.id.tvRowTitle).text = tr(R.string.c_semana_completa)
         summary.findViewById<TextView>(R.id.tvRowSubtitle).text =
-            "Cobro ${fmtAmount(totalCobro)} / Gasto ${fmtAmount(totalGasto)}"
+            tr(R.string.c_cobro_gasto, fmtAmount(totalCobro), fmtAmount(totalGasto))
         summary.findViewById<TextView>(R.id.tvRowAmount).text = fmtAmount(granTotal)
         summary.findViewById<TextView>(R.id.tvRowPercent).text = "100 %"
         summary.setPadding(14, 14, 14, 0)
@@ -515,7 +516,7 @@ class MetricsDetailActivity : BaseActivity() {
             .setBackgroundColor(ContextCompat.getColor(this, R.color.emerald_600))
         row.findViewById<TextView>(R.id.tvRowTitle).text = day
         row.findViewById<TextView>(R.id.tvRowSubtitle).text =
-            "Cobro ${fmtAmount(cobro)}  ·  Gasto ${fmtAmount(gasto)}"
+            tr(R.string.c_cobro_gasto_2, fmtAmount(cobro), fmtAmount(gasto))
         parent.addView(row)
         return RowRefs(
             row.findViewById(R.id.tvRowAmount),

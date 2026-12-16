@@ -417,7 +417,7 @@ class HotelMapView @JvmOverloads constructor(
         val o = mutableListOf<String>(); o.add("Duplicar")
         if (e.type == "WALL") { o.add(if (e.isHollow) "Poner Relleno" else "Quitar Relleno"); if (e.isHollow) { o.add("Aumentar Grosor"); o.add("Disminuir Grosor") } }
         else if (e.type == "DOOR") { o.add("Voltear Lado (L/R)"); o.add("Voltear Apertura (In/Out)") }
-        AlertDialog.Builder(context).setTitle("Opciones de Elemento").setItems(o.toTypedArray()) { _, w ->
+        AlertDialog.Builder(context).setTitle(tr(com.gomezmart.app.R.string.c_opciones_de_elemento)).setItems(o.toTypedArray()) { _, w ->
             onHistorySaveRequested?.invoke()
             when (o[w]) {
                 "Duplicar" -> onDuplicateRequested?.invoke(e)

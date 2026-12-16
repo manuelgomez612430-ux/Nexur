@@ -16,6 +16,7 @@ import com.bumptech.glide.Glide
 import com.gomezmart.app.R
 import com.gomezmart.app.data.StoreSection
 import java.util.Collections
+import com.gomezmart.app.util.tr
 
 object StoreSectionImagesDialog {
 
@@ -39,7 +40,7 @@ object StoreSectionImagesDialog {
         }
 
         val tvInfo = TextView(activity).apply {
-            text = "Reordena las fotos con las flechas o elimina las que desees. La primera foto (Foto 1) será la portada principal de la sección."
+            text = tr(R.string.c_reordena_las_fotos_con_las_flechas)
             setTextColor(ContextCompat.getColor(activity, R.color.slate_600))
             textSize = 13f
             setPadding(0, 0, 0, 16)
@@ -57,7 +58,7 @@ object StoreSectionImagesDialog {
             photosContainer.removeAllViews()
             if (urls.isEmpty()) {
                 val tvEmpty = TextView(activity).apply {
-                    text = "No hay fotos en esta sección."
+                    text = tr(R.string.c_no_hay_fotos_en_esta_seccion)
                     setTextColor(ContextCompat.getColor(activity, R.color.slate_500))
                     textSize = 14f
                     setPadding(0, 16, 0, 16)
@@ -123,7 +124,7 @@ object StoreSectionImagesDialog {
                     }
 
                     val btnUp = com.google.android.material.button.MaterialButton(activity).apply {
-                        text = "⬆️ Subir"
+                        text = tr(R.string.c_subir)
                         textSize = 10.5f
                         isEnabled = i > 0
                         setPadding(12, 0, 12, 0)
@@ -139,7 +140,7 @@ object StoreSectionImagesDialog {
                     }
 
                     val btnDown = com.google.android.material.button.MaterialButton(activity).apply {
-                        text = "⬇️ Bajar"
+                        text = tr(R.string.c_bajar)
                         textSize = 10.5f
                         isEnabled = i < urls.size - 1
                         layoutParams = LinearLayout.LayoutParams(
@@ -169,7 +170,7 @@ object StoreSectionImagesDialog {
                     }
 
                     val btnCrop = com.google.android.material.button.MaterialButton(activity).apply {
-                        text = "✂️ Recortar"
+                        text = tr(R.string.c_recortar)
                         textSize = 10.5f
                         setPadding(12, 0, 12, 0)
                         setTextColor(ContextCompat.getColor(activity, R.color.purple_700))
@@ -181,7 +182,7 @@ object StoreSectionImagesDialog {
                     }
 
                     val btnDelete = com.google.android.material.button.MaterialButton(activity).apply {
-                        text = "🗑️ Eliminar"
+                        text = tr(R.string.c_eliminar_3)
                         textSize = 10.5f
                         layoutParams = LinearLayout.LayoutParams(
                             ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -192,14 +193,14 @@ object StoreSectionImagesDialog {
                         backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(activity, R.color.red_50))
                         setOnClickListener {
                             AlertDialog.Builder(activity)
-                                .setTitle("¿Eliminar foto?")
-                                .setMessage("Se quitará esta imagen de la sección.")
-                                .setPositiveButton("Eliminar") { _, _ ->
+                                .setTitle(tr(R.string.c_eliminar_foto))
+                                .setMessage(tr(R.string.c_se_quitara_esta_imagen_de_la))
+                                .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                                     urls.removeAt(i)
                                     onUpdateSectionImages(urls)
                                     renderPhotosInDialog()
                                 }
-                                .setNegativeButton("Cancelar", null)
+                                .setNegativeButton(tr(R.string.c_cancelar), null)
                                 .show()
                         }
                     }
@@ -219,7 +220,7 @@ object StoreSectionImagesDialog {
         renderPhotosInDialog()
 
         val btnAdd = com.google.android.material.button.MaterialButton(activity).apply {
-            text = "📷 Agregar otra foto"
+            text = tr(R.string.c_agregar_otra_foto)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(activity, R.color.purple_700))
@@ -233,9 +234,9 @@ object StoreSectionImagesDialog {
         scrollView.addView(mainLayout)
 
         dialogRef = AlertDialog.Builder(activity)
-            .setTitle("Gestionar Fotos de la Sección 🖼️")
+            .setTitle(tr(R.string.c_gestionar_fotos_de_la_seccion))
             .setView(scrollView)
-            .setPositiveButton("Listo", null)
+            .setPositiveButton(tr(R.string.c_listo), null)
             .show()
     }
 }

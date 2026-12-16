@@ -16,6 +16,7 @@ import com.gomezmart.app.data.AppDatabase
 import com.gomezmart.app.databinding.FragmentHotelCalendarBinding
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
+import com.gomezmart.app.util.tr
 
 class HotelCalendarFragment : Fragment() {
 
@@ -76,10 +77,10 @@ class HotelCalendarFragment : Fragment() {
                     b.rvCalendarBookings.visibility = if (isEmpty) View.GONE else View.VISIBLE
 
                     if (isEmpty) {
-                        b.tvCalendarSummaryCount.text = "0 reservas registradas"
+                        b.tvCalendarSummaryCount.text = tr(R.string.c_0_reservas_registradas)
                     } else {
                         val confirmed = sorted.count { it.status == "CONFIRMED" }
-                        b.tvCalendarSummaryCount.text = "$confirmed confirmada(s) • ${sorted.size} en total"
+                        b.tvCalendarSummaryCount.text = tr(R.string.c_confirmada_s_en_total, confirmed, sorted.size)
                     }
                 }
             }

@@ -19,6 +19,7 @@ import com.bumptech.glide.request.target.Target
 import com.gomezmart.app.R
 import com.gomezmart.app.util.ProductCardVisualHelper
 import com.gomezmart.app.view.ZoomableImageView
+import com.gomezmart.app.util.tr
 
 object StoreFullScreenGalleryDialog {
 
@@ -55,7 +56,7 @@ object StoreFullScreenGalleryDialog {
                         isFirstResource: Boolean
                     ): Boolean {
                         pbFull.visibility = View.GONE
-                        Toast.makeText(activity, "No se pudo cargar la foto", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, tr(R.string.c_no_se_pudo_cargar_la_foto), Toast.LENGTH_SHORT).show()
                         return false
                     }
 

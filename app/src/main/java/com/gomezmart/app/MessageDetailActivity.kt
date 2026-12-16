@@ -4,6 +4,7 @@ import android.os.Bundle
 import com.gomezmart.app.databinding.ActivityMessageDetailBinding
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class MessageDetailActivity : BaseActivity() {
 
@@ -26,7 +27,7 @@ class MessageDetailActivity : BaseActivity() {
         
         // Si el contenido llega nulo o vacÃ­o, mostrar un mensaje de aviso
         if (content.isNullOrBlank()) {
-            binding.tvDetailContent.text = "(Este mensaje no contiene un cuerpo de texto adicional)"
+            binding.tvDetailContent.text = tr(R.string.c_este_mensaje_no_contiene_un_cuerpo)
             binding.tvDetailContent.alpha = 0.5f
             binding.tvDetailContent.setTypeface(null, android.graphics.Typeface.ITALIC)
         } else {

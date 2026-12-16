@@ -21,6 +21,7 @@ import com.gomezmart.app.data.LoanPlan
 import com.gomezmart.app.data.LoanStoreConfig
 import com.gomezmart.app.util.LoanComplianceValidator
 import com.gomezmart.app.util.LoanSimulatorCalculator
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet para crear o editar una Modalidad / Plan de Préstamo.
@@ -90,7 +91,7 @@ object LoanPlanEditorDialog {
             setTextColor(ContextCompat.getColor(context, R.color.slate_900))
         })
         root.addView(TextView(context).apply {
-            text = "Cuando tus clientes toquen esta tarjeta, el simulador cargará estos valores automáticamente."
+            text = tr(R.string.c_cuando_tus_clientes_toquen_esta_tarjeta)
             textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.slate_500))
             setPadding(0, dp(4), 0, dp(12))
@@ -229,23 +230,23 @@ object LoanPlanEditorDialog {
             val cat = catChips.firstOrNull { it.isChecked }?.tag?.toString() ?: LoanPlan.CATEGORY_PERSONAL
 
             if (title.length < 3) {
-                Toast.makeText(context, "Ingresa un nombre válido para el plan", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_ingresa_un_nombre_valido_para_el), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (minAmt <= 0 || maxAmt < minAmt) {
-                Toast.makeText(context, "Revisa los montos mínimo y máximo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_revisa_los_montos_minimo_y_maximo), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (minT <= 0 || maxT < minT || LoanSimulatorCalculator.termToDays(maxT, unit) < LoanComplianceValidator.MIN_PUBLIC_MAX_TERM_DAYS) {
-                Toast.makeText(context, "El plazo máximo debe ser de al menos 60 días (ej. 2 meses o 9 semanas)", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_el_plazo_maximo_debe_ser_de), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             if (rate <= 0.0 || rate > 300.0) {
-                Toast.makeText(context, "Ingresa una tasa referencial válida", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_ingresa_una_tasa_referencial_valida), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (LoanComplianceValidator.findProhibitedPhrases(title, subtitle, tag).isNotEmpty()) {
-                Toast.makeText(context, "⚠️ Se detectaron términos prohibidos (cobros por adelantado o claves)", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_se_detectaron_terminos_prohibidos_cobros), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 

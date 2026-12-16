@@ -45,6 +45,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Hoja modal de registro ultrarrápido de gastos (2-3 toques) compartida por
@@ -112,7 +113,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) startVoiceDictation()
-        else Toast.makeText(requireContext(), "Permiso de micrófono requerido para dictar", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(requireContext(), tr(R.string.c_permiso_de_microfono_requerido_para_dict), Toast.LENGTH_SHORT).show()
     }
 
     private val pickGalleryImage = registerForActivityResult(
@@ -125,7 +126,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) launchCameraForReceipt()
-        else Toast.makeText(requireContext(), "Permiso de cámara requerido para tomar fotos", Toast.LENGTH_SHORT).show()
+        else Toast.makeText(requireContext(), tr(R.string.c_permiso_de_camara_requerido_para_tomar), Toast.LENGTH_SHORT).show()
     }
 
     private val takeCameraPhoto = registerForActivityResult(
@@ -212,14 +213,14 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         updateSystemChipLabel()
         binding.chipQuickSystem.setOnClickListener {
             if (editingItem != null) {
-                Toast.makeText(requireContext(), "El sistema no se cambia al editar un gasto existente", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(R.string.c_el_sistema_no_se_cambia_al), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val options = arrayOf("Tienda (Productos)", "Préstamos", "Hotel")
             val systems = arrayOf(ExpenseSystemContext.PRODUCTS, ExpenseSystemContext.LOANS, ExpenseSystemContext.HOTEL)
             val currentIdx = systems.indexOf(activeSystem).coerceAtLeast(0)
             AlertDialog.Builder(requireContext())
-                .setTitle("Sistema del gasto")
+                .setTitle(tr(R.string.c_sistema_del_gasto))
                 .setSingleChoiceItems(options, currentIdx) { dlg, which ->
                     activeSystem = systems[which]
                     updateSystemChipLabel()
@@ -248,7 +249,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         binding.btnQuickScanReceipt.setOnClickListener {
             val options = arrayOf("📷 Tomar foto de boleta / ticket", "🖼️ Elegir captura (Yape, Plin, Galería)")
             AlertDialog.Builder(requireContext())
-                .setTitle("Escanear gasto con Nexi IA")
+                .setTitle(tr(R.string.c_escanear_gasto_con_nexi_ia))
                 .setItems(options) { _, which ->
                     if (which == 0) launchCameraForReceipt()
                     else pickGalleryImage.launch("image/*")
@@ -401,7 +402,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             } else {
                 "${prefix}0"
             }
-            binding.btnQuickSave.text = "= Calcular"
+            binding.btnQuickSave.text = tr(R.string.c_calcular)
         } else {
             binding.tvCalcExpression.visibility = View.GONE
             binding.tvCalcAmount.text = if (expression.isBlank()) "${prefix}0" else "$prefix$expression"
@@ -418,7 +419,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         labels.add("➕ Administrar / crear cuenta...")
 
         AlertDialog.Builder(requireContext())
-            .setTitle("Cuenta de origen")
+            .setTitle(tr(R.string.c_cuenta_de_origen))
             .setItems(labels.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> {
@@ -443,7 +444,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     private fun showDateQuickPicker() {
         val options = arrayOf("Hoy", "Ayer", "Elegir otra fecha...")
         AlertDialog.Builder(requireContext())
-            .setTitle("Fecha del gasto")
+            .setTitle(tr(R.string.c_fecha_del_gasto))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
@@ -471,7 +472,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             "Gasto fijo semanal (recordatorio recurrente)"
         )
         AlertDialog.Builder(requireContext())
-            .setTitle("Programación y recordatorio")
+            .setTitle(tr(R.string.c_programacion_y_recordatorio))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
@@ -570,7 +571,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
             takeCameraPhoto.launch(uri)
         } catch (e: Exception) {
-            Toast.makeText(ctx, "No se pudo abrir la cámara: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(R.string.c_no_se_pudo_abrir_la_camara_2, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -591,7 +592,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             if (savedFile != null && savedFile.exists()) {
                 processReceiptFile(savedFile)
             } else {
-                Toast.makeText(requireContext(), "No se pudo leer la imagen seleccionada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(R.string.c_no_se_pudo_leer_la_imagen), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -685,7 +686,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     private fun showReceiptOptionsDialog() {
         val options = arrayOf("Ver comprobante adjunto", "Quitar comprobante")
         AlertDialog.Builder(requireContext())
-            .setTitle("Comprobante adjunto")
+            .setTitle(tr(R.string.c_comprobante_adjunto))
             .setItems(options) { _, which ->
                 if (which == 0) {
                     val bmp = BitmapSampling.decodeFile(receiptPhotoPath, 1600)
@@ -697,7 +698,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
                         }
                         AlertDialog.Builder(requireContext())
                             .setView(iv)
-                            .setPositiveButton("Cerrar", null)
+                            .setPositiveButton(tr(R.string.c_cerrar), null)
                             .show()
                     }
                 } else {
@@ -711,7 +712,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     private fun saveExpenseNow() {
         val amount = ExpenseCalculatorEngine.evaluate(expression) ?: 0.0
         if (amount <= 0.0) {
-            Toast.makeText(requireContext(), "Ingresa un monto mayor a 0", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), tr(R.string.c_ingresa_un_monto_mayor_a_0), Toast.LENGTH_SHORT).show()
             return
         }
         val cat = selectedCategory
@@ -755,7 +756,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
                 dismiss()
             } catch (e: Exception) {
                 binding.btnQuickSave.isEnabled = true
-                Toast.makeText(requireContext(), "Error al guardar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(R.string.c_error_al_guardar, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -802,7 +803,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
 
         override fun onBindViewHolder(holder: VH, position: Int) {
             if (position == items.size) {
-                holder.label.text = "Crear"
+                holder.label.text = tr(R.string.c_crear)
                 holder.icon.setImageResource(R.drawable.ic_exp_add)
                 val slate = ContextCompat.getColor(holder.itemView.context, R.color.slate_600)
                 val bg = ContextCompat.getColor(holder.itemView.context, R.color.slate_100)

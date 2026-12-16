@@ -50,6 +50,7 @@ object AppLanguage {
 
     fun set(context: Context, option: Option, syncToCloud: Boolean = true) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, option.tag).commit()
+        Tr.invalidate()
         if (!syncToCloud) return
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         CoroutineScope(Dispatchers.IO).launch {
@@ -87,7 +88,7 @@ object AppLanguage {
         val current = current(activity)
         val labels = ALL.map { it.label }.toTypedArray()
         AlertDialog.Builder(activity)
-            .setTitle("Idioma / Language")
+            .setTitle(tr(com.gomezmart.app.R.string.c_idioma_language))
             .setSingleChoiceItems(labels, ALL.indexOf(current).coerceAtLeast(0)) { dialog, which ->
                 dialog.dismiss()
                 val chosen = ALL[which]

@@ -17,6 +17,7 @@ import androidx.core.widget.NestedScrollView
 import com.gomezmart.app.R
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.io.File
+import com.gomezmart.app.util.tr
 
 data class HeaderBgStudioOption(
     val category: String, // "GRADIENT", "COLOR", "PHOTO", "NONE"
@@ -242,18 +243,18 @@ object StoreBackgroundStudioDialog {
 
                 if (photoUrl.isNotEmpty()) {
                     onApplyLive("IMAGE", photoUrl, activeOverlay, "LIGHT")
-                    tvName.text = "Foto de Fondo Personalizada 📷"
-                    tvCounter.text = "Oscurecimiento actual: ${(activeOverlay * 100).toInt()}%"
+                    tvName.text = tr(R.string.c_foto_de_fondo_personalizada)
+                    tvCounter.text = tr(R.string.c_oscurecimiento_actual, (activeOverlay * 100).toInt())
                 } else {
-                    tvName.text = "Sin foto de fondo 📷"
-                    tvCounter.text = "Toca abajo para elegir o tomar una foto"
+                    tvName.text = tr(R.string.c_sin_foto_de_fondo)
+                    tvCounter.text = tr(R.string.c_toca_abajo_para_elegir_o_tomar)
                 }
                 return
             }
 
             if (currentSelectedCategory == "NONE") {
                 onApplyLive("NONE", "", 0.45, "DARK")
-                tvName.text = "Fondo Transparente / Predeterminado 🔄"
+                tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
                 tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Vuelve al estilo limpio original de la tienda"
                 return
             }
@@ -262,11 +263,11 @@ object StoreBackgroundStudioDialog {
             val option = activeOptionsList[activeIndex.coerceIn(0, activeOptionsList.size - 1)]
 
             if (option.value == "HEX_CUSTOM") {
-                tvName.text = "Color Hex Personalizado ✏️"
-                tvCounter.text = "Toca para escribir tu código #HEX"
+                tvName.text = tr(R.string.c_color_hex_personalizado)
+                tvCounter.text = tr(R.string.c_toca_para_escribir_tu_codigo_hex)
             } else {
                 tvName.text = option.name
-                tvCounter.text = "Opción ${activeIndex + 1} de ${activeOptionsList.size} • En vivo"
+                tvCounter.text = tr(R.string.c_opcion_de_en_vivo, activeIndex + 1, activeOptionsList.size)
                 onApplyLive(option.category, option.value, activeOverlay, option.theme)
             }
 
@@ -316,7 +317,7 @@ object StoreBackgroundStudioDialog {
 
                     if (option.value == "HEX_CUSTOM") {
                         val tv = TextView(activity).apply {
-                            text = "HEX"
+                            text = tr(R.string.c_hex)
                             textSize = 10.5f
                             typeface = Typeface.DEFAULT_BOLD
                             gravity = Gravity.CENTER
@@ -330,8 +331,8 @@ object StoreBackgroundStudioDialog {
                         if (option.value == "HEX_CUSTOM") {
                             onRequestHexColor(initialValue) { customHex, customTheme ->
                                 onApplyLive("COLOR", customHex, activeOverlay, customTheme)
-                                tvName.text = "Color Hex: $customHex"
-                                tvCounter.text = "Personalizado • En vivo"
+                                tvName.text = tr(R.string.c_color_hex, customHex)
+                                tvCounter.text = tr(R.string.c_personalizado_en_vivo)
                             }
                         } else {
                             applyCurrentSelectionLive()
@@ -346,11 +347,11 @@ object StoreBackgroundStudioDialog {
             if (activeOptionsList.isEmpty()) return
             val option = activeOptionsList[activeIndex.coerceIn(0, activeOptionsList.size - 1)]
             if (option.value == "HEX_CUSTOM") {
-                tvName.text = "Color Hex Personalizado ✏️"
-                tvCounter.text = "Toca para escribir tu código #HEX"
+                tvName.text = tr(R.string.c_color_hex_personalizado)
+                tvCounter.text = tr(R.string.c_toca_para_escribir_tu_codigo_hex)
             } else {
                 tvName.text = option.name
-                tvCounter.text = "Opción ${activeIndex + 1} de ${activeOptionsList.size} • En vivo"
+                tvCounter.text = tr(R.string.c_opcion_de_en_vivo, activeIndex + 1, activeOptionsList.size)
             }
             val density = activity.resources.displayMetrics.density
             for (i in 0 until layoutThumbnails.childCount) {
@@ -427,11 +428,11 @@ object StoreBackgroundStudioDialog {
                             else -> ""
                         }
                         if (photoUrl.isNotEmpty()) {
-                            tvName.text = "Foto de Fondo Personalizada 📷"
-                            tvCounter.text = "Oscurecimiento actual: ${(activeOverlay * 100).toInt()}%"
+                            tvName.text = tr(R.string.c_foto_de_fondo_personalizada)
+                            tvCounter.text = tr(R.string.c_oscurecimiento_actual, (activeOverlay * 100).toInt())
                         } else {
-                            tvName.text = "Sin foto de fondo 📷"
-                            tvCounter.text = "Toca abajo para elegir o tomar una foto"
+                            tvName.text = tr(R.string.c_sin_foto_de_fondo)
+                            tvCounter.text = tr(R.string.c_toca_abajo_para_elegir_o_tomar)
                         }
                     }
                 }
@@ -444,7 +445,7 @@ object StoreBackgroundStudioDialog {
                     if (!isInitialSetup) {
                         applyCurrentSelectionLive()
                     } else {
-                        tvName.text = "Fondo Transparente / Predeterminado 🔄"
+                        tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
                         tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Estilo limpio original de la tienda"
                     }
                 }
@@ -472,10 +473,10 @@ object StoreBackgroundStudioDialog {
             isCompactMode = !isCompactMode
             if (isCompactMode) {
                 layoutCollapsible.visibility = View.GONE
-                btnToggleCompact.text = "🔼 Opciones"
+                btnToggleCompact.text = tr(R.string.c_opciones_2)
             } else {
                 layoutCollapsible.visibility = View.VISIBLE
-                btnToggleCompact.text = "👁️ Ver fondo"
+                btnToggleCompact.text = tr(R.string.c_ver_fondo)
             }
             sheetView.postDelayed({
                 scrollToFocusCard()

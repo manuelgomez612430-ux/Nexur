@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HotelManageTeamActivity : BaseActivity() {
 
@@ -60,7 +61,7 @@ class HotelManageTeamActivity : BaseActivity() {
             setupListeners()
         } catch (e: Exception) {
             android.util.Log.e("HotelManageTeam", "Error al iniciar HotelManageTeamActivity", e)
-            Toast.makeText(this, "Error al abrir Gestión de Equipo: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_gestion_de_equipo, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -110,8 +111,8 @@ class HotelManageTeamActivity : BaseActivity() {
                         binding.btnViewRequests.visibility = if (hasRequests) View.VISIBLE else View.GONE
 
                         if (hasRequests) {
-                            binding.tvPendingRequestsCount.text = "Tienes ${currentRequests.size} solicitudes nuevas"
-                            binding.btnViewRequests.text = "Solicitudes (${currentRequests.size})"
+                            binding.tvPendingRequestsCount.text = tr(R.string.c_tienes_solicitudes_nuevas, currentRequests.size)
+                            binding.btnViewRequests.text = tr(R.string.c_solicitudes, currentRequests.size)
                         }
                     }
                 }
@@ -124,7 +125,7 @@ class HotelManageTeamActivity : BaseActivity() {
         val bsBinding = LayoutBottomSheetRequestsBinding.inflate(layoutInflater)
         dialog.setContentView(bsBinding.root)
 
-        bsBinding.tvRequestsTotal.text = "${currentRequests.size} pendientes"
+        bsBinding.tvRequestsTotal.text = tr(R.string.c_pendientes, currentRequests.size)
         bsBinding.rvRequestsList.layoutManager = LinearLayoutManager(this)
         
         val requestAdapter = RequestAdapter(
@@ -156,7 +157,7 @@ class HotelManageTeamActivity : BaseActivity() {
         val dni = request["requesterDni"] as? String ?: ""
         val requesterId = request["requesterId"] as? String ?: ""
 
-        dialogBinding.tvCollabInfoSummary.text = "👤 Colaborador: $name\n🆔 DNI: $dni\n📧 Email: $email"
+        dialogBinding.tvCollabInfoSummary.text = tr(R.string.c_colaborador_dni_email, name, dni, email)
 
         val selectedRoles = mutableSetOf("RECEPCIONISTA")
         availableRoles.forEach { roleName ->
@@ -243,9 +244,9 @@ class HotelManageTeamActivity : BaseActivity() {
                 )
                 db.collection("access_keys").document(collabEmail).set(accessKey).await()
 
-                Toast.makeText(this@HotelManageTeamActivity, "Colaborador aceptado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_colaborador_aceptado), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(this@HotelManageTeamActivity, "Error al aceptar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_error_al_aceptar), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -257,7 +258,7 @@ class HotelManageTeamActivity : BaseActivity() {
                 db.collection("users").document(ownerId)
                     .collection("collaborator_requests").document(requesterId)
                     .delete().await()
-                Toast.makeText(this@HotelManageTeamActivity, "Solicitud rechazada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_solicitud_rechazada_2), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {}
         }
     }
@@ -292,7 +293,7 @@ class HotelManageTeamActivity : BaseActivity() {
             .setView(dialogBinding.root)
             .create()
 
-        dialogBinding.tvCollabInfoSummary.text = "👤 Colaborador: ${collab.name}\n🆔 DNI: ${collab.dni}\n📧 Email: ${collab.email}"
+        dialogBinding.tvCollabInfoSummary.text = tr(R.string.c_colaborador_dni_email, collab.name, collab.dni, collab.email)
 
         val selectedRoles = collab.roles.toMutableSet()
         availableRoles.forEach { roleName ->
@@ -334,7 +335,7 @@ class HotelManageTeamActivity : BaseActivity() {
             dialogBinding.layoutPermissionsContainer.addView(switch)
         }
 
-        dialogBinding.btnConfirmAccept.text = "GUARDAR CAMBIOS"
+        dialogBinding.btnConfirmAccept.text = tr(R.string.c_guardar_cambios_3)
         dialogBinding.btnCancelAccept.setOnClickListener { dialog.dismiss() }
         dialogBinding.btnConfirmAccept.setOnClickListener {
             val updated = collab.copy(roles = selectedRoles.toList(), permissions = currentPermissions)
@@ -351,7 +352,7 @@ class HotelManageTeamActivity : BaseActivity() {
         lifecycleScope.launch {
             try {
                 db.collection("users").document(ownerId).collection("collaborators").document(collab.email).set(collab).await()
-                if (!silent) Toast.makeText(this@HotelManageTeamActivity, "Datos actualizados", Toast.LENGTH_SHORT).show()
+                if (!silent) Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_datos_actualizados), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {}
         }
     }
@@ -385,7 +386,7 @@ class HotelManageTeamActivity : BaseActivity() {
             if (email.isNotEmpty() && name.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                 inviteCollaborator(email, name, listOf(role))
                 dialog.dismiss()
-            } else Toast.makeText(this, "Por favor ingresa un correo y nombre válidos", Toast.LENGTH_SHORT).show()
+            } else Toast.makeText(this, tr(R.string.c_por_favor_ingresa_un_correo_y), Toast.LENGTH_SHORT).show()
         }
         dialog.show()
         dialog.window?.let {
@@ -395,7 +396,7 @@ class HotelManageTeamActivity : BaseActivity() {
     }
 
     private fun inviteCollaborator(email: String, name: String, roles: List<String>) {
-        if (requireLoginForGuest("invitar colaboradores a tu equipo")) return
+        if (requireLoginForGuest(tr(R.string.c_invitar_colaboradores_a_tu_equipo))) return
         val ownerId = auth.currentUser?.uid ?: return
         lifecycleScope.launch {
             try {
@@ -406,13 +407,13 @@ class HotelManageTeamActivity : BaseActivity() {
                 val bType = bizPrefs.getString("business_type", "HOTEL") ?: "HOTEL"
                 val accessKey = mapOf("ownerId" to ownerId, "email" to email, "role" to primaryRole, "businessType" to bType, "businessName" to bizPrefs.getString("${bType}_name", "Mi Negocio"))
                 db.collection("access_keys").document(email).set(accessKey).await()
-                Toast.makeText(this@HotelManageTeamActivity, "Invitación enviada ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_invitacion_enviada), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {}
         }
     }
 
     private fun showDeleteConfirmation(collab: CollaboratorEntity) {
-        AlertDialog.Builder(this).setTitle("¿Remover?").setMessage("¿Quitar a ${collab.name}?").setPositiveButton("Sí") { _, _ ->
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_remover)).setMessage(tr(R.string.c_quitar_a, collab.name)).setPositiveButton(tr(R.string.c_si)) { _, _ ->
             val uid = auth.currentUser?.uid ?: return@setPositiveButton
             lifecycleScope.launch {
                 try {
@@ -420,11 +421,11 @@ class HotelManageTeamActivity : BaseActivity() {
                     db.collection("access_keys").document(collab.email).delete().await()
                 } catch (_: Exception) {
                     if (!isFinishing && !isDestroyed) {
-                        Toast.makeText(this@HotelManageTeamActivity, "Error al remover colaborador", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelManageTeamActivity, tr(R.string.c_error_al_remover_colaborador), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-        }.setNegativeButton("No", null).show()
+        }.setNegativeButton(tr(R.string.c_no), null).show()
     }
 
     override fun onStop() {

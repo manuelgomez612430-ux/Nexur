@@ -58,6 +58,7 @@ import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.abs
+import com.gomezmart.app.util.tr
 
 class BuyerMarketplaceFragment : Fragment() {
 
@@ -516,17 +517,17 @@ class BuyerMarketplaceFragment : Fragment() {
         if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && cityLabel.isBlank()) {
             binding.cardLocalScopeFallback.visibility = View.VISIBLE
             binding.tvLocalScopeFallbackText.text =
-                "Activa el GPS para detectar tu ciudad y ver tiendas cercanas."
+                tr(com.gomezmart.app.R.string.c_activa_el_gps_para_detectar_tu)
             binding.layoutLocalFallbackActions.visibility = View.VISIBLE
         } else if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && isApproxOnly) {
             binding.cardLocalScopeFallback.visibility = View.VISIBLE
             binding.tvLocalScopeFallbackText.text =
-                "Ubicación estimada por red ($cityLabel). Activa el GPS para detectar tu ciudad exacta."
+                tr(com.gomezmart.app.R.string.c_ubicacion_estimada_por_red_activa_el, cityLabel)
             binding.layoutLocalFallbackActions.visibility = View.VISIBLE
         } else if (currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && result.usedRegionFallback && regionLabel.isNotBlank()) {
             binding.cardLocalScopeFallback.visibility = View.VISIBLE
             binding.tvLocalScopeFallbackText.text =
-                "Sin tiendas exactas en $cityLabel; mostrando negocios cercanos en $regionLabel."
+                tr(com.gomezmart.app.R.string.c_sin_tiendas_exactas_en_mostrando_negocio, cityLabel, regionLabel)
             binding.layoutLocalFallbackActions.visibility = View.GONE
         } else {
             binding.cardLocalScopeFallback.visibility = View.GONE
@@ -589,15 +590,15 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         if (cached.isPrecise) {
-            sheetBinding.tvSheetAccuracyBadge.text = "GPS preciso"
+            sheetBinding.tvSheetAccuracyBadge.text = tr(com.gomezmart.app.R.string.c_gps_preciso)
             sheetBinding.tvSheetAccuracyBadge.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_600))
             sheetBinding.tvSheetAccuracyHint.text =
-                "Tu GPS está activo para mostrar tiendas locales, distancias exactas y acelerar entregas."
+                tr(com.gomezmart.app.R.string.c_tu_gps_esta_activo_para_mostrar)
         } else {
-            sheetBinding.tvSheetAccuracyBadge.text = "General"
+            sheetBinding.tvSheetAccuracyBadge.text = tr(com.gomezmart.app.R.string.c_general)
             sheetBinding.tvSheetAccuracyBadge.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
             sheetBinding.tvSheetAccuracyHint.text =
-                "Activa el GPS preciso para ver distancias exactas en km y acelerar tus entregas."
+                tr(com.gomezmart.app.R.string.c_activa_el_gps_preciso_para_ver)
         }
 
         sheetBinding.btnSheetDetectGps.setOnClickListener {
@@ -638,7 +639,7 @@ class BuyerMarketplaceFragment : Fragment() {
         if (userInitiated && !com.gomezmart.app.util.AppLocationEngine.isSystemLocationEnabled(ctx)) {
             Toast.makeText(
                 ctx,
-                "Enciende la Ubicación del teléfono para GPS preciso; actualizando por red...",
+                tr(com.gomezmart.app.R.string.c_enciende_la_ubicacion_del_telefono_para),
                 Toast.LENGTH_SHORT
             ).show()
             resolveGeneralLocationSilently(showToast = true)
@@ -868,7 +869,7 @@ class BuyerMarketplaceFragment : Fragment() {
         b.chipSearchFilterCategory.text = if (cat != null) "$cat ▾" else "Categoría ▾"
         applyFilterChipStyle(b.chipSearchFilterCategory, cat != null)
 
-        b.chipSearchFilterVerified.text = "Verificados ✓"
+        b.chipSearchFilterVerified.text = tr(com.gomezmart.app.R.string.c_verificados)
         applyFilterChipStyle(b.chipSearchFilterVerified, searchVerifiedOnly)
 
         b.chipSearchFilterClear.visibility = if (hasActiveSearchFilters()) View.VISIBLE else View.GONE
@@ -1870,7 +1871,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.tvNoSearchResults.visibility = if (suggestions.isEmpty()) View.VISIBLE else View.GONE
                 binding.rvSearchResultsList.visibility = if (suggestions.isNotEmpty()) View.VISIBLE else View.GONE
                 if (suggestions.isNotEmpty()) {
-                    binding.btnSearchSeeAllResults.text = "Ver todos los resultados para \"$rawQuery\""
+                    binding.btnSearchSeeAllResults.text = tr(com.gomezmart.app.R.string.c_ver_todos_los_resultados_para, rawQuery)
                     binding.btnSearchSeeAllResults.visibility = View.VISIBLE
                 } else {
                     binding.btnSearchSeeAllResults.visibility = View.GONE

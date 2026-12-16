@@ -117,15 +117,15 @@ object ChatBackupBottomSheetHelper {
                 val lastCloudBytes = appPrefs.getLong("chat_backup_bytes", 0L)
                 if (lastAt > 0L) {
                     val sdf = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault())
-                    tvLastBackup.text = "Última copia: ${sdf.format(Date(lastAt))} (${ChatMediaStorageHelper.formatSize(lastCloudBytes)})"
+                    tvLastBackup.text = tr(R.string.c_ultima_copia, sdf.format(Date(lastAt)), ChatMediaStorageHelper.formatSize(lastCloudBytes))
                 } else {
-                    tvLastBackup.text = "Última copia: Sin respaldo en la nube"
+                    tvLastBackup.text = tr(R.string.c_ultima_copia_sin_respaldo_en_la)
                 }
 
                 val textSizeStr = ChatMediaStorageHelper.formatSize(est.compressedTextBytes)
                 val mediaSizeStr = ChatMediaStorageHelper.formatSize(est.localMediaBytes)
                 val targetSizeStr = ChatMediaStorageHelper.formatSize(est.backedUpTotalBytes)
-                tvDetails.text = "${est.chatsCount} chats · ${est.messagesCount} mensajes ($textSizeStr comprimido) · ${est.mediaFilesCount} fotos locales ($mediaSizeStr).\nTamaño estimado de subida: $targetSizeStr"
+                tvDetails.text = tr(R.string.c_chats_mensajes_comprimido_fotos_locales, est.chatsCount, est.messagesCount, textSizeStr, est.mediaFilesCount, mediaSizeStr, targetSizeStr)
 
                 tvQuotaNote.text = if (!est.fitsInQuota) {
                     "⚠️ El respaldo con multimedia supera tu espacio libre. Desactiva fotos para respaldar solo texto ($textSizeStr) o amplía tu plan."
@@ -176,27 +176,27 @@ object ChatBackupBottomSheetHelper {
                     is ChatBackupManager.BackupOutcome.Success -> {
                         Toast.makeText(
                             activity,
-                            "Copia guardada (${ChatMediaStorageHelper.formatSize(res.totalBackupBytes)}) ✅",
+                            tr(R.string.c_copia_guardada, ChatMediaStorageHelper.formatSize(res.totalBackupBytes)),
                             Toast.LENGTH_LONG
                         ).show()
                         refreshEstimate()
                     }
                     is ChatBackupManager.BackupOutcome.NothingToBackup -> {
-                        Toast.makeText(activity, "No tienes mensajes locales para respaldar todavía.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(activity, tr(R.string.c_no_tienes_mensajes_locales_para_respalda), Toast.LENGTH_SHORT).show()
                     }
                     is ChatBackupManager.BackupOutcome.QuotaExceeded -> {
                         val builder = AlertDialog.Builder(activity)
-                            .setTitle("Espacio en nube insuficiente")
+                            .setTitle(tr(R.string.c_espacio_en_nube_insuficiente))
                             .setMessage(
-                                "Necesitas ${ChatMediaStorageHelper.formatSize(res.neededDeltaBytes)} adicionales y te quedan " +
+                                tr(R.string.c_necesitas_adicionales_y_te_quedan, ChatMediaStorageHelper.formatSize(res.neededDeltaBytes)) +
                                 "${ChatMediaStorageHelper.formatSize(res.remainingBytes)} disponibles en tu plan actual."
                             )
-                            .setNegativeButton("Cerrar", null)
-                            .setNeutralButton("Ampliar plan") { _, _ ->
+                            .setNegativeButton(tr(R.string.c_cerrar), null)
+                            .setNeutralButton(tr(R.string.c_ampliar_plan)) { _, _ ->
                                 BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
                             }
                         if (res.textOnlyFits) {
-                            builder.setPositiveButton("Respaldar solo texto (${ChatMediaStorageHelper.formatSize(res.textBundleBytes)})") { _, _ ->
+                            builder.setPositiveButton(tr(R.string.c_respaldar_solo_texto, ChatMediaStorageHelper.formatSize(res.textBundleBytes))) { _, _ ->
                                 swMedia.isChecked = false
                                 executeBackup(forceTextOnly = true)
                             }
@@ -204,7 +204,7 @@ object ChatBackupBottomSheetHelper {
                         builder.show()
                     }
                     is ChatBackupManager.BackupOutcome.Error -> {
-                        Toast.makeText(activity, "Error: ${res.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(activity, tr(R.string.c_error, res.message), Toast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -221,9 +221,9 @@ object ChatBackupBottomSheetHelper {
 
         btnDelete.setOnClickListener {
             AlertDialog.Builder(activity)
-                .setTitle("¿Eliminar copia de la nube?")
-                .setMessage("Se liberará todo el espacio que ocupa tu respaldo de chats en la nube. Tus mensajes locales en este teléfono NO se borrarán.")
-                .setPositiveButton("Eliminar copia") { _, _ ->
+                .setTitle(tr(R.string.c_eliminar_copia_de_la_nube))
+                .setMessage(tr(R.string.c_se_liberara_todo_el_espacio_que))
+                .setPositiveButton(tr(R.string.c_eliminar_copia)) { _, _ ->
                     setBusy(true, "Eliminando respaldo...")
                     activity.lifecycleScope.launch {
                         val ok = ChatBackupManager.deleteCloudBackup(activity)
@@ -236,7 +236,7 @@ object ChatBackupBottomSheetHelper {
                         refreshEstimate()
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 

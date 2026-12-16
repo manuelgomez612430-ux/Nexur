@@ -13,6 +13,7 @@ import com.gomezmart.app.databinding.ItemFloorHeaderBinding
 import com.gomezmart.app.databinding.ItemHotelRoomBinding
 import java.io.File
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 data class RoomListItem(
     val entity: HotelRoomEntity,
@@ -78,7 +79,7 @@ class HotelRoomAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         val item = getItem(position)
         if (holder is HeaderViewHolder && item is RoomListType.Header) {
-            holder.binding.tvFloorHeader.text = "PISO ${item.floor}"
+            holder.binding.tvFloorHeader.text = tr(R.string.c_piso, item.floor)
         } else if (holder is RoomViewHolder && item is RoomListType.Room) {
             val roomData = item.data
             val room = roomData.entity
@@ -152,7 +153,7 @@ class HotelRoomAdapter(
 
                 // Botón Reparado (🛠️)
                 if (roomData.hasPendingFailure) {
-                    btnThirdAction.text = "Reparado"
+                    btnThirdAction.text = tr(R.string.c_reparado)
                     btnThirdAction.visibility = View.VISIBLE
                     btnThirdAction.setBackgroundColor(root.context.getColor(R.color.sky_50))
                     btnThirdAction.setTextColor(root.context.getColor(R.color.sky_600))
@@ -165,21 +166,21 @@ class HotelRoomAdapter(
                 when (com.gomezmart.app.util.HotelRoomMarketplaceReadiness.normalizeRoomStatus(room.status)) {
                     "FREE" -> {
                         if (roomData.hasReservation) {
-                            chipRoomStatus.text = "RESERVADA"
+                            chipRoomStatus.text = tr(R.string.c_reservada)
                             chipRoomStatus.setChipBackgroundColorResource(R.color.sky_600)
                             chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
 
-                            btnRoomAction.text = "Reservada"
+                            btnRoomAction.text = tr(R.string.c_reservada_2)
                             btnRoomAction.icon = null
                             btnRoomAction.setBackgroundColor(root.context.getColor(R.color.slate_100))
                             btnRoomAction.setTextColor(root.context.getColor(R.color.slate_400))
                             btnRoomAction.isEnabled = false
                         } else {
-                            chipRoomStatus.text = "LIBRE"
+                            chipRoomStatus.text = tr(R.string.c_libre)
                             chipRoomStatus.setChipBackgroundColorResource(R.color.emerald_50)
                             chipRoomStatus.setTextColor(root.context.getColor(R.color.emerald_600))
 
-                            btnRoomAction.text = "Hospedar"
+                            btnRoomAction.text = tr(R.string.c_hospedar)
                             btnRoomAction.setIconResource(android.R.drawable.ic_input_add)
                             btnRoomAction.setBackgroundColor(root.context.getColor(R.color.emerald_50))
                             btnRoomAction.setTextColor(root.context.getColor(R.color.emerald_600))
@@ -188,7 +189,7 @@ class HotelRoomAdapter(
                         }
 
                         if (needsCleaning) {
-                            btnSecondAction.text = "Aseado"
+                            btnSecondAction.text = tr(R.string.c_aseado)
                             btnSecondAction.visibility = View.VISIBLE
                             btnSecondAction.setBackgroundColor(root.context.getColor(R.color.orange_50))
                             btnSecondAction.setTextColor(root.context.getColor(R.color.orange_600))
@@ -200,16 +201,16 @@ class HotelRoomAdapter(
                     }
                     "OCCUPIED" -> {
                         if (roomData.pendingDebt > 0.01) {
-                            chipRoomStatus.text = "DEBE ${com.gomezmart.app.util.CurrencyManager.format(roomData.pendingDebt, root.context)}"
+                            chipRoomStatus.text = tr(R.string.c_debe, com.gomezmart.app.util.CurrencyManager.format(roomData.pendingDebt, root.context))
                             chipRoomStatus.setChipBackgroundColorResource(R.color.red_600)
                             chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
                         } else {
-                            chipRoomStatus.text = "OCUPADA"
+                            chipRoomStatus.text = tr(R.string.c_ocupada)
                             chipRoomStatus.setChipBackgroundColorResource(R.color.emerald_600)
                             chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
                         }
 
-                        btnRoomAction.text = "Gestionar"
+                        btnRoomAction.text = tr(R.string.c_gestionar)
                         btnRoomAction.setIconResource(android.R.drawable.ic_menu_manage)
                         btnRoomAction.setBackgroundColor(root.context.getColor(R.color.vibrant_purple))
                         btnRoomAction.setTextColor(root.context.getColor(R.color.white))
@@ -217,7 +218,7 @@ class HotelRoomAdapter(
                         btnRoomAction.isEnabled = true
 
                         if (needsCleaning) {
-                            btnSecondAction.text = "Aseado"
+                            btnSecondAction.text = tr(R.string.c_aseado)
                             btnSecondAction.visibility = View.VISIBLE
                             btnSecondAction.setBackgroundColor(root.context.getColor(R.color.orange_50))
                             btnSecondAction.setTextColor(root.context.getColor(R.color.orange_600))
@@ -235,25 +236,25 @@ class HotelRoomAdapter(
                         chipRoomStatus.setChipBackgroundColorResource(statusColor)
                         chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
 
-                        btnRoomAction.text = "Hospedar"
+                        btnRoomAction.text = tr(R.string.c_hospedar)
                         btnRoomAction.setIconResource(android.R.drawable.ic_input_add)
                         btnRoomAction.setBackgroundColor(root.context.getColor(R.color.emerald_50))
                         btnRoomAction.setTextColor(root.context.getColor(R.color.emerald_600))
                         btnRoomAction.setIconTintResource(R.color.emerald_600)
                         btnRoomAction.isEnabled = true
 
-                        btnSecondAction.text = "Aseado"
+                        btnSecondAction.text = tr(R.string.c_aseado)
                         btnSecondAction.visibility = View.VISIBLE
                         btnSecondAction.setBackgroundColor(root.context.getColor(R.color.orange_50))
                         btnSecondAction.setTextColor(root.context.getColor(R.color.orange_600))
                         btnSecondAction.setOnClickListener { onSecondAction?.invoke(room) }
                     }
                     "RESERVED" -> {
-                        chipRoomStatus.text = "RESERVADA"
+                        chipRoomStatus.text = tr(R.string.c_reservada)
                         chipRoomStatus.setChipBackgroundColorResource(R.color.sky_600)
                         chipRoomStatus.setTextColor(root.context.getColor(R.color.white))
 
-                        btnRoomAction.text = "Hospedar"
+                        btnRoomAction.text = tr(R.string.c_hospedar)
                         btnRoomAction.setIconResource(android.R.drawable.ic_input_add)
                         btnRoomAction.setBackgroundColor(root.context.getColor(R.color.emerald_50))
                         btnRoomAction.setTextColor(root.context.getColor(R.color.emerald_600))

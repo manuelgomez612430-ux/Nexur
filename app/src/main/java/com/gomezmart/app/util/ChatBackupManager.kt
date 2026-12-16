@@ -728,15 +728,15 @@ object ChatBackupManager {
                 withContext(Dispatchers.Main) {
                     if (activity.isFinishing || activity.isDestroyed) return@withContext
                     AlertDialog.Builder(activity)
-                        .setTitle("☁️ Copia de seguridad encontrada")
+                        .setTitle(tr(com.gomezmart.app.R.string.c_copia_de_seguridad_encontrada))
                         .setMessage(
-                            "Encontramos un respaldo de tus chats del $dateLabel " +
+                            tr(com.gomezmart.app.R.string.c_encontramos_un_respaldo_de_tus_chats, dateLabel) +
                             "($chatsCount conversaciones · $sizeLabel).\n\n¿Deseas restaurar tus mensajes en este dispositivo?"
                         )
-                        .setPositiveButton("Restaurar ahora") { _, _ ->
+                        .setPositiveButton(tr(com.gomezmart.app.R.string.c_restaurar_ahora)) { _, _ ->
                             val loading = AlertDialog.Builder(activity)
-                                .setTitle("Restaurando chats... ⏳")
-                                .setMessage("Descargando copia de seguridad...")
+                                .setTitle(tr(com.gomezmart.app.R.string.c_restaurando_chats))
+                                .setMessage(tr(com.gomezmart.app.R.string.c_descargando_copia_de_seguridad))
                                 .setCancelable(false)
                                 .show()
                             activity.lifecycleScope.launch {
@@ -746,21 +746,21 @@ object ChatBackupManager {
                                     is RestoreOutcome.Success -> {
                                         android.widget.Toast.makeText(
                                             activity,
-                                            "Restaurados ${res.chatsCount} chats y ${res.messagesCount} mensajes ✅",
+                                            tr(com.gomezmart.app.R.string.c_restaurados_chats_y_mensajes, res.chatsCount, res.messagesCount),
                                             android.widget.Toast.LENGTH_LONG
                                         ).show()
                                         onRestored?.invoke()
                                     }
                                     is RestoreOutcome.NoBackupFound -> {
-                                        android.widget.Toast.makeText(activity, "No se encontró el archivo de respaldo", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(activity, tr(com.gomezmart.app.R.string.c_no_se_encontro_el_archivo_de), android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                     is RestoreOutcome.Error -> {
-                                        android.widget.Toast.makeText(activity, "Error: ${res.message}", android.widget.Toast.LENGTH_SHORT).show()
+                                        android.widget.Toast.makeText(activity, tr(com.gomezmart.app.R.string.c_error, res.message), android.widget.Toast.LENGTH_SHORT).show()
                                     }
                                 }
                             }
                         }
-                        .setNegativeButton("Más tarde", null)
+                        .setNegativeButton(tr(com.gomezmart.app.R.string.c_mas_tarde), null)
                         .show()
                 }
             } catch (_: Exception) {}

@@ -71,28 +71,28 @@ object SystemLoadingDialog {
         when (systemType.uppercase()) {
             "HOTEL" -> {
                 ivLogo.setImageResource(R.drawable.logo_sistema_hoteles)
-                tvTitle.text = "Iniciando Gestión de Hotel"
-                tvSubtitle.text = "Preparando habitaciones y reservaciones 🏨"
+                tvTitle.text = tr(R.string.c_iniciando_gestion_de_hotel)
+                tvSubtitle.text = tr(R.string.c_preparando_habitaciones_y_reservaciones)
             }
             "LOANS" -> {
                 ivLogo.setImageResource(R.drawable.logo_sistema_prestamos)
-                tvTitle.text = "Iniciando Gestión de Préstamos"
-                tvSubtitle.text = "Sincronizando cobros y cronogramas 💰"
+                tvTitle.text = tr(R.string.c_iniciando_gestion_de_prestamos)
+                tvSubtitle.text = tr(R.string.c_sincronizando_cobros_y_cronogramas)
             }
             "PRODUCTS" -> {
                 ivLogo.setImageResource(R.drawable.logo_sistema_productos)
-                tvTitle.text = "Iniciando Venta de Productos"
-                tvSubtitle.text = "Cargando catálogo, almacén y ventas 🛒"
+                tvTitle.text = tr(R.string.c_iniciando_venta_de_productos)
+                tvSubtitle.text = tr(R.string.c_cargando_catalogo_almacen_y_ventas)
             }
             "MARKET", "MERCADO", "BUYER" -> {
                 ivLogo.setImageResource(R.drawable.logo_mercado_en_linea)
-                tvTitle.text = "Iniciando Mercado en Línea"
-                tvSubtitle.text = "Descubriendo productos y comercios 🛍️"
+                tvTitle.text = tr(R.string.c_iniciando_mercado_en_linea)
+                tvSubtitle.text = tr(R.string.c_descubriendo_productos_y_comercios)
             }
             else -> {
                 ivLogo.setImageResource(R.drawable.gomezmart_logo)
-                tvTitle.text = "Iniciando Sistema de Gestión"
-                tvSubtitle.text = "Configurando tu espacio de trabajo... ⚡"
+                tvTitle.text = tr(R.string.c_iniciando_sistema_de_gestion)
+                tvSubtitle.text = tr(R.string.c_configurando_tu_espacio_de_trabajo)
             }
         }
 

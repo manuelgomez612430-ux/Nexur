@@ -9,6 +9,7 @@ import com.google.android.play.core.splitinstall.SplitInstallRequest
 import com.google.android.play.core.splitinstall.SplitInstallStateUpdatedListener
 import com.google.android.play.core.splitinstall.model.SplitInstallErrorCode
 import com.google.android.play.core.splitinstall.model.SplitInstallSessionStatus
+import com.gomezmart.app.util.tr
 
 enum class DynamicFeatureModule(val moduleName: String, val entryActivityClass: String) {
     HOTEL("feature_hotel", "com.gomezmart.feature_hotel.HotelToolsActivity"),
@@ -386,7 +387,7 @@ class DynamicModuleManager(private val context: Context) {
                 context.finish()
             }
         } catch (_: Exception) {
-            Toast.makeText(context, "No se pudo iniciar el módulo ${module.moduleName}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr(com.gomezmart.app.R.string.c_no_se_pudo_iniciar_el_modulo_2, module.moduleName), Toast.LENGTH_SHORT).show()
         }
     }
 }

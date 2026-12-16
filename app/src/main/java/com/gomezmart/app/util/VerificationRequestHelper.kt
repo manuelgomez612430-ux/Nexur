@@ -65,7 +65,7 @@ object VerificationRequestHelper {
         val user = auth.currentUser
         val prefs = activity.getSharedPreferences("AppPrefs", Context.MODE_PRIVATE)
         if (user == null || user.isAnonymous || prefs.getBoolean("is_guest", false)) {
-            Toast.makeText(activity, "Inicia sesión para gestionar tu verificación oficial.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_inicia_sesion_para_gestionar_tu_verifica), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -94,9 +94,9 @@ object VerificationRequestHelper {
             // 1. Verificar si está revocado por administración
             if (identityState.verificationStatus == UserPlanVisualHelper.VerificationStatus.REVOKED) {
                 AlertDialog.Builder(activity)
-                    .setTitle("Verificación no disponible")
-                    .setMessage("Tu insignia oficial fue revocada por la administración de GoMezMart. Si crees que es un error, comunícate con soporte.")
-                    .setPositiveButton("Entendido", null)
+                    .setTitle(tr(R.string.c_verificacion_no_disponible))
+                    .setMessage(tr(R.string.c_tu_insignia_oficial_fue_revocada_por))
+                    .setPositiveButton(tr(R.string.c_entendido), null)
                     .show()
                 return@launch
             }
@@ -104,15 +104,15 @@ object VerificationRequestHelper {
             // 2. Verificar si ya está aprobado pero pausado por plan vencido (Opción A)
             if (identityState.isVerificationPausedByPlan) {
                 AlertDialog.Builder(activity)
-                    .setTitle("Verificación pausada temporalmente")
+                    .setTitle(tr(R.string.c_verificacion_pausada_temporalmente))
                     .setMessage(
-                        "Tu cuenta ya cuenta con aprobación oficial, pero la insignia ✓ se pausó al vencer tu plan Pro o Premium.\n\n" +
+                        tr(R.string.c_tu_cuenta_ya_cuenta_con_aprobacion) +
                             "Al renovar tu Plan Pro o Premium, tu verificación oficial se reactivará automáticamente."
                     )
-                    .setPositiveButton("Ver planes Pro y Premium") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_ver_planes_pro_y_premium)) { _, _ ->
                         BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
                     }
-                    .setNegativeButton("Más tarde", null)
+                    .setNegativeButton(tr(R.string.c_mas_tarde), null)
                     .show()
                 return@launch
             }
@@ -120,15 +120,15 @@ object VerificationRequestHelper {
             // 3. Usuarios en plan gratuito NO pueden solicitar verificación
             if (!UserPlanVisualHelper.canRequestVerification(identityState.planTier)) {
                 AlertDialog.Builder(activity)
-                    .setTitle("Beneficio exclusivo Pro y Premium")
+                    .setTitle(tr(R.string.c_beneficio_exclusivo_pro_y_premium))
                     .setMessage(
-                        "La solicitud de Verificación Oficial (✓) está disponible únicamente para cuentas con Plan Pro o Plan Premium activo.\n\n" +
+                        tr(R.string.c_la_solicitud_de_verificacion_oficial_est) +
                             "Activa un plan para acceder a la nube, Nexi IA y solicitar la verificación de tu cuenta o tienda publicada."
                     )
-                    .setPositiveButton("Ver planes Pro y Premium") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_ver_planes_pro_y_premium)) { _, _ ->
                         BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
                     }
-                    .setNegativeButton("Cerrar", null)
+                    .setNegativeButton(tr(R.string.c_cerrar), null)
                     .show()
                 return@launch
             }
@@ -141,10 +141,10 @@ object VerificationRequestHelper {
                     "tu cuenta oficial"
                 }
                 AlertDialog.Builder(activity)
-                    .setTitle("¡Ya estás verificado!")
+                    .setTitle(tr(R.string.c_ya_estas_verificado))
                     .setIcon(R.drawable.ic_verified_official)
-                    .setMessage("La insignia azul oficial (✓) está activa en $scopeLabel mientras mantengas vigente tu ${UserPlanVisualHelper.getPlanDisplayName(identityState.planTier)}.")
-                    .setPositiveButton("Excelente", null)
+                    .setMessage(tr(R.string.c_la_insignia_azul_oficial_esta_activa, scopeLabel, UserPlanVisualHelper.getPlanDisplayName(identityState.planTier)))
+                    .setPositiveButton(tr(R.string.c_excelente), null)
                     .show()
                 return@launch
             }
@@ -152,12 +152,12 @@ object VerificationRequestHelper {
             // 5. Si ya tiene solicitud pendiente
             if (identityState.verificationStatus == UserPlanVisualHelper.VerificationStatus.PENDING) {
                 AlertDialog.Builder(activity)
-                    .setTitle("Solicitud en revisión")
+                    .setTitle(tr(R.string.c_solicitud_en_revision_2))
                     .setMessage(
-                        "Ya enviaste una solicitud de Verificación Oficial. Nuestro equipo la revisará pronto y recibirás un aviso en tu buzón del Sistema GoMezMart."
+                        tr(R.string.c_ya_enviaste_una_solicitud_de_verificacio)
                     )
-                    .setPositiveButton("Entendido", null)
-                    .setNeutralButton("Cancelar solicitud") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_entendido), null)
+                    .setNeutralButton(tr(R.string.c_cancelar_solicitud)) { _, _ ->
                         cancelPendingRequest(activity, onStateChanged)
                     }
                     .show()
@@ -211,10 +211,10 @@ object VerificationRequestHelper {
                     .edit()
                     .putString("user_verification_status", "NONE")
                     .apply()
-                Toast.makeText(activity, "Solicitud cancelada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_solicitud_cancelada), Toast.LENGTH_SHORT).show()
                 onStateChanged?.invoke()
             } else {
-                Toast.makeText(activity, "No se pudo cancelar ahora. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_no_se_pudo_cancelar_ahora_revisa), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -283,10 +283,10 @@ object VerificationRequestHelper {
 
             if (hasStore) {
                 val chosen = publishedStores[selectedStoreIndex.coerceIn(0, publishedStores.lastIndex)]
-                tvStoreSummary.text = "Seleccionada: ${chosen.displayLabel}"
+                tvStoreSummary.text = tr(R.string.c_seleccionada, chosen.displayLabel)
                 btnChangeStore.visibility = if (publishedStores.size > 1) View.VISIBLE else View.GONE
             } else {
-                tvStoreSummary.text = "Aún no tienes una tienda publicada en Mercado. Puedes verificar tu cuenta personal."
+                tvStoreSummary.text = tr(R.string.c_aun_no_tienes_una_tienda_publicada)
                 btnChangeStore.visibility = View.GONE
             }
         }
@@ -323,7 +323,7 @@ object VerificationRequestHelper {
             if (publishedStores.isEmpty()) {
                 Toast.makeText(
                     activity,
-                    "Primero publica una tienda en el Mercado, o selecciona Cuenta Personal.",
+                    tr(R.string.c_primero_publica_una_tienda_en_el),
                     Toast.LENGTH_SHORT
                 ).show()
                 return@setOnClickListener
@@ -341,14 +341,14 @@ object VerificationRequestHelper {
             if (publishedStores.size <= 1) return@setOnClickListener
             val labels = publishedStores.map { it.displayLabel }.toTypedArray()
             AlertDialog.Builder(activity)
-                .setTitle("Elige el negocio a verificar")
+                .setTitle(tr(R.string.c_elige_el_negocio_a_verificar))
                 .setSingleChoiceItems(labels, selectedStoreIndex) { dlg, which ->
                     selectedStoreIndex = which
                     selectedScope = "STORE"
                     updateSelectionUI()
                     dlg.dismiss()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 
@@ -418,18 +418,18 @@ object VerificationRequestHelper {
                         .apply()
                     Toast.makeText(
                         activity,
-                        "✅ Solicitud de verificación enviada. Te avisaremos pronto.",
+                        tr(R.string.c_solicitud_de_verificacion_enviada_te_avi),
                         Toast.LENGTH_LONG
                     ).show()
                     dialog.dismiss()
                     onStateChanged?.invoke()
                 } else {
                     btnSubmit.isEnabled = true
-                    btnSubmit.text = "Enviar solicitud de verificación"
+                    btnSubmit.text = tr(R.string.c_enviar_solicitud_de_verificacion)
                     pbSubmit.visibility = View.GONE
                     Toast.makeText(
                         activity,
-                        "No se pudo enviar la solicitud. Verifica tu conexión a internet.",
+                        tr(R.string.c_no_se_pudo_enviar_la_solicitud_2),
                         Toast.LENGTH_LONG
                     ).show()
                 }

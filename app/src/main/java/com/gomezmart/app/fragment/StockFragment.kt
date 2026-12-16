@@ -47,6 +47,7 @@ import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
 import kotlinx.coroutines.*
 import java.io.File
+import com.gomezmart.app.util.tr
 
 /**
  * Inventario (rediseño 2026-12): resumen del valor de la mercadería, buscador con voz y escáner,
@@ -304,10 +305,10 @@ class StockFragment : Fragment() {
 
                 if (showDialog) {
                     AlertDialog.Builder(requireContext())
-                        .setTitle("Estado de Sincronización")
-                        .setMessage("Internet: $networkStatus\nEstado: $syncStatusText")
-                        .setPositiveButton("Sincronizar ahora") { _, _ -> forceFullSync() }
-                        .setNegativeButton("Cerrar", null).show()
+                        .setTitle(tr(com.gomezmart.app.R.string.c_estado_de_sincronizacion))
+                        .setMessage(tr(com.gomezmart.app.R.string.c_internet_estado, networkStatus, syncStatusText))
+                        .setPositiveButton(tr(com.gomezmart.app.R.string.c_sincronizar_ahora)) { _, _ -> forceFullSync() }
+                        .setNegativeButton(tr(com.gomezmart.app.R.string.c_cerrar), null).show()
                 }
             }
         }
@@ -348,7 +349,7 @@ class StockFragment : Fragment() {
         val ctx = context?.applicationContext ?: return
         isUploadingPendingPhotos = true
         binding.btnUploadPendingPhotos.isEnabled = false
-        binding.btnUploadPendingPhotos.text = "SUBIENDO…"
+        binding.btnUploadPendingPhotos.text = tr(com.gomezmart.app.R.string.c_subiendo)
 
         lifecycleScope.launch {
             val pendingBefore = withContext(Dispatchers.IO) {
@@ -382,7 +383,7 @@ class StockFragment : Fragment() {
             isUploadingPendingPhotos = false
             if (_binding == null || !isAdded) return@launch
             binding.btnUploadPendingPhotos.isEnabled = true
-            binding.btnUploadPendingPhotos.text = "SUBIR"
+            binding.btnUploadPendingPhotos.text = tr(com.gomezmart.app.R.string.c_subir_3)
             val uploaded = (pendingBefore - pendingAfter).coerceAtLeast(0)
             val message = when {
                 pendingAfter == 0 -> "✅ Listo: se subieron $uploaded foto(s) a la nube."
@@ -396,7 +397,7 @@ class StockFragment : Fragment() {
     }
 
     private fun forceFullSync() {
-        Toast.makeText(requireContext(), "Iniciando sincronización total...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_iniciando_sincronizacion_total), Toast.LENGTH_SHORT).show()
         SyncManager(requireContext()).scheduleOfflineSync(immediate = true)
         loadProducts()
     }
@@ -518,8 +519,8 @@ class StockFragment : Fragment() {
         currentCategory = "Todos"
         marketFilter = null
         if (currentSearchQuery.isNotEmpty()) binding.etSearchInventario.setText("")
-        binding.btnFilterCategory.text = "Categoría: todas"
-        binding.chipMarketMenu.text = "Mercado: todos"
+        binding.btnFilterCategory.text = tr(com.gomezmart.app.R.string.c_categoria_todas)
+        binding.chipMarketMenu.text = tr(com.gomezmart.app.R.string.c_mercado_todos)
         selectQuick(Quick.TODOS)
         renderFilterCount()
         loadProducts()
@@ -584,7 +585,7 @@ class StockFragment : Fragment() {
     private fun showSortSelector() {
         val sorts = Sort.values()
         AlertDialog.Builder(requireContext())
-            .setTitle("Ordenar por")
+            .setTitle(tr(com.gomezmart.app.R.string.c_ordenar_por))
             .setSingleChoiceItems(sorts.map { it.label }.toTypedArray(), currentSort.ordinal) { d, which ->
                 currentSort = sorts[which]
                 isReversed = false
@@ -592,13 +593,13 @@ class StockFragment : Fragment() {
                 loadProducts()
                 d.dismiss()
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cerrar), null)
             .show()
     }
 
     private fun renderSortLabels() {
-        binding.chipSortMenu.text = "Orden: ${currentSort.label}${if (isReversed) " ↑" else ""} ▾"
-        binding.btnSortAttribute.text = "Ordenar por: ${currentSort.label}"
+        binding.chipSortMenu.text = tr(com.gomezmart.app.R.string.c_orden, currentSort.label, if (isReversed) " ↑" else "")
+        binding.btnSortAttribute.text = tr(com.gomezmart.app.R.string.c_ordenar_por_2, currentSort.label)
         binding.btnSortOrder.text = if (isReversed) "Orden: invertido" else "Orden: normal"
         binding.btnSortOrder.setIconResource(if (isReversed) android.R.drawable.arrow_down_float else android.R.drawable.arrow_up_float)
     }
@@ -632,7 +633,7 @@ class StockFragment : Fragment() {
         lifecycleScope.launch {
             val products = withContext(Dispatchers.IO) { dbInstance.productDao().allProducts.filter { !it.isDeleted } }
             if (products.isEmpty()) {
-                Toast.makeText(ctx, "No hay productos en inventario para exportar", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_no_hay_productos_en_inventario_para), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             val csvBuilder = StringBuilder("Codigo,Nombre,Categoria,Stock,CostoTotal,PrecioVenta\n")
@@ -653,9 +654,9 @@ class StockFragment : Fragment() {
                     putExtra(Intent.EXTRA_SUBJECT, "Reporte de Inventario - GoMezMart")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                startActivity(Intent.createChooser(shareIntent, "Exportar Inventario (CSV / Excel)"))
+                startActivity(Intent.createChooser(shareIntent, tr(com.gomezmart.app.R.string.c_exportar_inventario_csv_excel)))
             } catch (e: Exception) {
-                Toast.makeText(ctx, "Error al exportar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_error_al_exportar, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -665,11 +666,11 @@ class StockFragment : Fragment() {
         val ctx = context ?: return
         val act = activity ?: return
         if (!InventoryStockOps.isPaid(ctx)) {
-            Toast.makeText(ctx, "El reporte PDF es parte de los planes de pago", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_el_reporte_pdf_es_parte_de), Toast.LENGTH_SHORT).show()
             com.gomezmart.app.util.BillingManager.showSubscriptionBottomSheet(act, null)
             return
         }
-        val s = lastSummary ?: return Toast.makeText(ctx, "Espera a que termine de calcular", Toast.LENGTH_SHORT).show()
+        val s = lastSummary ?: return Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_espera_a_que_termine_de_calcular), Toast.LENGTH_SHORT).show()
         val products = lastAllProducts
         val ins = lastInsights
         val threshold = InventoryStockOps.lowThreshold(ctx)
@@ -706,9 +707,9 @@ class StockFragment : Fragment() {
                 putExtra(Intent.EXTRA_SUBJECT, "Inventario - $business")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(send, "Compartir reporte"))
+            startActivity(Intent.createChooser(send, tr(com.gomezmart.app.R.string.c_compartir_reporte)))
         }.onFailure {
-            Toast.makeText(ctx, "No se pudo crear el reporte", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_no_se_pudo_crear_el_reporte), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -721,13 +722,13 @@ class StockFragment : Fragment() {
         binding.cardEditorBanner.visibility = if (enabled) View.VISIBLE else View.GONE
         val fab = binding.fabAddProducto
         if (enabled) {
-            binding.tvEditorBannerText.text = "Toca los productos que quieres eliminar"
-            fab.text = "Eliminar"
+            binding.tvEditorBannerText.text = tr(com.gomezmart.app.R.string.c_toca_los_productos_que_quieres_eliminar)
+            fab.text = tr(com.gomezmart.app.R.string.c_eliminar_2)
             fab.setIconResource(android.R.drawable.ic_menu_delete)
             fab.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
             fab.setOnClickListener { showMultiDeleteConfirmation() }
         } else {
-            fab.text = "Producto"
+            fab.text = tr(com.gomezmart.app.R.string.c_producto_2)
             fab.setIconResource(R.drawable.ic_add_rounded_24)
             fab.backgroundTintList = ColorStateList.valueOf(InventoryLabels.C.PURPLE)
             fab.setOnClickListener { showAddProductOptions() }
@@ -891,7 +892,7 @@ class StockFragment : Fragment() {
     private fun renderHero(s: InventoryInsights.Summary) {
         val ctx = context ?: return
         val unid = String.format(java.util.Locale.US, "%,d", s.units)
-        binding.tvInvHeroCounts.text = "${s.productCount} producto${if (s.productCount == 1) "" else "s"} · $unid unid."
+        binding.tvInvHeroCounts.text = tr(com.gomezmart.app.R.string.c_producto_unid, s.productCount, if (s.productCount == 1) "" else "s", unid)
         binding.tvInvHeroInvested.text = CurrencyManager.format(s.invested, ctx)
         binding.tvInvHeroSaleValue.text = CurrencyManager.format(s.saleValue, ctx)
         binding.tvInvHeroProfit.text = CurrencyManager.format(s.potentialProfit, ctx)
@@ -917,7 +918,7 @@ class StockFragment : Fragment() {
         binding.layoutInvHeroBar.weightSum = if (s.productCount == 0) 1f else 1f
         binding.layoutInvHeroBar.requestLayout()
         binding.layoutInvHeroBar.contentDescription =
-            "${s.productCount - s.count(Status.POCO) - s.count(Status.AGOTADO)} con stock sano, ${s.count(Status.POCO)} con poco stock, ${s.count(Status.AGOTADO)} agotados"
+            tr(com.gomezmart.app.R.string.c_con_stock_sano_con_poco_stock, s.productCount - s.count(Status.POCO) - s.count(Status.AGOTADO), s.count(Status.POCO), s.count(Status.AGOTADO))
     }
 
     private fun renderQuickChips(s: InventoryInsights.Summary) {
@@ -1013,12 +1014,12 @@ class StockFragment : Fragment() {
                         openQuickSheet(product)
                     } else {
                         AlertDialog.Builder(alertCtx)
-                            .setTitle("No registrado")
-                            .setMessage("El código $code no está en tu inventario.")
-                            .setPositiveButton("Añadir producto") { _, _ ->
+                            .setTitle(tr(com.gomezmart.app.R.string.c_no_registrado))
+                            .setMessage(tr(com.gomezmart.app.R.string.c_el_codigo_no_esta_en_tu, code))
+                            .setPositiveButton(tr(com.gomezmart.app.R.string.c_anadir_producto)) { _, _ ->
                                 startActivity(Intent(alertCtx, AddProductActivity::class.java).putExtra("EXTRA_SCANNED_CODE", code))
                             }
-                            .setNegativeButton("Cerrar", null)
+                            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cerrar), null)
                             .show()
                     }
                 }
@@ -1032,9 +1033,9 @@ class StockFragment : Fragment() {
         val dbInstance = database ?: return
 
         AlertDialog.Builder(ctx)
-            .setTitle("Eliminar")
-            .setMessage("¿Borrar ${selected.size} productos?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(com.gomezmart.app.R.string.c_eliminar_2))
+            .setMessage(tr(com.gomezmart.app.R.string.c_borrar_productos, selected.size))
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     val sm = SyncManager(ctx)
                     selected.forEach { original ->
@@ -1049,7 +1050,7 @@ class StockFragment : Fragment() {
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null).show()
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null).show()
     }
 
     private fun showCategorySelector() {
@@ -1063,7 +1064,7 @@ class StockFragment : Fragment() {
                 list.toTypedArray()
             }
             AlertDialog.Builder(ctx)
-                .setTitle("Categoría")
+                .setTitle(tr(com.gomezmart.app.R.string.c_categoria))
                 .setItems(categories) { _, which ->
                     currentCategory = categories[which]
                     binding.btnFilterCategory.text = if (currentCategory == "Todos") "Categoría: todas" else "Categoría: $currentCategory"
@@ -1077,14 +1078,14 @@ class StockFragment : Fragment() {
         AlertDialog.Builder(requireContext())
             .setTitle("Inventario")
             .setMessage(
-                "• La tarjeta de arriba muestra cuánto vale tu mercadería: lo invertido, lo que cobrarías si vendes todo y lo que ganarías.\n\n" +
+                tr(com.gomezmart.app.R.string.c_la_tarjeta_de_arriba_muestra_cuanto) +
                     "• Los colores de cada producto: rojo agotado, ámbar poco stock (o se acaba en 7 días al ritmo de tus ventas), naranja por vencer y gris sin ventas en 30 días.\n\n" +
                     "• Toca un producto para ver su ficha y ajustar el stock con un motivo. Mantén presionado para seleccionar varios.\n\n" +
                     "• Usa − y + en la lista para cambios rápidos de una unidad.\n\n" +
                     "• En Filtros eliges la categoría, el orden y desde cuántas unidades es \"poco stock\".\n\n" +
                     "• Con PRO: lista para reponer con cantidades sugeridas, conteo físico, historial completo y reporte PDF."
             )
-            .setPositiveButton("Entendido", null).show()
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_entendido), null).show()
     }
 
     private fun hideKeyboard() {

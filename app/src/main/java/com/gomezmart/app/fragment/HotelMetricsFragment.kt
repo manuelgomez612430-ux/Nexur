@@ -26,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.gomezmart.app.util.tr
 
 /**
  * Rendimiento del Hospedaje (rediseño 2026-12): ganancia con meta del mes, ocupación, tarifa
@@ -225,22 +226,22 @@ class HotelMetricsFragment : BasePerformanceFragment() {
         val input = EditText(ctx).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             if (current > 0) setText(CurrencyManager.formatNumber(current))
-            hint = "Ej: 3000"
+            hint = tr(com.gomezmart.app.R.string.c_ej_3000)
             setPadding(ui.dp(20), ui.dp(14), ui.dp(20), ui.dp(14))
         }
         val b = AlertDialog.Builder(ctx)
-            .setTitle("Meta de ingresos del mes")
-            .setMessage("¿Cuánto quieres cobrar este mes?")
+            .setTitle(tr(com.gomezmart.app.R.string.c_meta_de_ingresos_del_mes))
+            .setMessage(tr(com.gomezmart.app.R.string.c_cuanto_quieres_cobrar_este_mes))
             .setView(input)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_guardar)) { _, _ ->
                 val v = input.text.toString().replace(",", "").toDoubleOrNull()
                 if (v != null && v > 0) {
                     prefs.edit().putFloat("hotel_monthly_target", v.toFloat()).putBoolean("hotel_monthly_target_customized", true).apply()
                     reload()
-                } else Toast.makeText(ctx, "Ingresa un monto válido", Toast.LENGTH_SHORT).show()
+                } else Toast.makeText(ctx, tr(com.gomezmart.app.R.string.c_ingresa_un_monto_valido), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
-        if (current > 0) b.setNeutralButton("Quitar meta") { _, _ ->
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
+        if (current > 0) b.setNeutralButton(tr(com.gomezmart.app.R.string.c_quitar_meta)) { _, _ ->
             prefs.edit().remove("hotel_monthly_target").remove("hotel_monthly_target_customized").apply()
             reload()
         }

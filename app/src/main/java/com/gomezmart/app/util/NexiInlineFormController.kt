@@ -56,7 +56,7 @@ class NexiInlineFormController(
             hide()
             onFormClosed()
         }
-        binding.btnInlineFormSecondary.text = "Cancelar"
+        binding.btnInlineFormSecondary.text = tr(com.gomezmart.app.R.string.c_cancelar)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
 
         when (action.type) {
@@ -141,8 +141,8 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindHotelCheckOutForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "✅ Confirmar salida · Hab. ${action.roomNumber ?: ""}"
-        binding.tvInlineFormSummary.text = "Calculando cuenta actualizada..."
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_confirmar_salida_hab, action.roomNumber ?: "")
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_calculando_cuenta_actualizada)
         binding.btnInlineFormConfirm.isEnabled = false
 
         scope.launch {
@@ -152,7 +152,7 @@ class NexiInlineFormController(
                 roomNumber = action.roomNumber
             )
             if (summary == null) {
-                binding.tvInlineFormSummary.text = "No se encontró una reserva activa en esta habitación."
+                binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_no_se_encontro_una_reserva_activa)
                 binding.btnInlineFormConfirm.isEnabled = false
                 return@launch
             }
@@ -163,7 +163,7 @@ class NexiInlineFormController(
             val balFmt = CurrencyManager.format(summary.balance, context)
 
             binding.tvInlineFormSummary.text =
-                "Huésped: ${summary.booking.guestName}\n" +
+                tr(com.gomezmart.app.R.string.c_huesped, summary.booking.guestName) +
                     "Total cuenta: $totalFmt · Pagado: $paidFmt\n" +
                     if (summary.balance > 0.01) "⚠️ Saldo pendiente: $balFmt" else "✅ Cuenta 100% saldada"
 
@@ -186,7 +186,7 @@ class NexiInlineFormController(
                     }
                 )
 
-                binding.btnInlineFormConfirm.text = "Cobrar y dar salida"
+                binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_cobrar_y_dar_salida)
                 binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#DC2626"))
                 binding.btnInlineFormConfirm.setOnClickListener {
                     val amt = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: summary.balance
@@ -205,7 +205,7 @@ class NexiInlineFormController(
                     )
                 }
 
-                binding.btnInlineFormSecondary.text = "Solo dar salida"
+                binding.btnInlineFormSecondary.text = tr(com.gomezmart.app.R.string.c_solo_dar_salida)
                 binding.btnInlineFormSecondary.setOnClickListener {
                     hide()
                     onSubmitAction(
@@ -221,7 +221,7 @@ class NexiInlineFormController(
                     )
                 }
             } else {
-                binding.btnInlineFormConfirm.text = "✅ Confirmar salida"
+                binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_confirmar_salida)
                 binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
                 binding.btnInlineFormConfirm.setOnClickListener {
                     hide()
@@ -290,7 +290,7 @@ class NexiInlineFormController(
         binding.btnInlineFormConfirm.setOnClickListener {
             val amount = etAmount.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
             if (amount <= 0.0) {
-                etAmount.error = "Ingresa un monto válido"
+                etAmount.error = tr(com.gomezmart.app.R.string.c_ingresa_un_monto_valido)
                 return@setOnClickListener
             }
             onConfirm(amount, selectedMethod)
@@ -302,9 +302,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindQuickCheckInForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "🔑 Hospedar rápido"
-        binding.tvInlineFormSummary.text = "Cargando habitaciones disponibles..."
-        binding.btnInlineFormConfirm.text = "Hospedar ahora"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_hospedar_rapido)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_cargando_habitaciones_disponibles)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_hospedar_ahora)
         binding.btnInlineFormConfirm.isEnabled = false
 
         scope.launch {
@@ -314,7 +314,7 @@ class NexiInlineFormController(
                     .filter { HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
             }
             if (freeRooms.isEmpty()) {
-                binding.tvInlineFormSummary.text = "No hay habitaciones disponibles en este momento."
+                binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_disponibles_en_este)
                 return@launch
             }
 
@@ -330,7 +330,7 @@ class NexiInlineFormController(
             fun refreshSummary() {
                 val total = selectedRoom.baseRate * nights
                 binding.tvInlineFormSummary.text =
-                    "Hab. ${selectedRoom.number} (${selectedRoom.type}) · ${CurrencyManager.format(selectedRoom.baseRate, context)}/noche · Total ($nights ${if (nights == 1) "noche" else "noches"}): ${CurrencyManager.format(total, context)}"
+                    tr(com.gomezmart.app.R.string.c_hab_noche_total, selectedRoom.number, selectedRoom.type, CurrencyManager.format(selectedRoom.baseRate, context), nights, if (nights == 1) "noche" else "noches", CurrencyManager.format(total, context))
             }
             refreshSummary()
 
@@ -405,7 +405,7 @@ class NexiInlineFormController(
             binding.btnInlineFormConfirm.setOnClickListener {
                 val gName = etName.text.toString().trim()
                 if (gName.isEmpty()) {
-                    etName.error = "Escribe el nombre del huésped"
+                    etName.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre_del_huesped)
                     return@setOnClickListener
                 }
                 val deposit = etDeposit.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
@@ -427,9 +427,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindQuickSaleForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "🛒 Venta Rápida"
-        binding.tvInlineFormSummary.text = "Cargando productos disponibles..."
-        binding.btnInlineFormConfirm.text = "Confirmar Venta"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_venta_rapida)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_cargando_productos_disponibles)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_confirmar_venta_2)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
         binding.btnInlineFormConfirm.isEnabled = false
 
@@ -439,7 +439,7 @@ class NexiInlineFormController(
                 db.productDao().allProducts.filter { it.stock > 0 }
             }
             if (products.isEmpty()) {
-                binding.tvInlineFormSummary.text = "No tienes productos disponibles para vender."
+                binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_no_tienes_productos_disponibles_para_ven)
                 return@launch
             }
 
@@ -456,7 +456,7 @@ class NexiInlineFormController(
             fun refreshSummary() {
                 val total = selectedProd.precioVenta * qty
                 binding.tvInlineFormSummary.text =
-                    "${selectedProd.nombre} · Disp.: ${selectedProd.stock} · Total ($qty u.): ${CurrencyManager.format(total, context)}"
+                    tr(com.gomezmart.app.R.string.c_disp_total_u, selectedProd.nombre, selectedProd.stock, qty, CurrencyManager.format(total, context))
             }
             refreshSummary()
 
@@ -494,7 +494,7 @@ class NexiInlineFormController(
             binding.btnInlineFormConfirm.setOnClickListener {
                 val finalQty = etQty.text.toString().toIntOrNull() ?: 0
                 if (finalQty <= 0) {
-                    etQty.error = "Cantidad inválida"
+                    etQty.error = tr(com.gomezmart.app.R.string.c_cantidad_invalida)
                     return@setOnClickListener
                 }
                 hide()
@@ -516,9 +516,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindRestockForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "📦 Reponer · ${action.entityName ?: ""}"
-        binding.tvInlineFormSummary.text = "Indica cuántas unidades ingresan al inventario:"
-        binding.btnInlineFormConfirm.text = "Sumar unidades"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_reponer, action.entityName ?: "")
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_indica_cuantas_unidades_ingresan_al_inve)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_sumar_unidades)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
 
         val body = binding.layoutInlineFormBody
@@ -539,7 +539,7 @@ class NexiInlineFormController(
         binding.btnInlineFormConfirm.setOnClickListener {
             val addQty = etQty.text.toString().toIntOrNull() ?: 0
             if (addQty <= 0) {
-                etQty.error = "Ingresa una cantidad válida"
+                etQty.error = tr(com.gomezmart.app.R.string.c_ingresa_una_cantidad_valida)
                 return@setOnClickListener
             }
             hide()
@@ -552,9 +552,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindCreateProductForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "🆕 Nuevo producto"
-        binding.tvInlineFormSummary.text = "Revisa o completa los datos. Después puedes agregar la foto."
-        binding.btnInlineFormConfirm.text = "Registrar producto"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_nuevo_producto)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_revisa_o_completa_los_datos_despues)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_registrar_producto)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
 
         val body = binding.layoutInlineFormBody
@@ -581,9 +581,9 @@ class NexiInlineFormController(
             val cost = etCost.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
             val stock = etStock.text.toString().toIntOrNull() ?: 0
             when {
-                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
-                price <= 0.0 -> { etPrice.error = "Escribe el precio"; return@setOnClickListener }
-                cost > price -> { etCost.error = "El costo es mayor que el precio"; return@setOnClickListener }
+                name.length < 2 -> { etName.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
+                price <= 0.0 -> { etPrice.error = tr(com.gomezmart.app.R.string.c_escribe_el_precio); return@setOnClickListener }
+                cost > price -> { etCost.error = tr(com.gomezmart.app.R.string.c_el_costo_es_mayor_que_el); return@setOnClickListener }
             }
             hide()
             onSubmitAction(
@@ -661,10 +661,10 @@ class NexiInlineFormController(
             val interest = etInterest.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
             val n = etInstallments.text.toString().toIntOrNull() ?: 0
             when {
-                client.length < 2 -> { etClient.error = "Escribe el nombre"; return@setOnClickListener }
-                amount <= 0.0 -> { etAmount.error = "Escribe el monto"; return@setOnClickListener }
-                interest < 0.0 -> { etInterest.error = "Interés inválido"; return@setOnClickListener }
-                frequency != "NONE" && n < 1 -> { etInstallments.error = "Mínimo 1 cuota"; return@setOnClickListener }
+                client.length < 2 -> { etClient.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
+                amount <= 0.0 -> { etAmount.error = tr(com.gomezmart.app.R.string.c_escribe_el_monto); return@setOnClickListener }
+                interest < 0.0 -> { etInterest.error = tr(com.gomezmart.app.R.string.c_interes_invalido); return@setOnClickListener }
+                frequency != "NONE" && n < 1 -> { etInstallments.error = tr(com.gomezmart.app.R.string.c_minimo_1_cuota); return@setOnClickListener }
             }
             hide()
             onSubmitAction(
@@ -686,15 +686,15 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindCreditSaleForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "📝 Fiado · ${action.entityName.orEmpty()}"
-        binding.btnInlineFormConfirm.text = "Registrar fiado"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_fiado, action.entityName.orEmpty())
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_registrar_fiado)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F43F5E"))
         val body = binding.layoutInlineFormBody
         val etClient = createStyledEditText("¿A quién le fías?", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
         val etQty = createStyledEditText("Cantidad", action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
         fun refresh() {
             val q = etQty.text.toString().toIntOrNull() ?: 0
-            binding.tvInlineFormSummary.text = "Total fiado: ${CurrencyManager.format(action.amount * q, context)} · se suma a la deuda del cliente."
+            binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_total_fiado_se_suma_a_la, CurrencyManager.format(action.amount * q, context))
         }
         body.addView(createFieldLabel("Cliente"))
         body.addView(etClient)
@@ -709,8 +709,8 @@ class NexiInlineFormController(
         binding.btnInlineFormConfirm.setOnClickListener {
             val client = etClient.text.toString().trim()
             val q = etQty.text.toString().toIntOrNull() ?: 0
-            if (client.length < 2) { etClient.error = "Escribe el nombre"; return@setOnClickListener }
-            if (q <= 0) { etQty.error = "Cantidad inválida"; return@setOnClickListener }
+            if (client.length < 2) { etClient.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
+            if (q <= 0) { etQty.error = tr(com.gomezmart.app.R.string.c_cantidad_invalida); return@setOnClickListener }
             hide()
             onSubmitAction(action.copy(concept = client, quantity = q, label = "📝 Fiado a $client", requiresInlineForm = false))
         }
@@ -721,9 +721,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindUpdateProductForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "✏️ Editar producto"
-        binding.tvInlineFormSummary.text = "Revisa los cambios y guarda."
-        binding.btnInlineFormConfirm.text = "Guardar cambios"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_editar_producto_2)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_revisa_los_cambios_y_guarda)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_guardar_cambios)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
         val body = binding.layoutInlineFormBody
         fun num(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
@@ -742,9 +742,9 @@ class NexiInlineFormController(
             val cost = etCost.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
             val stock = etStock.text.toString().toIntOrNull() ?: -1
             when {
-                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
-                price <= 0.0 -> { etPrice.error = "Escribe el precio"; return@setOnClickListener }
-                stock < 0 -> { etStock.error = "Stock inválido"; return@setOnClickListener }
+                name.length < 2 -> { etName.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
+                price <= 0.0 -> { etPrice.error = tr(com.gomezmart.app.R.string.c_escribe_el_precio); return@setOnClickListener }
+                stock < 0 -> { etStock.error = tr(com.gomezmart.app.R.string.c_stock_invalido); return@setOnClickListener }
             }
             hide()
             onSubmitAction(
@@ -762,9 +762,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindRegisterClientForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "👤 Nuevo cliente"
-        binding.tvInlineFormSummary.text = "El teléfono sirve para mandarle recordatorios por WhatsApp."
-        binding.btnInlineFormConfirm.text = "Registrar cliente"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_nuevo_cliente_2)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_el_telefono_sirve_para_mandarle_recordat)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_registrar_cliente)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2563EB"))
         val body = binding.layoutInlineFormBody
         val etName = createStyledEditText("Nombre completo", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
@@ -776,7 +776,7 @@ class NexiInlineFormController(
         }
         binding.btnInlineFormConfirm.setOnClickListener {
             val name = etName.text.toString().trim()
-            if (name.length < 2) { etName.error = "Escribe el nombre"; return@setOnClickListener }
+            if (name.length < 2) { etName.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
             hide()
             onSubmitAction(
                 action.copy(
@@ -792,9 +792,9 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindMultiSaleForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "🧾 Venta de varios productos"
-        binding.tvInlineFormSummary.text = "Total: ${CurrencyManager.format(action.amount, context)}"
-        binding.btnInlineFormConfirm.text = "Cobrar ${CurrencyManager.format(action.amount, context)}"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_venta_de_varios_productos)
+        binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_total, CurrencyManager.format(action.amount, context))
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_cobrar_2, CurrencyManager.format(action.amount, context))
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
         val body = binding.layoutInlineFormBody
         body.addView(TextView(context).apply {
@@ -817,8 +817,8 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindCloseCashForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "🔒 Cerrar caja"
-        binding.btnInlineFormConfirm.text = "Cerrar caja"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_cerrar_caja)
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_cerrar_caja_2)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0F172A"))
         val body = binding.layoutInlineFormBody
         fun num(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
@@ -849,7 +849,7 @@ class NexiInlineFormController(
         refresh()
         binding.btnInlineFormConfirm.setOnClickListener {
             val c = etCounted.text.toString().replace(",", ".").toDoubleOrNull()
-            if (c == null || c < 0) { etCounted.error = "Escribe lo que contaste"; return@setOnClickListener }
+            if (c == null || c < 0) { etCounted.error = tr(com.gomezmart.app.R.string.c_escribe_lo_que_contaste); return@setOnClickListener }
             hide()
             onSubmitAction(action.copy(amount = c, concept = etNote.text.toString().trim(), label = "🔒 Cerrar caja", requiresInlineForm = false))
         }
@@ -860,8 +860,8 @@ class NexiInlineFormController(
     // =========================================================================
 
     private fun bindReservationForm(action: NexiInlineAction) {
-        binding.tvInlineFormTitle.text = "📅 Reserva · Hab. ${action.roomNumber.orEmpty()}"
-        binding.btnInlineFormConfirm.text = "Confirmar reserva"
+        binding.tvInlineFormTitle.text = tr(com.gomezmart.app.R.string.c_reserva_hab, action.roomNumber.orEmpty())
+        binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_confirmar_reserva)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0EA5E9"))
         val body = binding.layoutInlineFormBody
         val etName = createStyledEditText("Nombre del huésped", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
@@ -871,7 +871,7 @@ class NexiInlineFormController(
         val etDeposit = createStyledEditText("Adelanto (opcional)", if (action.amount > 0) action.amount.toString() else "", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         fun refresh() {
             val n = etNights.text.toString().toIntOrNull() ?: 0
-            binding.tvInlineFormSummary.text = "Total estadía: ${CurrencyManager.format(action.baseRate * n, context)} ($n noche(s))"
+            binding.tvInlineFormSummary.text = tr(com.gomezmart.app.R.string.c_total_estadia_noche_s, CurrencyManager.format(action.baseRate * n, context), n)
         }
         listOf("Huésped" to etName, "Teléfono" to etPhone, "Llegada" to etDate, "Noches" to etNights, "Adelanto" to etDeposit).forEach {
             body.addView(createFieldLabel(it.first))
@@ -888,9 +888,9 @@ class NexiInlineFormController(
             val n = etNights.text.toString().toIntOrNull() ?: 0
             val date = etDate.text.toString().trim()
             when {
-                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
-                NexiHotelOperations.parseDate(date) == null -> { etDate.error = "Fecha inválida"; return@setOnClickListener }
-                n <= 0 -> { etNights.error = "Noches inválidas"; return@setOnClickListener }
+                name.length < 2 -> { etName.error = tr(com.gomezmart.app.R.string.c_escribe_el_nombre); return@setOnClickListener }
+                NexiHotelOperations.parseDate(date) == null -> { etDate.error = tr(com.gomezmart.app.R.string.c_fecha_invalida); return@setOnClickListener }
+                n <= 0 -> { etNights.error = tr(com.gomezmart.app.R.string.c_noches_invalidas); return@setOnClickListener }
             }
             hide()
             onSubmitAction(

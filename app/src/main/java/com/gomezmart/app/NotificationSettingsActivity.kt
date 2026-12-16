@@ -10,6 +10,7 @@ import android.widget.Toast
 import com.gomezmart.app.databinding.ActivityNotificationSettingsBinding
 import com.gomezmart.app.util.AppSounds
 import com.gomezmart.app.util.NotificationHelper
+import com.gomezmart.app.util.tr
 
 class NotificationSettingsActivity : BaseActivity() {
 
@@ -99,7 +100,7 @@ class NotificationSettingsActivity : BaseActivity() {
         try {
             startActivity(intent)
         } catch (_: Exception) {
-            Toast.makeText(this, "No se pudieron abrir los ajustes de Android", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudieron_abrir_los_ajustes), Toast.LENGTH_SHORT).show()
         }
     }
 

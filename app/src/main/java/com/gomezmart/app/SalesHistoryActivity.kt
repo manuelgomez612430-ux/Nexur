@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class SalesHistoryActivity : BaseActivity() {
 
@@ -106,10 +107,10 @@ class SalesHistoryActivity : BaseActivity() {
                 updateFilterLabel()
                 loadData()
             }, y1, m1, d1)
-            endPicker.setTitle("Seleccionar fecha final")
+            endPicker.setTitle(tr(R.string.c_seleccionar_fecha_final))
             endPicker.show()
         }, year, month, day)
-        startPicker.setTitle("Seleccionar fecha inicial")
+        startPicker.setTitle(tr(R.string.c_seleccionar_fecha_inicial))
         startPicker.show()
     }
 
@@ -118,11 +119,11 @@ class SalesHistoryActivity : BaseActivity() {
             val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
             val startStr = sdf.format(Date(startDate!!))
             val endStr = sdf.format(Date(endDate!!))
-            binding.tvCurrentDateRange.text = "Mostrando: del $startStr al $endStr"
+            binding.tvCurrentDateRange.text = tr(R.string.c_mostrando_del_al, startStr, endStr)
             binding.tvCurrentDateRange.setTextColor(Color.parseColor("#7C3AED"))
             binding.tvCurrentDateRange.visibility = View.VISIBLE
         } else {
-            binding.tvCurrentDateRange.text = "Mostrando: Historial completo"
+            binding.tvCurrentDateRange.text = tr(R.string.c_mostrando_historial_completo)
             binding.tvCurrentDateRange.setTextColor(Color.parseColor("#64748B"))
         }
     }
@@ -197,21 +198,21 @@ class SalesHistoryActivity : BaseActivity() {
             "🔒 Factura Electrónica · Próximamente"
         )
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Emitir Comprobante")
+            .setTitle(tr(R.string.c_emitir_comprobante))
             .setSingleChoiceItems(options, 0) { d, which ->
                 if (which != 0) {
                     Toast.makeText(
                         this,
-                        "Boleta y Factura electrónica estarán disponibles próximamente. Por ahora emite con Nota de Venta.",
+                        tr(R.string.c_boleta_y_factura_electronica_estaran_dis),
                         Toast.LENGTH_SHORT
                     ).show()
                     (d as? AlertDialog)?.listView?.setItemChecked(0, true)
                 }
             }
-            .setPositiveButton("Emitir Nota de Venta") { _, _ ->
+            .setPositiveButton(tr(R.string.c_emitir_nota_de_venta)) { _, _ ->
                 finalizeEmissionWithDetails(items, "NOTA_VENTA", "", "", "")
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .create()
         dialog.show()
     }
@@ -234,7 +235,7 @@ class SalesHistoryActivity : BaseActivity() {
             val code = etDoc.text.toString().trim()
             if (code.length == 8 || code.length == 11) {
                 if (apiToken.isEmpty()) {
-                    Toast.makeText(this, "Configura el Token de API en Ajustes", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_configura_el_token_de_api_en), Toast.LENGTH_SHORT).show()
                 } else {
                     ejecutarConsultaDocumento(code, apiToken, etName, etAddress, progress)
                 }
@@ -248,21 +249,21 @@ class SalesHistoryActivity : BaseActivity() {
         inputLayout.setEndIconOnClickListener { consultaAction() }
 
         AlertDialog.Builder(this)
-            .setTitle("Datos del Cliente")
+            .setTitle(tr(R.string.c_datos_del_cliente))
             .setView(view)
-            .setPositiveButton("Emitir") { _, _ ->
+            .setPositiveButton(tr(R.string.c_emitir)) { _, _ ->
                 val doc = etDoc.text.toString().trim()
                 val name = etName.text.toString().trim()
                 val address = etAddress.text.toString().trim()
 
                 if (isMandatory && doc.isEmpty()) {
-                    Toast.makeText(this, "El documento es obligatorio", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_el_documento_es_obligatorio), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 
                 finalizeEmissionWithDetails(items, docType, doc, name, address)
             }
-            .setNegativeButton("Atrás", null)
+            .setNegativeButton(tr(R.string.c_atras), null)
             .show()
     }
 
@@ -277,7 +278,7 @@ class SalesHistoryActivity : BaseActivity() {
                                      "${res.data.nombres ?: res.data.nombre ?: ""} ${res.data.apellidoPaterno ?: ""} ${res.data.apellidoMaterno ?: ""}"
                         etName.setText(fullName.trim().uppercase())
                     } else {
-                        Toast.makeText(this@SalesHistoryActivity, "DNI no encontrado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@SalesHistoryActivity, tr(R.string.c_dni_no_encontrado), Toast.LENGTH_SHORT).show()
                     }
                 } else {
                     val res = withContext(Dispatchers.IO) { RetrofitClient.api.buscarRuc(code, token) }
@@ -287,12 +288,12 @@ class SalesHistoryActivity : BaseActivity() {
                         etName.setText(bizName?.uppercase())
                         etAddress.setText(bizAddr?.uppercase())
                     } else {
-                        Toast.makeText(this@SalesHistoryActivity, "RUC no encontrado o inválido", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@SalesHistoryActivity, tr(R.string.c_ruc_no_encontrado_o_invalido), Toast.LENGTH_SHORT).show()
                     }
                 }
             } catch (e: Exception) {
                 Log.e("SalesHistory", "Error en consulta: ${e.message}")
-                Toast.makeText(this@SalesHistoryActivity, "Error de conexión con SUNAT/RENIEC", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SalesHistoryActivity, tr(R.string.c_error_de_conexion_con_sunat_reniec), Toast.LENGTH_SHORT).show()
             } finally {
                 progress.visibility = View.GONE
             }
@@ -303,7 +304,7 @@ class SalesHistoryActivity : BaseActivity() {
         if (docType != "NOTA_VENTA") {
             Toast.makeText(
                 this,
-                "Boleta y Factura electrónica estarán disponibles próximamente. Usa Nota de Venta.",
+                tr(R.string.c_boleta_y_factura_electronica_estaran_dis_2),
                 Toast.LENGTH_SHORT
             ).show()
             return
@@ -349,20 +350,20 @@ class SalesHistoryActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, "Enviar Comprobante PDF"))
+            startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_comprobante_pdf)))
         } else {
-            Toast.makeText(this, "Error al generar comprobante", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_generar_comprobante), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showDeleteConfirmation(items: List<SaleEntity>) {
         AlertDialog.Builder(this)
-            .setTitle("Eliminar Venta")
-            .setMessage("¿Deseas anular esta venta? El stock de los productos se devolverá automáticamente al inventario.")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_venta))
+            .setMessage(tr(R.string.c_deseas_anular_esta_venta_el_stock))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 deleteTransaction(items)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -398,12 +399,12 @@ class SalesHistoryActivity : BaseActivity() {
 
     private fun showDeleteAllConfirmation() {
         AlertDialog.Builder(this)
-            .setTitle("Vaciar Historial")
-            .setMessage("¿Estás seguro de que deseas borrar TODAS las ventas? Esta acción no se puede deshacer.")
-            .setPositiveButton("Vaciar Todo") { _, _ ->
+            .setTitle(tr(R.string.c_vaciar_historial))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_borrar_2))
+            .setPositiveButton(tr(R.string.c_vaciar_todo)) { _, _ ->
                 deleteAllSales()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 

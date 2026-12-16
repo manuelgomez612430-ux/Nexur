@@ -136,7 +136,7 @@ object AppUpdateCoordinator {
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         Toast.makeText(
                             activity,
-                            "Sin conexión a internet para verificar actualizaciones",
+                            tr(R.string.c_sin_conexion_a_internet_para_verificar),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -196,7 +196,7 @@ object AppUpdateCoordinator {
                     } else if (!autoCheck) {
                         Toast.makeText(
                             act,
-                            "Tienes la última versión de GoMezMart instalada ✅",
+                            tr(R.string.c_tienes_la_ultima_version_de_gomezmart),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
@@ -209,7 +209,7 @@ object AppUpdateCoordinator {
                         if (act != null && !act.isFinishing && !act.isDestroyed) {
                             Toast.makeText(
                                 act,
-                                "No se pudo verificar en este momento. Intenta con mejor señal.",
+                                tr(R.string.c_no_se_pudo_verificar_en_este),
                                 Toast.LENGTH_SHORT
                             ).show()
                         }

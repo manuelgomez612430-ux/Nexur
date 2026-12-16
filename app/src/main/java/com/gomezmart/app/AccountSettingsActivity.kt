@@ -50,6 +50,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class AccountSettingsActivity : BaseActivity() {
 
@@ -104,14 +105,14 @@ class AccountSettingsActivity : BaseActivity() {
         val isGuest = user == null || user.isAnonymous || isGuestUser()
 
         if (isGuest || user == null) {
-            binding.tvEditAccountEmail.text = "Sin correo (Modo Invitado)"
-            binding.tvEditGoogleStatus.text = "No vinculado con Google"
+            binding.tvEditAccountEmail.text = tr(R.string.c_sin_correo_modo_invitado)
+            binding.tvEditGoogleStatus.text = tr(R.string.c_no_vinculado_con_google)
             binding.tvEditGoogleStatus.setTextColor(getColor(R.color.slate_400))
             binding.ivGoogleLinkedCheck.visibility = View.GONE
             binding.btnLinkGoogle.visibility = View.VISIBLE
             binding.btnLinkGoogle.isEnabled = true
             binding.btnLinkGoogle.alpha = 1.0f
-            binding.btnLinkGoogle.text = "Vincular"
+            binding.btnLinkGoogle.text = tr(R.string.c_vincular)
             return
         }
 
@@ -119,16 +120,16 @@ class AccountSettingsActivity : BaseActivity() {
         val isLinked = user.providerData.any { it.providerId == GoogleAuthProvider.PROVIDER_ID }
 
         if (isLinked) {
-            binding.tvEditGoogleStatus.text = "Vinculado con Google ✅"
+            binding.tvEditGoogleStatus.text = tr(R.string.c_vinculado_con_google)
             binding.tvEditGoogleStatus.setTextColor(getColor(R.color.emerald_600))
             binding.ivGoogleLinkedCheck.visibility = View.VISIBLE
             binding.btnLinkGoogle.visibility = View.GONE
         } else {
-            binding.tvEditGoogleStatus.text = "No vinculado con Google"
+            binding.tvEditGoogleStatus.text = tr(R.string.c_no_vinculado_con_google)
             binding.tvEditGoogleStatus.setTextColor(getColor(R.color.slate_400))
             binding.ivGoogleLinkedCheck.visibility = View.GONE
             binding.btnLinkGoogle.visibility = View.VISIBLE
-            binding.btnLinkGoogle.text = "Vincular"
+            binding.btnLinkGoogle.text = tr(R.string.c_vincular)
         }
     }
 
@@ -142,7 +143,7 @@ class AccountSettingsActivity : BaseActivity() {
     private fun linkAccountWithGoogle(idToken: String) {
         val user = auth.currentUser ?: return
         val credential = GoogleAuthProvider.getCredential(idToken, null)
-        val loading = AlertDialog.Builder(this).setMessage("Vinculando cuenta...").show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_vinculando_cuenta)).show()
 
         user.linkWithCredential(credential).addOnCompleteListener { task ->
             loading.dismiss()
@@ -180,7 +181,7 @@ class AccountSettingsActivity : BaseActivity() {
                     loadUserData()
                     loadSavedSystems()
                 }
-                Toast.makeText(this, "Cuenta vinculada con éxito ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_cuenta_vinculada_con_exito), Toast.LENGTH_SHORT).show()
                 updateGoogleLinkStatus()
             } else {
                 val (message, _) = GoogleAuthHelper.formatFirebaseGoogleAuthError(
@@ -326,9 +327,9 @@ class AccountSettingsActivity : BaseActivity() {
             }
 
             binding.tvProfileNameDisplay.text = "Modo Invitado"
-            binding.tvProfileEmailDisplay.text = "Sin cuenta registrada"
+            binding.tvProfileEmailDisplay.text = tr(R.string.c_sin_cuenta_registrada)
             binding.tvProfileInitial.text = "?"
-            binding.tvUserAccountType.text = "INVITADO"
+            binding.tvUserAccountType.text = tr(R.string.c_invitado)
 
             // Ocultar campos de información personal, plan/verificación, privacidad y contraseña para Modo Invitado
             binding.tvHeaderPlanVerification.visibility = View.GONE
@@ -348,7 +349,7 @@ class AccountSettingsActivity : BaseActivity() {
             binding.btnLinkGoogle.isEnabled = true
             binding.btnLinkGoogle.alpha = 1.0f
 
-            binding.tvSignOutLabel.text = "Salir del Modo Invitado"
+            binding.tvSignOutLabel.text = tr(R.string.c_salir_del_modo_invitado)
             binding.cardSwitchAccount.visibility = View.GONE
 
             updateGoogleLinkStatus()
@@ -380,7 +381,7 @@ class AccountSettingsActivity : BaseActivity() {
             binding.btnSaveAccountPassword.isEnabled = true
             binding.btnSaveAccountPassword.alpha = 1.0f
 
-            binding.tvSignOutLabel.text = "Cerrar Sesión"
+            binding.tvSignOutLabel.text = tr(R.string.c_cerrar_sesion)
             binding.cardSwitchAccount.visibility =
                 if (com.gomezmart.app.accountswitch.AccountSwitcher.isAvailable(this)) View.VISIBLE else View.GONE
         }
@@ -521,19 +522,19 @@ class AccountSettingsActivity : BaseActivity() {
         when {
             state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.REVOKED -> {
                 binding.ivVerificationStatusIcon.alpha = 0.35f
-                binding.tvVerificationStatusTitle.text = "Verificación revocada"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_revocada)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
-                binding.tvVerificationStatusSubtitle.text = "Tu insignia oficial fue retirada por administración."
+                binding.tvVerificationStatusSubtitle.text = tr(R.string.c_tu_insignia_oficial_fue_retirada_por)
                 binding.btnVerificationAction.visibility = View.GONE
             }
             state.isVerificationPausedByPlan -> {
                 binding.ivVerificationStatusIcon.alpha = 0.55f
-                binding.tvVerificationStatusTitle.text = "Verificación pausada (Plan vencido)"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_pausada_plan_vencido)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B45309"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Tu cuenta sigue aprobada. Renueva tu Plan Profesional, Empresarial o VIP para reactivar la insignia ✓."
+                    tr(R.string.c_tu_cuenta_sigue_aprobada_renueva_tu)
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "Renovar para reactivar ✓"
+                binding.btnVerificationAction.text = tr(R.string.c_renovar_para_reactivar)
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D97706"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
@@ -542,7 +543,7 @@ class AccountSettingsActivity : BaseActivity() {
             // Plan vencido pero dentro de los 30 días de gracia: la ✓ sigue visible hasta la fecha.
             state.isOfficiallyVerified && state.verificationGraceUntil > System.currentTimeMillis() -> {
                 binding.ivVerificationStatusIcon.alpha = 1.0f
-                binding.tvVerificationStatusTitle.text = "Verificación Oficial Activa ✓"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_oficial_activa)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B45309"))
                 // Long.MAX_VALUE = gracia confirmada por el servidor sin fecha conocida.
                 val until = state.verificationGraceUntil
@@ -554,7 +555,7 @@ class AccountSettingsActivity : BaseActivity() {
                     "Tu plan venció: renueva tu plan para mantener la verificación."
                 }
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "Renovar para mantener ✓"
+                binding.btnVerificationAction.text = tr(R.string.c_renovar_para_mantener)
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#D97706"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
@@ -562,7 +563,7 @@ class AccountSettingsActivity : BaseActivity() {
             }
             state.isOfficiallyVerified -> {
                 binding.ivVerificationStatusIcon.alpha = 1.0f
-                binding.tvVerificationStatusTitle.text = "Verificación Oficial Activa ✓"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_oficial_activa)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#047857"))
                 val scopeMsg = if (state.verifiedScope.equals("STORE", ignoreCase = true)) {
                     "Tu tienda publicada y perfil muestran la insignia azul oficial."
@@ -571,7 +572,7 @@ class AccountSettingsActivity : BaseActivity() {
                 }
                 binding.tvVerificationStatusSubtitle.text = scopeMsg
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "Ver estado oficial ✓"
+                binding.btnVerificationAction.text = tr(R.string.c_ver_estado_oficial)
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#059669"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
@@ -579,12 +580,12 @@ class AccountSettingsActivity : BaseActivity() {
             }
             state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.PENDING -> {
                 binding.ivVerificationStatusIcon.alpha = 0.85f
-                binding.tvVerificationStatusTitle.text = "Solicitud en revisión ⏳"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_solicitud_en_revision)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#1D4ED8"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "El equipo de GoMezMart está revisando tu solicitud. Te avisaremos en el buzón del sistema."
+                    tr(R.string.c_el_equipo_de_gomezmart_esta_revisando)
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "Ver / Cancelar solicitud"
+                binding.btnVerificationAction.text = tr(R.string.c_ver_cancelar_solicitud)
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#475569"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.util.VerificationRequestHelper.openOrPrompt(this) { renderPlanAndVerificationCard() }
@@ -592,7 +593,7 @@ class AccountSettingsActivity : BaseActivity() {
             }
             state.verificationStatus == com.gomezmart.app.util.UserPlanVisualHelper.VerificationStatus.REJECTED -> {
                 binding.ivVerificationStatusIcon.alpha = 0.45f
-                binding.tvVerificationStatusTitle.text = "Solicitud no aprobada"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_solicitud_no_aprobada)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
                 val reason = state.rejectionReason.takeIf { it.isNotBlank() }?.let { "Motivo: $it" }
                     ?: "Revisa los datos de tu perfil o negocio e inténtalo nuevamente."
@@ -607,12 +608,12 @@ class AccountSettingsActivity : BaseActivity() {
             }
             com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(planTier) -> {
                 binding.ivVerificationStatusIcon.alpha = 0.9f
-                binding.tvVerificationStatusTitle.text = "Verificación Oficial disponible"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_oficial_disponible)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#0F172A"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Con tu Plan ${com.gomezmart.app.util.BillingManager.getDisplayName(activeCanonicalTier)} puedes solicitar la insignia azul oficial para tu tienda publicada o tu cuenta."
+                    tr(R.string.c_con_tu_plan_puedes_solicitar_la, com.gomezmart.app.util.BillingManager.getDisplayName(activeCanonicalTier))
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "🛡️ Solicitar Verificación"
+                binding.btnVerificationAction.text = tr(R.string.c_solicitar_verificacion)
                 val ctaColor = when (activeCanonicalTier) {
                     com.gomezmart.app.util.BillingManager.TIER_VIP -> android.graphics.Color.parseColor("#7C3AED")
                     com.gomezmart.app.util.BillingManager.TIER_BUSINESS -> com.gomezmart.app.util.UserPlanVisualHelper.COLOR_PREMIUM_GOLD_STROKE
@@ -625,12 +626,12 @@ class AccountSettingsActivity : BaseActivity() {
             }
             else -> {
                 binding.ivVerificationStatusIcon.alpha = 0.35f
-                binding.tvVerificationStatusTitle.text = "Verificación Oficial (Desde Profesional)"
+                binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_oficial_desde_profesional)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#334155"))
                 binding.tvVerificationStatusSubtitle.text =
-                    "Disponible con Plan Profesional, Empresarial o VIP activo para solicitar la insignia azul oficial ✓."
+                    tr(R.string.c_disponible_con_plan_profesional_empresar)
                 binding.btnVerificationAction.visibility = View.VISIBLE
-                binding.btnVerificationAction.text = "⭐ Ver planes GoMezMart"
+                binding.btnVerificationAction.text = tr(R.string.c_ver_planes_gomezmart)
                 binding.btnVerificationAction.backgroundTintList = android.content.res.ColorStateList.valueOf(android.graphics.Color.parseColor("#7C3AED"))
                 binding.btnVerificationAction.setOnClickListener {
                     com.gomezmart.app.dialog.SubscriptionPlansBottomSheet.show(this, billingManager, com.gomezmart.app.util.BillingManager.TIER_PRO)
@@ -1056,15 +1057,15 @@ class AccountSettingsActivity : BaseActivity() {
         val currentIndex = com.gomezmart.app.util.CurrencyManager.indexOf(current)
 
         AlertDialog.Builder(this)
-            .setTitle("Selecciona tu país y moneda 🌎")
+            .setTitle(tr(R.string.c_selecciona_tu_pais_y_moneda))
             .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
                 val chosen = options[which]
                 com.gomezmart.app.util.CurrencyManager.setCurrency(this, chosen, syncToCloud = true)
                 updateCurrencyUI()
-                Toast.makeText(this, "Moneda actualizada a ${chosen.displayName} ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_moneda_actualizada_a, chosen.displayName), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1074,7 +1075,7 @@ class AccountSettingsActivity : BaseActivity() {
         val currentIndex = options.indexOf(currentMessagePrivacy).coerceAtLeast(0)
 
         AlertDialog.Builder(this)
-            .setTitle("Quién puede enviarme mensajes 🔒")
+            .setTitle(tr(R.string.c_quien_puede_enviarme_mensajes))
             .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
                 val chosen = options[which]
                 currentMessagePrivacy = chosen
@@ -1082,7 +1083,7 @@ class AccountSettingsActivity : BaseActivity() {
                 savePrivacySettings(messagePrivacy = chosen)
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1111,23 +1112,23 @@ class AccountSettingsActivity : BaseActivity() {
                     deduplicate = false,
                     awaitCompletion = true
                 )
-                Toast.makeText(this@AccountSettingsActivity, "Privacidad actualizada 🔒", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_privacidad_actualizada), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
-                Toast.makeText(this@AccountSettingsActivity, "No se pudo guardar privacidad en la nube", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_no_se_pudo_guardar_privacidad_en), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun validateAndSavePassword() {
-        if (requireLoginForGuest("configurar una contraseña")) return
+        if (requireLoginForGuest(tr(R.string.c_configurar_una_contrasena))) return
         val newPassword = binding.etAccountPassword.text.toString().trim()
         if (newPassword.length < 6) {
-            Toast.makeText(this, "La contraseña debe tener al menos 6 caracteres ⚠️", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_la_contrasena_debe_tener_al_menos), Toast.LENGTH_SHORT).show()
             return
         }
 
         val user = auth.currentUser ?: return
-        val loading = AlertDialog.Builder(this).setMessage("Guardando contraseña...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_guardando_contrasena)).setCancelable(false).show()
 
         val isEmailLinked = user.providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID }
 
@@ -1135,27 +1136,27 @@ class AccountSettingsActivity : BaseActivity() {
             user.updatePassword(newPassword).addOnCompleteListener { task ->
                 loading.dismiss()
                 if (task.isSuccessful) {
-                    Toast.makeText(this, "Contraseña actualizada con éxito ✅", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_contrasena_actualizada_con_exito), Toast.LENGTH_SHORT).show()
                     binding.etAccountPassword.setText("")
                 } else {
-                    Toast.makeText(this, "Error: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_error, task.exception?.message), Toast.LENGTH_LONG).show()
                 }
             }
         } else {
             val email = user.email ?: run {
                 loading.dismiss()
-                Toast.makeText(this, "No se encontró correo electrónico asociado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_encontro_correo_electronico_asocia), Toast.LENGTH_SHORT).show()
                 return
             }
             val credential = EmailAuthProvider.getCredential(email, newPassword)
             user.linkWithCredential(credential).addOnCompleteListener { task ->
                 loading.dismiss()
                 if (task.isSuccessful) {
-                    Toast.makeText(this, "Contraseña creada y vinculada con éxito ✅", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_contrasena_creada_y_vinculada_con_exito), Toast.LENGTH_SHORT).show()
                     binding.etAccountPassword.setText("")
                     updateGoogleLinkStatus()
                 } else {
-                    Toast.makeText(this, "Error al crear contraseña: ${task.exception?.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_error_al_crear_contrasena, task.exception?.message), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -1179,18 +1180,18 @@ class AccountSettingsActivity : BaseActivity() {
         notice.setOnClickListener {
             val now = System.currentTimeMillis()
             if (now - lastVerificationEmailAt < 60_000L) {
-                Toast.makeText(this, "Ya te lo enviamos. Revisa tu correo (también spam).", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_ya_te_lo_enviamos_revisa_tu), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             lastVerificationEmailAt = now
             val current = auth.currentUser ?: return@setOnClickListener
             current.sendEmailVerification()
                 .addOnSuccessListener {
-                    Toast.makeText(this, "Enlace enviado a ${current.email}. Ábrelo y vuelve a esta pantalla.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_enlace_enviado_a_abrelo_y_vuelve, current.email), Toast.LENGTH_LONG).show()
                 }
                 .addOnFailureListener { e ->
                     lastVerificationEmailAt = 0L
-                    Toast.makeText(this, "No se pudo enviar: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_enviar, e.message), Toast.LENGTH_LONG).show()
                 }
         }
     }
@@ -1198,10 +1199,10 @@ class AccountSettingsActivity : BaseActivity() {
     private var lastVerificationEmailAt = 0L
 
     private fun showPhotoOptionsDialog() {
-        if (requireLoginForGuest("cambiar tu foto de perfil")) return
+        if (requireLoginForGuest(tr(R.string.c_cambiar_tu_foto_de_perfil))) return
         val options = arrayOf("📸 Tomar Foto", "🖼️ Elegir de Galería")
         AlertDialog.Builder(this)
-            .setTitle("Cambiar Foto de Perfil")
+            .setTitle(tr(R.string.c_cambiar_foto_de_perfil))
             .setItems(options) { _, which ->
                 if (which == 0) checkCameraPermission() else pickImageLauncher.launch("image/*")
             }
@@ -1231,7 +1232,7 @@ class AccountSettingsActivity : BaseActivity() {
             return
         }
 
-        val loading = AlertDialog.Builder(this).setMessage("Detectando ubicación...").show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_detectando_ubicacion)).show()
         
         LocationServices.getFusedLocationProviderClient(this).lastLocation.addOnSuccessListener { loc ->
             loading.dismiss()
@@ -1251,26 +1252,26 @@ class AccountSettingsActivity : BaseActivity() {
                             .joinToString(", ")
                         
                         binding.etAddress.setText(displayText)
-                        Toast.makeText(this, "Ubicación detectada: $city", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_ubicacion_detectada, city), Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
-                    Toast.makeText(this, "Error al obtener ciudad", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_error_al_obtener_ciudad), Toast.LENGTH_SHORT).show()
                 }
             } else {
-                Toast.makeText(this, "No se pudo obtener ubicación GPS", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_obtener_ubicacion_gps), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun validateAndSaveProfile() {
-        if (requireLoginForGuest("guardar tu perfil en la nube")) return
+        if (requireLoginForGuest(tr(R.string.c_guardar_tu_perfil_en_la_nube))) return
         val fullName = binding.etFullName.text.toString().trim()
         val phone = binding.etPhone.text.toString().trim()
         val dni = binding.etDni.text.toString().trim()
         val address = binding.etAddress.text.toString().trim()
 
         if (fullName.isEmpty() || phone.isEmpty()) {
-            Toast.makeText(this, "Nombre y Celular son obligatorios ⚠️", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_nombre_y_celular_son_obligatorios), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1279,7 +1280,7 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun saveAllProfileInfo(fullName: String, phone: String, dni: String, address: String) {
         if (isGuestUser()) return
-        val loading = AlertDialog.Builder(this).setMessage("Guardando cambios de cuenta...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_guardando_cambios_de_cuenta)).setCancelable(false).show()
         // Se leen en el hilo principal antes de lanzar el trabajo en segundo plano.
         val allowDirectorySearch = binding.switchAllowDirectorySearch.isChecked
         val shareContactWithFriends = binding.switchShareContactWithFriends.isChecked
@@ -1296,7 +1297,7 @@ class AccountSettingsActivity : BaseActivity() {
                 val normalizedPhone = com.gomezmart.app.util.IdentityGovernanceClient.normalizePhoneE164(phone)
                 if (phone.isNotBlank() && normalizedPhone.isBlank()) {
                     loading.dismiss()
-                    Toast.makeText(this@AccountSettingsActivity, "Ingresa un número de celular válido 📱", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_ingresa_un_numero_de_celular_valido), Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val phoneToSave = normalizedPhone.ifBlank { phone.trim() }
@@ -1325,9 +1326,9 @@ class AccountSettingsActivity : BaseActivity() {
                     is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.AlreadyExists -> {
                         loading.dismiss()
                         AlertDialog.Builder(this@AccountSettingsActivity)
-                            .setTitle("Número ya registrado")
+                            .setTitle(tr(R.string.c_numero_ya_registrado))
                             .setMessage(claimOutcome.message)
-                            .setPositiveButton("Entendido", null)
+                            .setPositiveButton(tr(R.string.c_entendido), null)
                             .show()
                         return@launch
                     }
@@ -1359,7 +1360,7 @@ class AccountSettingsActivity : BaseActivity() {
                             }
                             if (duplicate != null) {
                                 loading.dismiss()
-                                Toast.makeText(this@AccountSettingsActivity, "Este número de celular ya está registrado 🚫", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_este_numero_de_celular_ya_esta), Toast.LENGTH_LONG).show()
                                 return@launch
                             }
                         }
@@ -1396,14 +1397,14 @@ class AccountSettingsActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     loading.dismiss()
-                    Toast.makeText(this@AccountSettingsActivity, "¡Información de cuenta actualizada! ✨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_informacion_de_cuenta_actualizada), Toast.LENGTH_SHORT).show()
                     loadUserData()
                 }
 
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     loading.dismiss()
-                    Toast.makeText(this@AccountSettingsActivity, "Error: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_error, e.message), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -1426,7 +1427,7 @@ class AccountSettingsActivity : BaseActivity() {
             }
 
             val loading = AlertDialog.Builder(this)
-                .setMessage("Cambiando a ${store.name}...")
+                .setMessage(tr(R.string.c_cambiando_a, store.name))
                 .setCancelable(false)
                 .show()
 
@@ -1481,7 +1482,7 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun switchToCollaborativeEnvironment(ownerId: String, businessType: String, name: String? = null, logo: String? = null) {
         val loading = AlertDialog.Builder(this)
-            .setMessage("Entrando como colaborador...")
+            .setMessage(tr(R.string.c_entrando_como_colaborador))
             .setCancelable(false)
             .show()
 
@@ -1512,7 +1513,7 @@ class AccountSettingsActivity : BaseActivity() {
                     getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit()
                         .putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
                     loading.dismiss()
-                    android.widget.Toast.makeText(this@AccountSettingsActivity, "Ya no tienes acceso a ese negocio.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_ya_no_tienes_acceso_a_ese), android.widget.Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putString("local_data_owner_uid", ownerId).apply()
@@ -1534,12 +1535,12 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun showSignOutConfirmationDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Cerrar Sesión 🚪")
-            .setMessage("¿Estás seguro de que deseas cerrar sesión en tu cuenta?")
-            .setPositiveButton("Sí, Cerrar Sesión") { _, _ ->
+            .setTitle(tr(R.string.c_cerrar_sesion_2))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_cerrar))
+            .setPositiveButton(tr(R.string.c_si_cerrar_sesion)) { _, _ ->
                 signOutAndGoToLogin()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1554,7 +1555,7 @@ class AccountSettingsActivity : BaseActivity() {
                 startActivity(intent)
                 finish()
             } catch (e: Exception) {
-                Toast.makeText(this@AccountSettingsActivity, "Error al cerrar sesión: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_error_al_cerrar_sesion, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1587,13 +1588,13 @@ class AccountSettingsActivity : BaseActivity() {
                     confirmDeleteSingleBusiness(store, remainingOwnedCount = (ownedCount - 1).coerceAtLeast(0), collabCount = collabCount)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun setPrimaryBusinessForRole(store: StoreModel) {
         val user = auth.currentUser ?: return
-        val loading = AlertDialog.Builder(this).setMessage("Actualizando rol principal...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_actualizando_rol_principal)).setCancelable(false).show()
         lifecycleScope.launch {
             try {
                 val resolved = com.gomezmart.app.util.AccountRoleResolver.recomputeFromCloudAndPersist(
@@ -1607,10 +1608,10 @@ class AccountSettingsActivity : BaseActivity() {
                 loading.dismiss()
                 binding.tvUserAccountType.text = resolved.roleLabel.uppercase(Locale.ROOT)
                 try { binding.tvUserAccountRoleIcon.text = resolved.icon } catch (_: Exception) {}
-                Toast.makeText(this@AccountSettingsActivity, "Tu perfil ahora muestra: ${resolved.roleLabel} ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_tu_perfil_ahora_muestra, resolved.roleLabel), Toast.LENGTH_SHORT).show()
             } catch (e: Exception) {
                 loading.dismiss()
-                Toast.makeText(this@AccountSettingsActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_no_se_pudo_actualizar_el_negocio), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1623,11 +1624,11 @@ class AccountSettingsActivity : BaseActivity() {
             activeCollabCount = collabCount
         )
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar \"${store.name}\"? ⚠️")
+            .setTitle(tr(R.string.c_eliminar, store.name))
             .setMessage(msg)
-            .setPositiveButton("Sí, Eliminar Negocio") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_eliminar_negocio)) { _, _ ->
                 val loading = AlertDialog.Builder(this)
-                    .setMessage("Eliminando datos de ${store.name} y actualizando tu rol...")
+                    .setMessage(tr(R.string.c_eliminando_datos_de_y_actualizando_tu, store.name))
                     .setCancelable(false)
                     .show()
                 lifecycleScope.launch {
@@ -1645,16 +1646,16 @@ class AccountSettingsActivity : BaseActivity() {
                         loadSavedSystems()
                         Toast.makeText(
                             this@AccountSettingsActivity,
-                            "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}",
+                            tr(R.string.c_negocio_eliminado_tu_rol_actual_es, updatedRole.roleLabel),
                             Toast.LENGTH_LONG
                         ).show()
                     } catch (e: Exception) {
                         loading.dismiss()
-                        Toast.makeText(this@AccountSettingsActivity, "Error al eliminar negocio: ${e.message}", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@AccountSettingsActivity, tr(R.string.c_error_al_eliminar_negocio, e.message), Toast.LENGTH_LONG).show()
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1670,10 +1671,10 @@ class AccountSettingsActivity : BaseActivity() {
                 tvBusinessName.text = item.name
 
                 if (item.phone == "COLLAB") {
-                    tvBusinessType.text = "Participando como: ${item.description}"
+                    tvBusinessType.text = tr(R.string.c_participando_como, item.description)
                     tvBusinessType.setTextColor(root.context.getColor(R.color.purple_600))
                     tvBusinessStatus.visibility = View.VISIBLE
-                    tvBusinessStatus.text = "ENTORNO COMPARTIDO ✨"
+                    tvBusinessStatus.text = tr(R.string.c_entorno_compartido)
                     tvBusinessStatus.setTextColor(root.context.getColor(R.color.sky_600))
                     btnBusinessOptions.visibility = View.GONE
                 } else {
@@ -1686,7 +1687,7 @@ class AccountSettingsActivity : BaseActivity() {
 
                     if (item.phone == "ONLINE") {
                         tvBusinessStatus.visibility = View.VISIBLE
-                        tvBusinessStatus.text = "Tienda Online Activa ●"
+                        tvBusinessStatus.text = tr(R.string.c_tienda_online_activa)
                         tvBusinessStatus.setTextColor(root.context.getColor(R.color.emerald_600))
                     } else {
                         tvBusinessStatus.visibility = View.GONE
@@ -1731,9 +1732,9 @@ class AccountSettingsActivity : BaseActivity() {
 
     /** Ajustes → Perfil de comprador: editar o borrar (Ley 29733). */
     private fun showBuyerProfileOptions() {
-        if (requireLoginForGuest("gestionar tu perfil de comprador")) return
+        if (requireLoginForGuest(tr(R.string.c_gestionar_tu_perfil_de_comprador))) return
         AlertDialog.Builder(this)
-            .setTitle("Perfil de comprador")
+            .setTitle(tr(R.string.c_perfil_de_comprador))
             .setItems(arrayOf("✏️ Ver o editar", "🗑️ Borrar mi perfil de comprador")) { _, which ->
                 if (which == 0) {
                     startActivity(com.gomezmart.app.buyer.BuyerProfileActivity.intent(this))
@@ -1741,21 +1742,21 @@ class AccountSettingsActivity : BaseActivity() {
                     confirmDeleteBuyerProfile()
                 }
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
     private fun confirmDeleteBuyerProfile() {
         AlertDialog.Builder(this)
-            .setTitle("¿Borrar tu perfil de comprador?")
+            .setTitle(tr(R.string.c_borrar_tu_perfil_de_comprador))
             .setMessage(
-                "Borraremos tu nombre real, tu celular verificado, tu dirección y tu DNI. " +
+                tr(R.string.c_borraremos_tu_nombre_real_tu_celular) +
                     "Para volver a pedir tendrás que completarlo otra vez.\n\n" +
                     "Conservamos solo tu historial de entregas y de «No se presentó», y un código cifrado " +
                     "de tu celular para que no se use en otra cuenta. Los pedidos ya hechos borran sus datos " +
                     "de entrega a los 30 días de cerrarse."
             )
-            .setPositiveButton("Borrar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_borrar)) { _, _ ->
                 lifecycleScope.launch {
                     val r = com.gomezmart.app.buyer.BuyerProfileApi.deleteProfile()
                     Toast.makeText(
@@ -1765,7 +1766,7 @@ class AccountSettingsActivity : BaseActivity() {
                     ).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 }

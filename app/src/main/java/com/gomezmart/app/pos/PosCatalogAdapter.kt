@@ -15,6 +15,7 @@ import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductCardVisualHelper
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 data class PosCatalogItem(
     val product: ProductEntity,
@@ -101,17 +102,17 @@ class PosCatalogAdapter(
                 binding.tvPosStockBadge.visibility = View.VISIBLE
                 when {
                     product.stock <= 0 -> {
-                        binding.tvPosStockBadge.text = "Sin stock"
+                        binding.tvPosStockBadge.text = tr(R.string.c_sin_stock)
                         binding.tvPosStockBadge.setBackgroundResource(R.drawable.bg_pos_pill_amber)
                         binding.tvPosStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                     }
                     qty > product.stock -> {
-                        binding.tvPosStockBadge.text = "Stock: ${product.stock}"
+                        binding.tvPosStockBadge.text = tr(R.string.c_stock, product.stock)
                         binding.tvPosStockBadge.setBackgroundResource(R.drawable.bg_pos_pill_amber)
                         binding.tvPosStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                     }
                     product.stock <= 3 -> {
-                        binding.tvPosStockBadge.text = "Quedan ${product.stock}"
+                        binding.tvPosStockBadge.text = tr(R.string.c_quedan, product.stock)
                         binding.tvPosStockBadge.setBackgroundResource(R.drawable.bg_pos_pill_amber)
                         binding.tvPosStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                     }

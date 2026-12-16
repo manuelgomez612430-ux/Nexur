@@ -23,6 +23,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.R
 import com.gomezmart.app.data.LoanStoreConfig
 import com.gomezmart.app.util.LoanComplianceValidator
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet profesional para configurar identidad, disponibilidad, montos,
@@ -92,13 +93,13 @@ object LoanConditionsEditorDialog {
 
         // Título
         root.addView(TextView(context).apply {
-            text = "⚙️ Condiciones y Transparencia"
+            text = tr(R.string.c_condiciones_y_transparencia)
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.slate_900))
         })
         root.addView(TextView(context).apply {
-            text = "Configura condiciones claras para tus clientes y activa el simulador interactivo en tu página."
+            text = tr(R.string.c_configura_condiciones_claras_para_tus_cl)
             textSize = 12.5f
             setTextColor(ContextCompat.getColor(context, R.color.slate_500))
             setPadding(0, dp(4), 0, dp(6))
@@ -224,22 +225,22 @@ object LoanConditionsEditorDialog {
         root.addView(cgTermUnit)
 
         root.addView(TextView(context).apply {
-            text = "Frecuencias de cuota permitidas:"
+            text = tr(R.string.c_frecuencias_de_cuota_permitidas)
             textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.slate_600))
             setPadding(0, dp(8), 0, dp(4))
         })
         val freqRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val cbWeekly = CheckBox(context).apply {
-            text = "Semanal"
+            text = tr(R.string.c_semanal)
             isChecked = currentConfig.allowedFrequencies.contains(LoanStoreConfig.FREQ_WEEKLY)
         }
         val cbBiweekly = CheckBox(context).apply {
-            text = "Quincenal"
+            text = tr(R.string.c_quincenal)
             isChecked = currentConfig.allowedFrequencies.contains(LoanStoreConfig.FREQ_BIWEEKLY)
         }
         val cbMonthly = CheckBox(context).apply {
-            text = "Mensual"
+            text = tr(R.string.c_mensual)
             isChecked = currentConfig.allowedFrequencies.contains(LoanStoreConfig.FREQ_MONTHLY)
         }
         freqRow.addView(cbWeekly)
@@ -276,7 +277,7 @@ object LoanConditionsEditorDialog {
         root.addView(cgRatePeriod)
 
         root.addView(TextView(context).apply {
-            text = "Fórmula del simulador:"
+            text = tr(R.string.c_formula_del_simulador)
             textSize = 12f
             setTextColor(ContextCompat.getColor(context, R.color.slate_600))
             setPadding(0, dp(8), 0, dp(2))
@@ -302,7 +303,7 @@ object LoanConditionsEditorDialog {
         // 5. PRIVACIDAD DE UBICACIÓN
         sectionHeader("5. PRIVACIDAD DE UBICACIÓN")
         val swHideAddress = MaterialSwitch(context).apply {
-            text = "Proteger dirección exacta (mostrar solo zona/distrito)"
+            text = tr(R.string.c_proteger_direccion_exacta_mostrar_solo_z)
             isChecked = currentConfig.hideExactAddress
             textSize = 13f
         }
@@ -317,7 +318,7 @@ object LoanConditionsEditorDialog {
 
         // BOTÓN GUARDAR
         val btnSave = MaterialButton(context).apply {
-            text = "Guardar condiciones ✨"
+            text = tr(R.string.c_guardar_condiciones)
             textSize = 14.5f
             isAllCaps = false
             cornerRadius = dp(14)

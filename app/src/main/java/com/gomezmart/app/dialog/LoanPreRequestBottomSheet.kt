@@ -22,6 +22,7 @@ import com.gomezmart.app.data.LoanPlan
 import com.gomezmart.app.data.LoanSimulationResult
 import com.gomezmart.app.data.LoanStoreConfig
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet de pre-solicitud segura para el comprador.
@@ -52,7 +53,7 @@ object LoanPreRequestBottomSheet {
         scroll.addView(root)
 
         root.addView(TextView(context).apply {
-            text = "💬 Solicitar información de préstamo"
+            text = tr(R.string.c_solicitar_informacion_de_prestamo)
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.slate_900))
@@ -60,7 +61,7 @@ object LoanPreRequestBottomSheet {
 
         if (isPreviewDemo) {
             root.addView(TextView(context).apply {
-                text = "👁️ Modo vista previa: así verán tus clientes la solicitud rápida antes de iniciar chat contigo."
+                text = tr(R.string.c_modo_vista_previa_asi_veran_tus)
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(context, R.color.purple_700))
                 setBackgroundColor(ContextCompat.getColor(context, R.color.purple_50))
@@ -110,7 +111,7 @@ object LoanPreRequestBottomSheet {
 
         // Finalidad opcional
         root.addView(TextView(context).apply {
-            text = "Motivo de la consulta (opcional)"
+            text = tr(R.string.c_motivo_de_la_consulta_opcional)
             textSize = 12.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.slate_700))
@@ -133,7 +134,7 @@ object LoanPreRequestBottomSheet {
             null,
             com.google.android.material.R.attr.textInputOutlinedStyle
         ).apply {
-            hint = "Mensaje breve (ej. horario disponible o consulta)"
+            hint = tr(R.string.c_mensaje_breve_ej_horario_disponible_o)
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             lp.topMargin = dp(10)
@@ -149,7 +150,7 @@ object LoanPreRequestBottomSheet {
 
         // Recordatorio de seguridad
         root.addView(TextView(context).apply {
-            text = "🛡️ Recordatorio de seguridad: No envíes claves, fotos de tarjetas ni dinero por adelantado. Toda evaluación inicial es gratuita."
+            text = tr(R.string.c_recordatorio_de_seguridad_no_envies_clav)
             textSize = 11.5f
             setTextColor(ContextCompat.getColor(context, R.color.amber_700))
             setBackgroundColor(ContextCompat.getColor(context, R.color.amber_50))
@@ -192,7 +193,7 @@ object LoanPreRequestBottomSheet {
 
         // Botón Chat interno
         val btnChat = MaterialButton(context).apply {
-            text = "💬 Consultar por Chat GoMezMart"
+            text = tr(R.string.c_consultar_por_chat_gomezmart)
             isAllCaps = false
             textSize = 14.5f
             cornerRadius = dp(14)
@@ -204,7 +205,7 @@ object LoanPreRequestBottomSheet {
         }
         btnChat.setOnClickListener {
             if (isPreviewDemo) {
-                Toast.makeText(context, "Vista previa: se abriría el Chat con tu resumen prellenado", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_vista_previa_se_abriria_el_chat), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
                 return@setOnClickListener
             }
@@ -219,7 +220,7 @@ object LoanPreRequestBottomSheet {
                 null,
                 com.google.android.material.R.attr.materialButtonOutlinedStyle
             ).apply {
-                text = "📱 Consultar por WhatsApp"
+                text = tr(R.string.c_consultar_por_whatsapp)
                 isAllCaps = false
                 textSize = 14f
                 cornerRadius = dp(14)
@@ -230,7 +231,7 @@ object LoanPreRequestBottomSheet {
             }
             btnWa.setOnClickListener {
                 if (isPreviewDemo) {
-                    Toast.makeText(context, "Vista previa: se abriría WhatsApp con el mensaje estructurado", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr(R.string.c_vista_previa_se_abriria_whatsapp_con), Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
                     return@setOnClickListener
                 }

@@ -24,6 +24,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class ResumenActivity : BaseActivity() {
 
@@ -76,9 +77,9 @@ class ResumenActivity : BaseActivity() {
         """.trimIndent()
 
         AlertDialog.Builder(this)
-            .setTitle("Interpretación de Estadísticas")
+            .setTitle(tr(R.string.c_interpretacion_de_estadisticas))
             .setMessage(android.text.Html.fromHtml(guideText, android.text.Html.FROM_HTML_MODE_COMPACT))
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -155,7 +156,7 @@ class ResumenActivity : BaseActivity() {
                     intent.type = "application/pdf"
                     intent.putExtra(Intent.EXTRA_STREAM, uri)
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    startActivity(Intent.createChooser(intent, "Compartir Reporte PDF"))
+                    startActivity(Intent.createChooser(intent, tr(R.string.c_compartir_reporte_pdf)))
                 }
             } catch (e: Exception) { e.printStackTrace() }
         }
@@ -302,7 +303,7 @@ class ResumenActivity : BaseActivity() {
                 val text2 = itemView.findViewById<TextView>(android.R.id.text2)
                 text1.text = item.first
                 text1.setTextColor(resources.getColor(R.color.slate_900, theme))
-                text2.text = "Vendidos: ${item.second} unidades"
+                text2.text = tr(R.string.c_vendidos_unidades, item.second)
                 text2.setTextColor(resources.getColor(R.color.slate_500, theme))
                 binding.layoutTopProducts.addView(itemView)
             }

@@ -43,6 +43,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class LoanStoreEditorActivity : BaseActivity() {
 
@@ -155,7 +156,7 @@ class LoanStoreEditorActivity : BaseActivity() {
     private fun showImagePickerOptions(type: String) {
         val options = arrayOf("📸 Tomar Fotografía", "🖼️ Elegir de Galería")
         AlertDialog.Builder(this)
-            .setTitle("Seleccionar Imagen")
+            .setTitle(tr(R.string.c_seleccionar_imagen))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> openCamera(type)
@@ -182,7 +183,7 @@ class LoanStoreEditorActivity : BaseActivity() {
         if (isGranted) {
             openCamera(currentCropType)
         } else {
-            Toast.makeText(this, "Se requiere permiso de cámara para tomar fotos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_se_requiere_permiso_de_camara_para), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -199,7 +200,7 @@ class LoanStoreEditorActivity : BaseActivity() {
             cameraImageUri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             takePhotoLauncher.launch(cameraImageUri!!)
         } catch (e: Exception) {
-            Toast.makeText(this, "Error al abrir cámara: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_camara, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -232,7 +233,7 @@ class LoanStoreEditorActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (requireLoginForGuest("publicar tu tienda de préstamos en el Mercado en Línea")) {
+        if (requireLoginForGuest(tr(R.string.c_publicar_tu_tienda_de_prestamos_en))) {
             finish()
             return
         }
@@ -350,7 +351,7 @@ class LoanStoreEditorActivity : BaseActivity() {
                 val validation = isDataComplete()
                 if (!validation.first) {
                     buttonView.isChecked = false
-                    Toast.makeText(this, "⚠️ Para publicar en el mercado, completa: ${validation.second}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_para_publicar_en_el_mercado_completa, validation.second), Toast.LENGTH_LONG).show()
                 }
             }
             updateButtonState()
@@ -359,7 +360,7 @@ class LoanStoreEditorActivity : BaseActivity() {
 
     private fun showMainImageOptions(type: String) {
         val options = arrayOf("🔄 Reemplazar Imagen", "✏️ Editar Imagen")
-        AlertDialog.Builder(this).setTitle("Gestionar Imagen").setItems(options) { _, which ->
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_gestionar_imagen)).setItems(options) { _, which ->
             when (which) {
                 0 -> showImagePickerOptions(type)
                 1 -> {
@@ -369,7 +370,7 @@ class LoanStoreEditorActivity : BaseActivity() {
                     if (currentUri != null) {
                         startCrop(currentUri, type)
                     } else if (!currentTag.isNullOrEmpty()) {
-                        Toast.makeText(this, "Preparando imagen...", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_preparando_imagen), Toast.LENGTH_SHORT).show()
                         lifecycleScope.launch(Dispatchers.IO) {
                             try {
                                 val file = Glide.with(this@LoanStoreEditorActivity)
@@ -388,12 +389,12 @@ class LoanStoreEditorActivity : BaseActivity() {
                                 }
                             } catch (e: Exception) {
                                 withContext(Dispatchers.Main) {
-                                    Toast.makeText(this@LoanStoreEditorActivity, "Error al cargar la imagen para editar", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(this@LoanStoreEditorActivity, tr(R.string.c_error_al_cargar_la_imagen_para), Toast.LENGTH_SHORT).show()
                                 }
                             }
                         }
                     } else {
-                        Toast.makeText(this, "No hay imagen para editar", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_no_hay_imagen_para_editar), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -471,7 +472,7 @@ class LoanStoreEditorActivity : BaseActivity() {
 
     private fun showImageOptions(sectionId: String, imageIndex: Int, isLocal: Boolean) {
         val options = arrayOf("🗑️ Eliminar Imagen", "🔄 Reemplazar Imagen")
-        AlertDialog.Builder(this).setTitle("Gestionar Imagen").setItems(options) { _, which ->
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_gestionar_imagen)).setItems(options) { _, which ->
             val idx = extraSections.indexOfFirst { it.id == sectionId }
             if (idx == -1) return@setItems
             if (which == 0) {
@@ -586,7 +587,7 @@ class LoanStoreEditorActivity : BaseActivity() {
         val isOnline = isComplete && binding.switchActivateLoanMarket.isChecked
 
         if (name.isEmpty() && desc.isEmpty()) {
-            Toast.makeText(this, "Ingresa al menos el nombre del negocio para guardar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ingresa_al_menos_el_nombre_del), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -765,7 +766,7 @@ class LoanStoreEditorActivity : BaseActivity() {
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
                     progress.dismiss()
-                    Toast.makeText(this@LoanStoreEditorActivity, "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@LoanStoreEditorActivity, tr(R.string.c_error, e.message), Toast.LENGTH_LONG).show()
                 }
             }
         }
@@ -810,7 +811,7 @@ class LoanStoreEditorActivity : BaseActivity() {
         val desc = binding.etLoanStoreDesc.text.toString().trim()
         val owner = binding.etEditOwnerName.text.toString().trim()
         if (name.isEmpty() || desc.isEmpty()) {
-            Toast.makeText(this, "Completa los datos básicos ✨", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_completa_los_datos_basicos), Toast.LENGTH_LONG).show()
             return
         }
         val progress = ProgressDialog(this).apply {
@@ -830,18 +831,18 @@ class LoanStoreEditorActivity : BaseActivity() {
                 if (sectionsList.isNotEmpty() || themeMap.isNotEmpty() || businessInfo.isNotEmpty()) {
                     showAiPreviewDialog(businessInfo, themeMap, sectionsList)
                 } else {
-                    Toast.makeText(this@LoanStoreEditorActivity, "Error en propuesta IA", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoanStoreEditorActivity, tr(R.string.c_error_en_propuesta_ia), Toast.LENGTH_SHORT).show()
                 }
             } catch (e: Exception) {
                 progress.dismiss()
-                Toast.makeText(this@LoanStoreEditorActivity, "Error IA: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LoanStoreEditorActivity, tr(R.string.c_error_ia, e.message), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun showAiPreviewDialog(proposedInfo: Map<String, String>, proposedTheme: Map<String, String>, proposedSections: List<Map<String, String>>) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("✨ Propuesta de RE-DISEÑO TOTAL")
+        builder.setTitle(tr(R.string.c_propuesta_de_re_diseno_total))
         val scrollView = ScrollView(this)
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(50, 30, 50, 30) }
         scrollView.addView(container)
@@ -855,7 +856,7 @@ class LoanStoreEditorActivity : BaseActivity() {
             container.addView(tv)
         }
         builder.setView(scrollView)
-        builder.setPositiveButton("REEMPLAZAR Y APLICAR") { _, _ ->
+        builder.setPositiveButton(tr(R.string.c_reemplazar_y_aplicar)) { _, _ ->
             proposedInfo["name"]?.let { binding.etLoanStoreName.setText(it) }
             proposedInfo["description"]?.let { binding.etLoanStoreDesc.setText(it) }
             currentTheme.clear()
@@ -865,9 +866,9 @@ class LoanStoreEditorActivity : BaseActivity() {
                 extraSections.add(StoreSection(id = UUID.randomUUID().toString(), title = sec["title"] ?: "", description = sec["description"] ?: ""))
             }
             renderExtraSections()
-            Toast.makeText(this, "¡Financiera transformada por la IA! 🪄✨", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_financiera_transformada_por_la_ia), Toast.LENGTH_SHORT).show()
         }
-        builder.setNegativeButton("Cancelar", null)
+        builder.setNegativeButton(tr(R.string.c_cancelar), null)
         builder.show()
     }
 }

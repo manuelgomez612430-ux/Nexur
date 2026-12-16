@@ -32,6 +32,7 @@ import com.google.firebase.firestore.SetOptions
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.io.File
+import com.gomezmart.app.util.tr
 
 class ProfileSetupActivity : BaseActivity() {
 
@@ -93,7 +94,7 @@ class ProfileSetupActivity : BaseActivity() {
         SessionManager.setLoginInProgress(this, true)
 
         onBackPressedDispatcher.addCallback(this) {
-            Toast.makeText(this@ProfileSetupActivity, "Por favor completa tu perfil para continuar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@ProfileSetupActivity, tr(R.string.c_por_favor_completa_tu_perfil_para), Toast.LENGTH_SHORT).show()
         }
 
         setupListeners()
@@ -196,7 +197,7 @@ class ProfileSetupActivity : BaseActivity() {
     private fun showPhotoOptionsDialog() {
         val options = arrayOf("📸 Tomar Foto", "🖼️ Elegir de Galería")
         AlertDialog.Builder(this)
-            .setTitle("Foto de Perfil")
+            .setTitle(tr(R.string.c_foto_de_perfil))
             .setItems(options) { _, which ->
                 if (which == 0) checkCameraPermission() else pickImageLauncher.launch("image/*")
             }
@@ -228,18 +229,18 @@ class ProfileSetupActivity : BaseActivity() {
         val phone = binding.etSetupPhone.text.toString().trim()
 
         if (email.isEmpty() || !android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-            Toast.makeText(this, "Ingresa un correo electrónico válido 📧", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ingresa_un_correo_electronico_valido), Toast.LENGTH_SHORT).show()
             return
         }
 
         if (names.isEmpty() || surnames.isEmpty()) {
-            Toast.makeText(this, "Completa tus nombres y apellidos ⚠️", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_completa_tus_nombres_y_apellidos), Toast.LENGTH_SHORT).show()
             return
         }
 
         val cleanPhoneDigits = phone.replace(Regex("[^0-9]"), "")
         if (phone.isNotEmpty() && cleanPhoneDigits.length !in 7..15) {
-            Toast.makeText(this, "Si ingresas un celular, debe ser un número válido 📱", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_si_ingresas_un_celular_debe_ser), Toast.LENGTH_LONG).show()
             return
         }
 
@@ -251,7 +252,7 @@ class ProfileSetupActivity : BaseActivity() {
     }
 
     private fun saveAll(fullName: String, phone: String, email: String) {
-        val loading = AlertDialog.Builder(this).setMessage("Guardando perfil...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_guardando_perfil)).setCancelable(false).show()
 
         lifecycleScope.launch {
             try {
@@ -267,7 +268,7 @@ class ProfileSetupActivity : BaseActivity() {
                 }
                 if (phone.isNotBlank() && normalizedPhone.isBlank()) {
                     loading.dismiss()
-                    Toast.makeText(this@ProfileSetupActivity, "Si ingresas un celular, debe ser un número válido 📱", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@ProfileSetupActivity, tr(R.string.c_si_ingresas_un_celular_debe_ser), Toast.LENGTH_LONG).show()
                     return@launch
                 }
 
@@ -294,9 +295,9 @@ class ProfileSetupActivity : BaseActivity() {
                     is com.gomezmart.app.util.IdentityGovernanceClient.ClaimIdentityOutcome.AlreadyExists -> {
                         loading.dismiss()
                         AlertDialog.Builder(this@ProfileSetupActivity)
-                            .setTitle("Datos ya registrados")
+                            .setTitle(tr(R.string.c_datos_ya_registrados))
                             .setMessage(claimOutcome.message)
-                            .setPositiveButton("Entendido", null)
+                            .setPositiveButton(tr(R.string.c_entendido), null)
                             .show()
                         return@launch
                     }
@@ -327,7 +328,7 @@ class ProfileSetupActivity : BaseActivity() {
                             }
                             if (duplicate != null) {
                                 loading.dismiss()
-                                Toast.makeText(this@ProfileSetupActivity, "Este número de celular ya está registrado en otra cuenta 🚫", Toast.LENGTH_LONG).show()
+                                Toast.makeText(this@ProfileSetupActivity, tr(R.string.c_este_numero_de_celular_ya_esta_2), Toast.LENGTH_LONG).show()
                                 return@launch
                             }
                         }
@@ -366,13 +367,13 @@ class ProfileSetupActivity : BaseActivity() {
                 SessionManager.setLoginInProgress(this@ProfileSetupActivity, false)
 
                 loading.dismiss()
-                Toast.makeText(this@ProfileSetupActivity, "¡Perfil guardado con éxito! ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ProfileSetupActivity, tr(R.string.c_perfil_guardado_con_exito), Toast.LENGTH_SHORT).show()
                 navigateToHome()
 
             } catch (e: Exception) {
                 loading.dismiss()
                 Log.e("ProfileSetup", "Error saving: ${e.message}")
-                Toast.makeText(this@ProfileSetupActivity, "Error al guardar: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@ProfileSetupActivity, tr(R.string.c_error_al_guardar, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }

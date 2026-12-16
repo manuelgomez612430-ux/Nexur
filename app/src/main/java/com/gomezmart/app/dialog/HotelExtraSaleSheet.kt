@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.gomezmart.app.util.tr
 
 /**
  * Flujo reutilizable para vender / cargar un producto adicional del hotel (minibar / tiendita)
@@ -103,12 +104,12 @@ object HotelExtraSaleSheet {
                         )
                     } else {
                         AlertDialog.Builder(context)
-                            .setTitle("Producto no encontrado")
-                            .setMessage("No encontramos ningún producto adicional con el código \"$raw\".\n\n¿Deseas registrarlo ahora en la tienda del hotel?")
-                            .setPositiveButton("Agregar producto") { _, _ ->
+                            .setTitle(tr(R.string.c_producto_no_encontrado))
+                            .setMessage(tr(R.string.c_no_encontramos_ningun_producto_adicional, raw))
+                            .setPositiveButton(tr(R.string.c_agregar_producto)) { _, _ ->
                                 onOpenAddProductWithCode?.invoke(raw)
                             }
-                            .setNeutralButton("Elegir de la lista") { _, _ ->
+                            .setNeutralButton(tr(R.string.c_elegir_de_la_lista)) { _, _ ->
                                 showChargeSheet(
                                     context = context,
                                     lifecycleScope = lifecycleScope,
@@ -120,7 +121,7 @@ object HotelExtraSaleSheet {
                                     onChargeCompleted = onChargeCompleted
                                 )
                             }
-                            .setNegativeButton("Cancelar", null)
+                            .setNegativeButton(tr(R.string.c_cancelar), null)
                             .show()
                     }
                 }
@@ -190,14 +191,14 @@ object HotelExtraSaleSheet {
         }
 
         val symbol = CurrencyManager.getSymbol(context)
-        b.tilManualAmount.hint = "Monto ($symbol)"
+        b.tilManualAmount.hint = tr(R.string.c_monto, symbol)
 
         if (fixedBooking != null && fixedRoom != null) {
-            b.tvSaleSheetTitle.text = "Añadir Consumo · Hab. ${fixedRoom.number}"
-            b.tvSaleSheetSubtitle.text = "Se cargará a ${fixedBooking.guestName}"
+            b.tvSaleSheetTitle.text = tr(R.string.c_anadir_consumo_hab, fixedRoom.number)
+            b.tvSaleSheetSubtitle.text = tr(R.string.c_se_cargara_a, fixedBooking.guestName)
         } else {
-            b.tvSaleSheetTitle.text = "Vender Producto Adicional"
-            b.tvSaleSheetSubtitle.text = "Se sumará a la cuenta de la habitación o huésped"
+            b.tvSaleSheetTitle.text = tr(R.string.c_vender_producto_adicional)
+            b.tvSaleSheetSubtitle.text = tr(R.string.c_se_sumara_a_la_cuenta_de)
         }
 
         b.btnCloseSaleSheet.setOnClickListener { dialog.dismiss() }
@@ -261,12 +262,12 @@ object HotelExtraSaleSheet {
                 quantity = 0
                 b.tvQtyValue.text = "0"
                 b.tvSaleSubtotal.text = CurrencyManager.format(0.0, context)
-                b.tvStockWarning.text = "Producto agotado. Repón stock en Tienda / Extras para venderlo."
+                b.tvStockWarning.text = tr(R.string.c_producto_agotado_repon_stock_en_tienda)
                 b.tvStockWarning.isVisible = true
                 b.btnQtyMinus.isEnabled = false
                 b.btnQtyPlus.isEnabled = false
                 b.btnConfirmExtraSale.isEnabled = false
-                b.btnConfirmExtraSale.text = "Sin stock disponible"
+                b.btnConfirmExtraSale.text = tr(R.string.c_sin_stock_disponible)
                 return
             }
 
@@ -281,10 +282,10 @@ object HotelExtraSaleSheet {
             val target = selectedTarget
             if (target != null) {
                 b.btnConfirmExtraSale.isEnabled = true
-                b.btnConfirmExtraSale.text = "Cargar ${CurrencyManager.format(subtotal, context)} · Hab. ${target.room.number}"
+                b.btnConfirmExtraSale.text = tr(R.string.c_cargar_hab, CurrencyManager.format(subtotal, context), target.room.number)
             } else {
                 b.btnConfirmExtraSale.isEnabled = false
-                b.btnConfirmExtraSale.text = "Selecciona una habitación o huésped"
+                b.btnConfirmExtraSale.text = tr(R.string.c_selecciona_una_habitacion_o_huesped)
             }
         }
 
@@ -314,7 +315,7 @@ object HotelExtraSaleSheet {
                 val concept = b.etManualConcept.text?.toString()?.trim().orEmpty()
                 val amount = b.etManualAmount.text?.toString()?.replace(",", ".")?.trim()?.toDoubleOrNull() ?: 0.0
                 if (concept.isEmpty() || amount <= 0.0) {
-                    Toast.makeText(context, "Ingresa un concepto y un monto mayor a 0", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr(R.string.c_ingresa_un_concepto_y_un_monto), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 b.btnConfirmManualCharge.isEnabled = false
@@ -331,7 +332,7 @@ object HotelExtraSaleSheet {
                     SyncManager(context.applicationContext).syncHotelChargeToCloud(charge)
                     Toast.makeText(
                         context,
-                        "Cargo agregado: $concept (${CurrencyManager.format(amount, context)}) ✅",
+                        tr(R.string.c_cargo_agregado, concept, CurrencyManager.format(amount, context)),
                         Toast.LENGTH_SHORT
                     ).show()
                     onChargeCompleted?.invoke()
@@ -401,7 +402,7 @@ object HotelExtraSaleSheet {
                 } else {
                     "Al día"
                 }
-                itemB.tvTargetRoomSubtitle.text = "Hab. ${t.room.number} · $balanceText"
+                itemB.tvTargetRoomSubtitle.text = tr(R.string.c_hab, t.room.number, balanceText)
                 itemB.tvTargetSelectedCheck.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE
                 itemB.cardRoomTarget.strokeColor = ContextCompat.getColor(
                     context,
@@ -475,7 +476,7 @@ object HotelExtraSaleSheet {
                 quantity++
                 refreshSelectedUi()
             } else {
-                Toast.makeText(context, "Solo hay ${prod.stock} disponibles en inventario", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_solo_hay_disponibles_en_inventario, prod.stock), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -501,7 +502,7 @@ object HotelExtraSaleSheet {
             val prod = selectedProduct ?: return@setOnClickListener
             val target = selectedTarget ?: return@setOnClickListener
             if (prod.trackStock && quantity > prod.stock) {
-                Toast.makeText(context, "No hay suficiente stock disponible", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_no_hay_suficiente_stock_disponible), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             b.btnConfirmExtraSale.isEnabled = false
@@ -544,7 +545,7 @@ object HotelExtraSaleSheet {
 
                 Toast.makeText(
                     context,
-                    "✅ $concept cargado a Hab. ${target.room.number} (${target.booking.guestName})",
+                    tr(R.string.c_cargado_a_hab, concept, target.room.number, target.booking.guestName),
                     Toast.LENGTH_LONG
                 ).show()
                 onChargeCompleted?.invoke()

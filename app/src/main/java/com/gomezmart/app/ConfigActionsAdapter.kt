@@ -9,6 +9,7 @@ import android.view.animation.AnimationUtils
 import android.widget.TextView
 import android.widget.Toast
 import androidx.recyclerview.widget.RecyclerView
+import com.gomezmart.app.util.tr
 
 class ConfigActionsAdapter(
     private val context: Context,
@@ -68,7 +69,7 @@ class ConfigActionsAdapter(
                         holder.itemView.setBackgroundColor(originalColor)
                     }, 500)
 
-                    Toast.makeText(context, "Límite alcanzado: Máximo 5 herramientas", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr(R.string.c_limite_alcanzado_maximo_5_herramientas), Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -297,7 +297,7 @@ object AppRemoteConfigGuard {
                 .setTitle(title)
                 .setMessage(message)
                 .setCancelable(false)
-                .setPositiveButton("Salir") { _, _ ->
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_salir)) { _, _ ->
                     activity.finishAffinity()
                 }
                 .show()
@@ -327,7 +327,7 @@ object AppRemoteConfigGuard {
                 .setTitle(title)
                 .setMessage(message)
                 .setCancelable(false)
-                .setPositiveButton("Actualizar ahora") { _, _ ->
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_actualizar_ahora)) { _, _ ->
                     try {
                         activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(updateUrl)))
                     } catch (_: Exception) {}

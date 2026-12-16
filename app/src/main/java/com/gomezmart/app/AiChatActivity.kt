@@ -22,6 +22,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class AiChatActivity : BaseActivity() {
 
@@ -40,7 +41,7 @@ class AiChatActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (requireLoginForGuest("usar el Asesor IA")) {
+        if (requireLoginForGuest(tr(R.string.c_usar_el_asesor_ia))) {
             finish()
             return
         }
@@ -125,9 +126,9 @@ class AiChatActivity : BaseActivity() {
 
         binding.btnResetAiChat.setOnClickListener {
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Reiniciar conversación")
-                .setMessage("¿Deseas reiniciar la sesión con Nexi y volver a ver las sugerencias?")
-                .setPositiveButton("Sí, reiniciar") { _, _ ->
+                .setTitle(tr(R.string.c_reiniciar_conversacion))
+                .setMessage(tr(R.string.c_deseas_reiniciar_la_sesion_con_nexi))
+                .setPositiveButton(tr(R.string.c_si_reiniciar)) { _, _ ->
                     messages.clear()
                     messages.add(
                         AiMessage(
@@ -138,9 +139,9 @@ class AiChatActivity : BaseActivity() {
                     saveMessages()
                     adapter.notifyDataSetChanged()
                     updateWelcomeVisibility()
-                    Toast.makeText(this, "Conversación reiniciada ✨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_conversacion_reiniciada), Toast.LENGTH_SHORT).show()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 
@@ -174,12 +175,12 @@ class AiChatActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     if (overduePairs.isEmpty()) {
-                        Toast.makeText(this@AiChatActivity, "No hay clientes con deuda pendiente", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@AiChatActivity, tr(R.string.c_no_hay_clientes_con_deuda_pendiente), Toast.LENGTH_SHORT).show()
                         return@withContext
                     }
                     val names = overduePairs.map { "${it.first.name} (${com.gomezmart.app.util.CurrencyManager.format(it.second, this@AiChatActivity)})" }.toTypedArray()
                     androidx.appcompat.app.AlertDialog.Builder(this@AiChatActivity)
-                        .setTitle("📲 Enviar WhatsApp a Cliente")
+                        .setTitle(tr(R.string.c_enviar_whatsapp_a_cliente))
                         .setItems(names) { _, which ->
                             val (client, debt) = overduePairs[which]
                             val msg = "Hola ${client.name}, te escribo de GoMezMart para recordarte amablemente tu saldo pendiente de ${com.gomezmart.app.util.CurrencyManager.format(debt, this@AiChatActivity)}. Quedamos atentos a tu abono. ¡Muchas gracias! 🤝"
@@ -190,7 +191,7 @@ class AiChatActivity : BaseActivity() {
                             try {
                                 startActivity(intent)
                             } catch (e: Exception) {
-                                Toast.makeText(this@AiChatActivity, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(this@AiChatActivity, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
                             }
                         }
                         .show()
@@ -387,7 +388,7 @@ class AiChatActivity : BaseActivity() {
                         try {
                             holder.itemView.context.startActivity(intent)
                         } catch (e: Exception) {
-                            Toast.makeText(holder.itemView.context, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(holder.itemView.context, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
                         }
                     }
                 } else {

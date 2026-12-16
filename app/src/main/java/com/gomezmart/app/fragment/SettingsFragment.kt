@@ -22,6 +22,7 @@ import com.gomezmart.app.LoginActivity
 import com.gomezmart.app.R
 import com.gomezmart.app.Updater
 import com.gomezmart.app.databinding.FragmentSettingsBinding
+import com.gomezmart.app.util.tr
 
 class SettingsFragment : Fragment() {
 
@@ -56,8 +57,8 @@ class SettingsFragment : Fragment() {
         val isGuest = (activity as? BaseActivity)?.isGuestUser() == true || user == null || user.isAnonymous
         if (isGuest) {
             binding.tvUserNameSettings.text = "Modo Invitado"
-            binding.tvUserEmailSettings.text = "Inicia sesión para guardar en la nube"
-            binding.tvUserAccountTypeSettings.text = "INVITADO"
+            binding.tvUserEmailSettings.text = tr(R.string.c_inicia_sesion_para_guardar_en_la)
+            binding.tvUserAccountTypeSettings.text = tr(R.string.c_invitado)
             try {
                 binding.tvUserAccountRoleIconSettings.text = "👤"
             } catch (e: Exception) {}

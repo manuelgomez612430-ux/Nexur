@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class ManageLocationsActivity : BaseActivity() {
 
@@ -45,7 +46,7 @@ class ManageLocationsActivity : BaseActivity() {
         loadLocations()
 
         binding.btnAddLocation.setOnClickListener {
-            if (requireLoginForGuest("guardar direcciones en tu cuenta")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_guardar_direcciones_en_tu_cuenta))) return@setOnClickListener
             startActivity(Intent(this, AddLocationActivity::class.java))
         }
     }
@@ -116,23 +117,23 @@ class ManageLocationsActivity : BaseActivity() {
                     resolved.copy(address = location.address.ifEmpty { resolved.address })
                 )
 
-                Toast.makeText(this@ManageLocationsActivity, "Ubicación principal establecida 📍", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ManageLocationsActivity, tr(R.string.c_ubicacion_principal_establecida), Toast.LENGTH_SHORT).show()
 
             } catch (e: Exception) {
-                Toast.makeText(this@ManageLocationsActivity, "Error al actualizar prioridad", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@ManageLocationsActivity, tr(R.string.c_error_al_actualizar_prioridad), Toast.LENGTH_SHORT).show()
             }
         }
     }
 
     private fun showDeleteConfirmation(location: UserLocation) {
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar ubicación?")
-            .setMessage("¿Estás seguro de eliminar '${location.title}'?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_ubicacion))
+            .setMessage(tr(R.string.c_estas_seguro_de_eliminar, location.title))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 val userId = auth.currentUser?.uid ?: return@setPositiveButton
                 db.collection("users").document(userId).collection("locations").document(location.id).delete()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -161,7 +162,7 @@ class ManageLocationsActivity : BaseActivity() {
                 
                 if (item.reference.isNotEmpty()) {
                     tvLocationReference.visibility = View.VISIBLE
-                    tvLocationReference.text = "Ref: ${item.reference}"
+                    tvLocationReference.text = tr(R.string.c_ref_2, item.reference)
                 } else {
                     tvLocationReference.visibility = View.GONE
                 }

@@ -24,12 +24,12 @@ class VoiceRecognitionHelper(private val context: Context) {
         this.onResult = callback
 
         if (androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.RECORD_AUDIO) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(context, "Se requiere permiso de micrófono para dictar 🎙️", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr(R.string.c_se_requiere_permiso_de_microfono_para_2), Toast.LENGTH_SHORT).show()
             return
         }
 
         if (!SpeechRecognizer.isRecognitionAvailable(context)) {
-            Toast.makeText(context, "El dictado por voz no está disponible en este dispositivo", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, tr(R.string.c_el_dictado_por_voz_no_esta), Toast.LENGTH_SHORT).show()
             return
         }
 

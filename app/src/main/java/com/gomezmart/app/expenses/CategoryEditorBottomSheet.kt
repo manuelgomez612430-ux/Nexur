@@ -24,6 +24,7 @@ import com.gomezmart.app.databinding.BottomSheetCategoryEditorBinding
 import com.gomezmart.app.util.CurrencyManager
 import kotlinx.coroutines.launch
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class CategoryEditorBottomSheet : BottomSheetDialogFragment() {
 
@@ -97,7 +98,7 @@ class CategoryEditorBottomSheet : BottomSheetDialogFragment() {
         binding.tilCatBudget.prefixText = CurrencyManager.getPrefix(requireContext())
 
         existingCategory?.let { cat ->
-            binding.tvCategoryEditorTitle.text = "Editar Categoría"
+            binding.tvCategoryEditorTitle.text = tr(R.string.c_editar_categoria)
             binding.etCatName.setText(cat.name)
             if (cat.monthlyBudget > 0.0) {
                 binding.etCatBudget.setText(ExpenseCalculatorEngine.formatEditableResult(cat.monthlyBudget))
@@ -133,7 +134,7 @@ class CategoryEditorBottomSheet : BottomSheetDialogFragment() {
         binding.btnSaveCategory.setOnClickListener {
             val name = binding.etCatName.text?.toString()?.trim().orEmpty()
             if (name.isEmpty()) {
-                Toast.makeText(requireContext(), "Escribe un nombre para la categoría", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(R.string.c_escribe_un_nombre_para_la_categoria), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val budget = binding.etCatBudget.text?.toString()?.replace(",", ".")?.toDoubleOrNull() ?: 0.0

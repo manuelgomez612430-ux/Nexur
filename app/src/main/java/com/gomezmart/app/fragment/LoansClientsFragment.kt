@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class LoansClientsFragment : Fragment() {
 
@@ -139,7 +140,7 @@ class LoansClientsFragment : Fragment() {
         try {
             voiceLauncher.launch(intent)
         } catch (e: Exception) {
-            Toast.makeText(requireContext(), "La búsqueda por voz no está disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), tr(R.string.c_la_busqueda_por_voz_no_esta), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -182,11 +183,11 @@ class LoansClientsFragment : Fragment() {
                     binding.rvLoanClientsFrag.visibility = View.GONE
                     binding.layoutEmptyLoanClientsFrag.visibility = View.VISIBLE
                     if (query.isNotEmpty()) {
-                        binding.tvEmptyLoanClientsTitleFrag.text = "No se encontraron clientes"
-                        binding.tvEmptyLoanClientsSubtitleFrag.text = "No hay coincidencias para '$query'."
+                        binding.tvEmptyLoanClientsTitleFrag.text = tr(R.string.c_no_se_encontraron_clientes)
+                        binding.tvEmptyLoanClientsSubtitleFrag.text = tr(R.string.c_no_hay_coincidencias_para, query)
                     } else {
-                        binding.tvEmptyLoanClientsTitleFrag.text = "No hay ningún cliente registrado"
-                        binding.tvEmptyLoanClientsSubtitleFrag.text = "Toca el botón para registrar tu primer cliente o préstamo."
+                        binding.tvEmptyLoanClientsTitleFrag.text = tr(R.string.c_no_hay_ningun_cliente_registrado)
+                        binding.tvEmptyLoanClientsSubtitleFrag.text = tr(R.string.c_toca_el_boton_para_registrar_tu)
                     }
                 } else {
                     binding.rvLoanClientsFrag.visibility = View.VISIBLE
@@ -276,25 +277,25 @@ class LoansClientsFragment : Fragment() {
                     tvClientInfo.visibility = View.VISIBLE
                 }
                 val sym = currencySymbol ?: com.gomezmart.app.util.CurrencyManager.getSymbol(root.context).also { currencySymbol = it }
-                tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, sym)}"
+                tvClientPendingBalance.text = tr(R.string.c_deuda, com.gomezmart.app.util.CurrencyManager.format(balance, sym))
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
 
                 // Origen de los fondos del préstamo (Personal / Presupuesto / Mixto)
                 when (itemWithDebt.fundingSource) {
                     "PERSONAL" -> {
-                        tvClientFundingSource.text = "👤 Capital Personal"
+                        tvClientFundingSource.text = tr(R.string.c_capital_personal)
                         tvClientFundingSource.background = requireContext().getDrawable(R.drawable.bg_pill_purple_light)
                         tvClientFundingSource.setTextColor(requireContext().getColor(R.color.purple_600))
                         tvClientFundingSource.visibility = View.VISIBLE
                     }
                     "BUDGET" -> {
-                        tvClientFundingSource.text = "💼 Presupuesto del Negocio"
+                        tvClientFundingSource.text = tr(R.string.c_presupuesto_del_negocio)
                         tvClientFundingSource.background = requireContext().getDrawable(R.drawable.bg_pill_emerald_light)
                         tvClientFundingSource.setTextColor(requireContext().getColor(R.color.emerald_600))
                         tvClientFundingSource.visibility = View.VISIBLE
                     }
                     "MIXED" -> {
-                        tvClientFundingSource.text = "🔀 Mixto"
+                        tvClientFundingSource.text = tr(R.string.c_mixto)
                         tvClientFundingSource.background = requireContext().getDrawable(R.drawable.bg_pill_amber_light)
                         tvClientFundingSource.setTextColor(requireContext().getColor(R.color.orange_600))
                         tvClientFundingSource.visibility = View.VISIBLE
@@ -303,15 +304,15 @@ class LoansClientsFragment : Fragment() {
                 }
                 
                 if (itemWithDebt.totalOverdueCount >= 1) {
-                    chipClientScore.text = "¡CON MORA! ⚡"
+                    chipClientScore.text = tr(R.string.c_con_mora)
                     chipClientScore.setChipBackgroundColorResource(R.color.red_600)
                     chipClientScore.setTextColor(requireContext().getColor(R.color.white))
                 } else if (balance <= 0.01) {
-                    chipClientScore.text = "Finalizado ✅"
+                    chipClientScore.text = tr(R.string.c_finalizado)
                     chipClientScore.setChipBackgroundColorResource(R.color.slate_100)
                     chipClientScore.setTextColor(requireContext().getColor(R.color.slate_600))
                 } else {
-                    chipClientScore.text = "Al día ✅"
+                    chipClientScore.text = tr(R.string.c_al_dia)
                     chipClientScore.setChipBackgroundColorResource(R.color.emerald_50)
                     chipClientScore.setTextColor(requireContext().getColor(R.color.emerald_600))
                 }

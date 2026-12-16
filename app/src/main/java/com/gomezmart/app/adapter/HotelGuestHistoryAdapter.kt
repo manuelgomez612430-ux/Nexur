@@ -8,6 +8,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.gomezmart.app.R
 import com.gomezmart.app.databinding.ItemHotelGuestHistoryBinding
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 data class GuestHistoryItem(
     val bookingId: String,
@@ -37,10 +38,10 @@ class HotelGuestHistoryAdapter(
         val item = getItem(position)
         with(holder.binding) {
             tvGuestName.text = item.name
-            tvGuestDoc.text = "Doc: ${item.doc}"
-            tvRoomNumber.text = "Piso ${item.floor} - Hab ${item.roomNumber}"
+            tvGuestDoc.text = tr(R.string.c_doc, item.doc)
+            tvRoomNumber.text = tr(R.string.c_piso_hab, item.floor, item.roomNumber)
             tvOrigin.text = if (item.origin.isNotEmpty()) item.origin else "-"
-            tvStayDuration.text = "${item.stayNights} Noches"
+            tvStayDuration.text = tr(R.string.c_noches, item.stayNights)
             tvExtraCharges.text = com.gomezmart.app.util.CurrencyManager.format(item.extraCharges, root.context)
             tvTotalAmount.text = com.gomezmart.app.util.CurrencyManager.format(item.totalAmount, root.context)
 

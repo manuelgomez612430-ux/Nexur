@@ -67,6 +67,7 @@ import kotlinx.coroutines.Dispatchers
 import java.io.File
 import java.io.FileOutputStream
 import java.util.Calendar
+import com.gomezmart.app.util.tr
 
 class HotelRoomsFragment : Fragment() {
 
@@ -133,7 +134,7 @@ class HotelRoomsFragment : Fragment() {
                 "📸 $missingCount habitaciones aún no salen en el Mercado"
             }
             b.tvPhotoBannerSubtitle.text =
-                "Cada una necesita ${HotelRoomMarketplaceReadiness.MIN_PHOTOS} fotos y sus características. Ábrela para ver qué le falta."
+                tr(R.string.c_cada_una_necesita_fotos_y_sus, HotelRoomMarketplaceReadiness.MIN_PHOTOS)
         } else {
             b.cardPhotoReadinessBanner.visibility = View.GONE
         }
@@ -195,11 +196,11 @@ class HotelRoomsFragment : Fragment() {
                 options.add("En todas las sin foto (${latestMissing.size})" to latestMissing)
 
                 AlertDialog.Builder(safeCtx)
-                    .setTitle("¿Dónde aplicar esta foto?")
+                    .setTitle(tr(R.string.c_donde_aplicar_esta_foto))
                     .setItems(options.map { it.first }.toTypedArray()) { _, which ->
                         applyPhotoToRooms(options[which].second)
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
         }
@@ -361,7 +362,7 @@ class HotelRoomsFragment : Fragment() {
         var floorPicked = false
 
         AlertDialog.Builder(requireContext())
-            .setTitle("Seleccionar Piso para Editar")
+            .setTitle(tr(R.string.c_seleccionar_piso_para_editar))
             .setItems(floorNames) { _, which ->
                 floorPicked = true
                 val selectedFloor = availableFloors[which]
@@ -380,7 +381,7 @@ class HotelRoomsFragment : Fragment() {
     private fun showBulkDeleteDialog() {
         val options = arrayOf("🗑️ Por Piso", "🔢 Por Rango de Números")
         AlertDialog.Builder(requireContext())
-            .setTitle("Eliminación Masiva")
+            .setTitle(tr(R.string.c_eliminacion_masiva))
             .setItems(options) { _, which ->
                 if (which == 0) showDeleteByFloorDialog()
                 else showDeleteByRangeDialog()
@@ -392,13 +393,13 @@ class HotelRoomsFragment : Fragment() {
         val ctx = context ?: return
         val floors = allRooms.map { it.floor }.distinct().sorted()
         if (floors.isEmpty()) {
-            Toast.makeText(ctx, "No hay habitaciones para eliminar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, tr(R.string.c_no_hay_habitaciones_para_eliminar), Toast.LENGTH_SHORT).show()
             return
         }
 
         val floorNames = floors.map { "Piso $it" }.toTypedArray()
         AlertDialog.Builder(ctx)
-            .setTitle("Seleccionar Piso a vaciar")
+            .setTitle(tr(R.string.c_seleccionar_piso_a_vaciar))
             .setItems(floorNames) { _, which ->
                 val floor = floors[which]
                 confirmBulkDelete("¿Eliminar TODAS las habitaciones del Piso $floor?") {
@@ -411,7 +412,7 @@ class HotelRoomsFragment : Fragment() {
 
                             val sm = SyncManager(safeCtx.applicationContext)
                             updatedRooms.forEach { sm.syncHotelRoomToCloud(it) }
-                            Toast.makeText(safeCtx, "Piso $floor vaciado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(safeCtx, tr(R.string.c_piso_vaciado, floor), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -432,9 +433,9 @@ class HotelRoomsFragment : Fragment() {
         layout.addView(etEnd)
 
         AlertDialog.Builder(ctx)
-            .setTitle("Eliminar por Rango")
+            .setTitle(tr(R.string.c_eliminar_por_rango))
             .setView(layout)
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 val start = etStart.text.toString().toIntOrNull()
                 val end = etEnd.text.toString().toIntOrNull()
 
@@ -452,25 +453,25 @@ class HotelRoomsFragment : Fragment() {
 
                                 val sm = SyncManager(safeCtx.applicationContext)
                                 updatedRooms.forEach { sm.syncHotelRoomToCloud(it) }
-                                Toast.makeText(safeCtx, "Rango eliminado correctamente", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(safeCtx, tr(R.string.c_rango_eliminado_correctamente), Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
                 } else {
-                    Toast.makeText(ctx, "Rango inválido", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, tr(R.string.c_rango_invalido), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun confirmBulkDelete(msg: String, onConfirm: () -> Unit) {
         val ctx = context ?: return
         AlertDialog.Builder(ctx)
-            .setTitle("⚠️ Confirmar Eliminación")
+            .setTitle(tr(R.string.c_confirmar_eliminacion))
             .setMessage(msg)
-            .setPositiveButton("Sí, Eliminar") { _, _ -> onConfirm() }
-            .setNegativeButton("No", null)
+            .setPositiveButton(tr(R.string.c_si_eliminar)) { _, _ -> onConfirm() }
+            .setNegativeButton(tr(R.string.c_no), null)
             .show()
     }
 
@@ -516,7 +517,7 @@ class HotelRoomsFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, heightSize).apply {
                     setMargins((4 * density).toInt(), 0, (4 * density).toInt(), 0)
                 }
-                text = "PISO $floor"
+                text = tr(R.string.c_piso, floor)
                 textSize = 11f
                 insetTop = 0; insetBottom = 0
                 setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
@@ -802,7 +803,7 @@ class HotelRoomsFragment : Fragment() {
             }
             if (!isCollab) {
                 group.addView(Chip(ctx).apply {
-                    text = "＋ Nuevo tipo"
+                    text = tr(R.string.c_nuevo_tipo)
                     isCheckable = false
                     setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
                     setOnClickListener {
@@ -815,7 +816,7 @@ class HotelRoomsFragment : Fragment() {
                 })
                 if (roomTypes.isNotEmpty()) {
                     group.addView(Chip(ctx).apply {
-                        text = "⚙ Tipos"
+                        text = tr(R.string.c_tipos)
                         isCheckable = false
                         setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
                         setOnClickListener {
@@ -844,9 +845,9 @@ class HotelRoomsFragment : Fragment() {
                 dialogBinding.ivRoomPhoto.setPadding(0, 0, 0, 0)
                 dialogBinding.ivRoomPhoto.imageTintList = null
                 Glide.with(this).load(photoSource).centerCrop().into(dialogBinding.ivRoomPhoto)
-                dialogBinding.tvPhotoTitle.text = "Foto principal lista ✓"
-                dialogBinding.tvPhotoHint.text = "Es la portada de la habitación"
-                dialogBinding.tvPhotoActionBtn.text = "Cambiar"
+                dialogBinding.tvPhotoTitle.text = tr(R.string.c_foto_principal_lista)
+                dialogBinding.tvPhotoHint.text = tr(R.string.c_es_la_portada_de_la_habitacion)
+                dialogBinding.tvPhotoActionBtn.text = tr(R.string.c_cambiar)
                 dialogBinding.btnClearRoomPhoto.visibility = View.VISIBLE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
             } else {
@@ -858,8 +859,8 @@ class HotelRoomsFragment : Fragment() {
                 dialogBinding.ivRoomPhoto.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_600))
                 val isRangeMode = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange && roomToEdit == null
                 dialogBinding.tvPhotoTitle.text = if (isRangeMode) "Foto principal para este lote" else "Foto principal"
-                dialogBinding.tvPhotoHint.text = "Necesaria para mostrarla en el Mercado"
-                dialogBinding.tvPhotoActionBtn.text = "Subir"
+                dialogBinding.tvPhotoHint.text = tr(R.string.c_necesaria_para_mostrarla_en_el_mercado)
+                dialogBinding.tvPhotoActionBtn.text = tr(R.string.c_subir_2)
                 dialogBinding.btnClearRoomPhoto.visibility = View.GONE
                 dialogBinding.cardRoomPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
             }
@@ -956,11 +957,11 @@ class HotelRoomsFragment : Fragment() {
         // Configurar estado inicial (Crear vs Editar vs Duplicar vs Colaborador)
         when {
             roomToEdit != null -> {
-                dialogBinding.tvTitleDialog.text = "Editar Habitación"
-                dialogBinding.tvSubtitleDialog.text = "Actualiza los detalles y fotos de esta habitación"
+                dialogBinding.tvTitleDialog.text = tr(R.string.c_editar_habitacion)
+                dialogBinding.tvSubtitleDialog.text = tr(R.string.c_actualiza_los_detalles_y_fotos_de)
                 dialogBinding.cardToggleAddMode.visibility = View.GONE
                 dialogBinding.btnSaveAndNext.visibility = View.GONE
-                dialogBinding.btnSaveRoom.text = "Actualizar"
+                dialogBinding.btnSaveRoom.text = tr(R.string.c_actualizar)
                 setRoomNumberProgrammatic(roomToEdit.number)
                 setPriceProgrammatic(formatRateText(roomToEdit.baseRate), null)
                 dialogBinding.etGlobalDescription.setText(roomToEdit.description ?: "")
@@ -968,10 +969,10 @@ class HotelRoomsFragment : Fragment() {
                 if (!isCollab) dialogBinding.btnDuplicateRoom.visibility = View.VISIBLE
             }
             duplicateFrom != null -> {
-                dialogBinding.tvTitleDialog.text = "Duplicar habitación ${duplicateFrom.number}"
-                dialogBinding.tvSubtitleDialog.text = "Mismo tipo, precio y características. Solo agrega su número y sus fotos."
+                dialogBinding.tvTitleDialog.text = tr(R.string.c_duplicar_habitacion, duplicateFrom.number)
+                dialogBinding.tvSubtitleDialog.text = tr(R.string.c_mismo_tipo_precio_y_caracteristicas_solo)
                 dialogBinding.cardToggleAddMode.visibility = View.GONE
-                dialogBinding.btnSaveRoom.text = "Guardar"
+                dialogBinding.btnSaveRoom.text = tr(R.string.c_guardar)
                 setRoomNumberProgrammatic(suggestNextRoomNumber(selectedFloor))
                 setPriceProgrammatic(formatRateText(duplicateFrom.baseRate), null)
                 dialogBinding.etGlobalDescription.setText(duplicateFrom.description ?: "")
@@ -993,7 +994,7 @@ class HotelRoomsFragment : Fragment() {
                 }
             }
             else -> {
-                dialogBinding.btnSaveRoom.text = "Guardar"
+                dialogBinding.btnSaveRoom.text = tr(R.string.c_guardar)
                 setRoomNumberProgrammatic(suggestNextRoomNumber(selectedFloor))
             }
         }
@@ -1030,7 +1031,7 @@ class HotelRoomsFragment : Fragment() {
         // Stepper de Piso
         val updateFloorUi = {
             dialogBinding.tvFloorValue.text = selectedFloor.toString()
-            dialogBinding.tvFloorRangeExample.text = "Ej: ${selectedFloor}01 al ${selectedFloor}09"
+            dialogBinding.tvFloorRangeExample.text = tr(R.string.c_ej_01_al_09, selectedFloor, selectedFloor)
             if (roomToEdit == null) {
                 val isRangeMode = dialogBinding.toggleAddMode.checkedButtonId == R.id.btnModeRange
                 if (isRangeMode) {
@@ -1046,7 +1047,7 @@ class HotelRoomsFragment : Fragment() {
             }
         }
         dialogBinding.tvFloorValue.text = selectedFloor.toString()
-        dialogBinding.tvFloorRangeExample.text = "Ej: ${selectedFloor}01 al ${selectedFloor}09"
+        dialogBinding.tvFloorRangeExample.text = tr(R.string.c_ej_01_al_09, selectedFloor, selectedFloor)
 
         dialogBinding.btnFloorMinus.setOnClickListener {
             if (selectedFloor > 1) {
@@ -1066,17 +1067,17 @@ class HotelRoomsFragment : Fragment() {
             val startNum = dialogBinding.etRoomStart.text.toString().toIntOrNull()
             val endNum = dialogBinding.etRoomEnd.text.toString().toIntOrNull()
             if (startNum == null || endNum == null) {
-                dialogBinding.tvRangePreview.text = "Ingresa el rango inicial y final"
+                dialogBinding.tvRangePreview.text = tr(R.string.c_ingresa_el_rango_inicial_y_final)
                 dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.purple_50))
                 dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
             } else if (startNum > endNum) {
-                dialogBinding.tvRangePreview.text = "El número inicial debe ser menor o igual al final"
+                dialogBinding.tvRangePreview.text = tr(R.string.c_el_numero_inicial_debe_ser_menor)
                 dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.red_50))
                 dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.red_600))
             } else {
                 val total = endNum - startNum + 1
                 if (total > 60) {
-                    dialogBinding.tvRangePreview.text = "Máximo 60 habitaciones por lote (o usa Configurar por Pisos)"
+                    dialogBinding.tvRangePreview.text = tr(R.string.c_maximo_60_habitaciones_por_lote_o)
                     dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.red_50))
                     dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.red_600))
                 } else {
@@ -1084,15 +1085,15 @@ class HotelRoomsFragment : Fragment() {
                     val existingCount = (startNum..endNum).count { existingSet.contains(it.toString()) }
                     val newCount = total - existingCount
                     if (newCount == 0) {
-                        dialogBinding.tvRangePreview.text = "Todas las habitaciones del $startNum al $endNum ya existen"
+                        dialogBinding.tvRangePreview.text = tr(R.string.c_todas_las_habitaciones_del_al_ya, startNum, endNum)
                         dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.amber_50))
                         dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                     } else if (existingCount > 0) {
-                        dialogBinding.tvRangePreview.text = "Se crearán $newCount nuevas en Piso $selectedFloor ($existingCount ya existen y se omitirán)"
+                        dialogBinding.tvRangePreview.text = tr(R.string.c_se_crearan_nuevas_en_piso_ya, newCount, selectedFloor, existingCount)
                         dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.amber_50))
                         dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                     } else {
-                        dialogBinding.tvRangePreview.text = "✓ Se crearán $newCount habitaciones ($startNum – $endNum) en Piso $selectedFloor"
+                        dialogBinding.tvRangePreview.text = tr(R.string.c_se_crearan_habitaciones_en_piso, newCount, startNum, endNum, selectedFloor)
                         dialogBinding.tvRangePreview.setBackgroundColor(ContextCompat.getColor(ctx, R.color.emerald_50))
                         dialogBinding.tvRangePreview.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_700))
                     }
@@ -1159,7 +1160,7 @@ class HotelRoomsFragment : Fragment() {
         }
 
         // Características (necesarias para el Mercado): abiertas por defecto para el dueño
-        dialogBinding.tvOptionalHeaderTitle.text = "✨ Características (necesarias para el Mercado)"
+        dialogBinding.tvOptionalHeaderTitle.text = tr(R.string.c_caracteristicas_necesarias_para_el_merca)
         val startExpanded = !isCollab
         dialogBinding.layoutOptionalContent.visibility = if (startExpanded) View.VISIBLE else View.GONE
         dialogBinding.tvOptionalToggleAction.text = if (startExpanded) "Ocultar" else "Agregar +"
@@ -1239,7 +1240,7 @@ class HotelRoomsFragment : Fragment() {
                     layout.helperText = null
                     layout.setBoxStrokeColorStateList(ColorStateList.valueOf(ContextCompat.getColor(safeCtx, R.color.slate_200)))
                 } else if (sessionAddedNumbers.contains(trimmed)) {
-                    layout.error = "Ya registrada en esta sesión"
+                    layout.error = tr(R.string.c_ya_registrada_en_esta_sesion)
                     layout.helperText = null
                     layout.setBoxStrokeColorStateList(ColorStateList.valueOf(ContextCompat.getColor(safeCtx, R.color.red_600)))
                 } else {
@@ -1250,7 +1251,7 @@ class HotelRoomsFragment : Fragment() {
                         }
                         val c = context ?: return@launch
                         if (exists) {
-                            layout.error = "Esta habitación ya existe"
+                            layout.error = tr(R.string.c_esta_habitacion_ya_existe)
                             layout.helperText = null
                             layout.setBoxStrokeColorStateList(ColorStateList.valueOf(ContextCompat.getColor(c, R.color.red_600)))
                         } else {
@@ -1321,7 +1322,7 @@ class HotelRoomsFragment : Fragment() {
                 val (extraPathsRaw, extraUrlsRaw) = buildExtraFields()
 
                 if (numberStr.isEmpty()) {
-                    dialogBinding.layoutRoomNumber.error = "Ingresa el número de habitación"
+                    dialogBinding.layoutRoomNumber.error = tr(R.string.c_ingresa_el_numero_de_habitacion)
                 } else {
                     viewLifecycleOwner.lifecycleScope.launch {
                         val exists = sessionAddedNumbers.contains(numberStr) || withContext(Dispatchers.IO) {
@@ -1329,7 +1330,7 @@ class HotelRoomsFragment : Fragment() {
                             r != null && r.id != roomToEdit?.id
                         }
                         if (exists) {
-                            dialogBinding.layoutRoomNumber.error = "Esta habitación ya existe"
+                            dialogBinding.layoutRoomNumber.error = tr(R.string.c_esta_habitacion_ya_existe)
                             return@launch
                         }
 
@@ -1354,7 +1355,7 @@ class HotelRoomsFragment : Fragment() {
                             )
                             database.hotelDao().updateRoom(updatedRoom)
                             sm.syncHotelRoomToCloud(updatedRoom)
-                            context?.let { c -> Toast.makeText(c, "Habitación actualizada", Toast.LENGTH_SHORT).show() }
+                            context?.let { c -> Toast.makeText(c, tr(R.string.c_habitacion_actualizada), Toast.LENGTH_SHORT).show() }
                             dialog.dismiss()
                         } else {
                             val room = HotelRoomEntity(
@@ -1389,13 +1390,13 @@ class HotelRoomsFragment : Fragment() {
                                 updateDialogPhotoUi()
                                 updateReadiness()
                                 if (tempRoomPhotoPath != null) {
-                                    dialogBinding.tvPhotoHint.text = "Misma foto lista · Toca para cambiar o × quitar"
+                                    dialogBinding.tvPhotoHint.text = tr(R.string.c_misma_foto_lista_toca_para_cambiar)
                                 }
-                                dialogBinding.tvSaveFeedbackBanner.text = "✓ Habitación $numberStr guardada · Siguiente: $nextNum"
+                                dialogBinding.tvSaveFeedbackBanner.text = tr(R.string.c_habitacion_guardada_siguiente, numberStr, nextNum)
                                 dialogBinding.tvSaveFeedbackBanner.visibility = View.VISIBLE
                                 validateRoom(nextNum, dialogBinding.layoutRoomNumber)
                             } else {
-                                context?.let { c -> Toast.makeText(c, "Habitación $numberStr guardada ✓", Toast.LENGTH_SHORT).show() }
+                                context?.let { c -> Toast.makeText(c, tr(R.string.c_habitacion_guardada, numberStr), Toast.LENGTH_SHORT).show() }
                                 dialog.dismiss()
                             }
                         }
@@ -1422,12 +1423,12 @@ class HotelRoomsFragment : Fragment() {
                 val (extraPathsRaw, extraUrlsRaw) = buildExtraFields()
 
                 if (startNum == null || endNum == null || startNum > endNum) {
-                    Toast.makeText(safeCtx, "Ingresa un rango válido (Inicio ≤ Final)", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(safeCtx, tr(R.string.c_ingresa_un_rango_valido_inicio_final), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
                 val total = endNum - startNum + 1
                 if (total > 60) {
-                    Toast.makeText(safeCtx, "Máximo 60 habitaciones por lote", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(safeCtx, tr(R.string.c_maximo_60_habitaciones_por_lote), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
 
@@ -1442,7 +1443,7 @@ class HotelRoomsFragment : Fragment() {
                     }
 
                     if (numbersToCreate.isEmpty()) {
-                        context?.let { c -> Toast.makeText(c, "Todas las habitaciones del rango ya existen", Toast.LENGTH_SHORT).show() }
+                        context?.let { c -> Toast.makeText(c, tr(R.string.c_todas_las_habitaciones_del_rango_ya), Toast.LENGTH_SHORT).show() }
                         return@launch
                     }
 
@@ -1471,7 +1472,7 @@ class HotelRoomsFragment : Fragment() {
                     }
                     SyncManager(safeCtx.applicationContext).syncHotelRoomsBatchToCloud(createdBatch)
                     context?.let { c ->
-                        Toast.makeText(c, "✓ Creadas ${createdBatch.size} habitaciones en Piso $selectedFloor", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(c, tr(R.string.c_creadas_habitaciones_en_piso, createdBatch.size, selectedFloor), Toast.LENGTH_SHORT).show()
                     }
                     dialog.dismiss()
                 }
@@ -1500,7 +1501,7 @@ class HotelRoomsFragment : Fragment() {
         }
         nameLayout.addView(etName)
         val priceLayout = TextInputLayout(ctx).apply {
-            hint = "Precio base por noche"
+            hint = tr(R.string.c_precio_base_por_noche)
             prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)
             helperText = "Las habitaciones de este tipo usan este precio, salvo las que tengan precio propio"
         }
@@ -1515,24 +1516,24 @@ class HotelRoomsFragment : Fragment() {
         val builder = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
             .setTitle(if (existing == null) "Nuevo tipo de habitación" else "Editar tipo de habitación")
             .setView(container)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Guardar", null)
-        if (existing != null) builder.setNeutralButton("Borrar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
+            .setPositiveButton(tr(R.string.c_guardar), null)
+        if (existing != null) builder.setNeutralButton(tr(R.string.c_borrar), null)
         val dialog = builder.create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val name = HotelRoomMarketplaceReadiness.normalizeTypeName(etName.text?.toString())
                 val price = etPrice.text?.toString()?.toDoubleOrNull() ?: 0.0
                 if (etName.text.isNullOrBlank()) {
-                    nameLayout.error = "Escribe un nombre"
+                    nameLayout.error = tr(R.string.c_escribe_un_nombre)
                     return@setOnClickListener
                 }
                 if (roomTypes.any { it.id != existing?.id && it.name.equals(name, ignoreCase = true) }) {
-                    nameLayout.error = "Ya tienes un tipo con ese nombre"
+                    nameLayout.error = tr(R.string.c_ya_tienes_un_tipo_con_ese)
                     return@setOnClickListener
                 }
                 if (price <= 0.0) {
-                    priceLayout.error = "Ingresa el precio por noche"
+                    priceLayout.error = tr(R.string.c_ingresa_el_precio_por_noche)
                     return@setOnClickListener
                 }
                 val appCtx = ctx.applicationContext
@@ -1543,7 +1544,7 @@ class HotelRoomsFragment : Fragment() {
                     roomTypes = withContext(Dispatchers.IO) { database.hotelDao().getAllRoomTypesOnce() }
                     dialog.dismiss()
                     if (changed.isNotEmpty()) {
-                        context?.let { c -> Toast.makeText(c, "Tipo actualizado en ${changed.size} habitaciones", Toast.LENGTH_SHORT).show() }
+                        context?.let { c -> Toast.makeText(c, tr(R.string.c_tipo_actualizado_en_habitaciones, changed.size), Toast.LENGTH_SHORT).show() }
                     }
                     onSaved(roomTypes.firstOrNull { it.id == toSave.id } ?: toSave)
                 }
@@ -1555,7 +1556,7 @@ class HotelRoomsFragment : Fragment() {
                         val deleted = HotelRoomTypeRepository.deleteType(appCtx, existing)
                         if (!deleted) {
                             context?.let { c ->
-                                Toast.makeText(c, "Este tipo tiene habitaciones: cámbialas de tipo antes de borrarlo", Toast.LENGTH_LONG).show()
+                                Toast.makeText(c, tr(R.string.c_este_tipo_tiene_habitaciones_cambialas_d), Toast.LENGTH_LONG).show()
                             }
                             return@launch
                         }
@@ -1580,17 +1581,17 @@ class HotelRoomsFragment : Fragment() {
             setPadding(pad, pad / 2, pad, 0)
         }
         val dialog = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
-            .setTitle("Tipos de habitación")
+            .setTitle(tr(R.string.c_tipos_de_habitacion))
             .setView(android.widget.ScrollView(ctx).apply { addView(list) })
-            .setPositiveButton("Listo", null)
-            .setNeutralButton("＋ Nuevo tipo", null)
+            .setPositiveButton(tr(R.string.c_listo), null)
+            .setNeutralButton(tr(R.string.c_nuevo_tipo), null)
             .create()
 
         lateinit var render: () -> Unit
         render = {
             list.removeAllViews()
             list.addView(android.widget.TextView(ctx).apply {
-                text = "Cada tipo sale en el Mercado cuando al menos una de sus habitaciones tiene " +
+                text = tr(R.string.c_cada_tipo_sale_en_el_mercado) +
                     "${HotelRoomMarketplaceReadiness.MIN_PHOTOS} fotos y sus características. Toca un tipo para editarlo."
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
@@ -1599,7 +1600,7 @@ class HotelRoomsFragment : Fragment() {
             HotelRoomMarketplaceReadiness.summarizeTypes(roomTypes, allRooms).forEach { s ->
                 list.addView(android.widget.TextView(ctx).apply {
                     val status = if (s.isPublishable) "✓ Sale en el Mercado" else "✗ Aún no sale en el Mercado"
-                    text = "${s.type.name} · $currency ${formatRateText(s.type.baseRate)} / noche\n" +
+                    text = tr(R.string.c_noche, s.type.name, currency, formatRateText(s.type.baseRate)) +
                         "${s.roomCount} habitaciones · ${s.readyCount} listas · $status"
                     textSize = 13.5f
                     setTextColor(ContextCompat.getColor(ctx, R.color.slate_800))
@@ -1686,14 +1687,14 @@ class HotelRoomsFragment : Fragment() {
                 wizardBinding.tvWizardSummary.setBackgroundColor(ContextCompat.getColor(ctx, R.color.amber_50))
                 wizardBinding.tvWizardSummary.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
                 wizardBinding.btnCreateAllFloors.isEnabled = false
-                wizardBinding.btnCreateAllFloors.text = "Crear"
+                wizardBinding.btnCreateAllFloors.text = tr(R.string.c_crear)
             } else {
                 val skipNote = if (skippedExisting > 0) " · $skippedExisting omitidas" else ""
-                wizardBinding.tvWizardSummary.text = "Total: $newRoomsTotal habitaciones (${parts.joinToString(" · ")})$skipNote"
+                wizardBinding.tvWizardSummary.text = tr(R.string.c_total_habitaciones, newRoomsTotal, parts.joinToString(" · "), skipNote)
                 wizardBinding.tvWizardSummary.setBackgroundColor(ContextCompat.getColor(ctx, R.color.purple_50))
                 wizardBinding.tvWizardSummary.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
                 wizardBinding.btnCreateAllFloors.isEnabled = true
-                wizardBinding.btnCreateAllFloors.text = "Crear $newRoomsTotal Habitaciones"
+                wizardBinding.btnCreateAllFloors.text = tr(R.string.c_crear_habitaciones, newRoomsTotal)
             }
         }
 
@@ -1716,9 +1717,9 @@ class HotelRoomsFragment : Fragment() {
                         rowBinding.ivRowFloorPhoto.setPadding(0, 0, 0, 0)
                         rowBinding.ivRowFloorPhoto.imageTintList = null
                         Glide.with(this).load(localFile).centerCrop().into(rowBinding.ivRowFloorPhoto)
-                        rowBinding.tvRowPhotoTitle.text = "✓ Foto asignada al Piso ${spec.floor}"
-                        rowBinding.tvRowPhotoHint.text = "Se aplicará a estas ${spec.count} habitaciones"
-                        rowBinding.tvRowPhotoAction.text = "Cambiar"
+                        rowBinding.tvRowPhotoTitle.text = tr(R.string.c_foto_asignada_al_piso, spec.floor)
+                        rowBinding.tvRowPhotoHint.text = tr(R.string.c_se_aplicara_a_estas_habitaciones, spec.count)
+                        rowBinding.tvRowPhotoAction.text = tr(R.string.c_cambiar)
                         rowBinding.btnRowClearPhoto.visibility = View.VISIBLE
                         rowBinding.cardRowPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
                     } else {
@@ -1728,9 +1729,9 @@ class HotelRoomsFragment : Fragment() {
                         val pad = (8 * resources.displayMetrics.density).toInt()
                         rowBinding.ivRowFloorPhoto.setPadding(pad, pad, pad, pad)
                         rowBinding.ivRowFloorPhoto.imageTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_600))
-                        rowBinding.tvRowPhotoTitle.text = "Foto del Piso ${spec.floor} (para el Mercado)"
-                        rowBinding.tvRowPhotoHint.text = "Recomendada · Se aplicará a estas ${spec.count} hab."
-                        rowBinding.tvRowPhotoAction.text = "Subir"
+                        rowBinding.tvRowPhotoTitle.text = tr(R.string.c_foto_del_piso_para_el_mercado, spec.floor)
+                        rowBinding.tvRowPhotoHint.text = tr(R.string.c_recomendada_se_aplicara_a_estas_hab, spec.count)
+                        rowBinding.tvRowPhotoAction.text = tr(R.string.c_subir_2)
                         rowBinding.btnRowClearPhoto.visibility = View.GONE
                         rowBinding.cardRowPhoto.strokeColor = ContextCompat.getColor(ctx, R.color.slate_200)
                     }
@@ -1940,7 +1941,7 @@ class HotelRoomsFragment : Fragment() {
                 context?.let { c ->
                     Toast.makeText(
                         c,
-                        "✓ Creadas ${createdRooms.size} habitaciones en ${createdRooms.map { it.floor }.distinct().size} pisos",
+                        tr(R.string.c_creadas_habitaciones_en_pisos, createdRooms.size, createdRooms.map { it.floor }.distinct().size),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -1994,7 +1995,7 @@ class HotelRoomsFragment : Fragment() {
                     val updatedRoom = room.copy(status = newStatus, lastCleaned = System.currentTimeMillis())
                     database.hotelDao().updateRoom(updatedRoom)
                     SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updatedRoom)
-                    context?.let { c -> Toast.makeText(c, "Aseo registrado correctamente ✨", Toast.LENGTH_SHORT).show() }
+                    context?.let { c -> Toast.makeText(c, tr(R.string.c_aseo_registrado_correctamente), Toast.LENGTH_SHORT).show() }
                 }
             },
             onThirdAction = { room ->
@@ -2007,7 +2008,7 @@ class HotelRoomsFragment : Fragment() {
                         database.hotelDao().updateMaintenanceReport(fixed)
                         sm.syncHotelMaintenanceToCloud(fixed)
                     }
-                    context?.let { c -> Toast.makeText(c, "Reparación completada ✅", Toast.LENGTH_SHORT).show() }
+                    context?.let { c -> Toast.makeText(c, tr(R.string.c_reparacion_completada), Toast.LENGTH_SHORT).show() }
                 }
             },
             onPhotoClick = { room ->
@@ -2022,7 +2023,7 @@ class HotelRoomsFragment : Fragment() {
                         database.hotelDao().updateRoom(updatedRoom)
                         SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updatedRoom)
                         context?.let { c ->
-                            Toast.makeText(c, "✓ Foto guardada para Habitación ${room.number}", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(c, tr(R.string.c_foto_guardada_para_habitacion, room.number), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -2112,7 +2113,7 @@ class HotelRoomsFragment : Fragment() {
                                 database.hotelDao().updateMaintenanceReport(fixed)
                                 sm.syncHotelMaintenanceToCloud(fixed)
                             }
-                            context?.let { c -> Toast.makeText(c, "Falla reparada", Toast.LENGTH_SHORT).show() }
+                            context?.let { c -> Toast.makeText(c, tr(R.string.c_falla_reparada), Toast.LENGTH_SHORT).show() }
                         }
                         "Reportar Falla 🛠️" -> {
                             val intent = Intent().setClassName(safeCtx.packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity")
@@ -2123,18 +2124,18 @@ class HotelRoomsFragment : Fragment() {
                             showRoomDialog(room)
                         }
                         "Eliminar Habitación" -> {
-                            AlertDialog.Builder(safeCtx).setTitle("¿Eliminar?").setPositiveButton("Sí") { _, _ ->
+                            AlertDialog.Builder(safeCtx).setTitle(tr(R.string.c_eliminar_4)).setPositiveButton(tr(R.string.c_si)) { _, _ ->
                                 viewLifecycleOwner.lifecycleScope.launch {
                                     val updatedRoom = room.copy(isDeleted = true)
                                     database.hotelDao().updateRoom(updatedRoom)
                                     SyncManager(safeCtx.applicationContext).syncHotelRoomToCloud(updatedRoom)
                                 }
-                            }.setNegativeButton("No", null).show()
+                            }.setNegativeButton(tr(R.string.c_no), null).show()
                         }
                     }
                 }
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -2146,7 +2147,7 @@ class HotelRoomsFragment : Fragment() {
             try {
                 startActivity(intent)
             } catch (e: Exception) {
-                context?.let { Toast.makeText(it, "Error al abrir la opción: ${e.message}", Toast.LENGTH_SHORT).show() }
+                context?.let { Toast.makeText(it, tr(R.string.c_error_al_abrir_la_opcion, e.message), Toast.LENGTH_SHORT).show() }
             }
         }
     }

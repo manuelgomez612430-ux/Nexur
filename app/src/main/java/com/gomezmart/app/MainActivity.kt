@@ -53,6 +53,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.*
 import java.util.concurrent.TimeUnit
+import com.gomezmart.app.util.tr
 
 class MainActivity : BaseActivity() {
 
@@ -376,10 +377,10 @@ class MainActivity : BaseActivity() {
             startSyncService()
 
             AlertDialog.Builder(this@MainActivity)
-                .setTitle("Acceso Revocado 🚫")
+                .setTitle(tr(R.string.c_acceso_revocado))
                 .setMessage(if (suspended) "$ownerName pausó tu acceso a su negocio. Pídele que lo reactive." else "Has sido retirado del sistema por: $ownerName.")
                 .setCancelable(false)
-                .setPositiveButton("Entendido") { _, _ ->
+                .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                     val intent = Intent(this@MainActivity, WelcomeRoleActivity::class.java)
                     intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                     startActivity(intent)
@@ -563,8 +564,8 @@ class MainActivity : BaseActivity() {
 
         val optionsBinding = binding.includeInterfaceOptions
         optionsBinding.tvOption1Emoji.text = "🛒"
-        optionsBinding.tvOption1Title.text = "Mercado en Línea"
-        optionsBinding.tvOption1Subtitle.text = "Descubre y compra productos"
+        optionsBinding.tvOption1Title.text = tr(R.string.c_mercado_en_linea)
+        optionsBinding.tvOption1Subtitle.text = tr(R.string.c_descubre_y_compra_productos)
 
         val hasProductsInstalled = dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.PRODUCTS)
         val hasLoansInstalled = dynamicModuleManager.isModuleInstalled(com.gomezmart.app.utils.DynamicFeatureModule.LOANS)
@@ -593,8 +594,8 @@ class MainActivity : BaseActivity() {
         // En Gestión ya estamos dentro de un sistema: mostrar Mercado + Gestionar módulos (+ Cambiar de sistema si hay otros)
         optionsBinding.cardOptionMarket.visibility = View.VISIBLE
         if (hasOtherSystems) {
-            optionsBinding.tvSwitchSystemTitle.text = "Cambiar de sistema"
-            optionsBinding.tvSwitchSystemSubtitle.text = "Ir a otro sistema instalado"
+            optionsBinding.tvSwitchSystemTitle.text = tr(R.string.c_cambiar_de_sistema)
+            optionsBinding.tvSwitchSystemSubtitle.text = tr(R.string.c_ir_a_otro_sistema_instalado)
             optionsBinding.cardOptionSwitchSystem.visibility = View.VISIBLE
             optionsBinding.cardOptionSwitchSystem.alpha = 1f
             optionsBinding.cardOptionSwitchSystem.translationX = 0f
@@ -1340,7 +1341,7 @@ class MainActivity : BaseActivity() {
             .commit()
         Toast.makeText(
             this,
-            "No tienes ningún sistema instalado en este teléfono. Puedes descargarlo desde Gestión en el Mercado.",
+            tr(R.string.c_no_tienes_ningun_sistema_instalado_en),
             Toast.LENGTH_LONG
         ).show()
         startActivity(Intent(this, BuyerHomeActivity::class.java).apply {
@@ -1466,8 +1467,8 @@ class MainActivity : BaseActivity() {
 
         drawer.btnDrawerSync.setOnClickListener {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-            if (!requireLoginForGuest("sincronizar tus datos en la nube")) {
-                Toast.makeText(this, "Sincronizando datos con la nube... ☁️", Toast.LENGTH_SHORT).show()
+            if (!requireLoginForGuest(tr(R.string.c_sincronizar_tus_datos_en_la_nube))) {
+                Toast.makeText(this, tr(R.string.c_sincronizando_datos_con_la_nube), Toast.LENGTH_SHORT).show()
                 SyncManager(this).scheduleOfflineSync()
             }
         }
@@ -1487,10 +1488,10 @@ class MainActivity : BaseActivity() {
             appPrefs.edit().putBoolean("hotel_nexi_companion_enabled", isChecked).apply()
             if (isChecked) {
                 com.gomezmart.app.util.NexiSoundManager.playPop(this)
-                Toast.makeText(this, "Asistente Nexi activado en pantalla ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_asistente_nexi_activado_en_pantalla), Toast.LENGTH_SHORT).show()
             } else {
                 com.gomezmart.app.util.NexiSoundManager.playDismiss(this)
-                Toast.makeText(this, "Asistente Nexi ocultado de la pantalla", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_asistente_nexi_ocultado_de_la_pantalla), Toast.LENGTH_SHORT).show()
             }
             refreshGlobalNexiVisibility()
         }
@@ -1501,7 +1502,7 @@ class MainActivity : BaseActivity() {
                 .getBoolean("is_collaborator_mode", false)
             if (isCollabMode) {
                 startToolActivity(Intent(this, CollabAccountActivity::class.java))
-            } else if (!requireLoginForGuest("configurar tu cuenta")) {
+            } else if (!requireLoginForGuest(tr(R.string.c_configurar_tu_cuenta))) {
                 startToolActivity(Intent(this, AccountSettingsActivity::class.java))
             }
         }
@@ -1509,14 +1510,14 @@ class MainActivity : BaseActivity() {
         drawer.rowDrawerTeam.setOnClickListener {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
             val type = getEffectiveBusinessType()
-            if (type.isNotBlank() && !requireLoginForGuest("gestionar tu equipo")) {
+            if (type.isNotBlank() && !requireLoginForGuest(tr(R.string.c_gestionar_tu_equipo))) {
                 startToolActivity(com.gomezmart.app.team.TeamManageActivity.intent(this, type))
             }
         }
 
         drawer.rowDrawerTeamWork.setOnClickListener {
             binding.drawerLayoutMain.closeDrawer(GravityCompat.START)
-            if (!requireLoginForGuest("ver las tareas y pagos del equipo")) {
+            if (!requireLoginForGuest(tr(R.string.c_ver_las_tareas_y_pagos_del))) {
                 startToolActivity(
                     com.gomezmart.app.team.TeamWorkActivity.intent(
                         this,
@@ -1828,29 +1829,29 @@ class MainActivity : BaseActivity() {
     fun checkPinAndNavigate(onSuccess: () -> Unit) {
         if (!com.gomezmart.app.util.SecurityPinStore.hasPin(this)) { onSuccess(); return }
         val etPin = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "Escribe el PIN" }
-        AlertDialog.Builder(this).setTitle("Acceso Restringido").setMessage("Ingresa tu PIN:").setView(etPin).setPositiveButton("Entrar") { _, _ -> if (com.gomezmart.app.util.SecurityPinStore.verifyPin(this, etPin.text.toString())) onSuccess() else Toast.makeText(this, "PIN Incorrecto", Toast.LENGTH_SHORT).show() }.setNegativeButton("Cancelar", null).show()
+        AlertDialog.Builder(this).setTitle(tr(R.string.c_acceso_restringido)).setMessage(tr(R.string.c_ingresa_tu_pin)).setView(etPin).setPositiveButton(tr(R.string.c_entrar)) { _, _ -> if (com.gomezmart.app.util.SecurityPinStore.verifyPin(this, etPin.text.toString())) onSuccess() else Toast.makeText(this, tr(R.string.c_pin_incorrecto), Toast.LENGTH_SHORT).show() }.setNegativeButton(tr(R.string.c_cancelar), null).show()
     }
 
     private fun showLogoutDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Cerrar Sesión")
-            .setMessage("¿Deseas salir?")
-            .setPositiveButton("Salir") { _, _ ->
+            .setTitle(tr(R.string.c_cerrar_sesion))
+            .setMessage(tr(R.string.c_deseas_salir))
+            .setPositiveButton(tr(R.string.c_salir)) { _, _ ->
                 lifecycleScope.launch {
                     SessionManager.signOutCompletely(this@MainActivity, forgetFromAccountSwitcher = true)
                     startActivity(Intent(this@MainActivity, LoginActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
                     finish()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun switchToPersonalBusiness() {
-        if (requireLoginForGuest("cambiar de negocio en la nube")) return
+        if (requireLoginForGuest(tr(R.string.c_cambiar_de_negocio_en_la_nube))) return
         val user = auth.currentUser ?: return
         lifecycleScope.launch {
-            val loading = AlertDialog.Builder(this@MainActivity).setMessage("Cambiando...").setCancelable(false).show()
+            val loading = AlertDialog.Builder(this@MainActivity).setMessage(tr(R.string.c_cambiando)).setCancelable(false).show()
             try {
                 val settingsSnap = db.collection("users").document(user.uid).collection("settings").get().await()
                 val ownBusinesses = settingsSnap.documents.filter { doc -> doc.id != "business" && (doc.getString("business_name") ?: "").isNotEmpty() }
@@ -1867,15 +1868,15 @@ class MainActivity : BaseActivity() {
     }
 
     private fun showCollaborationsDialog() {
-        if (requireLoginForGuest("ver colaboraciones")) return
+        if (requireLoginForGuest(tr(R.string.c_ver_colaboraciones))) return
         val uid = auth.currentUser?.uid ?: return
         lifecycleScope.launch {
             val list = com.gomezmart.app.team.TeamRepository.loadMyMemberships(db, uid)
-            if (list.isEmpty()) { Toast.makeText(this@MainActivity, "Aún no colaboras en ningún equipo", Toast.LENGTH_SHORT).show(); return@launch }
+            if (list.isEmpty()) { Toast.makeText(this@MainActivity, tr(R.string.c_aun_no_colaboras_en_ningun_equipo), Toast.LENGTH_SHORT).show(); return@launch }
             val items = list.map { "${it.businessName} (${it.roleLabel})" }.toTypedArray()
-            AlertDialog.Builder(this@MainActivity).setTitle("Tus Colaboraciones")
+            AlertDialog.Builder(this@MainActivity).setTitle(tr(R.string.c_tus_colaboraciones))
                 .setItems(items) { _, which -> val m = list[which]; switchToCollaborativeEnvironment(m.ownerUid, m.businessType, m.businessName) }
-                .setNegativeButton("Cancelar", null).show()
+                .setNegativeButton(tr(R.string.c_cancelar), null).show()
         }
     }
 
@@ -1885,7 +1886,7 @@ class MainActivity : BaseActivity() {
             getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().apply { putBoolean("is_collaborator_mode", true); putString("collaborator_owner_id", ownerId); putString("business_type", businessType); apply() }
             if (!com.gomezmart.app.team.TeamAccess.prepare(this@MainActivity, db, ownerId)) {
                 getSharedPreferences("BusinessPrefs", MODE_PRIVATE).edit().putBoolean("is_collaborator_mode", false).remove("collaborator_owner_id").apply()
-                Toast.makeText(this@MainActivity, "Ya no tienes acceso a ese negocio.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@MainActivity, tr(R.string.c_ya_no_tienes_acceso_a_ese), Toast.LENGTH_LONG).show()
                 return@launch
             }
             com.gomezmart.app.team.TeamAccess.ensureLocalDataBelongsTo(this@MainActivity, ownerId, enteringTeam = true)

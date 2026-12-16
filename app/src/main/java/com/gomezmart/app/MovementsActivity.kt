@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class MovementsActivity : BaseActivity() {
 
@@ -65,7 +66,7 @@ class MovementsActivity : BaseActivity() {
         } catch (e: Exception) {
             e.printStackTrace()
             setContentView(R.layout.activity_movements)
-            Toast.makeText(this, "Cargando historial...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_cargando_historial), Toast.LENGTH_SHORT).show()
             setupRecyclerViewManual()
             setupListenersManual()
             loadMovements()
@@ -128,15 +129,15 @@ class MovementsActivity : BaseActivity() {
      */
     private fun showReversePaymentDialog(item: UnifiedMovement) {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("↩️ ¿Deshacer este cobro?")
+            .setTitle(tr(R.string.c_deshacer_este_cobro))
             .setMessage(
-                "Se anulará el cobro de ${item.value}.\n\n" +
+                tr(R.string.c_se_anulara_el_cobro_de_2, item.value) +
                 "• El pago se eliminará del historial de pagos.\n" +
                 "• La cuota volverá a estar pendiente o parcial.\n" +
                 "• Si el préstamo estaba cancelado, se reabrirá."
             )
-            .setPositiveButton("Sí, deshacer") { _, _ -> performReversePayment(item) }
-            .setNegativeButton("Cancelar", null)
+            .setPositiveButton(tr(R.string.c_si_deshacer)) { _, _ -> performReversePayment(item) }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -147,7 +148,7 @@ class MovementsActivity : BaseActivity() {
                 withContext(Dispatchers.Main) {
                     android.widget.Toast.makeText(
                         this@MovementsActivity,
-                        "No se encontró el cobro original",
+                        tr(R.string.c_no_se_encontro_el_cobro_original),
                         android.widget.Toast.LENGTH_SHORT
                     ).show()
                 }
@@ -194,13 +195,13 @@ class MovementsActivity : BaseActivity() {
      */
     private fun showDeleteMovementDialog(item: UnifiedMovement) {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("🗑️ ¿Borrar este registro?")
+            .setTitle(tr(R.string.c_borrar_este_registro))
                 .setMessage(
-                "Se eliminará ${item.title} del historial de movimientos.\n\n" +
+                tr(R.string.c_se_eliminara_del_historial_de_movimiento, item.title) +
                 "• El movimiento desaparecerá de esta lista.\n" +
                 "• No se modifican los saldos ni los cobros ya registrados."
             )
-            .setPositiveButton("Borrar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_borrar)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     try {
                         database.movementLogDao().markLogDeleted(item.id)
@@ -209,7 +210,7 @@ class MovementsActivity : BaseActivity() {
                     withContext(Dispatchers.Main) { loadMovements() }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -275,10 +276,10 @@ class MovementsActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus\n\n¿Deseas forzar la subida de todos los datos ahora?")
-                .setPositiveButton("Sincronizar Todo") { _, _ -> forceFullUpload() }
-                .setNegativeButton("Cerrar", null).show()
+                .setTitle(tr(R.string.c_sincronizacion))
+                .setMessage(tr(R.string.c_estado_red_deseas_forzar_la_subida, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_todo)) { _, _ -> forceFullUpload() }
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -332,9 +333,9 @@ class MovementsActivity : BaseActivity() {
     }
 
     private fun forceFullUpload() {
-        Toast.makeText(this, "Iniciando subida forzada...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_iniciando_subida_forzada), Toast.LENGTH_SHORT).show()
         SyncManager(this).uploadAllLocalToCloud {
-            Toast.makeText(this, "Sincronización finalizada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_sincronizacion_finalizada), Toast.LENGTH_SHORT).show()
             updateSyncIconState()
         }
     }
@@ -377,7 +378,7 @@ class MovementsActivity : BaseActivity() {
         }
         
         val subtitle = findViewById<TextView>(R.id.tvCurrentFilter) ?: binding.tvCurrentFilter
-        subtitle.text = "Mostrando: $currentFilter"
+        subtitle.text = tr(R.string.c_mostrando, currentFilter)
         
         adapter.submitList(filtered)
         val emptyView = findViewById<View>(R.id.layoutEmptyMovements) ?: binding.layoutEmptyMovements

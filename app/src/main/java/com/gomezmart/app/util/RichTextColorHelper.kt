@@ -215,7 +215,7 @@ object RichTextColorHelper {
         }
 
         val tvTargetHint = TextView(context).apply {
-            text = "🎨 Toca 1 o más palabras:"
+            text = tr(com.gomezmart.app.R.string.c_toca_1_o_mas_palabras)
             textSize = 12f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#334155"))
@@ -223,7 +223,7 @@ object RichTextColorHelper {
         }
 
         val btnClearSelection = TextView(context).apply {
-            text = "✕ Desmarcar"
+            text = tr(com.gomezmart.app.R.string.c_desmarcar)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#7C3AED"))
@@ -242,7 +242,7 @@ object RichTextColorHelper {
         }
 
         val btnResetColor = TextView(context).apply {
-            text = "↺ Original"
+            text = tr(com.gomezmart.app.R.string.c_original)
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.parseColor("#64748B"))
@@ -280,7 +280,7 @@ object RichTextColorHelper {
             visibility = View.GONE
         }
         val tvUsedColorsLabel = TextView(context).apply {
-            text = "Colores usados (toca para repetir):"
+            text = tr(com.gomezmart.app.R.string.c_colores_usados_toca_para_repetir)
             textSize = 11f
             setTextColor(Color.parseColor("#64748B"))
             layoutParams = LinearLayout.LayoutParams(

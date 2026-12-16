@@ -58,6 +58,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import com.gomezmart.app.util.tr
 
 /**
  * Control de deudas (fiados): resumen de la cartera, antigüedad, lista con filtros y orden,
@@ -132,7 +133,7 @@ class DeudoresActivity : BaseActivity() {
                     }
                 }
             }
-        }.onFailure { Toast.makeText(this, "No se pudo leer el contacto", Toast.LENGTH_SHORT).show() }
+        }.onFailure { Toast.makeText(this, tr(R.string.c_no_se_pudo_leer_el_contacto), Toast.LENGTH_SHORT).show() }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -286,7 +287,7 @@ class DeudoresActivity : BaseActivity() {
         val overdueWithPhone = profiles.count { it.status == Status.OVERDUE && it.debtor.telefono.isNotBlank() }
         binding.cardOverdueAlert.visibility = if (s.overdueCount > 0) View.VISIBLE else View.GONE
         binding.tvOverdueTitle.text = "${s.overdueCount} ${plural(s.overdueCount, "cliente vencido", "clientes vencidos")}"
-        binding.tvOverdueSubtitle.text = "Te deben ${money(s.overdue)} con la fecha ya pasada"
+        binding.tvOverdueSubtitle.text = tr(R.string.c_te_deben_con_la_fecha_ya, money(s.overdue))
         binding.btnMassReminder.visibility = if (overdueWithPhone > 0) View.VISIBLE else View.GONE
 
         // Antigüedad
@@ -319,7 +320,7 @@ class DeudoresActivity : BaseActivity() {
             if (currentFilter == Filter.PAID && currentSort == Sort.AMOUNT) Sort.NAME else currentSort
         )
         adapter.submitList(filtered)
-        binding.tvListTitle.text = "CLIENTES (${filtered.size})"
+        binding.tvListTitle.text = tr(R.string.c_clientes, filtered.size)
 
         val empty = filtered.isEmpty() && hasLoadedOnce
         binding.layoutEmptyDeudores.visibility = if (empty) View.VISIBLE else View.GONE
@@ -343,7 +344,7 @@ class DeudoresActivity : BaseActivity() {
         val options = arrayOf("Mayor deuda", "Más antiguo primero", "Próximo a vencer", "Nombre (A–Z)")
         val values = arrayOf(Sort.AMOUNT, Sort.OLDEST, Sort.DUE_DATE, Sort.NAME)
         MaterialAlertDialogBuilder(this)
-            .setTitle("Ordenar clientes")
+            .setTitle(tr(R.string.c_ordenar_clientes))
             .setSingleChoiceItems(options, values.indexOf(currentSort)) { d, which ->
                 currentSort = values[which]
                 prefs.edit().putString(KEY_SORT, currentSort.name).apply()
@@ -433,7 +434,7 @@ class DeudoresActivity : BaseActivity() {
 
         sheet.btnDetailPay.alpha = if (p.status == Status.PAID) 0.5f else 1f
         sheet.btnDetailPay.setOnClickListener {
-            if (p.status == Status.PAID) toast("${d.nombre} ya no debe nada") else showPaymentSheet(p)
+            if (p.status == Status.PAID) toast(tr(R.string.c_ya_no_debe_nada, d.nombre)) else showPaymentSheet(p)
         }
         sheet.btnDetailCharge.setOnClickListener { showChargeSheet(ChargeMode.MORE, profile = p) }
         sheet.btnDetailWhatsApp.setOnClickListener { sendWhatsAppReminder(p) }
@@ -451,12 +452,12 @@ class DeudoresActivity : BaseActivity() {
             val row = ItemCajaMovementBinding.inflate(layoutInflater, container, false)
             row.tvMovIcon.text = "·"
             row.tvMovIcon.setBackgroundResource(R.drawable.bg_caja_circle_slate)
-            row.tvMovTitle.text = "Sin movimientos"
-            row.tvMovSubtitle.text = "Los fiados y abonos aparecerán aquí"
+            row.tvMovTitle.text = tr(R.string.c_sin_movimientos)
+            row.tvMovSubtitle.text = tr(R.string.c_los_fiados_y_abonos_apareceran_aqui)
             row.tvMovAmount.text = ""
             container.addView(row.root)
         }
-        sheet.tvDetailHistoryTitle.text = "HISTORIAL (${rows.size})"
+        sheet.tvDetailHistoryTitle.text = tr(R.string.c_historial, rows.size)
         sheet.btnDetailMoreHistory.visibility = if (rows.size > HISTORY_PREVIEW) View.VISIBLE else View.GONE
         sheet.btnDetailMoreHistory.text = if (detailShowAll) "Ver menos" else "Ver todo (${rows.size})"
         sheet.tvDetailHistoryHint.visibility = if (rows.any { !it.entry.isSynthetic }) View.VISIBLE else View.GONE
@@ -491,7 +492,7 @@ class DeudoresActivity : BaseActivity() {
         val options = mutableListOf("En 1 semana", "En 15 días", "En 1 mes", "Elegir fecha…")
         if (p.debtor.fechaCobro > 0) options += "Quitar fecha"
         MaterialAlertDialogBuilder(this)
-            .setTitle("¿Cuándo te paga ${p.debtor.nombre}?")
+            .setTitle(tr(R.string.c_cuando_te_paga, p.debtor.nombre))
             .setItems(options.toTypedArray()) { _, which ->
                 when (which) {
                     0 -> saveDueDate(p, daysFromNow(7))
@@ -526,7 +527,7 @@ class DeudoresActivity : BaseActivity() {
     private fun showPaymentSheet(preset: Profile?) {
         val payable = profiles.filter { it.balance > 0.004 }
         if (preset == null && payable.isEmpty()) {
-            toast("Nadie te debe ahora mismo")
+            toast(tr(R.string.c_nadie_te_debe_ahora_mismo))
             return
         }
         val dialog = BottomSheetDialog(this)
@@ -560,7 +561,7 @@ class DeudoresActivity : BaseActivity() {
                     sheet.tvPayPreview.setTextColor(color(R.color.red_700))
                 }
                 else -> {
-                    sheet.tvPayPreview.text = "Debe ${money(p.balance)} en total."
+                    sheet.tvPayPreview.text = tr(R.string.c_debe_en_total, money(p.balance))
                     sheet.tvPayPreview.setTextColor(color(R.color.slate_700))
                 }
             }
@@ -575,12 +576,12 @@ class DeudoresActivity : BaseActivity() {
             val p = selected
             sheet.chipGroupPayQuick.removeAllViews()
             if (p == null) {
-                sheet.tvPaySheetSubtitle.text = "Elige al cliente y escribe cuánto te paga."
+                sheet.tvPaySheetSubtitle.text = tr(R.string.c_elige_al_cliente_y_escribe_cuanto)
                 updatePreview()
                 return
             }
-            sheet.tvPaySheetTitle.text = "Abono de ${p.debtor.nombre}"
-            sheet.tvPaySheetSubtitle.text = "Debe ${money(p.balance)}" +
+            sheet.tvPaySheetTitle.text = tr(R.string.c_abono_de, p.debtor.nombre)
+            sheet.tvPaySheetSubtitle.text = tr(R.string.c_debe_2, money(p.balance)) +
                 (p.oldestUnpaidSince?.let { " · desde hace ${ageShort(System.currentTimeMillis() - it)}" } ?: "")
             fun quick(label: String, value: Double) {
                 sheet.chipGroupPayQuick.addView(Chip(this).apply {
@@ -644,15 +645,15 @@ class DeudoresActivity : BaseActivity() {
         sheet.btnSavePayment.setOnClickListener {
             val p = selected
             if (p == null) {
-                sheet.tilPayClient.error = "Elige a un cliente de la lista"
+                sheet.tilPayClient.error = tr(R.string.c_elige_a_un_cliente_de_la)
                 return@setOnClickListener
             }
             val amount = currentAmount()
             when (val check = DebtMath.checkPayment(amount, p.balance)) {
-                PaymentCheck.NotPositive -> { sheet.tilPayAmount.error = "Escribe un monto mayor a 0"; return@setOnClickListener }
+                PaymentCheck.NotPositive -> { sheet.tilPayAmount.error = tr(R.string.c_escribe_un_monto_mayor_a_0); return@setOnClickListener }
                 PaymentCheck.AlreadyPaid -> { sheet.tilPayAmount.error = PaymentGuard.overpaymentMessage(this, 0.0); return@setOnClickListener }
                 is PaymentCheck.TooMuch -> {
-                    sheet.tilPayAmount.error = "Máximo ${money(check.max)}"
+                    sheet.tilPayAmount.error = tr(R.string.c_maximo, money(check.max))
                     nexiWorried(PaymentGuard.overpaymentMessage(this, check.max))
                     return@setOnClickListener
                 }
@@ -771,7 +772,7 @@ class DeudoresActivity : BaseActivity() {
             if (DebtMath.isZero(r.remaining)) append("Tu cuenta quedó *pagada por completo*. ¡Muchas gracias! 🙌")
             else append("Saldo pendiente: *${money(r.remaining)}*.\n¡Gracias por tu pago! 🙌")
         }
-        com.google.android.material.snackbar.Snackbar.make(binding.root, "Abono guardado", com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
+        com.google.android.material.snackbar.Snackbar.make(binding.root, tr(R.string.c_abono_guardado), com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
             .setAnchorView(binding.layoutDeudasBottomBar)
             .setAction("Enviar constancia") { openWhatsApp(r.phone, msg) }
             .show()
@@ -800,18 +801,18 @@ class DeudoresActivity : BaseActivity() {
         when (mode) {
             ChargeMode.NEW -> Unit
             ChargeMode.MORE -> {
-                sheet.tvChargeSheetTitle.text = "Fiar más a ${profile?.debtor?.nombre}"
-                sheet.tvChargeSheetSubtitle.text = "Ahora debe ${money(profile?.balance ?: 0.0)}. Lo que anotes se suma a su cuenta."
+                sheet.tvChargeSheetTitle.text = tr(R.string.c_fiar_mas_a, profile?.debtor?.nombre)
+                sheet.tvChargeSheetSubtitle.text = tr(R.string.c_ahora_debe_lo_que_anotes_se, money(profile?.balance ?: 0.0))
                 sheet.layoutChargeClient.visibility = View.GONE
             }
             ChargeMode.EDIT -> {
-                sheet.tvChargeSheetTitle.text = "Editar cliente"
-                sheet.tvChargeSheetSubtitle.text = "Cambia su nombre, celular o fecha de pago. Para cambiar el saldo usa Abonar, Fiar más o anula un movimiento."
+                sheet.tvChargeSheetTitle.text = tr(R.string.c_editar_cliente)
+                sheet.tvChargeSheetSubtitle.text = tr(R.string.c_cambia_su_nombre_celular_o_fecha)
                 sheet.layoutChargeAmount.visibility = View.GONE
-                sheet.tilChargeName.hint = "Nombre del cliente"
+                sheet.tilChargeName.hint = tr(R.string.c_nombre_del_cliente)
                 sheet.actChargeName.setText(profile?.debtor?.nombre.orEmpty())
                 sheet.etChargePhone.setText(profile?.debtor?.telefono.orEmpty())
-                sheet.btnSaveCharge.text = "Guardar cambios"
+                sheet.btnSaveCharge.text = tr(R.string.c_guardar_cambios)
                 if ((profile?.balance ?: 0.0) <= 0.004) {
                     // Sin deuda no hay fecha de pago que editar.
                     sheet.chipGroupChargeDue.visibility = View.GONE
@@ -835,11 +836,11 @@ class DeudoresActivity : BaseActivity() {
                     sheet.tvChargeExisting.text = if (e.balance > 0.004) "Ya te debe ${money(e.balance)}. Este fiado se sumará a su cuenta."
                     else "Ya está en tu lista (sin deuda). Se le abrirá una nueva cuenta."
                     sheet.layoutChargePhone.visibility = if (e.debtor.telefono.isBlank()) View.VISIBLE else View.GONE
-                    sheet.btnSaveCharge.text = "Sumar a su cuenta"
+                    sheet.btnSaveCharge.text = tr(R.string.c_sumar_a_su_cuenta)
                 } else {
                     sheet.tvChargeExisting.visibility = View.GONE
                     sheet.layoutChargePhone.visibility = View.VISIBLE
-                    sheet.btnSaveCharge.text = "Guardar fiado"
+                    sheet.btnSaveCharge.text = tr(R.string.c_guardar_fiado)
                 }
             }
             sheet.actChargeName.addTextChangedListener(object : TextWatcher {
@@ -901,15 +902,15 @@ class DeudoresActivity : BaseActivity() {
             val concept = sheet.etChargeConcept.text?.toString()?.trim().orEmpty()
             when (mode) {
                 ChargeMode.EDIT -> {
-                    if (name.isBlank()) { sheet.tilChargeName.error = "Escribe el nombre"; return@setOnClickListener }
+                    if (name.isBlank()) { sheet.tilChargeName.error = tr(R.string.c_escribe_el_nombre); return@setOnClickListener }
                     dialog.dismiss()
                     saveEdit(profile!!.debtor.id, name, phone, if (profile.balance > 0.004) due else 0L)
                 }
                 else -> {
-                    if (mode == ChargeMode.NEW && name.isBlank()) { sheet.tilChargeName.error = "Escribe a quién le fías"; return@setOnClickListener }
+                    if (mode == ChargeMode.NEW && name.isBlank()) { sheet.tilChargeName.error = tr(R.string.c_escribe_a_quien_le_fias); return@setOnClickListener }
                     val amount = CurrencyManager.parseAmount(sheet.etChargeAmount.text?.toString())
                     if (!amount.isFinite() || amount <= 0.004 || amount > MAX_AMOUNT) {
-                        sheet.tilChargeAmount.error = "Escribe un monto mayor a 0"
+                        sheet.tilChargeAmount.error = tr(R.string.c_escribe_un_monto_mayor_a_0)
                         return@setOnClickListener
                     }
                     dialog.dismiss()
@@ -1015,19 +1016,19 @@ class DeudoresActivity : BaseActivity() {
         val newBalance = DebtMath.balanceAfterVoid(p.balance, e.amount)
         if (newBalance == null) {
             MaterialAlertDialogBuilder(this)
-                .setTitle("No se puede anular")
-                .setMessage("Este fiado ya fue cubierto en parte por abonos. Anula primero los abonos posteriores o registra un abono de ajuste.")
-                .setPositiveButton("Entendido", null)
+                .setTitle(tr(R.string.c_no_se_puede_anular))
+                .setMessage(tr(R.string.c_este_fiado_ya_fue_cubierto_en))
+                .setPositiveButton(tr(R.string.c_entendido), null)
                 .show()
             return
         }
         val what = if (e.isPayment) "el abono de ${money(abs(e.amount))}" else "el fiado de ${money(e.amount)}"
         val cashNote = if (e.isPayment && e.concept.contains("Efectivo")) "\n\nSi lo sumaste a la caja, anúlalo también en Control de caja." else ""
         MaterialAlertDialogBuilder(this)
-            .setTitle("Anular movimiento")
-            .setMessage("¿Anular $what del ${fullFmt.format(Date(e.time))}? ${p.debtor.nombre} quedará debiendo ${money(newBalance)}.$cashNote")
-            .setPositiveButton("Anular") { _, _ -> voidEntry(p.debtor.id, e.id) }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(R.string.c_anular_movimiento))
+            .setMessage(tr(R.string.c_anular_del_quedara_debiendo, what, fullFmt.format(Date(e.time)), p.debtor.nombre, money(newBalance), cashNote))
+            .setPositiveButton(tr(R.string.c_anular)) { _, _ -> voidEntry(p.debtor.id, e.id) }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1074,9 +1075,9 @@ class DeudoresActivity : BaseActivity() {
             "Se borrará a ${p.debtor.nombre} y su historial de fiados y abonos."
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle("Eliminar cliente")
+            .setTitle(tr(R.string.c_eliminar_cliente_2))
             .setMessage(msg)
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
                         val dao = database.debtorDao()
@@ -1100,7 +1101,7 @@ class DeudoresActivity : BaseActivity() {
                     loadDebtors()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1111,15 +1112,15 @@ class DeudoresActivity : BaseActivity() {
     private fun sendWhatsAppReminder(p: Profile): Boolean {
         if (p.debtor.telefono.isBlank()) {
             MaterialAlertDialogBuilder(this)
-                .setTitle("Sin celular")
-                .setMessage("${p.debtor.nombre} no tiene celular registrado. ¿Quieres agregarlo?")
-                .setPositiveButton("Agregar") { _, _ -> showChargeSheet(ChargeMode.EDIT, profile = p) }
-                .setNegativeButton("Cancelar", null)
+                .setTitle(tr(R.string.c_sin_celular))
+                .setMessage(tr(R.string.c_no_tiene_celular_registrado_quieres_agre, p.debtor.nombre))
+                .setPositiveButton(tr(R.string.c_agregar)) { _, _ -> showChargeSheet(ChargeMode.EDIT, profile = p) }
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
             return false
         }
         if (p.status == Status.PAID) {
-            toast("${p.debtor.nombre} ya pagó todo")
+            toast(tr(R.string.c_ya_pago_todo, p.debtor.nombre))
             return false
         }
         return openWhatsApp(p.debtor.telefono, buildReminderMessage(p))
@@ -1163,7 +1164,7 @@ class DeudoresActivity : BaseActivity() {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         true
     } catch (e: Exception) {
-        toast("No se pudo abrir WhatsApp")
+        toast(tr(R.string.c_no_se_pudo_abrir_whatsapp))
         false
     }
 
@@ -1171,21 +1172,21 @@ class DeudoresActivity : BaseActivity() {
     private fun startMassReminders() {
         val overdue = DebtMath.sort(profiles.filter { it.status == Status.OVERDUE && it.debtor.telefono.isNotBlank() }, Sort.AMOUNT)
         if (overdue.isEmpty()) {
-            toast("No hay clientes vencidos con celular")
+            toast(tr(R.string.c_no_hay_clientes_vencidos_con_celular))
             return
         }
         MaterialAlertDialogBuilder(this)
-            .setTitle("Recordar a ${overdue.size} ${plural(overdue.size, "cliente", "clientes")}")
-            .setMessage("Se abrirá WhatsApp con el mensaje listo para cada cliente vencido. Envíalo y vuelve a la app: te mostraré el siguiente.\n\n" +
+            .setTitle(tr(R.string.c_recordar_a, overdue.size, plural(overdue.size, "cliente", "clientes")))
+            .setMessage(tr(R.string.c_se_abrira_whatsapp_con_el_mensaje) +
                 overdue.take(8).joinToString("\n") { "• ${it.debtor.nombre} · ${money(it.balance)}" } +
                 if (overdue.size > 8) "\n… y ${overdue.size - 8} más" else "")
-            .setPositiveButton("Empezar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_empezar)) { _, _ ->
                 reminderQueue.clear()
                 overdue.forEach { reminderQueue.addLast(it.debtor.id) }
                 reminderTotal = overdue.size
                 sendNextReminder()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1206,10 +1207,10 @@ class DeudoresActivity : BaseActivity() {
         val next = profiles.firstOrNull { it.debtor.id == reminderQueue.first() }
         val done = reminderTotal - reminderQueue.size
         MaterialAlertDialogBuilder(this)
-            .setTitle("Siguiente recordatorio ($done de $reminderTotal enviados)")
+            .setTitle(tr(R.string.c_siguiente_recordatorio_de_enviados, done, reminderTotal))
             .setMessage(next?.let { "¿Abrir WhatsApp para ${it.debtor.nombre} (${money(it.balance)})?" } ?: "¿Continuar con el siguiente cliente?")
-            .setPositiveButton("Siguiente") { _, _ -> sendNextReminder() }
-            .setNegativeButton("Terminar") { _, _ -> reminderQueue.clear() }
+            .setPositiveButton(tr(R.string.c_siguiente)) { _, _ -> sendNextReminder() }
+            .setNegativeButton(tr(R.string.c_terminar)) { _, _ -> reminderQueue.clear() }
             .setCancelable(false)
             .show()
     }
@@ -1221,7 +1222,7 @@ class DeudoresActivity : BaseActivity() {
     private fun showStatementOptions(p: Profile) {
         val options = arrayOf("Texto con historial (WhatsApp)", "PDF personal (amistoso)", "PDF empresarial (profesional)")
         MaterialAlertDialogBuilder(this)
-            .setTitle("Estado de cuenta de ${p.debtor.nombre}")
+            .setTitle(tr(R.string.c_estado_de_cuenta_de, p.debtor.nombre))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> if (p.debtor.telefono.isNotBlank()) openWhatsApp(p.debtor.telefono, buildStatementText(p)) else shareText(buildStatementText(p), "Estado de cuenta")
@@ -1269,12 +1270,12 @@ class DeudoresActivity : BaseActivity() {
 
     private fun showExportOptions() {
         if (profiles.isEmpty()) {
-            toast("Aún no hay deudas para exportar")
+            toast(tr(R.string.c_aun_no_hay_deudas_para_exportar))
             return
         }
         val options = arrayOf("Resumen para compartir (texto)", "Lista de clientes (Excel / CSV)", "Todos los fiados y abonos (Excel / CSV)")
         MaterialAlertDialogBuilder(this)
-            .setTitle("Exportar deudas")
+            .setTitle(tr(R.string.c_exportar_deudas))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> shareText(buildSummaryText(), "Resumen de deudas")
@@ -1379,8 +1380,8 @@ class DeudoresActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, subject)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            runCatching { startActivity(Intent.createChooser(send, "Exportar $subject")) }
-                .onFailure { toast("No hay una app para abrir el archivo") }
+            runCatching { startActivity(Intent.createChooser(send, tr(R.string.c_exportar, subject))) }
+                .onFailure { toast(tr(R.string.c_no_hay_una_app_para_abrir)) }
         }
     }
 
@@ -1422,15 +1423,15 @@ class DeudoresActivity : BaseActivity() {
 
     private fun showHelpDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Cómo funciona el control de deudas")
+            .setTitle(tr(R.string.c_como_funciona_el_control_de_deudas))
             .setMessage(
-                "1. NUEVO FIADO: escribe a quién le fías, cuánto y cuándo te paga. Si el cliente ya existe, se suma a su cuenta.\n\n" +
+                tr(R.string.c_1_nuevo_fiado_escribe_a_quien) +
                     "2. COBRAR: registra cada abono. Nunca se acepta un pago mayor a lo que debe. Si te pagan en efectivo con la caja abierta, puedes sumarlo a la caja.\n\n" +
                     "3. FICHA: toca un cliente para ver su historial, cambiar la fecha de pago o mandarle su estado de cuenta. Mantén presionado un movimiento para anularlo.\n\n" +
                     "4. VENCIDOS: si pasó la fecha de pago, el cliente se marca en rojo. Con «Avisar» le mandas un recordatorio por WhatsApp a cada uno.\n\n" +
                     "La antigüedad cuenta desde el fiado más viejo que sigue sin pagarse."
             )
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -1463,7 +1464,7 @@ class DeudoresActivity : BaseActivity() {
     // El selector del sistema da acceso solo al contacto elegido: no hace falta READ_CONTACTS.
     private fun openContactPicker() {
         runCatching { pickContactLauncher.launch(Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)) }
-            .onFailure { toast("No se pudo abrir tus contactos") }
+            .onFailure { toast(tr(R.string.c_no_se_pudo_abrir_tus_contactos)) }
     }
 
     private fun pickCalendarDate(initial: Long, onPicked: (Long) -> Unit) {
@@ -1686,10 +1687,10 @@ class DeudoresActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus\n\n¿Deseas forzar la subida de todos los datos ahora?")
-                .setPositiveButton("Sincronizar Todo") { _, _ -> forceFullUpload() }
-                .setNegativeButton("Cerrar", null).show()
+                .setTitle(tr(R.string.c_sincronizacion))
+                .setMessage(tr(R.string.c_estado_red_deseas_forzar_la_subida, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_todo)) { _, _ -> forceFullUpload() }
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -1741,9 +1742,9 @@ class DeudoresActivity : BaseActivity() {
     }
 
     private fun forceFullUpload() {
-        toast("Iniciando subida forzada...")
+        toast(tr(R.string.c_iniciando_subida_forzada))
         SyncManager(this).uploadAllLocalToCloud {
-            toast("Sincronización finalizada")
+            toast(tr(R.string.c_sincronizacion_finalizada))
             updateSyncIconState()
         }
     }

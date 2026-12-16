@@ -24,6 +24,7 @@ import com.gomezmart.app.R
 import com.gomezmart.app.util.BillingManager
 import java.util.Locale
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet unificado de los 5 planes de GoMezMart (Greenter + CDT gratuito):
@@ -261,14 +262,14 @@ object SubscriptionPlansBottomSheet {
                 planName
             }
 
-            tvCloudUsageTitle?.text = "☁️ Tu nube actual ($planLabel)"
+            tvCloudUsageTitle?.text = tr(R.string.c_tu_nube_actual, planLabel)
             tvCloudUsageBadge?.text = String.format(Locale.US, "%.1f MB / %s", usedMb, formatStorageLimit(limitMb))
             pbCloudStorageUsage?.progress = percent
 
             if (percent >= 80 && tier == BillingManager.TIER_FREE) {
                 pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(0xFFD97706.toInt())
                 tvCloudUsageSub?.visibility = View.VISIBLE
-                tvCloudUsageSub?.text = "⚠️ Tu nube gratuita (20 MB) está casi llena. Amplía desde 150 MB hasta 5 GB."
+                tvCloudUsageSub?.text = tr(R.string.c_tu_nube_gratuita_20_mb_esta)
             } else {
                 val barColor = PLAN_THEMES[tier]?.strokeColor ?: 0xFF2563EB.toInt()
                 pbCloudStorageUsage?.progressTintList = ColorStateList.valueOf(barColor)
@@ -277,10 +278,10 @@ object SubscriptionPlansBottomSheet {
         }
 
         fun renderCardPrices() {
-            priceBasic?.text = "${formattedPrices[BillingManager.TIER_BASIC]} / mes"
-            pricePro?.text = "${formattedPrices[BillingManager.TIER_PRO]} / mes"
-            priceBusiness?.text = "${formattedPrices[BillingManager.TIER_BUSINESS]} / mes"
-            priceVip?.text = "${formattedPrices[BillingManager.TIER_VIP]} / mes"
+            priceBasic?.text = tr(R.string.c_mes, formattedPrices[BillingManager.TIER_BASIC])
+            pricePro?.text = tr(R.string.c_mes, formattedPrices[BillingManager.TIER_PRO])
+            priceBusiness?.text = tr(R.string.c_mes, formattedPrices[BillingManager.TIER_BUSINESS])
+            priceVip?.text = tr(R.string.c_mes, formattedPrices[BillingManager.TIER_VIP])
         }
 
         fun updateSelectedPlanUI(tier: String) {
@@ -347,87 +348,87 @@ object SubscriptionPlansBottomSheet {
 
             when (selectedTier) {
                 BillingManager.TIER_BASIC -> {
-                    tvSelectedPlanHeader?.text = "Incluido en Plan Básico"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · Logo propio en tickets"
+                    tvSelectedPlanHeader?.text = tr(R.string.c_incluido_en_plan_basico)
+                    tvPlanAiCreditsGift?.text = tr(R.string.c_creditos_ia_mes_nube_logo_propio, aiCredits, storageLabel)
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
-                    tvBenefit1Text?.text = "Imprime o comparte tickets de venta con tu marca. Facturación electrónica SUNAT: próximamente."
+                    tvBenefit1Title?.text = tr(R.string.c_tickets_y_comprobantes_internos_con_tu)
+                    tvBenefit1Text?.text = tr(R.string.c_imprime_o_comparte_tickets_de_venta)
 
                     tvBenefit2Icon?.text = "☁️"
-                    tvBenefit2Title?.text = "$storageLabel de Almacenamiento en la Nube"
-                    tvBenefit2Text?.text = "Respaldo seguro para tu catálogo, fotos y movimientos del negocio."
+                    tvBenefit2Title?.text = tr(R.string.c_de_almacenamiento_en_la_nube, storageLabel)
+                    tvBenefit2Text?.text = tr(R.string.c_respaldo_seguro_para_tu_catalogo_fotos)
 
                     tvBenefit3Icon?.text = "🤖"
-                    tvBenefit3Title?.text = "$aiCredits créditos IA cada mes"
-                    tvBenefit3Text?.text = "Mejora fotos de productos y redacta descripciones con Estudio IA y Nexi."
+                    tvBenefit3Title?.text = tr(R.string.c_creditos_ia_cada_mes, aiCredits)
+                    tvBenefit3Text?.text = tr(R.string.c_mejora_fotos_de_productos_y_redacta)
 
                     tvBenefit4Icon?.text = "🏪"
-                    tvBenefit4Title?.text = "Sistemas base de GoMezMart incluidos"
-                    tvBenefit4Text?.text = "Ventas, inventario, clientes y reportes listos para trabajar."
+                    tvBenefit4Title?.text = tr(R.string.c_sistemas_base_de_gomezmart_incluidos)
+                    tvBenefit4Text?.text = tr(R.string.c_ventas_inventario_clientes_y_reportes_li)
                 }
 
                 BillingManager.TIER_PRO -> {
-                    tvSelectedPlanHeader?.text = "Incluido en Plan Profesional"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits IA/mes · Sync + $collaborators colab · $storageLabel nube"
+                    tvSelectedPlanHeader?.text = tr(R.string.c_incluido_en_plan_profesional)
+                    tvPlanAiCreditsGift?.text = tr(R.string.c_ia_mes_sync_colab_nube, aiCredits, collaborators, storageLabel)
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
-                    tvBenefit1Text?.text = "Tickets de venta con tu marca para imprimir o compartir. Facturación electrónica SUNAT: próximamente."
+                    tvBenefit1Title?.text = tr(R.string.c_tickets_y_comprobantes_internos_con_tu)
+                    tvBenefit1Text?.text = tr(R.string.c_tickets_de_venta_con_tu_marca)
 
                     tvBenefit2Icon?.text = "🔄"
-                    tvBenefit2Title?.text = "Sync en tiempo real + $collaborators colaboradores"
-                    tvBenefit2Text?.text = "Trabaja en paralelo con tu equipo manteniendo caja y stock al día."
+                    tvBenefit2Title?.text = tr(R.string.c_sync_en_tiempo_real_colaboradores, collaborators)
+                    tvBenefit2Text?.text = tr(R.string.c_trabaja_en_paralelo_con_tu_equipo)
 
                     tvBenefit3Icon?.text = "✓"
-                    tvBenefit3Title?.text = "Verificación Oficial (✓) y Marcos Pro"
-                    tvBenefit3Text?.text = "Elegible para la insignia azul oficial ✓ y marcos exclusivos para tu logo."
+                    tvBenefit3Title?.text = tr(R.string.c_verificacion_oficial_y_marcos_pro)
+                    tvBenefit3Text?.text = tr(R.string.c_elegible_para_la_insignia_azul_oficial)
 
                     tvBenefit4Icon?.text = "☁️"
-                    tvBenefit4Title?.text = "$storageLabel en la Nube + $aiCredits IA/mes"
-                    tvBenefit4Text?.text = "Amplio espacio para catálogo, galerías y Mi ticketera con tu marca."
+                    tvBenefit4Title?.text = tr(R.string.c_en_la_nube_ia_mes, storageLabel, aiCredits)
+                    tvBenefit4Text?.text = tr(R.string.c_amplio_espacio_para_catalogo_galerias_y)
                 }
 
                 BillingManager.TIER_BUSINESS -> {
-                    tvSelectedPlanHeader?.text = "Incluido en Plan Empresarial · Recomendado"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · $collaborators colab"
+                    tvSelectedPlanHeader?.text = tr(R.string.c_incluido_en_plan_empresarial_recomendado)
+                    tvPlanAiCreditsGift?.text = tr(R.string.c_creditos_ia_mes_nube_colab, aiCredits, storageLabel, collaborators)
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
-                    tvBenefit1Text?.text = "Tickets de venta con tu marca para imprimir o compartir. Facturación electrónica SUNAT: próximamente."
+                    tvBenefit1Title?.text = tr(R.string.c_tickets_y_comprobantes_internos_con_tu)
+                    tvBenefit1Text?.text = tr(R.string.c_tickets_de_venta_con_tu_marca)
 
                     tvBenefit2Icon?.text = "👑"
-                    tvBenefit2Title?.text = "Marcos Empresariales"
-                    tvBenefit2Text?.text = "Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
+                    tvBenefit2Title?.text = tr(R.string.c_marcos_empresariales)
+                    tvBenefit2Text?.text = tr(R.string.c_marcos_exclusivos_para_tu_logo_y)
 
                     tvBenefit3Icon?.text = "👥"
-                    tvBenefit3Title?.text = "Hasta $collaborators colaboradores en tiempo real"
-                    tvBenefit3Text?.text = "Controla múltiples cajas, ventas e inventario sincronizados al instante."
+                    tvBenefit3Title?.text = tr(R.string.c_hasta_colaboradores_en_tiempo_real, collaborators)
+                    tvBenefit3Text?.text = tr(R.string.c_controla_multiples_cajas_ventas_e_invent)
 
                     tvBenefit4Icon?.text = "☁️"
-                    tvBenefit4Title?.text = "$storageLabel en la Nube + Logo propio en tickets"
-                    tvBenefit4Text?.text = "Gran capacidad para fotos, respaldos y Mi ticketera personalizada."
+                    tvBenefit4Title?.text = tr(R.string.c_en_la_nube_logo_propio_en, storageLabel)
+                    tvBenefit4Text?.text = tr(R.string.c_gran_capacidad_para_fotos_respaldos_y)
                 }
 
                 else -> {
-                    tvSelectedPlanHeader?.text = "Incluido en Plan VIP · Ideal Hoteles y Alto Volumen"
-                    tvPlanAiCreditsGift?.text = "✨ $aiCredits créditos IA/mes · $storageLabel nube · $collaborators colab"
+                    tvSelectedPlanHeader?.text = tr(R.string.c_incluido_en_plan_vip_ideal_hoteles)
+                    tvPlanAiCreditsGift?.text = tr(R.string.c_creditos_ia_mes_nube_colab, aiCredits, storageLabel, collaborators)
 
                     tvBenefit1Icon?.text = "🧾"
-                    tvBenefit1Title?.text = "Tickets y comprobantes internos con tu logo"
-                    tvBenefit1Text?.text = "Para negocios de alto volumen y hoteles. Facturación electrónica SUNAT: próximamente."
+                    tvBenefit1Title?.text = tr(R.string.c_tickets_y_comprobantes_internos_con_tu)
+                    tvBenefit1Text?.text = tr(R.string.c_para_negocios_de_alto_volumen_y)
 
                     tvBenefit2Icon?.text = "👥"
-                    tvBenefit2Title?.text = "Hasta $collaborators colaboradores + Todos los sistemas"
-                    tvBenefit2Text?.text = "Operación multi-equipo en tiempo real en tienda, hotel y préstamos."
+                    tvBenefit2Title?.text = tr(R.string.c_hasta_colaboradores_todos_los_sistemas, collaborators)
+                    tvBenefit2Text?.text = tr(R.string.c_operacion_multi_equipo_en_tiempo_real)
 
                     tvBenefit3Icon?.text = "👑"
-                    tvBenefit3Title?.text = "Marcos VIP"
-                    tvBenefit3Text?.text = "Marcos exclusivos para tu logo y elegible a Verificación Oficial ✓."
+                    tvBenefit3Title?.text = tr(R.string.c_marcos_vip)
+                    tvBenefit3Text?.text = tr(R.string.c_marcos_exclusivos_para_tu_logo_y)
 
                     tvBenefit4Icon?.text = "☁️"
-                    tvBenefit4Title?.text = "$storageLabel en la Nube + Logo propio en tickets"
-                    tvBenefit4Text?.text = "Almacenamiento masivo para catálogos extensos, galerías y respaldos."
+                    tvBenefit4Title?.text = tr(R.string.c_en_la_nube_logo_propio_en, storageLabel)
+                    tvBenefit4Text?.text = tr(R.string.c_almacenamiento_masivo_para_catalogos_ext)
                 }
             }
 
@@ -443,12 +444,12 @@ object SubscriptionPlansBottomSheet {
                 }
                 btnSubscribe?.isEnabled = false
                 btnSubscribe?.backgroundTintList = ColorStateList.valueOf(0xFF059669.toInt())
-                tvPriceFooter?.text = "Tu suscripción actual cubre este plan · Puedes elegir otro nivel para actualizar"
+                tvPriceFooter?.text = tr(R.string.c_tu_suscripcion_actual_cubre_este_plan)
             } else {
                 btnSubscribe?.isEnabled = true
-                btnSubscribe?.text = "${activeTheme.ctaPrefix} · $selectedPrice/mes"
+                btnSubscribe?.text = tr(R.string.c_mes_2, activeTheme.ctaPrefix, selectedPrice)
                 btnSubscribe?.backgroundTintList = ColorStateList.valueOf(activeTheme.strokeColor)
-                tvPriceFooter?.text = "Facturación mensual segura con Google Play · Cancela cuando quieras"
+                tvPriceFooter?.text = tr(R.string.c_facturacion_mensual_segura_con_google_pl)
             }
         }
 
@@ -515,7 +516,7 @@ object SubscriptionPlansBottomSheet {
             } else {
                 Toast.makeText(
                     activity,
-                    "Conectando con Google Play... Por favor espera un momento",
+                    tr(R.string.c_conectando_con_google_play_por_favor),
                     Toast.LENGTH_SHORT
                 ).show()
                 activeBilling.startConnection {
@@ -536,7 +537,7 @@ object SubscriptionPlansBottomSheet {
                                 }
                                 Toast.makeText(
                                     activity,
-                                    "Plan '$expectedProductId' aún no está disponible en Google Play Console.",
+                                    tr(R.string.c_plan_aun_no_esta_disponible_en, expectedProductId),
                                     Toast.LENGTH_LONG
                                 ).show()
                             }

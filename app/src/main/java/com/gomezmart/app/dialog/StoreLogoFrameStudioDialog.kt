@@ -23,6 +23,7 @@ import com.gomezmart.app.util.AvatarFrameViewHelper
 import com.gomezmart.app.util.GlideHelper
 import com.gomezmart.app.util.UserPlanVisualHelper
 import com.gomezmart.app.util.UserPlanVisualHelper.PlanTier
+import com.gomezmart.app.util.tr
 
 /**
  * Estudio interactivo de personalización de marco del logo del negocio.
@@ -99,20 +100,20 @@ object StoreLogoFrameStudioDialog {
         // Estado del plan actual en cabecera
         when (planTier) {
             PlanTier.PREMIUM -> {
-                tvPlanStatus.text = "Plan Empresarial activo · Todos los 45 marcos desbloqueados"
-                tvPlanPill.text = "👑 Empresarial"
+                tvPlanStatus.text = tr(R.string.c_plan_empresarial_activo_todos_los_45)
+                tvPlanPill.text = tr(R.string.c_empresarial)
                 tvPlanPill.setTextColor(UserPlanVisualHelper.COLOR_PREMIUM_GOLD_TEXT)
                 tvPlanPill.setBackgroundResource(R.drawable.bg_pill_premium_gold)
             }
             PlanTier.PRO -> {
-                tvPlanStatus.text = "Plan Profesional · 15 sólidos incluidos + vista previa Empresarial"
-                tvPlanPill.text = "PRO"
+                tvPlanStatus.text = tr(R.string.c_plan_profesional_15_solidos_incluidos_vi)
+                tvPlanPill.text = tr(R.string.c_pro)
                 tvPlanPill.setTextColor(UserPlanVisualHelper.COLOR_PRO_BLUE_TEXT)
                 tvPlanPill.setBackgroundResource(R.drawable.bg_pill_pro_blue)
             }
             PlanTier.NORMAL -> {
-                tvPlanStatus.text = "Modo vista previa · Activa Pro o Empresarial para guardar"
-                tvPlanPill.text = "GRATIS"
+                tvPlanStatus.text = tr(R.string.c_modo_vista_previa_activa_pro_o)
+                tvPlanPill.text = tr(R.string.c_gratis)
                 tvPlanPill.setTextColor(0xFF475569.toInt())
                 tvPlanPill.setBackgroundResource(R.drawable.bg_pill_purple_light)
             }
@@ -157,20 +158,20 @@ object StoreLogoFrameStudioDialog {
                         cardPreviewLogo.strokeWidth = (2.5f * density).toInt()
                     }
                 }
-                tvPreviewTierBadge.text = "✨ Marco original"
+                tvPreviewTierBadge.text = tr(R.string.c_marco_original)
                 tvPreviewTierBadge.setTextColor(0xFF475569.toInt())
                 tvPreviewTierBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
-                tvPreviewFrameName.text = "Predeterminado de tu plan"
+                tvPreviewFrameName.text = tr(R.string.c_predeterminado_de_tu_plan)
                 tvPreviewFrameSubtitle.text = when (planTier) {
                     PlanTier.PREMIUM -> "Aro dorado clásico de Plan Empresarial"
                     PlanTier.PRO -> "Aro azul clásico de Plan Profesional"
                     PlanTier.NORMAL -> "Sin marco personalizado"
                 }
-                tvPreviewAccessState.text = "✅ Listo para aplicar"
+                tvPreviewAccessState.text = tr(R.string.c_listo_para_aplicar)
                 tvPreviewAccessState.setTextColor(0xFF059669.toInt())
                 cardLockBanner.visibility = View.GONE
 
-                btnPrimaryAction.text = "Usar marco original"
+                btnPrimaryAction.text = tr(R.string.c_usar_marco_original)
                 btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(0xFF7C3AED.toInt())
                 return
             }
@@ -186,17 +187,17 @@ object StoreLogoFrameStudioDialog {
 
             when (spec.tier) {
                 FrameTier.ENTERPRISE_ANIMATED -> {
-                    tvPreviewTierBadge.text = "✨ Animado · Plan Empresarial"
+                    tvPreviewTierBadge.text = tr(R.string.c_animado_plan_empresarial)
                     tvPreviewTierBadge.setTextColor(UserPlanVisualHelper.COLOR_PREMIUM_GOLD_TEXT)
                     tvPreviewTierBadge.setBackgroundResource(R.drawable.bg_pill_premium_gold)
                 }
                 FrameTier.ENTERPRISE_GRADIENT -> {
-                    tvPreviewTierBadge.text = "👑 Degradado · Plan Empresarial"
+                    tvPreviewTierBadge.text = tr(R.string.c_degradado_plan_empresarial)
                     tvPreviewTierBadge.setTextColor(UserPlanVisualHelper.COLOR_PREMIUM_GOLD_TEXT)
                     tvPreviewTierBadge.setBackgroundResource(R.drawable.bg_pill_premium_gold)
                 }
                 FrameTier.PRO_SOLID -> {
-                    tvPreviewTierBadge.text = "🎨 Sólido · Plan Profesional"
+                    tvPreviewTierBadge.text = tr(R.string.c_solido_plan_profesional)
                     tvPreviewTierBadge.setTextColor(UserPlanVisualHelper.COLOR_PRO_BLUE_TEXT)
                     tvPreviewTierBadge.setBackgroundResource(R.drawable.bg_pill_pro_blue)
                 }
@@ -211,13 +212,13 @@ object StoreLogoFrameStudioDialog {
                 tvPreviewAccessState.setTextColor(0xFF059669.toInt())
                 cardLockBanner.visibility = View.GONE
 
-                btnPrimaryAction.text = "Guardar marco"
+                btnPrimaryAction.text = tr(R.string.c_guardar_marco)
                 btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(
                     if (spec.tier.isEnterpriseOnly) 0xFFD97706.toInt()
                     else 0xFF2563EB.toInt()
                 )
             } else if (spec.tier.isEnterpriseOnly) {
-                tvPreviewAccessState.text = "🔒 Vista previa · Requiere Plan Empresarial"
+                tvPreviewAccessState.text = tr(R.string.c_vista_previa_requiere_plan_empresarial)
                 tvPreviewAccessState.setTextColor(0xFFB45309.toInt())
                 cardLockBanner.visibility = View.VISIBLE
                 cardLockBanner.setCardBackgroundColor(0xFFFFFBEB.toInt())
@@ -233,17 +234,17 @@ object StoreLogoFrameStudioDialog {
                 } else {
                     "👑 Vista previa Empresarial activa. Mejora al Plan Empresarial para guardar $typeLabel y desbloquear los 45 marcos."
                 }
-                btnPrimaryAction.text = "👑 Activar Plan Empresarial"
+                btnPrimaryAction.text = tr(R.string.c_activar_plan_empresarial)
                 btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(0xFFD97706.toInt())
             } else {
-                tvPreviewAccessState.text = "🔒 Vista previa · Requiere Plan Profesional"
+                tvPreviewAccessState.text = tr(R.string.c_vista_previa_requiere_plan_profesional)
                 tvPreviewAccessState.setTextColor(0xFF1D4ED8.toInt())
                 cardLockBanner.visibility = View.VISIBLE
                 cardLockBanner.setCardBackgroundColor(0xFFEFF6FF.toInt())
                 cardLockBanner.strokeColor = 0xFFBFDBFE.toInt()
                 tvLockBanner.setTextColor(0xFF1E40AF.toInt())
-                tvLockBanner.text = "⭐ Estás probando un marco sólido del Plan Profesional. Activa Plan Profesional para guardarlo o Plan Empresarial para desbloquear los 45 diseños."
-                btnPrimaryAction.text = "⭐ Activar Plan Profesional"
+                tvLockBanner.text = tr(R.string.c_estas_probando_un_marco_solido_del)
+                btnPrimaryAction.text = tr(R.string.c_activar_plan_profesional)
                 btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(0xFF2563EB.toInt())
             }
         }
@@ -381,15 +382,15 @@ object StoreLogoFrameStudioDialog {
             holder.tvName.text = spec.name
             when (spec.tier) {
                 FrameTier.ENTERPRISE_ANIMATED -> {
-                    holder.tvTierTag.text = "✨ Animado"
+                    holder.tvTierTag.text = tr(R.string.c_animado)
                     holder.tvTierTag.setTextColor(0xFFB45309.toInt())
                 }
                 FrameTier.ENTERPRISE_GRADIENT -> {
-                    holder.tvTierTag.text = "Degradado"
+                    holder.tvTierTag.text = tr(R.string.c_degradado)
                     holder.tvTierTag.setTextColor(0xFFB45309.toInt())
                 }
                 FrameTier.PRO_SOLID -> {
-                    holder.tvTierTag.text = "Sólido"
+                    holder.tvTierTag.text = tr(R.string.c_solido)
                     holder.tvTierTag.setTextColor(0xFF2563EB.toInt())
                 }
             }
@@ -413,7 +414,7 @@ object StoreLogoFrameStudioDialog {
             // Badge superior derecho (bloqueado vs activo vs tier)
             when {
                 isSaved -> {
-                    holder.tvBadge.text = "✓ Activo"
+                    holder.tvBadge.text = tr(R.string.c_activo_2)
                     holder.tvBadge.setTextColor(0xFF047857.toInt())
                     holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_pro_blue)
                     holder.tvBadge.backgroundTintList = ColorStateList.valueOf(0xFFDCFCE7.toInt())
@@ -425,19 +426,19 @@ object StoreLogoFrameStudioDialog {
                     holder.tvBadge.backgroundTintList = null
                 }
                 !isUnlocked -> {
-                    holder.tvBadge.text = "PRO 🔒"
+                    holder.tvBadge.text = tr(R.string.c_pro_2)
                     holder.tvBadge.setTextColor(UserPlanVisualHelper.COLOR_PRO_BLUE_TEXT)
                     holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_pro_blue)
                     holder.tvBadge.backgroundTintList = null
                 }
                 spec.tier.isEnterpriseOnly -> {
-                    holder.tvBadge.text = "👑 VIP"
+                    holder.tvBadge.text = tr(R.string.c_vip_2)
                     holder.tvBadge.setTextColor(UserPlanVisualHelper.COLOR_PREMIUM_GOLD_TEXT)
                     holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_premium_gold)
                     holder.tvBadge.backgroundTintList = null
                 }
                 else -> {
-                    holder.tvBadge.text = "PRO"
+                    holder.tvBadge.text = tr(R.string.c_pro)
                     holder.tvBadge.setTextColor(UserPlanVisualHelper.COLOR_PRO_BLUE_TEXT)
                     holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_pro_blue)
                     holder.tvBadge.backgroundTintList = null

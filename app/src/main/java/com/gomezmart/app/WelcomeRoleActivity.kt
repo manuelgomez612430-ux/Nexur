@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.milliseconds
+import com.gomezmart.app.util.tr
 
 class WelcomeRoleActivity : BaseActivity() {
 
@@ -87,7 +88,7 @@ class WelcomeRoleActivity : BaseActivity() {
         setContentView(binding.root)
 
         applyWindowInsets(binding.root, applyTop = true, applyBottom = true)
-        binding.tvWelcomeVersion.text = "GoMezMart · Acceso anticipado"
+        binding.tvWelcomeVersion.text = tr(R.string.c_gomezmart_acceso_anticipado)
 
         checkExistingData()
         setupListeners()
@@ -534,9 +535,9 @@ class WelcomeRoleActivity : BaseActivity() {
 
         binding.btnCancelAccountInline.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Cerrar sesión")
-                .setMessage("¿Deseas salir de $userEmail para cambiar de cuenta?")
-                .setPositiveButton("Salir") { _, _ ->
+                .setTitle(tr(R.string.c_cerrar_sesion_3))
+                .setMessage(tr(R.string.c_deseas_salir_de_para_cambiar_de, userEmail))
+                .setPositiveButton(tr(R.string.c_salir)) { _, _ ->
                     lifecycleScope.launch {
                         SessionManager.signOutCompletely(this@WelcomeRoleActivity, forgetFromAccountSwitcher = true)
                         startActivity(Intent(this@WelcomeRoleActivity, LoginActivity::class.java).apply {
@@ -545,7 +546,7 @@ class WelcomeRoleActivity : BaseActivity() {
                         finish()
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
 
@@ -681,22 +682,22 @@ class WelcomeRoleActivity : BaseActivity() {
 
         if (item.isConfiguredBusiness) {
             tvDangerHeader.visibility = View.VISIBLE
-            tvDangerHeader.text = "ZONA DE PELIGRO"
+            tvDangerHeader.text = tr(R.string.c_zona_de_peligro)
             tvDeleteIcon.text = "⚠️"
-            tvDeleteTitle.text = "Eliminar negocio y todos sus datos"
-            tvDeleteSubtitle.text = "Acción irreversible · Requerirá escribir ELIMINAR"
+            tvDeleteTitle.text = tr(R.string.c_eliminar_negocio_y_todos_sus_datos)
+            tvDeleteSubtitle.text = tr(R.string.c_accion_irreversible_requerira_escribir_e)
         } else {
             tvDangerHeader.visibility = if (hasSafeActionsAbove) View.VISIBLE else View.GONE
-            tvDangerHeader.text = "LIMPIEZA DE DATOS"
+            tvDangerHeader.text = tr(R.string.c_limpieza_de_datos)
             tvDeleteIcon.text = "🗑️"
-            tvDeleteTitle.text = "Limpiar datos de prueba"
-            tvDeleteSubtitle.text = "Borra los registros de prueba de Firebase y de este teléfono"
+            tvDeleteTitle.text = tr(R.string.c_limpiar_datos_de_prueba)
+            tvDeleteSubtitle.text = tr(R.string.c_borra_los_registros_de_prueba_de)
         }
 
         rowSetPrimary.setOnClickListener {
             sheet.dismiss()
             val loading = AlertDialog.Builder(this)
-                .setMessage("Actualizando negocio principal...")
+                .setMessage(tr(R.string.c_actualizando_negocio_principal))
                 .setCancelable(false)
                 .show()
             lifecycleScope.launch {
@@ -714,14 +715,14 @@ class WelcomeRoleActivity : BaseActivity() {
                         bindCanonicalRoleBadge()
                         Toast.makeText(
                             this@WelcomeRoleActivity,
-                            "Tu perfil ahora muestra: ${resolved.roleLabel}",
+                            tr(R.string.c_tu_perfil_ahora_muestra_2, resolved.roleLabel),
                             Toast.LENGTH_SHORT
                         ).show()
                     }
                 } catch (_: Exception) {
                     if (!isFinishing && !isDestroyed) {
                         loading.dismiss()
-                        Toast.makeText(this@WelcomeRoleActivity, "No se pudo actualizar el negocio principal", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@WelcomeRoleActivity, tr(R.string.c_no_se_pudo_actualizar_el_negocio), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -748,21 +749,21 @@ class WelcomeRoleActivity : BaseActivity() {
     private fun showUninstallModuleConfirmation(item: EnvironmentItem) {
         val friendlyName = systemFriendlyName(item.businessType)
         AlertDialog.Builder(this)
-            .setTitle("¿Desinstalar módulo del teléfono?")
+            .setTitle(tr(R.string.c_desinstalar_modulo_del_telefono))
             .setMessage(
-                "Se liberará espacio en este dispositivo quitando el módulo de $friendlyName.\n\n" +
+                tr(R.string.c_se_liberara_espacio_en_este_dispositivo, friendlyName) +
                     "Tus datos y tu negocio en la nube se conservan intactos y podrás volver a descargarlo cuando quieras."
             )
-            .setPositiveButton("Desinstalar módulo") { _, _ ->
+            .setPositiveButton(tr(R.string.c_desinstalar_modulo)) { _, _ ->
                 DynamicModuleManager(this).uninstallSystemCompletely(moduleFor(item.businessType))
                 Toast.makeText(
                     this,
-                    "Módulo de $friendlyName desinstalado. Tus datos en la nube siguen seguros.",
+                    tr(R.string.c_modulo_de_desinstalado_tus_datos_en, friendlyName),
                     Toast.LENGTH_LONG
                 ).show()
                 checkExistingData(keepInlineOnEmpty = true)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -824,7 +825,7 @@ class WelcomeRoleActivity : BaseActivity() {
                 else ->
                     "Dejarás el rol público de dueño de «${item.name}» y volverás a Comprador."
             }
-            sheetBinding.tvDeleteSheetTitle.text = "Eliminar negocio"
+            sheetBinding.tvDeleteSheetTitle.text = tr(R.string.c_eliminar_negocio)
             sheetBinding.badgeIrreversible.visibility = View.VISIBLE
             sheetBinding.tvDeleteRoleImpact.text = roleImpactText
             sheetBinding.dotRoleImpact.backgroundTintList = ColorStateList.valueOf(
@@ -843,7 +844,7 @@ class WelcomeRoleActivity : BaseActivity() {
             }
 
             sheetBinding.layoutTypedConfirm.visibility = View.VISIBLE
-            sheetBinding.btnConfirmDeleteBusiness.text = "Eliminar negocio"
+            sheetBinding.btnConfirmDeleteBusiness.text = tr(R.string.c_eliminar_negocio)
 
             fun setConfirmEnabled(enabled: Boolean) {
                 sheetBinding.btnConfirmDeleteBusiness.isEnabled = enabled
@@ -882,12 +883,12 @@ class WelcomeRoleActivity : BaseActivity() {
                 }
             }
         } else {
-            sheetBinding.tvDeleteSheetTitle.text = "Limpiar datos"
+            sheetBinding.tvDeleteSheetTitle.text = tr(R.string.c_limpiar_datos)
             sheetBinding.badgeIrreversible.visibility = View.GONE
             sheetBinding.cardSafeUninstallOption.visibility = View.GONE
             sheetBinding.layoutTypedConfirm.visibility = View.GONE
-            sheetBinding.tvDeleteRoleImpact.text = "Tu perfil público no cambiará."
-            sheetBinding.btnConfirmDeleteBusiness.text = "Sí, limpiar datos"
+            sheetBinding.tvDeleteRoleImpact.text = tr(R.string.c_tu_perfil_publico_no_cambiara)
+            sheetBinding.btnConfirmDeleteBusiness.text = tr(R.string.c_si_limpiar_datos_2)
             sheetBinding.btnConfirmDeleteBusiness.setOnClickListener {
                 val uninstall = item.isInstalled && sheetBinding.switchAlsoUninstallModule.isChecked
                 dialog.dismiss()
@@ -904,7 +905,7 @@ class WelcomeRoleActivity : BaseActivity() {
         alsoUninstall: Boolean
     ) {
         val loading = AlertDialog.Builder(this)
-            .setMessage("Eliminando datos de ${item.name} en la nube y en este teléfono...")
+            .setMessage(tr(R.string.c_eliminando_datos_de_en_la_nube, item.name))
             .setCancelable(false)
             .show()
 
@@ -936,7 +937,7 @@ class WelcomeRoleActivity : BaseActivity() {
                     loading.dismiss()
                     Toast.makeText(
                         this@WelcomeRoleActivity,
-                        "Error al eliminar datos: ${e.message}",
+                        tr(R.string.c_error_al_eliminar_datos, e.message),
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -1057,7 +1058,7 @@ class WelcomeRoleActivity : BaseActivity() {
 
                 val loading = AlertDialog.Builder(this)
                     .setView(android.widget.ProgressBar(this).apply { setPadding(50, 50, 50, 50) })
-                    .setMessage("Sincronizando datos de ${item.name}...")
+                    .setMessage(tr(R.string.c_sincronizando_datos_de, item.name))
                     .setCancelable(false)
                     .show()
 
@@ -1070,7 +1071,7 @@ class WelcomeRoleActivity : BaseActivity() {
                             .remove("collaborator_owner_id")
                             .apply()
                         loading.dismiss()
-                        Toast.makeText(this@WelcomeRoleActivity, "Ya no formas parte del equipo de ${item.name}.", Toast.LENGTH_LONG).show()
+                        Toast.makeText(this@WelcomeRoleActivity, tr(R.string.c_ya_no_formas_parte_del_equipo, item.name), Toast.LENGTH_LONG).show()
                         AuthBootstrapRepository.clearCache()
                         recreate()
                         return@launch
@@ -1222,15 +1223,15 @@ class WelcomeRoleActivity : BaseActivity() {
 
     private fun showMandatoryAccountDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Cuenta Obligatoria 💼")
-            .setMessage("Para gestionar un negocio en GoMezMart es necesario crear una cuenta. Esto asegura que tus productos, préstamos y ventas estén siempre a salvo en la nube.")
-            .setPositiveButton("Crear mi Cuenta") { _, _ ->
+            .setTitle(tr(R.string.c_cuenta_obligatoria))
+            .setMessage(tr(R.string.c_para_gestionar_un_negocio_en_gomezmart))
+            .setPositiveButton(tr(R.string.c_crear_mi_cuenta)) { _, _ ->
                 val intent = Intent(this, LoginActivity::class.java)
                 intent.putExtra("FORCE_REGISTER", true)
                 startActivity(intent)
                 finish()
             }
-            .setNegativeButton("Luego", null)
+            .setNegativeButton(tr(R.string.c_luego), null)
             .show()
     }
 

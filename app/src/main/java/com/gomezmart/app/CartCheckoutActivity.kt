@@ -26,6 +26,7 @@ import com.gomezmart.app.util.FloatingCartHelper
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import kotlinx.coroutines.launch
+import com.gomezmart.app.util.tr
 
 /**
  * Carrito. Puede tener productos de varias tiendas (estilo Temu): al confirmar se crea un pedido
@@ -85,7 +86,7 @@ class CartCheckoutActivity : BaseActivity() {
 
     private fun setupListeners() {
         binding.btnPlaceOrderGoMezMart.setOnClickListener {
-            if (requireLoginForGuest("enviar un pedido")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_enviar_un_pedido))) return@setOnClickListener
             val myUid = FirebaseAuth.getInstance().currentUser?.uid
             val groups = CartManager.groups().filter { it.storeId.isNotBlank() && it.storeId != myUid }
             if (groups.isEmpty()) {
@@ -97,15 +98,15 @@ class CartCheckoutActivity : BaseActivity() {
         }
 
         binding.btnSendOrderWhatsApp.setOnClickListener {
-            if (requireLoginForGuest("enviar un pedido")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_enviar_un_pedido))) return@setOnClickListener
             val groups = CartManager.groups()
             when {
                 groups.isEmpty() -> Unit
                 groups.size == 1 -> startWhatsApp(groups.first())
                 else -> AlertDialog.Builder(this)
-                    .setTitle("¿A qué tienda le escribes?")
+                    .setTitle(tr(R.string.c_a_que_tienda_le_escribes))
                     .setItems(groups.map { "${it.storeName} (${it.count})" }.toTypedArray()) { _, i -> startWhatsApp(groups[i]) }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
         }
@@ -153,14 +154,14 @@ class CartCheckoutActivity : BaseActivity() {
             if (g.storeLogo.isNotEmpty()) Glide.with(this).load(g.storeLogo).circleCrop().into(binding.ivCartStoreLogo)
             else binding.ivCartStoreLogo.setImageResource(R.drawable.gomezmart_icon)
             binding.tvCheckoutStoreShippingHint.visibility = View.GONE
-            binding.btnPlaceOrderGoMezMart.text = "Continuar con el pedido"
+            binding.btnPlaceOrderGoMezMart.text = tr(R.string.c_continuar_con_el_pedido)
         } else {
-            binding.tvCartStoreName.text = "${groups.size} tiendas"
+            binding.tvCartStoreName.text = tr(R.string.c_tiendas, groups.size)
             binding.ivCartStoreLogo.setImageResource(R.drawable.gomezmart_icon)
             binding.tvCheckoutStoreShippingHint.text =
-                "🧾 Se enviará un pedido a cada tienda. En el siguiente paso eliges cómo recibir cada uno."
+                tr(R.string.c_se_enviara_un_pedido_a_cada)
             binding.tvCheckoutStoreShippingHint.visibility = View.VISIBLE
-            binding.btnPlaceOrderGoMezMart.text = "Continuar (${groups.size} pedidos)"
+            binding.btnPlaceOrderGoMezMart.text = tr(R.string.c_continuar_pedidos, groups.size)
         }
     }
 
@@ -196,7 +197,7 @@ class CartCheckoutActivity : BaseActivity() {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
         } catch (e: Exception) {
-            Toast.makeText(this, "WhatsApp no está instalado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_whatsapp_no_esta_instalado), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -246,7 +247,7 @@ class CartCheckoutActivity : BaseActivity() {
                 tvCartProductName.text = item.productName
                 tvCartProductPrice.text = "${CurrencyManager.format(item.price, root.context)} c/u"
                 tvCartQty.text = item.quantity.toString()
-                tvCartItemTotal.text = "Total: ${CurrencyManager.format(item.total, root.context)}"
+                tvCartItemTotal.text = tr(R.string.c_total, CurrencyManager.format(item.total, root.context))
 
                 if (!item.photoUrl.isNullOrEmpty()) {
                     // Miniatura de 480 px si existe (menos descarga); si falla, la foto completa.

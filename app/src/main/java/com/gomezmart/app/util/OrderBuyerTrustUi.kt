@@ -86,7 +86,7 @@ object OrderBuyerTrustUi {
                     else -> onPick(OrderChatFlowHelper.STATUS_CANCELLED, chosen)
                 }
             }
-            .setNegativeButton("Volver", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_volver), null)
             .show()
     }
 
@@ -94,43 +94,43 @@ object OrderBuyerTrustUi {
     fun showBuyerReasonDialog(activity: Activity, onPick: (String) -> Unit) {
         val options = arrayOf("Cambié de opinión", "Pedí por error", "Tarda demasiado", "Otro motivo…")
         AlertDialog.Builder(activity)
-            .setTitle("¿Por qué cancelas el pedido?")
+            .setTitle(tr(com.gomezmart.app.R.string.c_por_que_cancelas_el_pedido))
             .setItems(options) { _, which ->
                 if (which == options.lastIndex) askFreeReason(activity, onPick) else onPick(options[which])
             }
-            .setNegativeButton("Volver", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_volver), null)
             .show()
     }
 
     private fun confirmNoShow(activity: Activity, onYes: () -> Unit) {
         AlertDialog.Builder(activity)
-            .setTitle("Marcar «No se presentó»")
-            .setMessage("Úsalo solo si el cliente no recibió el pedido ni respondió. Queda en su reputación y con 2 en un mes solo podrá pedir con retiro en tienda.")
-            .setPositiveButton("Sí, no se presentó") { _, _ -> onYes() }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(com.gomezmart.app.R.string.c_marcar_no_se_presento))
+            .setMessage(tr(com.gomezmart.app.R.string.c_usalo_solo_si_el_cliente_no))
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_si_no_se_presento)) { _, _ -> onYes() }
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
     private fun askFreeReason(activity: Activity, onReason: (String) -> Unit) {
         val input = EditText(activity).apply {
-            hint = "Escribe el motivo"
+            hint = tr(com.gomezmart.app.R.string.c_escribe_el_motivo)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             filters = arrayOf(android.text.InputFilter.LengthFilter(200))
         }
         val pad = (20 * activity.resources.displayMetrics.density).toInt()
         val box = FrameLayout(activity).apply { setPadding(pad, pad / 2, pad, 0); addView(input) }
         AlertDialog.Builder(activity)
-            .setTitle("Motivo")
+            .setTitle(tr(com.gomezmart.app.R.string.c_motivo))
             .setView(box)
-            .setPositiveButton("Listo") { _, _ ->
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_listo)) { _, _ ->
                 val text = input.text.toString().trim()
                 if (text.length < 3) {
-                    Toast.makeText(activity, "El motivo es obligatorio", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(com.gomezmart.app.R.string.c_el_motivo_es_obligatorio), Toast.LENGTH_SHORT).show()
                 } else {
                     onReason(text)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 

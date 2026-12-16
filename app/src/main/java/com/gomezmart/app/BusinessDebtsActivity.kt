@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class BusinessDebtsActivity : BaseActivity() {
 
@@ -78,10 +79,10 @@ class BusinessDebtsActivity : BaseActivity() {
                 if (dueDate > 0 && now.timeInMillis < dueDate) {
                     val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
                     AlertDialog.Builder(this)
-                        .setTitle("⚠️ Pago Anticipado")
-                        .setMessage("La fecha programada para este pago es el ${sdf.format(Date(dueDate))}.\n\n¿Deseas registrar el pago de todos modos?")
-                        .setPositiveButton("Sí, Pagar ahora") { _, _ -> showPaymentDialog(debt) }
-                        .setNegativeButton("No, Volver", null)
+                        .setTitle(tr(R.string.c_pago_anticipado))
+                        .setMessage(tr(R.string.c_la_fecha_programada_para_este_pago, sdf.format(Date(dueDate))))
+                        .setPositiveButton(tr(R.string.c_si_pagar_ahora)) { _, _ -> showPaymentDialog(debt) }
+                        .setNegativeButton(tr(R.string.c_no_volver), null)
                         .show()
                 } else {
                     showPaymentDialog(debt)
@@ -97,33 +98,33 @@ class BusinessDebtsActivity : BaseActivity() {
     private fun showDebtOptions(debt: BusinessDebtEntity) {
         val options = arrayOf("📄 Generar PDF / Compromiso", "🗑️ Eliminar Cuenta por Pagar")
         AlertDialog.Builder(this)
-            .setTitle("Opciones: ${debt.acreedor}")
+            .setTitle(tr(R.string.c_opciones, debt.acreedor))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> shareDebtPdf(debt)
                     1 -> confirmDeleteDebt(debt)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun confirmDeleteDebt(debt: BusinessDebtEntity) {
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar cuenta?")
-            .setMessage("¿Estás seguro de que deseas eliminar esta cuenta por pagar? Esta acción no se puede deshacer.")
-            .setPositiveButton("Sí, Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_cuenta_2))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_eliminar))
+            .setPositiveButton(tr(R.string.c_si_eliminar)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     debt.isDeleted = true
                     database.businessDebtDao().update(debt)
                     SyncManager(this@BusinessDebtsActivity).syncBusinessDebtToCloud(debt)
                     withContext(Dispatchers.Main) {
                         loadDebts()
-                        Toast.makeText(this@BusinessDebtsActivity, "Cuenta eliminada correctamente", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@BusinessDebtsActivity, tr(R.string.c_cuenta_eliminada_correctamente), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            .setNegativeButton("No", null)
+            .setNegativeButton(tr(R.string.c_no), null)
             .show()
     }
 
@@ -133,9 +134,9 @@ class BusinessDebtsActivity : BaseActivity() {
         binding.btnEmptyAddDebt.setOnClickListener { showAddDebtDialog() }
         binding.btnHelpDebts.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Gestión de Deudas Propias")
-                .setMessage("Aquí puedes registrar lo que tu negocio debe a proveedores, bancos o préstamos personales.\n\n• REGISTRO: Usa el botón '+ Nueva Deuda' para anotar una cuenta.\n• PAGO: Presiona 'PAGAR' cuando realices un abono o liquides la deuda.")
-                .setPositiveButton("Entendido", null).show()
+                .setTitle(tr(R.string.c_gestion_de_deudas_propias))
+                .setMessage(tr(R.string.c_aqui_puedes_registrar_lo_que_tu))
+                .setPositiveButton(tr(R.string.c_entendido), null).show()
         }
     }
 
@@ -214,53 +215,53 @@ class BusinessDebtsActivity : BaseActivity() {
         db.chipTplLuz.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyService)
-            db.etDebtConcepto.setText("Servicio de Luz / Electricidad")
-            db.etDebtAcreedor.setText("Empresa Eléctrica")
+            db.etDebtConcepto.setText(tr(R.string.c_servicio_de_luz_electricidad))
+            db.etDebtAcreedor.setText(tr(R.string.c_empresa_electrica))
             db.etDebtMonthlyDay.setText("15")
             db.etDebtMontoCuota.requestFocus()
         }
         db.chipTplAgua.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyService)
-            db.etDebtConcepto.setText("Servicio de Agua Potable")
-            db.etDebtAcreedor.setText("Empresa de Agua")
+            db.etDebtConcepto.setText(tr(R.string.c_servicio_de_agua_potable))
+            db.etDebtAcreedor.setText(tr(R.string.c_empresa_de_agua))
             db.etDebtMonthlyDay.setText("20")
             db.etDebtMontoCuota.requestFocus()
         }
         db.chipTplInternet.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyService)
-            db.etDebtConcepto.setText("Internet / WiFi")
-            db.etDebtAcreedor.setText("Operador de Internet")
+            db.etDebtConcepto.setText(tr(R.string.c_internet_wifi))
+            db.etDebtAcreedor.setText(tr(R.string.c_operador_de_internet))
             db.etDebtMonthlyDay.setText("10")
             db.etDebtMontoCuota.requestFocus()
         }
         db.chipTplMercaderia.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceNone)
-            db.etDebtConcepto.setText("Compra de Mercadería / Insumos")
+            db.etDebtConcepto.setText(tr(R.string.c_compra_de_mercaderia_insumos))
             db.etDebtAcreedor.setText("")
             db.etDebtAcreedor.requestFocus()
         }
         db.chipTplPrestamo.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
-            db.etDebtConcepto.setText("Cuota Préstamo Bancario")
-            db.etDebtAcreedor.setText("Banco / Caja")
+            db.etDebtConcepto.setText(tr(R.string.c_cuota_prestamo_bancario))
+            db.etDebtAcreedor.setText(tr(R.string.c_banco_caja))
             db.etDebtMonthlyDay.setText("5")
             db.etDebtMontoTotal.requestFocus()
         }
         db.chipTplAlquiler.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
-            db.etDebtConcepto.setText("Alquiler de Local")
-            db.etDebtAcreedor.setText("Propietario")
+            db.etDebtConcepto.setText(tr(R.string.c_alquiler_de_local))
+            db.etDebtAcreedor.setText(tr(R.string.c_propietario))
             db.etDebtMonthlyDay.setText("1")
             db.etDebtMontoCuota.requestFocus()
         }
         db.chipTplSueldo.setOnClickListener {
             db.toggleDebtRecurrence.check(R.id.btnRecurrenceMonthly)
             db.toggleMonthlySubType.check(R.id.btnMonthlyPerson)
-            db.etDebtConcepto.setText("Pago de Sueldos / Personal")
+            db.etDebtConcepto.setText(tr(R.string.c_pago_de_sueldos_personal))
             db.etDebtAcreedor.setText("Personal")
             db.etDebtMonthlyDay.setText("30")
             db.etDebtMontoCuota.requestFocus()
@@ -273,7 +274,7 @@ class BusinessDebtsActivity : BaseActivity() {
                 val sel = Calendar.getInstance()
                 sel.set(y, m, d, 9, 0, 0)
                 selectedDate = sel.timeInMillis
-                db.btnDebtDatePicker.text = "📅 Pagar el: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate))}"
+                db.btnDebtDatePicker.text = tr(R.string.c_pagar_el, SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(selectedDate)))
             }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
         }
 
@@ -288,7 +289,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     db.layoutDebtAcreedor.visibility = View.VISIBLE
                     db.layoutDebtMontoTotal.visibility = View.VISIBLE
                     db.layoutDebtMontoCuota.visibility = View.VISIBLE
-                    db.layoutDebtConcepto.hint = "Concepto (Préstamo, Luz, Mercancía) *"
+                    db.layoutDebtConcepto.hint = tr(R.string.c_concepto_prestamo_luz_mercancia)
                 } else {
                     // Si es mensual, forzar el disparador de sub-tipo
                     updateMonthlyFormFields(db, db.toggleMonthlySubType.checkedButtonId)
@@ -351,7 +352,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     }
                 }
             } else {
-                Toast.makeText(this, "Completa Acreedor y Monto Total", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_completa_acreedor_y_monto_total), Toast.LENGTH_SHORT).show()
             }
         }
         
@@ -367,15 +368,15 @@ class BusinessDebtsActivity : BaseActivity() {
         if (selectedId == R.id.btnMonthlyService) {
             db.layoutDebtAcreedor.visibility = View.GONE
             db.layoutDebtMontoTotal.visibility = View.GONE
-            db.layoutDebtMontoCuota.hint = "Monto del Servicio"
+            db.layoutDebtMontoCuota.hint = tr(R.string.c_monto_del_servicio)
             db.layoutDebtMontoCuota.helperText = "Monto fijo a pagar cada mes"
-            db.layoutDebtConcepto.hint = "Servicio (Internet, Luz, Agua...)"
+            db.layoutDebtConcepto.hint = tr(R.string.c_servicio_internet_luz_agua)
         } else {
             db.layoutDebtAcreedor.visibility = View.VISIBLE
             db.layoutDebtMontoTotal.visibility = View.VISIBLE
-            db.layoutDebtMontoCuota.hint = "Monto Cuota"
+            db.layoutDebtMontoCuota.hint = tr(R.string.c_monto_cuota)
             db.layoutDebtMontoCuota.helperText = "Opcional"
-            db.layoutDebtConcepto.hint = "Concepto (Préstamo, Mercancía...)"
+            db.layoutDebtConcepto.hint = tr(R.string.c_concepto_prestamo_mercancia)
         }
     }
 
@@ -408,7 +409,7 @@ class BusinessDebtsActivity : BaseActivity() {
 
     private fun showPaymentDialog(debt: BusinessDebtEntity) {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("Registrar Pago a ${debt.acreedor}")
+        builder.setTitle(tr(R.string.c_registrar_pago_a, debt.acreedor))
         
         val isService = debt.categoria == "SERVICIOS"
         val remaining = if (isService) debt.montoCuota else debt.montoTotal - debt.montoPagado
@@ -444,7 +445,7 @@ class BusinessDebtsActivity : BaseActivity() {
         }
         
         val etMonto = EditText(this).apply { 
-            hint = "Monto a pagar ahora"
+            hint = tr(R.string.c_monto_a_pagar_ahora)
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
             val suggest = if (debt.montoCuota > 0) debt.montoCuota else if (remaining > 0) remaining else 0.0
             setText(if (suggest > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(suggest) else "")
@@ -454,11 +455,11 @@ class BusinessDebtsActivity : BaseActivity() {
         layout.addView(etMonto)
         builder.setView(layout)
 
-        builder.setPositiveButton("Registrar Pago") { _, _ ->
+        builder.setPositiveButton(tr(R.string.c_registrar_pago)) { _, _ ->
             val pago = etMonto.text.toString().toDoubleOrNull() ?: 0.0
             if (pago > 0) {
                 if (!isService && pago > remaining + 0.01) {
-                    Toast.makeText(this@BusinessDebtsActivity, "⚠️ El monto excede el saldo pendiente (Máx: ${com.gomezmart.app.util.CurrencyManager.format(remaining, currency ?: "S/")})", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@BusinessDebtsActivity, tr(R.string.c_el_monto_excede_el_saldo_pendiente, com.gomezmart.app.util.CurrencyManager.format(remaining, currency ?: "S/")), Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
                 
@@ -493,14 +494,14 @@ class BusinessDebtsActivity : BaseActivity() {
                     
                     withContext(Dispatchers.Main) { 
                         loadDebts()
-                        Toast.makeText(this@BusinessDebtsActivity, "Pago registrado con éxito ✅", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@BusinessDebtsActivity, tr(R.string.c_pago_registrado_con_exito), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
         }
         
         if (!isService) {
-            builder.setNeutralButton("Liquidar Total") { _, _ ->
+            builder.setNeutralButton(tr(R.string.c_liquidar_total)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     val montoLiquidado = debt.montoTotal - debt.montoPagado
                     debt.montoPagado = debt.montoTotal
@@ -523,7 +524,7 @@ class BusinessDebtsActivity : BaseActivity() {
             }
         }
         
-        builder.setNegativeButton("Cancelar", null).show()
+        builder.setNegativeButton(tr(R.string.c_cancelar), null).show()
     }
 
     private fun shareDebtPdf(debt: BusinessDebtEntity) {
@@ -535,9 +536,9 @@ class BusinessDebtsActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            startActivity(Intent.createChooser(intent, "Compartir Compromiso de Pago"))
+            startActivity(Intent.createChooser(intent, tr(R.string.c_compartir_compromiso_de_pago)))
         } else {
-            Toast.makeText(this, "Error al generar PDF", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_generar_pdf), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -579,14 +580,14 @@ class BusinessDebtsActivity : BaseActivity() {
                 }
                 holder.b.tvDebtRecurrenceBadge.text = recText
                 if (d.proximoPago > 0) {
-                    holder.b.tvDebtDueDate.text = "Siguiente pago: ${sdf.format(Date(d.proximoPago))}"
+                    holder.b.tvDebtDueDate.text = tr(R.string.c_siguiente_pago, sdf.format(Date(d.proximoPago)))
                 } else {
-                    holder.b.tvDebtDueDate.text = "Pendiente de programar"
+                    holder.b.tvDebtDueDate.text = tr(R.string.c_pendiente_de_programar)
                 }
             } else {
                 holder.b.tvDebtRecurrenceBadge.visibility = View.GONE
                 if (d.fechaVencimiento > 0) {
-                    holder.b.tvDebtDueDate.text = "Pagar el: ${sdf.format(Date(d.fechaVencimiento))}"
+                    holder.b.tvDebtDueDate.text = tr(R.string.c_pagar_el_2, sdf.format(Date(d.fechaVencimiento)))
                     holder.b.tvDebtDueDate.visibility = View.VISIBLE
                 } else {
                     holder.b.tvDebtDueDate.visibility = View.GONE

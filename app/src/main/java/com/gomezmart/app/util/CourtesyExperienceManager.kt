@@ -447,7 +447,7 @@ object CourtesyExperienceManager {
 
         // 2. Vigencia / Estado del plan
         if (hasCourtesy && timeInfo != null) {
-            tvValidityLabel.text = "VIGENCIA DE TU REGALO"
+            tvValidityLabel.text = tr(R.string.c_vigencia_de_tu_regalo)
             val remainingHero = if (timeInfo.remainingMs < DAY_MS) {
                 "${timeInfo.hoursLeft} hora${if (timeInfo.hoursLeft == 1) "" else "s"} restante${if (timeInfo.hoursLeft == 1) "" else "s"}"
             } else {
@@ -458,7 +458,7 @@ object CourtesyExperienceManager {
 
             if (grantedDays > 0) {
                 tvValidityRatio.visibility = View.VISIBLE
-                tvValidityRatio.text = "${timeInfo.daysLeft} de $grantedDays días"
+                tvValidityRatio.text = tr(R.string.c_de_dias, timeInfo.daysLeft, grantedDays)
                 tvValidityRatio.backgroundTintList = ColorStateList.valueOf(pillBg)
                 tvValidityRatio.setTextColor(accentDarkColor)
             } else {
@@ -469,17 +469,17 @@ object CourtesyExperienceManager {
             pbValidity.progress = timeInfo.progressPercent
             pbValidity.setIndicatorColor(if (timeInfo.isExpiringSoon) ContextCompat.getColor(activity, R.color.amber_600) else accentColor)
             pbValidity.trackColor = pillBg
-            tvValidityFooter.text = "Activo hasta el ${timeInfo.formattedExpiryDate}"
+            tvValidityFooter.text = tr(R.string.c_activo_hasta_el, timeInfo.formattedExpiryDate)
         } else {
-            tvValidityLabel.text = "ESTADO DE TU SUSCRIPCIÓN"
+            tvValidityLabel.text = tr(R.string.c_estado_de_tu_suscripcion)
             tvValidityRatio.visibility = View.VISIBLE
-            tvValidityRatio.text = "ACTIVO ✔"
+            tvValidityRatio.text = tr(R.string.c_activo_3)
             tvValidityRatio.backgroundTintList = ColorStateList.valueOf(emeraldBg)
             tvValidityRatio.setTextColor(emeraldDark)
-            tvValidityHero.text = "$planName vigente"
+            tvValidityHero.text = tr(R.string.c_vigente, planName)
             tvValidityHero.setTextColor(accentDarkColor)
             pbValidity.visibility = View.GONE
-            tvValidityFooter.text = "Facturación mensual gestionada de forma segura en Google Play."
+            tvValidityFooter.text = tr(R.string.c_facturacion_mensual_gestionada_de_forma)
         }
 
         // 3. Uso en vivo: Almacenamiento en la Nube
@@ -533,7 +533,7 @@ object CourtesyExperienceManager {
         val nexiLimit = nexiStatus.limit.coerceAtLeast(1)
         val nexiUsed = nexiStatus.usedToday.coerceAtLeast(0)
         val nexiPct = ((nexiUsed.toDouble() / nexiLimit.toDouble()) * 100.0).toInt().coerceIn(0, 100)
-        tvUsageNexiValue.text = "$nexiUsed / $nexiLimit usadas"
+        tvUsageNexiValue.text = tr(R.string.c_usadas, nexiUsed, nexiLimit)
         pbUsageNexi.progress = nexiPct
         pbUsageNexi.setIndicatorColor(if (nexiStatus.remaining == 0) ContextCompat.getColor(activity, R.color.amber_600) else accentColor)
         pbUsageNexi.trackColor = Color.parseColor("#E2E8F0")
@@ -558,7 +558,7 @@ object CourtesyExperienceManager {
 
         // 5. Uso en vivo: Créditos IA (billetera en tiempo real)
         fun renderCreditsWallet(w: AiCreditsManager.Wallet) {
-            tvUsageCreditsValue.text = "${w.total} crédito${if (w.total == 1) "" else "s"}"
+            tvUsageCreditsValue.text = tr(R.string.c_credito_2, w.total, if (w.total == 1) "" else "s")
             val products = w.productsEquivalent
             // La cortesía no incluye créditos IA mensuales (solo prueba gratis o recargas).
             tvUsageCreditsSub.text = if (hasCourtesy) {
@@ -632,8 +632,8 @@ object CourtesyExperienceManager {
             val backupBytes = appPrefs.getLong("chat_backup_bytes", 0L)
             val cloudStr = ChatMediaStorageHelper.formatSize(cachedCloudBytes.coerceAtLeast(backupBytes))
             val nexiQueries = NexiQuotaManager.getTotalLifetimeQueries(activity)
-            tvExpiringTitle.text = "⏳ Tu regalo vence en ${timeInfo.hoursLeft} horas"
-            tvExpiringStats.text = "Llevas $cloudStr en la nube y $nexiQueries consultas con Nexi. Activa tu suscripción cuando quieras para no perder tus beneficios."
+            tvExpiringTitle.text = tr(R.string.c_tu_regalo_vence_en_horas, timeInfo.hoursLeft)
+            tvExpiringStats.text = tr(R.string.c_llevas_en_la_nube_y_consultas, cloudStr, nexiQueries)
         } else {
             cardExpiringSoon.visibility = View.GONE
         }
@@ -658,33 +658,33 @@ object CourtesyExperienceManager {
 
         when {
             showCelebration -> {
-                btnPrimary.text = "¡Gracias, Nexi! Empezar a usarlo"
+                btnPrimary.text = tr(R.string.c_gracias_nexi_empezar_a_usarlo)
                 btnPrimary.setOnClickListener { dismissAndMark() }
                 tvSecondary.visibility = View.GONE
             }
             hasCourtesy && timeInfo?.isExpiringSoon == true -> {
-                btnPrimary.text = "💎 Renovar o mantener mi plan"
+                btnPrimary.text = tr(R.string.c_renovar_o_mantener_mi_plan)
                 btnPrimary.setOnClickListener {
                     dismissAndMark()
                     BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), tier)
                 }
                 tvSecondary.visibility = View.VISIBLE
-                tvSecondary.text = "Ahora no"
+                tvSecondary.text = tr(R.string.c_ahora_no)
                 tvSecondary.setOnClickListener { dismissAndMark() }
             }
             !isVip -> {
-                btnPrimary.text = "👑 Subir a Plan Empresarial (1.5 GB + 50/día)"
+                btnPrimary.text = tr(R.string.c_subir_a_plan_empresarial_1_5)
                 btnPrimary.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#D97706"))
                 btnPrimary.setOnClickListener {
                     dismissAndMark()
                     BillingManager.showSubscriptionBottomSheet(activity, billingManager ?: BillingManager(activity), BillingManager.TIER_VIP_30)
                 }
                 tvSecondary.visibility = View.VISIBLE
-                tvSecondary.text = "Cerrar"
+                tvSecondary.text = tr(R.string.c_cerrar)
                 tvSecondary.setOnClickListener { dismissAndMark() }
             }
             else -> {
-                btnPrimary.text = "Listo"
+                btnPrimary.text = tr(R.string.c_listo)
                 btnPrimary.setOnClickListener { dismissAndMark() }
                 tvSecondary.visibility = View.VISIBLE
                 tvSecondary.text = if (hasCourtesy) "Ver planes para renovar" else "Comparar planes"

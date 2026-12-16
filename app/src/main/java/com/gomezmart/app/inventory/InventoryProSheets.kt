@@ -34,6 +34,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import com.gomezmart.app.util.tr
 
 /** Funciones PRO del Inventario: lista para reponer y conteo físico (hojas a pantalla completa). */
 object InventoryProSheets {
@@ -155,7 +156,7 @@ object InventoryProSheets {
             content.addView(hero)
             fun renderTotal() {
                 val active = lines.filter { (qty[it.productId] ?: 0) > 0 }
-                tvLabel.text = "Comprar ${active.size} producto${if (active.size == 1) "" else "s"}"
+                tvLabel.text = tr(R.string.c_comprar_producto, active.size, if (active.size == 1) "" else "s")
                 tvAmount.text = CurrencyManager.format(active.sumOf { (qty[it.productId] ?: 0) * it.unitCost }, activity)
             }
 
@@ -194,15 +195,15 @@ object InventoryProSheets {
                     append("\nGracias.")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
-                activity.startActivity(Intent.createChooser(intent, "Enviar pedido"))
+                activity.startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_pedido)))
             }.apply { backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#059669")) }
             val arrived = ui.primaryButton("Ya llegó: sumar stock") {
                 val toAdd = lines.filter { (qty[it.productId] ?: 0) > 0 }
                 if (toAdd.isEmpty()) return@primaryButton
                 AlertDialog.Builder(activity)
-                    .setTitle("¿Sumar al stock?")
-                    .setMessage("Se sumarán ${toAdd.sumOf { qty[it.productId] ?: 0 }} unidades en ${toAdd.size} producto(s) y quedará registrado como \"${InventoryStockOps.REASON_ARRIVED}\".")
-                    .setPositiveButton("Sumar") { _, _ ->
+                    .setTitle(tr(R.string.c_sumar_al_stock))
+                    .setMessage(tr(R.string.c_se_sumaran_unidades_en_producto_s, toAdd.sumOf { qty[it.productId] ?: 0 }, toAdd.size, InventoryStockOps.REASON_ARRIVED))
+                    .setPositiveButton(tr(R.string.c_sumar)) { _, _ ->
                         owner.lifecycleScope.launch {
                             withContext(Dispatchers.IO) {
                                 val db = AppDatabase.getDatabase(activity.applicationContext)
@@ -212,12 +213,12 @@ object InventoryProSheets {
                                 }
                                 SyncManager(activity.applicationContext).scheduleOfflineSync()
                             }
-                            Toast.makeText(activity, "Stock actualizado en ${toAdd.size} producto(s)", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_stock_actualizado_en_producto_s, toAdd.size), Toast.LENGTH_SHORT).show()
                             onChanged()
                             dialog.dismiss()
                         }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }.apply {
                 backgroundTintList = android.content.res.ColorStateList.valueOf(Color.WHITE)
@@ -275,7 +276,7 @@ object InventoryProSheets {
 
             val searchRow = ui.row(8)
             val search = EditText(activity).apply {
-                hint = "Buscar o escanear producto"
+                hint = tr(R.string.c_buscar_o_escanear_producto)
                 textSize = 13f
                 inputType = InputType.TYPE_CLASS_TEXT
                 background = ui.rounded(Color.WHITE, 14, Color.parseColor("#E5E7EB"))
@@ -327,15 +328,15 @@ object InventoryProSheets {
                 val wrap = LinearLayout(activity).apply { setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0); addView(et, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(52))) }
                 AlertDialog.Builder(activity)
                     .setTitle(p.nombre)
-                    .setMessage("En el sistema: ${p.stock}. ¿Cuántos contaste?")
+                    .setMessage(tr(R.string.c_en_el_sistema_cuantos_contaste, p.stock))
                     .setView(wrap)
-                    .setPositiveButton("Guardar") { _, _ ->
+                    .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                         val v = et.text.toString().toIntOrNull()
                         if (v != null) { counted[p.id] = v.coerceIn(0, 999_999); saveCount(activity, counted) }
                         renderTiles(); renderList()
                     }
-                    .setNegativeButton("Cancelar", null)
-                    .setNeutralButton("Quitar") { _, _ -> counted.remove(p.id); saveCount(activity, counted); renderTiles(); renderList() }
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
+                    .setNeutralButton(tr(R.string.c_quitar_2)) { _, _ -> counted.remove(p.id); saveCount(activity, counted); renderTiles(); renderList() }
                     .show()
                 et.requestFocus()
             }
@@ -381,17 +382,17 @@ object InventoryProSheets {
                     val code = b.rawValue?.trim().orEmpty()
                     if (code.isEmpty()) return@addOnSuccessListener
                     val p = products.firstOrNull { pr -> pr.codigo.split(",").any { it.trim() == code } }
-                    if (p != null) askCount(p) else Toast.makeText(activity, "El código $code no está en tu inventario", Toast.LENGTH_SHORT).show()
+                    if (p != null) askCount(p) else Toast.makeText(activity, tr(R.string.c_el_codigo_no_esta_en_tu_2, code), Toast.LENGTH_SHORT).show()
                 }
             }
 
             reset.setOnClickListener {
                 if (counted.isEmpty()) return@setOnClickListener
                 AlertDialog.Builder(activity)
-                    .setTitle("¿Empezar de nuevo?")
-                    .setMessage("Se borrará lo que llevas contado (${counted.size} productos). El stock no cambia.")
-                    .setPositiveButton("Borrar conteo") { _, _ -> counted.clear(); saveCount(activity, counted); renderTiles(); renderList() }
-                    .setNegativeButton("Cancelar", null)
+                    .setTitle(tr(R.string.c_empezar_de_nuevo))
+                    .setMessage(tr(R.string.c_se_borrara_lo_que_llevas_contado, counted.size))
+                    .setPositiveButton(tr(R.string.c_borrar_conteo)) { _, _ -> counted.clear(); saveCount(activity, counted); renderTiles(); renderList() }
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
 
@@ -399,9 +400,9 @@ object InventoryProSheets {
                 val diffs = products.filter { p -> counted[p.id]?.let { it != p.stock } == true }
                 if (diffs.isEmpty()) return@setOnClickListener
                 AlertDialog.Builder(activity)
-                    .setTitle("¿Aplicar diferencias?")
-                    .setMessage("Se corregirá el stock de ${diffs.size} producto(s) con lo que contaste y quedará registrado como \"${InventoryStockOps.REASON_COUNT}\".")
-                    .setPositiveButton("Aplicar") { _, _ ->
+                    .setTitle(tr(R.string.c_aplicar_diferencias))
+                    .setMessage(tr(R.string.c_se_corregira_el_stock_de_producto, diffs.size, InventoryStockOps.REASON_COUNT))
+                    .setPositiveButton(tr(R.string.c_aplicar)) { _, _ ->
                         owner.lifecycleScope.launch {
                             withContext(Dispatchers.IO) {
                                 val db = AppDatabase.getDatabase(activity.applicationContext)
@@ -412,12 +413,12 @@ object InventoryProSheets {
                                 SyncManager(activity.applicationContext).scheduleOfflineSync()
                             }
                             counted.clear(); saveCount(activity, counted)
-                            Toast.makeText(activity, "Stock corregido en ${diffs.size} producto(s)", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(activity, tr(R.string.c_stock_corregido_en_producto_s, diffs.size), Toast.LENGTH_SHORT).show()
                             onChanged()
                             dialog.dismiss()
                         }
                     }
-                    .setNegativeButton("Cancelar", null)
+                    .setNegativeButton(tr(R.string.c_cancelar), null)
                     .show()
             }
 

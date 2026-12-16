@@ -16,6 +16,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.data.StorePromoBanner
 import com.gomezmart.app.util.ProductStoreComplianceValidator
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet para crear o editar ofertas, combos y anuncios de envío gratis.
@@ -94,7 +95,7 @@ object StorePromoEditorDialog {
         root.addView(tilExpires)
 
         root.addView(TextView(context).apply {
-            text = "Color de la tarjeta:"
+            text = tr(com.gomezmart.app.R.string.c_color_de_la_tarjeta)
             textSize = 12f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#475569"))
@@ -123,7 +124,7 @@ object StorePromoEditorDialog {
         var selectedCategory = existing?.linkedCategory.orEmpty()
         if (availableCategories.isNotEmpty()) {
             root.addView(TextView(context).apply {
-                text = "Al tocar la oferta, filtrar categoría (opcional):"
+                text = tr(com.gomezmart.app.R.string.c_al_tocar_la_oferta_filtrar_categoria)
                 textSize = 12f
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(Color.parseColor("#475569"))
@@ -131,7 +132,7 @@ object StorePromoEditorDialog {
             })
             val cgCats = ChipGroup(context).apply { isSingleSelection = true }
             cgCats.addView(Chip(context).apply {
-                text = "Todo el catálogo"
+                text = tr(com.gomezmart.app.R.string.c_todo_el_catalogo)
                 isCheckable = true
                 isChecked = selectedCategory.isBlank()
                 setOnClickListener { selectedCategory = "" }
@@ -167,13 +168,13 @@ object StorePromoEditorDialog {
             val expires = etExpires.text?.toString()?.trim().orEmpty().take(36)
 
             if (title.length < 3) {
-                Toast.makeText(context, "Escribe un título claro para la oferta", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(com.gomezmart.app.R.string.c_escribe_un_titulo_claro_para_la), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
             val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(title, subtitle, badge)
             if (flagged.isNotEmpty()) {
-                Toast.makeText(context, "⚠️ Texto bloqueado por políticas: \"${flagged.first()}\"", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(com.gomezmart.app.R.string.c_texto_bloqueado_por_politicas, flagged.first()), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
 

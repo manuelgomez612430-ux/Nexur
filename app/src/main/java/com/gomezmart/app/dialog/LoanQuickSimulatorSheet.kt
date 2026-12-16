@@ -12,6 +12,7 @@ import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.LoanScheduleCalculator
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Simulador rápido de préstamos para el prestamista (Herramientas de Préstamos).
@@ -68,7 +69,7 @@ object LoanQuickSimulatorSheet {
             val interest = b.etSimInterest.text?.toString()?.toDoubleOrNull() ?: 0.0
             val count = (b.etSimInstallments.text?.toString()?.toIntOrNull() ?: 1).coerceIn(1, 365)
             if (amount <= 0.0) {
-                b.tvSimQuota.text = "Escribe el monto para calcular"
+                b.tvSimQuota.text = tr(R.string.c_escribe_el_monto_para_calcular)
                 b.tvSimTotal.text = ""
                 b.tvSimProfit.text = ""
                 b.tvSimDuration.text = ""
@@ -92,14 +93,14 @@ object LoanQuickSimulatorSheet {
             val lastNote = if (count > 1 && kotlin.math.abs(last - first) >= 0.01) {
                 " (la última de ${CurrencyManager.format(last, context)})"
             } else ""
-            b.tvSimTotal.text = "Total a cobrar: ${CurrencyManager.format(total, context)}$lastNote"
-            b.tvSimProfit.text = "Ganancia: ${CurrencyManager.format(total - amount, context)} (${formatPercent(interest)} de interés)"
+            b.tvSimTotal.text = tr(R.string.c_total_a_cobrar, CurrencyManager.format(total, context), lastNote)
+            b.tvSimProfit.text = tr(R.string.c_ganancia_de_interes, CurrencyManager.format(total - amount, context), formatPercent(interest))
             val days = when (frequency()) {
                 LoanScheduleCalculator.FREQ_WEEKLY -> count * 7
                 LoanScheduleCalculator.FREQ_MONTHLY -> count * 30
                 else -> count
             }
-            b.tvSimDuration.text = "Duración aproximada: ${durationLabel(days)}"
+            b.tvSimDuration.text = tr(R.string.c_duracion_aproximada, durationLabel(days))
             b.btnSimCreateLoan.isEnabled = true
         }
 

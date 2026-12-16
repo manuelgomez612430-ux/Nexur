@@ -45,6 +45,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import com.gomezmart.app.util.tr
 
 data class EnvironmentItem(
     val id: String,
@@ -660,7 +661,7 @@ class LoginActivity : BaseActivity() {
                     if (binding.nexiLoginAvatar.currentMood != NexiAvatarView.Mood.TYPING_WATCH) {
                         binding.nexiLoginAvatar.setMood(NexiAvatarView.Mood.TYPING_WATCH)
                         restoreAwakeBubbleStyle("NEXI")
-                        binding.tvNexiSpeech.text = "Te leo 👀"
+                        binding.tvNexiSpeech.text = tr(R.string.c_te_leo)
                     }
                     updateNexiEmailGaze(email.length)
                 }
@@ -928,7 +929,7 @@ class LoginActivity : BaseActivity() {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(policyUrl)))
             } catch (_: Exception) {
-                Toast.makeText(this, "No se encontró un navegador para abrir la política de privacidad.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_no_se_encontro_un_navegador_para), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1061,10 +1062,10 @@ class LoginActivity : BaseActivity() {
                         "Tu cuenta de GoMezMart se encuentra suspendida temporalmente por revisión de moderación."
                     }
                     AlertDialog.Builder(this@LoginActivity)
-                        .setTitle("🚫 Cuenta suspendida")
+                        .setTitle(tr(R.string.c_cuenta_suspendida))
                         .setMessage(detail)
-                        .setPositiveButton("Entendido", null)
-                        .setNeutralButton("Contactar soporte") { _, _ ->
+                        .setPositiveButton(tr(R.string.c_entendido), null)
+                        .setNeutralButton(tr(R.string.c_contactar_soporte)) { _, _ ->
                             showReportErrorDialog(this@LoginActivity)
                         }
                         .show()
@@ -1088,7 +1089,7 @@ class LoginActivity : BaseActivity() {
                     AlertDialog.Builder(this@LoginActivity)
                         .setTitle(title)
                         .setMessage(msg)
-                        .setPositiveButton("Entendido", null)
+                        .setPositiveButton(tr(R.string.c_entendido), null)
                         .show()
                     return@launch
                 }
@@ -1396,14 +1397,14 @@ class LoginActivity : BaseActivity() {
         setAuthLoading(false)
         nexiReactOffline()
         AlertDialog.Builder(this)
-            .setTitle("No pude verificar tu cuenta")
-            .setMessage("Tu sesión es correcta, pero la conexión falló al cargar tus datos. Revisa tu internet e inténtalo de nuevo: tu cuenta y tus datos siguen intactos.")
+            .setTitle(tr(R.string.c_no_pude_verificar_tu_cuenta))
+            .setMessage(tr(R.string.c_tu_sesion_es_correcta_pero_la))
             .setCancelable(false)
-            .setPositiveButton("Reintentar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_reintentar)) { _, _ ->
                 setAuthLoading(true, "Un momento, verificando...")
                 syncUserProfileAndProceed(user, isGoogleSignIn)
             }
-            .setNegativeButton("Cancelar") { _, _ ->
+            .setNegativeButton(tr(R.string.c_cancelar)) { _, _ ->
                 try { auth.signOut() } catch (_: Exception) {}
                 AuthBootstrapRepository.clearCache()
                 SessionManager.setLoginInProgress(this, false)
@@ -1425,7 +1426,7 @@ class LoginActivity : BaseActivity() {
     private fun showForgotPasswordDialog() {
         val prefillEmail = binding.etLoginEmail.text?.toString()?.trim().orEmpty()
         val input = EditText(this).apply {
-            hint = "correo@ejemplo.com"
+            hint = tr(R.string.c_correo_ejemplo_com)
             inputType = InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
             if (prefillEmail.isNotEmpty()) setText(prefillEmail)
         }
@@ -1437,10 +1438,10 @@ class LoginActivity : BaseActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Restablecer Contraseña 🔑")
-            .setMessage("Ingresa tu correo electrónico y te enviaremos un enlace para crear una nueva contraseña.")
+            .setTitle(tr(R.string.c_restablecer_contrasena))
+            .setMessage(tr(R.string.c_ingresa_tu_correo_electronico_y_te))
             .setView(container)
-            .setPositiveButton("Enviar Enlace") { _, _ ->
+            .setPositiveButton(tr(R.string.c_enviar_enlace)) { _, _ ->
                 val email = input.text.toString().trim()
                 if (email.isNotEmpty() && Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
                     auth.sendPasswordResetEmail(email)
@@ -1453,7 +1454,7 @@ class LoginActivity : BaseActivity() {
                                 restingMood = NexiAvatarView.Mood.IDLE,
                                 label = "NEXI"
                             )
-                            Toast.makeText(this, "Enlace enviado a $email 📩", Toast.LENGTH_LONG).show()
+                            Toast.makeText(this, tr(R.string.c_enlace_enviado_a, email), Toast.LENGTH_LONG).show()
                         }
                         .addOnFailureListener { err ->
                             nexiReactError("No pude enviar el enlace: ${err.localizedMessage ?: "verifica el correo"}")
@@ -1462,7 +1463,7 @@ class LoginActivity : BaseActivity() {
                     nexiReactError("Necesito un correo válido para enviarte el enlace.")
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 }

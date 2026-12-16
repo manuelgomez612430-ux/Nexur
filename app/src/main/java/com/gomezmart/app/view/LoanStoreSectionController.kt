@@ -28,6 +28,7 @@ import com.gomezmart.app.util.LoanSimulatorCalculator
 import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /**
  * Controlador modular de los bloques financieros exclusivos del rubro LOANS
@@ -140,16 +141,16 @@ class LoanStoreSectionController(
         },
         onDeletePlan = { plan ->
             AlertDialog.Builder(context)
-                .setTitle("Eliminar modalidad")
-                .setMessage("¿Deseas quitar \"${plan.title}\" de tu página?")
-                .setPositiveButton("Eliminar") { _, _ ->
+                .setTitle(tr(R.string.c_eliminar_modalidad))
+                .setMessage(tr(R.string.c_deseas_quitar_de_tu_pagina, plan.title))
+                .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                     plans.removeAll { it.id == plan.id }
                     if (selectedPlan?.id == plan.id) selectedPlan = null
                     callbacks.onSaveLoanPlans(plans.toList())
                     refreshPlansList()
                     rebuildSimulatorControls()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
         }
     )
@@ -315,7 +316,7 @@ class LoanStoreSectionController(
             val periodShort = LoanStoreConfig.formatInterestPeriodShort(config.interestPeriod)
             tvKpiRate.text = "${com.gomezmart.app.util.CurrencyManager.formatNumber(config.interestRatePercent)}% / $periodShort"
             val annualRef = LoanSimulatorCalculator.toNominalAnnualRatePercent(config.interestRatePercent, config.interestPeriod)
-            tvKpiAnnualRef.text = "~${com.gomezmart.app.util.CurrencyManager.formatNumber(annualRef)}% anual ref."
+            tvKpiAnnualRef.text = tr(R.string.c_anual_ref, com.gomezmart.app.util.CurrencyManager.formatNumber(annualRef))
             tvKpiResponse.text = config.responseTimeLabel.ifBlank { "—" }
             tvKpiFees.text = config.feesNote.ifBlank { "—" }
         } else {
@@ -572,7 +573,7 @@ class LoanStoreSectionController(
             else -> "mes"
         }
         val cuotaLabel = if (res.installmentCount == 1) "1 cuota" else "${res.installmentCount} cuotas ($freqShort)"
-        tvSimInstallmentTitle.text = "Cuota estimada · $cuotaLabel"
+        tvSimInstallmentTitle.text = tr(R.string.c_cuota_estimada, cuotaLabel)
         tvSimInstallmentAmount.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.installmentAmount)}"
         tvSimCapital.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.principal)}"
         tvSimInterest.text = "$sym ${com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(res.totalInterest)}"

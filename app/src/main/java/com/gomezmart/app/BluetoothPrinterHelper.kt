@@ -15,6 +15,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import java.io.OutputStream
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class BluetoothPrinterHelper(context: Context) {
 
@@ -74,18 +75,18 @@ class BluetoothPrinterHelper(context: Context) {
                 writeInChunks(stream, byteArrayOf(0x1B, 0x64, 0x03))
 
                 stream.flush()
-                showToast("Imprimiendo comprobante...", Toast.LENGTH_SHORT)
+                showToast(tr(R.string.c_imprimiendo_comprobante), Toast.LENGTH_SHORT)
 
                 // Cerrar el socket tras dar tiempo a la impresora a vaciar su búfer
                 Thread.sleep(1500)
                 disconnect()
             } catch (e: SecurityException) {
                 Log.w(TAG, "Sin permiso de Bluetooth para imprimir", e)
-                showToast("Permite el acceso a dispositivos cercanos para imprimir", Toast.LENGTH_LONG)
+                showToast(tr(R.string.c_permite_el_acceso_a_dispositivos_cercano), Toast.LENGTH_LONG)
                 disconnect()
             } catch (e: Exception) {
                 Log.e(TAG, "Error de impresión", e)
-                showToast("Error de impresión: ${e.message ?: "no se pudo conectar"}", Toast.LENGTH_LONG)
+                showToast(tr(R.string.c_error_de_impresion, e.message ?: "no se pudo conectar"), Toast.LENGTH_LONG)
                 disconnect()
             }
         }, "BluetoothPrinter").start()

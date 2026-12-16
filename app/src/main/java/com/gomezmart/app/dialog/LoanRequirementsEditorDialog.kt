@@ -17,6 +17,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.R
 import com.gomezmart.app.data.LoanStoreConfig
 import com.gomezmart.app.util.LoanComplianceValidator
+import com.gomezmart.app.util.tr
 
 /**
  * BottomSheet con checklist estándar de requisitos para solicitar un préstamo + nota adicional.
@@ -42,13 +43,13 @@ object LoanRequirementsEditorDialog {
         scroll.addView(root)
 
         root.addView(TextView(context).apply {
-            text = "📋 Requisitos para solicitar"
+            text = tr(R.string.c_requisitos_para_solicitar)
             textSize = 18f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.slate_900))
         })
         root.addView(TextView(context).apply {
-            text = "Marca los requisitos reales que solicitas durante la evaluación (recuerda: nunca pidas pagos por adelantado ni claves bancarias)."
+            text = tr(R.string.c_marca_los_requisitos_reales_que_solicita)
             textSize = 12.5f
             setTextColor(ContextCompat.getColor(context, R.color.slate_500))
             setPadding(0, dp(4), 0, dp(12))
@@ -71,7 +72,7 @@ object LoanRequirementsEditorDialog {
             null,
             com.google.android.material.R.attr.textInputOutlinedStyle
         ).apply {
-            hint = "Aclaraciones o horarios de evaluación (opcional)"
+            hint = tr(R.string.c_aclaraciones_o_horarios_de_evaluacion_op)
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             val lp = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -90,7 +91,7 @@ object LoanRequirementsEditorDialog {
         root.addView(tilExtra)
 
         val btnSave = MaterialButton(context).apply {
-            text = "Guardar requisitos"
+            text = tr(R.string.c_guardar_requisitos)
             isAllCaps = false
             textSize = 14.5f
             cornerRadius = dp(14)
@@ -104,11 +105,11 @@ object LoanRequirementsEditorDialog {
             val chosen = checkBoxes.filter { it.isChecked }.map { it.tag.toString() }
             val note = etExtra.text?.toString()?.trim().orEmpty()
             if (chosen.isEmpty() && note.length < 8) {
-                Toast.makeText(context, "Selecciona al menos un requisito o escribe una aclaración", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_selecciona_al_menos_un_requisito_o), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             if (LoanComplianceValidator.findProhibitedPhrases(note).isNotEmpty()) {
-                Toast.makeText(context, "⚠️ Texto rechazado: no se permiten cobros por adelantado ni solicitudes de claves", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(R.string.c_texto_rechazado_no_se_permiten_cobros), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             onSave(chosen, note)

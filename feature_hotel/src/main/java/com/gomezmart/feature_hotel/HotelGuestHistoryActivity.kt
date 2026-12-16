@@ -60,6 +60,7 @@ import java.util.Locale
 import java.util.TimeZone
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import com.gomezmart.app.util.tr
 
 class HotelGuestHistoryActivity : BaseActivity() {
 
@@ -166,13 +167,13 @@ class HotelGuestHistoryActivity : BaseActivity() {
         val currentIdx = orders.indexOf(currentSortOrder).coerceAtLeast(0)
 
         AlertDialog.Builder(this)
-            .setTitle("Ordenar lista por")
+            .setTitle(tr(R.string.c_ordenar_lista_por))
             .setSingleChoiceItems(labels, currentIdx) { dialog, which ->
                 currentSortOrder = orders[which]
                 dialog.dismiss()
                 rebuildDisplayedList()
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -190,15 +191,15 @@ class HotelGuestHistoryActivity : BaseActivity() {
         if (isStayBookMode) {
             binding.layoutClientFilters.visibility = View.GONE
             binding.layoutDateFilters.visibility = View.VISIBLE
-            binding.tvSummaryLabelCount.text = "ESTADÍAS"
-            binding.tvSummaryLabelMiddle.text = "NOCHES"
-            binding.tvSummaryLabelRight.text = "RECAUDACIÓN"
+            binding.tvSummaryLabelCount.text = tr(R.string.c_estadias)
+            binding.tvSummaryLabelMiddle.text = tr(R.string.c_noches_2)
+            binding.tvSummaryLabelRight.text = tr(R.string.c_recaudacion)
         } else {
             binding.layoutClientFilters.visibility = View.VISIBLE
             binding.layoutDateFilters.visibility = View.GONE
-            binding.tvSummaryLabelCount.text = "CLIENTES"
-            binding.tvSummaryLabelMiddle.text = "FRECUENTES"
-            binding.tvSummaryLabelRight.text = "RECAUDACIÓN"
+            binding.tvSummaryLabelCount.text = tr(R.string.c_clientes_2)
+            binding.tvSummaryLabelMiddle.text = tr(R.string.c_frecuentes)
+            binding.tvSummaryLabelRight.text = tr(R.string.c_recaudacion)
         }
     }
 
@@ -495,17 +496,17 @@ class HotelGuestHistoryActivity : BaseActivity() {
         binding.layoutEmptyHistory.visibility = if (isEmpty) View.VISIBLE else View.GONE
         if (isEmpty) {
             if (searchQuery.isNotEmpty()) {
-                binding.tvEmptyTitle.text = "Sin resultados para \"$searchQuery\""
-                binding.tvEmptySubtitle.text = "Intenta con otro nombre, número de DNI o limpia el buscador."
+                binding.tvEmptyTitle.text = tr(R.string.c_sin_resultados_para, searchQuery)
+                binding.tvEmptySubtitle.text = tr(R.string.c_intenta_con_otro_nombre_numero_de)
             } else if (isStayBookMode && filterByDate) {
-                binding.tvEmptyTitle.text = "Sin estadías en $currentPeriodLabel"
-                binding.tvEmptySubtitle.text = "Cambia el filtro a \"Todos\" o selecciona otra fecha en el calendario."
+                binding.tvEmptyTitle.text = tr(R.string.c_sin_estadias_en, currentPeriodLabel)
+                binding.tvEmptySubtitle.text = tr(R.string.c_cambia_el_filtro_a_todos_o)
             } else if (!isStayBookMode && currentClientFilter != ClientFilter.ALL) {
-                binding.tvEmptyTitle.text = "Sin clientes en \"${currentClientFilter.label}\""
-                binding.tvEmptySubtitle.text = "Puedes etiquetar clientes como VIP o Alerta desde su ficha o al registrarlos."
+                binding.tvEmptyTitle.text = tr(R.string.c_sin_clientes_en, currentClientFilter.label)
+                binding.tvEmptySubtitle.text = tr(R.string.c_puedes_etiquetar_clientes_como_vip_o)
             } else {
-                binding.tvEmptyTitle.text = "Aún no hay clientes registrados"
-                binding.tvEmptySubtitle.text = "Los clientes se guardan automáticamente al alquilar una habitación, o toca \"Nuevo cliente\" para agregarlo manualmente."
+                binding.tvEmptyTitle.text = tr(R.string.c_aun_no_hay_clientes_registrados)
+                binding.tvEmptySubtitle.text = tr(R.string.c_los_clientes_se_guardan_automaticamente)
             }
         }
 
@@ -571,7 +572,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         when (client.clientTag.uppercase(Locale.ROOT)) {
             "VIP" -> {
                 detailBinding.tvDetailTagBadge.visibility = View.VISIBLE
-                detailBinding.tvDetailTagBadge.text = "⭐ VIP"
+                detailBinding.tvDetailTagBadge.text = tr(R.string.c_vip)
                 detailBinding.tvDetailTagBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
                 detailBinding.tvDetailTagBadge.setTextColor(Color.parseColor("#B45309"))
                 detailBinding.tvDetailInitials.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEF3C7"))
@@ -589,7 +590,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             }
             "ALERT" -> {
                 detailBinding.tvDetailTagBadge.visibility = View.VISIBLE
-                detailBinding.tvDetailTagBadge.text = "⚠️ Alerta"
+                detailBinding.tvDetailTagBadge.text = tr(R.string.c_alerta)
                 detailBinding.tvDetailTagBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
                 detailBinding.tvDetailTagBadge.setTextColor(Color.parseColor("#DC2626"))
                 detailBinding.tvDetailInitials.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
@@ -622,7 +623,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         detailBinding.btnCopyDoc.setOnClickListener {
             val cb = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cb.setPrimaryClip(ClipData.newPlainText("Documento", client.doc))
-            Toast.makeText(this, "Documento copiado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_documento_copiado), Toast.LENGTH_SHORT).show()
         }
 
         detailBinding.tvDetailPhone.text = client.phone.ifBlank { "No registrado" }
@@ -634,7 +635,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 try {
                     startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${client.phone}")))
                 } catch (_: Exception) {
-                    Toast.makeText(this, "No se pudo abrir el marcador", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_el_marcador), Toast.LENGTH_SHORT).show()
                 }
             }
             detailBinding.btnWhatsappClient.setOnClickListener {
@@ -643,7 +644,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                     val waNumber = if (digits.startsWith("+")) digits.drop(1) else if (digits.length == 9) "51$digits" else digits
                     startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$waNumber")))
                 } catch (_: Exception) {
-                    Toast.makeText(this, "WhatsApp no disponible", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_whatsapp_no_disponible), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -652,12 +653,12 @@ class HotelGuestHistoryActivity : BaseActivity() {
         detailBinding.tvDetailNotes.text = client.notes.ifBlank { "Sin descripción o notas adicionales" }
 
         // Renderizar historial de estadías del cliente
-        detailBinding.tvDetailStaysHeader.text = "HISTORIAL DE ESTADÍAS (${stays.size})"
+        detailBinding.tvDetailStaysHeader.text = tr(R.string.c_historial_de_estadias, stays.size)
         detailBinding.layoutDetailStaysList.removeAllViews()
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         if (stays.isEmpty()) {
             val emptyTv = TextView(this).apply {
-                text = "Registrado manualmente. Aún no registra estadías en habitaciones."
+                text = tr(R.string.c_registrado_manualmente_aun_no_registra_e)
                 setTextColor(Color.parseColor("#94A3B8"))
                 textSize = 12.5f
                 setPadding(4, 6, 4, 6)
@@ -686,7 +687,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 }
                 val topLine = TextView(this).apply {
-                    text = "Hab. ${room?.number ?: "?"} (Piso ${room?.floor ?: 1}) · $nights noche(s)"
+                    text = tr(R.string.c_hab_piso_noche_s, room?.number ?: "?", room?.floor ?: 1, nights)
                     setTextColor(Color.parseColor("#0F172A"))
                     textSize = 13f
                     setTypeface(null, android.graphics.Typeface.BOLD)
@@ -746,7 +747,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             )
 
         if (freeRooms.isEmpty()) {
-            Toast.makeText(this, "No hay habitaciones libres en este momento", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_habitaciones_libres_en_este), Toast.LENGTH_LONG).show()
             return
         }
 
@@ -780,7 +781,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 }
                 startActivity(intent)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -812,7 +813,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         if (existingClient != null) {
             if (existingClient.nationality == "FOREIGNER") {
                 formBinding.toggleFormNationality.check(R.id.btnFormForeigner)
-                formBinding.layoutFormDoc.hint = "Pasaporte / Carnet Extranjería"
+                formBinding.layoutFormDoc.hint = tr(R.string.c_pasaporte_carnet_extranjeria)
                 formBinding.etFormDoc.inputType = InputType.TYPE_CLASS_TEXT
             } else {
                 formBinding.toggleFormNationality.check(R.id.btnFormNational)
@@ -841,10 +842,10 @@ class HotelGuestHistoryActivity : BaseActivity() {
         formBinding.toggleFormNationality.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener
             if (checkedId == R.id.btnFormForeigner) {
-                formBinding.layoutFormDoc.hint = "Pasaporte / Carnet Extranjería"
+                formBinding.layoutFormDoc.hint = tr(R.string.c_pasaporte_carnet_extranjeria)
                 formBinding.etFormDoc.inputType = InputType.TYPE_CLASS_TEXT
             } else {
-                formBinding.layoutFormDoc.hint = "DNI / RUC / Documento"
+                formBinding.layoutFormDoc.hint = tr(R.string.c_dni_ruc_documento)
                 formBinding.etFormDoc.inputType = InputType.TYPE_CLASS_NUMBER
             }
         }
@@ -863,14 +864,14 @@ class HotelGuestHistoryActivity : BaseActivity() {
                             val parsed = DniBarcodeParser.parse(raw)
                             parsed.dni?.let { formBinding.etFormDoc.setText(it) }
                             parsed.fullName?.let { formBinding.etFormName.setText(it) }
-                            Toast.makeText(this, "✓ Documento escaneado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, tr(R.string.c_documento_escaneado), Toast.LENGTH_SHORT).show()
                         }
                     }
                     .addOnFailureListener {
-                        Toast.makeText(this, "Escaneo cancelado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_escaneo_cancelado), Toast.LENGTH_SHORT).show()
                     }
             } catch (_: Exception) {
-                Toast.makeText(this, "Escáner no disponible", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_escaner_no_disponible), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -894,7 +895,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             }
 
             if (name.isEmpty()) {
-                formBinding.etFormName.error = "Ingresa el nombre del cliente"
+                formBinding.etFormName.error = tr(R.string.c_ingresa_el_nombre_del_cliente)
                 return@setOnClickListener
             }
 
@@ -904,9 +905,9 @@ class HotelGuestHistoryActivity : BaseActivity() {
                     val duplicate = withContext(Dispatchers.IO) { database.hotelDao().getClientByDoc(doc) }
                     if (duplicate != null && duplicate.id != existingClient?.id) {
                         AlertDialog.Builder(this@HotelGuestHistoryActivity)
-                            .setTitle("Documento ya registrado")
-                            .setMessage("Ya existe un cliente registrado con el documento $doc (${duplicate.name}). ¿Deseas actualizar su ficha existente con estos datos?")
-                            .setPositiveButton("Actualizar existente") { _, _ ->
+                            .setTitle(tr(R.string.c_documento_ya_registrado))
+                            .setMessage(tr(R.string.c_ya_existe_un_cliente_registrado_con, doc, duplicate.name))
+                            .setPositiveButton(tr(R.string.c_actualizar_existente)) { _, _ ->
                                 saveClientToRoomAndCloud(
                                     duplicate.copy(
                                         name = name,
@@ -923,7 +924,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                                     sheetDialog
                                 )
                             }
-                            .setNegativeButton("Cancelar", null)
+                            .setNegativeButton(tr(R.string.c_cancelar), null)
                             .show()
                         return@launch
                     }
@@ -975,7 +976,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             }
             SyncManager(this@HotelGuestHistoryActivity).syncHotelClientToCloud(client)
             dialog.dismiss()
-            Toast.makeText(this@HotelGuestHistoryActivity, "Cliente guardado y sincronizado ☁️", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_cliente_guardado_y_sincronizado), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -991,7 +992,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(title)
             .setMessage(msg)
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch {
                     if (isBooking) {
                         val booking = withContext(Dispatchers.IO) {
@@ -1001,17 +1002,17 @@ class HotelGuestHistoryActivity : BaseActivity() {
                             val updated = it.copy(isDeleted = true)
                             withContext(Dispatchers.IO) { database.hotelDao().updateBooking(updated) }
                             SyncManager(this@HotelGuestHistoryActivity).syncHotelBookingToCloud(updated)
-                            Toast.makeText(this@HotelGuestHistoryActivity, "Estadía eliminada", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_estadia_eliminada), Toast.LENGTH_SHORT).show()
                         }
                     } else if (row.client.id.isNotBlank()) {
                         val deleted = row.client.copy(isDeleted = true, updatedAt = System.currentTimeMillis(), isSynced = false)
                         withContext(Dispatchers.IO) { database.hotelDao().updateClient(deleted) }
                         SyncManager(this@HotelGuestHistoryActivity).syncHotelClientToCloud(deleted)
-                        Toast.makeText(this@HotelGuestHistoryActivity, "Cliente eliminado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_cliente_eliminado), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -1020,7 +1021,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
     // -------------------------------------------------------------------------
     private fun showExportOptionsDialog() {
         if (displayedRows.isEmpty()) {
-            Toast.makeText(this, "No hay clientes en la lista actual para exportar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_clientes_en_la_lista), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -1031,7 +1032,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         )
 
         AlertDialog.Builder(this)
-            .setTitle("Exportar Registro de Clientes")
+            .setTitle(tr(R.string.c_exportar_registro_de_clientes))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> exportListToPdf()
@@ -1098,7 +1099,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 }
                 shareFile(file, "application/pdf", "Exportar Registro de Clientes (PDF)")
             } catch (e: Exception) {
-                Toast.makeText(this@HotelGuestHistoryActivity, "Error al generar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_pdf_2, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1123,7 +1124,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                     "Exportar Registro de Clientes (Excel)"
                 )
             } catch (e: Exception) {
-                Toast.makeText(this@HotelGuestHistoryActivity, "Error al generar Excel: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_excel, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1178,7 +1179,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 }
                 shareFile(file, "application/pdf", "Compartir Ficha del Cliente (PDF)")
             } catch (e: Exception) {
-                Toast.makeText(this@HotelGuestHistoryActivity, "Error al generar PDF: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_pdf_2, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -1236,7 +1237,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             putExtra(Intent.EXTRA_SUBJECT, "Registro de Clientes")
             putExtra(Intent.EXTRA_TEXT, sb.toString())
         }
-        startActivity(Intent.createChooser(shareIntent, "Compartir Registro de Clientes"))
+        startActivity(Intent.createChooser(shareIntent, tr(R.string.c_compartir_registro_de_clientes)))
     }
 
     private data class DataSnapshot(

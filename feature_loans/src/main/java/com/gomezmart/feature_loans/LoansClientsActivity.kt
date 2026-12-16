@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class LoansClientsActivity : BaseActivity() {
 
@@ -50,7 +51,7 @@ class LoansClientsActivity : BaseActivity() {
 
             val pickMode = intent.getBooleanExtra("PICK_MODE", false)
             if (pickMode) {
-                binding.toolbarClients.title = "Seleccionar Cliente"
+                binding.toolbarClients.title = tr(R.string.c_seleccionar_cliente)
                 binding.chipFilterAll.isChecked = true
                 currentFilter = "ALL"
             } else {
@@ -71,7 +72,7 @@ class LoansClientsActivity : BaseActivity() {
             loadClients()
         } catch (e: Exception) {
             android.util.Log.e("LoansClients", "Error al iniciar LoansClientsActivity", e)
-            Toast.makeText(this, "Error al abrir Clientes: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_clientes, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -133,15 +134,15 @@ class LoansClientsActivity : BaseActivity() {
         binding.btnSyncIndicatorClients.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Sincronización de Cartera")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus\n\nLos datos de tus clientes y préstamos se guardan automáticamente en la nube cuando tienes internet.")
-                .setPositiveButton("Sincronizar ahora") { _, _ -> forceSync() }
-                .setNegativeButton("Cerrar", null).show()
+                .setTitle(tr(R.string.c_sincronizacion_de_cartera))
+                .setMessage(tr(R.string.c_estado_red_los_datos_de_tus, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ -> forceSync() }
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
     private fun forceSync() {
-        Toast.makeText(this, "Iniciando sincronización...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_iniciando_sincronizacion), Toast.LENGTH_SHORT).show()
         SyncManager(this).scheduleOfflineSync()
     }
 
@@ -231,7 +232,7 @@ class LoansClientsActivity : BaseActivity() {
         try {
             voiceLauncher.launch(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, "La búsqueda por voz no está disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_la_busqueda_por_voz_no_esta), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -273,11 +274,11 @@ class LoansClientsActivity : BaseActivity() {
                     binding.rvLoanClients.visibility = View.GONE
                     binding.layoutEmptyLoanClients.visibility = View.VISIBLE
                     if (query.isNotEmpty()) {
-                        binding.tvEmptyLoanClientsTitle.text = "No se encontraron clientes"
-                        binding.tvEmptyLoanClientsSubtitle.text = "No hay coincidencias para '$query'."
+                        binding.tvEmptyLoanClientsTitle.text = tr(R.string.c_no_se_encontraron_clientes)
+                        binding.tvEmptyLoanClientsSubtitle.text = tr(R.string.c_no_hay_coincidencias_para, query)
                     } else {
-                        binding.tvEmptyLoanClientsTitle.text = "No hay ningún cliente registrado"
-                        binding.tvEmptyLoanClientsSubtitle.text = "Toca el botón para registrar tu primer cliente o préstamo."
+                        binding.tvEmptyLoanClientsTitle.text = tr(R.string.c_no_hay_ningun_cliente_registrado)
+                        binding.tvEmptyLoanClientsSubtitle.text = tr(R.string.c_toca_el_boton_para_registrar_tu)
                     }
                 } else {
                     binding.rvLoanClients.visibility = View.VISIBLE
@@ -358,19 +359,19 @@ class LoansClientsActivity : BaseActivity() {
                     tvClientInfo.text = infoParts.joinToString(" | ")
                     tvClientInfo.visibility = View.VISIBLE
                 }
-                tvClientPendingBalance.text = "Deuda: ${com.gomezmart.app.util.CurrencyManager.format(balance, root.context)}"
+                tvClientPendingBalance.text = tr(R.string.c_deuda, com.gomezmart.app.util.CurrencyManager.format(balance, root.context))
                 tvClientPendingBalance.visibility = if (balance > 0.01) View.VISIBLE else View.GONE
                 
                 if (itemWithDebt.totalOverdueCount >= 1) {
-                    chipClientScore.text = "¡CON MORA! ⚡"
+                    chipClientScore.text = tr(R.string.c_con_mora)
                     chipClientScore.setChipBackgroundColorResource(R.color.red_600)
                     chipClientScore.setTextColor(getColor(R.color.white))
                 } else if (balance <= 0.01) {
-                    chipClientScore.text = "Finalizado ✅"
+                    chipClientScore.text = tr(R.string.c_finalizado)
                     chipClientScore.setChipBackgroundColorResource(R.color.slate_100)
                     chipClientScore.setTextColor(getColor(R.color.slate_600))
                 } else {
-                    chipClientScore.text = "Al día ✅"
+                    chipClientScore.text = tr(R.string.c_al_dia)
                     chipClientScore.setChipBackgroundColorResource(R.color.emerald_50)
                     chipClientScore.setTextColor(getColor(R.color.emerald_600))
                 }

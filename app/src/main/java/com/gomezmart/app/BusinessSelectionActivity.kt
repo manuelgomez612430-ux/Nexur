@@ -8,6 +8,7 @@ import androidx.activity.addCallback
 import androidx.appcompat.app.AlertDialog
 import com.gomezmart.app.databinding.ActivityBusinessSelectionBinding
 import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.tr
 
 class BusinessSelectionActivity : BaseActivity() {
 
@@ -90,18 +91,18 @@ class BusinessSelectionActivity : BaseActivity() {
     private fun checkUserAndProceed(onSuccess: () -> Unit) {
         if (isGuestUser()) {
             AlertDialog.Builder(this)
-                .setTitle("Acceso a Sistema en Modo Invitado ⚡")
-                .setMessage("Estás intentando entrar a un sistema en modo invitado. Podrás usarlos, pero tus datos se guardarán en tu teléfono y no tendrás acceso a copia de seguridad, sincronización con tus otros dispositivos, ni podrás vender en el mercado en línea.")
-                .setPositiveButton("Iniciar Sesión") { _, _ ->
+                .setTitle(tr(R.string.c_acceso_a_sistema_en_modo_invitado))
+                .setMessage(tr(R.string.c_estas_intentando_entrar_a_un_sistema))
+                .setPositiveButton(tr(R.string.c_iniciar_sesion_2)) { _, _ ->
                     val intent = Intent(this, LoginActivity::class.java)
                     intent.putExtra("FORCE_REGISTER", true)
                     startActivity(intent)
                     finish()
                 }
-                .setNeutralButton("Entrar de todas maneras") { _, _ ->
+                .setNeutralButton(tr(R.string.c_entrar_de_todas_maneras)) { _, _ ->
                     onSuccess()
                 }
-                .setNegativeButton("Cerrar", null)
+                .setNegativeButton(tr(R.string.c_cerrar), null)
                 .show()
         } else {
             onSuccess()
@@ -118,7 +119,7 @@ class BusinessSelectionActivity : BaseActivity() {
         val cur = com.gomezmart.app.util.CurrencyManager.getCurrency(this)
         binding.tvActiveCurrencyFlag.text = cur.flagEmoji
         val shortName = cur.displayName.split("•").lastOrNull()?.trim() ?: cur.code
-        binding.tvActiveCurrencyText.text = "Moneda: $shortName"
+        binding.tvActiveCurrencyText.text = tr(R.string.c_moneda, shortName)
     }
 
     private fun updateUI() {
@@ -127,15 +128,15 @@ class BusinessSelectionActivity : BaseActivity() {
             binding.layoutStep2Services.visibility = View.GONE
             binding.btnBackSelection.visibility = View.VISIBLE
             binding.btnConfirmSelection.visibility = View.GONE
-            binding.tvSelectionTitle.text = "¿Qué vamos a gestionar hoy?"
-            binding.tvSelectionSubtitle.text = "Selecciona el tipo de rubro para tu cuenta"
+            binding.tvSelectionTitle.text = tr(R.string.c_que_vamos_a_gestionar_hoy)
+            binding.tvSelectionSubtitle.text = tr(R.string.c_selecciona_el_tipo_de_rubro_para)
         } else {
             binding.layoutStep1.visibility = View.GONE
             binding.layoutStep2Services.visibility = View.VISIBLE
             binding.btnBackSelection.visibility = View.VISIBLE
             binding.btnConfirmSelection.visibility = View.VISIBLE
-            binding.tvSelectionTitle.text = "Servicios Especializados"
-            binding.tvSelectionSubtitle.text = "¿En qué área se especializa tu negocio?"
+            binding.tvSelectionTitle.text = tr(R.string.c_servicios_especializados)
+            binding.tvSelectionSubtitle.text = tr(R.string.c_en_que_area_se_especializa_tu)
             
             // Highlight specialty cards
             val isLoans = selectedType == "LOANS"
@@ -179,7 +180,7 @@ class BusinessSelectionActivity : BaseActivity() {
 
         // Diálogo de verificación
         val loading = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setMessage("Verificando datos en la nube...")
+            .setMessage(tr(R.string.c_verificando_datos_en_la_nube))
             .setCancelable(false)
             .show()
 
@@ -210,12 +211,12 @@ class BusinessSelectionActivity : BaseActivity() {
 
     private fun showRestoreDataDialog() {
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("¡Datos Encontrados! ☁️")
-            .setMessage("Hemos detectado información guardada en tu cuenta para este rubro. ¿Deseas restaurar tus datos ahora?")
-            .setPositiveButton("Sí, Restaurar") { _, _ ->
+            .setTitle(tr(R.string.c_datos_encontrados))
+            .setMessage(tr(R.string.c_hemos_detectado_informacion_guardada_en))
+            .setPositiveButton(tr(R.string.c_si_restaurar)) { _, _ ->
                 performFullSync()
             }
-            .setNegativeButton("Empezar de cero") { _, _ ->
+            .setNegativeButton(tr(R.string.c_empezar_de_cero)) { _, _ ->
                 proceedToMain(isExploring = true)
             }
             .show()
@@ -223,7 +224,7 @@ class BusinessSelectionActivity : BaseActivity() {
 
     private fun performFullSync() {
         val loading = androidx.appcompat.app.AlertDialog.Builder(this)
-            .setMessage("Descargando toda tu información...")
+            .setMessage(tr(R.string.c_descargando_toda_tu_informacion))
             .setCancelable(false)
             .show()
 

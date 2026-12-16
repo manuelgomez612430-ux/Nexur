@@ -56,6 +56,7 @@ import kotlinx.coroutines.tasks.await
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class SearchUsersActivity : BaseActivity() {
 
@@ -146,7 +147,7 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     private fun showUserProfilePreview(user: UserSearchResult) {
-        if (requireLoginForGuest("ver los datos de los usuarios")) return
+        if (requireLoginForGuest(tr(R.string.c_ver_los_datos_de_los_usuarios))) return
         val relation = getRelationStatus(user.uid)
         val incomingNote = incomingRequestsMap[user.uid]?.note.orEmpty()
 
@@ -214,7 +215,7 @@ class SearchUsersActivity : BaseActivity() {
         binding.tabCommunityUpdates.setOnClickListener { selectTab(CommunityTab.UPDATES) }
 
         binding.btnEmptyCommunityAction.setOnClickListener {
-            if (requireLoginForGuest("ver a las personas y negocios de la Comunidad")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_ver_a_las_personas_y_negocios))) return@setOnClickListener
             selectTab(CommunityTab.STORES)
         }
 
@@ -547,7 +548,7 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     private fun handlePersonSocialAction(user: UserSearchResult) {
-        if (requireLoginForGuest("conectar con usuarios")) return
+        if (requireLoginForGuest(tr(R.string.c_conectar_con_usuarios))) return
         when (getRelationStatus(user.uid)) {
             FriendRelationStatus.NONE -> promptSendFriendRequest(user)
             FriendRelationStatus.REQUEST_SENT -> cancelFriendRequest(user)
@@ -557,11 +558,11 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     private fun toggleFollowStore(user: UserSearchResult) {
-        if (requireLoginForGuest("seguir tiendas")) return
+        if (requireLoginForGuest(tr(R.string.c_seguir_tiendas))) return
         val myUid = auth.currentUser?.uid ?: return
         val storeId = user.primaryBusinessOwnerUid.ifBlank { user.uid }
         if (storeId.isBlank() || storeId == myUid) {
-            Toast.makeText(this, "Este es tu propio negocio", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_este_es_tu_propio_negocio), Toast.LENGTH_SHORT).show()
             return
         }
         val wasFollowing = followedStoreIds.contains(storeId)
@@ -600,7 +601,7 @@ class SearchUsersActivity : BaseActivity() {
                 // Revertir estado optimista si falló
                 if (wasFollowing) followedStoreIds.add(storeId) else followedStoreIds.remove(storeId)
                 refreshListView()
-                Toast.makeText(this@SearchUsersActivity, "No se pudo actualizar el seguimiento", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SearchUsersActivity, tr(R.string.c_no_se_pudo_actualizar_el_seguimiento), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -626,7 +627,7 @@ class SearchUsersActivity : BaseActivity() {
 
     /** "Agregar a amigos": envía la solicitud al instante y cambia el botón a gris "Cancelar solicitud". */
     private fun promptSendFriendRequest(user: UserSearchResult) {
-        if (requireLoginForGuest("enviar solicitudes de amistad")) return
+        if (requireLoginForGuest(tr(R.string.c_enviar_solicitudes_de_amistad))) return
         val myUid = auth.currentUser?.uid ?: return
         val (myName, myPhoto, myTitle) = getMySenderProfile()
 
@@ -680,7 +681,7 @@ class SearchUsersActivity : BaseActivity() {
             }.onFailure {
                 outgoingRequestsMap.remove(user.uid)
                 refreshListView()
-                Toast.makeText(this@SearchUsersActivity, "No se pudo enviar la solicitud", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SearchUsersActivity, tr(R.string.c_no_se_pudo_enviar_la_solicitud), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -688,26 +689,26 @@ class SearchUsersActivity : BaseActivity() {
     private fun cancelFriendRequest(user: UserSearchResult) {
         val myUid = auth.currentUser?.uid ?: return
         AlertDialog.Builder(this)
-            .setTitle("Cancelar solicitud")
-            .setMessage("¿Deseas cancelar la solicitud enviada a ${user.name}?")
-            .setPositiveButton("Sí, cancelar") { _, _ ->
+            .setTitle(tr(R.string.c_cancelar_solicitud))
+            .setMessage(tr(R.string.c_deseas_cancelar_la_solicitud_enviada_a, user.name))
+            .setPositiveButton(tr(R.string.c_si_cancelar)) { _, _ ->
                 val previousReq = outgoingRequestsMap.remove(user.uid)
                 refreshListView()
                 lifecycleScope.launch {
                     SocialRepository.cancelFriendRequest(db, myUid, user.uid)
                         .onSuccess {
-                            Toast.makeText(this@SearchUsersActivity, "Solicitud cancelada", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SearchUsersActivity, tr(R.string.c_solicitud_cancelada), Toast.LENGTH_SHORT).show()
                         }
                         .onFailure {
                             if (previousReq != null) {
                                 outgoingRequestsMap[user.uid] = previousReq
                                 refreshListView()
                             }
-                            Toast.makeText(this@SearchUsersActivity, "No se pudo cancelar", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SearchUsersActivity, tr(R.string.c_no_se_pudo_cancelar), Toast.LENGTH_SHORT).show()
                         }
                 }
             }
-            .setNegativeButton("No", null)
+            .setNegativeButton(tr(R.string.c_no), null)
             .show()
     }
 
@@ -730,9 +731,9 @@ class SearchUsersActivity : BaseActivity() {
                     this@SearchUsersActivity,
                     user.uid
                 )
-                Toast.makeText(this@SearchUsersActivity, "¡Ahora son amigos con ${user.name}! 🤝", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SearchUsersActivity, tr(R.string.c_ahora_son_amigos_con, user.name), Toast.LENGTH_SHORT).show()
             }.onFailure {
-                Toast.makeText(this@SearchUsersActivity, "Error al aceptar solicitud", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SearchUsersActivity, tr(R.string.c_error_al_aceptar_solicitud), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -742,10 +743,10 @@ class SearchUsersActivity : BaseActivity() {
         lifecycleScope.launch {
             SocialRepository.rejectFriendRequest(db, myUid, user.uid)
                 .onSuccess {
-                    Toast.makeText(this@SearchUsersActivity, "Solicitud rechazada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SearchUsersActivity, tr(R.string.c_solicitud_rechazada_2), Toast.LENGTH_SHORT).show()
                 }
                 .onFailure {
-                    Toast.makeText(this@SearchUsersActivity, "Error al rechazar solicitud", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SearchUsersActivity, tr(R.string.c_error_al_rechazar_solicitud), Toast.LENGTH_SHORT).show()
                 }
         }
     }
@@ -753,20 +754,20 @@ class SearchUsersActivity : BaseActivity() {
     private fun confirmRemoveFriend(user: UserSearchResult) {
         val myUid = auth.currentUser?.uid ?: return
         AlertDialog.Builder(this)
-            .setTitle("Eliminar de amigos")
-            .setMessage("¿Deseas quitar a ${user.name} de tu lista de amigos?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_de_amigos))
+            .setMessage(tr(R.string.c_deseas_quitar_a_de_tu_lista, user.name))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch {
                     SocialRepository.removeFriend(db, myUid, user.uid)
                         .onSuccess {
-                            Toast.makeText(this@SearchUsersActivity, "${user.name} eliminado de tus amigos", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SearchUsersActivity, tr(R.string.c_eliminado_de_tus_amigos, user.name), Toast.LENGTH_SHORT).show()
                         }
                         .onFailure {
-                            Toast.makeText(this@SearchUsersActivity, "No se pudo eliminar", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@SearchUsersActivity, tr(R.string.c_no_se_pudo_eliminar), Toast.LENGTH_SHORT).show()
                         }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -820,7 +821,7 @@ class SearchUsersActivity : BaseActivity() {
                 }
                 when {
                     stores.isEmpty() -> {
-                        Toast.makeText(this@SearchUsersActivity, "Esta tienda ya no está publicada en el Mercado", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@SearchUsersActivity, tr(R.string.c_esta_tienda_ya_no_esta_publicada), Toast.LENGTH_SHORT).show()
                     }
                     stores.size == 1 -> {
                         val (bType, sName, _) = stores.first()
@@ -834,7 +835,7 @@ class SearchUsersActivity : BaseActivity() {
                     else -> {
                         val labels = stores.map { "${it.third} · ${it.second}" }.toTypedArray()
                         AlertDialog.Builder(this@SearchUsersActivity)
-                            .setTitle("Tiendas publicadas de ${user.name}")
+                            .setTitle(tr(R.string.c_tiendas_publicadas_de, user.name))
                             .setItems(labels) { _, which ->
                                 val (bType, sName, _) = stores[which]
                                 val intent = Intent(this@SearchUsersActivity, StoreProfileActivity::class.java).apply {
@@ -844,7 +845,7 @@ class SearchUsersActivity : BaseActivity() {
                                 }
                                 startActivityWithFade(intent)
                             }
-                            .setNegativeButton("Cancelar", null)
+                            .setNegativeButton(tr(R.string.c_cancelar), null)
                             .show()
                     }
                 }
@@ -872,14 +873,14 @@ class SearchUsersActivity : BaseActivity() {
             binding.layoutEmptyUsers.visibility = View.VISIBLE
             binding.swipeRefreshUsers.visibility = View.GONE
             binding.tvEmptyUsersEmoji.text = "🔒"
-            binding.tvEmptyUsersTitle.text = "Inicia sesión para ver la Comunidad"
+            binding.tvEmptyUsersTitle.text = tr(R.string.c_inicia_sesion_para_ver_la_comunidad)
             binding.tvEmptyUsersSubtitle.text =
-                "Como invitado no puedes ver la lista de personas y negocios. Crea una cuenta o ingresa para verlos a todos."
-            binding.btnEmptyCommunityAction.text = "Crear cuenta / Ingresar"
+                tr(R.string.c_como_invitado_no_puedes_ver_la)
+            binding.btnEmptyCommunityAction.text = tr(R.string.c_crear_cuenta_ingresar)
             binding.btnEmptyCommunityAction.visibility = View.VISIBLE
             return
         }
-        binding.btnEmptyCommunityAction.text = "Explorar Tiendas"
+        binding.btnEmptyCommunityAction.text = tr(R.string.c_explorar_tiendas)
 
         val query = binding.etSearchUserAdd.text.toString().trim()
         val normalizedQuery = com.gomezmart.app.util.UserProfileSyncHelper.normalizeForSearch(query)
@@ -1074,17 +1075,17 @@ class SearchUsersActivity : BaseActivity() {
     }
 
     private fun showFriendQrOptionsDialog() {
-        if (requireLoginForGuest("usar tu Código QR de amistad")) return
+        if (requireLoginForGuest(tr(R.string.c_usar_tu_codigo_qr_de_amistad))) return
         val options = arrayOf(
             "🪪 Mostrar mi Código QR de Amistad",
             "📷 Escanear QR de un Amigo"
         )
         AlertDialog.Builder(this)
-            .setTitle("Conectar por Código QR 🤝")
+            .setTitle(tr(R.string.c_conectar_por_codigo_qr))
             .setItems(options) { _, which ->
                 if (which == 0) showMyFriendQrDialog() else startFriendQrScanner()
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -1127,7 +1128,7 @@ class SearchUsersActivity : BaseActivity() {
                 setPadding(0, 16, 0, 4)
             }
             val tvHint = TextView(this).apply {
-                text = "Pide a tu amigo que escanee este QR desde Comunidad y Usuarios. Tu teléfono y correo siguen protegidos 🔒."
+                text = tr(R.string.c_pide_a_tu_amigo_que_escanee)
                 textSize = 12f
                 gravity = android.view.Gravity.CENTER
                 setTextColor(Color.parseColor("#64748B"))
@@ -1137,12 +1138,12 @@ class SearchUsersActivity : BaseActivity() {
             container.addView(tvHint)
 
             AlertDialog.Builder(this)
-                .setTitle("Mi Código QR GoMezMart")
+                .setTitle(tr(R.string.c_mi_codigo_qr_gomezmart))
                 .setView(container)
-                .setPositiveButton("Listo", null)
+                .setPositiveButton(tr(R.string.c_listo), null)
                 .show()
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo generar el QR: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_generar_el_qr, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1160,11 +1161,11 @@ class SearchUsersActivity : BaseActivity() {
                     else -> ""
                 }
                 if (targetUid.isBlank()) {
-                    Toast.makeText(this, "Código QR no válido para GoMezMart", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_codigo_qr_no_valido_para_gomezmart), Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
                 if (targetUid == auth.currentUser?.uid) {
-                    Toast.makeText(this, "Ese es tu propio código QR 😄", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_ese_es_tu_propio_codigo_qr), Toast.LENGTH_SHORT).show()
                     return@addOnSuccessListener
                 }
                 loadAndPreviewUserByUid(targetUid)
@@ -1179,7 +1180,7 @@ class SearchUsersActivity : BaseActivity() {
         }
 
         val loading = AlertDialog.Builder(this)
-            .setMessage("Buscando perfil del usuario...")
+            .setMessage(tr(R.string.c_buscando_perfil_del_usuario))
             .setCancelable(false)
             .show()
 
@@ -1194,7 +1195,7 @@ class SearchUsersActivity : BaseActivity() {
                 loading.dismiss()
 
                 if (!mainDoc.exists() && !profileDoc.exists() && (dirDoc == null || !dirDoc.exists())) {
-                    Toast.makeText(this@SearchUsersActivity, "Esta cuenta ya no está disponible", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SearchUsersActivity, tr(R.string.c_esta_cuenta_ya_no_esta_disponible), Toast.LENGTH_SHORT).show()
                     return@launch
                 }
 
@@ -1204,7 +1205,7 @@ class SearchUsersActivity : BaseActivity() {
                     (mainDoc.getBoolean("isBanned") == true) ||
                     (profileDoc.getBoolean("is_banned") == true)
                 if (status in setOf("DELETED", "MERGED") || isBanned) {
-                    Toast.makeText(this@SearchUsersActivity, "Esta cuenta ya no está disponible", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@SearchUsersActivity, tr(R.string.c_esta_cuenta_ya_no_esta_disponible), Toast.LENGTH_SHORT).show()
                     return@launch
                 }
 
@@ -1265,7 +1266,7 @@ class SearchUsersActivity : BaseActivity() {
                 showUserProfilePreview(user)
             } catch (e: Exception) {
                 loading.dismiss()
-                Toast.makeText(this@SearchUsersActivity, "No se encontró el usuario del QR", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@SearchUsersActivity, tr(R.string.c_no_se_encontro_el_usuario_del), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1480,11 +1481,11 @@ class SearchUsersActivity : BaseActivity() {
             )
 
             if (item.isFollowing) {
-                holder.b.btnFeaturedStoreFollow.text = "Siguiendo ✓"
+                holder.b.btnFeaturedStoreFollow.text = tr(R.string.c_siguiendo)
                 holder.b.btnFeaturedStoreFollow.setBackgroundResource(R.drawable.bg_pill_slate_light)
                 holder.b.btnFeaturedStoreFollow.setTextColor(Color.parseColor("#475569"))
             } else {
-                holder.b.btnFeaturedStoreFollow.text = "+ Seguir"
+                holder.b.btnFeaturedStoreFollow.text = tr(R.string.c_seguir)
                 holder.b.btnFeaturedStoreFollow.setBackgroundResource(R.drawable.bg_pill_purple_solid)
                 holder.b.btnFeaturedStoreFollow.setTextColor(Color.WHITE)
             }
@@ -1578,7 +1579,7 @@ class SearchUsersActivity : BaseActivity() {
                         outerGoldRingView = h.b.viewStoreFullGoldRing
                     )
 
-                    h.b.tvStoreFullType.text = "${businessTypeLabel(user.primaryBusinessType)} · Por ${user.name}"
+                    h.b.tvStoreFullType.text = tr(R.string.c_por, businessTypeLabel(user.primaryBusinessType), user.name)
                     h.b.tvStoreFullOwner.text = if (user.publishedStoresCount > 1) {
                         "${user.publishedStoresCount} negocios publicados · Ver ›"
                     } else {
@@ -1610,11 +1611,11 @@ class SearchUsersActivity : BaseActivity() {
                     )
 
                     if (item.isFollowing) {
-                        h.b.btnStoreFullFollow.text = "Siguiendo ✓"
+                        h.b.btnStoreFullFollow.text = tr(R.string.c_siguiendo)
                         h.b.btnStoreFullFollow.setBackgroundResource(R.drawable.bg_pill_slate_light)
                         h.b.btnStoreFullFollow.setTextColor(Color.parseColor("#475569"))
                     } else {
-                        h.b.btnStoreFullFollow.text = "+ Seguir"
+                        h.b.btnStoreFullFollow.text = tr(R.string.c_seguir)
                         h.b.btnStoreFullFollow.setBackgroundResource(R.drawable.bg_pill_purple_solid)
                         h.b.btnStoreFullFollow.setTextColor(Color.WHITE)
                     }
@@ -1649,22 +1650,22 @@ class SearchUsersActivity : BaseActivity() {
 
                     when (item.relation) {
                         FriendRelationStatus.NONE -> {
-                            h.b.btnPersonPrimaryAction.text = "Agregar a amigos"
+                            h.b.btnPersonPrimaryAction.text = tr(R.string.c_agregar_a_amigos)
                             h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_purple_solid)
                             h.b.btnPersonPrimaryAction.setTextColor(Color.WHITE)
                         }
                         FriendRelationStatus.REQUEST_SENT -> {
-                            h.b.btnPersonPrimaryAction.text = "Cancelar solicitud"
+                            h.b.btnPersonPrimaryAction.text = tr(R.string.c_cancelar_solicitud)
                             h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_slate_light)
                             h.b.btnPersonPrimaryAction.setTextColor(Color.parseColor("#475569"))
                         }
                         FriendRelationStatus.REQUEST_RECEIVED -> {
-                            h.b.btnPersonPrimaryAction.text = "Aceptar"
+                            h.b.btnPersonPrimaryAction.text = tr(R.string.c_aceptar)
                             h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_emerald_solid)
                             h.b.btnPersonPrimaryAction.setTextColor(Color.WHITE)
                         }
                         FriendRelationStatus.FRIENDS -> {
-                            h.b.btnPersonPrimaryAction.text = "Mensaje"
+                            h.b.btnPersonPrimaryAction.text = tr(R.string.c_mensaje)
                             h.b.btnPersonPrimaryAction.setBackgroundResource(R.drawable.bg_pill_purple_light)
                             h.b.btnPersonPrimaryAction.setTextColor(Color.parseColor("#6D28D9"))
                         }
@@ -1686,22 +1687,22 @@ class SearchUsersActivity : BaseActivity() {
 
                     when (u.type.uppercase()) {
                         "NEW_PRODUCT" -> {
-                            h.b.tvFeedTypeBadge.text = "🆕 Producto"
+                            h.b.tvFeedTypeBadge.text = tr(R.string.c_producto)
                             h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                             h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#047857"))
-                            h.b.tvFeedCta.text = "Ver producto ›"
+                            h.b.tvFeedCta.text = tr(R.string.c_ver_producto_2)
                         }
                         "PROMO" -> {
-                            h.b.tvFeedTypeBadge.text = "🏷️ Oferta"
+                            h.b.tvFeedTypeBadge.text = tr(R.string.c_oferta)
                             h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                             h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#B45309"))
-                            h.b.tvFeedCta.text = "Ver oferta ›"
+                            h.b.tvFeedCta.text = tr(R.string.c_ver_oferta)
                         }
                         else -> {
-                            h.b.tvFeedTypeBadge.text = "📢 Anuncio"
+                            h.b.tvFeedTypeBadge.text = tr(R.string.c_anuncio)
                             h.b.tvFeedTypeBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
                             h.b.tvFeedTypeBadge.setTextColor(Color.parseColor("#6D28D9"))
-                            h.b.tvFeedCta.text = "Ver tienda ›"
+                            h.b.tvFeedCta.text = tr(R.string.c_ver_tienda)
                         }
                     }
 

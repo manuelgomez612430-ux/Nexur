@@ -18,6 +18,7 @@ import com.gomezmart.app.databinding.ActivityBuyerOrdersBinding
 import com.gomezmart.app.databinding.ItemOrderCardBinding
 import com.gomezmart.app.databinding.ItemOrderProductRowBinding
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class BuyerOrdersActivity : BaseActivity() {
 
@@ -53,7 +54,7 @@ class BuyerOrdersActivity : BaseActivity() {
         setupListeners()
         
         if (db == null || auth == null) {
-            Toast.makeText(this, "Servicios de nube no disponibles ☁️", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_servicios_de_nube_no_disponibles), Toast.LENGTH_LONG).show()
         } else {
             startOrdersListener()
         }
@@ -108,7 +109,7 @@ class BuyerOrdersActivity : BaseActivity() {
                         binding.layoutEmptyBuyerOrders.visibility = if (orders.isEmpty()) View.VISIBLE else View.GONE
                     } catch (err: Exception) {
                         Log.e("BuyerOrders", "Deserialization error: ${err.message}")
-                        Toast.makeText(this, "Error al cargar algunos pedidos", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_error_al_cargar_algunos_pedidos), Toast.LENGTH_SHORT).show()
                     }
                 }
         } catch (e: Exception) {
@@ -120,7 +121,7 @@ class BuyerOrdersActivity : BaseActivity() {
         val myUid = auth?.currentUser?.uid ?: return
         val storeId = order.storeId
         if (storeId.isEmpty()) {
-            Toast.makeText(this, "ID de tienda no disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_id_de_tienda_no_disponible), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -164,7 +165,7 @@ class BuyerOrdersActivity : BaseActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val order = items[position]
             with(holder.b) {
-                tvOrderBuyerName.text = "Tienda: ${order.storeName}"
+                tvOrderBuyerName.text = tr(R.string.c_tienda, order.storeName)
                 tvOrderAddress.text = "📍 ${order.deliveryAddress}"
                 layoutOrderItemsList.removeAllViews()
                 order.items.forEach { item ->
@@ -183,7 +184,7 @@ class BuyerOrdersActivity : BaseActivity() {
                     )
                     layoutOrderItemsList.addView(itemBinding.root)
                 }
-                tvOrderItemsSummary.text = "${order.items.size} productos - Total: ${com.gomezmart.app.util.CurrencyManager.format(order.totalAmount, root.context)}"
+                tvOrderItemsSummary.text = tr(R.string.c_productos_total, order.items.size, com.gomezmart.app.util.CurrencyManager.format(order.totalAmount, root.context))
                 tvOrderTotal.text = com.gomezmart.app.util.CurrencyManager.format(order.totalAmount + order.deliveryFee, root.context)
                 
                 tvOrderStatusBadge.text = com.gomezmart.app.util.OrderChatFlowHelper.formatBadgeForList(order.status)
@@ -207,7 +208,7 @@ class BuyerOrdersActivity : BaseActivity() {
                 )
                 val isActive = !com.gomezmart.app.util.OrderChatFlowHelper.isTerminalStatus(order.status)
                 btnOrderNavigate.visibility = if (isActive && !isPickup) View.VISIBLE else View.GONE
-                btnOrderNavigate.text = "Seguimiento"
+                btnOrderNavigate.text = tr(R.string.c_seguimiento)
                 btnOrderNavigate.setOnClickListener { onTrack(order) }
 
                 btnOrderChat.setOnClickListener { onChat(order) }

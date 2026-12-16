@@ -12,6 +12,7 @@ import androidx.core.content.ContextCompat
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.gomezmart.app.R
+import com.gomezmart.app.util.tr
 
 /**
  * Renderizador visual moderno y reutilizable para la tarjeta de
@@ -193,7 +194,7 @@ object PublishChecklistUiHelper {
                 completedRow.addView(tvTitle)
 
                 val tvDone = TextView(context).apply {
-                    text = "Listo"
+                    text = tr(R.string.c_listo)
                     textSize = 11f
                     setTypeface(null, Typeface.BOLD)
                     setTextColor(ContextCompat.getColor(context, R.color.emerald_700))

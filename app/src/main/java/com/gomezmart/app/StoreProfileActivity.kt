@@ -125,6 +125,7 @@ import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class StoreProfileActivity : BaseActivity() {
 
@@ -247,7 +248,7 @@ class StoreProfileActivity : BaseActivity() {
         if (isGranted) {
             openCamera(currentCropType)
         } else {
-            Toast.makeText(this, "Se requiere permiso de cámara para tomar fotos", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_se_requiere_permiso_de_camara_para), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -309,7 +310,7 @@ class StoreProfileActivity : BaseActivity() {
 
         storeId = intent.getStringExtra("STORE_ID") ?: deepStoreId ?: auth.currentUser?.uid ?: ""
         if (storeId.isEmpty()) {
-            Toast.makeText(this, "Tienda no disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_tienda_no_disponible), Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -414,14 +415,14 @@ class StoreProfileActivity : BaseActivity() {
         startFollowersListener(storeId)
 
         storeProfileBinding.btnSubmitReview.setOnClickListener { 
-            if (requireLoginForGuest("publicar un comentario o reseña")) return@setOnClickListener
+            if (requireLoginForGuest(tr(R.string.c_publicar_un_comentario_o_resena))) return@setOnClickListener
             submitReview() 
         }
         
         storeProfileBinding.etNewReviewComment.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus && isGuestUser()) {
                 storeProfileBinding.etNewReviewComment.clearFocus()
-                requireLoginForGuest("publicar un comentario o reseña")
+                requireLoginForGuest(tr(R.string.c_publicar_un_comentario_o_resena))
             }
         }
         
@@ -435,7 +436,7 @@ class StoreProfileActivity : BaseActivity() {
 
         val onEmptyReviewAction = {
             if (isGuestUser()) {
-                requireLoginForGuest("publicar un comentario o reseña")
+                requireLoginForGuest(tr(R.string.c_publicar_un_comentario_o_resena))
             } else if (!isOwner && storeProfileBinding.cardAddReview.visibility == View.VISIBLE) {
                 storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, storeProfileBinding.cardAddReview.top)
                 storeProfileBinding.etNewReviewComment.requestFocus()
@@ -774,7 +775,7 @@ class StoreProfileActivity : BaseActivity() {
                 true
             }
             com.gomezmart.app.util.HotelRoomMarketplaceReadiness.PublicAvailability.FULL -> {
-                Toast.makeText(this, "Lleno por ahora. Escríbele al hospedaje para consultar otras fechas 💬", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_lleno_por_ahora_escribele_al_hospedaje), Toast.LENGTH_LONG).show()
                 true
             }
         }
@@ -812,7 +813,7 @@ class StoreProfileActivity : BaseActivity() {
         }
         storeProfileBinding.btnCompleteHiddenFreeRooms.setOnClickListener {
             // Las habitaciones se completan en el panel del hotel (Habitaciones)
-            Toast.makeText(this, "Abre Habitaciones en tu panel del hotel y agrega 2 fotos y características a cada una", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_abre_habitaciones_en_tu_panel_del), Toast.LENGTH_LONG).show()
         }
     }
 
@@ -993,7 +994,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun openChatWithStoreOwner(sId: String, sName: String, prefillMessage: String = "") {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null) {
-            Toast.makeText(this, "Inicia sesión para chatear con el vendedor 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_inicia_sesion_para_chatear_con_el_2), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = user.uid
@@ -1046,8 +1047,8 @@ class StoreProfileActivity : BaseActivity() {
         tvStoreName.text = if (isHotel) "Habitaciones: $sName" else "Catálogo: $sName"
         tvProductCount.text = if (isHotel) "${allStoreProducts.size} habitaciones disponibles" else "${allStoreProducts.size} productos disponibles"
         if (isHotel) {
-            etSearch.hint = "Buscar habitación..."
-            tvEmpty.text = "No hay habitaciones disponibles aún 🛎️"
+            etSearch.hint = tr(R.string.c_buscar_habitacion)
+            tvEmpty.text = tr(R.string.c_no_hay_habitaciones_disponibles_aun)
             val catalogAdapter = StoreProductsAdapter { product ->
                 dialog.dismiss()
                 openProductDetail(product)
@@ -1070,8 +1071,8 @@ class StoreProfileActivity : BaseActivity() {
                 rvGrid.visibility = if (filtered.isEmpty()) View.GONE else View.VISIBLE
             }
         } else {
-            etSearch.hint = "Buscar producto..."
-            tvEmpty.text = "No se encontraron productos con ese filtro 🛍️"
+            etSearch.hint = tr(R.string.c_buscar_producto)
+            tvEmpty.text = tr(R.string.c_no_se_encontraron_productos_con_ese)
 
             var selectedCat = initialCategory?.trim().orEmpty()
             var onlyInStock = false
@@ -1083,7 +1084,7 @@ class StoreProfileActivity : BaseActivity() {
                 if (!isEditingStore && com.gomezmart.app.data.CartManager.getCountForStore(storeId) > 0) {
                     val count = com.gomezmart.app.data.CartManager.getCountForStore(storeId)
                     val total = CurrencyManager.format(com.gomezmart.app.data.CartManager.getTotalForStore(storeId), this)
-                    tvCartSummary.text = "🛒 $count producto(s) · $total"
+                    tvCartSummary.text = tr(R.string.c_producto_s, count, total)
                     cardCartBar.visibility = View.VISIBLE
                 } else {
                     cardCartBar.visibility = View.GONE
@@ -1140,7 +1141,7 @@ class StoreProfileActivity : BaseActivity() {
                     else -> list.sortedByDescending { if (featuredSet.contains(it.id)) 1 else 0 }
                 }
 
-                tvProductCount.text = "${list.size} de ${allStoreProducts.size} productos"
+                tvProductCount.text = tr(R.string.c_de_productos, list.size, allStoreProducts.size)
                 catalogAdapter.submitData(
                     visibleProducts = list,
                     featuredProductIds = currentProductConfig.featuredProductIds.toSet(),
@@ -1400,27 +1401,27 @@ class StoreProfileActivity : BaseActivity() {
         val methodsListStr = paymentMethods.joinToString("\n• ") { it.title }
 
         AlertDialog.Builder(this)
-            .setTitle("Métodos de Pago Aceptados 💳")
-            .setMessage("Este negocio acepta los siguientes medios de pago:\n\n• $methodsListStr\n\nPuedes acordar el pago y solicitar datos o QR directamente con el vendedor por Chat o WhatsApp.")
-            .setPositiveButton("💬 Ir al Chat") { _, _ ->
+            .setTitle(tr(R.string.c_metodos_de_pago_aceptados))
+            .setMessage(tr(R.string.c_este_negocio_acepta_los_siguientes_medio, methodsListStr))
+            .setPositiveButton(tr(R.string.c_ir_al_chat)) { _, _ ->
                 if (storeId.isNotEmpty()) {
                     openChatWithStoreOwner(storeId, storeDisplayName.ifEmpty { "Vendedor" })
                 }
             }
-            .setNeutralButton("🟢 WhatsApp") { _, _ ->
+            .setNeutralButton(tr(R.string.c_whatsapp)) { _, _ ->
                 if (storePhone.isNotEmpty()) {
                     try {
                         val formatted = CurrencyManager.formatWhatsAppNumber(storePhone, this)
                         val url = "https://api.whatsapp.com/send?phone=$formatted"
                         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (_: Exception) {
-                        Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
                     }
                 } else {
-                    Toast.makeText(this, "El vendedor no ha registrado WhatsApp", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_el_vendedor_no_ha_registrado_whatsapp), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -1550,7 +1551,7 @@ class StoreProfileActivity : BaseActivity() {
             if (isEditingStore) {
                 storeProfileBinding.layoutPublicPaymentMethods.visibility = View.VISIBLE
                 val tvHint = TextView(this).apply {
-                    text = "Sin métodos de pago configurados (toca ✏️ Editar pagos)"
+                    text = tr(R.string.c_sin_metodos_de_pago_configurados_toca)
                     textSize = 12f
                     setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_400))
                     setOnClickListener { showManagePaymentMethodsDialog() }
@@ -1668,7 +1669,7 @@ class StoreProfileActivity : BaseActivity() {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(webUri)))
             }
         } else {
-            Toast.makeText(this, "Ubicación del negocio no disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_ubicacion_del_negocio_no_disponible), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1795,7 +1796,7 @@ class StoreProfileActivity : BaseActivity() {
                 enableColorPicker = true
             ) { newValue, styledHtml ->
                 if (newValue.isBlank()) {
-                    Toast.makeText(this, "El nombre no puede estar vacío", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_el_nombre_no_puede_estar_vacio), Toast.LENGTH_SHORT).show()
                 } else {
                     saveStoreFields(
                         mapOf(
@@ -2019,7 +2020,7 @@ class StoreProfileActivity : BaseActivity() {
             "LOANS" -> "tu servicio" to "💬 Simular préstamo"
             else -> "tu tienda" to "🛍️ Ver catálogo"
         }
-        storeProfileBinding.tvOwnSelfVisitTitle.text = "👁️ Estás viendo $whatLabel como lo ven tus clientes"
+        storeProfileBinding.tvOwnSelfVisitTitle.text = tr(R.string.c_estas_viendo_como_lo_ven_tus, whatLabel)
         storeProfileBinding.tvOwnSelfVisitSubtitle.text = when (businessType) {
             "HOTEL" -> "Es tu propio negocio: seguir, reservar, chatear y calificar están desactivados."
             "LOANS" -> "Es tu propio negocio: seguir, solicitar préstamos, chatear y calificar están desactivados."
@@ -2205,10 +2206,10 @@ class StoreProfileActivity : BaseActivity() {
             else -> "Esta tienda"
         }
         AlertDialog.Builder(this)
-            .setTitle("Negocio Oficial Verificado")
-            .setMessage("$entityLabel cuenta con la insignia azul oficial de GoMezMart.\n\n• Identidad comercial verificada\n• Suscripción oficial activa\n• Respaldo en el Mercado en Línea")
+            .setTitle(tr(R.string.c_negocio_oficial_verificado))
+            .setMessage(tr(R.string.c_cuenta_con_la_insignia_azul_oficial, entityLabel))
             .setIcon(R.drawable.ic_verified_official)
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -2225,9 +2226,9 @@ class StoreProfileActivity : BaseActivity() {
                 }
             )
             .setIcon(R.drawable.ic_verified_official)
-            .setPositiveButton("Excelente", null)
+            .setPositiveButton(tr(R.string.c_excelente), null)
         if (!isVip) {
-            builder.setNeutralButton("Ver Plan VIP (S/ 30)") { _, _ ->
+            builder.setNeutralButton(tr(R.string.c_ver_plan_vip_s_30)) { _, _ ->
                 BillingManager.showSubscriptionBottomSheet(this, billingManager, BillingManager.TIER_VIP_30)
             }
         }
@@ -2336,7 +2337,7 @@ class StoreProfileActivity : BaseActivity() {
                 }
                 val exceeds = tv.lineCount > 4
                 toggle.visibility = if (exceeds) View.VISIBLE else View.GONE
-                toggle.text = "Ver menos"
+                toggle.text = tr(R.string.c_ver_menos)
             }
         } else {
             tv.maxLines = 4
@@ -2355,7 +2356,7 @@ class StoreProfileActivity : BaseActivity() {
                         (layout.lineCount > 0 && layout.getEllipsisCount(layout.lineCount - 1) > 0)
                     )
                 toggle.visibility = if (isTruncated) View.VISIBLE else View.GONE
-                toggle.text = "Ver más"
+                toggle.text = tr(R.string.c_ver_mas)
             }
         }
     }
@@ -2365,21 +2366,21 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.cardBottomPreviewButton.visibility = View.VISIBLE
         if (isClientPreviewMode) {
             storeProfileBinding.tvPreviewButtonIcon.text = "✏️"
-            storeProfileBinding.tvPreviewButtonText.text = "Editar"
+            storeProfileBinding.tvPreviewButtonText.text = tr(R.string.c_editar)
             storeProfileBinding.cardBottomPreviewButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_50))
 
             if (businessType == "HOTEL") {
                 storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
                 storeProfileBinding.tvCatalogButtonIcon.text = "🛎️"
-                storeProfileBinding.tvCatalogButtonText.text = "VER HABITACIONES"
+                storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_ver_habitaciones)
             } else if (businessType == "LOANS") {
                 storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
                 storeProfileBinding.tvCatalogButtonIcon.text = "💬"
-                storeProfileBinding.tvCatalogButtonText.text = "SOLICITAR PRÉSTAMO"
+                storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_solicitar_prestamo)
             } else {
                 storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
                 storeProfileBinding.tvCatalogButtonIcon.text = "🛍️"
-                storeProfileBinding.tvCatalogButtonText.text = "VER CATÁLOGO VIRTUAL"
+                storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_ver_catalogo_virtual)
             }
             if (businessType != "LOANS" && allStoreProducts.isNotEmpty()) {
                 storeProfileBinding.tvCatalogBadgeCount.visibility = View.VISIBLE
@@ -2398,7 +2399,7 @@ class StoreProfileActivity : BaseActivity() {
 
         // Modo Edición / Constructor en vivo
         storeProfileBinding.tvPreviewButtonIcon.text = "👁️"
-        storeProfileBinding.tvPreviewButtonText.text = "Vista previa"
+        storeProfileBinding.tvPreviewButtonText.text = tr(R.string.c_vista_previa)
         storeProfileBinding.cardBottomPreviewButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.white))
         storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
 
@@ -2411,8 +2412,8 @@ class StoreProfileActivity : BaseActivity() {
         if (isStoreBanned) {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.red_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "⚠️"
-            storeProfileBinding.tvCatalogButtonText.text = "SUSPENDIDA"
-            storeProfileBinding.tvLiveBuilderBannerTitle.text = "Tu página fue suspendida temporalmente"
+            storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_suspendida)
+            storeProfileBinding.tvLiveBuilderBannerTitle.text = tr(R.string.c_tu_pagina_fue_suspendida_temporalmente)
             storeProfileBinding.tvLiveBuilderBannerSub.text = if (storeBanReason.isNotEmpty()) {
                 "Motivo: $storeBanReason. Toca el botón rojo para contactar a soporte."
             } else {
@@ -2421,23 +2422,23 @@ class StoreProfileActivity : BaseActivity() {
         } else if (isStoreOnline) {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.emerald_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🌐"
-            storeProfileBinding.tvCatalogButtonText.text = "$systemLabel EN LÍNEA"
+            storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_en_linea, systemLabel)
             storeProfileBinding.tvLiveBuilderBannerTitle.text = when (businessType) {
                 "HOTEL" -> "🌐 Tu hotel está publicado · Rol Dueño activo"
                 "LOANS" -> "🌐 Tu página financiera está publicada · Rol Dueño activo"
                 else -> "🌐 Tu tienda está publicada · Rol Dueño activo"
             }
-            storeProfileBinding.tvLiveBuilderBannerSub.text = "Los clientes pueden visitarte desde el Mercado, Directorio y Chats. Cualquier edición (✏️) se actualiza en vivo."
+            storeProfileBinding.tvLiveBuilderBannerSub.text = tr(R.string.c_los_clientes_pueden_visitarte_desde_el)
         } else {
             storeProfileBinding.cardBottomCatalogButton.setCardBackgroundColor(ContextCompat.getColor(this, R.color.purple_600))
             storeProfileBinding.tvCatalogButtonIcon.text = "🚀"
-            storeProfileBinding.tvCatalogButtonText.text = "PUBLICAR $systemLabel"
+            storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_publicar, systemLabel)
             storeProfileBinding.tvLiveBuilderBannerTitle.text = when (businessType) {
                 "HOTEL" -> "🛠️ Borrador privado · Prepara tu hotel sin prisa"
                 "LOANS" -> "🛠️ Borrador privado · Prepara tu página sin prisa"
                 else -> "🛠️ Borrador privado · Prepara tu tienda sin prisa"
             }
-            storeProfileBinding.tvLiveBuilderBannerSub.text = "Nadie ve esta página ni cambia tu perfil público (Comprador) hasta que presiones Publicar. Agrega fotos, catálogo y datos a tu ritmo."
+            storeProfileBinding.tvLiveBuilderBannerSub.text = tr(R.string.c_nadie_ve_esta_pagina_ni_cambia)
         }
         storeProfileBinding.cardBottomCatalogButton.setOnClickListener {
             handleOwnerPublishClick()
@@ -2448,7 +2449,7 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun handleOwnerPublishClick() {
-        if (requireLoginForGuest("publicar tu página en el Mercado en Línea")) return
+        if (requireLoginForGuest(tr(R.string.c_publicar_tu_pagina_en_el_mercado))) return
         if (isStoreBanned) {
             val detail = if (storeBanReason.isNotEmpty()) {
                 "Tu página está suspendida temporalmente del Mercado.\n\nMotivo: $storeBanReason"
@@ -2456,10 +2457,10 @@ class StoreProfileActivity : BaseActivity() {
                 "Tu página está suspendida temporalmente por revisión de moderación."
             }
             AlertDialog.Builder(this)
-                .setTitle("⚠️ Página suspendida")
+                .setTitle(tr(R.string.c_pagina_suspendida))
                 .setMessage(detail)
-                .setPositiveButton("Entendido", null)
-                .setNeutralButton("Contactar soporte") { _, _ ->
+                .setPositiveButton(tr(R.string.c_entendido), null)
+                .setNeutralButton(tr(R.string.c_contactar_soporte)) { _, _ ->
                     showReportErrorDialog(this)
                 }
                 .show()
@@ -2480,7 +2481,7 @@ class StoreProfileActivity : BaseActivity() {
 
         if (!isStoreOnline) {
             if (storeDisplayName.isBlank() || storeDisplayName.equals("Mi Negocio", ignoreCase = true)) {
-                Toast.makeText(this, "⚠️ Primero edita el nombre de tu $systemName (✏️)", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_primero_edita_el_nombre_de_tu, systemName), Toast.LENGTH_LONG).show()
                 storeProfileBinding.btnEditNameInline.performClick()
                 return
             }
@@ -2555,12 +2556,12 @@ class StoreProfileActivity : BaseActivity() {
                 }
             } else if (isHotel) {
                 if (storeLogoUrl.isNullOrBlank()) {
-                    Toast.makeText(this, "⚠️ Sube el logo de tu hotel antes de publicar", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_sube_el_logo_de_tu_hotel), Toast.LENGTH_LONG).show()
                     showImagePickerOptions("LOGO")
                     return
                 }
                 if (storeCoverUrl.isNullOrBlank()) {
-                    Toast.makeText(this, "⚠️ Sube una foto de portada para tu hotel antes de publicar", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_sube_una_foto_de_portada_para), Toast.LENGTH_LONG).show()
                     showImagePickerOptions("COVER")
                     return
                 }
@@ -2580,36 +2581,36 @@ class StoreProfileActivity : BaseActivity() {
             }
             val options = arrayOf(catalogOption, shareOption, "⏸️ Ocultar del Mercado temporalmente")
             AlertDialog.Builder(this)
-                .setTitle("Tu $systemName está en línea 🌐")
+                .setTitle(tr(R.string.c_tu_esta_en_linea, systemName))
                 .setItems(options) { _, which ->
                     when (which) {
                         0 -> if (isLoans) toggleClientPreviewMode() else showCatalogBottomSheetDialog()
                         1 -> storeProfileBinding.btnShareStoreProfile.performClick()
                         2 -> {
                             AlertDialog.Builder(this)
-                                .setTitle("⏸️ ¿Ocultar del Mercado temporalmente?")
+                                .setTitle(tr(R.string.c_ocultar_del_mercado_temporalmente))
                                 .setMessage(
-                                    "Tu $systemName dejará de mostrarse en el Mercado en Línea.\n\n" +
+                                    tr(R.string.c_tu_dejara_de_mostrarse_en_el, systemName) +
                                     "Mientras no tengas otra tienda publicada, tu perfil público volverá temporalmente a \"Comprador\" y se ocultará el botón de tienda para otros usuarios.\n\n" +
                                     "Tus productos, fotos y datos privados siguen intactos. En cuanto vuelvas a publicarla recuperarás automáticamente tu rol de Dueño."
                                 )
-                                .setPositiveButton("Sí, ocultar") { _, _ ->
+                                .setPositiveButton(tr(R.string.c_si_ocultar)) { _, _ ->
                                     saveStoreFields(mapOf("is_online" to false)) {
                                         isStoreOnline = false
                                         updateOwnerPublishButtonUI()
                                         Toast.makeText(
                                             this,
-                                            "Tu $systemName se ocultó del Mercado (modo privado activo)",
+                                            tr(R.string.c_tu_se_oculto_del_mercado_modo, systemName),
                                             Toast.LENGTH_LONG
                                         ).show()
                                     }
                                 }
-                                .setNegativeButton("Cancelar", null)
+                                .setNegativeButton(tr(R.string.c_cancelar), null)
                                 .show()
                         }
                     }
                 }
-                .setNegativeButton("Cerrar", null)
+                .setNegativeButton(tr(R.string.c_cerrar), null)
                 .show()
         }
     }
@@ -2637,7 +2638,7 @@ class StoreProfileActivity : BaseActivity() {
         var etAddress: android.widget.EditText? = null
         if (storeAddress.isBlank()) {
             val tvAddrLabel = android.widget.TextView(this).apply {
-                text = "Dirección o Ciudad del $systemLabel:"
+                text = tr(R.string.c_direccion_o_ciudad_del, systemLabel)
                 textSize = 12.5f
                 setTypeface(null, android.graphics.Typeface.BOLD)
                 setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700))
@@ -2653,7 +2654,7 @@ class StoreProfileActivity : BaseActivity() {
             }
 
             etAddress = android.widget.EditText(this).apply {
-                hint = "Ej: Requena, Perú o Av. Principal 123"
+                hint = tr(R.string.c_ej_requena_peru_o_av_principal)
                 if (suggestedAddr.isNotEmpty()) setText(suggestedAddr)
                 textSize = 14f
                 setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_900))
@@ -2662,9 +2663,9 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Publicar $systemLabel en el Mercado 🌐")
+            .setTitle(tr(R.string.c_publicar_en_el_mercado, systemLabel))
             .setView(dialogView)
-            .setPositiveButton("Publicar Ahora 🚀") { _, _ ->
+            .setPositiveButton(tr(R.string.c_publicar_ahora)) { _, _ ->
                 val newAddr = etAddress?.text?.toString()?.trim() ?: storeAddress
                 val fieldsToSave = mutableMapOf<String, Any>("is_online" to true)
                 if (newAddr.isNotBlank()) {
@@ -2676,16 +2677,16 @@ class StoreProfileActivity : BaseActivity() {
                     updateOwnerPublishButtonUI()
                     refreshStoreTextAndPlaceholdersUI()
                     AlertDialog.Builder(this@StoreProfileActivity)
-                        .setTitle("🎉 ¡Negocio publicado en el Mercado!")
+                        .setTitle(tr(R.string.c_negocio_publicado_en_el_mercado))
                         .setMessage(
-                            "Tu $systemName \"$storeDisplayName\" ya está visible para clientes.\n\n" +
+                            tr(R.string.c_tu_ya_esta_visible_para_clientes, systemName, storeDisplayName) +
                             "👑 Tu perfil público ahora muestra oficialmente \"Dueño de $storeDisplayName\" y los usuarios podrán visitar tu página desde el Mercado, Directorio y Chats."
                         )
-                        .setPositiveButton("¡Genial!", null)
+                        .setPositiveButton(tr(R.string.c_genial), null)
                         .show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -2741,8 +2742,8 @@ class StoreProfileActivity : BaseActivity() {
         val dialog = AlertDialog.Builder(this)
             .setTitle(title)
             .setView(scrollView)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setNegativeButton(tr(R.string.c_cancelar), null)
+            .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                 val editable = et.text
                 val plain = com.gomezmart.app.util.RichTextColorHelper.extractPlainText(editable)
                 val styled = if (enableColorPicker && editable != null) {
@@ -2760,7 +2761,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun showInlineAddressOptions() {
         val options = arrayOf("🗺️ Seleccionar en el Mapa GPS", "✍️ Escribir dirección manualmente")
         AlertDialog.Builder(this)
-            .setTitle("Ubicación del Negocio")
+            .setTitle(tr(R.string.c_ubicacion_del_negocio))
             .setItems(options) { _, which ->
                 if (which == 0) {
                     mapSelectorLauncher.launch(Intent(this, BusinessMapSelectorActivity::class.java))
@@ -2902,8 +2903,8 @@ class StoreProfileActivity : BaseActivity() {
 
         if (isLogo) {
             val hasLogo = !storeLogoUrl.isNullOrEmpty()
-            b.tvLogoSheetTitle.text = "Gestionar logo"
-            b.tvLogoSheetSubtitle.text = "Imagen, marco y posición en tu página"
+            b.tvLogoSheetTitle.text = tr(R.string.c_gestionar_logo)
+            b.tvLogoSheetSubtitle.text = tr(R.string.c_imagen_marco_y_posicion_en_tu)
             b.tvOptUploadTitle.text = if (hasLogo) "Cambiar logo" else "Subir logo"
 
             if (hasLogo) {
@@ -2930,7 +2931,7 @@ class StoreProfileActivity : BaseActivity() {
             }
 
             val currentFrameName = com.gomezmart.app.util.AvatarFrameCatalog.findById(storeLogoFrameId)?.name ?: "Original"
-            b.tvOptFrameSubtitle.text = "Marco actual: $currentFrameName"
+            b.tvOptFrameSubtitle.text = tr(R.string.c_marco_actual, currentFrameName)
             b.cardOptLogoFrame.visibility = View.VISIBLE
             b.cardOptLogoFrame.setOnClickListener {
                 dialog.dismiss()
@@ -2975,8 +2976,8 @@ class StoreProfileActivity : BaseActivity() {
             b.cardPosRight.setOnClickListener { selectLogoPosition("RIGHT") }
         } else {
             val hasCover = !storeCoverUrl.isNullOrEmpty()
-            b.tvLogoSheetTitle.text = "Gestionar portada"
-            b.tvLogoSheetSubtitle.text = "Cambia o recorta la imagen principal"
+            b.tvLogoSheetTitle.text = tr(R.string.c_gestionar_portada)
+            b.tvLogoSheetSubtitle.text = tr(R.string.c_cambia_o_recorta_la_imagen_principal)
             b.tvOptUploadTitle.text = if (hasCover) "Cambiar portada" else "Subir portada"
             b.cardLogoPreviewMini.radius = 12f * resources.displayMetrics.density
 
@@ -3013,7 +3014,7 @@ class StoreProfileActivity : BaseActivity() {
     private fun editCurrentMainImage(type: String) {
         val currentUrl = if (type == "LOGO") storeLogoUrl else storeCoverUrl
         if (!currentUrl.isNullOrEmpty()) {
-            Toast.makeText(this, "Preparando imagen...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_preparando_imagen), Toast.LENGTH_SHORT).show()
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val cropTempDir = File(filesDir, "crop_temp").apply { mkdirs() }
@@ -3046,12 +3047,12 @@ class StoreProfileActivity : BaseActivity() {
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@StoreProfileActivity, "Error al cargar la imagen para editar", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_error_al_cargar_la_imagen_para), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
         } else {
-            Toast.makeText(this, "No hay imagen para editar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_imagen_para_editar), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3730,7 +3731,7 @@ class StoreProfileActivity : BaseActivity() {
                             "desc_text_theme" to descTextTheme
                         )
                     )
-                    Toast.makeText(this, "Fondo de descripción guardado ✨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_fondo_de_descripcion_guardado), Toast.LENGTH_SHORT).show()
                 } else {
                     headerBgType = selectedType
                     headerBgValue = selectedValue
@@ -3744,7 +3745,7 @@ class StoreProfileActivity : BaseActivity() {
                             "header_text_theme" to headerTextTheme
                         )
                     )
-                    Toast.makeText(this, "Fondo de cabecera guardado ✨", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_fondo_de_cabecera_guardado), Toast.LENGTH_SHORT).show()
                 }
             },
             onRequestImagePicker = { pickerType ->
@@ -3777,14 +3778,14 @@ class StoreProfileActivity : BaseActivity() {
         onApplied: ((String, String) -> Unit)? = null
     ) {
         val et = EditText(this).apply {
-            hint = "Ejemplo: #3B82F6 o #111827"
+            hint = tr(R.string.c_ejemplo_3b82f6_o_111827)
             setText(if (initialHex.startsWith("#")) initialHex else "#")
             setSelection(text.length)
         }
         AlertDialog.Builder(this)
-            .setTitle("Color Personalizado (Hex)")
+            .setTitle(tr(R.string.c_color_personalizado_hex))
             .setView(et)
-            .setPositiveButton("Aplicar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_aplicar)) { _, _ ->
                 val hex = et.text.toString().trim()
                 try {
                     val parsed = Color.parseColor(if (hex.startsWith("#")) hex else "#$hex")
@@ -3818,13 +3819,13 @@ class StoreProfileActivity : BaseActivity() {
                                 )
                             )
                         }
-                        Toast.makeText(this, "Fondo aplicado ✨", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_fondo_aplicado), Toast.LENGTH_SHORT).show()
                     }
                 } catch (_: Exception) {
-                    Toast.makeText(this, "Código de color no válido", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_codigo_de_color_no_valido), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -3859,7 +3860,7 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         if (type == "SECTION") {
-            b.tvPickGallerySub.text = "Selección múltiple"
+            b.tvPickGallerySub.text = tr(R.string.c_seleccion_multiple)
         }
 
         b.btnCloseImageSource.setOnClickListener { dialog.dismiss() }
@@ -3897,7 +3898,7 @@ class StoreProfileActivity : BaseActivity() {
             cameraImageUri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             takePhotoLauncher.launch(cameraImageUri!!)
         } catch (e: Exception) {
-            Toast.makeText(this, "Error al abrir cámara: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_camara, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -3924,7 +3925,7 @@ class StoreProfileActivity : BaseActivity() {
             storeProfileBinding.layoutCoverPlaceholder.visibility = View.GONE
             Glide.with(this).load(uri).centerCrop().into(storeProfileBinding.ivStoreCover)
         } else if (type == "HEADER_BG") {
-            Toast.makeText(this, "Aplicando foto de fondo... ✨", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_aplicando_foto_de_fondo), Toast.LENGTH_SHORT).show()
             headerBgType = "IMAGE"
             headerBgOverlay = 0.45
             headerTextTheme = "LIGHT"
@@ -3935,7 +3936,7 @@ class StoreProfileActivity : BaseActivity() {
             loadHeaderBackgroundImage(uri.toString())
             applyHeaderBackgroundUI("IMAGE", uri.toString(), 0.45, "LIGHT")
         } else if (type == "DESC_BG") {
-            Toast.makeText(this, "Aplicando foto de fondo... ✨", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_aplicando_foto_de_fondo), Toast.LENGTH_SHORT).show()
             descBgType = "IMAGE"
             descBgOverlay = 0.45
             descTextTheme = "LIGHT"
@@ -3984,7 +3985,7 @@ class StoreProfileActivity : BaseActivity() {
                                 "header_text_theme" to "LIGHT"
                             )
                         )
-                        Toast.makeText(this@StoreProfileActivity, "Fondo de cabecera guardado ✨", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_fondo_de_cabecera_guardado), Toast.LENGTH_SHORT).show()
                     } else if (type == "DESC_BG") {
                         descBgType = "IMAGE"
                         descBgValue = uploadedUrl
@@ -3999,7 +4000,7 @@ class StoreProfileActivity : BaseActivity() {
                                 "desc_text_theme" to "LIGHT"
                             )
                         )
-                        Toast.makeText(this@StoreProfileActivity, "Fondo de descripción guardado ✨", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_fondo_de_descripcion_guardado), Toast.LENGTH_SHORT).show()
                     } else {
                         val field = if (type == "LOGO") "business_logo_url" else "business_cover_url"
                         if (type == "LOGO") {
@@ -4019,9 +4020,9 @@ class StoreProfileActivity : BaseActivity() {
                             headerBgType = "IMAGE"
                             headerBgValue = localBg.absolutePath
                             applyHeaderBackgroundUI("IMAGE", localBg.absolutePath, 0.45, "LIGHT")
-                            Toast.makeText(this@StoreProfileActivity, "Fondo de cabecera aplicado localmente ✨", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@StoreProfileActivity, tr(R.string.c_fondo_de_cabecera_aplicado_localmente), Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(this@StoreProfileActivity, "No se pudo subir la imagen", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@StoreProfileActivity, tr(R.string.c_no_se_pudo_subir_la_imagen), Toast.LENGTH_SHORT).show()
                         }
                     } else if (type == "DESC_BG") {
                         val localBg = File(filesDir, "desc_bg_live.jpg")
@@ -4029,12 +4030,12 @@ class StoreProfileActivity : BaseActivity() {
                             descBgType = "IMAGE"
                             descBgValue = localBg.absolutePath
                             applyDescBackgroundUI("IMAGE", localBg.absolutePath, 0.45, "LIGHT")
-                            Toast.makeText(this@StoreProfileActivity, "Fondo de descripción aplicado localmente ✨", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@StoreProfileActivity, tr(R.string.c_fondo_de_descripcion_aplicado_localmente), Toast.LENGTH_SHORT).show()
                         } else {
-                            Toast.makeText(this@StoreProfileActivity, "No se pudo subir la imagen", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@StoreProfileActivity, tr(R.string.c_no_se_pudo_subir_la_imagen), Toast.LENGTH_SHORT).show()
                         }
                     } else {
-                        Toast.makeText(this@StoreProfileActivity, "No se pudo subir la imagen", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_no_se_pudo_subir_la_imagen), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -4049,7 +4050,7 @@ class StoreProfileActivity : BaseActivity() {
         currentReplacingImageIndex = imageIndex
         currentCropType = "SECTION_REPLACE"
 
-        Toast.makeText(this, "Preparando foto para recortar... ⏳", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_preparando_foto_para_recortar), Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -4084,7 +4085,7 @@ class StoreProfileActivity : BaseActivity() {
             } catch (e: Exception) {
                 Log.e("StoreProfileActivity", "Error al preparar imagen para recortar: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@StoreProfileActivity, "Error al abrir la foto para recortar", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_error_al_abrir_la_foto_para), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -4096,7 +4097,7 @@ class StoreProfileActivity : BaseActivity() {
         val idx = extraSections.indexOfFirst { it.id == secId }
         if (idx == -1 || imgIdx < 0) return
 
-        Toast.makeText(this, "Guardando imagen recortada... ⏳", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_guardando_imagen_recortada), Toast.LENGTH_SHORT).show()
 
         lifecycleScope.launch(Dispatchers.IO) {
             val bucket = com.gomezmart.app.network.SupabaseManager.USER_IMAGES_BUCKET
@@ -4125,10 +4126,10 @@ class StoreProfileActivity : BaseActivity() {
                         lastRawExtraSections = updatedRaw
                         persistExtraSections()
                         renderExtraSections(lastRawExtraSections)
-                        Toast.makeText(this@StoreProfileActivity, "🎉 Foto actualizada", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_foto_actualizada), Toast.LENGTH_SHORT).show()
                     }
                 } else {
-                    Toast.makeText(this@StoreProfileActivity, "No se pudo guardar la foto recortada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_no_se_pudo_guardar_la_foto_2), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -4138,12 +4139,12 @@ class StoreProfileActivity : BaseActivity() {
         if (uris.isEmpty()) return
         if (!BillingManager.hasCloudSpaceAvailable(this)) {
             AlertDialog.Builder(this)
-                .setTitle("☁️ Espacio en la Nube Lleno (15 MB)")
-                .setMessage("Has alcanzado el límite de 15 MB de tu nube gratuita para fotos de tienda virtual.\n\nAmplía a 250 MB + Insignia Oficial con el Plan Profesional (S/ 15/mes) o a 1.5 GB con el Plan Empresarial (S/ 30/mes).")
-                .setPositiveButton("Ver Planes") { _, _ ->
+                .setTitle(tr(R.string.c_espacio_en_la_nube_lleno_15))
+                .setMessage(tr(R.string.c_has_alcanzado_el_limite_de_15))
+                .setPositiveButton(tr(R.string.c_ver_planes_3)) { _, _ ->
                     showSubscriptionBottomSheet()
                 }
-                .setNegativeButton("Ahora no", null)
+                .setNegativeButton(tr(R.string.c_ahora_no), null)
                 .show()
             return
         }
@@ -4167,7 +4168,7 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         val tvStatusTitle = TextView(this).apply {
-            text = "Subiendo fotografías 📸"
+            text = tr(R.string.c_subiendo_fotografias)
             textSize = 17f
             setTypeface(null, Typeface.BOLD)
             setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_900))
@@ -4175,7 +4176,7 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         val tvCounter = TextView(this).apply {
-            text = "Agregando foto (1 de $total)..."
+            text = tr(R.string.c_agregando_foto_1_de, total)
             textSize = 14f
             setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.purple_700))
             setTypeface(null, Typeface.BOLD)
@@ -4229,7 +4230,7 @@ class StoreProfileActivity : BaseActivity() {
                 val startPercent = ((i * 100) / total).coerceIn(0, 100)
 
                 withContext(Dispatchers.Main) {
-                    tvCounter.text = "Agregando foto ($currentNum de $total)..."
+                    tvCounter.text = tr(R.string.c_agregando_foto_de, currentNum, total)
                     progressBar.setProgress(startPercent, true)
                     tvPercent.text = "$startPercent%"
                 }
@@ -4273,9 +4274,9 @@ class StoreProfileActivity : BaseActivity() {
                         persistExtraSections()
                         renderExtraSections(lastRawExtraSections)
                     }
-                    Toast.makeText(this@StoreProfileActivity, "🎉 ¡${uploadedUrls.size} foto(s) agregadas a la sección!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_foto_s_agregadas_a_la_seccion, uploadedUrls.size), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(this@StoreProfileActivity, "No se pudieron subir las fotos", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_no_se_pudieron_subir_las_fotos), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -4401,7 +4402,7 @@ class StoreProfileActivity : BaseActivity() {
             setPadding(52, 24, 52, 12)
         }
         val etTitle = EditText(this).apply {
-            hint = "Título de la sección (ej. Nuestras Instalaciones)"
+            hint = tr(R.string.c_titulo_de_la_seccion_ej_nuestras)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                     android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
                     android.text.InputType.TYPE_TEXT_FLAG_AUTO_CORRECT
@@ -4409,7 +4410,7 @@ class StoreProfileActivity : BaseActivity() {
             setText(existing?.title.orEmpty(), TextView.BufferType.SPANNABLE)
         }
         val etDesc = EditText(this).apply {
-            hint = "Descripción o detalles de esta sección..."
+            hint = tr(R.string.c_descripcion_o_detalles_de_esta_seccion)
             inputType = android.text.InputType.TYPE_CLASS_TEXT or
                     android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE or
                     android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES or
@@ -4455,8 +4456,8 @@ class StoreProfileActivity : BaseActivity() {
         val builder = AlertDialog.Builder(this)
             .setTitle(if (existing == null) "Nueva Sección" else "Editar Sección")
             .setView(scrollView)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Guardar") { _, _ ->
+            .setNegativeButton(tr(R.string.c_cancelar), null)
+            .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                 val title = com.gomezmart.app.util.RichTextColorHelper.extractPlainText(etTitle.text)
                 val desc = com.gomezmart.app.util.RichTextColorHelper.extractPlainText(etDesc.text)
                 val titleStyled = etTitle.text?.let { com.gomezmart.app.util.RichTextColorHelper.toStyledHtml(it) }.orEmpty()
@@ -4487,7 +4488,7 @@ class StoreProfileActivity : BaseActivity() {
             }
 
         if (existing != null) {
-            builder.setNeutralButton("🗑️ Eliminar") { _, _ ->
+            builder.setNeutralButton(tr(R.string.c_eliminar_3)) { _, _ ->
                 extraSections.removeAll { it.id == existing.id }
                 persistExtraSections()
             }
@@ -4504,14 +4505,14 @@ class StoreProfileActivity : BaseActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Métodos de Pago que Aceptas 💳")
+            .setTitle(tr(R.string.c_metodos_de_pago_que_aceptas))
             .setMultiChoiceItems(
                 availablePaymentOptions.toTypedArray(),
                 checkedItems
             ) { _, which, isChecked ->
                 checkedItems[which] = isChecked
             }
-            .setPositiveButton("Guardar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
                 paymentMethods.clear()
                 availablePaymentOptions.forEachIndexed { index, optionTitle ->
                     if (checkedItems[index]) {
@@ -4521,9 +4522,9 @@ class StoreProfileActivity : BaseActivity() {
                 savePaymentMethodsToCache(paymentMethods)
                 saveStoreFields(mapOf("paymentMethods" to paymentMethods))
                 renderPublicPaymentMethods()
-                Toast.makeText(this, "Métodos de pago actualizados ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_metodos_de_pago_actualizados), Toast.LENGTH_SHORT).show()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -4653,7 +4654,7 @@ class StoreProfileActivity : BaseActivity() {
                 onComplete?.invoke()
             }
             .addOnFailureListener { e ->
-                Toast.makeText(this, "Error al guardar: ${e.message}", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_error_al_guardar, e.message), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -4732,12 +4733,12 @@ class StoreProfileActivity : BaseActivity() {
 
                     btnManageImages?.visibility = View.VISIBLE
                     if (urls.isNotEmpty()) {
-                        btnManageImages?.text = "🖼️ Fotos (${urls.size})"
+                        btnManageImages?.text = tr(R.string.c_fotos, urls.size)
                         btnManageImages?.setOnClickListener {
                             showManageSectionImagesDialog(secObj)
                         }
                     } else {
-                        btnManageImages?.text = "🖼️ + Fotos"
+                        btnManageImages?.text = tr(R.string.c_fotos_2)
                         btnManageImages?.setOnClickListener {
                             currentTargetSectionId = id
                             showImagePickerOptions("SECTION")
@@ -4965,10 +4966,10 @@ class StoreProfileActivity : BaseActivity() {
         hasShownUnavailableDialog = true
         dismissLoadingOverlay()
         AlertDialog.Builder(this)
-            .setTitle("Tienda no disponible 🏪")
+            .setTitle(tr(R.string.c_tienda_no_disponible_2))
             .setMessage(reason)
             .setCancelable(false)
-            .setPositiveButton("Volver") { _, _ -> finish() }
+            .setPositiveButton(tr(R.string.c_volver)) { _, _ -> finish() }
             .show()
     }
 
@@ -5274,7 +5275,7 @@ class StoreProfileActivity : BaseActivity() {
                     }
                     if (!isOwner) {
                         storeProfileBinding.tvCatalogButtonIcon.text = "💬"
-                        storeProfileBinding.tvCatalogButtonText.text = "SOLICITAR PRÉSTAMO"
+                        storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_solicitar_prestamo)
                         storeProfileBinding.tvCatalogBadgeCount.visibility = View.GONE
                     }
                 } else {
@@ -5290,7 +5291,7 @@ class StoreProfileActivity : BaseActivity() {
                     updateProductStoreAvailabilityStatus(currentProductConfig)
                     if (!isOwner) {
                         storeProfileBinding.tvCatalogButtonIcon.text = "🛍️"
-                        storeProfileBinding.tvCatalogButtonText.text = "VER CATÁLOGO VIRTUAL"
+                        storeProfileBinding.tvCatalogButtonText.text = tr(R.string.c_ver_catalogo_virtual)
                     }
                 }
                 refreshLoanBlocksUI()
@@ -5710,7 +5711,7 @@ class StoreProfileActivity : BaseActivity() {
         container.addView(tvMessage)
 
         val cbConfirm = android.widget.CheckBox(this).apply {
-            text = "Entiendo que se borrarán los datos de esta página y quedará como nueva"
+            text = tr(R.string.c_entiendo_que_se_borraran_los_datos)
             setTextColor(ContextCompat.getColor(this@StoreProfileActivity, R.color.slate_900))
             textSize = 13f
             layoutParams = LinearLayout.LayoutParams(
@@ -5723,10 +5724,10 @@ class StoreProfileActivity : BaseActivity() {
         container.addView(cbConfirm)
 
         val dialog = AlertDialog.Builder(this)
-            .setTitle("Reiniciar página desde cero")
+            .setTitle(tr(R.string.c_reiniciar_pagina_desde_cero))
             .setView(container)
-            .setNegativeButton("Cancelar", null)
-            .setPositiveButton("Reiniciar página") { _, _ ->
+            .setNegativeButton(tr(R.string.c_cancelar), null)
+            .setPositiveButton(tr(R.string.c_reiniciar_pagina)) { _, _ ->
                 executeResetStorePage(wasOnline)
             }
             .create()
@@ -5840,10 +5841,10 @@ class StoreProfileActivity : BaseActivity() {
 
                 lastStoreData = ""
                 applyBlankOrDefaultOwnerState()
-                Toast.makeText(this, "✨ Página reiniciada como nueva", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_pagina_reiniciada_como_nueva), Toast.LENGTH_SHORT).show()
             }
             .addOnFailureListener {
-                Toast.makeText(this, "No se pudo reiniciar la página. Revisa tu conexión.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_no_se_pudo_reiniciar_la_pagina), Toast.LENGTH_SHORT).show()
             }
     }
 
@@ -5948,7 +5949,7 @@ class StoreProfileActivity : BaseActivity() {
                         refreshStoreTextAndPlaceholdersUI()
                         refreshLoanBlocksUI()
                         updateMapLocation(if (updatedConfig.hideExactAddress) 0.0 else currentLat, if (updatedConfig.hideExactAddress) 0.0 else currentLng, storeDisplayName)
-                        Toast.makeText(this@StoreProfileActivity, "✅ Condiciones guardadas", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_condiciones_guardadas), Toast.LENGTH_SHORT).show()
                     }
                 }
 
@@ -5957,7 +5958,7 @@ class StoreProfileActivity : BaseActivity() {
                     currentLoanPlans.addAll(updatedPlans)
                     saveStoreFields(mapOf("loan_plans" to updatedPlans.map { it.toFirestoreMap() })) {
                         refreshLoanBlocksUI()
-                        Toast.makeText(this@StoreProfileActivity, "✅ Modalidades actualizadas", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_modalidades_actualizadas), Toast.LENGTH_SHORT).show()
                     }
                 }
 
@@ -6021,7 +6022,7 @@ class StoreProfileActivity : BaseActivity() {
         if (currentLoanConfig.hideExactAddress) {
             val zone = currentLoanConfig.publicZoneLabel.ifBlank { storeAddress.removePrefix("Zona de cobertura:").trim() }
             if (zone.isNotBlank()) {
-                storeProfileBinding.tvProfileStoreAddress.text = "📍 Zona de cobertura: $zone (dirección protegida)"
+                storeProfileBinding.tvProfileStoreAddress.text = tr(R.string.c_zona_de_cobertura_direccion_protegida, zone)
             }
             storeProfileBinding.cardStoreMap.visibility = View.GONE
         }
@@ -6041,7 +6042,7 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun openLoanPreRequestSheet() {
-        if (!isOwner && requireLoginForGuest("solicitar información de préstamo")) return
+        if (!isOwner && requireLoginForGuest(tr(R.string.c_solicitar_informacion_de_prestamo_2))) return
         val name = storeDisplayName.ifBlank { storeProfileBinding.tvProfileStoreName.text.toString() }.ifBlank { "Servicio Financiero" }
         com.gomezmart.app.dialog.LoanPreRequestBottomSheet.show(
             context = this,
@@ -6089,7 +6090,7 @@ class StoreProfileActivity : BaseActivity() {
                             if (updatedConfig.isOnlineOnly) 0.0 else currentLng,
                             storeDisplayName
                         )
-                        Toast.makeText(this@StoreProfileActivity, "✅ Configuración de tienda guardada", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_configuracion_de_tienda_guardada), Toast.LENGTH_SHORT).show()
                     }
                 }
 
@@ -6098,7 +6099,7 @@ class StoreProfileActivity : BaseActivity() {
                     currentStorePromos.addAll(updatedPromos)
                     saveStoreFields(mapOf("store_promos" to updatedPromos.map { it.toFirestoreMap() })) {
                         refreshProductBlocksUI()
-                        Toast.makeText(this@StoreProfileActivity, "✅ Promociones actualizadas", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@StoreProfileActivity, tr(R.string.c_promociones_actualizadas), Toast.LENGTH_SHORT).show()
                     }
                 }
 
@@ -6159,7 +6160,7 @@ class StoreProfileActivity : BaseActivity() {
         if (currentProductConfig.isOnlineOnly) {
             val zone = currentProductConfig.deliveryZoneLabel.ifBlank { storeAddress.removePrefix("Tienda online ·").trim() }
             if (zone.isNotBlank()) {
-                storeProfileBinding.tvProfileStoreAddress.text = "📍 Tienda online · Cobertura: $zone"
+                storeProfileBinding.tvProfileStoreAddress.text = tr(R.string.c_tienda_online_cobertura, zone)
             }
             storeProfileBinding.cardStoreMap.visibility = View.GONE
         }
@@ -6196,7 +6197,7 @@ class StoreProfileActivity : BaseActivity() {
         com.gomezmart.app.util.FloatingCartHelper.show(this)
         com.gomezmart.app.util.FloatingCartHelper.updateBadge()
         productSectionController?.refreshFreeShippingProgress()
-        Toast.makeText(this, "🛒 Agregado: ${product.name}", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_agregado, product.name), Toast.LENGTH_SHORT).show()
     }
 
     private var loadingLogoAnimator: ObjectAnimator? = null
@@ -6215,11 +6216,11 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.pbFullPageLoading.visibility = View.VISIBLE
         storeProfileBinding.btnRetryLoadingEditor.visibility = View.GONE
         if (isSelfVisitorView) {
-            storeProfileBinding.tvLoadingTitle.text = "Abriendo tu negocio"
-            storeProfileBinding.tvLoadingSubtitle.text = "Así lo ven tus clientes 👁️"
+            storeProfileBinding.tvLoadingTitle.text = tr(R.string.c_abriendo_tu_negocio)
+            storeProfileBinding.tvLoadingSubtitle.text = tr(R.string.c_asi_lo_ven_tus_clientes)
         } else {
-            storeProfileBinding.tvLoadingTitle.text = "Cargando Editor de Negocio Virtual"
-            storeProfileBinding.tvLoadingSubtitle.text = "Sincronizando secciones y datos con la nube ☁️"
+            storeProfileBinding.tvLoadingTitle.text = tr(R.string.c_cargando_editor_de_negocio_virtual)
+            storeProfileBinding.tvLoadingSubtitle.text = tr(R.string.c_sincronizando_secciones_y_datos_con_la)
         }
 
         val scaleX = PropertyValuesHolder.ofFloat(View.SCALE_X, 1.0f, 1.08f, 1.0f)
@@ -6274,7 +6275,7 @@ class StoreProfileActivity : BaseActivity() {
         storeProfileBinding.layoutFullPageLoadingOverlay.alpha = 1f
         storeProfileBinding.pbFullPageLoading.visibility = View.GONE
         storeProfileBinding.btnRetryLoadingEditor.visibility = View.VISIBLE
-        storeProfileBinding.tvLoadingTitle.text = "Sin conexión a internet 📶"
+        storeProfileBinding.tvLoadingTitle.text = tr(R.string.c_sin_conexion_a_internet_2)
         storeProfileBinding.tvLoadingSubtitle.text = message
         loadingLogoAnimator?.cancel()
     }
@@ -6332,20 +6333,20 @@ class StoreProfileActivity : BaseActivity() {
                         if (isEmptyReviews) {
                             when {
                                 isOwner -> {
-                                    storeProfileBinding.tvNoReviews.text = "Aún no tienes reseñas ✨"
-                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Cuando tus clientes califiquen tu negocio, sus comentarios aparecerán aquí."
+                                    storeProfileBinding.tvNoReviews.text = tr(R.string.c_aun_no_tienes_resenas)
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = tr(R.string.c_cuando_tus_clientes_califiquen_tu_negoci)
                                     storeProfileBinding.btnEmptyReviewCta.visibility = View.GONE
                                 }
                                 isGuestUser() -> {
-                                    storeProfileBinding.tvNoReviews.text = "Sé el primero en calificar este negocio ✨"
-                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Inicia sesión para compartir tu experiencia con otros compradores."
-                                    storeProfileBinding.btnEmptyReviewCta.text = "⭐ Iniciar sesión para calificar"
+                                    storeProfileBinding.tvNoReviews.text = tr(R.string.c_se_el_primero_en_calificar_este)
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = tr(R.string.c_inicia_sesion_para_compartir_tu_experien)
+                                    storeProfileBinding.btnEmptyReviewCta.text = tr(R.string.c_iniciar_sesion_para_calificar)
                                     storeProfileBinding.btnEmptyReviewCta.visibility = View.VISIBLE
                                 }
                                 else -> {
-                                    storeProfileBinding.tvNoReviews.text = "Sé el primero en calificar este negocio ✨"
-                                    storeProfileBinding.tvNoReviewsSubtitle.text = "Tu opinión ayuda a otros compradores a elegir con confianza."
-                                    storeProfileBinding.btnEmptyReviewCta.text = "⭐ Escribir reseña"
+                                    storeProfileBinding.tvNoReviews.text = tr(R.string.c_se_el_primero_en_calificar_este)
+                                    storeProfileBinding.tvNoReviewsSubtitle.text = tr(R.string.c_tu_opinion_ayuda_a_otros_compradores)
+                                    storeProfileBinding.btnEmptyReviewCta.text = tr(R.string.c_escribir_resena)
                                     storeProfileBinding.btnEmptyReviewCta.visibility = View.VISIBLE
                                 }
                             }
@@ -6370,7 +6371,7 @@ class StoreProfileActivity : BaseActivity() {
                             storeProfileBinding.cardAddReview.visibility = View.GONE
                         } else {
                             storeProfileBinding.cardAddReview.visibility = View.VISIBLE
-                            storeProfileBinding.btnSubmitReview.text = "PUBLICAR CALIFICACIÓN"
+                            storeProfileBinding.btnSubmitReview.text = tr(R.string.c_publicar_calificacion)
                         }
                     }
                 }
@@ -6420,10 +6421,10 @@ class StoreProfileActivity : BaseActivity() {
         if (reviewCount > 0) {
             val formattedAvg = String.format(Locale.US, "%.1f", avgRating)
             storeProfileBinding.tvStoreAverageRatingPill.text = "★ $formattedAvg ($reviewCount)"
-            storeProfileBinding.tvReviewsSectionTitle.text = "RESEÑAS Y COMENTARIOS ($reviewCount)"
+            storeProfileBinding.tvReviewsSectionTitle.text = tr(R.string.c_resenas_y_comentarios, reviewCount)
         } else {
-            storeProfileBinding.tvStoreAverageRatingPill.text = "☆ Sé el primero en calificar"
-            storeProfileBinding.tvReviewsSectionTitle.text = "RESEÑAS Y COMENTARIOS"
+            storeProfileBinding.tvStoreAverageRatingPill.text = tr(R.string.c_se_el_primero_en_calificar)
+            storeProfileBinding.tvReviewsSectionTitle.text = tr(R.string.c_resenas_y_comentarios_2)
         }
     }
 
@@ -6459,7 +6460,7 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun submitReview() {
-        if (requireLoginForGuest("calificar esta tienda")) return
+        if (requireLoginForGuest(tr(R.string.c_calificar_esta_tienda))) return
         if (isOwner) {
             com.gomezmart.app.util.OwnBusinessGuard.notifyBlocked(this, "calificar tu propio negocio")
             return
@@ -6484,7 +6485,7 @@ class StoreProfileActivity : BaseActivity() {
             review = review,
             settingsDocId = activeSettingsDocId,
             onSuccess = {
-                Toast.makeText(this, "¡Calificación guardada! ⭐", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_calificacion_guardada_2), Toast.LENGTH_SHORT).show()
                 storeProfileBinding.etNewReviewComment.setText("")
                 storeProfileBinding.rbNewReview.rating = 5f
                 storeProfileBinding.cardAddReview.visibility = View.GONE
@@ -6496,11 +6497,11 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun startEditReview(review: StoreReview) {
-        if (requireLoginForGuest("editar tu calificación")) return
+        if (requireLoginForGuest(tr(R.string.c_editar_tu_calificacion))) return
         storeProfileBinding.etNewReviewComment.setText(review.comment)
         storeProfileBinding.rbNewReview.rating = review.rating.toFloat()
         storeProfileBinding.cardAddReview.visibility = View.VISIBLE
-        storeProfileBinding.btnSubmitReview.text = "ACTUALIZAR CALIFICACIÓN"
+        storeProfileBinding.btnSubmitReview.text = tr(R.string.c_actualizar_calificacion)
 
         storeProfileBinding.nsvStoreProfile.smoothScrollTo(0, storeProfileBinding.cardAddReview.top)
     }
@@ -6517,13 +6518,13 @@ class StoreProfileActivity : BaseActivity() {
     private fun updateFollowButtonState() {
         val btn = storeProfileBinding.btnFollowStore
         if (isFollowingStore) {
-            btn.text = "✓ Siguiendo"
+            btn.text = tr(R.string.c_siguiendo_2)
             btn.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
             btn.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_50))
             btn.strokeWidth = (1 * resources.displayMetrics.density).toInt()
             btn.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.emerald_600))
         } else {
-            btn.text = "+ Seguir"
+            btn.text = tr(R.string.c_seguir)
             btn.setTextColor(ContextCompat.getColor(this, R.color.white))
             btn.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.purple_600))
             btn.strokeWidth = 0
@@ -6531,7 +6532,7 @@ class StoreProfileActivity : BaseActivity() {
     }
 
     private fun toggleFollowStore() {
-        if (requireLoginForGuest("seguir esta tienda y recibir sus novedades")) return
+        if (requireLoginForGuest(tr(R.string.c_seguir_esta_tienda_y_recibir_sus))) return
         if (isOwner || storeId.isBlank()) return
         val user = auth.currentUser ?: return
         val appPrefs = getSharedPreferences("AppPrefs", MODE_PRIVATE)
@@ -6574,7 +6575,7 @@ class StoreProfileActivity : BaseActivity() {
         val rvFollowers = view.findViewById<RecyclerView>(R.id.rvStoreFollowers)
         val tvEmpty = view.findViewById<TextView>(R.id.tvEmptyFollowers)
 
-        tvTitle.text = "Lista de seguidores"
+        tvTitle.text = tr(R.string.c_lista_de_seguidores)
         val total = currentFollowersList.size
         tvCount.text = if (total == 1) "1 seguidor" else "$total seguidores"
 
@@ -6629,7 +6630,7 @@ class StoreProfileActivity : BaseActivity() {
                 AlertDialog.Builder(this)
                     .setTitle(update.title.ifBlank { storeDisplayName })
                     .setMessage(update.message)
-                    .setPositiveButton("Cerrar", null)
+                    .setPositiveButton(tr(R.string.c_cerrar), null)
                     .show()
             }
         }
@@ -6653,12 +6654,12 @@ class StoreProfileActivity : BaseActivity() {
             val title = etTitle.text?.toString()?.trim().orEmpty()
             val message = etMessage.text?.toString()?.trim().orEmpty()
             if (title.isEmpty()) {
-                etTitle.error = "Ingresa un título para la novedad"
+                etTitle.error = tr(R.string.c_ingresa_un_titulo_para_la_novedad)
                 return@setOnClickListener
             }
             val type = if (cgType.checkedChipId == R.id.chipTypePromo) "PROMO" else "ANNOUNCEMENT"
             btnConfirm.isEnabled = false
-            btnConfirm.text = "Publicando..."
+            btnConfirm.text = tr(R.string.c_publicando)
 
             lifecycleScope.launch {
                 val res = SocialRepository.publishStoreUpdate(
@@ -6672,12 +6673,12 @@ class StoreProfileActivity : BaseActivity() {
                     message = message
                 )
                 res.onSuccess {
-                    Toast.makeText(this@StoreProfileActivity, "¡Novedad publicada para tus seguidores! 📢", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_novedad_publicada_para_tus_seguidores), Toast.LENGTH_SHORT).show()
                     dialog.dismiss()
                 }.onFailure {
                     btnConfirm.isEnabled = true
-                    btnConfirm.text = "PUBLICAR NOVEDAD"
-                    Toast.makeText(this@StoreProfileActivity, "Error al publicar novedad", Toast.LENGTH_SHORT).show()
+                    btnConfirm.text = tr(R.string.c_publicar_novedad)
+                    Toast.makeText(this@StoreProfileActivity, tr(R.string.c_error_al_publicar_novedad), Toast.LENGTH_SHORT).show()
                 }
             }
         }

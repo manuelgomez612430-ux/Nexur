@@ -50,6 +50,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import com.gomezmart.app.util.tr
 
 /**
  * Vista rápida de un producto del inventario: galería de 1–3 fotos, precio/stock/ganancia,
@@ -120,7 +121,7 @@ object ProductQuickViewSheet {
         view.findViewById<MaterialButton>(R.id.btnQvCopyCode).setOnClickListener {
             val clipboard = activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText("Código", content))
-            Toast.makeText(activity, "Código copiado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_codigo_copiado), Toast.LENGTH_SHORT).show()
         }
 
         // --- Acciones ---
@@ -142,7 +143,7 @@ object ProductQuickViewSheet {
                         }
                     }.onFailure { ErrorReporter.report(TAG, it, "No se pudo crear la ficha para compartir") }
                         .getOrNull()
-                } ?: return@launch Toast.makeText(activity, "No se pudo crear la ficha", Toast.LENGTH_SHORT).show()
+                } ?: return@launch Toast.makeText(activity, tr(R.string.c_no_se_pudo_crear_la_ficha), Toast.LENGTH_SHORT).show()
                 val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.provider", file)
                 activity.startActivity(
                     Intent.createChooser(

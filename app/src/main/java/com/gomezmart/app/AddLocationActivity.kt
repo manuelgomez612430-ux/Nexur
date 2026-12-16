@@ -29,6 +29,7 @@ import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class AddLocationActivity : BaseActivity() {
 
@@ -125,10 +126,10 @@ class AddLocationActivity : BaseActivity() {
         binding.btnToggleMapType.setOnClickListener {
             if (binding.map.tileProvider.tileSource == TileSourceFactory.MAPNIK) {
                 binding.map.setTileSource(TileSourceFactory.USGS_SAT)
-                Toast.makeText(this, "Vista Satelital 🛰️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_vista_satelital), Toast.LENGTH_SHORT).show()
             } else {
                 binding.map.setTileSource(TileSourceFactory.MAPNIK)
-                Toast.makeText(this, "Vista Normal 🗺️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_vista_normal), Toast.LENGTH_SHORT).show()
             }
         }
 
@@ -232,10 +233,10 @@ class AddLocationActivity : BaseActivity() {
     }
 
     private fun saveLocation() {
-        if (requireLoginForGuest("guardar una dirección en tu cuenta")) return
+        if (requireLoginForGuest(tr(R.string.c_guardar_una_direccion_en_tu_cuenta))) return
         val userId = auth.currentUser?.uid
         if (userId.isNullOrEmpty()) {
-            Toast.makeText(this, "Usuario no autenticado", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_usuario_no_autenticado), Toast.LENGTH_SHORT).show()
             return
         }
         val title = binding.etLocationTitle.text.toString().trim()
@@ -243,14 +244,14 @@ class AddLocationActivity : BaseActivity() {
         val reference = binding.etLocationReference.text.toString().trim()
         val center = binding.map.mapCenter
         if (center == null) {
-            Toast.makeText(this, "No se pudo obtener la posición del mapa", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_obtener_la_posicion), Toast.LENGTH_SHORT).show()
             return
         }
         val lat = center.latitude
         val lng = center.longitude
 
         if (title.isEmpty() || address.isEmpty()) {
-            Toast.makeText(this, "Completa el título y la dirección", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_completa_el_titulo_y_la_direccion), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -290,10 +291,10 @@ class AddLocationActivity : BaseActivity() {
                     )
                 }
 
-                Toast.makeText(this@AddLocationActivity, "Ubicación guardada con éxito ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddLocationActivity, tr(R.string.c_ubicacion_guardada_con_exito), Toast.LENGTH_SHORT).show()
                 finish()
             } catch (e: Exception) {
-                Toast.makeText(this@AddLocationActivity, "Error al guardar en la nube", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddLocationActivity, tr(R.string.c_error_al_guardar_en_la_nube), Toast.LENGTH_SHORT).show()
             }
         }
     }

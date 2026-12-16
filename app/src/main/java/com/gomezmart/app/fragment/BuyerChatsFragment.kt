@@ -52,6 +52,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class BuyerChatsFragment : Fragment() {
 
@@ -885,8 +886,8 @@ class BuyerChatsFragment : Fragment() {
             when (currentChatsTab) {
                 ChatsTab.UNREAD -> {
                     binding.tvEmptyChatsEmoji.text = "✅"
-                    binding.tvEmptyChatsTitle.text = "¡Todo al día!"
-                    binding.tvEmptyChatsSubtitle.text = "No tienes mensajes sin leer en este momento."
+                    binding.tvEmptyChatsTitle.text = tr(com.gomezmart.app.R.string.c_todo_al_dia)
+                    binding.tvEmptyChatsSubtitle.text = tr(com.gomezmart.app.R.string.c_no_tienes_mensajes_sin_leer_en)
                 }
                 else -> {
                     binding.tvEmptyChatsEmoji.text = "💬"
@@ -1470,9 +1471,9 @@ class BuyerChatsFragment : Fragment() {
                 otherTitle = item.businessTitle
             ).onSuccess {
                 com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(requireContext(), item.uid)
-                Toast.makeText(requireContext(), "¡Ahora son amigos con ${item.name}! 🤝", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_ahora_son_amigos_con, item.name), Toast.LENGTH_SHORT).show()
             }.onFailure {
-                Toast.makeText(requireContext(), "Error al aceptar solicitud", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_error_al_aceptar_solicitud), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -1483,10 +1484,10 @@ class BuyerChatsFragment : Fragment() {
             com.gomezmart.app.data.SocialRepository.rejectFriendRequest(db, myUid, item.uid)
                 .onSuccess {
                     com.gomezmart.app.util.NotificationHelper.cancelFriendRequestNotification(requireContext(), item.uid)
-                    Toast.makeText(requireContext(), "Solicitud rechazada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_solicitud_rechazada_2), Toast.LENGTH_SHORT).show()
                 }
                 .onFailure {
-                    Toast.makeText(requireContext(), "Error al rechazar solicitud", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_error_al_rechazar_solicitud), Toast.LENGTH_SHORT).show()
                 }
         }
     }
@@ -1494,20 +1495,20 @@ class BuyerChatsFragment : Fragment() {
     private fun cancelOutgoingFriendRequestFromChats(item: FriendListItem) {
         val myUid = auth.currentUser?.uid ?: return
         AlertDialog.Builder(requireContext())
-            .setTitle("Cancelar solicitud")
-            .setMessage("¿Deseas cancelar la solicitud de amistad enviada a ${item.name}?")
-            .setPositiveButton("Sí, cancelar") { _, _ ->
+            .setTitle(tr(com.gomezmart.app.R.string.c_cancelar_solicitud))
+            .setMessage(tr(com.gomezmart.app.R.string.c_deseas_cancelar_la_solicitud_de_amistad, item.name))
+            .setPositiveButton(tr(com.gomezmart.app.R.string.c_si_cancelar)) { _, _ ->
                 lifecycleScope.launch {
                     com.gomezmart.app.data.SocialRepository.cancelFriendRequest(db, myUid, item.uid)
                         .onSuccess {
-                            Toast.makeText(requireContext(), "Solicitud cancelada", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_solicitud_cancelada), Toast.LENGTH_SHORT).show()
                         }
                         .onFailure {
-                            Toast.makeText(requireContext(), "No se pudo cancelar la solicitud", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_no_se_pudo_cancelar_la_solicitud), Toast.LENGTH_SHORT).show()
                         }
                 }
             }
-            .setNegativeButton("Volver", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_volver), null)
             .show()
     }
 
@@ -1525,12 +1526,12 @@ class BuyerChatsFragment : Fragment() {
                     lifecycleScope.launch {
                         com.gomezmart.app.data.SocialRepository.removeFriend(db, myUid, item.uid)
                             .onSuccess {
-                                Toast.makeText(requireContext(), "${item.name} eliminado de tus amigos", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_eliminado_de_tus_amigos, item.name), Toast.LENGTH_SHORT).show()
                             }
                     }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 
@@ -1699,9 +1700,9 @@ class BuyerChatsFragment : Fragment() {
                     holder.layoutReqActions.visibility = View.GONE
                     holder.tvNote.visibility = View.GONE
                     holder.tvSecondaryStatus?.visibility = View.VISIBLE
-                    holder.tvSecondaryStatus?.text = "⏳ Solicitud enviada · esperando respuesta"
+                    holder.tvSecondaryStatus?.text = tr(com.gomezmart.app.R.string.c_solicitud_enviada_esperando_respuesta)
                     holder.tvBadge.visibility = View.VISIBLE
-                    holder.tvBadge.text = "✕ Cancelar"
+                    holder.tvBadge.text = tr(com.gomezmart.app.R.string.c_cancelar_2)
                     holder.tvBadge.setTextColor(Color.parseColor("#B45309"))
                     holder.tvBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     holder.tvBadge.setOnClickListener { onCancelRequest(item) }
@@ -1821,12 +1822,12 @@ class BuyerChatsFragment : Fragment() {
                 when {
                     isDeletedAccount -> {
                         handleTv.visibility = View.VISIBLE
-                        handleTv.text = "Cuenta no disponible · Mantén pulsado para borrar"
+                        handleTv.text = tr(com.gomezmart.app.R.string.c_cuenta_no_disponible_manten_pulsado_para)
                         handleTv.setTextColor(Color.parseColor("#94A3B8"))
                     }
                     isMergedAccount -> {
                         handleTv.visibility = View.VISIBLE
-                        handleTv.text = "Cuenta migrada · Mantén pulsado para borrar"
+                        handleTv.text = tr(com.gomezmart.app.R.string.c_cuenta_migrada_manten_pulsado_para_borra)
                         handleTv.setTextColor(Color.parseColor("#94A3B8"))
                     }
                     else -> {
@@ -2089,7 +2090,7 @@ class BuyerChatsFragment : Fragment() {
     private fun showChatOptionsSheet(row: ChatRowItem) {
         val chat = row.chat
         if (chat.id == "SYSTEM_ANNOUNCEMENTS_CHAT" || chat.id == "AI_ASSISTANT_CHAT") {
-            Toast.makeText(requireContext(), "Este canal oficial siempre permanece fijado arriba", Toast.LENGTH_SHORT).show()
+            Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_este_canal_oficial_siempre_permanece_fij), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = auth.currentUser?.uid ?: return
@@ -2117,7 +2118,7 @@ class BuyerChatsFragment : Fragment() {
         btnMute.text = if (row.isMuted) "🔔  Activar notificaciones" else "🔕  Silenciar notificaciones"
         btnReadUnread.text = if (unread > 0) "✓  Marcar como leído" else "●  Marcar como no leído"
         if (accountStatus == "DELETED" || accountStatus == "MERGED") {
-            btnDelete.text = "🗑️  Eliminar conversación obsoleta"
+            btnDelete.text = tr(com.gomezmart.app.R.string.c_eliminar_conversacion_obsoleta)
         }
 
         val dao = ChatDatabase.getInstance(requireContext()).chatDao()
@@ -2153,34 +2154,34 @@ class BuyerChatsFragment : Fragment() {
         btnClear.setOnClickListener {
             sheet.dismiss()
             AlertDialog.Builder(requireContext())
-                .setTitle("¿Vaciar mensajes?")
-                .setMessage("Se borrarán los mensajes y fotos de este chat en este teléfono y en tu copia de seguridad en la nube. No se podrán recuperar. El chat queda en tu lista.")
-                .setPositiveButton("Vaciar") { _, _ ->
+                .setTitle(tr(com.gomezmart.app.R.string.c_vaciar_mensajes))
+                .setMessage(tr(com.gomezmart.app.R.string.c_se_borraran_los_mensajes_y_fotos))
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_vaciar)) { _, _ ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         ChatRelayManager.clearChatHistoryLocally(requireContext(), chat.id)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(requireContext(), "Mensajes vaciados", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_mensajes_vaciados), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
                 .show()
         }
 
         btnDelete.setOnClickListener {
             sheet.dismiss()
             AlertDialog.Builder(requireContext())
-                .setTitle("¿Eliminar chat?")
-                .setMessage("Se borrará de este teléfono y de tu copia de seguridad en la nube, con sus fotos. No se podrá recuperar. La otra persona conserva su propia copia.")
-                .setPositiveButton("Eliminar") { _, _ ->
+                .setTitle(tr(com.gomezmart.app.R.string.c_eliminar_chat))
+                .setMessage(tr(com.gomezmart.app.R.string.c_se_borrara_de_este_telefono_y))
+                .setPositiveButton(tr(com.gomezmart.app.R.string.c_eliminar_2)) { _, _ ->
                     lifecycleScope.launch(Dispatchers.IO) {
                         ChatRelayManager.deleteChatLocally(requireContext(), chat.id)
                         withContext(Dispatchers.Main) {
-                            Toast.makeText(requireContext(), "Chat eliminado", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_chat_eliminado_2), Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
                 .show()
         }
 

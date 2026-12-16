@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import com.gomezmart.app.util.AppUpdateCoordinator
+import com.gomezmart.app.util.tr
 
 class Updater(private val context: Context) {
 
@@ -56,7 +57,7 @@ class Updater(private val context: Context) {
                 try {
                     context.startActivity(webIntent)
                 } catch (_: Exception) {
-                    Toast.makeText(context, "No se pudo abrir Play Store", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, tr(R.string.c_no_se_pudo_abrir_play_store), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -71,7 +72,7 @@ class Updater(private val context: Context) {
         val activity = context as? Activity
         if (activity == null) {
             if (!autoCheck) {
-                Toast.makeText(context, "No se pudo abrir el verificador de actualizaciones", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_no_se_pudo_abrir_el_verificador), Toast.LENGTH_SHORT).show()
             }
             return
         }

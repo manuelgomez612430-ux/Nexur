@@ -23,6 +23,7 @@ import com.gomezmart.app.util.ProductMarketplacePolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.gomezmart.app.util.tr
 
 /**
  * Modal de Carga Rápida Múltiple para inventario interno.
@@ -71,12 +72,12 @@ object QuickBatchProductBottomSheet {
             val stock = etStock.text?.toString()?.toIntOrNull() ?: 1
 
             if (name.length < 2) {
-                etName.error = "Escribe el nombre del producto"
+                etName.error = tr(R.string.c_escribe_el_nombre_del_producto)
                 etName.requestFocus()
                 return
             }
             if (price <= 0.0) {
-                etPrice.error = "Ingresa un precio válido"
+                etPrice.error = tr(R.string.c_ingresa_un_precio_valido)
                 etPrice.requestFocus()
                 return
             }
@@ -116,7 +117,7 @@ object QuickBatchProductBottomSheet {
                     addedNames.add(0, name)
                     tvCount.text = if (addedNames.size == 1) "1 agregado" else "${addedNames.size} agregados"
                     tvRecent.visibility = View.VISIBLE
-                    tvRecent.text = "✓ Últimos: ${addedNames.take(3).joinToString(" · ")}"
+                    tvRecent.text = tr(R.string.c_ultimos_2, addedNames.take(3).joinToString(" · "))
 
                     etName.setText("")
                     etPrice.setText("")
@@ -135,7 +136,7 @@ object QuickBatchProductBottomSheet {
             if (pendingName.length >= 2 && pendingPrice > 0.0) {
                 saveCurrentAndContinue()
             } else if (addedNames.isEmpty()) {
-                Toast.makeText(context, "No se agregaron productos", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(R.string.c_no_se_agregaron_productos), Toast.LENGTH_SHORT).show()
             }
             dialog.dismiss()
         }

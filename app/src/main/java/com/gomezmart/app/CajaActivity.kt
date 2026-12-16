@@ -48,6 +48,7 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
+import com.gomezmart.app.util.tr
 
 /**
  * Control de caja: apertura con base, resumen en vivo del efectivo esperado, ventas por método,
@@ -196,29 +197,29 @@ class CajaActivity : BaseActivity() {
         binding.layoutCajaCerrada.visibility = View.VISIBLE
         binding.layoutCajaAbierta.visibility = View.GONE
         binding.layoutCajaBottomBar.visibility = View.GONE
-        binding.tvCajaStatus.text = "● Cerrada"
+        binding.tvCajaStatus.text = tr(R.string.c_cerrada)
         binding.tvCajaStatus.setBackgroundResource(R.drawable.bg_caja_status_pill)
-        binding.tvCajaInfo.text = "💡 Abre la caja con el sencillo que tienes. Durante el día anota cada entrada o salida de efectivo y, al cerrar, cuenta billetes y monedas: te diremos si sobra o falta."
+        binding.tvCajaInfo.text = tr(R.string.c_abre_la_caja_con_el_sencillo)
 
         val last = closedSessions.firstOrNull()
         if (last == null) {
-            binding.tvCajaSubtitle.text = "Abre un turno para empezar a controlar tu efectivo"
-            binding.tvHeroLabel.text = "TU CAJA ESTÁ LISTA"
-            binding.tvHeroAmount.text = "Empecemos 👋"
+            binding.tvCajaSubtitle.text = tr(R.string.c_abre_un_turno_para_empezar_a)
+            binding.tvHeroLabel.text = tr(R.string.c_tu_caja_esta_lista)
+            binding.tvHeroAmount.text = tr(R.string.c_empecemos)
             binding.layoutHeroStats.visibility = View.GONE
         } else {
             val counted = last.actualAmount ?: 0.0
             val diff = counted - expectedOf(last)
-            binding.tvCajaSubtitle.text = "Último cierre: ${dayFmt.format(Date(last.endTime ?: last.startTime))} a las ${timeFmt.format(Date(last.endTime ?: last.startTime))}"
-            binding.tvHeroLabel.text = "EFECTIVO CONTADO EN EL ÚLTIMO CIERRE"
+            binding.tvCajaSubtitle.text = tr(R.string.c_ultimo_cierre_a_las, dayFmt.format(Date(last.endTime ?: last.startTime)), timeFmt.format(Date(last.endTime ?: last.startTime)))
+            binding.tvHeroLabel.text = tr(R.string.c_efectivo_contado_en_el_ultimo_cierre)
             binding.tvHeroAmount.text = money(counted)
             binding.layoutHeroStats.visibility = View.VISIBLE
             binding.tvHeroStat1Value.text = money(last.totalSales)
             binding.tvHeroStat1Label.text = "Ventas"
             binding.tvHeroStat2Value.text = balanceShort(diff)
-            binding.tvHeroStat2Label.text = "Resultado"
+            binding.tvHeroStat2Label.text = tr(R.string.c_resultado)
             binding.tvHeroStat3Value.text = durationText((last.endTime ?: last.startTime) - last.startTime)
-            binding.tvHeroStat3Label.text = "Duró"
+            binding.tvHeroStat3Label.text = tr(R.string.c_duro)
         }
 
         // Base sugerida: lo que se dejó en el último cierre.
@@ -265,13 +266,13 @@ class CajaActivity : BaseActivity() {
         binding.layoutCajaCerrada.visibility = View.GONE
         binding.layoutCajaAbierta.visibility = View.VISIBLE
         binding.layoutCajaBottomBar.visibility = View.VISIBLE
-        binding.tvCajaStatus.text = "● Abierta"
+        binding.tvCajaStatus.text = tr(R.string.c_abierta)
         binding.tvCajaStatus.setBackgroundResource(R.drawable.bg_caja_status_pill_open)
-        binding.tvCajaInfo.text = "💡 Usa Ingreso cuando entra efectivo que no es venta, Egreso para pagos sacados del cajón y Retiro cuando llevas dinero al banco o a casa. Así el cierre siempre cuadra."
+        binding.tvCajaInfo.text = tr(R.string.c_usa_ingreso_cuando_entra_efectivo_que)
 
         val who = session.openedBy.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-        binding.tvCajaSubtitle.text = "Abierta desde las ${timeFmt.format(Date(session.startTime))} del ${dayFmt.format(Date(session.startTime))}$who"
-        binding.tvHeroLabel.text = "EFECTIVO QUE DEBE HABER EN CAJA"
+        binding.tvCajaSubtitle.text = tr(R.string.c_abierta_desde_las_del, timeFmt.format(Date(session.startTime)), dayFmt.format(Date(session.startTime)), who)
+        binding.tvHeroLabel.text = tr(R.string.c_efectivo_que_debe_haber_en_caja)
         binding.tvHeroAmount.text = money(summary.expectedCash)
         binding.layoutHeroStats.visibility = View.VISIBLE
         binding.tvHeroStat1Value.text = money(summary.totalSales)
@@ -279,7 +280,7 @@ class CajaActivity : BaseActivity() {
         binding.tvHeroStat2Value.text = summary.ticketCount.toString()
         binding.tvHeroStat2Label.text = if (summary.ticketCount == 1) "Ticket" else "Tickets"
         binding.tvHeroStat3Value.text = durationText(System.currentTimeMillis() - session.startTime)
-        binding.tvHeroStat3Label.text = "Turno"
+        binding.tvHeroStat3Label.text = tr(R.string.c_turno)
 
         binding.tvCajaBase.text = money(summary.initialAmount)
         binding.tvCajaVentasEfectivo.text = "+ ${money(summary.cashSales)}"
@@ -397,7 +398,7 @@ class CajaActivity : BaseActivity() {
             }
             container.addView(row.root)
         }
-        binding.tvMovimientosTitle.text = "MOVIMIENTOS DEL TURNO (${timeline.size})"
+        binding.tvMovimientosTitle.text = tr(R.string.c_movimientos_del_turno, timeline.size)
         binding.btnMasMovimientos.visibility = if (timeline.size > MOVEMENTS_PREVIEW) View.VISIBLE else View.GONE
         binding.btnMasMovimientos.text = if (showAllMovements) "Ver menos" else "Ver todos (${timeline.size})"
     }
@@ -411,7 +412,7 @@ class CajaActivity : BaseActivity() {
         val raw = binding.etCajaMonto.text?.toString().orEmpty()
         val monto = if (raw.isBlank()) 0.0 else CurrencyManager.parseAmount(raw)
         if (!monto.isFinite() || monto < 0 || monto > MAX_AMOUNT) {
-            binding.tilCajaMonto.error = "Escribe un monto válido"
+            binding.tilCajaMonto.error = tr(R.string.c_escribe_un_monto_valido)
             return
         }
         binding.tilCajaMonto.error = null
@@ -438,7 +439,7 @@ class CajaActivity : BaseActivity() {
             isBusy = false
             binding.btnAbrirCaja.isEnabled = true
             if (opened == null) {
-                Toast.makeText(this@CajaActivity, "Ya hay una caja abierta", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@CajaActivity, tr(R.string.c_ya_hay_una_caja_abierta), Toast.LENGTH_SHORT).show()
             } else {
                 binding.etCajaMonto.text?.clear()
                 nexiMoney("¡Caja abierta! Empiezas con ${money(opened.initialAmount)} 💰")
@@ -516,7 +517,7 @@ class CajaActivity : BaseActivity() {
         sheet.btnSaveMovement.setOnClickListener {
             val amount = CurrencyManager.parseAmount(sheet.etMovAmount.text?.toString())
             if (!amount.isFinite() || amount <= 0 || amount > MAX_AMOUNT) {
-                sheet.tilMovAmount.error = "Escribe un monto mayor a 0"
+                sheet.tilMovAmount.error = tr(R.string.c_escribe_un_monto_mayor_a_0)
                 return@setOnClickListener
             }
             sheet.tilMovAmount.error = null
@@ -529,10 +530,10 @@ class CajaActivity : BaseActivity() {
             }
             if (type != CashRegisterMath.TYPE_IN && amount > expected + 0.004) {
                 MaterialAlertDialogBuilder(this)
-                    .setTitle("¿Seguro?")
-                    .setMessage("Según el sistema solo debería haber ${money(expected)} en caja y vas a sacar ${money(amount)}. Si vendiste algo sin registrarlo, regístralo primero.")
-                    .setPositiveButton("Guardar igual") { _, _ -> save() }
-                    .setNegativeButton("Revisar", null)
+                    .setTitle(tr(R.string.c_seguro))
+                    .setMessage(tr(R.string.c_segun_el_sistema_solo_deberia_haber, money(expected), money(amount)))
+                    .setPositiveButton(tr(R.string.c_guardar_igual)) { _, _ -> save() }
+                    .setNegativeButton(tr(R.string.c_revisar), null)
                     .show()
             } else save()
         }
@@ -574,7 +575,7 @@ class CajaActivity : BaseActivity() {
             }
             SyncManager(this@CajaActivity).scheduleOfflineSync()
             if (!ok) {
-                Toast.makeText(this@CajaActivity, "La caja ya no está abierta", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@CajaActivity, tr(R.string.c_la_caja_ya_no_esta_abierta), Toast.LENGTH_SHORT).show()
             } else when (movement.type) {
                 CashRegisterMath.TYPE_IN -> nexiMoney("Ingreso de ${money(movement.amount)} anotado ✅")
                 CashRegisterMath.TYPE_WITHDRAWAL -> nexiSay("Retiro de ${money(movement.amount)} anotado. ¡Buen control! 🏦")
@@ -588,9 +589,9 @@ class CajaActivity : BaseActivity() {
         val session = currentSession ?: return
         val movement = CashRegisterMath.parseMovements(session.movementsJson).firstOrNull { it.id == movementId } ?: return
         MaterialAlertDialogBuilder(this)
-            .setTitle("Anular movimiento")
-            .setMessage("¿Anular ${movement.note.ifBlank { "este movimiento" }} por ${money(movement.amount)}? El efectivo esperado se recalculará.")
-            .setPositiveButton("Anular") { _, _ ->
+            .setTitle(tr(R.string.c_anular_movimiento))
+            .setMessage(tr(R.string.c_anular_por_el_efectivo_esperado_se, movement.note.ifBlank { "este movimiento" }, money(movement.amount)))
+            .setPositiveButton(tr(R.string.c_anular)) { _, _ ->
                 lifecycleScope.launch {
                     withContext(Dispatchers.IO) {
                         val dao = database.cashDao()
@@ -608,7 +609,7 @@ class CajaActivity : BaseActivity() {
                     refresh()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -655,7 +656,7 @@ class CajaActivity : BaseActivity() {
             sheet.tilNextFloat.helperText = if (next.isBlank()) "Se propondrá como base al abrir la próxima caja."
             else {
                 val keep = CurrencyManager.parseAmount(next)
-                if (keep > total + 0.004) null.also { sheet.tilNextFloat.error = "No puedes dejar más de lo contado" }
+                if (keep > total + 0.004) null.also { sheet.tilNextFloat.error = tr(R.string.c_no_puedes_dejar_mas_de_lo) }
                 else "Retiras ${money(total - keep)} del cajón."
             }
         }
@@ -733,20 +734,20 @@ class CajaActivity : BaseActivity() {
         sheet.btnConfirmClose.setOnClickListener {
             val hasInput = if (denomMode) counts.isNotEmpty() else !sheet.etTotalContado.text.isNullOrBlank()
             if (!hasInput && expected > 0.004) {
-                if (denomMode) Toast.makeText(this, "Cuenta los billetes y monedas antes de cerrar", Toast.LENGTH_SHORT).show()
-                else sheet.tilTotalContado.error = "Escribe cuánto efectivo contaste"
+                if (denomMode) Toast.makeText(this, tr(R.string.c_cuenta_los_billetes_y_monedas_antes), Toast.LENGTH_SHORT).show()
+                else sheet.tilTotalContado.error = tr(R.string.c_escribe_cuanto_efectivo_contaste)
                 return@setOnClickListener
             }
             sheet.tilTotalContado.error = null
             val total = counted()
             if (!total.isFinite() || total < 0 || total > MAX_AMOUNT) {
-                sheet.tilTotalContado.error = "Monto no válido"
+                sheet.tilTotalContado.error = tr(R.string.c_monto_no_valido)
                 return@setOnClickListener
             }
             val nextText = sheet.etNextFloat.text?.toString().orEmpty()
             val nextFloat = if (nextText.isBlank()) null else CurrencyManager.parseAmount(nextText)
             if (nextFloat != null && (nextFloat < 0 || nextFloat > total + 0.004)) {
-                sheet.tilNextFloat.error = "No puedes dejar más de lo contado"
+                sheet.tilNextFloat.error = tr(R.string.c_no_puedes_dejar_mas_de_lo)
                 return@setOnClickListener
             }
             val note = sheet.etCloseNote.text?.toString().orEmpty()
@@ -763,8 +764,8 @@ class CajaActivity : BaseActivity() {
                         (if (note.isBlank()) "Te recomendamos anotar el motivo en la nota del cierre.\n\n" else "") +
                             "Antes de cerrar revisa: ventas sin registrar, vueltos mal dados o pagos con Yape/tarjeta marcados como efectivo."
                     )
-                    .setPositiveButton("Cerrar igual") { _, _ -> doClose() }
-                    .setNegativeButton("Revisar", null)
+                    .setPositiveButton(tr(R.string.c_cerrar_igual)) { _, _ -> doClose() }
+                    .setNegativeButton(tr(R.string.c_revisar), null)
                     .show()
             }
         }
@@ -802,12 +803,12 @@ class CajaActivity : BaseActivity() {
             SyncManager(this@CajaActivity).scheduleOfflineSync()
             isBusy = false
             if (closed == null) {
-                Toast.makeText(this@CajaActivity, "Esta caja ya fue cerrada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@CajaActivity, tr(R.string.c_esta_caja_ya_fue_cerrada), Toast.LENGTH_SHORT).show()
                 refresh()
                 return@launch
             }
             if (abs((closed.expectedCash ?: 0.0) - summaryAtOpen.expectedCash) > 0.004) {
-                Toast.makeText(this@CajaActivity, "Se incluyeron movimientos registrados mientras contabas", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@CajaActivity, tr(R.string.c_se_incluyeron_movimientos_registrados_mi), Toast.LENGTH_LONG).show()
             }
             val diff = (closed.actualAmount ?: 0.0) - (closed.expectedCash ?: 0.0)
             when (CashRegisterMath.balanceOf(diff)) {
@@ -831,8 +832,8 @@ class CajaActivity : BaseActivity() {
                 }
             )
             .setMessage(buildReport(session))
-            .setPositiveButton("Listo", null)
-            .setNeutralButton("Compartir") { _, _ -> shareText(buildReport(session)) }
+            .setPositiveButton(tr(R.string.c_listo), null)
+            .setNeutralButton(tr(R.string.c_compartir)) { _, _ -> shareText(buildReport(session)) }
             .show()
     }
 
@@ -848,14 +849,14 @@ class CajaActivity : BaseActivity() {
         val since = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(30)
         val month = closedSessions.filter { (it.endTime ?: it.startTime) >= since }
         if (closedSessions.isEmpty()) {
-            sheet.tvHistorySummary.text = "Aún no hay cierres de caja. Cuando cierres tu primer turno aparecerá aquí."
+            sheet.tvHistorySummary.text = tr(R.string.c_aun_no_hay_cierres_de_caja)
             sheet.btnExportHistory.isEnabled = false
         } else {
             val diffs = month.map { (it.actualAmount ?: 0.0) - expectedOf(it) }
             val net = diffs.sum()
             val shortCount = diffs.count { CashRegisterMath.balanceOf(it) == Balance.SHORT }
             val exact = diffs.count { CashRegisterMath.balanceOf(it) == Balance.EXACT }
-            sheet.tvHistorySummary.text = "Últimos 30 días: ${month.size} cierres · ventas ${money(month.sumOf { it.totalSales })}\n" +
+            sheet.tvHistorySummary.text = tr(R.string.c_ultimos_30_dias_cierres_ventas, month.size, money(month.sumOf { it.totalSales })) +
                 "Cuadrados: $exact · con faltante: $shortCount · balance neto: ${signedMoney(net)}"
         }
         closedSessions.take(HISTORY_LIMIT).forEach { s ->
@@ -874,7 +875,7 @@ class CajaActivity : BaseActivity() {
         val counted = s.actualAmount ?: 0.0
         val diff = counted - expected
         item.tvHistDate.text = "${dayFmt.format(Date(s.startTime)).replaceFirstChar { it.uppercase() }} · ${timeFmt.format(Date(s.startTime))} – ${timeFmt.format(Date(end))}"
-        item.tvHistDetail.text = "Contado ${money(counted)} · Esperado ${money(expected)}"
+        item.tvHistDetail.text = tr(R.string.c_contado_esperado, money(counted), money(expected))
         item.tvHistSales.text = buildString {
             append("Ventas ${money(s.totalSales)}")
             if (s.ticketCount > 0) append(" · ${s.ticketCount} tickets")
@@ -882,27 +883,27 @@ class CajaActivity : BaseActivity() {
         }
         when (CashRegisterMath.balanceOf(diff)) {
             Balance.EXACT -> {
-                item.tvHistBadge.text = "Cuadró"
+                item.tvHistBadge.text = tr(R.string.c_cuadro)
                 item.tvHistBadge.setBackgroundResource(R.drawable.bg_caja_badge_green)
                 item.tvHistBadge.setTextColor(color(R.color.emerald_700))
             }
             Balance.OVER -> {
-                item.tvHistBadge.text = "Sobró ${money(diff)}"
+                item.tvHistBadge.text = tr(R.string.c_sobro, money(diff))
                 item.tvHistBadge.setBackgroundResource(R.drawable.bg_caja_badge_amber)
                 item.tvHistBadge.setTextColor(color(R.color.amber_700))
             }
             Balance.SHORT -> {
-                item.tvHistBadge.text = "Faltó ${money(abs(diff))}"
+                item.tvHistBadge.text = tr(R.string.c_falto, money(abs(diff)))
                 item.tvHistBadge.setBackgroundResource(R.drawable.bg_caja_badge_red)
                 item.tvHistBadge.setTextColor(color(R.color.red_700))
             }
         }
         item.root.setOnClickListener {
             MaterialAlertDialogBuilder(this)
-                .setTitle("Cierre del ${fullFmt.format(Date(end))}")
+                .setTitle(tr(R.string.c_cierre_del, fullFmt.format(Date(end))))
                 .setMessage(buildReport(s))
-                .setPositiveButton("Cerrar", null)
-                .setNeutralButton("Compartir") { _, _ -> shareText(buildReport(s)) }
+                .setPositiveButton(tr(R.string.c_cerrar), null)
+                .setNeutralButton(tr(R.string.c_compartir)) { _, _ -> shareText(buildReport(s)) }
                 .show()
         }
         return item.root
@@ -941,7 +942,7 @@ class CajaActivity : BaseActivity() {
                 }.getOrNull()
             }
             if (file == null) {
-                Toast.makeText(this@CajaActivity, "No se pudo crear el archivo", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@CajaActivity, tr(R.string.c_no_se_pudo_crear_el_archivo), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             val uri = FileProvider.getUriForFile(this@CajaActivity, "$packageName.provider", file)
@@ -951,8 +952,8 @@ class CajaActivity : BaseActivity() {
                 putExtra(Intent.EXTRA_SUBJECT, "Cierres de caja")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            runCatching { startActivity(Intent.createChooser(send, "Exportar cierres de caja")) }
-                .onFailure { Toast.makeText(this@CajaActivity, "No hay una app para abrir el archivo", Toast.LENGTH_SHORT).show() }
+            runCatching { startActivity(Intent.createChooser(send, tr(R.string.c_exportar_cierres_de_caja))) }
+                .onFailure { Toast.makeText(this@CajaActivity, tr(R.string.c_no_hay_una_app_para_abrir), Toast.LENGTH_SHORT).show() }
         }
     }
 
@@ -1046,7 +1047,7 @@ class CajaActivity : BaseActivity() {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, text)
         }
-        runCatching { startActivity(Intent.createChooser(send, "Compartir reporte de caja")) }
+        runCatching { startActivity(Intent.createChooser(send, tr(R.string.c_compartir_reporte_de_caja))) }
     }
 
     // =====================================================================
@@ -1071,15 +1072,15 @@ class CajaActivity : BaseActivity() {
 
     private fun showHelpDialog() {
         MaterialAlertDialogBuilder(this)
-            .setTitle("Cómo funciona la caja")
+            .setTitle(tr(R.string.c_como_funciona_la_caja))
             .setMessage(
-                "1. ABRIR: escribe el sencillo con el que empiezas (base).\n\n" +
+                tr(R.string.c_1_abrir_escribe_el_sencillo_con) +
                     "2. DURANTE EL DÍA: las ventas y gastos se suman solos. Usa Ingreso, Egreso o Retiro para el efectivo que entra o sale por otros motivos.\n\n" +
                     "3. CERRAR: cuenta billetes y monedas. La app compara con lo que debía haber y te dice si sobra o falta.\n\n" +
                     "Efectivo esperado = base + ventas en efectivo + ingresos − gastos − egresos − retiros.\n\n" +
                     "Yape, Plin y tarjeta se muestran aparte porque no entran al cajón."
             )
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -1196,10 +1197,10 @@ class CajaActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus\n\n¿Deseas forzar la subida de todos los datos ahora?")
-                .setPositiveButton("Sincronizar Todo") { _, _ -> forceFullUpload() }
-                .setNegativeButton("Cerrar", null).show()
+                .setTitle(tr(R.string.c_sincronizacion))
+                .setMessage(tr(R.string.c_estado_red_deseas_forzar_la_subida, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_todo)) { _, _ -> forceFullUpload() }
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -1253,9 +1254,9 @@ class CajaActivity : BaseActivity() {
     }
 
     private fun forceFullUpload() {
-        Toast.makeText(this, "Iniciando subida forzada...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_iniciando_subida_forzada), Toast.LENGTH_SHORT).show()
         SyncManager(this).uploadAllLocalToCloud {
-            Toast.makeText(this, "Sincronización finalizada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_sincronizacion_finalizada), Toast.LENGTH_SHORT).show()
             updateSyncIconState()
         }
     }

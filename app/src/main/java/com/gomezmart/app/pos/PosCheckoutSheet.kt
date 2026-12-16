@@ -20,6 +20,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.chip.Chip
 import java.util.Locale
 import kotlin.math.max
+import com.gomezmart.app.util.tr
 
 interface PosCheckoutSheetHost {
     fun getCheckoutTotal(): Double
@@ -97,7 +98,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
         binding.tvCheckoutTotal.text = formattedTotal
         binding.tvCheckoutItemsCount.text = if (units == 1) "1 unidad" else "$units unidades"
         binding.bannerCashClosed.visibility = if (currentHost.isCashSessionOpen()) View.GONE else View.VISIBLE
-        binding.btnConfirmSale.text = "Confirmar venta · $formattedTotal"
+        binding.btnConfirmSale.text = tr(R.string.c_confirmar_venta, formattedTotal)
 
         setupMethodButtons()
         setupCashChangeSection()
@@ -256,7 +257,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
                 binding.cardChangeDisplay.strokeColor = ContextCompat.getColor(ctx, R.color.red_200)
                 binding.tvChangeLabel.setTextColor(ContextCompat.getColor(ctx, R.color.red_700))
                 binding.tvChangeValue.setTextColor(ContextCompat.getColor(ctx, R.color.red_700))
-                binding.tvChangeLabel.text = "Falta por cubrir"
+                binding.tvChangeLabel.text = tr(R.string.c_falta_por_cubrir)
                 binding.tvChangeValue.text = CurrencyManager.format(result.missing, ctx)
                 binding.btnConfirmSale.isEnabled = false
                 binding.btnConfirmSale.alpha = 0.45f
@@ -266,7 +267,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
                 binding.cardChangeDisplay.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_200)
                 binding.tvChangeLabel.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_800))
                 binding.tvChangeValue.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_800))
-                binding.tvChangeLabel.text = "Pago exacto"
+                binding.tvChangeLabel.text = tr(R.string.c_pago_exacto)
                 binding.tvChangeValue.text = CurrencyManager.format(0.0, ctx)
                 binding.btnConfirmSale.isEnabled = !isProcessing
                 binding.btnConfirmSale.alpha = if (!isProcessing) 1f else 0.5f
@@ -276,7 +277,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
                 binding.cardChangeDisplay.strokeColor = ContextCompat.getColor(ctx, R.color.emerald_500)
                 binding.tvChangeLabel.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_800))
                 binding.tvChangeValue.setTextColor(ContextCompat.getColor(ctx, R.color.emerald_800))
-                binding.tvChangeLabel.text = "Vuelto a entregar"
+                binding.tvChangeLabel.text = tr(R.string.c_vuelto_a_entregar)
                 binding.tvChangeValue.text = CurrencyManager.format(result.change, ctx)
                 binding.btnConfirmSale.isEnabled = !isProcessing
                 binding.btnConfirmSale.alpha = if (!isProcessing) 1f else 0.5f
@@ -311,7 +312,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
                     isCancelable = true
                     binding.progressConfirmSale.visibility = View.GONE
                     val formattedTotal = CurrencyManager.format(totalAmount, requireContext())
-                    binding.btnConfirmSale.text = "Confirmar venta · $formattedTotal"
+                    binding.btnConfirmSale.text = tr(R.string.c_confirmar_venta, formattedTotal)
                     binding.btnConfirmSale.isEnabled = true
                     Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
                 }
@@ -378,7 +379,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
         val num = String.format(Locale.getDefault(), "%s-%05d", first.series.ifBlank { "NV01" }, first.correlative)
         binding.tvSuccessDocInfo.text = "$docLabel · $num"
         if (first.documentType == "BOLETA" || first.documentType == "FACTURA") {
-            binding.btnSuccessEmitDoc.text = "Editar datos de $docLabel"
+            binding.btnSuccessEmitDoc.text = tr(R.string.c_editar_datos_de, docLabel)
         }
     }
 

@@ -38,6 +38,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 /**
  * Destacar en el Mercado: productos (selección múltiple) y la página del negocio, pagando con
@@ -71,7 +72,7 @@ class FeaturedPromoteActivity : BaseActivity() {
 
         fun start(activity: Activity, businessType: String, tab: String? = null, open: String? = null) {
             if (FirebaseAuth.getInstance().currentUser == null) {
-                Toast.makeText(activity, "Inicia sesión para destacar tu negocio", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_inicia_sesion_para_destacar_tu_negocio), Toast.LENGTH_SHORT).show()
                 return
             }
             activity.startActivity(intent(activity, businessType, tab, open))
@@ -120,8 +121,8 @@ class FeaturedPromoteActivity : BaseActivity() {
         binding.cardPromoteProducts.visibility = if (hasProducts) View.VISIBLE else View.GONE
         binding.tvTopProductsTitle.visibility = if (hasProducts) View.VISIBLE else View.GONE
         if (businessType == "HOTEL") {
-            binding.tvProductsTitle.text = "⭐ Destacar tipos de habitación"
-            binding.btnPromoteProducts.text = "Destacar habitaciones"
+            binding.tvProductsTitle.text = tr(R.string.c_destacar_tipos_de_habitacion)
+            binding.btnPromoteProducts.text = tr(R.string.c_destacar_habitaciones)
         }
 
         binding.btnPromoteProducts.setOnClickListener { openProductPicker() }
@@ -266,7 +267,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         }
         root.addView(scroll)
         val next = MaterialButton(this).apply {
-            text = "Continuar"
+            text = tr(R.string.c_continuar)
             isEnabled = false
             setAllCaps(false)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)).apply { topMargin = dp(12) }
@@ -334,7 +335,7 @@ class FeaturedPromoteActivity : BaseActivity() {
                 fun toggle(on: Boolean) {
                     if (on && selected.size >= 20) {
                         check.isChecked = false
-                        Toast.makeText(this@FeaturedPromoteActivity, "Puedes destacar hasta 20 a la vez", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@FeaturedPromoteActivity, tr(R.string.c_puedes_destacar_hasta_20_a_la), Toast.LENGTH_SHORT).show()
                         return
                     }
                     if (on) selected[item.key] = item else selected.remove(item.key)
@@ -424,7 +425,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         fun refreshQuote() {
             status.visibility = View.GONE
             payCredits.isEnabled = false
-            summary.text = "Calculando…"
+            summary.text = tr(R.string.c_calculando)
             val productId = FeaturedApi.playProductFor(kind, days)
             val unitPrice = playDetails[productId]?.oneTimePurchaseOfferDetails?.formattedPrice ?: FeaturedApi.FALLBACK_PRICES[productId]
             payPlay.text = if (targetIds.size == 1) "Pagar $unitPrice con Google Play"
@@ -442,7 +443,7 @@ class FeaturedPromoteActivity : BaseActivity() {
                 val balance = r?.optJSONObject("wallet")?.optInt("total", walletTotal) ?: walletTotal
                 val creditsOn = r?.optBoolean("creditsEnabled", true) ?: true
                 val playOn = r?.optBoolean("playEnabled", true) ?: true
-                summary.text = "$days días · $per crédito${if (per == 1) "" else "s"} por ${if (kind == FeaturedApi.KIND_PAGE) "página" else "elemento"}" +
+                summary.text = tr(R.string.c_dias_credito_por, days, per, if (per == 1) "" else "s", if (kind == FeaturedApi.KIND_PAGE) "página" else "elemento") +
                     "\nTotal: $neededCredits créditos · Tienes $balance"
                 payCredits.visibility = if (creditsOn) View.VISIBLE else View.GONE
                 payCredits.isEnabled = creditsOn && balance >= neededCredits
@@ -462,13 +463,13 @@ class FeaturedPromoteActivity : BaseActivity() {
         payCredits.setOnClickListener {
             payCredits.isEnabled = false
             payPlay.isEnabled = false
-            summary.text = "Activando…"
+            summary.text = tr(R.string.c_activando)
             lifecycleScope.launch {
                 val r = FeaturedApi.payWithCredits(kind, businessType, targetIds, days, requestId)
                 payPlay.isEnabled = true
                 if (r.ok) {
                     sheet.dismiss()
-                    Toast.makeText(this@FeaturedPromoteActivity, "⭐ ¡Listo! Ya está destacado. Lo revisaremos en breve.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this@FeaturedPromoteActivity, tr(R.string.c_listo_ya_esta_destacado_lo_revisaremos), Toast.LENGTH_LONG).show()
                     refreshAll()
                 } else {
                     showError(r.message)
@@ -479,7 +480,7 @@ class FeaturedPromoteActivity : BaseActivity() {
 
         payPlay.setOnClickListener {
             if (playDetails[FeaturedApi.playProductFor(kind, days)] == null) {
-                showError("Google Play aún no ofrece este destacado. Paga con créditos o inténtalo más tarde.")
+                showError(tr(R.string.c_google_play_aun_no_ofrece_este))
                 billing?.queryFeaturedProducts { map -> playDetails = map }
                 return@setOnClickListener
             }
@@ -505,7 +506,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             }
             if (billing?.launchFeaturedPurchase(this@FeaturedPromoteActivity, details, intentId) != true) {
                 playQueue.clear()
-                Toast.makeText(this@FeaturedPromoteActivity, "No se pudo abrir Google Play.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@FeaturedPromoteActivity, tr(R.string.c_no_se_pudo_abrir_google_play), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -514,17 +515,17 @@ class FeaturedPromoteActivity : BaseActivity() {
         when (event) {
             is FeaturedPurchaseEvent.Activated -> {
                 if (playQueue.isNotEmpty()) {
-                    Toast.makeText(this, "⭐ Activado. Faltan ${playQueue.size}.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_activado_faltan, playQueue.size), Toast.LENGTH_SHORT).show()
                     launchNextPlay()
                 } else {
                     activeSheet?.dismiss()
-                    Toast.makeText(this, "⭐ ¡Listo! Ya está destacado. Lo revisaremos en breve.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_listo_ya_esta_destacado_lo_revisaremos), Toast.LENGTH_LONG).show()
                 }
                 refreshAll()
             }
             FeaturedPurchaseEvent.Pending -> {
                 playQueue.clear()
-                Toast.makeText(this, "Pago pendiente: se activará cuando Google Play lo confirme.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_pago_pendiente_se_activara_cuando_google), Toast.LENGTH_LONG).show()
             }
             FeaturedPurchaseEvent.Canceled -> playQueue.clear()
             is FeaturedPurchaseEvent.Failed -> {

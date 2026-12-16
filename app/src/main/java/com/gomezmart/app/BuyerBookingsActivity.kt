@@ -13,6 +13,7 @@ import com.gomezmart.app.databinding.ActivityBuyerBookingsBinding
 import com.gomezmart.app.databinding.ItemBuyerBookingBinding
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class BuyerBookingsActivity : BaseActivity() {
 
@@ -81,30 +82,30 @@ class BuyerBookingsActivity : BaseActivity() {
             val item = items[position]
             with(holder.b) {
                 tvBookingRoomName.text = item.roomName
-                tvBookingStay.text = "Estadía: ${item.stayNights} noches"
+                tvBookingStay.text = tr(R.string.c_estadia_noches, item.stayNights)
                 
                 val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
-                tvBookingDate.text = "Fecha: ${sdf.format(Date(item.bookingDate))}"
+                tvBookingDate.text = tr(R.string.c_fecha, sdf.format(Date(item.bookingDate)))
 
                 tvBookingStatusNote.visibility = View.GONE
                 when (item.status) {
                     "PENDING" -> {
-                        chipBookingStatus.text = "PENDIENTE"
+                        chipBookingStatus.text = tr(R.string.c_pendiente)
                         chipBookingStatus.setChipBackgroundColorResource(R.color.orange_50)
                         chipBookingStatus.setTextColor(root.context.getColor(R.color.orange_600))
                     }
                     "ACCEPTED" -> {
-                        chipBookingStatus.text = "ACEPTADA ✅"
+                        chipBookingStatus.text = tr(R.string.c_aceptada)
                         chipBookingStatus.setChipBackgroundColorResource(R.color.emerald_50)
                         chipBookingStatus.setTextColor(root.context.getColor(R.color.emerald_600))
                     }
                     "REJECTED" -> {
-                        chipBookingStatus.text = "RECHAZADA ❌"
+                        chipBookingStatus.text = tr(R.string.c_rechazada)
                         chipBookingStatus.setChipBackgroundColorResource(R.color.red_50)
                         chipBookingStatus.setTextColor(root.context.getColor(R.color.red_600))
                     }
                     "CANCELLED" -> {
-                        chipBookingStatus.text = "CANCELADA ❌"
+                        chipBookingStatus.text = tr(R.string.c_cancelada)
                         chipBookingStatus.setChipBackgroundColorResource(R.color.red_50)
                         chipBookingStatus.setTextColor(root.context.getColor(R.color.red_600))
                         tvBookingStatusNote.visibility = View.VISIBLE

@@ -122,6 +122,8 @@ class GomezmartApplication : Application() {
     override fun attachBaseContext(base: Context) {
         super.attachBaseContext(base)
         SplitCompat.install(this)
+        // Textos del código en el idioma elegido (ver util/Tr).
+        com.gomezmart.app.util.Tr.init(this)
     }
 
     override fun onCreate() {

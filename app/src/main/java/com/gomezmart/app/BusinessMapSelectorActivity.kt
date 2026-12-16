@@ -24,6 +24,7 @@ import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 import java.io.File
+import com.gomezmart.app.util.tr
 
 class BusinessMapSelectorActivity : BaseActivity() {
 
@@ -166,7 +167,7 @@ class BusinessMapSelectorActivity : BaseActivity() {
                     selectedLat = center.latitude
                     selectedLng = center.longitude
                 } else {
-                    Toast.makeText(this, "Por favor selecciona una ubicación en el mapa", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_por_favor_selecciona_una_ubicacion_en), Toast.LENGTH_SHORT).show()
                     return@setOnClickListener
                 }
             }
@@ -229,7 +230,7 @@ class BusinessMapSelectorActivity : BaseActivity() {
                 } else if (requestPermissionIfNeeded) {
                     Toast.makeText(
                         this@BusinessMapSelectorActivity,
-                        "No se pudo obtener señal GPS. Puedes mover el pin manualmente en el mapa.",
+                        tr(R.string.c_no_se_pudo_obtener_senal_gps),
                         Toast.LENGTH_SHORT
                     ).show()
                 }

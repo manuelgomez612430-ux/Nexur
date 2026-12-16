@@ -30,6 +30,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class AccountsActivity : BaseActivity() {
 
@@ -102,12 +103,12 @@ class AccountsActivity : BaseActivity() {
         binding.btnSyncIndicatorAccounts.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización de Cuentas")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus")
-                .setPositiveButton("Sincronizar ahora") { _, _ ->
+                .setTitle(tr(R.string.c_sincronizacion_de_cuentas))
+                .setMessage(tr(R.string.c_estado_red, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ ->
                     SyncManager(this).scheduleOfflineSync()
                 }
-                .setNegativeButton("Cerrar", null).show()
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -252,7 +253,7 @@ class AccountsActivity : BaseActivity() {
                     5 -> showDeleteConfirmation(account)
                 }
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
     }
 
@@ -298,9 +299,9 @@ class AccountsActivity : BaseActivity() {
                 }
 
                 AlertDialog.Builder(this@AccountsActivity)
-                    .setTitle("📋 Movimientos: ${account.name}")
+                    .setTitle(tr(R.string.c_movimientos, account.name))
                     .setMessage(msg)
-                    .setPositiveButton("Cerrar", null)
+                    .setPositiveButton(tr(R.string.c_cerrar), null)
                     .show()
             }
         }
@@ -313,7 +314,7 @@ class AccountsActivity : BaseActivity() {
         }
 
         val etAmount = EditText(this).apply {
-            hint = "Monto (${CurrencyManager.getSymbol(this@AccountsActivity)}) (Ej: 100.00)"
+            hint = tr(R.string.c_monto_ej_100_00, CurrencyManager.getSymbol(this@AccountsActivity))
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
         val etNote = EditText(this).apply {
@@ -328,17 +329,17 @@ class AccountsActivity : BaseActivity() {
 
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setMessage("Saldo actual: ${CurrencyManager.format(account.balance, this)}")
+            .setMessage(tr(R.string.c_saldo_actual, CurrencyManager.format(account.balance, this)))
             .setView(container)
             .setPositiveButton(if (isDeposit) "Ingresar" else "Retirar") { _, _ ->
                 val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
                 val note = etNote.text.toString().trim()
                 if (amount <= 0.0) {
-                    Toast.makeText(this, "Ingresa un monto válido", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_ingresa_un_monto_valido), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 if (!isDeposit && amount > account.balance) {
-                    Toast.makeText(this, "El monto supera el saldo disponible en esta cuenta", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_el_monto_supera_el_saldo_disponible), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -364,16 +365,16 @@ class AccountsActivity : BaseActivity() {
                     SyncManager(this@AccountsActivity).syncLogToCloud(log)
                     SyncManager(this@AccountsActivity).scheduleOfflineSync()
 
-                    Toast.makeText(this@AccountsActivity, "Saldo actualizado: ${CurrencyManager.format(newBalance, this@AccountsActivity)}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountsActivity, tr(R.string.c_saldo_actualizado, CurrencyManager.format(newBalance, this@AccountsActivity)), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun showTransferDialog(preselectedFrom: AccountEntity?) {
         if (currentAccounts.size < 2) {
-            Toast.makeText(this, "Necesitas al menos 2 cuentas registradas para transferir entre ellas", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_necesitas_al_menos_2_cuentas_registradas), Toast.LENGTH_SHORT).show()
             return
         }
 
@@ -385,7 +386,7 @@ class AccountsActivity : BaseActivity() {
         val accountLabels = currentAccounts.map { "${it.name} (${CurrencyManager.format(it.balance, this@AccountsActivity)})" }
 
         val tvFrom = TextView(this).apply {
-            text = "Cuenta de Origen (de donde sale):"
+            text = tr(R.string.c_cuenta_de_origen_de_donde_sale)
             textSize = 12f
         }
         val spinnerFrom = Spinner(this).apply {
@@ -397,7 +398,7 @@ class AccountsActivity : BaseActivity() {
         }
 
         val tvTo = TextView(this).apply {
-            text = "Cuenta de Destino (a donde entra):"
+            text = tr(R.string.c_cuenta_de_destino_a_donde_entra)
             textSize = 12f
             setPadding(0, 24, 0, 0)
         }
@@ -408,7 +409,7 @@ class AccountsActivity : BaseActivity() {
         }
 
         val etAmount = EditText(this).apply {
-            hint = "Monto a transferir (${CurrencyManager.getSymbol(this@AccountsActivity)})"
+            hint = tr(R.string.c_monto_a_transferir, CurrencyManager.getSymbol(this@AccountsActivity))
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         }
 
@@ -419,20 +420,20 @@ class AccountsActivity : BaseActivity() {
         container.addView(etAmount)
 
         AlertDialog.Builder(this)
-            .setTitle("🔄 Transferir entre Cuentas")
+            .setTitle(tr(R.string.c_transferir_entre_cuentas))
             .setView(container)
-            .setPositiveButton("Transferir") { _, _ ->
+            .setPositiveButton(tr(R.string.c_transferir)) { _, _ ->
                 val fromIdx = spinnerFrom.selectedItemPosition
                 val toIdx = spinnerTo.selectedItemPosition
                 val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
 
                 if (fromIdx !in currentAccounts.indices || toIdx !in currentAccounts.indices) return@setPositiveButton
                 if (fromIdx == toIdx) {
-                    Toast.makeText(this, "Elige dos cuentas diferentes", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_elige_dos_cuentas_diferentes), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
                 if (amount <= 0.0) {
-                    Toast.makeText(this, "Ingresa un monto válido", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_ingresa_un_monto_valido), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -440,7 +441,7 @@ class AccountsActivity : BaseActivity() {
                 val toAcc = currentAccounts[toIdx]
 
                 if (amount > fromAcc.balance) {
-                    Toast.makeText(this, "Saldo insuficiente en ${fromAcc.name}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_saldo_insuficiente_en, fromAcc.name), Toast.LENGTH_SHORT).show()
                     return@setPositiveButton
                 }
 
@@ -462,10 +463,10 @@ class AccountsActivity : BaseActivity() {
                     SyncManager(this@AccountsActivity).syncLogToCloud(log)
                     SyncManager(this@AccountsActivity).scheduleOfflineSync()
 
-                    Toast.makeText(this@AccountsActivity, "Transferencia realizada: ${fromAcc.name} ➔ ${toAcc.name} ✅", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountsActivity, tr(R.string.c_transferencia_realizada, fromAcc.name, toAcc.name), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -485,7 +486,7 @@ class AccountsActivity : BaseActivity() {
             val currPrefix = com.gomezmart.app.util.CurrencyManager.getPrefix(this@AccountsActivity)
             val currSym = com.gomezmart.app.util.CurrencyManager.getSymbol(this@AccountsActivity)
             prefixText = currPrefix
-            hint = "Saldo disponible ahora ($currSym)"
+            hint = tr(R.string.c_saldo_disponible_ahora, currSym)
         }
         val btnCancel = dialogView.findViewById<MaterialButton>(R.id.btnCancelAccount)
         val btnSave = dialogView.findViewById<MaterialButton>(R.id.btnSaveAccount)
@@ -515,7 +516,7 @@ class AccountsActivity : BaseActivity() {
         btnPresetInterbank?.setOnClickListener { applyPreset("Interbank", "Cuenta Interbank") }
 
         if (accountToEdit != null) {
-            tvTitle.text = "Editar Cuenta 💳"
+            tvTitle.text = tr(R.string.c_editar_cuenta)
             if (accountToEdit.origin == "PERSONAL") {
                 toggleOrigin?.check(R.id.btnOriginPersonal)
             } else {
@@ -543,7 +544,7 @@ class AccountsActivity : BaseActivity() {
             val selectedOrigin = if (toggleOrigin?.checkedButtonId == R.id.btnOriginPersonal) "PERSONAL" else "BUSINESS"
 
             if (name.isEmpty()) {
-                etName.error = "Ingrese un nombre"
+                etName.error = tr(R.string.c_ingrese_un_nombre)
                 return@setOnClickListener
             }
 
@@ -579,7 +580,7 @@ class AccountsActivity : BaseActivity() {
                 syncBusinessBudgetWithAccounts()
 
                 SyncManager(this@AccountsActivity).scheduleOfflineSync()
-                Toast.makeText(this@AccountsActivity, "Cuenta guardada correctamente ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AccountsActivity, tr(R.string.c_cuenta_guardada_correctamente), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
@@ -588,19 +589,19 @@ class AccountsActivity : BaseActivity() {
 
     private fun showDeleteConfirmation(account: AccountEntity) {
         AlertDialog.Builder(this)
-            .setTitle("🗑️ ¿Eliminar Cuenta?")
-            .setMessage("¿Deseas eliminar '${account.name}' de tus cuentas registradas?")
-            .setPositiveButton("Sí, Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_cuenta))
+            .setMessage(tr(R.string.c_deseas_eliminar_de_tus_cuentas_registrad, account.name))
+            .setPositiveButton(tr(R.string.c_si_eliminar)) { _, _ ->
                 lifecycleScope.launch {
                     val deleted = account.copy(isDeleted = true, isSynced = false)
                     database.accountDao().update(deleted)
                     syncBusinessBudgetWithAccounts()
 
                     SyncManager(this@AccountsActivity).scheduleOfflineSync()
-                    Toast.makeText(this@AccountsActivity, "Cuenta eliminada", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@AccountsActivity, tr(R.string.c_cuenta_eliminada), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -632,11 +633,11 @@ class AccountsActivity : BaseActivity() {
                 }
 
                 if (item.origin == "PERSONAL") {
-                    tvAccountOrigin.text = "👤 Personal"
+                    tvAccountOrigin.text = tr(R.string.c_personal)
                     tvAccountOrigin.setBackgroundResource(R.drawable.bg_pill_purple_light)
                     tvAccountOrigin.setTextColor(getColor(R.color.purple_600))
                 } else {
-                    tvAccountOrigin.text = "💼 Caja Negocio"
+                    tvAccountOrigin.text = tr(R.string.c_caja_negocio)
                     tvAccountOrigin.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                     tvAccountOrigin.setTextColor(getColor(R.color.emerald_600))
                 }

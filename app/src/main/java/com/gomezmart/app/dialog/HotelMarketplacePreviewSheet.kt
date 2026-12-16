@@ -49,6 +49,7 @@ import java.io.File
 import java.lang.ref.WeakReference
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import com.gomezmart.app.util.tr
 
 /**
  * Vista previa rápida y minimalista de un hospedaje desde el Mercado:
@@ -460,7 +461,7 @@ object HotelMarketplacePreviewSheet {
             tvPrice.text = if (room.priceFrom) "Desde $formatted / noche" else "$formatted / noche"
         } else {
             tvPrice.visibility = View.VISIBLE
-            tvPrice.text = "Consultar precio"
+            tvPrice.text = tr(R.string.c_consultar_precio)
         }
 
         val photoUrl = room.resolvedPhotoUrls().firstOrNull()
@@ -611,7 +612,7 @@ object HotelMarketplacePreviewSheet {
     ) {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null || user.isAnonymous) {
-            Toast.makeText(activity, "Inicia sesión para chatear con el hospedaje 🔐", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, tr(R.string.c_inicia_sesion_para_chatear_con_el), Toast.LENGTH_SHORT).show()
             return
         }
         val myUid = user.uid

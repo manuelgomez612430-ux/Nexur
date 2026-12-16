@@ -17,6 +17,7 @@ import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
 import com.gomezmart.app.data.ProductStoreConfig
 import com.gomezmart.app.util.ProductStoreComplianceValidator
+import com.gomezmart.app.util.tr
 
 /**
  * Editor inline de política de cambios, devoluciones y garantía para el consumidor.
@@ -41,13 +42,13 @@ object ProductStorePoliciesDialog {
         scroll.addView(root)
 
         root.addView(TextView(context).apply {
-            text = "🔄 Política de Cambios y Garantía"
+            text = tr(com.gomezmart.app.R.string.c_politica_de_cambios_y_garantia)
             textSize = 18.5f
             setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#0F172A"))
         })
         root.addView(TextView(context).apply {
-            text = "Una política transparente protege a tus clientes y aumenta las ventas en tu tienda."
+            text = tr(com.gomezmart.app.R.string.c_una_politica_transparente_protege_a_tus)
             textSize = 12.5f
             setTextColor(Color.parseColor("#475569"))
             setPadding(0, (4 * d).toInt(), 0, (12 * d).toInt())
@@ -82,7 +83,7 @@ object ProductStorePoliciesDialog {
             null,
             com.google.android.material.R.attr.textInputOutlinedStyle
         ).apply {
-            hint = "Detalle claro de tu política de cambios/devoluciones"
+            hint = tr(com.gomezmart.app.R.string.c_detalle_claro_de_tu_politica_de)
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -122,7 +123,7 @@ object ProductStorePoliciesDialog {
             null,
             com.google.android.material.R.attr.textInputOutlinedStyle
         ).apply {
-            hint = "Resumen de garantía o autenticidad"
+            hint = tr(com.gomezmart.app.R.string.c_resumen_de_garantia_o_autenticidad)
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
             helperText = "Ej. Productos originales sellados con garantía de tienda"
             layoutParams = LinearLayout.LayoutParams(
@@ -137,7 +138,7 @@ object ProductStorePoliciesDialog {
         root.addView(tilWarranty)
 
         val btnSave = MaterialButton(context).apply {
-            text = "Guardar políticas ✨"
+            text = tr(com.gomezmart.app.R.string.c_guardar_politicas)
             isAllCaps = false
             setBackgroundColor(Color.parseColor("#7C3AED"))
             setTextColor(Color.WHITE)
@@ -153,12 +154,12 @@ object ProductStorePoliciesDialog {
             val detail = etDetail.text?.toString()?.trim().orEmpty()
             val warranty = etWarranty.text?.toString()?.trim().orEmpty().ifBlank { "Productos verificados con garantía de tienda" }
             if (detail.length < 10) {
-                Toast.makeText(context, "Escribe una política clara de al menos 10 caracteres", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, tr(com.gomezmart.app.R.string.c_escribe_una_politica_clara_de_al), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             val flagged = ProductStoreComplianceValidator.findProhibitedPhrases(detail, warranty)
             if (flagged.isNotEmpty()) {
-                Toast.makeText(context, "⚠️ Texto no permitido por políticas al consumidor: \"${flagged.first()}\"", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, tr(com.gomezmart.app.R.string.c_texto_no_permitido_por_politicas_al, flagged.first()), Toast.LENGTH_LONG).show()
                 return@setOnClickListener
             }
             onSave(

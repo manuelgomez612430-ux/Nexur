@@ -39,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.*
+import com.gomezmart.app.util.tr
 
 private const val HOTEL_HOY_PREF = "home_hotel_hoy_hidden"
 
@@ -149,7 +150,7 @@ class HotelHomeFragment : Fragment() {
         // Hero: Subir negocio al mercado / Mi página web
         b.cardMarketHero.setOnClickListener {
             if (!com.gomezmart.app.util.AppRemoteConfigGuard.isFeatureEnabled(requireContext(), "hotel_online_bookings", true)) {
-                Toast.makeText(requireContext(), "Las reservas online del mercado están en mantenimiento temporal.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), tr(com.gomezmart.app.R.string.c_las_reservas_online_del_mercado_estan), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
             handleMarketClick()
@@ -242,22 +243,22 @@ class HotelHomeFragment : Fragment() {
                     setPadding(hPad, topPad, hPad, 0)
                 }
                 val cbDontShowAgain = android.widget.CheckBox(requireContext()).apply {
-                    text = "No volver a mostrar otra vez"
+                    text = tr(com.gomezmart.app.R.string.c_no_volver_a_mostrar_otra_vez)
                     textSize = 13.5f
                 }
                 dialogContainer.addView(cbDontShowAgain)
 
                 androidx.appcompat.app.AlertDialog.Builder(requireContext())
-                    .setTitle("Crear página de negocio")
-                    .setMessage("Antes de subir al mercado tu negocio, vamos a crear tu página.")
+                    .setTitle(tr(com.gomezmart.app.R.string.c_crear_pagina_de_negocio))
+                    .setMessage(tr(com.gomezmart.app.R.string.c_antes_de_subir_al_mercado_tu))
                     .setView(dialogContainer)
-                    .setNegativeButton("Salir") { _, _ ->
+                    .setNegativeButton(tr(com.gomezmart.app.R.string.c_salir)) { _, _ ->
                         if (cbDontShowAgain.isChecked) {
                             bizPrefs.edit().putBoolean("HOTEL_hide_create_page_intro", true).apply()
                             renderTools()
                         }
                     }
-                    .setPositiveButton("Crear mi página") { _, _ ->
+                    .setPositiveButton(tr(com.gomezmart.app.R.string.c_crear_mi_pagina)) { _, _ ->
                         if (cbDontShowAgain.isChecked) {
                             bizPrefs.edit().putBoolean("HOTEL_hide_create_page_intro", true).apply()
                         }
@@ -283,15 +284,15 @@ class HotelHomeFragment : Fragment() {
             b.cardMarketHero.visibility = View.VISIBLE
             val isHotelOnline = bizPrefs.getBoolean("HOTEL_is_online", bizPrefs.getBoolean("is_online_store", false))
             if (isHotelOnline) {
-                b.tvMarketHeroTag.text = "🌐 PÁGINA PUBLICADA · ROL DUEÑO"
-                b.tvMarketHeroTitle.text = "Mi Página & Catálogo Online"
-                b.tvMarketHeroSubtitle.text = "Visible en el Mercado · Gestiona vitrina y reservas"
-                b.tvMarketHeroAction.text = "Ver en vivo ➔"
+                b.tvMarketHeroTag.text = tr(com.gomezmart.app.R.string.c_pagina_publicada_rol_dueno)
+                b.tvMarketHeroTitle.text = tr(com.gomezmart.app.R.string.c_mi_pagina_catalogo_online)
+                b.tvMarketHeroSubtitle.text = tr(com.gomezmart.app.R.string.c_visible_en_el_mercado_gestiona_vitrina)
+                b.tvMarketHeroAction.text = tr(com.gomezmart.app.R.string.c_ver_en_vivo)
             } else {
-                b.tvMarketHeroTag.text = "🔒 MODO PRIVADO · SIN PUBLICAR"
-                b.tvMarketHeroTitle.text = "Prepara y publica tu hospedaje"
-                b.tvMarketHeroSubtitle.text = "Gestiona en privado sin prisa · Al publicar activas tu rol Dueño"
-                b.tvMarketHeroAction.text = "Preparar página ➔"
+                b.tvMarketHeroTag.text = tr(com.gomezmart.app.R.string.c_modo_privado_sin_publicar)
+                b.tvMarketHeroTitle.text = tr(com.gomezmart.app.R.string.c_prepara_y_publica_tu_hospedaje)
+                b.tvMarketHeroSubtitle.text = tr(com.gomezmart.app.R.string.c_gestiona_en_privado_sin_prisa_al)
+                b.tvMarketHeroAction.text = tr(com.gomezmart.app.R.string.c_preparar_pagina)
             }
         }
 
@@ -471,7 +472,7 @@ class HotelHomeFragment : Fragment() {
             binding.btnHotelPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, strokeColorRes))
             binding.btnHotelPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, bgColorRes))
         } else {
-            binding.btnHotelPlanPro.text = "⭐ Comprar Plan Profesional"
+            binding.btnHotelPlanPro.text = tr(com.gomezmart.app.R.string.c_comprar_plan_profesional)
             binding.btnHotelPlanPro.setTextColor(ContextCompat.getColor(ctx, R.color.purple_700))
             binding.btnHotelPlanPro.strokeColor = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_200))
             binding.btnHotelPlanPro.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(ctx, R.color.purple_50))
@@ -500,7 +501,7 @@ class HotelHomeFragment : Fragment() {
             try {
                 startActivity(intent)
             } catch (e: Exception) {
-                context?.let { Toast.makeText(it, "Error al abrir la opción: ${e.message}", Toast.LENGTH_SHORT).show() }
+                context?.let { Toast.makeText(it, tr(com.gomezmart.app.R.string.c_error_al_abrir_la_opcion, e.message), Toast.LENGTH_SHORT).show() }
             }
         }
     }
@@ -525,14 +526,14 @@ class HotelHomeFragment : Fragment() {
         if (isCollab) {
             val collabName = collabPrefs.getString("collab_name", "Colaborador")
             val collabRole = collabPrefs.getString("collab_role", "EQUIPO")
-            b.tvWelcome.text = "¡Hola, $collabName! 👋"
-            b.tvHotelDate.text = "Rol: $collabRole"
+            b.tvWelcome.text = tr(com.gomezmart.app.R.string.c_hola_2, collabName)
+            b.tvHotelDate.text = tr(com.gomezmart.app.R.string.c_rol, collabRole)
         } else {
             val userFullName = appPrefs.getString("user_full_name", null)?.takeIf { it.isNotBlank() }
                 ?: bizPrefs.getString("${bType}_owner_name", null)?.takeIf { it.isNotBlank() }
                 ?: FirebaseAuth.getInstance().currentUser?.displayName?.takeIf { it.isNotBlank() }
                 ?: bName
-            b.tvWelcome.text = "¡Hola, $userFullName! 👋"
+            b.tvWelcome.text = tr(com.gomezmart.app.R.string.c_hola_2, userFullName)
             val sdf = SimpleDateFormat("EEEE, d 'de' MMMM", Locale("es", "PE"))
             b.tvHotelDate.text = sdf.format(Date()).replaceFirstChar { it.uppercase() }
         }
@@ -577,11 +578,11 @@ class HotelHomeFragment : Fragment() {
                         b.tvStatDirty.text = dirtyCount.toString()
 
                         val occupancyPercent = if (total > 0) ((occupied.toDouble() / total) * 100).toInt() else 0
-                        b.tvOccupancyBadge.text = "$occupancyPercent% Ocupado"
+                        b.tvOccupancyBadge.text = tr(com.gomezmart.app.R.string.c_ocupado, occupancyPercent)
                         b.progressOccupancy.progress = occupancyPercent
 
                         b.tvQuickLimpiezaLabel.text = if (dirtyCount > 0) "Aseo ($dirtyCount)" else "Aseo al día"
-                        b.tvRoomsSummary.text = "$free de $total habitaciones disponibles"
+                        b.tvRoomsSummary.text = tr(com.gomezmart.app.R.string.c_de_habitaciones_disponibles, free, total)
 
                         // Salidas de hoy (incluye las vencidas): huéspedes alojados con salida hasta el fin del día.
                         val endOfToday = startOfToday + 24L * 60 * 60 * 1000
@@ -610,7 +611,7 @@ class HotelHomeFragment : Fragment() {
             val rooms = dbInstance.hotelDao().getAllRooms().first()
             val freeRooms = rooms.filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
             if (freeRooms.isEmpty()) {
-                Toast.makeText(safeCtx, "No hay habitaciones libres en este momento", Toast.LENGTH_SHORT).show()
+                Toast.makeText(safeCtx, tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_libres_en_este), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             if (freeRooms.size == 1) {
@@ -647,7 +648,7 @@ class HotelHomeFragment : Fragment() {
             val rooms = dbInstance.hotelDao().getAllRooms().first()
             val occupiedRooms = rooms.filter { it.status == "OCCUPIED" }
             if (occupiedRooms.isEmpty()) {
-                Toast.makeText(safeCtx, "No hay habitaciones ocupadas en este momento", Toast.LENGTH_SHORT).show()
+                Toast.makeText(safeCtx, tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_ocupadas_en_este), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             showRoomSelectionBottomSheet(
@@ -677,7 +678,7 @@ class HotelHomeFragment : Fragment() {
             }.timeInMillis
             val dirtyRooms = rooms.filter { it.status == "DIRTY" || it.status == "MAINTENANCE" || it.lastCleaned < startOfToday }
             if (dirtyRooms.isEmpty()) {
-                Toast.makeText(safeCtx, "¡Todas las habitaciones están aseadas! ✨", Toast.LENGTH_SHORT).show()
+                Toast.makeText(safeCtx, tr(com.gomezmart.app.R.string.c_todas_las_habitaciones_estan_aseadas), Toast.LENGTH_SHORT).show()
                 return@launch
             }
             showRoomSelectionBottomSheet(
@@ -813,7 +814,7 @@ class HotelHomeFragment : Fragment() {
                     itemBinding.tvSheetRoomEmoji.setTextColor(ContextCompat.getColor(safeCtx, theme.textRes))
                     itemBinding.tvSheetRoomEmoji.background = makeRoundedPill(safeCtx, theme.softBgRes, theme.strokeRes, 13f)
 
-                    itemBinding.tvSheetRoomName.text = "Habitación ${room.number}"
+                    itemBinding.tvSheetRoomName.text = tr(com.gomezmart.app.R.string.c_habitacion, room.number)
                     val floorText = if (room.floor > 0) " · Piso ${room.floor}" else ""
                     itemBinding.tvSheetRoomDetail.text = "${room.type}$floorText"
 

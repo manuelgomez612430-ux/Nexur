@@ -1,0 +1,320 @@
+621	The margin must be between 1% and 99%
+622	The original message is no longer in this history
+623	The Online Marketplace for loans is under temporary maintenance.
+624	The module was installed successfully on your device. Do you want to open it now?
+625	⚠️ The amount exceeds the outstanding balance (Max: %1$s)
+626	The amount exceeds the available balance in this account
+627	The reason is required
+628	The name is required
+629	The name can't be empty
+630	The start number must be less than or equal to the end number
+631	The maximum term must be at least 60 days (e.g. 2 months or 9 weeks)
+632	The product '%1$s' already exists in the inventory
+633	The PDF report is part of the paid plans
+634	The total accumulated balance of all debts is %1$s.\n\nDo you want to mark EVERYTHING as paid now?
+635	The voice recognition service is not enabled on this device
+636	The system doesn't change when editing an existing expense
+637	The phone is used to send them reminders via WhatsApp.
+638	The seller hasn't registered WhatsApp
+639	Eligible for the official blue badge ✓ and exclusive frames for your logo.
+640	Choose who
+641	Choose from the list
+642	Choose product (simulation only)
+643	Choose a customer from the list
+644	Choose the customer and enter how much they're paying you.
+645	Choose how you want to add your product photos
+646	Choose two different accounts
+647	Choose the business to verify
+648	Choose the star products that will appear first in your store's showcase.
+649	Choose or type the origin
+650	Choose a new image for this space
+651	Bulk Delete
+652	%1$s removed from your friends
+653	Deleted from history
+654	Deleting chat... ⏳
+655	Deleting data of %1$s in the cloud and on this phone...
+656	Deleting data of %1$s and updating your role...
+657	Deleting %1$s...\nFreeing ~%2$s MB of storage.
+658	Deleting profiles, stores, marketplace catalog, inventories, chats and images. Please don't close the app...
+659	Delete "%1$s"? ⚠️
+660	Delete
+661	🗑️ Delete
+662	Delete?
+663	Delete chat?
+664	Delete Customer
+665	Delete customer
+666	🗑️ Delete Customer?
+667	Delete commitment
+668	🗑️  Delete obsolete conversation
+669	Delete backup
+670	Delete cloud backup?
+671	🗑️ Delete Account?
+672	Delete account?
+673	Permanently Delete Account? ⚠️
+674	Remove from friends
+675	delete this chat
+676	Delete this chat?
+677	Delete photo?
+678	Delete expense?
+679	Delete option
+680	Delete business
+681	Delete business and all its data
+682	Delete offer
+683	Delete by Range
+684	Delete budget?
+685	Delete product
+686	Delete Supplier
+687	Delete record
+688	Delete selected?
+689	Delete location?
+690	Delete Sale
+691	Issue
+692	Issue Receipt
+693	Issue Sales Note
+694	Let's start 👋
+695	Start
+696	Start from scratch
+697	Start over?
+698	Starts: %1$s
+699	Startup / Independent store
+700	Water Company
+701	Electric Company
+702	👑 Business
+703	%1$s in local files of this chat
+704	In the system: %1$s. How many did you count?
+705	%1$s in the Cloud + %2$s AI/month
+706	%1$s in the Cloud + Your own logo on receipts
+707	%1$s ONLINE
+708	On the Free plan, receipts show the GoMezMart logo. Unlock it from the Basic Plan (%1$s).
+709	What area does your business specialize in?
+710	%1$s %2$s · %3$s total
+711	Turn on the phone's Location for precise GPS; updating via network...
+712	We found a backup of your chats from %1$s
+713	Link sent to %1$s 📩
+714	Link sent to %1$s. Open it and come back to this screen.
+715	Got it
+716	Got it 👍
+717	I understand that this page's data will be deleted and it will be like new
+718	SHARED ENVIRONMENT ✨
+719	Check-in: %1$s • Delivery: %2$s
+720	Signing in as collaborator...
+721	Enter
+722	Enter anyway
+723	SENT 📦
+724	Sending...
+725	Send
+726	Send Receipt
+727	Send receipt
+728	Send PDF Receipt
+729	Send report 🚩
+730	Send Link
+731	🛏️ Send available rooms
+732	send images
+733	send messages to users
+734	Send order
+735	Send order via:
+736	Send via...
+737	Send via WhatsApp
+738	SEND REPORT TO SUPPORT 🚀
+739	💬 Send message request
+740	SEND RESERVATION REQUEST
+741	Send verification request
+742	send friend requests
+743	Send receipt via:
+744	send an order
+745	📲 Send WhatsApp to Customer
+746	📦 Nationwide shipping
+747	⚙️ Shipping, Hours and Store
+748	Team · %1$s
+749	Error: %1$s
+750	Error opening Assets: %1$s
+751	Error opening camera: %1$s
+752	Error opening Check-in: %1$s
+753	Error opening Customers: %1$s
+754	Error opening Collections: %1$s
+755	Error opening Team Management: %1$s
+756	Error opening Inventory: %1$s
+757	Error opening the camera
+758	Error opening the photo to crop
+759	Error opening management: %1$s
+760	Error opening the option: %1$s
+761	Error opening Maintenance: %1$s
+762	Error opening New Loan: %1$s
+763	Error opening Reservations: %1$s
+764	Error opening WhatsApp
+765	Error accepting
+766	Error accepting reservation: %1$s
+767	Error accepting request
+768	Error updating the loan
+769	Error updating priority
+770	Error blocking user
+771	Error searching customer data
+772	Error loading some orders
+773	Error loading data
+774	Error loading the image to edit
+775	Error loading profile
+776	Error loading stock
+777	Error signing out: %1$s
+778	Error creating password: %1$s
+779	Error deleting customer
+780	Error deleting account: %1$s
+781	Error deleting data: %1$s
+782	Error deleting the chat: %1$s
+783	Error deleting business: %1$s
+784	Error sending request: %1$s
+785	Error exporting: %1$s
+786	Error generating receipt
+787	Error generating Excel: %1$s
+788	Error generating PDF
+789	Error generating PDF: %1$s
+790	Error saving: %1$s
+791	Error saving rating
+792	Error saving to inventory
+793	Error saving to the cloud
+794	Error saving profile: %1$s
+795	Error starting history: %1$s
+796	Error installing: %1$s
+797	Error getting city
+798	Error processing the selected image
+799	Error publishing update
+800	Error rejecting reservation: %1$s
+801	Error rejecting request
+802	Error recommending product: %1$s
+803	Error removing collaborator
+804	Error rendering PDF
+805	Error uploading image: %1$s
+806	Error uploading image. Please try again.
+807	Connection error with SUNAT/RENIEC
+808	Printing error: %1$s
+809	AI proposal error
+810	AI error: %1$s
+811	It's the total money you've invested in your business or the money you have available to work with.
+812	It's the room's cover
+813	It's what you paid for the product. The system uses it to tell you how much real profit you have.
+814	It's a new customer (Cancel)
+815	Scan ID
+816	Scan expense with Nexi AI
+817	Scan canceled
+818	Quick scan active · tap Done when finished
+819	Scanner not available
+820	Enter who you're selling to on credit
+821	Enter how much cash you counted
+822	Enter the amount
+823	Enter the amount to calculate
+824	Enter the reason
+825	Enter the name
+826	Enter the guest's name
+827	Enter the product name
+828	Enter the product name first
+829	Enter the PIN
+830	Enter the price
+831	Type ELIMINAR
+832	Enter what you counted
+833	Enter the 6 digits from the SMS
+834	Enter the report details ⚠️
+835	Write your introduction message...
+836	Enter your current PIN to remove it.
+837	Enter a valid phone (e.g. 987 654 321)
+838	Type a message...
+839	Enter an amount greater than 0
+840	Enter a valid amount
+841	Enter a name
+842	Enter a name for the category
+843	Write a clear title for the offer
+844	Write a clear policy of at least 10 characters
+845	typing...
+846	💬 Message the guest
+847	⭐ Write a review
+848	Listening... Tap to stop
+849	Listening to your voice...
+850	That email isn't valid.
+851	That's your own QR code 😄
+852	That QR isn't a team invitation.
+853	☁️ Cloud Storage Full (15 MB)
+854	Not enough cloud storage
+855	Space freed (%1$s)
+856	Wait for them to accept your message request
+857	Wait for the calculation to finish
+858	Waiting for the request to be accepted...
+859	This action will permanently delete %1$s and ALL their loans, payments and history. Are you sure?
+860	This action will delete all recorded reports. It can't be undone.
+861	This action is IRREVERSIBLE. The following will be permanently deleted:\n\n
+862	This register was already closed
+863	This conversation is closed.
+864	This Google account is already registered on GoMezMart. Do you want to sign in?
+865	This account was deleted (read only)
+866	This account is no longer available
+867	This is your own lender
+868	This is your own store
+869	This lender has the official GoMezMart blue badge.\n\n• Verified business identity\n• Active official subscription\n• Backed in the Online Marketplace
+870	This room already exists
+871	This room already has an active stay
+872	This page is temporarily unavailable
+873	This wall is now independent
+874	This wall will now sync across all floors
+875	This post was removed by moderation 🛡️
+876	This request was rejected
+877	This store is currently unavailable 🛡️
+878	This store is no longer published in the Marketplace
+879	Set budget
+880	Stay deleted
+881	Stay: %1$s nights
+882	STAYS
+883	Account statement for %1$s
+884	INSTALLMENT STATUS (UNIFIED)
+885	PAYMENT STATUS
+886	Sync Status
+887	YOUR SUBSCRIPTION STATUS
+888	Status: %1$s\nNetwork: %2$s
+889	Status: %1$s\nNetwork: %2$s\n\nDo you want to force uploading all data now?
+890	Status: %1$s\nNetwork: %2$s\n\nDo you want to sync now?
+891	Status: %1$s\nNetwork: %2$s\n\nYour customers' and loans' data is saved automatically in the cloud when you have internet.
+892	✓ Stay paid in full
+893	Stay extended successfully
+894	🚧 %1$s will be available soon.
+895	You're trying to open a system in guest mode. You can use them, but your data will be saved on your phone and you won't have backup, sync with your other devices, or be able to sell on the online marketplace.
+896	⭐ You're trying a solid frame from the Professional Plan. Activate the Professional Plan to save it or the Business Plan to unlock all 45 designs.
+897	Are you sure you want to delete '%1$s'?
+898	Are you sure you want to delete all records? This action can't be undone.
+899	Are you sure you want to delete ALL sales? This action can't be undone.
+900	Are you sure you want to sign out of your account?
+901	Are you sure you want to delete this account payable? This action can't be undone.
+902	Are you sure you want to delete the analysis of '%1$s'?
+903	Are you sure you want to delete %1$s assets from the inventory?
+904	👁️ You're viewing %1$s as your customers see it
+905	This official channel always stays pinned at the top
+906	This code is already in the list
+907	⚠️ This code already belongs to: %1$s
+908	This code already belongs to the product:\n\n%1$s
+909	This is your own lodging
+910	This is your own business
+911	This credit sale was already partly covered by payments. Void the later payments first or log an adjustment payment.
+912	This guest has no outstanding balance, so another payment can't be logged.\n\nIf they'll pay for additional nights or consumption, add them first with "+ Nights" or "+ Consumption".
+913	This message failed to send and is only saved on your device. Do you want to retry sending it now?
+914	(This message has no additional text body)
+915	This business accepts the following payment methods:\n\n• %1$s\n\nYou can agree on payment and request details or a QR directly from the seller via Chat or WhatsApp.
+916	This phone number is already registered 🚫
+917	This phone number is already registered to another account 🚫
+918	This system isn't installed on your device. Do you want to download and install it to access %1$s?
+919	This type has rooms: change their type before deleting it
+920	This user doesn't have a published store at the moment
+921	Structure copied to Floor %1$s
+922	Structured in %1$s installments of %2$s.
+923	AI photo studio
+924	AI Photo Studio
+925	Excellent
+926	Excellent!
+927	Summary Explanation ℹ️
+928	Explore Stores
+929	Export %1$s
+930	Export register closings
+931	Export debts
+932	Export Inventory (CSV / Excel)
+933	Export Customer Register
+934	Extend
+935	Extend Stay
+936	Foreign
+937	Invoice
+938	Electronic invoice coming soon. For now issue a Sales Note.
+939	Monthly billing managed securely on Google Play.
+940	Secure monthly billing with Google Play · Cancel anytime

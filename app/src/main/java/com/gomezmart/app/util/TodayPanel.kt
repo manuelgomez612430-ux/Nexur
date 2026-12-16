@@ -32,7 +32,7 @@ object TodayPanel {
         val hidden = isHidden(context, prefKey)
         card.visibility = if (total > 0 && !hidden) View.VISIBLE else View.GONE
         showPill.visibility = if (total > 0 && hidden) View.VISIBLE else View.GONE
-        showPill.text = "$pillLabel ($total) · Mostrar ▾"
-        showPill.contentDescription = "Mostrar el panel $pillLabel"
+        showPill.text = tr(com.gomezmart.app.R.string.c_mostrar, pillLabel, total)
+        showPill.contentDescription = tr(com.gomezmart.app.R.string.c_mostrar_el_panel, pillLabel)
     }
 }

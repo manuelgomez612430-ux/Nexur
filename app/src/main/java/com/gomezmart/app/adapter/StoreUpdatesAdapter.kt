@@ -15,6 +15,7 @@ import com.gomezmart.app.util.GlideHelper
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class StoreUpdatesAdapter(
     var fallbackStoreName: String = "",
@@ -55,17 +56,17 @@ class StoreUpdatesAdapter(
 
             when (item.type) {
                 "NEW_PRODUCT" -> {
-                    tvUpdateTypeBadge.text = "🆕 Producto"
+                    tvUpdateTypeBadge.text = tr(R.string.c_producto)
                     tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_emerald_light)
                     tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.emerald_700))
                 }
                 "PROMO" -> {
-                    tvUpdateTypeBadge.text = "🏷️ Oferta"
+                    tvUpdateTypeBadge.text = tr(R.string.c_oferta)
                     tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                     tvUpdateTypeBadge.setTextColor(Color.parseColor("#B45309"))
                 }
                 else -> {
-                    tvUpdateTypeBadge.text = "📢 Anuncio"
+                    tvUpdateTypeBadge.text = tr(R.string.c_anuncio)
                     tvUpdateTypeBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
                     tvUpdateTypeBadge.setTextColor(ContextCompat.getColor(root.context, R.color.purple_700))
                 }

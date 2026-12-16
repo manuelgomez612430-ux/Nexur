@@ -304,14 +304,14 @@ object CurrencyManager {
         val currentIndex = indexOf(current)
 
         AlertDialog.Builder(activity)
-            .setTitle("Selecciona tu país y moneda 🌎")
+            .setTitle(tr(com.gomezmart.app.R.string.c_selecciona_tu_pais_y_moneda))
             .setSingleChoiceItems(labels, currentIndex) { dialog, which ->
                 val chosen = options[which]
                 setCurrency(activity, chosen, syncToCloud = true)
                 onCurrencySelected?.invoke(chosen)
                 dialog.dismiss()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(com.gomezmart.app.R.string.c_cancelar), null)
             .show()
     }
 

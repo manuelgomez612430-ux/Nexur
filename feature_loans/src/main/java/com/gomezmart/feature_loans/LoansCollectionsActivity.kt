@@ -33,6 +33,7 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class LoansCollectionsActivity : BaseActivity() {
 
@@ -69,7 +70,7 @@ class LoansCollectionsActivity : BaseActivity() {
             loadCollections()
         } catch (e: Exception) {
             android.util.Log.e("LoansCollections", "Error al iniciar LoansCollectionsActivity", e)
-            Toast.makeText(this, "Error al abrir Cobranzas: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_cobranzas, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -98,12 +99,12 @@ class LoansCollectionsActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Sincronización de Cartera")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus")
-                .setPositiveButton("Sincronizar ahora") { _, _ -> 
+                .setTitle(tr(R.string.c_sincronizacion_de_cartera))
+                .setMessage(tr(R.string.c_estado_red, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ -> 
                     SyncManager(this).scheduleOfflineSync()
                 }
-                .setNegativeButton("Cerrar", null).show()
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -141,7 +142,7 @@ class LoansCollectionsActivity : BaseActivity() {
 
     private fun exportDailyReport() {
         if (allTodayPending.isEmpty()) {
-            Toast.makeText(this, "No hay cobros hoy para exportar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_cobros_hoy_para_exportar), Toast.LENGTH_SHORT).show()
             return
         }
         lifecycleScope.launch {
@@ -207,13 +208,13 @@ class LoansCollectionsActivity : BaseActivity() {
                 val btnConfirm = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnConfirmPayment)
 
                 (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this@LoansCollectionsActivity)
-                tvClient.text = "Cliente: ${client.name}"
+                tvClient.text = tr(R.string.c_cliente, client.name)
                 tvInstallment.text = if (installment.amountPaid > 0) "SALDO RESTANTE" else "CUOTA #${installment.installmentNumber}"
-                tvAmountDue.text = "Saldo pendiente: ${CurrencyManager.format(remainingInInstallment, this@LoansCollectionsActivity)}"
+                tvAmountDue.text = tr(R.string.c_saldo_pendiente, CurrencyManager.format(remainingInInstallment, this@LoansCollectionsActivity))
                 
                 if (lateFee > 0) {
                     tvLateFee.visibility = android.view.View.VISIBLE
-                    tvLateFee.text = "⚠️ Mora por atraso: ${CurrencyManager.format(lateFee, this@LoansCollectionsActivity)}"
+                    tvLateFee.text = tr(R.string.c_mora_por_atraso, CurrencyManager.format(lateFee, this@LoansCollectionsActivity))
                 }
 
                 etAmount.setText("0.00")
@@ -230,7 +231,7 @@ class LoansCollectionsActivity : BaseActivity() {
                     val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
                     if (amount > 0) {
                         if (amount > totalToPayThisQuota + 0.01) {
-                            Toast.makeText(this@LoansCollectionsActivity, "⚠️ No puede cobrar más del saldo (Máx: ${CurrencyManager.format(totalToPayThisQuota, this@LoansCollectionsActivity)})", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@LoansCollectionsActivity, tr(R.string.c_no_puede_cobrar_mas_del_saldo, CurrencyManager.format(totalToPayThisQuota, this@LoansCollectionsActivity)), Toast.LENGTH_SHORT).show()
                         } else {
                             processQuickPayment(installment, client, loan, amount)
                             dialog.dismiss()
@@ -291,7 +292,7 @@ class LoansCollectionsActivity : BaseActivity() {
                 }
                 startActivity(intent)
             }
-            Toast.makeText(this@LoansCollectionsActivity, "Cobro registrado correctamente", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this@LoansCollectionsActivity, tr(R.string.c_cobro_registrado_correctamente), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -422,15 +423,15 @@ class LoansCollectionsActivity : BaseActivity() {
                 val cleanNumber = it.phone.replace(" ", "").replace("-", "").replace("+", "").trim()
                 if (cleanNumber.isEmpty()) {
                     androidx.appcompat.app.AlertDialog.Builder(this@LoansCollectionsActivity)
-                        .setTitle("Sin número registrado")
-                        .setMessage("El cliente ${it.name} no tiene un número de teléfono registrado. ¿Deseas ir a su ficha para agregarlo?")
-                        .setPositiveButton("Agregar número") { _, _ ->
+                        .setTitle(tr(R.string.c_sin_numero_registrado_2))
+                        .setMessage(tr(R.string.c_el_cliente_no_tiene_un_numero, it.name))
+                        .setPositiveButton(tr(R.string.c_agregar_numero)) { _, _ ->
                             val intent = Intent().setClassName(packageName, "com.gomezmart.app.LoanDetailsActivity").apply {
                                 putExtra("CLIENT_ID", it.id)
                             }
                             startActivity(intent)
                         }
-                        .setNegativeButton("Cerrar", null)
+                        .setNegativeButton(tr(R.string.c_cerrar), null)
                         .show()
                     return@let
                 }
@@ -438,7 +439,7 @@ class LoansCollectionsActivity : BaseActivity() {
                 val uri = Uri.parse("https://api.whatsapp.com/send?phone=$finalNumber&text=${Uri.encode(message)}")
                 val intent = Intent(Intent.ACTION_VIEW, uri)
                 startActivity(intent)
-            } ?: Toast.makeText(this@LoansCollectionsActivity, "Error al buscar datos del cliente", Toast.LENGTH_SHORT).show()
+            } ?: Toast.makeText(this@LoansCollectionsActivity, tr(R.string.c_error_al_buscar_datos_del_cliente), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -479,7 +480,7 @@ class LoansCollectionsActivity : BaseActivity() {
                             else -> "Pendiente de cobro"
                         }
 
-                        tvCollInstallmentInfo.text = "Cuota ${item.installmentNumber} | $dueDateInfo"
+                        tvCollInstallmentInfo.text = tr(R.string.c_cuota, item.installmentNumber, dueDateInfo)
                         tvCollAmount.text = CurrencyManager.format(item.amount - item.amountPaid, root.context)
                         btnCollWhatsapp.setOnClickListener { onWhatsapp(item) }
                         btnQuickPay.setOnClickListener { onQuickPay(item) }

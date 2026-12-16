@@ -55,6 +55,7 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 class LoanDetailsActivity : BaseActivity() {
 
@@ -98,7 +99,7 @@ class LoanDetailsActivity : BaseActivity() {
         try {
             pickPhoneContactLauncher.launch(intent)
         } catch (e: android.content.ActivityNotFoundException) {
-            Toast.makeText(this, "No hay una app de contactos disponible", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_una_app_de_contactos), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -178,12 +179,12 @@ class LoanDetailsActivity : BaseActivity() {
     private fun showDeleteClientConfirmation() {
         val client = currentClient ?: return
         AlertDialog.Builder(this)
-            .setTitle("🗑️ ¿Eliminar Cliente?")
-            .setMessage("Esta acción eliminará a ${client.name} y TODOS sus préstamos, pagos e historial de forma permanente. ¿Estás seguro?")
-            .setPositiveButton("Sí, Eliminar Todo") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_cliente_3))
+            .setMessage(tr(R.string.c_esta_accion_eliminara_a_y_todos, client.name))
+            .setPositiveButton(tr(R.string.c_si_eliminar_todo)) { _, _ ->
                 performClientDeletion(client.id)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -198,12 +199,12 @@ class LoanDetailsActivity : BaseActivity() {
                 SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
 
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@LoanDetailsActivity, "Cliente eliminado correctamente", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_cliente_eliminado_correctamente), Toast.LENGTH_SHORT).show()
                     finish() // Salir del detalle
                 }
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(this@LoanDetailsActivity, "Error al eliminar cliente", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_error_al_eliminar_cliente), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -237,12 +238,12 @@ class LoanDetailsActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("Sincronización de Cartera")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus")
-                .setPositiveButton("Sincronizar ahora") { _, _ -> 
+                .setTitle(tr(R.string.c_sincronizacion_de_cartera))
+                .setMessage(tr(R.string.c_estado_red, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_ahora)) { _, _ -> 
                     SyncManager(this).scheduleOfflineSync()
                 }
-                .setNegativeButton("Cerrar", null).show()
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -350,11 +351,11 @@ class LoanDetailsActivity : BaseActivity() {
 
         AlertDialog.Builder(this)
             .setView(dialogView)
-            .setPositiveButton("Sumar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_sumar)) { _, _ ->
                 val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
                 if (amount > 0) performDebtIncrease(amount, 0.0, 1, System.currentTimeMillis() + (24 * 60 * 60 * 1000), isPersonalSelected)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -429,7 +430,7 @@ class LoanDetailsActivity : BaseActivity() {
 
         AlertDialog.Builder(this)
             .setView(dialogView)
-            .setPositiveButton("Crear") { _, _ ->
+            .setPositiveButton(tr(R.string.c_crear)) { _, _ ->
                 val amount = etAmount.text.toString().toDoubleOrNull() ?: 0.0
                 val interest = etInterest.text.toString().toDoubleOrNull() ?: 0.0
                 val installments = if (swInstallments.isChecked) {
@@ -439,7 +440,7 @@ class LoanDetailsActivity : BaseActivity() {
                 }
                 if (amount > 0) lifecycleScope.launch { performDebtIncrease(amount, interest, installments, selectedDate, isPersonalSelected) }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -630,7 +631,7 @@ class LoanDetailsActivity : BaseActivity() {
                 SyncManager(this@LoanDetailsActivity).syncLogToCloud(clientLog)
 
                 SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
-                Toast.makeText(this@LoanDetailsActivity, "Información actualizada", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_informacion_actualizada), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
@@ -718,15 +719,15 @@ class LoanDetailsActivity : BaseActivity() {
             val totalToPay = amount + (amount * (interest / 100.0))
             val quotaAmount = if (count > 0) totalToPay / count else totalToPay
 
-            tvTotalSummary.text = "Total a pagar: ${CurrencyManager.format(totalToPay, this)}"
+            tvTotalSummary.text = tr(R.string.c_total_a_pagar, CurrencyManager.format(totalToPay, this))
             
             if (isSinglePayment) {
-                tvQuotaSummary.text = "Pago Único: ${CurrencyManager.format(totalToPay, this)}"
-                tvInstallmentsExplanation.text = "Pago Único: Se cobrará la totalidad en un solo pago."
+                tvQuotaSummary.text = tr(R.string.c_pago_unico, CurrencyManager.format(totalToPay, this))
+                tvInstallmentsExplanation.text = tr(R.string.c_pago_unico_se_cobrara_la_totalidad)
                 btnReschedule.visibility = View.GONE
             } else {
-                tvQuotaSummary.text = "Monto por cuota (${count}x): ${CurrencyManager.format(quotaAmount, this)}"
-                tvInstallmentsExplanation.text = "Estructurado en $count cuotas de ${CurrencyManager.format(quotaAmount, this)}."
+                tvQuotaSummary.text = tr(R.string.c_monto_por_cuota_x, count, CurrencyManager.format(quotaAmount, this))
+                tvInstallmentsExplanation.text = tr(R.string.c_estructurado_en_cuotas_de, count, CurrencyManager.format(quotaAmount, this))
                 btnReschedule.visibility = View.VISIBLE
             }
 
@@ -961,13 +962,13 @@ class LoanDetailsActivity : BaseActivity() {
 
                     SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@LoanDetailsActivity, "Préstamo y cuotas actualizados ✅", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_prestamo_y_cuotas_actualizados), Toast.LENGTH_SHORT).show()
                         dialog.dismiss()
                         loadLoanData(loan.clientId)
                     }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(this@LoanDetailsActivity, "Error al actualizar el préstamo", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_error_al_actualizar_el_prestamo), Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -978,12 +979,12 @@ class LoanDetailsActivity : BaseActivity() {
     private fun showRescheduleDialog() {
         val pendingInstallments = currentInstallments.filter { it.status != "PAID" }
         if (pendingInstallments.isEmpty()) {
-            Toast.makeText(this, "No hay cuotas pendientes para reprogramar", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_hay_cuotas_pendientes_para_reprograma), Toast.LENGTH_SHORT).show()
             return
         }
         val installmentNumbers = pendingInstallments.map { "Cuota #${it.installmentNumber} - Actual: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(it.dueDate))}" }.toTypedArray()
         AlertDialog.Builder(this)
-            .setTitle("Seleccione Cuota a Reprogramar")
+            .setTitle(tr(R.string.c_seleccione_cuota_a_reprogramar))
             .setItems(installmentNumbers) { _, which ->
                 val target = pendingInstallments[which]
                 val cal = Calendar.getInstance().apply { timeInMillis = target.dueDate }
@@ -994,7 +995,7 @@ class LoanDetailsActivity : BaseActivity() {
                         newDateCal.set(Calendar.MILLISECOND, 999)
                         database.loanDao().updateInstallment(target.copy(dueDate = newDateCal.timeInMillis))
                         SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
-                        Toast.makeText(this@LoanDetailsActivity, "Fecha actualizada", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_fecha_actualizada), Toast.LENGTH_SHORT).show()
                     }
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH)).show()
             }
@@ -1086,21 +1087,21 @@ class LoanDetailsActivity : BaseActivity() {
                         val originalCapital = (initialCapital - totalAumentos).coerceAtLeast(0.0)
 
                         if (rate > 0.0 && totalToPay > initialCapital) {
-                            binding.tvDetailCapitalLent.text = "💰 Capital Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
+                            binding.tvDetailCapitalLent.text = tr(R.string.c_capital_prestado, CurrencyManager.format(initialCapital, this@LoanDetailsActivity))
                             binding.tvDetailTotalToPay.visibility = View.VISIBLE
-                            binding.tvDetailTotalToPay.text = "📄 Deuda Total (con interés): ${CurrencyManager.format(totalToPay, this@LoanDetailsActivity)}"
+                            binding.tvDetailTotalToPay.text = tr(R.string.c_deuda_total_con_interes, CurrencyManager.format(totalToPay, this@LoanDetailsActivity))
                             if (totalAumentos > 0) {
-                                binding.tvDetailInterestInfo.text = "Base inicial: ${CurrencyManager.format(originalCapital, this@LoanDetailsActivity)} • Aumentos: +${CurrencyManager.format(totalAumentos, this@LoanDetailsActivity)} (${String.format(Locale.US, "%.1f", rate)}% interés)"
+                                binding.tvDetailInterestInfo.text = tr(R.string.c_base_inicial_aumentos_interes, CurrencyManager.format(originalCapital, this@LoanDetailsActivity), CurrencyManager.format(totalAumentos, this@LoanDetailsActivity), String.format(Locale.US, "%.1f", rate))
                             } else {
-                                binding.tvDetailInterestInfo.text = "Se aplicó el ${String.format(Locale.US, "%.1f", rate)}% de interés para este cliente"
+                                binding.tvDetailInterestInfo.text = tr(R.string.c_se_aplico_el_de_interes_para, String.format(Locale.US, "%.1f", rate))
                             }
                         } else {
-                            binding.tvDetailCapitalLent.text = "💰 Dinero Prestado: ${CurrencyManager.format(initialCapital, this@LoanDetailsActivity)}"
+                            binding.tvDetailCapitalLent.text = tr(R.string.c_dinero_prestado_2, CurrencyManager.format(initialCapital, this@LoanDetailsActivity))
                             binding.tvDetailTotalToPay.visibility = View.GONE
                             if (totalAumentos > 0) {
-                                binding.tvDetailInterestInfo.text = "Base inicial: ${CurrencyManager.format(originalCapital, this@LoanDetailsActivity)} • Aumentos: +${CurrencyManager.format(totalAumentos, this@LoanDetailsActivity)}"
+                                binding.tvDetailInterestInfo.text = tr(R.string.c_base_inicial_aumentos, CurrencyManager.format(originalCapital, this@LoanDetailsActivity), CurrencyManager.format(totalAumentos, this@LoanDetailsActivity))
                             } else {
-                                binding.tvDetailInterestInfo.text = "No se aplicó interés para este cliente"
+                                binding.tvDetailInterestInfo.text = tr(R.string.c_no_se_aplico_interes_para_este)
                             }
                         }
 
@@ -1132,16 +1133,16 @@ class LoanDetailsActivity : BaseActivity() {
 
                         if (dueDate > 0L && now > dueDate && firstUnpaid != null) {
                             val daysLate = ((now - dueDate) / (1000 * 60 * 60 * 24)).coerceAtLeast(1L)
-                            binding.tvDetailMoraStatus.text = "Con Mora ($daysLate d)"
+                            binding.tvDetailMoraStatus.text = tr(R.string.c_con_mora_d, daysLate)
                             binding.tvDetailMoraStatus.setTextColor(getColor(R.color.red_600))
                             binding.tvDetailMoraStatus.backgroundTintList = ColorStateList.valueOf(getColor(R.color.red_50))
                         } else if (hasAnyOverdue || loan?.status == "OVERDUE") {
                             val ageText = if (daysOld > 0L) "hace $daysOld d" else "hoy"
-                            binding.tvDetailMoraStatus.text = "Con Mora ($ageText)"
+                            binding.tvDetailMoraStatus.text = tr(R.string.c_con_mora_2, ageText)
                             binding.tvDetailMoraStatus.setTextColor(getColor(R.color.red_600))
                             binding.tvDetailMoraStatus.backgroundTintList = ColorStateList.valueOf(getColor(R.color.red_50))
                         } else {
-                            binding.tvDetailMoraStatus.text = "Al día"
+                            binding.tvDetailMoraStatus.text = tr(R.string.c_al_dia_2)
                             binding.tvDetailMoraStatus.setTextColor(getColor(R.color.emerald_600))
                             binding.tvDetailMoraStatus.backgroundTintList = ColorStateList.valueOf(getColor(R.color.purple_50))
                         }
@@ -1150,12 +1151,12 @@ class LoanDetailsActivity : BaseActivity() {
                         val isPersonal = protectedFundingSource ?: (loan?.isPersonal == true)
                         if (isPersonal) {
                             binding.tvFundingSourceIcon.text = "👤"
-                            binding.tvFundingSourceTitle.text = "Origen: Capital Personal"
-                            binding.tvFundingSourceDesc.text = "Financiado con dinero propio (fuera del presupuesto del negocio)"
+                            binding.tvFundingSourceTitle.text = tr(R.string.c_origen_capital_personal)
+                            binding.tvFundingSourceDesc.text = tr(R.string.c_financiado_con_dinero_propio_fuera_del)
                         } else {
                             binding.tvFundingSourceIcon.text = "💼"
-                            binding.tvFundingSourceTitle.text = "Origen: Presupuesto del Negocio"
-                            binding.tvFundingSourceDesc.text = "Financiado con capital oficial del negocio"
+                            binding.tvFundingSourceTitle.text = tr(R.string.c_origen_presupuesto_del_negocio)
+                            binding.tvFundingSourceDesc.text = tr(R.string.c_financiado_con_capital_oficial_del_negoc)
                         }
 
                         if (hasAnyOverdue) {
@@ -1205,11 +1206,11 @@ class LoanDetailsActivity : BaseActivity() {
 
                             val allAreSingle = activeLoans.all { it.frequency == "NONE" || it.installmentsCount == 1 }
                             if (allAreSingle) {
-                                binding.tvLabelInstallments.text = "HISTORIAL DE ACTIVIDAD"
+                                binding.tvLabelInstallments.text = tr(R.string.c_historial_de_actividad)
                                 binding.cardQuickPayContainer.visibility = if (activeLoans.any { it.status != "PAID" }) View.VISIBLE else View.GONE
                                 binding.rvInstallments.adapter = paymentsAdapter
                             } else {
-                                binding.tvLabelInstallments.text = "ESTADO DE CUOTAS (UNIFICADO)"
+                                binding.tvLabelInstallments.text = tr(R.string.c_estado_de_cuotas_unificado)
                                 binding.cardQuickPayContainer.visibility = if (sortedInstallments.any { it.status != "PAID" }) View.VISIBLE else View.GONE
                                 binding.rvInstallments.adapter = adapter
                                 adapter.submitList(sortedInstallments)
@@ -1239,10 +1240,10 @@ class LoanDetailsActivity : BaseActivity() {
 
     private fun showNoPhoneRegisteredDialog() {
         AlertDialog.Builder(this)
-            .setTitle("📵 Sin número registrado")
-            .setMessage("No hay un número de teléfono registrado para este cliente.")
-            .setNegativeButton("Cerrar", null)
-            .setPositiveButton("Agregar número") { _, _ ->
+            .setTitle(tr(R.string.c_sin_numero_registrado))
+            .setMessage(tr(R.string.c_no_hay_un_numero_de_telefono))
+            .setNegativeButton(tr(R.string.c_cerrar), null)
+            .setPositiveButton(tr(R.string.c_agregar_numero)) { _, _ ->
                 showAddPhoneDialog()
             }
             .show()
@@ -1277,7 +1278,7 @@ class LoanDetailsActivity : BaseActivity() {
         btnConfirm.setOnClickListener {
             val newPhone = etPhone.text.toString().trim()
             if (newPhone.isEmpty()) {
-                Toast.makeText(this, "Por favor escribe o selecciona un número", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_por_favor_escribe_o_selecciona_un), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -1298,7 +1299,7 @@ class LoanDetailsActivity : BaseActivity() {
                 SyncManager(this@LoanDetailsActivity).syncLogToCloud(clientLog)
                 SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
 
-                Toast.makeText(this@LoanDetailsActivity, "Número guardado correctamente ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_numero_guardado_correctamente), Toast.LENGTH_SHORT).show()
                 dialog.dismiss()
             }
         }
@@ -1384,7 +1385,7 @@ class LoanDetailsActivity : BaseActivity() {
             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -1465,7 +1466,7 @@ class LoanDetailsActivity : BaseActivity() {
                 
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
-                    Toast.makeText(this@LoanDetailsActivity, "Origen de fondos actualizado correctamente 💼", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_origen_de_fondos_actualizado_correctamen), Toast.LENGTH_SHORT).show()
                     loadLoanData(loan.clientId)
                 }
             }
@@ -1477,7 +1478,7 @@ class LoanDetailsActivity : BaseActivity() {
     private fun showPdfOptionsDialog() {
         val options = arrayOf("📄 Generar Contrato Formal", "🔔 Generar Recordatorio de Pago")
         AlertDialog.Builder(this)
-            .setTitle("Seleccione el tipo de documento")
+            .setTitle(tr(R.string.c_seleccione_el_tipo_de_documento))
             .setItems(options) { _, which ->
                 if (which == 0) shareContract() else shareReminder()
             }.show()
@@ -1525,7 +1526,7 @@ class LoanDetailsActivity : BaseActivity() {
             withContext(Dispatchers.Main) {
                 var selectedAcc: AccountEntity? = sortedAccounts.firstOrNull()
                 val builder = AlertDialog.Builder(this@LoanDetailsActivity)
-                    .setTitle("Liquidar Deuda Total (${CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)})")
+                    .setTitle(tr(R.string.c_liquidar_deuda_total, CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)))
 
                 if (sortedAccounts.isNotEmpty()) {
                     val labels = sortedAccounts.map { "${it.name} (${it.bankName}) - ${CurrencyManager.format(it.balance, this@LoanDetailsActivity)}" }.toTypedArray()
@@ -1533,10 +1534,10 @@ class LoanDetailsActivity : BaseActivity() {
                         selectedAcc = sortedAccounts.getOrNull(which)
                     }
                 } else {
-                    builder.setMessage("El saldo total acumulado de todas las deudas es de ${CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)}.\n\n¿Deseas marcar TODO como pagado ahora?")
+                    builder.setMessage(tr(R.string.c_el_saldo_total_acumulado_de_todas, CurrencyManager.format(pendingTotal, this@LoanDetailsActivity)))
                 }
 
-                builder.setPositiveButton("Sí, Liquidar Todo") { _, _ ->
+                builder.setPositiveButton(tr(R.string.c_si_liquidar_todo)) { _, _ ->
                     val chosenAcc = selectedAcc
                     lifecycleScope.launch(Dispatchers.IO) {
                         val activeLoans = database.loanDao().getLoansByClientSync(client.id).filter { it.status != "PAID" }
@@ -1580,12 +1581,12 @@ class LoanDetailsActivity : BaseActivity() {
                         SyncManager(this@LoanDetailsActivity).scheduleOfflineSync()
                         withContext(Dispatchers.Main) {
                             val accMsg = if (chosenAcc != null) " en ${chosenAcc.name}" else ""
-                            Toast.makeText(this@LoanDetailsActivity, "¡Deuda liquidada$accMsg!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_deuda_liquidada, accMsg), Toast.LENGTH_SHORT).show()
                             showCelebrationAnimation()
                         }
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
             }
         }
@@ -1638,7 +1639,7 @@ class LoanDetailsActivity : BaseActivity() {
                         selectedAccountId = accountList[0].id
                         selectedAccountName = accountList[0].name
                     } else {
-                        autoAccount?.setText("Sin cuenta registrada", false)
+                        autoAccount?.setText(tr(R.string.c_sin_cuenta_registrada), false)
                     }
                 }
             } catch (e: Exception) { com.gomezmart.app.util.ErrorReporter.report("LoanDetails", e, "Escritura de préstamo o cuenta no guardada") }
@@ -1659,7 +1660,7 @@ class LoanDetailsActivity : BaseActivity() {
         btnAddReceipt?.setOnClickListener {
             val options = arrayOf("📸 Tomar Foto con Cámara", "🖼️ Elegir de Galería")
             AlertDialog.Builder(this)
-                .setTitle("Adjuntar Comprobante de Pago")
+                .setTitle(tr(R.string.c_adjuntar_comprobante_de_pago))
                 .setItems(options) { _, which ->
                     if (which == 0) {
                         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
@@ -1679,13 +1680,13 @@ class LoanDetailsActivity : BaseActivity() {
                 .show()
         }
 
-        tvTitle.text = "Registrar Cobro"
-        tvClient.text = "Cliente: ${client.name}"
-        tvInstallment.text = "SALDO RESTANTE ACUMULADO"
-        tvAmountDue.text = "Saldo pendiente: ${CurrencyManager.format(totalPendingDebt, this)}"
+        tvTitle.text = tr(R.string.c_registrar_cobro)
+        tvClient.text = tr(R.string.c_cliente, client.name)
+        tvInstallment.text = tr(R.string.c_saldo_restante_acumulado)
+        tvAmountDue.text = tr(R.string.c_saldo_pendiente, CurrencyManager.format(totalPendingDebt, this))
         if (lateFee > 0) {
             tvLateFee.visibility = View.VISIBLE
-            tvLateFee.text = "⚠️ Mora por atraso: ${CurrencyManager.format(lateFee, this)}"
+            tvLateFee.text = tr(R.string.c_mora_por_atraso, CurrencyManager.format(lateFee, this))
         }
 
         (etAmount.parent.parent as? com.google.android.material.textfield.TextInputLayout)?.prefixText = CurrencyManager.getPrefix(this)
@@ -1707,7 +1708,7 @@ class LoanDetailsActivity : BaseActivity() {
             val amountValue = etAmount.text.toString().toDoubleOrNull() ?: 0.0
             if (amountValue > 0) {
                 if (amountValue > totalToPayThisAmount + 0.01) {
-                    Toast.makeText(this, "⚠️ No puede cobrar más de la deuda total (Máx: ${CurrencyManager.format(totalToPayThisAmount, this)})", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, tr(R.string.c_no_puede_cobrar_mas_de_la, CurrencyManager.format(totalToPayThisAmount, this)), Toast.LENGTH_LONG).show()
                 } else {
                     val receiptPath = selectedPaymentReceiptUri?.toString()
                     processUnifiedPayment(amountValue, lateFee, receiptPath, selectedAccountId, selectedAccountName)
@@ -1826,7 +1827,7 @@ class LoanDetailsActivity : BaseActivity() {
 
             withContext(Dispatchers.Main) { 
                 val accToast = if (accountName.isNotEmpty()) " en $accountName" else ""
-                Toast.makeText(this@LoanDetailsActivity, "Cobro registrado$accToast ✅", Toast.LENGTH_SHORT).show() 
+                Toast.makeText(this@LoanDetailsActivity, tr(R.string.c_cobro_registrado, accToast), Toast.LENGTH_SHORT).show() 
                 if (allPaid) {
                     showCelebrationAnimation()
                 } else {
@@ -1987,7 +1988,7 @@ class LoanDetailsActivity : BaseActivity() {
                 val ctx = holder.itemView.context
                 if (row.isInitialLoan) {
                     val initialStr = CurrencyManager.format(row.initialAmount, ctx)
-                    tvPaymentAmount.text = "Préstamo otorgado: $initialStr"
+                    tvPaymentAmount.text = tr(R.string.c_prestamo_otorgado, initialStr)
                     tvPaymentAmount.setTextColor(getColor(R.color.purple_600))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
@@ -1997,17 +1998,17 @@ class LoanDetailsActivity : BaseActivity() {
                         val rateStr = if (rate % 1.0 == 0.0) "${rate.toInt()}%" else String.format(Locale.US, "%.1f%%", rate)
                         val totalStr = CurrencyManager.format(row.totalToPay, ctx)
                         tvPaymentDetail.visibility = View.VISIBLE
-                        tvPaymentDetail.text = "Más interés del $rateStr: $totalStr"
+                        tvPaymentDetail.text = tr(R.string.c_mas_interes_del, rateStr, totalStr)
                     } else {
                         tvPaymentDetail.visibility = View.VISIBLE
-                        tvPaymentDetail.text = "Sin interés"
+                        tvPaymentDetail.text = tr(R.string.c_sin_interes)
                     }
 
                     btnReversePayment.visibility = View.GONE
                     cardPaymentVoucher.visibility = View.GONE
                     btnDownloadReceipt.visibility = View.GONE
                 } else if (item.type == 1) {
-                    tvPaymentAmount.text = "Aumento: + ${CurrencyManager.format(row.totalAmount, ctx)}"
+                    tvPaymentAmount.text = tr(R.string.c_aumento, CurrencyManager.format(row.totalAmount, ctx))
                     tvPaymentAmount.setTextColor(getColor(R.color.indigo_500))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
@@ -2026,7 +2027,7 @@ class LoanDetailsActivity : BaseActivity() {
                     cardPaymentVoucher.visibility = View.GONE
                     btnDownloadReceipt.visibility = View.GONE
                 } else {
-                    tvPaymentAmount.text = "Abono de ${CurrencyManager.format(row.totalAmount, ctx)}"
+                    tvPaymentAmount.text = tr(R.string.c_abono_de, CurrencyManager.format(row.totalAmount, ctx))
                     tvPaymentAmount.setTextColor(getColor(R.color.emerald_600))
                     tvPaymentDate.text = sdf.format(Date(item.timestamp))
 
@@ -2104,18 +2105,18 @@ class LoanDetailsActivity : BaseActivity() {
         val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
 
         AlertDialog.Builder(this)
-            .setTitle("↩️ ¿Deshacer este cobro?")
+            .setTitle(tr(R.string.c_deshacer_este_cobro))
             .setMessage(
-                "Se anulará el cobro de ${CurrencyManager.format(total, this)} " +
+                tr(R.string.c_se_anulara_el_cobro_de, CurrencyManager.format(total, this)) +
                 "registrado el ${sdf.format(Date(row.primary.timestamp))}.\n\n" +
                 "• El pago se eliminará del historial y se descontará de la cuenta receptor.\n" +
                 "• La cuota volverá a estar pendiente o parcial.\n" +
                 "• Si el préstamo estaba cancelado, se reabrirá."
             )
-            .setPositiveButton("Sí, deshacer") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_deshacer)) { _, _ ->
                 performReversePayment(row)
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 

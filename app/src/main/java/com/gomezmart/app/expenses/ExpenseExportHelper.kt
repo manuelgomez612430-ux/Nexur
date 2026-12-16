@@ -8,6 +8,7 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Genera reportes de gastos en formato CSV (compatible con Excel / Google Sheets en español)
@@ -65,7 +66,7 @@ object ExpenseExportHelper {
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            context.startActivity(Intent.createChooser(intent, "Compartir reporte de gastos"))
+            context.startActivity(Intent.createChooser(intent, tr(com.gomezmart.app.R.string.c_compartir_reporte_de_gastos)))
             true
         } catch (_: Exception) {
             false

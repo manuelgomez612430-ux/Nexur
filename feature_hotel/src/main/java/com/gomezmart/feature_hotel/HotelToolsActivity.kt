@@ -25,6 +25,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class HotelToolsActivity : BaseActivity() {
 
@@ -53,7 +54,7 @@ class HotelToolsActivity : BaseActivity() {
             checkIntroTutorial()
         } catch (e: Exception) {
             android.util.Log.e("HotelTools", "Error al iniciar HotelToolsActivity", e)
-            Toast.makeText(this, "Error al abrir Activos: ${e.message}", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_error_al_abrir_activos, e.message), Toast.LENGTH_LONG).show()
             finish()
         }
     }
@@ -89,9 +90,9 @@ class HotelToolsActivity : BaseActivity() {
         if (selected.isEmpty()) return
 
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar seleccionados?")
-            .setMessage("¿Estás seguro de que deseas eliminar ${selected.size} activos del inventario?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_seleccionados))
+            .setMessage(tr(R.string.c_estas_seguro_de_que_deseas_eliminar_3, selected.size))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch {
                     selected.forEach { tool ->
                         val updated = tool.copy(isDeleted = true)
@@ -100,10 +101,10 @@ class HotelToolsActivity : BaseActivity() {
                     }
                     adapter.setSelectionMode(false)
                     deleteMenuItem?.isVisible = false
-                    Toast.makeText(this@HotelToolsActivity, "Activos eliminados", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@HotelToolsActivity, tr(R.string.c_activos_eliminados), Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -116,13 +117,13 @@ class HotelToolsActivity : BaseActivity() {
 
     private fun showIntroTutorial() {
         AlertDialog.Builder(this)
-            .setTitle("🚀 Guía de Inventario")
-            .setMessage("¡Bienvenido al Control de Activos! 🛠️\n\n" +
+            .setTitle(tr(R.string.c_guia_de_inventario))
+            .setMessage(tr(R.string.c_bienvenido_al_control_de_activos) +
                     "IMPORTANCIA:\nEsta herramienta te permite asegurar que tus sábanas, toallas y herramientas estén siempre en óptimo estado.\n\n" +
                     "¿CÓMO EMPEZAR?\n1. Presiona el botón '+' abajo a la derecha.\n" +
                     "2. Asigna un código físico (ej: 'S-101') y su vida útil.\n" +
                     "GoMezMart te avisará 7, 5, 2 y 1 día antes de que venzan.")
-            .setPositiveButton("Entendido") { _, _ ->
+            .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                 getSharedPreferences("HotelToolsPrefs", MODE_PRIVATE).edit { putBoolean("intro_shown", true) }
             }
             .setCancelable(false)
@@ -138,11 +139,11 @@ class HotelToolsActivity : BaseActivity() {
 
     private fun showCardTutorial() {
         AlertDialog.Builder(this)
-            .setTitle("💡 Gestión de Activos")
-            .setMessage("⏱️ TIEMPO DE USO: Tiempo transcurrido.\n\n" +
+            .setTitle(tr(R.string.c_gestion_de_activos))
+            .setMessage(tr(R.string.c_tiempo_de_uso_tiempo_transcurrido) +
                     "⏳ VIDA ÚTIL: Tiempo restante exacto.\n\n" +
                     "🔄 RENOVAR: Reinicia el contador al comprar uno nuevo.")
-            .setPositiveButton("¡Excelente!") { _, _ ->
+            .setPositiveButton(tr(R.string.c_excelente_2)) { _, _ ->
                 getSharedPreferences("HotelToolsPrefs", MODE_PRIVATE).edit { putBoolean("card_tutorial_shown", true) }
             }
             .show()
@@ -164,8 +165,8 @@ class HotelToolsActivity : BaseActivity() {
         val title = if (tool.status == "RETIRED") "Reactivar" else "Renovar"
         AlertDialog.Builder(this)
             .setTitle(title)
-            .setMessage("¿Confirmas la renovación del activo #${tool.code}? El contador de vida útil se reiniciará.")
-            .setPositiveButton("Confirmar") { _, _ ->
+            .setMessage(tr(R.string.c_confirmas_la_renovacion_del_activo_el, tool.code))
+            .setPositiveButton(tr(R.string.c_confirmar)) { _, _ ->
                 lifecycleScope.launch {
                     val cal = Calendar.getInstance()
                     val now = cal.timeInMillis
@@ -183,7 +184,7 @@ class HotelToolsActivity : BaseActivity() {
                     SyncManager(this@HotelToolsActivity).syncHotelToolToCloud(updatedTool)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -209,7 +210,7 @@ class HotelToolsActivity : BaseActivity() {
 
         fun updateExpiryText() {
             if (totalDays <= 0) {
-                db.tvExpiryCalc.text = "✓ Vida útil ilimitada (Sin vencimiento)"
+                db.tvExpiryCalc.text = tr(R.string.c_vida_util_ilimitada_sin_vencimiento)
                 db.tvExpiryCalc.setTextColor(getColor(R.color.purple_700))
             } else {
                 val cal = Calendar.getInstance()
@@ -219,7 +220,7 @@ class HotelToolsActivity : BaseActivity() {
                     totalDays % 30 == 0 -> "${totalDays / 30} mes(es)"
                     else -> "$totalDays días"
                 }
-                db.tvExpiryCalc.text = "✓ Vence el: ${sdf.format(cal.time)} (en $durationStr)"
+                db.tvExpiryCalc.text = tr(R.string.c_vence_el_en, sdf.format(cal.time), durationStr)
                 db.tvExpiryCalc.setTextColor(getColor(R.color.purple_700))
             }
         }
@@ -249,7 +250,7 @@ class HotelToolsActivity : BaseActivity() {
 
         // --- PLANTILLAS RÁPIDAS (1 TOQUE) ---
         db.chipTplSabanas.setOnClickListener {
-            db.etToolName.setText("Juego de Sábanas")
+            db.etToolName.setText(tr(R.string.c_juego_de_sabanas))
             currentCategory = "Lencería"
             autoGenerateCode("SAB")
             db.chipLifespan1y.isChecked = true
@@ -259,7 +260,7 @@ class HotelToolsActivity : BaseActivity() {
         }
 
         db.chipTplToallas.setOnClickListener {
-            db.etToolName.setText("Toallas de Baño")
+            db.etToolName.setText(tr(R.string.c_toallas_de_bano))
             currentCategory = "Lencería"
             autoGenerateCode("TOA")
             db.chipLifespan6m.isChecked = true
@@ -269,7 +270,7 @@ class HotelToolsActivity : BaseActivity() {
         }
 
         db.chipTplAspiradora.setOnClickListener {
-            db.etToolName.setText("Aspiradora")
+            db.etToolName.setText(tr(R.string.c_aspiradora))
             currentCategory = "Limpieza"
             autoGenerateCode("ASP")
             db.chipLifespan2y.isChecked = true
@@ -279,7 +280,7 @@ class HotelToolsActivity : BaseActivity() {
         }
 
         db.chipTplTv.setOnClickListener {
-            db.etToolName.setText("Control Remoto TV")
+            db.etToolName.setText(tr(R.string.c_control_remoto_tv))
             currentCategory = "Equipamiento"
             autoGenerateCode("CTR")
             db.chipLifespan1y.isChecked = true
@@ -289,7 +290,7 @@ class HotelToolsActivity : BaseActivity() {
         }
 
         db.chipTplHerramienta.setOnClickListener {
-            db.etToolName.setText("Taladro / Herramienta")
+            db.etToolName.setText(tr(R.string.c_taladro_herramienta))
             currentCategory = "Mantenimiento"
             autoGenerateCode("HER")
             db.chipLifespan2y.isChecked = true
@@ -387,14 +388,14 @@ class HotelToolsActivity : BaseActivity() {
             val name = db.etToolName.text.toString().trim()
 
             if (name.isEmpty()) {
-                db.layoutToolName.error = "Ingresa el nombre del activo"
+                db.layoutToolName.error = tr(R.string.c_ingresa_el_nombre_del_activo)
                 return@setOnClickListener
             } else {
                 db.layoutToolName.error = null
             }
 
             if (code.isEmpty()) {
-                db.layoutToolCode.error = "Ingresa o genera un código"
+                db.layoutToolCode.error = tr(R.string.c_ingresa_o_genera_un_codigo)
                 return@setOnClickListener
             } else {
                 db.layoutToolCode.error = null
@@ -403,7 +404,7 @@ class HotelToolsActivity : BaseActivity() {
             lifecycleScope.launch {
                 val existing = database.hotelToolDao().getToolByCode(code)
                 if (existing != null) {
-                    db.layoutToolCode.error = "Código en uso, cámbialo o pulsa ⚡ Auto"
+                    db.layoutToolCode.error = tr(R.string.c_codigo_en_uso_cambialo_o_pulsa)
                     return@launch
                 }
 
@@ -427,7 +428,7 @@ class HotelToolsActivity : BaseActivity() {
                 database.hotelToolDao().insertTool(tool)
                 SyncManager(this@HotelToolsActivity).syncHotelToolToCloud(tool)
                 dialog.dismiss()
-                Toast.makeText(this@HotelToolsActivity, "Activo $name (#$code) registrado exitosamente", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@HotelToolsActivity, tr(R.string.c_activo_registrado_exitosamente, name, code), Toast.LENGTH_SHORT).show()
                 checkCardTutorial()
             }
         }
@@ -442,16 +443,16 @@ class HotelToolsActivity : BaseActivity() {
 
     private fun showRetireConfirmation(tool: HotelToolEntity) {
         AlertDialog.Builder(this)
-            .setTitle("Dar de baja")
-            .setMessage("¿Confirmas que el activo #${tool.code} será retirado?")
-            .setPositiveButton("Sí, Retirar") { _, _ ->
+            .setTitle(tr(R.string.c_dar_de_baja))
+            .setMessage(tr(R.string.c_confirmas_que_el_activo_sera_retirado, tool.code))
+            .setPositiveButton(tr(R.string.c_si_retirar)) { _, _ ->
                 lifecycleScope.launch {
                     val updatedTool = tool.copy(status = "RETIRED")
                     database.hotelToolDao().updateTool(updatedTool)
                     SyncManager(this@HotelToolsActivity).syncHotelToolToCloud(updatedTool)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 }

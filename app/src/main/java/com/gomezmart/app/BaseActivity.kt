@@ -32,6 +32,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 open class BaseActivity : AppCompatActivity() {
 
@@ -251,7 +252,7 @@ open class BaseActivity : AppCompatActivity() {
             .setTitle(title)
             .setMessage(message)
             .setCancelable(false)
-            .setPositiveButton("Entendido") { _, _ ->
+            .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                 isAccountBanDialogShowing = false
                 lifecycleScope.launch {
                     try {
@@ -292,10 +293,10 @@ open class BaseActivity : AppCompatActivity() {
             .apply()
 
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("🚫 Cuenta suspendida")
+            .setTitle(tr(R.string.c_cuenta_suspendida))
             .setMessage(message)
             .setCancelable(false)
-            .setPositiveButton("Entendido") { _, _ ->
+            .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                 isAccountBanDialogShowing = false
                 lifecycleScope.launch {
                     try {
@@ -615,7 +616,7 @@ open class BaseActivity : AppCompatActivity() {
         btnSend?.setOnClickListener {
             val desc = etDesc?.text.toString().trim()
             if (desc.isEmpty()) {
-                Toast.makeText(activity, "Escribe los detalles del reporte ⚠️", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_escribe_los_detalles_del_reporte), Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
 
@@ -645,7 +646,7 @@ open class BaseActivity : AppCompatActivity() {
                         reportDialogView = null
                         Toast.makeText(
                             activity,
-                            "Reporte enviado a soporte correctamente ✅",
+                            tr(R.string.c_reporte_enviado_a_soporte_correctamente),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -654,12 +655,12 @@ open class BaseActivity : AppCompatActivity() {
                     if (!activity.isFinishing && !activity.isDestroyed) {
                         progressSend?.visibility = View.GONE
                         btnSend.isEnabled = true
-                        btnSend.text = "ENVIAR REPORTE A SOPORTE 🚀"
+                        btnSend.text = tr(R.string.c_enviar_reporte_a_soporte)
                         btnCancel?.isEnabled = true
                         btnAttach?.isEnabled = true
                         Toast.makeText(
                             activity,
-                            "No se pudo enviar el reporte. Revisa tu conexión e inténtalo de nuevo.",
+                            tr(R.string.c_no_se_pudo_enviar_el_reporte),
                             Toast.LENGTH_LONG
                         ).show()
                     }
@@ -769,10 +770,10 @@ open class BaseActivity : AppCompatActivity() {
             description = description,
             imageUri = imageUri,
             onSuccess = {
-                Toast.makeText(activity, "Reporte enviado a soporte correctamente ✅", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, tr(R.string.c_reporte_enviado_a_soporte_correctamente), Toast.LENGTH_LONG).show()
             },
             onError = {
-                Toast.makeText(activity, "No se pudo enviar el reporte", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, tr(R.string.c_no_se_pudo_enviar_el_reporte_2), Toast.LENGTH_SHORT).show()
             }
         )
     }
@@ -804,15 +805,15 @@ open class BaseActivity : AppCompatActivity() {
         if (!isGuestUser()) return false
 
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("Inicia sesión")
-            .setMessage("Debes tener una cuenta registrada para $actionDescription.")
-            .setPositiveButton("Crear cuenta / Ingresar") { _, _ ->
+            .setTitle(tr(R.string.c_inicia_sesion))
+            .setMessage(tr(R.string.c_debes_tener_una_cuenta_registrada_para, actionDescription))
+            .setPositiveButton(tr(R.string.c_crear_cuenta_ingresar)) { _, _ ->
                 val intent = Intent(this, LoginActivity::class.java)
                 intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 startActivity(intent)
                 finish()
             }
-            .setNegativeButton("Cerrar", null)
+            .setNegativeButton(tr(R.string.c_cerrar), null)
             .show()
         return true
     }
@@ -854,9 +855,9 @@ open class BaseActivity : AppCompatActivity() {
         }
 
         androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("📥 $systemName no instalado")
-            .setMessage("Tu $systemName aún no está descargado en este dispositivo.\n\nPresiona 'Instalar Sistema' para descargarlo e ingresar.")
-            .setPositiveButton("Instalar Sistema") { _, _ ->
+            .setTitle(tr(R.string.c_no_instalado, systemName))
+            .setMessage(tr(R.string.c_tu_aun_no_esta_descargado_en, systemName))
+            .setPositiveButton(tr(R.string.c_instalar_sistema)) { _, _ ->
                 val dialogLayout = android.widget.LinearLayout(this).apply {
                     orientation = android.widget.LinearLayout.VERTICAL
                     setPadding(60, 40, 60, 40)
@@ -868,7 +869,7 @@ open class BaseActivity : AppCompatActivity() {
                     progress = 0
                 }
                 val statusText = android.widget.TextView(this).apply {
-                    text = "Descargando e instalando $systemName: 0%"
+                    text = tr(R.string.c_descargando_e_instalando_0, systemName)
                     textSize = 14f
                     textAlignment = android.widget.TextView.TEXT_ALIGNMENT_CENTER
                     setPadding(0, 24, 0, 0)
@@ -877,7 +878,7 @@ open class BaseActivity : AppCompatActivity() {
                 dialogLayout.addView(statusText)
 
                 val progressDialog = androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Descargando $systemName 🚀")
+                    .setTitle(tr(R.string.c_descargando, systemName))
                     .setView(dialogLayout)
                     .setCancelable(false)
                     .show()
@@ -888,12 +889,12 @@ open class BaseActivity : AppCompatActivity() {
                     onProgress = { progress ->
                         progressBar.isIndeterminate = false
                         progressBar.progress = progress
-                        statusText.text = "Descargando e instalando $systemName: $progress%"
+                        statusText.text = tr(R.string.c_descargando_e_instalando, systemName, progress)
                     },
                     onSuccess = {
                         if (!isFinishing && !isDestroyed) {
                             progressDialog.dismiss()
-                            Toast.makeText(this, "$systemName instalado con éxito ✅", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, tr(R.string.c_instalado_con_exito, systemName), Toast.LENGTH_SHORT).show()
                             onInstalled()
                         }
                     },
@@ -905,7 +906,7 @@ open class BaseActivity : AppCompatActivity() {
                     }
                 )
             }
-            .setNegativeButton("Cancelar") { _, _ ->
+            .setNegativeButton(tr(R.string.c_cancelar)) { _, _ ->
                 if (this is MainActivity) {
                     startActivity(Intent(this, BuyerHomeActivity::class.java))
                     finish()
@@ -923,20 +924,20 @@ open class BaseActivity : AppCompatActivity() {
         val builder = androidx.appcompat.app.AlertDialog.Builder(this)
         if (isPlayOwnershipError) {
             builder
-                .setTitle("Descarga disponible en Google Play")
+                .setTitle(tr(R.string.c_descarga_disponible_en_google_play))
                 .setMessage(
-                    "Para descargar $systemName bajo demanda, la aplicación debe estar instalada desde Google Play Store (o mediante el paquete completo con sus módulos).\n\n" +
+                    tr(R.string.c_para_descargar_bajo_demanda_la_aplicacio, systemName) +
                         "Si instalaste la app manualmente desde un archivo APK, ábrela en Google Play para obtener la versión completa."
                 )
-                .setPositiveButton("Ir a Google Play") { _, _ ->
+                .setPositiveButton(tr(R.string.c_ir_a_google_play)) { _, _ ->
                     Updater.openPlayStore(this)
                 }
-                .setNegativeButton("Entendido", null)
+                .setNegativeButton(tr(R.string.c_entendido), null)
         } else {
             builder
-                .setTitle("No se pudo instalar $systemName")
+                .setTitle(tr(R.string.c_no_se_pudo_instalar, systemName))
                 .setMessage(errorMessage.ifBlank { "Ocurrió un problema al descargar el módulo. Verifica tu conexión e inténtalo nuevamente." })
-                .setPositiveButton("Entendido", null)
+                .setPositiveButton(tr(R.string.c_entendido), null)
         }
         builder.show()
     }
@@ -978,7 +979,7 @@ open class BaseActivity : AppCompatActivity() {
                 try {
                     startActivityWithFade(intent)
                 } catch (e: Exception) {
-                    Toast.makeText(this, "Instalado con éxito. Vuelve a tocar la opción para ingresar.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_instalado_con_exito_vuelve_a_tocar), Toast.LENGTH_SHORT).show()
                 }
             }
             return
@@ -991,11 +992,11 @@ open class BaseActivity : AppCompatActivity() {
                 try {
                     startActivityWithFade(intent)
                 } catch (e2: Exception) {
-                    Toast.makeText(this, "No se pudo iniciar el módulo: ${e2.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, tr(R.string.c_no_se_pudo_iniciar_el_modulo, e2.message), Toast.LENGTH_SHORT).show()
                 }
             }
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir la pantalla: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_la_pantalla, e.message), Toast.LENGTH_SHORT).show()
         }
     }
 

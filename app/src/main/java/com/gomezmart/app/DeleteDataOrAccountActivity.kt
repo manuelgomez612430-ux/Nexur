@@ -17,6 +17,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
+import com.gomezmart.app.util.tr
 
 class DeleteDataOrAccountActivity : BaseActivity() {
 
@@ -52,21 +53,21 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("¿Restaurar Cuenta de Cero? 🗑️")
+            .setTitle(tr(R.string.c_restaurar_cuenta_de_cero))
             .setMessage(
-                "Se eliminarán de tu teléfono y de la nube todos los productos, configuraciones, inventarios, registros, clientes y movimientos guardados.$roleWarning\n\nTu cuenta quedará como nueva, lista para empezar desde cero."
+                tr(R.string.c_se_eliminaran_de_tu_telefono_y, roleWarning)
             )
-            .setPositiveButton("Sí, Restaurar Datos") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_restaurar_datos)) { _, _ ->
                 executeDeleteSavedData()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun executeDeleteSavedData() {
         val user = auth.currentUser
         val loading = AlertDialog.Builder(this)
-            .setMessage("Restaurando cuenta a su estado original...")
+            .setMessage(tr(R.string.c_restaurando_cuenta_a_su_estado_original))
             .setCancelable(false)
             .show()
 
@@ -160,7 +161,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
 
             withContext(Dispatchers.Main) {
                 loading.dismiss()
-                Toast.makeText(this@DeleteDataOrAccountActivity, "Cuenta restaurada a su estado original ✅", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@DeleteDataOrAccountActivity, tr(R.string.c_cuenta_restaurada_a_su_estado_original), Toast.LENGTH_LONG).show()
                 
                 // Reiniciar la app desde SplashActivity para que redirija como si fuera la primera vez
                 val intent = Intent(this@DeleteDataOrAccountActivity, SplashActivity::class.java).apply {
@@ -175,29 +176,29 @@ class DeleteDataOrAccountActivity : BaseActivity() {
     private fun showDeleteAccountConfirmation() {
         if (isGuestUser()) {
             AlertDialog.Builder(this)
-                .setTitle("¿Borrar Datos Locales? 🗑️")
-                .setMessage("Se eliminarán de la memoria de tu dispositivo todos los datos guardados en Modo Invitado. Esta acción no se puede deshacer.")
-                .setPositiveButton("Sí, Borrar Datos") { _, _ ->
+                .setTitle(tr(R.string.c_borrar_datos_locales))
+                .setMessage(tr(R.string.c_se_eliminaran_de_la_memoria_de))
+                .setPositiveButton(tr(R.string.c_si_borrar_datos)) { _, _ ->
                     executeDeleteSavedData()
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
             return
         }
 
         AlertDialog.Builder(this)
-            .setTitle("¿Eliminar Cuenta Definitivamente? ⚠️")
-            .setMessage("Esta acción es IRREVERSIBLE. Se borrarán permanentemente:\n\n" +
+            .setTitle(tr(R.string.c_eliminar_cuenta_definitivamente))
+            .setMessage(tr(R.string.c_esta_accion_es_irreversible_se_borraran) +
                     "• Tu perfil de usuario y configuraciones.\n" +
                     "• Todos tus negocios, productos e inventario.\n" +
                     "• Todas las fotos subidas a la nube de Supabase.\n" +
                     "• Tus conversaciones, chats y mensajes.\n" +
                     "• Tus ubicaciones registradas e historial.\n\n" +
                     "¿Estás seguro de que deseas continuar?")
-            .setPositiveButton("Sí, Eliminar Cuenta") { _, _ ->
+            .setPositiveButton(tr(R.string.c_si_eliminar_cuenta)) { _, _ ->
                 confirmFinalAccountDeletion()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -206,7 +207,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         val isStaleSession = lastSignInMs <= 0L || (System.currentTimeMillis() - lastSignInMs) > 10L * 60L * 1000L
         if (isStaleSession) {
             val input = android.widget.EditText(this).apply {
-                hint = "Escribe ELIMINAR"
+                hint = tr(R.string.c_escribe_eliminar)
                 inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS
             }
             val container = android.widget.FrameLayout(this).apply {
@@ -215,30 +216,30 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                 addView(input)
             }
             AlertDialog.Builder(this)
-                .setTitle("Confirmación Reforzada 🗑️")
+                .setTitle(tr(R.string.c_confirmacion_reforzada))
                 .setMessage(
-                    "Tu último inicio de sesión supera los 10 minutos. Por seguridad, escribe ELIMINAR para confirmar el borrado definitivo e irrecuperable de tu cuenta."
+                    tr(R.string.c_tu_ultimo_inicio_de_sesion_supera)
                 )
                 .setView(container)
-                .setPositiveButton("Confirmar y Borrar") { _, _ ->
+                .setPositiveButton(tr(R.string.c_confirmar_y_borrar)) { _, _ ->
                     if (input.text.toString().trim().equals("ELIMINAR", ignoreCase = true)) {
                         executeFullAccountDeletion()
                     } else {
-                        Toast.makeText(this, "Debes escribir ELIMINAR para confirmar.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this, tr(R.string.c_debes_escribir_eliminar_para_confirmar), Toast.LENGTH_SHORT).show()
                     }
                 }
-                .setNegativeButton("Cancelar", null)
+                .setNegativeButton(tr(R.string.c_cancelar), null)
                 .show()
             return
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Confirmación Final 🗑️")
-            .setMessage("Por seguridad, presiona 'Confirmar' para iniciar el borrado total e irrecuperable de tu cuenta.")
-            .setPositiveButton("Confirmar y Borrar") { _, _ ->
+            .setTitle(tr(R.string.c_confirmacion_final))
+            .setMessage(tr(R.string.c_por_seguridad_presiona_confirmar_para_in))
+            .setPositiveButton(tr(R.string.c_confirmar_y_borrar)) { _, _ ->
                 executeFullAccountDeletion()
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -253,8 +254,8 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         val userEmail = user.email?.lowercase() ?: ""
 
         val progressDialog = AlertDialog.Builder(this)
-            .setTitle("Borrando Cuenta y Tienda ⏳")
-            .setMessage("Eliminando perfiles, tiendas, catálogo del mercado, inventarios, chats e imágenes. Por favor no cierres la app...")
+            .setTitle(tr(R.string.c_borrando_cuenta_y_tienda))
+            .setMessage(tr(R.string.c_eliminando_perfiles_tiendas_catalogo_del))
             .setCancelable(false)
             .create()
 
@@ -357,7 +358,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                 com.gomezmart.app.accountswitch.AccountSwitcher.removeLocalOnly(this@DeleteDataOrAccountActivity, userId)
                 SessionManager.signOutCompletely(this@DeleteDataOrAccountActivity)
 
-                Toast.makeText(this@DeleteDataOrAccountActivity, "Tu cuenta, tienda y productos han sido eliminados por completo del mercado ✅", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@DeleteDataOrAccountActivity, tr(R.string.c_tu_cuenta_tienda_y_productos_han), Toast.LENGTH_LONG).show()
 
                 val intent = Intent(this@DeleteDataOrAccountActivity, LoginActivity::class.java).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
@@ -366,7 +367,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
                 finish()
             } catch (e: Exception) {
                 progressDialog.dismiss()
-                Toast.makeText(this@DeleteDataOrAccountActivity, "Error al eliminar cuenta: ${e.message}", Toast.LENGTH_LONG).show()
+                Toast.makeText(this@DeleteDataOrAccountActivity, tr(R.string.c_error_al_eliminar_cuenta, e.message), Toast.LENGTH_LONG).show()
             }
         }
     }

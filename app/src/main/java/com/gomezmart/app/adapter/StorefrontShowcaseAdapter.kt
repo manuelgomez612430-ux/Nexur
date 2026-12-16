@@ -18,6 +18,7 @@ import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.ProductCardVisualHelper
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Adaptador de la vitrina principal de productos (máx. 5 productos visibles).
@@ -116,7 +117,7 @@ class StorefrontShowcaseAdapter(
                 setPadding(0, (8 * d).toInt(), 0, (4 * d).toInt())
             }
             val tvSub = TextView(ctx).apply {
-                text = "Ver todo el catálogo →"
+                text = tr(R.string.c_ver_todo_el_catalogo)
                 textSize = 11.5f
                 setTextColor(ContextCompat.getColor(ctx, R.color.purple_600))
                 setTypeface(null, android.graphics.Typeface.BOLD)
@@ -135,7 +136,7 @@ class StorefrontShowcaseAdapter(
 
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
         if (holder is ViewAllVH) {
-            holder.tvCount.text = "+$remainingMoreCount productos más"
+            holder.tvCount.text = tr(R.string.c_productos_mas, remainingMoreCount)
             holder.card.setOnClickListener { onViewAllCatalogClick() }
             return
         }
@@ -166,19 +167,19 @@ class StorefrontShowcaseAdapter(
         when {
             isOutOfStock -> {
                 h.tvStockBadge.visibility = View.VISIBLE
-                h.tvStockBadge.text = "Agotado"
+                h.tvStockBadge.text = tr(R.string.c_agotado)
                 h.tvStockBadge.setBackgroundResource(R.drawable.bg_pill_slate_light)
                 h.tvStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.slate_600))
             }
             p.stock in 1..5 -> {
                 h.tvStockBadge.visibility = View.VISIBLE
-                h.tvStockBadge.text = "Últimos ${p.stock}"
+                h.tvStockBadge.text = tr(R.string.c_ultimos, p.stock)
                 h.tvStockBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                 h.tvStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
             }
             isFeatured -> {
                 h.tvStockBadge.visibility = View.VISIBLE
-                h.tvStockBadge.text = "⭐ Destacado"
+                h.tvStockBadge.text = tr(R.string.c_destacado)
                 h.tvStockBadge.setBackgroundResource(R.drawable.bg_pill_amber_light)
                 h.tvStockBadge.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))
             }

@@ -16,6 +16,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Pestañas "Personal | Negocio" de la bandeja Mensajes (opción A que eligió Manuel).
@@ -91,7 +92,7 @@ class BusinessInboxController(
                 render()
             }, { _ ->
                 all = emptyList()
-                binding.tvBizEmpty.text = "No tienes permiso para atender el chat de este negocio.\nPídele al dueño que lo active en Mi equipo."
+                binding.tvBizEmpty.text = tr(R.string.c_no_tienes_permiso_para_atender_el)
                 render(error = true)
             })
         }

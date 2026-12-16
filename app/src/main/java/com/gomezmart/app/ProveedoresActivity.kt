@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.URLEncoder
+import com.gomezmart.app.util.tr
 
 class ProveedoresActivity : BaseActivity() {
 
@@ -118,10 +119,10 @@ class ProveedoresActivity : BaseActivity() {
         binding.btnSyncIndicator.setOnClickListener {
             val networkStatus = if (isNetworkAvailable) "📡 Conectado" else "📵 Sin Internet"
             AlertDialog.Builder(this)
-                .setTitle("Sincronización")
-                .setMessage("Estado: $syncStatusText\nRed: $networkStatus\n\n¿Deseas forzar la subida de todos los datos ahora?")
-                .setPositiveButton("Sincronizar Todo") { _, _ -> forceFullUpload() }
-                .setNegativeButton("Cerrar", null).show()
+                .setTitle(tr(R.string.c_sincronizacion))
+                .setMessage(tr(R.string.c_estado_red_deseas_forzar_la_subida, syncStatusText, networkStatus))
+                .setPositiveButton(tr(R.string.c_sincronizar_todo)) { _, _ -> forceFullUpload() }
+                .setNegativeButton(tr(R.string.c_cerrar), null).show()
         }
     }
 
@@ -175,9 +176,9 @@ class ProveedoresActivity : BaseActivity() {
     }
 
     private fun forceFullUpload() {
-        Toast.makeText(this, "Iniciando subida forzada...", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, tr(R.string.c_iniciando_subida_forzada), Toast.LENGTH_SHORT).show()
         SyncManager(this).uploadAllLocalToCloud {
-            Toast.makeText(this, "Sincronización finalizada", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_sincronizacion_finalizada), Toast.LENGTH_SHORT).show()
             updateSyncIconState()
         }
     }
@@ -199,11 +200,11 @@ class ProveedoresActivity : BaseActivity() {
 
     private fun showHelpDialog() {
         AlertDialog.Builder(this)
-            .setTitle("Guía de Proveedores")
-            .setMessage("• REGISTRO: Guarda aquí los contactos de quienes te venden mercancía.\n" +
+            .setTitle(tr(R.string.c_guia_de_proveedores))
+            .setMessage(tr(R.string.c_registro_guarda_aqui_los_contactos_de) +
                     "• PEDIDOS: Toca el icono de WhatsApp para enviarles un mensaje rápido de consulta.\n" +
                     "• ORGANIZACIÓN: Clasifícalos por categoría para encontrarlos más rápido.")
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 
@@ -219,7 +220,7 @@ class ProveedoresActivity : BaseActivity() {
 
     private fun showAddProviderDialog() {
         val builder = AlertDialog.Builder(this)
-        builder.setTitle("Nuevo Proveedor")
+        builder.setTitle(tr(R.string.c_nuevo_proveedor))
         
         val layout = android.widget.LinearLayout(this).apply {
             orientation = android.widget.LinearLayout.VERTICAL
@@ -240,7 +241,7 @@ class ProveedoresActivity : BaseActivity() {
         layout.addView(spinner)
         builder.setView(layout)
 
-        builder.setPositiveButton("Guardar") { _, _ ->
+        builder.setPositiveButton(tr(R.string.c_guardar)) { _, _ ->
             val nombre = etNombre.text.toString()
             val contacto = etContacto.text.toString()
             val telf = etTelefono.text.toString()
@@ -256,7 +257,7 @@ class ProveedoresActivity : BaseActivity() {
                 }
             }
         }
-        builder.setNegativeButton("Cancelar", null)
+        builder.setNegativeButton(tr(R.string.c_cancelar), null)
         builder.show()
     }
 
@@ -269,15 +270,15 @@ class ProveedoresActivity : BaseActivity() {
             intent.data = Uri.parse(url)
             startActivity(intent)
         } catch (e: Exception) {
-            Toast.makeText(this, "No se pudo abrir WhatsApp", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, tr(R.string.c_no_se_pudo_abrir_whatsapp), Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showDeleteConfirmation(provider: ProviderEntity) {
         AlertDialog.Builder(this)
-            .setTitle("Eliminar Proveedor")
-            .setMessage("¿Deseas eliminar a ${provider.nombre}?")
-            .setPositiveButton("Eliminar") { _, _ ->
+            .setTitle(tr(R.string.c_eliminar_proveedor))
+            .setMessage(tr(R.string.c_deseas_eliminar_a, provider.nombre))
+            .setPositiveButton(tr(R.string.c_eliminar_2)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
                     provider.isDeleted = true
                     provider.isSynced = false
@@ -286,7 +287,7 @@ class ProveedoresActivity : BaseActivity() {
                     withContext(Dispatchers.Main) { loadProviders() }
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -311,8 +312,8 @@ class ProveedoresActivity : BaseActivity() {
         override fun onBindViewHolder(holder: ViewHolder, position: Int) {
             val p = list[position]
             holder.b.tvProvNombre.text = p.nombre
-            holder.b.tvProvCategoria.text = "Categoría: ${p.categoria}"
-            holder.b.tvProvContacto.text = "Contacto: ${p.contacto}"
+            holder.b.tvProvCategoria.text = tr(R.string.c_categoria_2, p.categoria)
+            holder.b.tvProvContacto.text = tr(R.string.c_contacto, p.contacto)
             
             holder.b.btnProvWhatsApp.setOnClickListener { onWhatsApp(p) }
             holder.b.btnProvDelete.setOnClickListener { onDelete(p) }

@@ -26,6 +26,7 @@ import com.gomezmart.app.databinding.ItemOrderCardBinding
 import com.gomezmart.app.databinding.ItemOrderProductRowBinding
 import kotlinx.coroutines.*
 import java.util.*
+import com.gomezmart.app.util.tr
 
 class DeliveriesActivity : BaseActivity() {
 
@@ -96,7 +97,7 @@ class DeliveriesActivity : BaseActivity() {
         val storeOwnerId = if (com.gomezmart.app.team.TeamAccess.isCollaboratorMode(this)) {
             if (!com.gomezmart.app.team.TeamAccess.can(this, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
                 binding.layoutEmptyDeliveries.visibility = View.VISIBLE
-                Toast.makeText(this, "Tu rol en el equipo no incluye ver ni atender pedidos. Pídeselo al dueño.", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, tr(R.string.c_tu_rol_en_el_equipo_no), Toast.LENGTH_LONG).show()
                 return
             }
             com.gomezmart.app.team.TeamAccess.ownerUid(this) ?: return
@@ -185,7 +186,7 @@ class DeliveriesActivity : BaseActivity() {
 
     private fun updateStatusWithFields(orderId: String, updates: Map<String, Any>, onSuccess: (() -> Unit)? = null) {
         if (orderId.isEmpty()) return
-        val loading = AlertDialog.Builder(this).setMessage("Actualizando pedido...").setCancelable(false).show()
+        val loading = AlertDialog.Builder(this).setMessage(tr(R.string.c_actualizando_pedido)).setCancelable(false).show()
         
         db.collection("orders").document(orderId)
             .update(updates)
@@ -197,7 +198,7 @@ class DeliveriesActivity : BaseActivity() {
                     allOrders[index] = allOrders[index].copy(status = status)
                     applyFilter()
                 }
-                Toast.makeText(this, "Pedido actualizado con éxito ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, tr(R.string.c_pedido_actualizado_con_exito), Toast.LENGTH_SHORT).show()
                 onSuccess?.invoke()
             }
             .addOnFailureListener { e ->
@@ -370,7 +371,7 @@ class DeliveriesActivity : BaseActivity() {
                 
                 if (order.deliveryReference.isNotEmpty()) {
                     tvOrderReference.visibility = View.VISIBLE
-                    tvOrderReference.text = "Ref: ${order.deliveryReference}"
+                    tvOrderReference.text = tr(R.string.c_ref_2, order.deliveryReference)
                 } else {
                     tvOrderReference.visibility = View.GONE
                 }
@@ -412,7 +413,7 @@ class DeliveriesActivity : BaseActivity() {
                 }
                 btnOrderAction.visibility = if (isActive) View.VISIBLE else View.GONE
 
-                btnOrderNavigate.text = "Ver Ubicación"
+                btnOrderNavigate.text = tr(R.string.c_ver_ubicacion)
                 btnOrderNavigate.visibility = if (isActive && hasLocation) {
                     View.VISIBLE
                 } else {

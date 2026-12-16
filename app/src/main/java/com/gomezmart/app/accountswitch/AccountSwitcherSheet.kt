@@ -17,6 +17,7 @@ import com.gomezmart.app.util.GlideHelper
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
 import kotlinx.coroutines.launch
+import com.gomezmart.app.util.tr
 
 /**
  * Hoja "Cambiar de cuenta". Desde la app (perfil / menú) muestra las cuentas guardadas en este
@@ -32,7 +33,7 @@ class AccountSwitcherSheet private constructor(
         fun show(activity: AppCompatActivity, fromLoginScreen: Boolean = false) {
             if (activity.isFinishing || activity.isDestroyed) return
             if (!fromLoginScreen && !AccountSwitcher.isAvailable(activity)) {
-                Toast.makeText(activity, "Inicia sesión con una cuenta para usar esta opción.", Toast.LENGTH_LONG).show()
+                Toast.makeText(activity, tr(R.string.c_inicia_sesion_con_una_cuenta_para), Toast.LENGTH_LONG).show()
                 return
             }
             AccountSwitcherSheet(activity, fromLoginScreen).open()
@@ -76,8 +77,8 @@ class AccountSwitcherSheet private constructor(
             }
         }
         if (fromLoginScreen) {
-            root.findViewById<TextView>(R.id.tvAccountSwitcherTitle).text = "Cuentas guardadas"
-            subtitle.text = "Toca una cuenta para entrar sin escribir la contraseña."
+            root.findViewById<TextView>(R.id.tvAccountSwitcherTitle).text = tr(R.string.c_cuentas_guardadas)
+            subtitle.text = tr(R.string.c_toca_una_cuenta_para_entrar_sin)
             rowAdd.visibility = View.GONE
         } else {
             rowAdd.setOnClickListener { if (!busy) confirmAddAccount() }
@@ -144,7 +145,7 @@ class AccountSwitcherSheet private constructor(
             row.setOnClickListener {
                 if (busy) return@setOnClickListener
                 if (isActive) {
-                    Toast.makeText(activity, "Ya estás en esta cuenta.", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(activity, tr(R.string.c_ya_estas_en_esta_cuenta), Toast.LENGTH_SHORT).show()
                 } else {
                     switchTo(account)
                 }
@@ -171,9 +172,9 @@ class AccountSwitcherSheet private constructor(
 
     private fun confirmRemove(account: SavedAccount) {
         AlertDialog.Builder(activity)
-            .setTitle("¿Quitar ${account.displayName}?")
-            .setMessage("La cuenta no se borra: solo deja de aparecer en este teléfono. Para volver a usarla aquí tendrás que iniciar sesión otra vez.")
-            .setPositiveButton("Quitar") { _, _ ->
+            .setTitle(tr(R.string.c_quitar, account.displayName))
+            .setMessage(tr(R.string.c_la_cuenta_no_se_borra_solo))
+            .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
                 setBusy(true, "Quitando la cuenta…")
                 activity.lifecycleScope.launch {
                     AccountSwitcher.removeFromPhone(activity, account.uid)
@@ -182,22 +183,22 @@ class AccountSwitcherSheet private constructor(
                     if (fromLoginScreen && !AccountSwitcher.hasSwitchableAccounts(activity)) dialog.dismiss()
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun confirmAddAccount() {
         if (!rowAdd.isEnabled) {
-            Toast.makeText(activity, "Quita una cuenta para poder agregar otra.", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, tr(R.string.c_quita_una_cuenta_para_poder_agregar), Toast.LENGTH_LONG).show()
             return
         }
         val current = AccountSwitcher.orderedAccounts(activity)
             .firstOrNull { it.uid == AccountSwitcher.currentRealUser()?.uid }?.displayName ?: "tu cuenta actual"
         AlertDialog.Builder(activity)
-            .setTitle("Agregar otra cuenta")
-            .setMessage("Vas a iniciar sesión con otra cuenta. $current queda guardada en este teléfono y podrás volver a ella con un toque, sin contraseña.")
-            .setPositiveButton("Continuar") { _, _ -> addAccount() }
-            .setNegativeButton("Cancelar", null)
+            .setTitle(tr(R.string.c_agregar_otra_cuenta))
+            .setMessage(tr(R.string.c_vas_a_iniciar_sesion_con_otra, current))
+            .setPositiveButton(tr(R.string.c_continuar)) { _, _ -> addAccount() }
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -210,7 +211,7 @@ class AccountSwitcherSheet private constructor(
                 openLogin(activity)
             }.onFailure {
                 setBusy(false)
-                showMessage("No se pudo agregar otra cuenta", AccountSwitcher.friendlyMessage(it))
+                showMessage(tr(R.string.c_no_se_pudo_agregar_otra_cuenta), AccountSwitcher.friendlyMessage(it))
             }
         }
     }
@@ -230,26 +231,26 @@ class AccountSwitcherSheet private constructor(
                 is AccountSwitcher.SwitchResult.PendingLocalChanges -> {
                     setBusy(false)
                     AlertDialog.Builder(activity)
-                        .setTitle("Cambios sin subir")
+                        .setTitle(tr(R.string.c_cambios_sin_subir))
                         .setMessage(AccountSwitcher.PENDING_SYNC_MESSAGE + "\n\nSi cambias igual, esos cambios se perderán.")
-                        .setPositiveButton("Reintentar") { _, _ -> switchTo(account) }
-                        .setNeutralButton("Cambiar igual") { _, _ -> switchTo(account, allowUnsyncedLoss = true) }
-                        .setNegativeButton("Cancelar", null)
+                        .setPositiveButton(tr(R.string.c_reintentar)) { _, _ -> switchTo(account) }
+                        .setNeutralButton(tr(R.string.c_cambiar_igual)) { _, _ -> switchTo(account, allowUnsyncedLoss = true) }
+                        .setNegativeButton(tr(R.string.c_cancelar), null)
                         .show()
                 }
                 is AccountSwitcher.SwitchResult.NeedsLogin -> {
                     setBusy(false)
                     renderRows()
                     AlertDialog.Builder(activity)
-                        .setTitle("Inicia sesión otra vez")
-                        .setMessage("${result.message}\n\nCuenta: ${result.account.email.ifBlank { result.account.displayName }}")
-                        .setPositiveButton("Iniciar sesión") { _, _ -> loginAgain(result.account) }
-                        .setNegativeButton("Ahora no", null)
+                        .setTitle(tr(R.string.c_inicia_sesion_otra_vez))
+                        .setMessage(tr(R.string.c_cuenta, result.message, result.account.email.ifBlank { result.account.displayName }))
+                        .setPositiveButton(tr(R.string.c_iniciar_sesion)) { _, _ -> loginAgain(result.account) }
+                        .setNegativeButton(tr(R.string.c_ahora_no), null)
                         .show()
                 }
                 is AccountSwitcher.SwitchResult.Failed -> {
                     setBusy(false)
-                    showMessage("No se pudo cambiar de cuenta", result.message)
+                    showMessage(tr(R.string.c_no_se_pudo_cambiar_de_cuenta), result.message)
                 }
                 is AccountSwitcher.SwitchResult.SignedOut -> {
                     dialog.dismiss()
@@ -276,7 +277,7 @@ class AccountSwitcherSheet private constructor(
                 }
                 .onFailure {
                     setBusy(false)
-                    showMessage("No se pudo continuar", AccountSwitcher.friendlyMessage(it))
+                    showMessage(tr(R.string.c_no_se_pudo_continuar), AccountSwitcher.friendlyMessage(it))
                 }
         }
     }
@@ -286,7 +287,7 @@ class AccountSwitcherSheet private constructor(
         AlertDialog.Builder(activity)
             .setTitle(title)
             .setMessage(message)
-            .setPositiveButton("Entendido", null)
+            .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
 }

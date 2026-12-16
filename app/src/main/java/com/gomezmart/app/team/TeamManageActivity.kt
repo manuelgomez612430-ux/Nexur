@@ -45,6 +45,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Equipo del negocio (Hotel, Productos o Préstamos), solo para el dueño:
@@ -81,7 +82,7 @@ class TeamManageActivity : BaseActivity() {
 
         // Solo el dueño gestiona el equipo: un colaborador nunca entra aquí.
         if (TeamAccess.isCollaboratorMode(this)) {
-            Toast.makeText(this, "Solo el dueño del negocio puede gestionar el equipo.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, tr(R.string.c_solo_el_dueno_del_negocio_puede), Toast.LENGTH_LONG).show()
             finish()
             return
         }
@@ -177,7 +178,7 @@ class TeamManageActivity : BaseActivity() {
                 else "${openInvites.size} códigos de invitación activos"
             val nextExpire = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
                 .format(Date(openInvites.first().expiresAt))
-            binding.tvOpenInvitesSub.text = "Próximo vencimiento: $nextExpire · Toca para revisar o anular"
+            binding.tvOpenInvitesSub.text = tr(R.string.c_proximo_vencimiento_toca_para_revisar_o, nextExpire)
         }
 
         binding.cardTeamWork.visibility = if (hasMembers) View.VISIBLE else View.GONE
@@ -229,7 +230,7 @@ class TeamManageActivity : BaseActivity() {
     }
 
     private fun showInviteDialog(preselectedRoleKey: String? = null) {
-        if (requireLoginForGuest("invitar colaboradores a tu equipo")) return
+        if (requireLoginForGuest(tr(R.string.c_invitar_colaboradores_a_tu_equipo))) return
         withCatalog { cat ->
             val roles = cat.rolesFor(businessType)
             if (roles.isEmpty()) return@withCatalog
@@ -344,8 +345,8 @@ class TeamManageActivity : BaseActivity() {
     private fun askEmailAndCreate(role: TeamCatalogRole) {
         val sheetBinding = BottomSheetTeamInviteEmailBinding.inflate(layoutInflater)
         val permText = if (role.permissions.size == 1) "1 permiso" else "${role.permissions.size} permisos"
-        sheetBinding.tvInviteEmailStep.text = "PASO 2 DE 2 · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}"
-        sheetBinding.tvSelectedRoleSummary.text = "Rol: ${role.label} · $permText"
+        sheetBinding.tvInviteEmailStep.text = tr(R.string.c_paso_2_de_2, TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT))
+        sheetBinding.tvSelectedRoleSummary.text = tr(R.string.c_rol_2, role.label, permText)
 
         val dialog = createStyledBottomSheet(sheetBinding.root, sheetBinding.contentInviteEmail)
 
@@ -360,16 +361,16 @@ class TeamManageActivity : BaseActivity() {
         sheetBinding.btnGenerateInviteCode.setOnClickListener {
             val email = sheetBinding.etInviteEmail.text?.toString()?.trim().orEmpty()
             if (email.isNotEmpty() && !Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                sheetBinding.tilInviteEmail.error = "Ese correo no es válido."
+                sheetBinding.tilInviteEmail.error = tr(R.string.c_ese_correo_no_es_valido)
                 return@setOnClickListener
             }
             sheetBinding.tilInviteEmail.error = null
             sheetBinding.btnGenerateInviteCode.isEnabled = false
-            sheetBinding.btnGenerateInviteCode.text = "Generando código..."
+            sheetBinding.btnGenerateInviteCode.text = tr(R.string.c_generando_codigo)
             lifecycleScope.launch {
                 val out = TeamRepository.createInvite(businessType, role.key, null, email.ifBlank { null })
                 sheetBinding.btnGenerateInviteCode.isEnabled = true
-                sheetBinding.btnGenerateInviteCode.text = "Generar código y QR"
+                sheetBinding.btnGenerateInviteCode.text = tr(R.string.c_generar_codigo_y_qr)
                 val created = out.value
                 if (created == null) {
                     sheetBinding.tilInviteEmail.error = out.message.ifBlank { "No se pudo crear el código." }
@@ -405,7 +406,7 @@ class TeamManageActivity : BaseActivity() {
         sheetBinding.btnCloseCodeCreated.setOnClickListener { dialog.dismiss() }
         sheetBinding.btnCopyCreatedCode.setOnClickListener {
             (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Código", created.code))
-            toast("Código copiado")
+            toast(tr(R.string.c_codigo_copiado))
         }
         sheetBinding.btnShareCreatedCode.setOnClickListener {
             startActivity(
@@ -446,13 +447,13 @@ class TeamManageActivity : BaseActivity() {
             }
         })
         root.addView(TextView(this).apply {
-            text = "Códigos de invitación activos"
+            text = tr(R.string.c_codigos_de_invitacion_activos)
             textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
         })
         root.addView(TextView(this).apply {
-            text = "Los códigos vencen automáticamente o puedes anularlos antes de que se usen."
+            text = tr(R.string.c_los_codigos_vencen_automaticamente_o_pue)
             textSize = 12.5f
             setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
             setPadding(0, (3 * dp).toInt(), 0, (14 * dp).toInt())
@@ -489,13 +490,13 @@ class TeamManageActivity : BaseActivity() {
                 setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
             })
             info.addView(TextView(this).apply {
-                text = "$who · vence ${fmt.format(Date(inv.expiresAt))}"
+                text = tr(R.string.c_vence, who, fmt.format(Date(inv.expiresAt)))
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
                 setPadding(0, (2 * dp).toInt(), 0, 0)
             })
             val btnRevoke = MaterialButton(this).apply {
-                text = "Anular"
+                text = tr(R.string.c_anular)
                 textSize = 12f
                 elevation = 0f
                 stateListAnimator = null
@@ -511,16 +512,16 @@ class TeamManageActivity : BaseActivity() {
                 setPadding((12 * dp).toInt(), (6 * dp).toInt(), (12 * dp).toInt(), (6 * dp).toInt())
                 setOnClickListener {
                     AlertDialog.Builder(this@TeamManageActivity)
-                        .setTitle("¿Anular este código?")
-                        .setMessage("Nadie podrá usarlo para unirse a tu equipo.")
-                        .setPositiveButton("Anular") { _, _ ->
+                        .setTitle(tr(R.string.c_anular_este_codigo))
+                        .setMessage(tr(R.string.c_nadie_podra_usarlo_para_unirse_a))
+                        .setPositiveButton(tr(R.string.c_anular)) { _, _ ->
                             lifecycleScope.launch {
                                 val out = TeamRepository.revokeInvite(inv.id)
                                 toast(if (out.ok) "Código anulado" else out.message)
                                 if (out.ok) dialog.dismiss()
                             }
                         }
-                        .setNegativeButton("Cancelar", null)
+                        .setNegativeButton(tr(R.string.c_cancelar), null)
                         .show()
                 }
             }
@@ -663,13 +664,13 @@ class TeamManageActivity : BaseActivity() {
             }
         })
         root.addView(TextView(this).apply {
-            text = "Permisos de ${member.name}"
+            text = tr(R.string.c_permisos_de, member.name)
             textSize = 18f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_900))
         })
         root.addView(TextView(this).apply {
-            text = "Activa solo las acciones que puede realizar en tu ${TeamPermissions.businessLabel(businessType)}."
+            text = tr(R.string.c_activa_solo_las_acciones_que_puede, TeamPermissions.businessLabel(businessType))
             textSize = 12.5f
             setTextColor(ContextCompat.getColor(this@TeamManageActivity, R.color.slate_500))
             setPadding(0, (3 * dp).toInt(), 0, (12 * dp).toInt())
@@ -705,7 +706,7 @@ class TeamManageActivity : BaseActivity() {
 
         val dialog = createStyledBottomSheet(root)
         val btnSave = MaterialButton(this).apply {
-            text = "Guardar permisos"
+            text = tr(R.string.c_guardar_permisos)
             textSize = 14.5f
             setTypeface(null, android.graphics.Typeface.BOLD)
             setTextColor(Color.WHITE)
@@ -729,29 +730,29 @@ class TeamManageActivity : BaseActivity() {
 
     private fun confirmSuspend(member: TeamMember) {
         AlertDialog.Builder(this)
-            .setTitle("¿Suspender a ${member.name}?")
-            .setMessage("Pierde el acceso al instante, pero conservas su rol y permisos para reactivarlo después.")
-            .setPositiveButton("Suspender") { _, _ ->
+            .setTitle(tr(R.string.c_suspender_a, member.name))
+            .setMessage(tr(R.string.c_pierde_el_acceso_al_instante_pero))
+            .setPositiveButton(tr(R.string.c_suspender)) { _, _ ->
                 run(member, "Suspendido") { TeamRepository.updateMember(member.uid, status = "SUSPENDED") }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
     private fun confirmRemove(member: TeamMember) {
         val onlyHere = member.businessTypes.size > 1
         AlertDialog.Builder(this)
-            .setTitle("¿Quitar a ${member.name}?")
+            .setTitle(tr(R.string.c_quitar_a, member.name))
             .setMessage(
                 if (onlyHere) "Deja de tener acceso a tu ${TeamPermissions.businessLabel(businessType)} al instante. Sigue en tus otros negocios."
                 else "Deja de tener acceso al instante. Para volver necesitará un código nuevo."
             )
-            .setPositiveButton("Quitar") { _, _ ->
+            .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
                 run(member, "Quitado del equipo") {
                     TeamRepository.removeMember(member.uid, if (onlyHere) businessType else null)
                 }
             }
-            .setNegativeButton("Cancelar", null)
+            .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
     }
 
@@ -820,7 +821,7 @@ class TeamManageActivity : BaseActivity() {
 
                     badgeMemberMeta.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.red_50))
                     tvMemberMeta.setTextColor(ContextCompat.getColor(ctx, R.color.red_600))
-                    tvMemberMeta.text = "Suspendido"
+                    tvMemberMeta.text = tr(R.string.c_suspendido)
                     root.alpha = 0.78f
                 }
 

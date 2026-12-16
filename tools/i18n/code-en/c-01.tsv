@@ -1,0 +1,300 @@
+1	0 reservations recorded
+2	1. OPEN: enter the change you start with (starting cash).\n\n
+3	✨ 1 AI CREDIT
+4	1. NEW CREDIT SALE: enter who you're selling to on credit, how much and when they'll pay. If the customer already exists, it's added to their account.\n\n
+5	%1$s, 12:00 PM
+6	58 mm · Thermal B/W
+7	80 mm · Thermal B/W
+8	Which store are you writing to?
+9	To whom?
+10	To whom:
+11	Who are you paying?
+12	A4 · PDF Document
+13	● Open
+14	Open since %1$s on %2$s%3$s
+15	Payment of %1$s
+16	Payment saved
+17	Open Settings > Bluetooth on your phone
+18	Open Settings > Bluetooth to pair your receipt printer
+19	Open Rooms in your hotel panel and add 2 photos and features to each one
+20	💡 Open the register with the change you have. During the day, log every cash in or out and, at closing, count bills and coins: we'll tell you if there's extra or missing cash.
+21	Open a shift to start tracking your cash
+22	Opening your business
+23	Open now
+24	Open Bluetooth
+25	✏️ Open Live Editor ➔
+26	Open simulated PDF
+27	Open product
+28	access your cart
+29	System Access in Guest Mode ⚡
+30	Early access
+31	Restricted Access
+32	Access Revoked 🚫
+33	Irreversible action · You'll need to type ELIMINAR
+34	Accept the request above to reply
+35	ACCEPTED ✅
+36	Accept
+37	Accept and Continue
+38	Accept and continue
+39	Clarifications or assessment hours (optional)
+40	Active
+41	Turn on at least Delivery, In-store pickup or Nationwide shipping
+42	Turn on GPS to detect your city and see nearby stores.
+43	Turn on precise GPS to see exact distances in km and speed up your deliveries.
+44	Turn on only the actions they can perform in your %1$s.
+45	On: buyers from any country can order from you with shipping. Off: only those from your country.
+46	⭐ Activated. %1$s left.
+47	Activating…
+48	👑 Activate Business Plan
+49	⭐ Activate Professional Plan
+50	ACTIVE
+51	✓ Active
+52	ACTIVE ✔
+53	Active until %1$s
+54	Asset %1$s (#%2$s) registered successfully
+55	Assets deleted
+56	Update this room's details and photo
+57	Update this room's details and photos
+58	Updating main business...
+59	Updating order...
+60	Updating main role...
+61	Update
+62	Update now
+63	UPDATE RATING
+64	update this order
+65	Update existing
+66	Attach Payment Receipt
+67	Sold out
+68	Add at least one product to print the test.
+69	Add products in Inventory or use + Manual to sell instantly.
+70	🛒 Added: %1$s
+71	Adding photo (1 of %1$s)...
+72	Adding photo (%1$s of %2$s)...
+73	Add
+74	Add as friend
+75	add to cart
+76	Add product photo
+77	➕ Add my first product
+78	Add number
+79	Add another account
+80	📷 Add another photo
+81	Add product
+82	You're now handling this conversation
+83	Now owes %1$s. Whatever you log is added to their account.
+84	Not now
+85	You're now friends! 🤝
+86	You're now friends with %1$s! 🤝
+87	⚙️ Operating Capital Adjustment
+88	🏦 Quick Account Adjustment
+89	Up to date ✅
+90	Up to date
+91	When tapping the offer, filter category (optional):
+92	⚠️ Alert
+93	Large storage for extensive catalogs, galleries and backups.
+94	Store Rent
+95	✓ Friends
+96	Upgrade plan
+97	Plenty of space for your catalog, galleries and branded receipt printer.
+98	Added 🛒
+99	Added to cart 🛒
+100	Add Consumption · Rm. %1$s
+101	Add product
+102	Analysis deleted
+103	✨ Animated
+104	✨ Animated · Business Plan
+105	Before listing your business on the marketplace, let's create your page.
+106	~%1$s%% annual ref.
+107	Void
+108	Void %1$s from %2$s? %3$s will owe %4$s.%5$s
+109	Void this code?
+110	Void transaction
+111	Void %1$s for %2$s? The expected cash will be recalculated.
+112	📢 Ad
+113	Applying background photo... ✨
+114	Apply
+115	Apply differences?
+116	Here you can log what your business owes to suppliers, banks or personal loans.\n\n• LOG: Use the '+ New Debt' button to record an account.\n• PAY: Press 'PAY' when you make a payment or pay off the debt.
+117	Here the business tasks are assigned. Each person only gets notified about what's theirs.
+118	Cleaned
+119	Cleaning logged successfully ✨
+120	This is how your customers see it 👁️
+121	Assign room (%1$s)
+122	Nexi Assistant shown on screen ✨
+123	Nexi Assistant hidden from the screen
+124	Vacuum
+125	Back
+126	Increase: + %1$s
+127	%1$s still to pay.\n\nWhat would you like to do?
+128	It doesn't show as verified yet. Open the link in the email and try again.
+129	You don't collaborate on any team yet
+130	No register closings yet. When you close your first shift it will appear here.
+131	No customers registered yet
+132	No debts to export yet
+133	No messages yet
+134	No transactions yet.
+135	There are no people on this business's team yet.
+136	You don't have friends on GoMezMart yet 👥
+137	You don't have products yet
+138	You don't have products in your inventory yet. You can try with the sample product.
+139	You don't have products registered in your inventory yet.
+140	You don't have reviews yet ✨
+141	You don't have a published store in the Marketplace yet. You can verify your personal account.
+142	No products in inventory yet
+143	Autofill details
+144	• AUTOMATION: This list only shows products with stock of 5 units or fewer.\n
+145	Low stock alert: %1$s or fewer · %2$s
+146	⬇️ Down
+147	Bank / Register
+148	Starting cash: %1$s • Increases: +%2$s
+149	Starting cash: %1$s • Increases: +%2$s (%3$s%% interest)
+150	Exclusive Pro and Premium benefit
+151	Welcome to Asset Control! 🛠️\n\n
+152	Block
+153	Block %1$s 🚫
+154	Block %1$s?
+155	Bluetooth · %1$s
+156	Receipt
+157	Electronic receipt coming soon. For now issue a Sales Note.
+158	Electronic Receipt and Invoice will be available soon. For now issue a Sales Note.
+159	Electronic Receipt and Invoice will be available soon. Use Sales Note.
+160	Electronic Receipt and Invoice will be available soon. You can issue a Sales Note.
+161	Delete the test records from Firebase and from this phone
+162	Deleting Account and Store ⏳
+163	Deleting messages and photos from this phone and your cloud backup. Please wait.
+164	Deleting System
+165	Deleting all data from %1$s...\nRestoring system to a clean state.
+166	Delete
+167	Delete %1$s?
+168	Clear count
+169	Delete Local Data? 🗑️
+170	🗑️ Delete this record?
+171	Clear signature and data
+172	Clear the signature?
+173	⚠️ Delete %1$s Module
+174	Delete %1$s products?
+175	Delete All
+176	Delete all history?
+177	Delete your buyer profile?
+178	We'll delete your real name, your verified phone, your address and your ID.
+179	🌅 Good morning! Today's summary
+180	Search or select an active collaboration to start working.
+181	Looking up user profile...
+182	Search in Community
+183	Search room...
+184	Search or scan product
+185	Search product...
+186	Search product by name or code...
+187	%1$s %2$s each · Subtotal: %3$s %4$s
+188	Each type appears in the Marketplace when at least one of its rooms has
+189	Each one needs %1$s photos and its features. Open it to see what's missing.
+190	💼 Business Register
+191	Calculating…
+192	Calculating updated balance...
+193	= Calculate
+194	Rating saved! ✨
+195	Rating saved! ⭐
+196	rate this store
+197	rate this product
+198	Change the filter to "All" or select another date in the calendar.
+199	Change or crop the main image
+200	Change their name, phone or payment date. To change the balance use Pay, Add more credit or void a transaction.
+201	Changing...
+202	Switching to %1$s...
+203	Change
+204	switch business in the cloud
+205	Switch system
+206	Change Profile Photo
+207	Change anyway
+208	change your profile photo
+209	Changes not uploaded
+210	🔒 Read-only official channel (System)
+211	CANCELED ❌
+212	Cancel
+213	✕ Cancel
+214	Cancel reservation
+215	Cancel request
+216	Cancel friend request
+217	Qty: x%1$s · %2$s
+218	Quantity
+219	Quantity to add (e.g. 10)
+220	Number of extra nights
+221	Invalid quantity
+222	👤 Personal Capital
+223	💰 Loaned Capital: %1$s
+224	✨ Features (required for the Marketplace)
+225	✅ %1$s charged to Rm. %2$s (%3$s)
+226	Loading ad…
+227	Loading catalog, warehouse and sales 🛒
+228	Loading Virtual Business Editor
+229	Loading available rooms...
+230	Loading history...
+231	Loading available products...
+232	Loading your friends list...
+233	Charge %1$s · Rm. %2$s
+234	Charge added: %1$s (%2$s) ✅
+235	Category
+236	Category: %1$s
+237	Category: all
+238	Ph: %1$s | Orig: %2$s | %3$s
+239	Phone *
+240	Phone with country code *
+241	✔ Phone verified
+242	✔ Phone verified: %1$s. Enter another number only if you want to change it.
+243	● Closed
+244	Close
+245	🔒 Close register
+246	Close register
+247	Close anyway
+248	Sign Out
+249	Sign Out 🚪
+250	Sign out
+251	Chat deleted 🗑️
+252	Chat deleted
+253	Chat deleted successfully 🗑️
+254	chat with the lender
+255	%1$s chats · %2$s messages (%3$s compressed) · %4$s local photos (%5$s).\nEstimated upload size: %6$s
+256	Check-out completed
+257	Closing of %1$s
+258	Customer: %1$s
+259	⚠️ FLAGGED CUSTOMER
+260	Customer deleted
+261	Customer deleted successfully
+262	Customer saved and synced ☁️
+263	✓ Registered customer found (%1$s)
+264	Selected customer: %1$s
+265	⭐ VIP CUSTOMER
+266	CUSTOMERS (%1$s)
+267	CUSTOMERS
+268	Similar customers detected (%1$s)
+269	Collect · %1$s
+270	Collect %1$s
+271	Collect now
+272	📅 Collect on:
+273	Collect and check out
+274	Collected %1$s / Spent %2$s
+275	Collected %1$s  ·  Spent %2$s
+276	Payment recorded%1$s ✅
+277	Payment recorded successfully
+278	💰 Loan Collections
+279	CODE: #%1$s%2$s
+280	Code copied
+281	Invalid color code
+282	Duplicate code
+283	Code in use, change it or press ⚡ Auto
+284	Incorrect or expired code
+285	Invalid QR code for GoMezMart
+286	Active invitation codes
+287	Collaborator accepted
+288	👤 Collaborator: %1$s\n🆔 ID: %2$s\n📧 Email: %3$s
+289	Card color:
+290	Hex Color: %1$s
+291	Custom Hex Color ✏️
+292	Custom Color (Hex)
+293	Colors used (tap to repeat):
+294	Start
+295	Get started on GoMezMart
+296	ⓘ How it works
+297	How debt control works
+298	How the register works
+299	As a guest you can't see the list of people and businesses. Create an account or sign in to see them all.
+300	Share

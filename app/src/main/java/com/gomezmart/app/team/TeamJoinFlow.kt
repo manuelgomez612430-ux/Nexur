@@ -19,6 +19,7 @@ import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 /**
  * "Unirme a un equipo": el colaborador escribe o escanea el código que le dio el dueño.
@@ -69,7 +70,7 @@ object TeamJoinFlow {
     fun start(activity: AppCompatActivity, onJoined: (TeamRepository.JoinedTeam) -> Unit) {
         val user = FirebaseAuth.getInstance().currentUser
         if (user == null || user.isAnonymous) {
-            Toast.makeText(activity, "Crea tu cuenta para unirte a un equipo.", Toast.LENGTH_LONG).show()
+            Toast.makeText(activity, tr(com.gomezmart.app.R.string.c_crea_tu_cuenta_para_unirte_a), Toast.LENGTH_LONG).show()
             return
         }
 
@@ -102,19 +103,19 @@ object TeamJoinFlow {
         fun submit(code: String) {
             val clean = code.uppercase().filter { it.isLetterOrDigit() }
             if (clean.length != 8) {
-                sheetBinding.tilJoinCode.error = "El código tiene 8 letras y números."
+                sheetBinding.tilJoinCode.error = tr(com.gomezmart.app.R.string.c_el_codigo_tiene_8_letras_y)
                 return
             }
             sheetBinding.tilJoinCode.error = null
             sheetBinding.btnSubmitJoinCode.isEnabled = false
             sheetBinding.btnScanJoinQr.isEnabled = false
-            sheetBinding.btnSubmitJoinCode.text = "Validando código..."
+            sheetBinding.btnSubmitJoinCode.text = tr(com.gomezmart.app.R.string.c_validando_codigo)
 
             activity.lifecycleScope.launch {
                 val out = TeamRepository.acceptInvite(clean)
                 sheetBinding.btnSubmitJoinCode.isEnabled = true
                 sheetBinding.btnScanJoinQr.isEnabled = true
-                sheetBinding.btnSubmitJoinCode.text = "Unirme al equipo"
+                sheetBinding.btnSubmitJoinCode.text = tr(com.gomezmart.app.R.string.c_unirme_al_equipo)
 
                 val joined = out.value
                 if (joined == null) {
@@ -150,7 +151,7 @@ object TeamJoinFlow {
                 .addOnSuccessListener { barcode ->
                     val code = codeFromQr(barcode.rawValue.orEmpty())
                     if (code == null) {
-                        sheetBinding.tilJoinCode.error = "Ese QR no es una invitación de equipo."
+                        sheetBinding.tilJoinCode.error = tr(com.gomezmart.app.R.string.c_ese_qr_no_es_una_invitacion)
                     } else {
                         sheetBinding.etJoinCode.setText(formatCodeDisplay(code))
                         submit(code)
