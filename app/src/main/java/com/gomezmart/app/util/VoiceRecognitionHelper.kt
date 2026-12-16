@@ -56,11 +56,11 @@ class VoiceRecognitionHelper(private val context: Context) {
                 Log.e("VoiceHelper", "Error code: $error")
                 listeningDialog?.dismiss()
                 val errorMsg = when (error) {
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permiso de micrófono no concedido 🎙️"
-                    SpeechRecognizer.ERROR_NO_MATCH -> "No se reconoció ninguna orden, intenta de nuevo"
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No se detectó voz"
-                    SpeechRecognizer.ERROR_AUDIO -> "Error de audio al acceder al micrófono"
-                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Error de red al procesar voz"
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> tr(R.string.c_permiso_de_microfono_no_concedido)
+                    SpeechRecognizer.ERROR_NO_MATCH -> tr(R.string.c_no_se_reconocio_ninguna_orden_intenta)
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> tr(R.string.c_no_se_detecto_voz)
+                    SpeechRecognizer.ERROR_AUDIO -> tr(R.string.c_error_de_audio_al_acceder_al)
+                    SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> tr(R.string.c_error_de_red_al_procesar_voz)
                     else -> null
                 }
                 if (errorMsg != null) {

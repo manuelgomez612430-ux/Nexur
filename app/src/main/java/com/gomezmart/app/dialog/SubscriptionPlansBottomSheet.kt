@@ -257,7 +257,7 @@ object SubscriptionPlansBottomSheet {
             val isCourtesy = BillingManager.hasActiveCourtesyPlan(activity)
             val planName = BillingManager.getDisplayName(tier)
             val planLabel = if (isCourtesy && tier != BillingManager.TIER_FREE) {
-                "$planName · Cortesía"
+                tr(R.string.c_cortesia, planName)
             } else {
                 planName
             }
@@ -438,7 +438,7 @@ object SubscriptionPlansBottomSheet {
                 val isCourtesy = BillingManager.hasActiveCourtesyPlan(activity)
                 val planName = BillingManager.getDisplayName(selectedTier)
                 btnSubscribe?.text = if (isCourtesy) {
-                    "✓ Plan $planName activo (Cortesía)"
+                    tr(R.string.c_plan_activo_cortesia, planName)
                 } else {
                     "✓ Plan $planName activo actualmente"
                 }

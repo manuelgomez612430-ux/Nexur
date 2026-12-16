@@ -47,55 +47,55 @@ object ModerationReportHelper {
     )
 
     private val storeReasons = listOf(
-        ReasonOption("SCAM_FRAUD", "🚨 Estafa o fraude"),
-        ReasonOption("OFFENSIVE_CONTENT", "🔞 Contenido ofensivo o inapropiado"),
-        ReasonOption("COUNTERFEIT_MISLEADING", "⚠️ Información falsa o engañosa"),
-        ReasonOption("IMPERSONATION", "🎭 Suplantación de negocio"),
-        ReasonOption("SPAM_ABUSE", "📢 Spam o abuso"),
+        ReasonOption("SCAM_FRAUD", tr(R.string.c_estafa_o_fraude)),
+        ReasonOption("OFFENSIVE_CONTENT", tr(R.string.c_contenido_ofensivo_o_inapropiado)),
+        ReasonOption("COUNTERFEIT_MISLEADING", tr(R.string.c_informacion_falsa_o_enganosa)),
+        ReasonOption("IMPERSONATION", tr(R.string.c_suplantacion_de_negocio)),
+        ReasonOption("SPAM_ABUSE", tr(R.string.c_spam_o_abuso)),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
     private val loanStoreReasons = listOf(
-        ReasonOption("SCAM_FRAUD", "🚨 Pidió pago o depósito por adelantado"),
-        ReasonOption("COUNTERFEIT_MISLEADING", "⚠️ Tasas o condiciones ocultas / engañosas"),
-        ReasonOption("HARASSMENT_ABUSE", "🚫 Cobranza abusiva, amenazas o acoso"),
-        ReasonOption("IMPERSONATION", "🎭 Suplantación de entidad financiera o banco"),
-        ReasonOption("SPAM_ABUSE", "📢 Publicidad engañosa o spam"),
+        ReasonOption("SCAM_FRAUD", tr(R.string.c_pidio_pago_o_deposito_por_adelantado)),
+        ReasonOption("COUNTERFEIT_MISLEADING", tr(R.string.c_tasas_o_condiciones_ocultas_enganosas)),
+        ReasonOption("HARASSMENT_ABUSE", tr(R.string.c_cobranza_abusiva_amenazas_o_acoso)),
+        ReasonOption("IMPERSONATION", tr(R.string.c_suplantacion_de_entidad_financiera_o_ban)),
+        ReasonOption("SPAM_ABUSE", tr(R.string.c_publicidad_enganosa_o_spam)),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
     private val productStoreReasons = listOf(
-        ReasonOption("PROHIBITED_ITEM", "⛔ Vende productos prohibidos o ilegales"),
-        ReasonOption("COUNTERFEIT_MISLEADING", "⚠️ Falsificación, precios o fotos engañosas"),
-        ReasonOption("SCAM_FRAUD", "🚨 Cobro sin entrega o intento de estafa"),
-        ReasonOption("IMPERSONATION", "🎭 Suplantación de marca o tienda oficial"),
-        ReasonOption("SPAM_ABUSE", "📢 Catálogo falso o spam"),
+        ReasonOption("PROHIBITED_ITEM", tr(R.string.c_vende_productos_prohibidos_o_ilegales)),
+        ReasonOption("COUNTERFEIT_MISLEADING", tr(R.string.c_falsificacion_precios_o_fotos_enganosas)),
+        ReasonOption("SCAM_FRAUD", tr(R.string.c_cobro_sin_entrega_o_intento_de)),
+        ReasonOption("IMPERSONATION", tr(R.string.c_suplantacion_de_marca_o_tienda_oficial)),
+        ReasonOption("SPAM_ABUSE", tr(R.string.c_catalogo_falso_o_spam)),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
     private val userReasons = listOf(
-        ReasonOption("HARASSMENT_ABUSE", "🚫 Acoso o lenguaje ofensivo"),
-        ReasonOption("SCAM_FRAUD", "🚨 Intento de estafa o fraude"),
-        ReasonOption("SPAM", "📢 Spam o mensajes no deseados"),
-        ReasonOption("IMPERSONATION", "🎭 Cuenta falsa o suplantación"),
+        ReasonOption("HARASSMENT_ABUSE", tr(R.string.c_acoso_o_lenguaje_ofensivo)),
+        ReasonOption("SCAM_FRAUD", tr(R.string.c_intento_de_estafa_o_fraude)),
+        ReasonOption("SPAM", tr(R.string.c_spam_o_mensajes_no_deseados)),
+        ReasonOption("IMPERSONATION", tr(R.string.c_cuenta_falsa_o_suplantacion)),
         ReasonOption("INAPPROPRIATE_CONTENT", "🔞 Contenido inapropiado"),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
     private val productReasons = listOf(
-        ReasonOption("PROHIBITED_ITEM", "⛔ Producto o servicio prohibido"),
-        ReasonOption("COUNTERFEIT_MISLEADING", "⚠️ Precio, foto o descripción engañosa"),
+        ReasonOption("PROHIBITED_ITEM", tr(R.string.c_producto_o_servicio_prohibido)),
+        ReasonOption("COUNTERFEIT_MISLEADING", tr(R.string.c_precio_foto_o_descripcion_enganosa)),
         ReasonOption("SCAM_FRAUD", "🚨 Posible estafa"),
-        ReasonOption("OFFENSIVE_CONTENT", "🔞 Imagen o texto ofensivo"),
-        ReasonOption("SPAM_ABUSE", "📢 Publicación duplicada o spam"),
+        ReasonOption("OFFENSIVE_CONTENT", tr(R.string.c_imagen_o_texto_ofensivo)),
+        ReasonOption("SPAM_ABUSE", tr(R.string.c_publicacion_duplicada_o_spam)),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
     private val reviewReasons = listOf(
-        ReasonOption("OFFENSIVE_CONTENT", "🔞 Insultos o contenido ofensivo"),
-        ReasonOption("FAKE_REVIEW", "⚠️ Reseña falsa o malintencionada"),
-        ReasonOption("SPAM", "📢 Spam o publicidad"),
-        ReasonOption("HARASSMENT_ABUSE", "🚫 Acoso o amenazas"),
+        ReasonOption("OFFENSIVE_CONTENT", tr(R.string.c_insultos_o_contenido_ofensivo)),
+        ReasonOption("FAKE_REVIEW", tr(R.string.c_resena_falsa_o_malintencionada)),
+        ReasonOption("SPAM", tr(R.string.c_spam_o_publicidad)),
+        ReasonOption("HARASSMENT_ABUSE", tr(R.string.c_acoso_o_amenazas)),
         ReasonOption("OTHER", "📝 Otro motivo")
     )
 
@@ -184,7 +184,7 @@ object ModerationReportHelper {
         storeName: String,
         businessType: String
     ) {
-        if (activity.requireLoginForGuest("reportar una tienda")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_reportar_una_tienda))) return
         val normalizedRubro = businessType.uppercase(Locale.ROOT).ifBlank { "PRODUCTS" }
         showReportSheet(
             activity = activity,
@@ -203,7 +203,7 @@ object ModerationReportHelper {
         targetName: String,
         chatId: String = ""
     ) {
-        if (activity.requireLoginForGuest("reportar un usuario")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_reportar_un_usuario))) return
         showReportSheet(
             activity = activity,
             targetType = TargetType.USER,
@@ -223,7 +223,7 @@ object ModerationReportHelper {
         businessType: String,
         collectionName: String
     ) {
-        if (activity.requireLoginForGuest("reportar esta publicación")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_reportar_esta_publicacion))) return
         val normalizedRubro = when (businessType.uppercase(Locale.ROOT)) {
             "HOTEL" -> "HOTEL"
             "LOANS" -> "LOANS"
@@ -251,7 +251,7 @@ object ModerationReportHelper {
         reviewPreview: String,
         businessType: String = ""
     ) {
-        if (activity.requireLoginForGuest("reportar esta reseña")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_reportar_esta_resena))) return
         val normalizedRubro = when (businessType.uppercase(Locale.ROOT)) {
             "HOTEL" -> "HOTEL"
             "LOANS" -> "LOANS"
@@ -260,9 +260,9 @@ object ModerationReportHelper {
         }
         val label = if (reviewPreview.isNotBlank()) {
             val snippet = reviewPreview.trim().take(60)
-            "Reseña de $reviewAuthorName: \"$snippet\""
+            tr(R.string.c_resena_de, reviewAuthorName, snippet)
         } else {
-            "Reseña de $reviewAuthorName"
+            tr(R.string.c_resena_de_2, reviewAuthorName)
         }
         showReportSheet(
             activity = activity,
@@ -319,9 +319,9 @@ object ModerationReportHelper {
                 val isLoan = businessType.equals("LOANS", ignoreCase = true)
                 tvTitle.text = if (isLoan) "Reportar servicio de préstamos 🚩" else "Reportar tienda 🚩"
                 tvSubtitle.text = if (isLoan) {
-                    "Cuéntanos qué irregularidad detectaste en \"$targetName\". Tu denuncia es 100% confidencial y tiene prioridad."
+                    tr(R.string.c_cuentanos_que_irregularidad_detectaste_e, targetName)
                 } else {
-                    "Cuéntanos qué sucede con \"$targetName\". Tu denuncia es confidencial."
+                    tr(R.string.c_cuentanos_que_sucede_con_tu_denuncia, targetName)
                 }
             }
             TargetType.USER -> {

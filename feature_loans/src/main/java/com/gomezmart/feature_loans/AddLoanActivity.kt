@@ -311,7 +311,7 @@ class AddLoanActivity : BaseActivity() {
         
         when {
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion)
                 color = Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
             }
@@ -321,7 +321,7 @@ class AddLoanActivity : BaseActivity() {
                 iconRes = android.R.drawable.stat_notify_sync
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = Color.parseColor("#059669")
                 iconRes = android.R.drawable.stat_sys_download_done
             }
@@ -536,7 +536,7 @@ class AddLoanActivity : BaseActivity() {
                         binding.tvLinkedAccountsLabel.visibility = View.VISIBLE
                         binding.layoutAccountChipsContainer.visibility = View.VISIBLE
                         binding.tvAvailableFundsSummary.visibility = View.VISIBLE
-                        binding.tvLinkedAccountsLabel.text = if (origin == "PERSONAL") "Cuentas del Bolsillo Personal (selecciona para debitar):" else "Cuentas del Presupuesto del Negocio (selecciona para debitar):"
+                        binding.tvLinkedAccountsLabel.text = if (origin == "PERSONAL") "Cuentas del Bolsillo Personal (selecciona para debitar):" else tr(R.string.c_cuentas_del_presupuesto_del_negocio_sele)
 
                         displayAccounts.forEach { acc ->
                             val checkBox = com.google.android.material.checkbox.MaterialCheckBox(this@AddLoanActivity).apply {
@@ -665,14 +665,14 @@ class AddLoanActivity : BaseActivity() {
             val freqText = when(binding.toggleLoanFrequency.checkedButtonId) {
                 R.id.btnFreqWeekly -> "Semanal"
                 R.id.btnFreqMonthly -> "Mensual"
-                else -> "Única"
+                else -> tr(R.string.c_unica)
             }
             
             val detailsBuilder = StringBuilder()
             if (hasPlan) {
                 detailsBuilder.append("Plan: $freqText")
             } else {
-                detailsBuilder.append("Pago único")
+                detailsBuilder.append(tr(R.string.c_pago_unico_3))
             }
             
             if (hasDueDate) {
@@ -914,8 +914,8 @@ class AddLoanActivity : BaseActivity() {
 
             val loanLog = MovementLogEntity(
                 type = "LOAN_CREATED",
-                title = "Nuevo Préstamo",
-                description = "Préstamo a $clientName • Capital: ${CurrencyManager.format(amount, this@AddLoanActivity)} • Total: ${CurrencyManager.format(total, this@AddLoanActivity)}",
+                title = tr(R.string.c_nuevo_prestamo_3),
+                description = tr(R.string.c_prestamo_a_capital_total, clientName, CurrencyManager.format(amount, this@AddLoanActivity), CurrencyManager.format(total, this@AddLoanActivity)),
                 value = CurrencyManager.format(amount, this@AddLoanActivity),
                 colorHex = "#2563EB",
                 iconRes = android.R.drawable.ic_menu_send
@@ -926,7 +926,7 @@ class AddLoanActivity : BaseActivity() {
             syncManager.scheduleOfflineSync()
 
             withContext(Dispatchers.Main) {
-                Toast.makeText(this@AddLoanActivity, if (oldLoanId != null) "Préstamo refinanciado en GoMezMart" else "Préstamo registrado en GoMezMart ✅", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this@AddLoanActivity, if (oldLoanId != null) "Préstamo refinanciado en GoMezMart" else tr(R.string.c_prestamo_registrado_en_gomezmart), Toast.LENGTH_SHORT).show()
                 finish()
             }
         }

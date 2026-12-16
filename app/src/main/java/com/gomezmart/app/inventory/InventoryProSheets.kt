@@ -83,7 +83,7 @@ object InventoryProSheets {
         card.addView(head)
         teaser?.let { card.addView(ui.text(it, 14f, InventoryLabels.C.INK, bold = true)) }
         card.addView(ui.text(body, 12.5f, InventoryLabels.C.MUTED))
-        card.addView(ui.primaryButton("Desbloquear con PRO") { BillingManager.showSubscriptionBottomSheet(activity, null) })
+        card.addView(ui.primaryButton(tr(R.string.c_desbloquear_con_pro)) { BillingManager.showSubscriptionBottomSheet(activity, null) })
         into.addView(card)
     }
 
@@ -135,24 +135,24 @@ object InventoryProSheets {
     fun showRestock(activity: Activity, owner: LifecycleOwner, onChanged: () -> Unit) {
         val ui = PerformanceUi(activity)
         val (dialog, content) = fullSheet(activity)
-        content.addView(header(ui, "Lista para reponer", "Calculada con tus ventas de los últimos 30 días") { dialog.dismiss() })
+        content.addView(header(ui, tr(R.string.c_lista_para_reponer_2), tr(R.string.c_calculada_con_tus_ventas_de_los)) { dialog.dismiss() })
         dialog.show()
 
         owner.lifecycleScope.launch {
             val (products, insights, threshold) = loadAnalysis(activity)
             val lines = InventoryInsights.restockList(products, insights, threshold)
             if (!InventoryStockOps.isPaid(activity)) {
-                locked(activity, ui, content, "Lista para reponer",
-                    "Con PRO ves cuánto comprar de cada producto según lo que vendes, cuánto cuesta todo y lo envías a tu proveedor por WhatsApp. \"Ya llegó\" suma todo al stock de una vez.",
-                    if (lines.isEmpty()) null else "Tienes ${lines.size} producto${if (lines.size == 1) "" else "s"} para reponer")
+                locked(activity, ui, content, tr(R.string.c_lista_para_reponer_2),
+                    tr(R.string.c_con_pro_ves_cuanto_comprar_de),
+                    if (lines.isEmpty()) null else tr(R.string.c_tienes_producto_para_reponer, lines.size, if (lines.size == 1) "" else "s"))
                 return@launch
             }
             if (lines.isEmpty()) {
-                content.addView(ui.card().apply { addView(ui.empty("Nada que reponer: todo tu stock alcanza para las próximas 2 semanas.")) })
+                content.addView(ui.card().apply { addView(ui.empty(tr(R.string.c_nada_que_reponer_todo_tu_stock))) })
                 return@launch
             }
             val qty = lines.associate { it.productId to it.quantity }.toMutableMap()
-            val (hero, tvLabel, tvAmount) = darkHero(ui, "", "", "Te alcanza para unas 2 semanas de ventas")
+            val (hero, tvLabel, tvAmount) = darkHero(ui, "", "", tr(R.string.c_te_alcanza_para_unas_2_semanas))
             content.addView(hero)
             fun renderTotal() {
                 val active = lines.filter { (qty[it.productId] ?: 0) > 0 }
@@ -173,7 +173,7 @@ object InventoryProSheets {
                 row.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
                 val tvCost = ui.text("", 12f, InventoryLabels.C.MUTED)
                 row.addView(tvCost)
-                val et = numberField(ui, line.quantity, "Cantidad a comprar de ${line.name}")
+                val et = numberField(ui, line.quantity, tr(R.string.c_cantidad_a_comprar_de, line.name))
                 row.addView(et, LinearLayout.LayoutParams(ui.dp(64), ui.dp(44)))
                 fun renderRow() { tvCost.text = if (line.unitCost > 0) CurrencyManager.format((qty[line.productId] ?: 0) * line.unitCost, activity) else "" }
                 afterChange(et) {
@@ -187,17 +187,17 @@ object InventoryProSheets {
             renderTotal()
 
             val buttons = ui.row(8)
-            val send = ui.primaryButton("Enviar al proveedor") {
+            val send = ui.primaryButton(tr(R.string.c_enviar_al_proveedor)) {
                 val business = InventoryLabels.businessName(activity)
                 val text = buildString {
-                    append("Pedido de $business\n\n")
+                    append(tr(R.string.c_pedido_de, business))
                     lines.filter { (qty[it.productId] ?: 0) > 0 }.forEach { append("• ${qty[it.productId]} × ${it.name}\n") }
                     append("\nGracias.")
                 }
                 val intent = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
                 activity.startActivity(Intent.createChooser(intent, tr(R.string.c_enviar_pedido)))
             }.apply { backgroundTintList = android.content.res.ColorStateList.valueOf(Color.parseColor("#059669")) }
-            val arrived = ui.primaryButton("Ya llegó: sumar stock") {
+            val arrived = ui.primaryButton(tr(R.string.c_ya_llego_sumar_stock)) {
                 val toAdd = lines.filter { (qty[it.productId] ?: 0) > 0 }
                 if (toAdd.isEmpty()) return@primaryButton
                 AlertDialog.Builder(activity)
@@ -229,7 +229,7 @@ object InventoryProSheets {
             buttons.addView(send, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
             buttons.addView(arrived, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
             content.addView(buttons)
-            content.addView(ui.text("Se envía como texto (WhatsApp u otra app). \"Ya llegó\" suma todo al inventario de una vez.", 12f, InventoryLabels.C.MUTED).apply { gravity = Gravity.CENTER })
+            content.addView(ui.text(tr(R.string.c_se_envia_como_texto_whatsapp_u), 12f, InventoryLabels.C.MUTED).apply { gravity = Gravity.CENTER })
         }
     }
 
@@ -254,12 +254,12 @@ object InventoryProSheets {
     fun showCount(activity: Activity, owner: LifecycleOwner, onChanged: () -> Unit) {
         val ui = PerformanceUi(activity)
         val (dialog, content) = fullSheet(activity)
-        content.addView(header(ui, "Conteo físico", "Cuenta lo que hay en el estante y corrige las diferencias") { dialog.dismiss() })
+        content.addView(header(ui, tr(R.string.c_conteo_fisico_2), tr(R.string.c_cuenta_lo_que_hay_en_el)) { dialog.dismiss() })
         dialog.show()
 
         if (!InventoryStockOps.isPaid(activity)) {
-            locked(activity, ui, content, "Conteo físico",
-                "Escanea o busca cada producto, ingresa lo que contaste y la app te muestra qué falta o sobra (y cuánto dinero es) antes de corregir el stock. Puedes dejarlo a medias y seguir después.",
+            locked(activity, ui, content, tr(R.string.c_conteo_fisico_2),
+                tr(R.string.c_escanea_o_busca_cada_producto_ingresa),
                 null)
             return
         }
@@ -286,7 +286,7 @@ object InventoryProSheets {
             val scan = ImageButton(activity).apply {
                 setImageResource(R.drawable.ic_inv_scan_24)
                 background = ui.rounded(InventoryLabels.C.PURPLE, 14)
-                contentDescription = "Escanear para contar"
+                contentDescription = tr(R.string.c_escanear_para_contar)
             }
             searchRow.addView(scan, LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)))
             content.addView(searchRow)
@@ -296,13 +296,13 @@ object InventoryProSheets {
 
             val actions = ui.row(8)
             val apply = ui.primaryButton("Aplicar diferencias") {}
-            val reset = ui.primaryButton("Empezar de nuevo") {}.apply {
+            val reset = ui.primaryButton(tr(R.string.c_empezar_de_nuevo_2)) {}.apply {
                 backgroundTintList = android.content.res.ColorStateList.valueOf(Color.WHITE); setTextColor(InventoryLabels.C.RED)
             }
             actions.addView(reset, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
             actions.addView(apply, LinearLayout.LayoutParams(0, ui.dp(52), 1f))
             content.addView(actions)
-            content.addView(ui.text("Tu conteo se guarda en este teléfono: puedes cerrar y seguir después.", 12f, InventoryLabels.C.MUTED).apply { gravity = Gravity.CENTER })
+            content.addView(ui.text(tr(R.string.c_tu_conteo_se_guarda_en_este), 12f, InventoryLabels.C.MUTED).apply { gravity = Gravity.CENTER })
 
             fun renderTiles() {
                 val r = InventoryInsights.countResult(products, counted)
@@ -348,7 +348,7 @@ object InventoryProSheets {
                     .filter { q.isEmpty() || it.nombre.lowercase().contains(q) || it.codigo.lowercase().contains(q) || it.location.lowercase().contains(q) }
                     .sortedBy { if (counted.containsKey(it.id)) 1 else 0 }
                     .take(40).toList()
-                if (shown.isEmpty()) list.addView(ui.empty("Ningún producto coincide."))
+                if (shown.isEmpty()) list.addView(ui.empty(tr(R.string.c_ningun_producto_coincide)))
                 shown.forEach { p ->
                     val row = ui.row(8).apply {
                         setPadding(0, ui.dp(10), 0, ui.dp(10))
@@ -371,7 +371,7 @@ object InventoryProSheets {
                     list.addView(row)
                 }
                 if (products.size > shown.size && q.isEmpty()) {
-                    list.addView(ui.text("Mostrando ${shown.size} de ${products.size}. Busca o escanea para encontrar el resto.", 12f, InventoryLabels.C.MUTED).apply { setPadding(0, ui.dp(6), 0, ui.dp(8)) })
+                    list.addView(ui.text(tr(R.string.c_mostrando_de_busca_o_escanea_para, shown.size, products.size), 12f, InventoryLabels.C.MUTED).apply { setPadding(0, ui.dp(6), 0, ui.dp(8)) })
                 }
             }
             afterChange(search) { renderList() }

@@ -283,7 +283,7 @@ class BusinessMapSelectorActivity : BaseActivity() {
                 if (!isFinishing && !isDestroyed) {
                     val fallbackText = String.format(
                         java.util.Locale.getDefault(),
-                        "Ubicación seleccionada (%.4f, %.4f)",
+                        tr(R.string.c_ubicacion_seleccionada_4f_4f),
                         geoPoint.latitude,
                         geoPoint.longitude
                     )

@@ -198,11 +198,11 @@ object CourtesyExperienceManager {
         val isVip = tier == BillingManager.TIER_VIP_30
         val planName = if (isVip) "Plan Empresarial VIP" else "Plan Profesional"
         return when (reason.trim().uppercase()) {
-            "WELCOME" -> "¡Bienvenido a la familia GoMezMart! Te regalamos el $planName para impulsar tu negocio desde hoy."
-            "LOYAL_CLIENT" -> "Gracias por tu confianza y constancia. Disfruta estos días de $planName como premio especial."
-            "SUPPORT" -> "Queremos que sigas operando sin límites: activamos el $planName de cortesía en tu cuenta."
-            "VIP_LAUNCH" -> "Fuiste seleccionado para probar nuestra experiencia $planName completa con Nexi IA."
-            else -> "Preparamos este regalo especial del $planName para que explores todas las herramientas pro sin costo."
+            "WELCOME" -> tr(R.string.c_bienvenido_a_la_familia_gomezmart_te, planName)
+            "LOYAL_CLIENT" -> tr(R.string.c_gracias_por_tu_confianza_y_constancia, planName)
+            "SUPPORT" -> tr(R.string.c_queremos_que_sigas_operando_sin_limites, planName)
+            "VIP_LAUNCH" -> tr(R.string.c_fuiste_seleccionado_para_probar_nuestra, planName)
+            else -> tr(R.string.c_preparamos_este_regalo_especial_del_para, planName)
         }
     }
 
@@ -215,9 +215,9 @@ object CourtesyExperienceManager {
         if (!time.isActive) return ""
         val daysSuffix = if (time.remainingMs < DAY_MS) "${time.hoursLeft}h" else "${time.daysLeft}d"
         return if (tier == BillingManager.TIER_VIP_30) {
-            "👑 Cortesía · $daysSuffix"
+            tr(R.string.c_cortesia_2, daysSuffix)
         } else {
-            "🎁 Pro Cortesía · $daysSuffix"
+            tr(R.string.c_pro_cortesia, daysSuffix)
         }
     }
 
@@ -411,14 +411,14 @@ object CourtesyExperienceManager {
             cardCelebrationPill.setCardBackgroundColor(pillBg)
             tvCelebrationPill.setTextColor(accentDarkColor)
             tvCelebrationPill.text = buildString {
-                append(if (isVip) "👑 Cortesía Empresarial" else "🎁 Cortesía Profesional")
+                append(if (isVip) "👑 Cortesía Empresarial" else tr(R.string.c_cortesia_profesional))
                 if (grantedDaysText.isNotEmpty()) append(" · $grantedDaysText")
             }
-            tvCelebrationTitle.text = if (firstName != null) "¡Felicidades, $firstName!" else "¡Tienes un regalo!"
+            tvCelebrationTitle.text = if (firstName != null) "¡Felicidades, $firstName!" else tr(R.string.c_tienes_un_regalo)
             tvCelebrationSub.text = if (grantedDaysText.isNotEmpty()) {
-                "$grantedBy te regaló $grantedDaysText de $planName"
+                tr(R.string.c_te_regalo_de, grantedBy, grantedDaysText, planName)
             } else {
-                "$grantedBy te regaló $planName"
+                tr(R.string.c_te_regalo, grantedBy, planName)
             }
         } else {
             headerCelebration.visibility = View.GONE
@@ -430,18 +430,18 @@ object CourtesyExperienceManager {
             tvDashboardBadge.backgroundTintList = ColorStateList.valueOf(if (hasCourtesy) pillBg else emeraldBg)
             tvDashboardBadge.setTextColor(if (hasCourtesy) accentDarkColor else emeraldDark)
             tvDashboardBadge.text = when {
-                hasCourtesy && isVip -> "👑 CORTESÍA ACTIVA"
-                hasCourtesy -> "🎁 CORTESÍA ACTIVA"
-                isVip -> "👑 SUSCRIPCIÓN ACTIVA"
-                else -> "🛡️ SUSCRIPCIÓN ACTIVA"
+                hasCourtesy && isVip -> tr(R.string.c_cortesia_activa)
+                hasCourtesy -> tr(R.string.c_cortesia_activa_2)
+                isVip -> tr(R.string.c_suscripcion_activa)
+                else -> tr(R.string.c_suscripcion_activa_2)
             }
             tvDashboardSub.text = when {
                 hasCourtesy && grantedDaysText.isNotEmpty() ->
-                    "Regalo de $grantedBy · $grantedDaysText otorgados"
+                    tr(R.string.c_regalo_de_otorgados, grantedBy, grantedDaysText)
                 hasCourtesy ->
-                    "Regalo especial de $grantedBy"
+                    tr(R.string.c_regalo_especial_de, grantedBy)
                 else ->
-                    "Suscripción mensual activa · Google Play"
+                    tr(R.string.c_suscripcion_mensual_activa_google_play)
             }
         }
 
@@ -451,7 +451,7 @@ object CourtesyExperienceManager {
             val remainingHero = if (timeInfo.remainingMs < DAY_MS) {
                 "${timeInfo.hoursLeft} hora${if (timeInfo.hoursLeft == 1) "" else "s"} restante${if (timeInfo.hoursLeft == 1) "" else "s"}"
             } else {
-                "${timeInfo.daysLeft} día${if (timeInfo.daysLeft == 1) "" else "s"} restante${if (timeInfo.daysLeft == 1) "" else "s"}"
+                tr(R.string.c_dia_restante, timeInfo.daysLeft, if (timeInfo.daysLeft == 1) "" else "s", if (timeInfo.daysLeft == 1) "" else "s")
             }
             tvValidityHero.text = remainingHero
             tvValidityHero.setTextColor(if (timeInfo.isExpiringSoon) ContextCompat.getColor(activity, R.color.amber_700) else accentDarkColor)
@@ -502,9 +502,9 @@ object CourtesyExperienceManager {
 
             val pctText = if (totalUsed > 0L && pct == 0) "<1%" else "$pct%"
             tvUsageCloudSub.text = if (pct >= 80) {
-                "⚠️ $pctText usado · Considera ampliar tu nube o limpiar respaldos"
+                tr(R.string.c_usado_considera_ampliar_tu_nube_o, pctText)
             } else {
-                "$pctText usado · Fotos de catálogo y respaldo de chats · Toca para respaldar"
+                tr(R.string.c_usado_fotos_de_catalogo_y_respaldo, pctText)
             }
         }
 
@@ -538,9 +538,9 @@ object CourtesyExperienceManager {
         pbUsageNexi.setIndicatorColor(if (nexiStatus.remaining == 0) ContextCompat.getColor(activity, R.color.amber_600) else accentColor)
         pbUsageNexi.trackColor = Color.parseColor("#E2E8F0")
         tvUsageNexiSub.text = if (nexiStatus.remaining > 0) {
-            "${nexiStatus.remaining} consultas disponibles hoy · Toca para hablar con Nexi"
+            tr(R.string.c_consultas_disponibles_hoy_toca_para_habl, nexiStatus.remaining)
         } else {
-            "Cuota de hoy completada · Se renueva automáticamente a medianoche"
+            tr(R.string.c_cuota_de_hoy_completada_se_renueva)
         }
         cardUsageNexi.setOnClickListener {
             dialog.dismiss()
@@ -562,9 +562,9 @@ object CourtesyExperienceManager {
             val products = w.productsEquivalent
             // La cortesía no incluye créditos IA mensuales (solo prueba gratis o recargas).
             tvUsageCreditsSub.text = if (hasCourtesy) {
-                "${w.purchasedCredits} comprados · $products prod. · La cortesía no incluye IA mensual"
+                tr(R.string.c_comprados_prod_la_cortesia_no_incluye, w.purchasedCredits, products)
             } else {
-                "${w.planCredits} del plan (${BillingManager.getMonthlyAiCredits(tier)}/mes) · ${w.purchasedCredits} comprados · $products prod."
+                tr(R.string.c_del_plan_mes_comprados_prod, w.planCredits, BillingManager.getMonthlyAiCredits(tier), w.purchasedCredits, products)
             }
         }
         renderCreditsWallet(AiCreditsManager.cachedWallet(activity) ?: AiCreditsManager.Wallet(0, 0))
@@ -581,18 +581,18 @@ object CourtesyExperienceManager {
         val perks = if (isVip) {
             listOf(
                 "👑 Aro dorado",
-                "🔥 Etiquetas de urgencia",
-                "✓ Elegible Verificación",
-                "📊 Panel conversión",
-                "📄 Comprobantes con logo"
+                tr(R.string.c_etiquetas_de_urgencia),
+                tr(R.string.c_elegible_verificacion),
+                tr(R.string.c_panel_conversion),
+                tr(R.string.c_comprobantes_con_logo)
             )
         } else {
             listOf(
                 "🛡️ Aro azul Profesional",
-                "✓ Elegible Verificación",
+                tr(R.string.c_elegible_verificacion),
                 "🎨 Tienda personalizada",
-                "📄 Comprobantes con logo",
-                "📈 Métricas de visitas"
+                tr(R.string.c_comprobantes_con_logo),
+                tr(R.string.c_metricas_de_visitas)
             )
         }
         perks.forEach { label ->

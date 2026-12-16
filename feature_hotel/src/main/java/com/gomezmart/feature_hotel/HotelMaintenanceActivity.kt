@@ -225,13 +225,13 @@ class HotelMaintenanceActivity : BaseActivity() {
             db.layoutMaintDesc.error = null
         }
 
-        db.chipMaintDucha.setOnClickListener { appendOrSetTemplate("Fuga o goteo de agua en la ducha/baño") }
-        db.chipMaintFoco.setOnClickListener { appendOrSetTemplate("Foco quemado o no enciende la luz") }
-        db.chipMaintTv.setOnClickListener { appendOrSetTemplate("TV no sintoniza o control remoto sin pilas") }
-        db.chipMaintAire.setOnClickListener { appendOrSetTemplate("Aire acondicionado no enfría o gotea") }
-        db.chipMaintPuerta.setOnClickListener { appendOrSetTemplate("Chapa trabada o puerta no cierra bien") }
-        db.chipMaintInodoro.setOnClickListener { appendOrSetTemplate("Inodoro atorado o pérdida de agua constante") }
-        db.chipMaintEnchufe.setOnClickListener { appendOrSetTemplate("Tomacorriente/enchufe sin corriente eléctrica") }
+        db.chipMaintDucha.setOnClickListener { appendOrSetTemplate(tr(R.string.c_fuga_o_goteo_de_agua_en)) }
+        db.chipMaintFoco.setOnClickListener { appendOrSetTemplate(tr(R.string.c_foco_quemado_o_no_enciende_la)) }
+        db.chipMaintTv.setOnClickListener { appendOrSetTemplate(tr(R.string.c_tv_no_sintoniza_o_control_remoto)) }
+        db.chipMaintAire.setOnClickListener { appendOrSetTemplate(tr(R.string.c_aire_acondicionado_no_enfria_o_gotea)) }
+        db.chipMaintPuerta.setOnClickListener { appendOrSetTemplate(tr(R.string.c_chapa_trabada_o_puerta_no_cierra)) }
+        db.chipMaintInodoro.setOnClickListener { appendOrSetTemplate(tr(R.string.c_inodoro_atorado_o_perdida_de_agua)) }
+        db.chipMaintEnchufe.setOnClickListener { appendOrSetTemplate(tr(R.string.c_tomacorriente_enchufe_sin_corriente_elec)) }
 
         // Manejo de fotos y vista previa
         ivPreview = db.ivMaintPhotoPreview

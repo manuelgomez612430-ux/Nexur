@@ -435,7 +435,7 @@ object ChatCloudRecoveryManager {
                     newMessagesRecovered = 0,
                     photosRestored = 0,
                     duplicatesUnified = 0,
-                    errorMessage = "Inicia sesión para sincronizar tus mensajes."
+                    errorMessage = tr(com.gomezmart.app.R.string.c_inicia_sesion_para_sincronizar_tus_mensa)
                 )
             }
 
@@ -444,8 +444,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 0,
                         stage = SyncStage.OFFLINE_OR_ERROR,
-                        nexiMessage = "Parece que no tienes conexión a internet ahora mismo. Cuando vuelvas a estar en línea, toca reintentar y recuperaré tus mensajes.",
-                        detailLabel = "Sin conexión a internet"
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_parece_que_no_tienes_conexion_a),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_sin_conexion_a_internet_3)
                     )
                 )
                 return@withLock SyncResult(
@@ -455,7 +455,7 @@ object ChatCloudRecoveryManager {
                     newMessagesRecovered = 0,
                     photosRestored = 0,
                     duplicatesUnified = 0,
-                    errorMessage = "Sin conexión a internet"
+                    errorMessage = tr(com.gomezmart.app.R.string.c_sin_conexion_a_internet_3)
                 )
             }
 
@@ -465,8 +465,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 5,
                         stage = SyncStage.CHECKING_CONNECTION,
-                        nexiMessage = "¡Hola! Estoy preparando tu espacio local seguro y conectando con tu cuenta en la nube...",
-                        detailLabel = "Verificando sesión y base local segura..."
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_hola_estoy_preparando_tu_espacio_local),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_verificando_sesion_y_base_local_segura)
                     )
                 )
                 com.gomezmart.app.data.ChatDatabaseMigrator.migrateFromLegacyAppDatabaseIfNeeded(appCtx)
@@ -487,8 +487,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 14,
                         stage = SyncStage.SYNCING_READ_STATES,
-                        nexiMessage = "Revisando qué mensajes ya habías leído para no marcarte nada antiguo como nuevo...",
-                        detailLabel = "Consultando estados de lectura y entrega..."
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_revisando_que_mensajes_ya_habias_leido),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_consultando_estados_de_lectura_y_entrega)
                     )
                 )
 
@@ -569,8 +569,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 28,
                         stage = SyncStage.READING_CLOUD_BACKUP,
-                        nexiMessage = "Buscando tu copia de seguridad cifrada en la nube...",
-                        detailLabel = "Consultando respaldo cifrado en la nube...",
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_buscando_tu_copia_de_seguridad_cifrada),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_consultando_respaldo_cifrado_en_la_nube),
                         chatsFound = messagesByOther.size,
                         messagesRecovered = messagesByOther.values.sumOf { it.size }
                     )
@@ -585,7 +585,7 @@ object ChatCloudRecoveryManager {
                         SyncProgress(
                             percent = 36,
                             stage = SyncStage.READING_CLOUD_BACKUP,
-                            nexiMessage = "Encontré tu respaldo cifrado. Estoy descifrando tus conversaciones...",
+                            nexiMessage = tr(com.gomezmart.app.R.string.c_encontre_tu_respaldo_cifrado_estoy_desci),
                             detailLabel = stepText,
                             chatsFound = messagesByOther.size,
                             messagesRecovered = messagesByOther.values.sumOf { it.size },
@@ -616,8 +616,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 44,
                         stage = SyncStage.RECOVERING_CLOUD_CHATS,
-                        nexiMessage = "Revisando tus conversaciones guardadas en la nube para traer todo en orden cronológico...",
-                        detailLabel = "Escaneando conversaciones en Firestore...",
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_revisando_tus_conversaciones_guardadas_e),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_escaneando_conversaciones_en_firestore),
                         chatsFound = messagesByOther.size,
                         messagesRecovered = messagesByOther.values.sumOf { it.size },
                         photosRestored = photosRestored
@@ -802,8 +802,8 @@ object ChatCloudRecoveryManager {
                         SyncProgress(
                             percent = pct.coerceIn(45, 79),
                             stage = SyncStage.RECOVERING_CLOUD_CHATS,
-                            nexiMessage = "Recuperando tus chats y unificando conversaciones del mismo contacto...",
-                            detailLabel = "Procesando conversación ${index + 1} de ${validDirectDocs.size}...",
+                            nexiMessage = tr(com.gomezmart.app.R.string.c_recuperando_tus_chats_y_unificando_conve),
+                            detailLabel = tr(com.gomezmart.app.R.string.c_procesando_conversacion_de, index + 1, validDirectDocs.size),
                             chatsFound = messagesByOther.count { it.value.isNotEmpty() },
                             messagesRecovered = messagesByOther.values.sumOf { it.size },
                             photosRestored = photosRestored
@@ -816,8 +816,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 82,
                         stage = SyncStage.DRAINING_PENDING_INBOX,
-                        nexiMessage = "Revisando si tienes mensajes recién llegados en tu buzón...",
-                        detailLabel = "Descargando mensajes pendientes del buzón...",
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_revisando_si_tienes_mensajes_recien_lleg),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_descargando_mensajes_pendientes_del_buzo),
                         chatsFound = messagesByOther.count { it.value.isNotEmpty() },
                         messagesRecovered = messagesByOther.values.sumOf { it.size },
                         photosRestored = photosRestored
@@ -866,8 +866,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 91,
                         stage = SyncStage.CONSOLIDATING_AND_ORDERING,
-                        nexiMessage = "Ordenando cada mensaje por fecha, unificando contactos repetidos y ajustando tus vistos...",
-                        detailLabel = "Consolidando y verificando orden cronológico...",
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_ordenando_cada_mensaje_por_fecha_unifica),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_consolidando_y_verificando_orden_cronolo),
                         chatsFound = messagesByOther.count { it.value.isNotEmpty() },
                         messagesRecovered = messagesByOther.values.sumOf { it.size },
                         photosRestored = photosRestored
@@ -1073,13 +1073,13 @@ object ChatCloudRecoveryManager {
 
                 val completionBubble = when {
                     finalTotalChats == 0 ->
-                        "Revisé tu nube completa y no encontré conversaciones guardadas todavía. ¡Cuando envíes o recibas mensajes, los protegeré automáticamente aquí!"
+                        tr(com.gomezmart.app.R.string.c_revise_tu_nube_completa_y_no)
                     newlyRecovered > 0 && duplicatesUnified > 0 ->
-                        "¡Listo! Recuperé $newlyRecovered mensajes en orden exacto en $finalTotalChats chats y unifiqué $duplicatesUnified duplicados. Todo queda guardado en tu teléfono."
+                        tr(com.gomezmart.app.R.string.c_listo_recupere_mensajes_en_orden_exacto, newlyRecovered, finalTotalChats, duplicatesUnified)
                     newlyRecovered > 0 ->
-                        "¡Todo listo! Recuperé $newlyRecovered mensajes en $finalTotalChats conversaciones en orden exacto. Desde ahora cargarán al instante como WhatsApp."
+                        tr(com.gomezmart.app.R.string.c_todo_listo_recupere_mensajes_en_conversa, newlyRecovered, finalTotalChats)
                     else ->
-                        "¡Tus $finalTotalChats chats ($finalTotalMessages mensajes) ya están 100% sincronizados, ordenados y protegidos en tu dispositivo!"
+                        tr(com.gomezmart.app.R.string.c_tus_chats_mensajes_ya_estan_100, finalTotalChats, finalTotalMessages)
                 }
 
                 onProgress?.invoke(
@@ -1087,7 +1087,7 @@ object ChatCloudRecoveryManager {
                         percent = 100,
                         stage = SyncStage.DONE,
                         nexiMessage = completionBubble,
-                        detailLabel = "Sincronización completada al 100%",
+                        detailLabel = tr(com.gomezmart.app.R.string.c_sincronizacion_completada_al_100),
                         chatsFound = finalTotalChats,
                         messagesRecovered = finalTotalMessages,
                         photosRestored = photosRestored
@@ -1108,8 +1108,8 @@ object ChatCloudRecoveryManager {
                     SyncProgress(
                         percent = 100,
                         stage = SyncStage.OFFLINE_OR_ERROR,
-                        nexiMessage = "Hubo un contratiempo al consultar la nube (${e.message ?: "error de red"}). Tus mensajes locales siguen intactos; intenta de nuevo en unos segundos.",
-                        detailLabel = "No se pudo completar la sincronización"
+                        nexiMessage = tr(com.gomezmart.app.R.string.c_hubo_un_contratiempo_al_consultar_la, e.message ?: "error de red"),
+                        detailLabel = tr(com.gomezmart.app.R.string.c_no_se_pudo_completar_la_sincronizacion)
                     )
                 )
                 SyncResult(
@@ -1119,7 +1119,7 @@ object ChatCloudRecoveryManager {
                     newMessagesRecovered = 0,
                     photosRestored = 0,
                     duplicatesUnified = 0,
-                    errorMessage = e.message ?: "Error al sincronizar con la nube"
+                    errorMessage = e.message ?: tr(com.gomezmart.app.R.string.c_error_al_sincronizar_con_la_nube)
                 )
             }
         }

@@ -69,9 +69,9 @@ class HotelHomeFragment : Fragment() {
         val requests = hotelHoyPendingRequests
         val checkouts = hotelHoyCheckouts
         b.rowHotelHoyReservas.visibility = if (requests > 0) View.VISIBLE else View.GONE
-        b.tvHotelHoyReservas.text = if (requests == 1) "1 reserva nueva por confirmar" else "$requests reservas nuevas por confirmar"
+        b.tvHotelHoyReservas.text = if (requests == 1) "1 reserva nueva por confirmar" else tr(com.gomezmart.app.R.string.c_reservas_nuevas_por_confirmar, requests)
         b.rowHotelHoySalidas.visibility = if (checkouts > 0) View.VISIBLE else View.GONE
-        b.tvHotelHoySalidas.text = if (checkouts == 1) "1 salida hoy" else "$checkouts salidas hoy"
+        b.tvHotelHoySalidas.text = if (checkouts == 1) "1 salida hoy" else tr(com.gomezmart.app.R.string.c_salidas_hoy, checkouts)
         com.gomezmart.app.util.TodayPanel.render(ctx, b.cardHotelHoy, b.tvShowHotelHoy, HOTEL_HOY_PREF, "Hoy", requests + checkouts)
     }
     private var billingManager: BillingManager? = null
@@ -216,7 +216,7 @@ class HotelHomeFragment : Fragment() {
 
     private fun handleMarketClick() {
         val baseActivity = activity as? BaseActivity
-        if (baseActivity?.requireLoginForGuest("publicar o editar tu negocio en el Mercado en Línea") != true) {
+        if (baseActivity?.requireLoginForGuest(tr(com.gomezmart.app.R.string.c_publicar_o_editar_tu_negocio_en)) != true) {
             val uid = FirebaseAuth.getInstance().currentUser?.uid
             val openLivePage = {
                 startToolActivity(Intent(requireContext(), StoreProfileActivity::class.java).apply {
@@ -356,7 +356,7 @@ class HotelHomeFragment : Fragment() {
                     for (change in snapshot.documentChanges) {
                         if (change.type == DocumentChange.Type.ADDED) {
                             val name = change.document.getString("guestName") ?: "Alguien"
-                            NotificationHelper.showMessageNotification(safeCtx, "Nueva Solicitud de Reserva", "$name desea reservar una habitación.")
+                            NotificationHelper.showMessageNotification(safeCtx, tr(com.gomezmart.app.R.string.c_nueva_solicitud_de_reserva), tr(com.gomezmart.app.R.string.c_desea_reservar_una_habitacion, name))
                         }
                     }
                 }
@@ -402,7 +402,7 @@ class HotelHomeFragment : Fragment() {
         binding.btnHotelPlanPro.visibility = View.VISIBLE
         binding.btnHotelPlanPro.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(com.gomezmart.app.R.string.c_obtener_el_plan_profesional_y_la)) == true) return@setOnClickListener
             val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
             val activeTier = BillingManager.getActiveTier(ctx)
             if (hasCourtesy) {
@@ -581,7 +581,7 @@ class HotelHomeFragment : Fragment() {
                         b.tvOccupancyBadge.text = tr(com.gomezmart.app.R.string.c_ocupado, occupancyPercent)
                         b.progressOccupancy.progress = occupancyPercent
 
-                        b.tvQuickLimpiezaLabel.text = if (dirtyCount > 0) "Aseo ($dirtyCount)" else "Aseo al día"
+                        b.tvQuickLimpiezaLabel.text = if (dirtyCount > 0) "Aseo ($dirtyCount)" else tr(com.gomezmart.app.R.string.c_aseo_al_dia)
                         b.tvRoomsSummary.text = tr(com.gomezmart.app.R.string.c_de_habitaciones_disponibles, free, total)
 
                         // Salidas de hoy (incluye las vencidas): huéspedes alojados con salida hasta el fin del día.
@@ -623,8 +623,8 @@ class HotelHomeFragment : Fragment() {
                 startToolActivity(i)
             } else {
                 showRoomSelectionBottomSheet(
-                    title = "Hospedar en Habitación",
-                    subtitle = "Elige una habitación para registrar al cliente",
+                    title = tr(com.gomezmart.app.R.string.c_hospedar_en_habitacion),
+                    subtitle = tr(com.gomezmart.app.R.string.c_elige_una_habitacion_para_registrar_al),
                     countText = "${freeRooms.size} Libres",
                     rooms = freeRooms,
                     badgeFormatter = { com.gomezmart.app.util.CurrencyManager.format(it.baseRate, safeCtx) },
@@ -653,7 +653,7 @@ class HotelHomeFragment : Fragment() {
             }
             showRoomSelectionBottomSheet(
                 title = "Dar Salida / Cobro",
-                subtitle = "Selecciona la habitación ocupada para gestionar",
+                subtitle = tr(com.gomezmart.app.R.string.c_selecciona_la_habitacion_ocupada_para_ge),
                 countText = "${occupiedRooms.size} Ocupadas",
                 rooms = occupiedRooms,
                 badgeFormatter = { "Gestionar ➔" },
@@ -682,8 +682,8 @@ class HotelHomeFragment : Fragment() {
                 return@launch
             }
             showRoomSelectionBottomSheet(
-                title = "Habitaciones por Asear",
-                subtitle = "Toca para marcar como limpia y disponible",
+                title = tr(com.gomezmart.app.R.string.c_habitaciones_por_asear),
+                subtitle = tr(com.gomezmart.app.R.string.c_toca_para_marcar_como_limpia_y),
                 countText = "${dirtyRooms.size} Por Asear",
                 rooms = dirtyRooms,
                 badgeFormatter = { "Marcar limpia ✨" },
@@ -962,7 +962,7 @@ class HotelHomeFragment : Fragment() {
                             }
                             StatusSheetEntry.RoomRow(
                                 numberBadge = room.number.ifBlank { "?" },
-                                title = "Habitación ${room.number}",
+                                title = tr(com.gomezmart.app.R.string.c_habitacion, room.number),
                                 detail = guestLine,
                                 badgeText = "Gestionar",
                                 theme = theme
@@ -976,10 +976,10 @@ class HotelHomeFragment : Fragment() {
                         }
                         StatusSheetSpec(
                             title = "Habitaciones Ocupadas",
-                            subtitle = "Toca una habitación para ver cuenta o dar salida",
+                            subtitle = tr(com.gomezmart.app.R.string.c_toca_una_habitacion_para_ver_cuenta),
                             countText = "${occupiedRooms.size} ${if (occupiedRooms.size == 1) "Ocupada" else "Ocupadas"}",
                             theme = theme,
-                            emptyText = "No hay habitaciones ocupadas",
+                            emptyText = tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_ocupadas),
                             emptySub = "Todas las habitaciones están desocupadas en este momento.",
                             entries = entries
                         )
@@ -991,7 +991,7 @@ class HotelHomeFragment : Fragment() {
                             val rateText = com.gomezmart.app.util.CurrencyManager.format(room.baseRate, safeCtx)
                             StatusSheetEntry.RoomRow(
                                 numberBadge = room.number.ifBlank { "?" },
-                                title = "Habitación ${room.number}",
+                                title = tr(com.gomezmart.app.R.string.c_habitacion, room.number),
                                 detail = "${room.type}$floorText",
                                 badgeText = rateText,
                                 theme = theme
@@ -1006,10 +1006,10 @@ class HotelHomeFragment : Fragment() {
                         }
                         StatusSheetSpec(
                             title = "Habitaciones Libres",
-                            subtitle = "Toca una habitación disponible para hospedar",
+                            subtitle = tr(com.gomezmart.app.R.string.c_toca_una_habitacion_disponible_para_hosp),
                             countText = "${freeRooms.size} ${if (freeRooms.size == 1) "Libre" else "Libres"}",
                             theme = theme,
-                            emptyText = "No hay habitaciones libres",
+                            emptyText = tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_libres),
                             emptySub = "Cuando liberes una habitación aparecerá aquí de inmediato.",
                             entries = entries
                         )
@@ -1019,7 +1019,7 @@ class HotelHomeFragment : Fragment() {
                         val entries = confirmedBookings.map { booking ->
                             val room = roomsById[booking.roomId]
                             val roomNum = room?.number?.ifBlank { "?" } ?: "📅"
-                            val roomTitle = room?.let { "Habitación ${it.number}" } ?: "Habitación por asignar"
+                            val roomTitle = room?.let { "Habitación ${it.number}" } ?: tr(com.gomezmart.app.R.string.c_habitacion_por_asignar)
                             val dateStr = if (booking.checkInDate > 0L) dateFmt.format(Date(booking.checkInDate)) else "Sin fecha"
                             StatusSheetEntry.RoomRow(
                                 numberBadge = roomNum,
@@ -1035,11 +1035,11 @@ class HotelHomeFragment : Fragment() {
                             }
                         }
                         StatusSheetSpec(
-                            title = "Habitaciones en Reserva",
-                            subtitle = "Toca una reserva para hacer check-in o gestionarla",
+                            title = tr(com.gomezmart.app.R.string.c_habitaciones_en_reserva),
+                            subtitle = tr(com.gomezmart.app.R.string.c_toca_una_reserva_para_hacer_check),
                             countText = "${confirmedBookings.size} ${if (confirmedBookings.size == 1) "Reserva" else "Reservas"}",
                             theme = theme,
-                            emptyText = "No hay reservas activas",
+                            emptyText = tr(com.gomezmart.app.R.string.c_no_hay_reservas_activas),
                             emptySub = "Las reservas confirmadas aparecerán listadas en esta vista.",
                             entries = entries
                         )
@@ -1051,11 +1051,11 @@ class HotelHomeFragment : Fragment() {
                                 room.status == "MAINTENANCE" -> "En mantenimiento"
                                 room.status == "DIRTY" -> "Sucia · requiere limpieza"
                                 room.status == "OCCUPIED" -> "Ocupada · aseo pendiente hoy"
-                                else -> "Pendiente de aseo hoy"
+                                else -> tr(com.gomezmart.app.R.string.c_pendiente_de_aseo_hoy)
                             }
                             StatusSheetEntry.RoomRow(
                                 numberBadge = room.number.ifBlank { "?" },
-                                title = "Habitación ${room.number}",
+                                title = tr(com.gomezmart.app.R.string.c_habitacion, room.number),
                                 detail = "${room.type} · $reason",
                                 badgeText = "Limpiar ✨",
                                 theme = theme
@@ -1074,11 +1074,11 @@ class HotelHomeFragment : Fragment() {
                             }
                         }
                         StatusSheetSpec(
-                            title = "Habitaciones por Limpiar",
-                            subtitle = "Toca una habitación para marcarla como limpia",
+                            title = tr(com.gomezmart.app.R.string.c_habitaciones_por_limpiar),
+                            subtitle = tr(com.gomezmart.app.R.string.c_toca_una_habitacion_para_marcarla_como),
                             countText = "${dirtyRooms.size} Por limpiar",
                             theme = theme,
-                            emptyText = "¡Todo limpio y al día!",
+                            emptyText = tr(com.gomezmart.app.R.string.c_todo_limpio_y_al_dia),
                             emptySub = "No quedan habitaciones pendientes de aseo hoy.",
                             entries = entries
                         )

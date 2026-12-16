@@ -136,14 +136,14 @@ object GoogleAuthHelper {
         when (checkInternetForGoogleAuth(activity)) {
             NetworkCheckResult.OFFLINE -> {
                 return GoogleSignInOutcome.Error(
-                    userMessage = "No tienes conexión a internet. Revisa tu Wi-Fi o datos móviles.",
+                    userMessage = tr(R.string.c_no_tienes_conexion_a_internet_revisa),
                     isNetworkError = true,
                     code = "OFFLINE"
                 )
             }
             NetworkCheckResult.NO_INTERNET_ACCESS -> {
                 return GoogleSignInOutcome.Error(
-                    userMessage = "Tu red está conectada pero sin salida a internet (DNS sin respuesta). Verifica tu Wi-Fi o cambia de red.",
+                    userMessage = tr(R.string.c_tu_red_esta_conectada_pero_sin),
                     isNetworkError = true,
                     code = "NO_DNS"
                 )
@@ -191,7 +191,7 @@ object GoogleAuthHelper {
             Log.i(TAG, "Credential Manager cancelled: ${e.message}")
             if (msg.contains("network") || msg.contains("connectivity") || msg.contains("timeout")) {
                 GoogleSignInOutcome.Error(
-                    userMessage = "No se pudo conectar con los servidores de Google. Revisa tu conexión a internet.",
+                    userMessage = tr(R.string.c_no_se_pudo_conectar_con_los),
                     isNetworkError = true,
                     code = "CM_NETWORK"
                 )
@@ -214,7 +214,7 @@ object GoogleAuthHelper {
         } catch (e: GetCredentialInterruptedException) {
             Log.w(TAG, "Credential Manager interrupted: ${e.message}")
             GoogleSignInOutcome.Error(
-                userMessage = "La conexión con Google se interrumpió. Intenta nuevamente.",
+                userMessage = tr(R.string.c_la_conexion_con_google_se_interrumpio),
                 isNetworkError = true,
                 code = "CM_INTERRUPTED"
             )
@@ -227,7 +227,7 @@ object GoogleAuthHelper {
                     lower.contains("timeout") || lower.contains("unable to resolve host") ||
                     lower.contains("7:") -> {
                     GoogleSignInOutcome.Error(
-                        userMessage = "No se pudo conectar con Google. Revisa tu conexión a internet e intenta de nuevo.",
+                        userMessage = tr(R.string.c_no_se_pudo_conectar_con_google),
                         isNetworkError = true,
                         code = "CM_NETWORK"
                     )
@@ -293,7 +293,7 @@ object GoogleAuthHelper {
             val idToken = account?.idToken?.trim().orEmpty()
             if (idToken.isBlank()) {
                 GoogleSignInOutcome.Error(
-                    userMessage = "No se recibió el token de tu cuenta de Google. Intenta de nuevo.",
+                    userMessage = tr(R.string.c_no_se_recibio_el_token_de),
                     isNetworkError = false,
                     code = "EMPTY_TOKEN"
                 )
@@ -314,7 +314,7 @@ object GoogleAuthHelper {
                 12501, CommonStatusCodes.CANCELED -> GoogleSignInOutcome.Cancelled
                 CommonStatusCodes.NETWORK_ERROR, CommonStatusCodes.TIMEOUT -> {
                     GoogleSignInOutcome.Error(
-                        userMessage = "No hay salida a los servidores de Google (código $code). Verifica tu Wi-Fi o datos móviles.",
+                        userMessage = tr(R.string.c_no_hay_salida_a_los_servidores, code),
                         isNetworkError = true,
                         code = code.toString()
                     )
@@ -322,7 +322,7 @@ object GoogleAuthHelper {
                 CommonStatusCodes.DEVELOPER_ERROR -> {
                     recordCrashlytics("legacy_code_10", e)
                     GoogleSignInOutcome.Error(
-                        userMessage = "Error de verificación con Google (código 10). Actualiza GoMezMart desde Google Play o inicia con correo.",
+                        userMessage = tr(R.string.c_error_de_verificacion_con_google_codigo),
                         isNetworkError = false,
                         code = "10"
                     )
@@ -330,21 +330,21 @@ object GoogleAuthHelper {
                 12500 -> {
                     recordCrashlytics("legacy_code_12500", e)
                     GoogleSignInOutcome.Error(
-                        userMessage = "Google Play Services no pudo completar el acceso (código 12500). Verifica tu cuenta de Google o actualiza Google Play Services.",
+                        userMessage = tr(R.string.c_google_play_services_no_pudo_completar),
                         isNetworkError = false,
                         code = "12500"
                     )
                 }
                 12502 -> {
                     GoogleSignInOutcome.Error(
-                        userMessage = "Ya hay un inicio de sesión en curso. Espera un momento e intenta otra vez.",
+                        userMessage = tr(R.string.c_ya_hay_un_inicio_de_sesion),
                         isNetworkError = false,
                         code = "12502"
                     )
                 }
                 CommonStatusCodes.SIGN_IN_REQUIRED, CommonStatusCodes.INVALID_ACCOUNT -> {
                     GoogleSignInOutcome.Error(
-                        userMessage = "Tu cuenta de Google requiere verificación en los ajustes del teléfono (código $code).",
+                        userMessage = tr(R.string.c_tu_cuenta_de_google_requiere_verificacio, code),
                         isNetworkError = false,
                         code = code.toString()
                     )
@@ -352,7 +352,7 @@ object GoogleAuthHelper {
                 else -> {
                     recordCrashlytics("legacy_code_$code", e)
                     GoogleSignInOutcome.Error(
-                        userMessage = "No pude conectar con Google (código $code). Intenta nuevamente.",
+                        userMessage = tr(R.string.c_no_pude_conectar_con_google_codigo, code),
                         isNetworkError = false,
                         code = code.toString()
                     )
@@ -362,7 +362,7 @@ object GoogleAuthHelper {
             Log.e(TAG, "Unexpected error parsing legacy GoogleSignIn result", e)
             recordCrashlytics("legacy_parse_unexpected", e)
             GoogleSignInOutcome.Error(
-                userMessage = "No se pudo completar el inicio de sesión con Google. Intenta nuevamente.",
+                userMessage = tr(R.string.c_no_se_pudo_completar_el_inicio),
                 isNetworkError = false,
                 code = "UNEXPECTED"
             )
@@ -382,37 +382,37 @@ object GoogleAuthHelper {
         Log.e(TAG, "Firebase Google auth failed (linking=$isLinking): ${exception?.message}", exception)
         return when (exception) {
             is FirebaseNetworkException -> {
-                "Sin conexión estable con Firebase. Revisa tu internet e intenta nuevamente." to true
+                tr(R.string.c_sin_conexion_estable_con_firebase_revisa) to true
             }
             is FirebaseAuthUserCollisionException -> {
                 val msg = if (isLinking) {
-                    "Esta cuenta de Google ya está vinculada a otro usuario de GoMezMart."
+                    tr(R.string.c_esta_cuenta_de_google_ya_esta_2)
                 } else {
-                    "Este correo ya está registrado con otro método. Inicia sesión con correo y contraseña."
+                    tr(R.string.c_este_correo_ya_esta_registrado_con)
                 }
                 msg to false
             }
             is FirebaseAuthInvalidCredentialsException -> {
                 recordCrashlytics("firebase_invalid_cred_${exception.errorCode}", exception)
-                "La credencial de Google expiró o no es válida (${exception.errorCode}). Intenta de nuevo." to false
+                tr(R.string.c_la_credencial_de_google_expiro_o, exception.errorCode) to false
             }
             is FirebaseAuthInvalidUserException -> {
                 recordCrashlytics("firebase_invalid_user_${exception.errorCode}", exception)
-                "Esta cuenta no está disponible (${exception.errorCode}). Contacta a soporte si persiste." to false
+                tr(R.string.c_esta_cuenta_no_esta_disponible_contacta, exception.errorCode) to false
             }
             is FirebaseTooManyRequestsException -> {
-                "Demasiados intentos seguidos. Espera unos minutos e intenta de nuevo." to false
+                tr(R.string.c_demasiados_intentos_seguidos_espera_unos) to false
             }
             is FirebaseAuthException -> {
                 recordCrashlytics("firebase_auth_${exception.errorCode}", exception)
-                "Error de autenticación con Google (${exception.errorCode}). Intenta nuevamente." to false
+                tr(R.string.c_error_de_autenticacion_con_google_intent, exception.errorCode) to false
             }
             else -> {
                 if (exception != null) {
                     recordCrashlytics("firebase_google_unknown", exception)
                 }
                 val action = if (isLinking) "vincular tu cuenta de Google" else "iniciar sesión con Google"
-                "No se pudo $action. Intenta nuevamente." to false
+                tr(R.string.c_no_se_pudo_intenta_nuevamente, action) to false
             }
         }
     }

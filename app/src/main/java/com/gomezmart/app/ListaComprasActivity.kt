@@ -55,8 +55,8 @@ class ListaComprasActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_guia_de_lista_de_compras))
             .setMessage(tr(R.string.c_automatizacion_esta_lista_muestra_solo_p) +
-                    "• PEDIDO: Toca el botón azul para enviar toda la lista de faltantes a un proveedor por WhatsApp.\n" +
-                    "• ACTUALIZACIÓN: En cuanto registres nuevas entradas en Almacén, el producto desaparecerá de esta lista.")
+                    tr(R.string.c_pedido_toca_el_boton_azul_para) +
+                    tr(R.string.c_actualizacion_en_cuanto_registres_nuevas))
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
@@ -87,7 +87,7 @@ class ListaComprasActivity : BaseActivity() {
         }
         
         body.append("\n--------------------------------\n")
-        body.append("Por favor, enviar cotización. 📦")
+        body.append(tr(R.string.c_por_favor_enviar_cotizacion))
 
         val intent = Intent(Intent.ACTION_SEND)
         intent.type = "text/plain"

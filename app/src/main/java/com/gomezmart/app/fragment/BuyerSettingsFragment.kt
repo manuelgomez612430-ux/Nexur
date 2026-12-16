@@ -46,13 +46,13 @@ class BuyerSettingsFragment : Fragment() {
     private fun setupListeners() {
         binding.btnAccountSettings.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("ver tu perfil y ajustes de cuenta") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(R.string.c_ver_tu_perfil_y_ajustes_de)) == true) return@setOnClickListener
             startActivity(Intent(requireContext(), AccountSettingsActivity::class.java))
         }
 
         binding.btnManageLocations.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("gestionar tus direcciones de entrega") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(R.string.c_gestionar_tus_direcciones_de_entrega)) == true) return@setOnClickListener
             startActivity(Intent(requireContext(), ManageLocationsActivity::class.java))
         }
 
@@ -62,7 +62,7 @@ class BuyerSettingsFragment : Fragment() {
 
         binding.btnChatBackupSettings.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("gestionar la copia de seguridad de chats") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(R.string.c_gestionar_la_copia_de_seguridad_de)) == true) return@setOnClickListener
             com.gomezmart.app.util.ChatBackupBottomSheetHelper.show(requireActivity())
         }
 
@@ -88,10 +88,10 @@ class BuyerSettingsFragment : Fragment() {
             .setTitle(tr(R.string.c_politica_de_privacidad_y_datos))
             .setMessage(
                 tr(R.string.c_gomezmart_protege_tu_privacidad_conforme) +
-                "• Datos que usamos: tu cuenta y perfil, pedidos y direcciones de entrega, mensajes, ubicación (con tu permiso), fotos y voz que eliges enviar, y datos técnicos y de anuncios.\n" +
-                "• No vendemos tus datos personales.\n" +
-                "• Eliminación de cuenta: puedes eliminar tus datos o tu cuenta en cualquier momento desde 'Perfil y Seguridad de Cuenta'.\n\n" +
-                "¿Deseas abrir la Política de Privacidad completa en la web?"
+                tr(R.string.c_datos_que_usamos_tu_cuenta_y) +
+                tr(R.string.c_no_vendemos_tus_datos_personales) +
+                tr(R.string.c_eliminacion_de_cuenta_puedes_eliminar_tu) +
+                tr(R.string.c_deseas_abrir_la_politica_de_privacidad)
             )
             .setPositiveButton(tr(R.string.c_ver_en_la_web)) { _, _ ->
                 try {

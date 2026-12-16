@@ -248,7 +248,7 @@ object HotelExtraSaleSheet {
 
             b.tvSelectedProductName.text = prod.name
             val stockLabel = if (!prod.trackStock) {
-                "Servicio / sin límite"
+                tr(R.string.c_servicio_sin_limite)
             } else if (prod.stock > 0) {
                 "Stock: ${prod.stock}"
             } else {
@@ -356,7 +356,7 @@ object HotelExtraSaleSheet {
                 val itemB = ItemHotelExtraPickBinding.bind(holder.itemView)
                 itemB.tvPickName.text = prod.name
                 val stockText = when {
-                    !prod.trackStock -> "Sin límite"
+                    !prod.trackStock -> tr(R.string.c_sin_limite)
                     prod.stock > 0 -> "Stock: ${prod.stock}"
                     else -> "Agotado"
                 }
@@ -400,7 +400,7 @@ object HotelExtraSaleSheet {
                 val balanceText = if (t.currentBalance > 0.01) {
                     "Saldo: ${CurrencyManager.format(t.currentBalance, context)}"
                 } else {
-                    "Al día"
+                    tr(R.string.c_al_dia_2)
                 }
                 itemB.tvTargetRoomSubtitle.text = tr(R.string.c_hab, t.room.number, balanceText)
                 itemB.tvTargetSelectedCheck.visibility = if (isSelected) View.VISIBLE else View.INVISIBLE

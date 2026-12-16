@@ -68,14 +68,14 @@ object NexiHotelBrain {
         val occupancyPercent = if (total > 0) (occupied * 100) / total else 0
 
         val sb = StringBuilder()
-        sb.append("🏨 **Resumen Operativo del Hotel:**\n\n")
-        sb.append("📊 **Ocupación:** $occupancyPercent% ($occupied de $total habs)\n")
+        sb.append(tr(com.gomezmart.app.R.string.c_resumen_operativo_del_hotel))
+        sb.append(tr(com.gomezmart.app.R.string.c_ocupacion_de_habs, occupancyPercent, occupied, total))
         sb.append("🟢 **Disponibles:** $free\n")
         if (dirty > 0) sb.append("🧹 **Por limpiar:** $dirty\n")
         if (maintenance > 0) sb.append("🔧 **Mantenimiento:** $maintenance\n")
         if (reserved > 0) sb.append("📅 **Reservadas:** $reserved\n")
 
-        sb.append("\n💡 *Puedes pedirme: \"caja de hoy\", \"anota gasto de 20 en limpieza\", \"alquilar la 101\" o \"carga 10 soles a la 102\".*")
+        sb.append(tr(com.gomezmart.app.R.string.c_puedes_pedirme_caja_de_hoy_anota))
 
         NexiResponse(
             message = sb.toString(),
@@ -137,10 +137,10 @@ object NexiHotelBrain {
         sb.append("🏨 **Habitaciones Ocupadas (${occupiedRooms.size}):**\n\n")
         for (room in occupiedRooms) {
             val booking = db.hotelDao().getActiveBookingForRoom(room.id)
-            val guest = booking?.guestName?.takeIf { it.isNotBlank() } ?: "Huésped sin registrar"
+            val guest = booking?.guestName?.takeIf { it.isNotBlank() } ?: tr(com.gomezmart.app.R.string.c_huesped_sin_registrar)
             sb.append("• **Hab. ${room.number}:** $guest\n")
         }
-        sb.append("\nPuedes consultarme: *\"¿Quién está en la ${occupiedRooms.first().number}?\"* o *\"Salida de la ${occupiedRooms.first().number}\"*.")
+        sb.append(tr(com.gomezmart.app.R.string.c_puedes_consultarme_quien_esta_en_la, occupiedRooms.first().number, occupiedRooms.first().number))
 
         NexiResponse(
             message = sb.toString(),
@@ -170,7 +170,7 @@ object NexiHotelBrain {
         }
 
         val sb = StringBuilder()
-        sb.append("🏨 **Detalle de Habitación ${room.number}:**\n\n")
+        sb.append(tr(com.gomezmart.app.R.string.c_detalle_de_habitacion, room.number))
         sb.append("• **Estado:** $statusText\n")
         sb.append("• **Tipo:** ${room.type}\n")
         sb.append("• **Piso:** ${room.floor}\n")
@@ -179,8 +179,8 @@ object NexiHotelBrain {
         if (room.status == "OCCUPIED") {
             val booking = db.hotelDao().getActiveBookingForRoom(room.id)
             if (booking != null) {
-                sb.append("• **Huésped:** ${booking.guestName}\n")
-                if (booking.guestPhone.isNotBlank()) sb.append("• **Teléfono:** ${booking.guestPhone}\n")
+                sb.append(tr(com.gomezmart.app.R.string.c_huesped_2, booking.guestName))
+                if (booking.guestPhone.isNotBlank()) sb.append(tr(com.gomezmart.app.R.string.c_telefono_2, booking.guestPhone))
                 sb.append("• **Total cuenta:** ${CurrencyManager.format(booking.totalAmount, currencySymbol)}\n")
             }
         }
@@ -204,7 +204,7 @@ object NexiHotelBrain {
         val currencySymbol = CurrencyManager.getCurrency(context).symbol
         val types = rooms.groupBy { it.type }
         val sb = StringBuilder()
-        sb.append("💲 **Tarifario de Habitaciones:**\n\n")
+        sb.append(tr(com.gomezmart.app.R.string.c_tarifario_de_habitaciones))
         for ((type, list) in types) {
             val minRate = list.minOfOrNull { it.baseRate } ?: 0.0
             val maxRate = list.maxOfOrNull { it.baseRate } ?: 0.0
@@ -242,7 +242,7 @@ object NexiHotelBrain {
                         "• 🧹 **Limpieza:** *\"Habitaciones por limpiar\"* o *\"101 limpia\"*\n" +
                         "• 💰 **Caja y Gastos:** *\"Caja de hoy\"* o *\"Anotar gasto 15 en jabón\"*\n" +
                         "• 🔑 **Salidas:** *\"Salida de la 101\"* o *\"Liquidar habitación\"*\n\n" +
-                        "¿Qué orden o consulta deseas realizar?",
+                        tr(com.gomezmart.app.R.string.c_que_orden_o_consulta_deseas_realizar),
                 soundType = SoundType.POP
             )
         }
@@ -254,7 +254,7 @@ object NexiHotelBrain {
                     "• *\"Habitación 101 limpia\"* o *\"Reportar avería en la 102\"*\n" +
                     "• *\"Salida de la 101\"*\n" +
                     "• *\"Caja de hoy\"* o *\"Gasto 20 soles en víveres\"*\n" +
-                    "• *\"Ver reservas\"* o *\"Ver mapa interactivo\"*",
+                    tr(com.gomezmart.app.R.string.c_ver_reservas_o_ver_mapa_interactivo),
             soundType = SoundType.POP
         )
     }
@@ -392,7 +392,7 @@ object NexiHotelBrain {
                     (if (totalCharges > 0) "• **Consumos extras:** ${CurrencyManager.format(totalCharges, context)}\n" else "") +
                     "• **Pagado a la fecha:** ${CurrencyManager.format(totalPayments, context)}\n" +
                     "⚠️ **Saldo por cobrar:** ${CurrencyManager.format(saldoPendiente, context)}\n\n" +
-                    "Escribe o di: *\"confirmar salida ${room.number}\"* para registrar la salida y liberar la habitación a limpieza."
+                    tr(com.gomezmart.app.R.string.c_escribe_o_di_confirmar_salida_para, room.number)
             return@withContext NexiResponse(
                 message = msg,
                 soundType = SoundType.ALERT
@@ -457,7 +457,7 @@ object NexiHotelBrain {
         val log = MovementLogEntity(
             id = UUID.randomUUID().toString(),
             type = "EXPENSE",
-            title = "Gasto registrado por Nexi",
+            title = tr(com.gomezmart.app.R.string.c_gasto_registrado_por_nexi_2),
             description = cleanConcept,
             value = "- ${CurrencyManager.format(amount, context)}",
             timestamp = System.currentTimeMillis(),
@@ -479,7 +479,7 @@ object NexiHotelBrain {
                     "• **Concepto:** $cleanConcept\n" +
                     "• **Monto:** ${CurrencyManager.format(amount, context)}\n" +
                     "• **Categoría:** $category\n\n" +
-                    "Se descontó de la caja del día y se sincronizó en tus registros.",
+                    tr(com.gomezmart.app.R.string.c_se_desconto_de_la_caja_del),
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -511,7 +511,7 @@ object NexiHotelBrain {
         val saldoNeto = totalIngresosHospedaje - totalGastos
 
         val sb = StringBuilder()
-        sb.append("💰 **Balance y Arqueo de Caja de Hoy:**\n\n")
+        sb.append(tr(com.gomezmart.app.R.string.c_balance_y_arqueo_de_caja_de))
         sb.append("📥 **Ingresos Hospedaje:** ${CurrencyManager.format(totalIngresosHospedaje, context)} (${todayPayments.size} cobro${if (todayPayments.size == 1) "" else "s"})\n")
         if (todayCharges.isNotEmpty()) {
             sb.append("🛒 **Consumos Extras:** ${CurrencyManager.format(totalConsumos, context)} (${todayCharges.size} consumo${if (todayCharges.size == 1) "" else "s"})\n")
@@ -519,10 +519,10 @@ object NexiHotelBrain {
         sb.append("📤 **Gastos Operativos:** ${CurrencyManager.format(totalGastos, context)} (${todayExpenses.size} salida${if (todayExpenses.size == 1) "" else "s"})\n")
         sb.append("━━━━━━━━━━━━━━━━━━━━\n")
         val iconBalance = if (saldoNeto >= 0) "💵" else "⚠️"
-        sb.append("$iconBalance **Saldo Neto en Caja:** ${CurrencyManager.format(saldoNeto, context)}\n")
+        sb.append(tr(com.gomezmart.app.R.string.c_saldo_neto_en_caja, iconBalance, CurrencyManager.format(saldoNeto, context)))
 
         if (todayExpenses.isNotEmpty()) {
-            sb.append("\n📋 *Últimos gastos de hoy:*\n")
+            sb.append(tr(com.gomezmart.app.R.string.c_ultimos_gastos_de_hoy))
             todayExpenses.take(3).forEach {
                 sb.append("• ${it.concepto}: ${CurrencyManager.format(it.monto, context)}\n")
             }
@@ -594,7 +594,7 @@ object NexiHotelBrain {
                     "• **Huésped:** ${booking.guestName}\n" +
                     "• **Detalle:** $cleanConcept\n" +
                     "• **Monto:** ${CurrencyManager.format(amount, context)}\n\n" +
-                    "Total consumos acumulados en la habitación: **${CurrencyManager.format(totalChargesNow, context)}**.",
+                    tr(com.gomezmart.app.R.string.c_total_consumos_acumulados_en_la_habitaci, CurrencyManager.format(totalChargesNow, context)),
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -809,7 +809,7 @@ object NexiHotelBrain {
                                 "• **Huésped:** ${activeCheckInSession.guestName}\n" +
                                 "• **DNI:** ${activeCheckInSession.guestDoc}\n" +
                                 "• **Tarifa:** ${CurrencyManager.format(activeCheckInSession.baseRate, context)} / noche\n\n" +
-                                "¿Deseas que anotemos su **teléfono y procedencia**, o **abrimos ya la ficha** para registrar?",
+                                tr(com.gomezmart.app.R.string.c_deseas_que_anotemos_su_telefono_y),
                         soundType = SoundType.POP
                     )
                 } else {
@@ -824,7 +824,7 @@ object NexiHotelBrain {
                 return@withContext NexiResponse(
                     message = "¡Con gusto te acompaño en el hospedaje! 🏨\n" +
                             "Habitación **${room.number}** seleccionada (Tarifa: ${CurrencyManager.format(room.baseRate, context)} / noche).\n\n" +
-                            "¿Cuál es el nombre completo del huésped?",
+                            tr(com.gomezmart.app.R.string.c_cual_es_el_nombre_completo_del),
                     soundType = SoundType.POP
                 )
             }
@@ -845,7 +845,7 @@ object NexiHotelBrain {
         NexiResponse(
             message = "¡Con gusto te acompaño en el hospedaje paso a paso! 🏨\n\n" +
                     "🟢 **Habitaciones libres:** $freeList\n\n" +
-                    "¿En cuál de ellas deseas hospedar al cliente?",
+                    tr(com.gomezmart.app.R.string.c_en_cual_de_ellas_deseas_hospedar),
             soundType = SoundType.POP
         )
     }
@@ -946,7 +946,7 @@ object NexiHotelBrain {
                 }
 
                 activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_MORE_OR_CONFIRM
-                val docText = if (!activeCheckInSession.guestDoc.isNullOrBlank()) "• **DNI:** ${activeCheckInSession.guestDoc}\n" else "• **DNI:** *(Pendiente de escaneo)*\n"
+                val docText = if (!activeCheckInSession.guestDoc.isNullOrBlank()) "• **DNI:** ${activeCheckInSession.guestDoc}\n" else tr(com.gomezmart.app.R.string.c_dni_pendiente_de_escaneo)
 
                 NexiResponse(
                     message = "¡Excelente! Tenemos los datos principales:\n\n" +
@@ -954,7 +954,7 @@ object NexiHotelBrain {
                             "• **Huésped:** ${activeCheckInSession.guestName}\n" +
                             docText +
                             "• **Tarifa:** ${CurrencyManager.format(activeCheckInSession.baseRate, context)} / noche\n\n" +
-                            "¿Deseas que anotemos su **teléfono y procedencia**, o **abrimos ya la ficha** para registrar?",
+                            tr(com.gomezmart.app.R.string.c_deseas_que_anotemos_su_telefono_y),
                     soundType = SoundType.POP
                 )
             }
@@ -1047,7 +1047,7 @@ object NexiHotelBrain {
             val alert = ProactiveAlert(
                 hasAlertBadge = true,
                 bubbleMessage = "⚠️ Hab. $roomNum: ¡salida vencida!",
-                detailedMessage = "⚠️ ¡Atención! La **Habitación $roomNum** tiene su salida vencida (Huésped: ${overdueBooking.guestName}). ¿Deseas gestionar la cuenta o registrar el check-out?",
+                detailedMessage = tr(com.gomezmart.app.R.string.c_atencion_la_habitacion_tiene_su_salida_2, roomNum, overdueBooking.guestName),
                 actionText = "👉 Gestionar Habitación $roomNum",
                 targetRoomId = overdueRoom?.id,
                 targetRoomNumber = roomNum,
@@ -1066,7 +1066,7 @@ object NexiHotelBrain {
             val alert = ProactiveAlert(
                 hasAlertBadge = true,
                 bubbleMessage = "⏱️ Hab. $roomNum: entrega en < 2h",
-                detailedMessage = "⏱️ La **Habitación $roomNum** tiene su salida programada en menos de 2 horas (Huésped: ${upcomingBooking.guestName}).",
+                detailedMessage = tr(com.gomezmart.app.R.string.c_la_habitacion_tiene_su_salida_programada, roomNum, upcomingBooking.guestName),
                 actionText = "👉 Ver Habitación $roomNum",
                 targetRoomId = upcomingRoom?.id,
                 targetRoomNumber = roomNum,
@@ -1084,7 +1084,7 @@ object NexiHotelBrain {
             val alert = ProactiveAlert(
                 hasAlertBadge = true,
                 bubbleMessage = "🧹 Hab. ${longCleaning.number} lleva > 1h sucia",
-                detailedMessage = "🧹 La **Habitación ${longCleaning.number}** lleva más de 1 hora marcada como sucia. ¿Ya terminaron la limpieza para habilitarla?",
+                detailedMessage = tr(com.gomezmart.app.R.string.c_la_habitacion_lleva_mas_de_1, longCleaning.number),
                 actionText = "👉 Marcar Hab. ${longCleaning.number} como limpia",
                 targetRoomId = longCleaning.id,
                 targetRoomNumber = longCleaning.number,
@@ -1107,7 +1107,7 @@ object NexiHotelBrain {
             val alert = ProactiveAlert(
                 hasAlertBadge = true,
                 bubbleMessage = "${departuresToday.size} salida${if (departuresToday.size > 1) "s" else ""} programada${if (departuresToday.size > 1) "s" else ""} hoy ⏱️",
-                detailedMessage = "📅 Tienes **${departuresToday.size} salida(s) de huéspedes programada(s) para hoy**. ¿Deseas revisar el historial y reservas?",
+                detailedMessage = tr(com.gomezmart.app.R.string.c_tienes_salida_s_de_huespedes_programada, departuresToday.size),
                 actionText = "👉 Ver Salidas de Hoy",
                 actionType = "OPEN_BOOKINGS",
                 severity = AlertSeverity.NOTICE
@@ -1122,7 +1122,7 @@ object NexiHotelBrain {
             val alert = ProactiveAlert(
                 hasAlertBadge = true,
                 bubbleMessage = "${pendingMaintenance.size} avería${if (pendingMaintenance.size > 1) "s" else ""} pendiente${if (pendingMaintenance.size > 1) "s" else ""} 🔧",
-                detailedMessage = "🔧 Tienes **${pendingMaintenance.size} reporte(s) de avería pendiente(s)** en las habitaciones.",
+                detailedMessage = tr(com.gomezmart.app.R.string.c_tienes_reporte_s_de_averia_pendiente, pendingMaintenance.size),
                 actionText = "👉 Ver Averías Pendientes",
                 actionType = "OPEN_MAINTENANCE",
                 severity = AlertSeverity.NOTICE
@@ -1135,8 +1135,8 @@ object NexiHotelBrain {
         val freeCount = rooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
         val alert = ProactiveAlert(
             hasAlertBadge = false,
-            bubbleMessage = if (freeCount > 0) "$freeCount habs libres listas 🏨✨" else "¡Hotel al 100%! 🏨✨",
-            detailedMessage = if (freeCount > 0) "¡Todo en orden! Tienes **$freeCount habitaciones libres** y limpias listas para nuevos huéspedes 🏨✨." else "¡Excelente! El hotel está al **100% de ocupación** 🏨✨.",
+            bubbleMessage = if (freeCount > 0) "$freeCount habs libres listas 🏨✨" else tr(com.gomezmart.app.R.string.c_hotel_al_100),
+            detailedMessage = if (freeCount > 0) "¡Todo en orden! Tienes **$freeCount habitaciones libres** y limpias listas para nuevos huéspedes 🏨✨." else tr(com.gomezmart.app.R.string.c_excelente_el_hotel_esta_al_100),
             severity = AlertSeverity.NORMAL
         )
         currentProactiveAlert = null
@@ -1150,7 +1150,7 @@ object NexiHotelBrain {
     suspend fun processQuery(context: Context, query: String): NexiResponse = withContext(Dispatchers.IO) {
         val cleanQuery = query.trim()
         if (cleanQuery.isEmpty()) {
-            return@withContext NexiResponse("Escribe o dicta tu consulta.", SoundType.POP)
+            return@withContext NexiResponse(tr(com.gomezmart.app.R.string.c_escribe_o_dicta_tu_consulta), SoundType.POP)
         }
 
         // 100% IA REAL (sin respuestas predeterminadas ni fallback local).
@@ -1253,7 +1253,7 @@ object NexiHotelBrain {
 
         if (q.contains("piso") || q.contains("pisos")) {
             val byFloor = rooms.groupBy { it.floor }
-            val sb = StringBuilder("🏢 **Distribución por Pisos:**\n\n")
+            val sb = StringBuilder(tr(com.gomezmart.app.R.string.c_distribucion_por_pisos))
             for ((floor, fRooms) in byFloor.toSortedMap()) {
                 val fFree = fRooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
                 val fOcc = fRooms.count { it.status == "OCCUPIED" }
@@ -1264,7 +1264,7 @@ object NexiHotelBrain {
 
         if (q.contains("tipo") || q.contains("tipos")) {
             val byType = rooms.groupBy { it.type }
-            val sb = StringBuilder("🏷️ **Tipos de Habitación:**\n\n")
+            val sb = StringBuilder(tr(com.gomezmart.app.R.string.c_tipos_de_habitacion_2))
             for ((type, tRooms) in byType) {
                 val tFree = tRooms.count { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
                 sb.append("• **$type:** ${tRooms.size} habitaciones ($tFree disponibles)\n")

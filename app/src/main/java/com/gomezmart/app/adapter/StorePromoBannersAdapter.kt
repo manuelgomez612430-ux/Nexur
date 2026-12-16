@@ -11,6 +11,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.gomezmart.app.R
 import com.gomezmart.app.data.StorePromoBanner
+import com.gomezmart.app.util.tr
 
 class StorePromoBannersAdapter(
     private val onPromoClick: (StorePromoBanner) -> Unit,
@@ -69,7 +70,7 @@ class StorePromoBannersAdapter(
         holder.tvActionHint.text = when {
             promo.linkedProductId.isNotBlank() -> "Ver producto promocionado →"
             promo.linkedCategory.isNotBlank() -> "Ver ${promo.linkedCategory} →"
-            else -> "Ver en catálogo →"
+            else -> tr(R.string.c_ver_en_catalogo)
         }
         holder.tvActionHint.visibility = if (!isEditMode && (hasLink || true)) View.VISIBLE else View.GONE
 

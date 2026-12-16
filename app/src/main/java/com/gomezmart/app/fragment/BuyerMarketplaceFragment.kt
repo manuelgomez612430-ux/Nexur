@@ -352,7 +352,7 @@ class BuyerMarketplaceFragment : Fragment() {
         }
 
         if (showToast) {
-            val modeLabel = if (loc.isPrecise) "GPS preciso" else "Ubicación general"
+            val modeLabel = if (loc.isPrecise) "GPS preciso" else tr(com.gomezmart.app.R.string.c_ubicacion_general)
             Toast.makeText(
                 requireContext(),
                 "${loc.formattedLabel()} ($modeLabel) 📍",
@@ -586,7 +586,7 @@ class BuyerMarketplaceFragment : Fragment() {
             cached.region.isNotEmpty() && !cached.region.equals(cityLabel, ignoreCase = true) ->
                 "${cached.region} · $countryName"
             cached.isPrecise -> "Coordenadas GPS activas"
-            else -> "Detectada automáticamente por red"
+            else -> tr(com.gomezmart.app.R.string.c_detectada_automaticamente_por_red)
         }
 
         if (cached.isPrecise) {
@@ -859,9 +859,9 @@ class BuyerMarketplaceFragment : Fragment() {
         b.chipSearchFilterDelivery.text = when (searchDeliveryFilter) {
             SearchDeliveryFilter.ANY -> "Entrega ▾"
             SearchDeliveryFilter.DELIVERY -> "Delivery ▾"
-            SearchDeliveryFilter.NATIONAL -> "Envíos nac. ▾"
-            SearchDeliveryFilter.PICKUP -> "Retiro en local ▾"
-            SearchDeliveryFilter.FREE_DELIVERY -> "Envío gratis ▾"
+            SearchDeliveryFilter.NATIONAL -> tr(com.gomezmart.app.R.string.c_envios_nac)
+            SearchDeliveryFilter.PICKUP -> tr(com.gomezmart.app.R.string.c_retiro_en_local_2)
+            SearchDeliveryFilter.FREE_DELIVERY -> tr(com.gomezmart.app.R.string.c_envio_gratis)
         }
         applyFilterChipStyle(b.chipSearchFilterDelivery, searchDeliveryFilter != SearchDeliveryFilter.ANY)
 
@@ -1320,14 +1320,14 @@ class BuyerMarketplaceFragment : Fragment() {
             }
             val feedTitle = when {
                 q.isNotEmpty() -> getString(R.string.mk_results_for, q)
-                currentMode == "FOLLOWING" -> "De tiendas que sigues"
+                currentMode == "FOLLOWING" -> tr(com.gomezmart.app.R.string.c_de_tiendas_que_sigues)
                 currentMode == "HOTEL" -> "Alojamientos disponibles"
                 currentMode == "PRODUCTS" -> when (currentScope) {
                     MarketplaceGeoHelper.MarketScope.GLOBAL -> getString(R.string.mk_products_world)
                     MarketplaceGeoHelper.MarketScope.NATIONAL -> getString(R.string.mk_products_in, resolvedCountryName)
                     MarketplaceGeoHelper.MarketScope.LOCAL -> getString(R.string.mk_products_zone)
                 }
-                currentMode == "LOANS" -> "Servicios de préstamos"
+                currentMode == "LOANS" -> tr(com.gomezmart.app.R.string.c_servicios_de_prestamos_2)
                 else -> scopeExploreLabel
             }
             binding.tvMainFeedTitle.text = feedTitle
@@ -1344,7 +1344,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 binding.layoutEmptyMarketplace.visibility = View.VISIBLE
                 val localCity = MarketplaceGeoHelper.cleanCityLabel(buyerCity)
                 val emptyTitle = when {
-                    q.isNotEmpty() && hasActiveSearchFilters() -> "Sin resultados con estos filtros"
+                    q.isNotEmpty() && hasActiveSearchFilters() -> tr(com.gomezmart.app.R.string.c_sin_resultados_con_estos_filtros)
                     currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_title)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
                         getString(R.string.mk_empty_no_business_in, localCity)
@@ -1354,7 +1354,7 @@ class BuyerMarketplaceFragment : Fragment() {
                     else -> getString(R.string.mk_empty_nothing)
                 }
                 val emptySub = when {
-                    q.isNotEmpty() && hasActiveSearchFilters() -> "Prueba ajustando o limpiando los filtros aplicados."
+                    q.isNotEmpty() && hasActiveSearchFilters() -> tr(com.gomezmart.app.R.string.c_prueba_ajustando_o_limpiando_los_filtros)
                     currentMode == "FOLLOWING" -> getString(R.string.mk_empty_following_sub)
                     currentScope == MarketplaceGeoHelper.MarketScope.LOCAL && localCity.isNotEmpty() && q.isEmpty() ->
                         getString(R.string.mk_empty_try_wider)
@@ -2071,7 +2071,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 if (!isNetworkAvailable()) {
                     binding.swipeRefreshMarketplace.isRefreshing = false
                     isLoadingData = false
-                    showErrorMessage("Sin conexión a internet. Comprueba tu conexión e intenta nuevamente.")
+                    showErrorMessage(tr(com.gomezmart.app.R.string.c_sin_conexion_a_internet_comprueba_tu))
                     return@launch
                 }
 
@@ -2660,13 +2660,13 @@ class BuyerMarketplaceFragment : Fragment() {
                 val offersNationalShipping = (rawProdCfg["offers_national_shipping"] as? Boolean)
                     ?: (doc.getBoolean("offersNationalShipping") ?: false)
                 val deliveryTag = when {
-                    cfg.offersDelivery && offersNationalShipping -> "📦 Delivery · Envíos nac."
-                    cfg.offersStorePickup && offersNationalShipping -> "📦 Retiro · Envíos nac."
-                    offersNationalShipping -> "📦 Envíos nacionales"
-                    cfg.offersStorePickup && cfg.offersDelivery -> "🛵 Retiro y delivery"
-                    cfg.offersDelivery && cfg.deliveryFee <= 0.0 -> "🛵 Envío gratis"
+                    cfg.offersDelivery && offersNationalShipping -> tr(com.gomezmart.app.R.string.c_delivery_envios_nac)
+                    cfg.offersStorePickup && offersNationalShipping -> tr(com.gomezmart.app.R.string.c_retiro_envios_nac)
+                    offersNationalShipping -> tr(com.gomezmart.app.R.string.c_envios_nacionales)
+                    cfg.offersStorePickup && cfg.offersDelivery -> tr(com.gomezmart.app.R.string.c_retiro_y_delivery)
+                    cfg.offersDelivery && cfg.deliveryFee <= 0.0 -> tr(com.gomezmart.app.R.string.c_envio_gratis_2)
                     cfg.offersDelivery -> "🛵 Delivery"
-                    cfg.offersStorePickup -> "🏪 Retiro en local"
+                    cfg.offersStorePickup -> tr(com.gomezmart.app.R.string.c_retiro_en_local)
                     else -> ""
                 }
                 val prefix = listOf("$dot ${status.shortMarketplaceTag}", deliveryTag)
@@ -3636,7 +3636,7 @@ class BuyerMarketplaceFragment : Fragment() {
                 // Badge de escasez (esquina superior izquierda de la foto)
                 if (p.stock in 1..2) {
                     tvProductHighlightBadge.visibility = View.VISIBLE
-                    tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else "Últimos ${p.stock}"
+                    tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else tr(com.gomezmart.app.R.string.c_ultimos, p.stock)
                 } else {
                     tvProductHighlightBadge.visibility = View.GONE
                 }
@@ -3828,9 +3828,9 @@ class BuyerMarketplaceFragment : Fragment() {
                     cardStoreLogo.strokeWidth = (1f * density).toInt()
                 }
                 tvStoreCategory.text = when (s.businessType.uppercase(Locale.ROOT)) {
-                    "HOTEL" -> "Hospedaje y Turismo"
-                    "LOANS" -> "Servicios de Préstamos"
-                    else -> "Tienda de Productos"
+                    "HOTEL" -> tr(com.gomezmart.app.R.string.c_hospedaje_y_turismo_2)
+                    "LOANS" -> tr(com.gomezmart.app.R.string.c_servicios_de_prestamos_3)
+                    else -> tr(com.gomezmart.app.R.string.c_tienda_de_productos)
                 }
                 val geoBadge = MarketplaceGeoHelper.formatStoreGeoBadge(s, currentScope, buyerLat, buyerLng)
                 tvStoreAddress.text = if (s.address.isNotBlank() && !s.address.equals("Sin dirección", ignoreCase = true)) {

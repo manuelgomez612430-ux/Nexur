@@ -1,4 +1,5 @@
 package com.gomezmart.app.data
+import com.gomezmart.app.util.tr
 
 /**
  * Configuración comercial, logística, horarios, políticas y cumplimiento
@@ -55,7 +56,7 @@ data class ProductStoreConfig(
             when (code) {
                 RECEIPT_BOLETA -> "Boleta"
                 RECEIPT_FACTURA -> "Factura"
-                RECEIPT_NOTA_VENTA -> "Nota de venta"
+                RECEIPT_NOTA_VENTA -> tr(com.gomezmart.app.R.string.c_nota_de_venta)
                 else -> null
             }
         }.ifEmpty { listOf("Comprobante a coordinar") }.joinToString(" · ")
@@ -63,11 +64,11 @@ data class ProductStoreConfig(
 
     fun getReturnPolicyShortLabel(): String {
         return when (returnPolicyType) {
-            RETURN_EXCHANGE_7_DAYS -> "Cambios hasta 7 días"
-            RETURN_EXCHANGE_3_DAYS -> "Cambios hasta 3 días"
-            RETURN_WARRANTY_DEFECT -> "Garantía por falla"
+            RETURN_EXCHANGE_7_DAYS -> tr(com.gomezmart.app.R.string.c_cambios_hasta_7_dias)
+            RETURN_EXCHANGE_3_DAYS -> tr(com.gomezmart.app.R.string.c_cambios_hasta_3_dias)
+            RETURN_WARRANTY_DEFECT -> tr(com.gomezmart.app.R.string.c_garantia_por_falla)
             RETURN_CUSTOM -> returnPolicyDetail.ifBlank { "Política personalizada" }.take(34)
-            else -> "Cambios hasta 7 días"
+            else -> tr(com.gomezmart.app.R.string.c_cambios_hasta_7_dias)
         }
     }
 

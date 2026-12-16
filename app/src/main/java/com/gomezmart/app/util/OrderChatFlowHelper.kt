@@ -163,7 +163,7 @@ object OrderChatFlowHelper {
                     isTerminal = false,
                     headerLabel = "PEDIDO ENVIADO · PENDIENTE ⏳",
                     headerTone = StatusTone.NEUTRAL_PURPLE,
-                    statusBannerText = "Esperando confirmación del negocio",
+                    statusBannerText = tr(com.gomezmart.app.R.string.c_esperando_confirmacion_del_negocio),
                     statusBannerTone = StatusTone.INFO_AMBER,
                     primaryAction = null,
                     secondaryDangerAction = OrderActionSpec(
@@ -181,9 +181,9 @@ object OrderChatFlowHelper {
                     headerLabel = "PEDIDO ACEPTADO ✅",
                     headerTone = StatusTone.SUCCESS_GREEN,
                     statusBannerText = if (isPickup) {
-                        "Aceptado · Te avisaremos cuando esté listo para recoger"
+                        tr(com.gomezmart.app.R.string.c_aceptado_te_avisaremos_cuando_este_listo)
                     } else {
-                        "Aceptado · Preparando tu pedido para envío"
+                        tr(com.gomezmart.app.R.string.c_aceptado_preparando_tu_pedido_para_envio)
                     },
                     statusBannerTone = StatusTone.SUCCESS_GREEN,
                     showLocationButton = !isPickup,
@@ -195,7 +195,7 @@ object OrderChatFlowHelper {
                     isTerminal = false,
                     headerLabel = "LISTO PARA RECOGER 📦",
                     headerTone = StatusTone.SUCCESS_GREEN,
-                    statusBannerText = "¡Tu pedido ya está listo! Puedes pasar a recogerlo en el local",
+                    statusBannerText = tr(com.gomezmart.app.R.string.c_tu_pedido_ya_esta_listo_puedes),
                     statusBannerTone = StatusTone.SUCCESS_GREEN,
                     showLocationButton = false
                 )
@@ -205,7 +205,7 @@ object OrderChatFlowHelper {
                     isTerminal = false,
                     headerLabel = "PEDIDO EN CAMINO 🛵",
                     headerTone = StatusTone.INFO_AMBER,
-                    statusBannerText = "Tu pedido ya va en camino hacia tu ubicación",
+                    statusBannerText = tr(com.gomezmart.app.R.string.c_tu_pedido_ya_va_en_camino),
                     statusBannerTone = StatusTone.INFO_AMBER,
                     showLocationButton = !isPickup,
                     locationButtonText = "Hacer Seguimiento 🛵"
@@ -216,7 +216,7 @@ object OrderChatFlowHelper {
                     isTerminal = true,
                     headerLabel = "PEDIDO ENTREGADO ✅",
                     headerTone = StatusTone.SUCCESS_GREEN,
-                    statusBannerText = "✅ Pedido completado y entregado",
+                    statusBannerText = tr(com.gomezmart.app.R.string.c_pedido_completado_y_entregado),
                     statusBannerTone = StatusTone.SUCCESS_GREEN,
                     showLocationButton = false
                 )
@@ -226,12 +226,12 @@ object OrderChatFlowHelper {
                     isTerminal = true,
                     headerLabel = "NO SE PRESENTÓ 🚷",
                     headerTone = StatusTone.DANGER_RED,
-                    statusBannerText = "El negocio indicó que no recibiste este pedido. Esto afecta tu reputación como comprador.",
+                    statusBannerText = tr(com.gomezmart.app.R.string.c_el_negocio_indico_que_no_recibiste),
                     statusBannerTone = StatusTone.DANGER_RED,
                     showLocationButton = false
                 )
                 else -> {
-                    val base = if (wasBuyerCancel) "🚫 Cancelaste este pedido" else "🚫 Pedido rechazado por el negocio"
+                    val base = if (wasBuyerCancel) "🚫 Cancelaste este pedido" else tr(com.gomezmart.app.R.string.c_pedido_rechazado_por_el_negocio)
                     val banner = if (cleanReason.isNotEmpty()) "$base · $cleanReason" else base
                     OrderCardUiState(
                         effectiveStatus = STATUS_CANCELLED,
@@ -276,14 +276,14 @@ object OrderChatFlowHelper {
                 headerLabel = "PEDIDO ACEPTADO ✅",
                 headerTone = StatusTone.SUCCESS_GREEN,
                 statusBannerText = if (isPickup) {
-                    "En preparación · Retiro en local"
+                    tr(com.gomezmart.app.R.string.c_en_preparacion_retiro_en_local)
                 } else {
-                    "En preparación · Envío por delivery"
+                    tr(com.gomezmart.app.R.string.c_en_preparacion_envio_por_delivery)
                 },
                 statusBannerTone = StatusTone.SUCCESS_GREEN,
                 primaryAction = if (isPickup) {
                     OrderActionSpec(
-                        label = "Listo para recoger 📦",
+                        label = tr(com.gomezmart.app.R.string.c_listo_para_recoger_2),
                         targetStatus = STATUS_READY_FOR_PICKUP,
                         requiresConfirmation = false
                     )
@@ -309,7 +309,7 @@ object OrderChatFlowHelper {
                 isTerminal = false,
                 headerLabel = "LISTO PARA RECOGER 📦",
                 headerTone = StatusTone.SUCCESS_GREEN,
-                statusBannerText = "Cliente avisado · Esperando recojo en local",
+                statusBannerText = tr(com.gomezmart.app.R.string.c_cliente_avisado_esperando_recojo_en_loca),
                 statusBannerTone = StatusTone.INFO_AMBER,
                 primaryAction = OrderActionSpec(
                     label = "Confirmar entrega ✅",
@@ -330,7 +330,7 @@ object OrderChatFlowHelper {
                 isTerminal = false,
                 headerLabel = "PEDIDO EN CAMINO 🛵",
                 headerTone = StatusTone.INFO_AMBER,
-                statusBannerText = "En ruta hacia el cliente",
+                statusBannerText = tr(com.gomezmart.app.R.string.c_en_ruta_hacia_el_cliente),
                 statusBannerTone = StatusTone.INFO_AMBER,
                 primaryAction = OrderActionSpec(
                     label = "Confirmar entrega ✅",
@@ -352,7 +352,7 @@ object OrderChatFlowHelper {
                 isTerminal = true,
                 headerLabel = "PEDIDO ENTREGADO ✅",
                 headerTone = StatusTone.SUCCESS_GREEN,
-                statusBannerText = "✅ Pedido finalizado y entregado",
+                statusBannerText = tr(com.gomezmart.app.R.string.c_pedido_finalizado_y_entregado),
                 statusBannerTone = StatusTone.SUCCESS_GREEN,
                 showLocationButton = false
             )
@@ -362,7 +362,7 @@ object OrderChatFlowHelper {
                 isTerminal = true,
                 headerLabel = "NO SE PRESENTÓ 🚷",
                 headerTone = StatusTone.DANGER_RED,
-                statusBannerText = "🚷 El cliente no se presentó · Quedó en su reputación",
+                statusBannerText = tr(com.gomezmart.app.R.string.c_el_cliente_no_se_presento_quedo),
                 statusBannerTone = StatusTone.DANGER_RED,
                 showLocationButton = false
             )
@@ -393,24 +393,24 @@ object OrderChatFlowHelper {
         val cleanReason = reason.trim()
         return when (status) {
             STATUS_ACCEPTED -> if (isPickup) {
-                "✅ ¡He aceptado tu pedido! Te avisaré cuando esté listo para recoger en el local."
+                tr(com.gomezmart.app.R.string.c_he_aceptado_tu_pedido_te_avisare)
             } else {
-                "✅ ¡He aceptado tu pedido! Lo estamos preparando para el envío."
+                tr(com.gomezmart.app.R.string.c_he_aceptado_tu_pedido_lo_estamos)
             }
             STATUS_READY_FOR_PICKUP ->
-                "📦 ¡Tu pedido ya está listo! Puedes pasar a recogerlo en el local."
+                tr(com.gomezmart.app.R.string.c_tu_pedido_ya_esta_listo_puedes_2)
             STATUS_EN_ROUTE ->
-                "🛵 ¡Tu pedido ya está en camino!"
+                tr(com.gomezmart.app.R.string.c_tu_pedido_ya_esta_en_camino)
             STATUS_DELIVERED ->
-                "🎉 Pedido entregado. ¡Gracias por tu compra!"
+                tr(com.gomezmart.app.R.string.c_pedido_entregado_gracias_por_tu_compra)
             STATUS_NO_SHOW ->
-                "🚷 Marqué este pedido como «No se presentó» porque no pudimos entregártelo."
+                tr(com.gomezmart.app.R.string.c_marque_este_pedido_como_no_se)
             STATUS_CANCELLED -> if (isBuyer) {
                 if (cleanReason.isNotEmpty()) "🚫 He cancelado mi pedido. Motivo: $cleanReason"
-                else "🚫 He cancelado mi pedido."
+                else tr(com.gomezmart.app.R.string.c_he_cancelado_mi_pedido)
             } else {
                 if (cleanReason.isNotEmpty()) "🚫 Lo siento, el pedido fue rechazado. Motivo: $cleanReason"
-                else "🚫 Lo siento, no pudimos procesar este pedido y fue rechazado."
+                else tr(com.gomezmart.app.R.string.c_lo_siento_no_pudimos_procesar_este)
             }
             else -> ""
         }
@@ -424,7 +424,7 @@ object OrderChatFlowHelper {
             STATUS_EN_ROUTE -> "EN CAMINO"
             STATUS_DELIVERED -> "ENTREGADO"
             STATUS_CANCELLED -> "CANCELADO"
-            STATUS_NO_SHOW -> "NO SE PRESENTÓ"
+            STATUS_NO_SHOW -> tr(com.gomezmart.app.R.string.c_no_se_presento_3)
             else -> statusRaw.orEmpty()
         }
     }

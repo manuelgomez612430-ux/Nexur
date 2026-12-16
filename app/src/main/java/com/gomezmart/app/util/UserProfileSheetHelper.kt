@@ -104,7 +104,7 @@ object UserProfileSheetHelper {
     ) {
         if (input.uid.isBlank()) return
         // Modo invitado = solo lectura: la tarjeta de perfil (con amistad, chat, bloqueo) no se abre.
-        if (activity.requireLoginForGuest("ver los datos de los usuarios")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_ver_los_datos_de_los_usuarios))) return
         val auth = FirebaseAuth.getInstance()
         val myUid = auth.currentUser?.uid ?: ""
         val db = FirebaseFirestore.getInstance()
@@ -372,12 +372,12 @@ object UserProfileSheetHelper {
                     }
                 }
                 binding.tvPreviewBusinessCta.text = if (currentPublishedStoresCount > 1) {
-                    "$currentPublishedStoresCount tiendas publicadas · Toca para elegir"
+                    tr(R.string.c_tiendas_publicadas_toca_para_elegir, currentPublishedStoresCount)
                 } else {
                     when (currentPrimaryBizType) {
-                        "HOTEL" -> "Visitar hospedaje en el Mercado"
-                        "LOANS" -> "Visitar página financiera en el Mercado"
-                        else -> "Visitar tienda en el Mercado"
+                        "HOTEL" -> tr(R.string.c_visitar_hospedaje_en_el_mercado)
+                        "LOANS" -> tr(R.string.c_visitar_pagina_financiera_en_el_mercado)
+                        else -> tr(R.string.c_visitar_tienda_en_el_mercado)
                     }
                 }
                 binding.cardPreviewBusinessInfo.setOnClickListener { openStore() }
@@ -444,9 +444,9 @@ object UserProfileSheetHelper {
                     binding.cardContactInfo.visibility = View.GONE
                     binding.layoutPreviewPrivacyFooter.visibility = View.VISIBLE
                     binding.tvPreviewPrivacyFooter.text = if (hasPublishedStoreNow()) {
-                        "Usa el chat para comunicarte con este negocio"
+                        tr(R.string.c_usa_el_chat_para_comunicarte_con)
                     } else {
-                        "Contacto privado · Comunicación por chat seguro"
+                        tr(R.string.c_contacto_privado_comunicacion_por_chat_s)
                     }
                     return@launch
                 }
@@ -462,9 +462,9 @@ object UserProfileSheetHelper {
                 if (hasPhoneRow) {
                     binding.layoutContactPhoneRow.visibility = View.VISIBLE
                     binding.tvPreviewPhoneLabel.text = if (contact.businessPhone.isNotBlank()) {
-                        "Teléfono comercial · Toca para copiar"
+                        tr(R.string.c_telefono_comercial_toca_para_copiar)
                     } else {
-                        "Teléfono · Toca para copiar"
+                        tr(R.string.c_telefono_toca_para_copiar)
                     }
                     binding.tvPreviewUserPhone.text = displayPhone
                     binding.layoutContactPhoneRow.setOnClickListener {
@@ -558,9 +558,9 @@ object UserProfileSheetHelper {
                     currentRelation = newStatus
                     callbacks.onRelationChanged?.invoke(input.uid, newStatus)
                     val msg = if (newStatus == FriendRelationStatus.FRIENDS) {
-                        "¡Ahora son amigos! 🤝"
+                        tr(R.string.c_ahora_son_amigos)
                     } else {
-                        "✅ Solicitud enviada a ${input.displayName}. Te avisaremos cuando la acepte."
+                        tr(R.string.c_solicitud_enviada_a_te_avisaremos_cuando, input.displayName)
                     }
                     Toast.makeText(activity, msg, Toast.LENGTH_SHORT).show()
                     if (dialog.isShowing) {
@@ -1070,7 +1070,7 @@ object UserProfileSheetHelper {
                         sName,
                         when (bType) {
                             "HOTEL" -> "🏨 Hospedaje"
-                            "LOANS" -> "💰 Préstamos"
+                            "LOANS" -> tr(R.string.c_prestamos)
                             else -> "🛒 Tienda"
                         }
                     )

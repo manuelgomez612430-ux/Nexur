@@ -1011,7 +1011,7 @@ class ChatActivity : BaseActivity() {
         // Antes: sin carpeta externa (memoria llena o desmontada) o sin app de cámara, la app se cerraba.
         try {
             val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)
-                ?: throw IllegalStateException("Carpeta de fotos no disponible")
+                ?: throw IllegalStateException(tr(R.string.c_carpeta_de_fotos_no_disponible))
             dir.mkdirs()
             val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
             photoFile = File(dir, "chat_photo_${System.currentTimeMillis()}.jpg")
@@ -1656,7 +1656,7 @@ class ChatActivity : BaseActivity() {
                         } else {
                             Toast.makeText(
                                 this@ChatActivity,
-                                res.exceptionOrNull()?.message ?: "No se pudo reenviar. Verifica tu conexión.",
+                                res.exceptionOrNull()?.message ?: tr(R.string.c_no_se_pudo_reenviar_verifica_tu),
                                 Toast.LENGTH_LONG
                             ).show()
                         }
@@ -1815,9 +1815,9 @@ class ChatActivity : BaseActivity() {
         val myPhoto = prefs.getString("user_photo_url", "") ?: ""
 
         val notifTitle = if (chatRequestStatus == "PENDING" || isMessageRequestIntent) {
-            "📩 Solicitud de mensaje de $myName"
+            tr(R.string.c_solicitud_de_mensaje_de, myName)
         } else {
-            "Nuevo mensaje de $myName 💬"
+            tr(R.string.c_nuevo_mensaje_de, myName)
         }
 
         val notificationMsg = mapOf(
@@ -1966,9 +1966,9 @@ class ChatActivity : BaseActivity() {
 
     private fun showOrderConfirmDeliveredDialog(linkedOrderId: String, isPickup: Boolean) {
         val message = if (isPickup) {
-            "¿Confirmas que el cliente ya recogió su pedido en el local?"
+            tr(R.string.c_confirmas_que_el_cliente_ya_recogio)
         } else {
-            "¿Confirmas que el pedido fue entregado al cliente?"
+            tr(R.string.c_confirmas_que_el_pedido_fue_entregado)
         }
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_confirmar_entrega))
@@ -2071,10 +2071,10 @@ class ChatActivity : BaseActivity() {
 
             val toastMsg = when (targetStatus) {
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_ACCEPTED -> "Pedido aceptado ✅"
-                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP -> "Cliente avisado: listo para recoger 📦"
-                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE -> "Pedido marcado en camino 🛵"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_READY_FOR_PICKUP -> tr(R.string.c_cliente_avisado_listo_para_recoger)
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_EN_ROUTE -> tr(R.string.c_pedido_marcado_en_camino)
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_DELIVERED -> "Entrega confirmada ✅"
-                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_NO_SHOW -> "Marcado como «No se presentó» 🚷"
+                com.gomezmart.app.util.OrderChatFlowHelper.STATUS_NO_SHOW -> tr(R.string.c_marcado_como_no_se_presento)
                 com.gomezmart.app.util.OrderChatFlowHelper.STATUS_CANCELLED ->
                     if (isBuyer) "Pedido cancelado 🚫" else "Pedido rechazado 🚫"
                 else -> "Pedido actualizado ✅"
@@ -2110,7 +2110,7 @@ class ChatActivity : BaseActivity() {
             }
             val code = (e as? com.google.firebase.firestore.FirebaseFirestoreException)?.code?.name
             val msg = if (e.message?.contains("INVALID_TRANSITION") == true) {
-                "Este pedido ya cambió de estado"
+                tr(R.string.c_este_pedido_ya_cambio_de_estado)
             } else {
                 if (com.gomezmart.app.util.OrderErrorMessages.shouldReport(code)) {
                     com.gomezmart.app.util.ErrorReporter.report("OrderChat", e, "No se pudo cambiar el pedido a $targetStatus ($code)")
@@ -3150,9 +3150,9 @@ class ChatActivity : BaseActivity() {
             )
             val tvInfo = TextView(ctx).apply {
                 text = if (msg.productPrice > 0.0) {
-                    "Producto del pedido · ${com.gomezmart.app.util.CurrencyManager.format(msg.productPrice, ctx)}"
+                    tr(R.string.c_producto_del_pedido, com.gomezmart.app.util.CurrencyManager.format(msg.productPrice, ctx))
                 } else {
-                    "Producto del pedido"
+                    tr(R.string.c_producto_del_pedido_2)
                 }
                 textSize = 12.5f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -3773,7 +3773,7 @@ class ChatActivity : BaseActivity() {
             layoutParams = LinearLayout.LayoutParams(size, size).apply {
                 marginStart = (4 * density).toInt()
             }
-            contentDescription = "Más reacciones"
+            contentDescription = tr(R.string.c_mas_reacciones)
             setOnClickListener {
                 val isVisible = binding.layoutFloatingExtraEmojis.visibility == View.VISIBLE
                 binding.layoutFloatingExtraEmojis.visibility = if (isVisible) View.GONE else View.VISIBLE
@@ -4046,7 +4046,7 @@ class ChatActivity : BaseActivity() {
             val count = selectedChatIds.size
             sheetBinding.btnConfirmForward.isEnabled = count > 0
             sheetBinding.tvForwardSelectedSummary.text = when (count) {
-                0 -> "Selecciona uno o más chats"
+                0 -> tr(R.string.c_selecciona_uno_o_mas_chats)
                 1 -> "1 chat seleccionado"
                 else -> "$count chats seleccionados"
             }

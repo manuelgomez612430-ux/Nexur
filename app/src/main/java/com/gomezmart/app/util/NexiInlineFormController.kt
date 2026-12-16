@@ -63,7 +63,7 @@ class NexiInlineFormController(
             NexiInlineActionType.HOTEL_CHECK_OUT -> bindHotelCheckOutForm(action)
             NexiInlineActionType.HOTEL_REGISTER_PAYMENT -> bindPaymentCollectionForm(
                 title = "💰 Registrar Pago · Hab. ${action.roomNumber ?: ""}",
-                subtitle = "Huésped: ${action.entityName ?: "Actual"}",
+                subtitle = tr(com.gomezmart.app.R.string.c_huesped_3, action.entityName ?: "Actual"),
                 initialAmount = action.amount,
                 methods = listOf("Efectivo", "Yape", "Plin", "Tarjeta"),
                 confirmLabel = "Confirmar Pago",
@@ -86,7 +86,7 @@ class NexiInlineFormController(
             )
             NexiInlineActionType.LOANS_COLLECT_INSTALLMENT -> bindPaymentCollectionForm(
                 title = "💵 Cobrar ${action.concept ?: "Cuota"} · ${action.entityName ?: ""}",
-                subtitle = "Pendiente en cuota: ${CurrencyManager.format(action.amount, context)}",
+                subtitle = tr(com.gomezmart.app.R.string.c_pendiente_en_cuota, CurrencyManager.format(action.amount, context)),
                 initialAmount = action.amount,
                 methods = listOf("Efectivo", "Yape", "Plin", "Banco"),
                 confirmLabel = "Registrar Cobro",
@@ -104,8 +104,8 @@ class NexiInlineFormController(
             NexiInlineActionType.HOTEL_CREATE_RESERVATION -> bindReservationForm(action)
             NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> bindUpdateProductForm(action)
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
-                title = "✅ Confirmar Pago de Compromiso",
-                summary = "Se marcará como pagado **${action.entityName ?: "este compromiso"}** (${CurrencyManager.format(action.amount, context)}).",
+                title = tr(com.gomezmart.app.R.string.c_confirmar_pago_de_compromiso),
+                summary = tr(com.gomezmart.app.R.string.c_se_marcara_como_pagado, action.entityName ?: "este compromiso", CurrencyManager.format(action.amount, context)),
                 confirmLabel = "Confirmar Pago",
                 action = action
             )
@@ -114,14 +114,14 @@ class NexiInlineFormController(
             NexiInlineActionType.LOANS_CREATE_LOAN -> bindCreateLoanForm(action)
             NexiInlineActionType.LOANS_REGISTER_CLIENT -> bindRegisterClientForm(action)
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> bindSimpleConfirmationForm(
-                title = "💸 Confirmar Registro de Gasto",
+                title = tr(com.gomezmart.app.R.string.c_confirmar_registro_de_gasto),
                 summary = "Concepto: ${action.concept ?: "Gasto operativo"}\nMonto: ${CurrencyManager.format(action.amount, context)}",
                 confirmLabel = "Registrar Gasto",
                 action = action
             )
             NexiInlineActionType.LOANS_POSTPONE_INSTALLMENT -> bindSimpleConfirmationForm(
-                title = "📅 Confirmar Prórroga de Cuota",
-                summary = "Cliente: ${action.entityName ?: "Cliente"}\nSe prorrogará ${action.extraDays.coerceAtLeast(1)} día(s).",
+                title = tr(com.gomezmart.app.R.string.c_confirmar_prorroga_de_cuota),
+                summary = tr(com.gomezmart.app.R.string.c_cliente_se_prorrogara_dia_s, action.entityName ?: "Cliente", action.extraDays.coerceAtLeast(1)),
                 confirmLabel = "Confirmar Prórroga",
                 action = action
             )
@@ -177,9 +177,9 @@ class NexiInlineFormController(
                     initial = CurrencyManager.formatNumber(summary.balance),
                     inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                 )
-                body.addView(createFieldLabel("Monto a cobrar al cerrar:"))
+                body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_monto_a_cobrar_al_cerrar)))
                 body.addView(etAmount)
-                body.addView(createFieldLabel("Método de pago:"))
+                body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_metodo_de_pago)))
                 body.addView(
                     createChipRow(listOf("Efectivo", "Yape", "Plin", "Tarjeta"), selectedMethod) { chosen ->
                         selectedMethod = chosen
@@ -334,7 +334,7 @@ class NexiInlineFormController(
             }
             refreshSummary()
 
-            body.addView(createFieldLabel("Habitación disponible:"))
+            body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_habitacion_disponible)))
             val roomLabels = freeRooms.take(10).map { "Hab. ${it.number}" }
             body.addView(
                 createChipRow(roomLabels, "Hab. ${selectedRoom.number}") { chosen ->
@@ -393,7 +393,7 @@ class NexiInlineFormController(
             body.addView(etDoc)
             body.addView(etName)
             body.addView(etPhone)
-            body.addView(createFieldLabel("Noches y adelanto:"))
+            body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_noches_y_adelanto)))
             body.addView(
                 createChipRow(listOf("1 noche", "2 noches", "3 noches", "5 noches"), "$nights ${if (nights == 1) "noche" else "noches"}") { chosen ->
                     nights = chosen.substringBefore(" ").toIntOrNull() ?: 1
@@ -488,7 +488,7 @@ class NexiInlineFormController(
             body.addView(createFieldLabel("Cantidad:"))
             body.addView(etQty)
 
-            body.addView(createFieldLabel("Método de pago:"))
+            body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_metodo_de_pago)))
             body.addView(createChipRow(listOf("EFECTIVO", "DIGITAL", "TARJETA"), method) { method = it })
 
             binding.btnInlineFormConfirm.setOnClickListener {
@@ -559,14 +559,14 @@ class NexiInlineFormController(
 
         val body = binding.layoutInlineFormBody
         fun money(v: Double) = if (v > 0.0) CurrencyManager.formatNumber(v).replace(",", "") else ""
-        val etName = createStyledEditText("Nombre del producto", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        val etPrice = createStyledEditText("Precio de venta", money(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etName = createStyledEditText(tr(com.gomezmart.app.R.string.c_nombre_del_producto), action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val etPrice = createStyledEditText(tr(com.gomezmart.app.R.string.c_precio_de_venta), money(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         val etCost = createStyledEditText("Costo (opcional)", money(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         val etStock = createStyledEditText("Stock inicial", action.quantity.coerceAtLeast(0).toString(), InputType.TYPE_CLASS_NUMBER)
         val etCategory = createStyledEditText("Categoría", action.concept.orEmpty().ifBlank { "General" }, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
         body.addView(createFieldLabel("Nombre"))
         body.addView(etName)
-        body.addView(createFieldLabel("Precio de venta"))
+        body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_precio_de_venta)))
         body.addView(etPrice)
         body.addView(createFieldLabel("Costo"))
         body.addView(etCost)
@@ -606,16 +606,16 @@ class NexiInlineFormController(
 
     private fun bindCreateLoanForm(action: NexiInlineAction) {
         val isIncrease = !action.entityId.isNullOrBlank()
-        binding.tvInlineFormTitle.text = if (isIncrease) "➕ Aumentar deuda · ${action.entityName.orEmpty()}" else "🆕 Nuevo préstamo"
-        binding.btnInlineFormConfirm.text = if (isIncrease) "Aumentar deuda" else "Registrar préstamo"
+        binding.tvInlineFormTitle.text = if (isIncrease) "➕ Aumentar deuda · ${action.entityName.orEmpty()}" else tr(com.gomezmart.app.R.string.c_nuevo_prestamo)
+        binding.btnInlineFormConfirm.text = if (isIncrease) "Aumentar deuda" else tr(com.gomezmart.app.R.string.c_registrar_prestamo_2)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2563EB"))
 
         val body = binding.layoutInlineFormBody
         fun num(v: Double) = if (v > 0.0) (if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()) else ""
-        val etClient = createStyledEditText("Nombre del cliente", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etClient = createStyledEditText(tr(com.gomezmart.app.R.string.c_nombre_del_cliente), action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
         val etAmount = createStyledEditText("Monto a prestar", num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         val etInterest = createStyledEditText("Interés %", num(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
-        val etInstallments = createStyledEditText("Número de cuotas", action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
+        val etInstallments = createStyledEditText(tr(com.gomezmart.app.R.string.c_numero_de_cuotas), action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
         var frequency = action.concept?.takeIf { it in NexiLoanOperations.FREQUENCIES } ?: "DAILY"
         val labels = NexiLoanOperations.FREQUENCIES.map { NexiLoanOperations.frequencyLabel(it) }
 
@@ -627,7 +627,7 @@ class NexiInlineFormController(
                 NexiLoanOperations.previewLine(context, amount, interest, n, frequency).replace("**", "") +
                     if (isIncrease) "\nSe suma al préstamo activo del cliente." else ""
             } else {
-                "Completa el monto para ver la cuota."
+                tr(com.gomezmart.app.R.string.c_completa_el_monto_para_ver_la)
             }
         }
 
@@ -674,7 +674,7 @@ class NexiInlineFormController(
                     baseRate = interest,
                     quantity = if (frequency == "NONE") 1 else n,
                     concept = frequency,
-                    label = if (isIncrease) "➕ Aumentar deuda de $client" else "🆕 Préstamo a $client",
+                    label = if (isIncrease) "➕ Aumentar deuda de $client" else tr(com.gomezmart.app.R.string.c_prestamo_a, client),
                     requiresInlineForm = false
                 )
             )
@@ -690,7 +690,7 @@ class NexiInlineFormController(
         binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_registrar_fiado)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F43F5E"))
         val body = binding.layoutInlineFormBody
-        val etClient = createStyledEditText("¿A quién le fías?", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etClient = createStyledEditText(tr(com.gomezmart.app.R.string.c_a_quien_le_fias), action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
         val etQty = createStyledEditText("Cantidad", action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
         fun refresh() {
             val q = etQty.text.toString().toIntOrNull() ?: 0
@@ -728,7 +728,7 @@ class NexiInlineFormController(
         val body = binding.layoutInlineFormBody
         fun num(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
         val etName = createStyledEditText("Nombre", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
-        val etPrice = createStyledEditText("Precio de venta", num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etPrice = createStyledEditText(tr(com.gomezmart.app.R.string.c_precio_de_venta), num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         val etCost = createStyledEditText("Costo", num(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
         val etStock = createStyledEditText("Stock", action.quantity.coerceAtLeast(0).toString(), InputType.TYPE_CLASS_NUMBER)
         val etCategory = createStyledEditText("Categoría", action.receiptText.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
@@ -804,7 +804,7 @@ class NexiInlineFormController(
             setPadding(0, 0, 0, 16)
         })
         var method = action.paymentMethod.ifBlank { "EFECTIVO" }.uppercase()
-        body.addView(createFieldLabel("¿Cómo pagó?"))
+        body.addView(createFieldLabel(tr(com.gomezmart.app.R.string.c_como_pago)))
         body.addView(createChipRow(listOf("EFECTIVO", "DIGITAL", "TARJETA"), method) { method = it })
         binding.btnInlineFormConfirm.setOnClickListener {
             hide()
@@ -864,7 +864,7 @@ class NexiInlineFormController(
         binding.btnInlineFormConfirm.text = tr(com.gomezmart.app.R.string.c_confirmar_reserva)
         binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0EA5E9"))
         val body = binding.layoutInlineFormBody
-        val etName = createStyledEditText("Nombre del huésped", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etName = createStyledEditText(tr(com.gomezmart.app.R.string.c_nombre_del_huesped), action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
         val etPhone = createStyledEditText("Teléfono (opcional)", action.phone.orEmpty(), InputType.TYPE_CLASS_PHONE)
         val etDate = createStyledEditText("Llegada (dd/MM/yyyy)", action.receiptText.orEmpty(), InputType.TYPE_CLASS_DATETIME)
         val etNights = createStyledEditText("Noches", action.extraDays.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)

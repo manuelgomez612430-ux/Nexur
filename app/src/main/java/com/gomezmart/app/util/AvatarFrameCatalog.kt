@@ -78,7 +78,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_pro_blue",
             name = "Azul Pro",
-            subtitle = "Clásico profesional",
+            subtitle = tr(com.gomezmart.app.R.string.c_clasico_profesional),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF2563EB.toInt(),
             palette = intArrayOf(0xFF2563EB.toInt(), 0xFF1D4ED8.toInt()),
@@ -87,7 +87,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_royal_purple",
             name = "Púrpura Real",
-            subtitle = "Elegante y moderno",
+            subtitle = tr(com.gomezmart.app.R.string.c_elegante_y_moderno),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF7C3AED.toInt(),
             palette = intArrayOf(0xFF7C3AED.toInt(), 0xFF6D28D9.toInt()),
@@ -96,7 +96,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_emerald",
             name = "Esmeralda",
-            subtitle = "Confianza y frescura",
+            subtitle = tr(com.gomezmart.app.R.string.c_confianza_y_frescura),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF059669.toInt(),
             palette = intArrayOf(0xFF059669.toInt(), 0xFF047857.toInt()),
@@ -105,7 +105,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_crimson",
             name = "Rojo Carmesí",
-            subtitle = "Fuerza y atención",
+            subtitle = tr(com.gomezmart.app.R.string.c_fuerza_y_atencion),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFDC2626.toInt(),
             palette = intArrayOf(0xFFDC2626.toInt(), 0xFFB91C1C.toInt()),
@@ -114,7 +114,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_amber_gold",
             name = "Ámbar Dorado",
-            subtitle = "Cálido y distinguido",
+            subtitle = tr(com.gomezmart.app.R.string.c_calido_y_distinguido),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFD97706.toInt(),
             palette = intArrayOf(0xFFD97706.toInt(), 0xFFB45309.toInt()),
@@ -123,7 +123,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_magenta",
             name = "Fucsia Vivo",
-            subtitle = "Creativo y vibrante",
+            subtitle = tr(com.gomezmart.app.R.string.c_creativo_y_vibrante),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFDB2777.toInt(),
             palette = intArrayOf(0xFFDB2777.toInt(), 0xFFBE185D.toInt()),
@@ -132,7 +132,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_cyan",
             name = "Turquesa Cian",
-            subtitle = "Limpio y tecnológico",
+            subtitle = tr(com.gomezmart.app.R.string.c_limpio_y_tecnologico),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF0891B2.toInt(),
             palette = intArrayOf(0xFF0891B2.toInt(), 0xFF0E7490.toInt()),
@@ -141,7 +141,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_sunset_orange",
             name = "Naranja Coral",
-            subtitle = "Energía comercial",
+            subtitle = tr(com.gomezmart.app.R.string.c_energia_comercial),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFEA580C.toInt(),
             palette = intArrayOf(0xFFEA580C.toInt(), 0xFFC2410C.toInt()),
@@ -159,7 +159,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_teal_mint",
             name = "Verde Menta",
-            subtitle = "Natural y equilibrado",
+            subtitle = tr(com.gomezmart.app.R.string.c_natural_y_equilibrado),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF0D9488.toInt(),
             palette = intArrayOf(0xFF0D9488.toInt(), 0xFF0F766E.toInt()),
@@ -168,7 +168,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_gold_24k",
             name = "Oro 24K",
-            subtitle = "Dorado luminoso clásico",
+            subtitle = tr(com.gomezmart.app.R.string.c_dorado_luminoso_clasico),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFEAB308.toInt(),
             palette = intArrayOf(0xFFEAB308.toInt(), 0xFFCA8A04.toInt()),
@@ -177,7 +177,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_platinum",
             name = "Platino Puro",
-            subtitle = "Acabado metálico ejecutivo",
+            subtitle = tr(com.gomezmart.app.R.string.c_acabado_metalico_ejecutivo),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF94A3B8.toInt(),
             palette = intArrayOf(0xFF94A3B8.toInt(), 0xFF64748B.toInt()),
@@ -186,7 +186,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_burgundy",
             name = "Borgoña Imperial",
-            subtitle = "Vino tinto de alta distinción",
+            subtitle = tr(com.gomezmart.app.R.string.c_vino_tinto_de_alta_distincion),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFF881337.toInt(),
             palette = intArrayOf(0xFF881337.toInt(), 0xFF4C0519.toInt()),
@@ -204,7 +204,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "solid_rose_gold",
             name = "Oro Rosado",
-            subtitle = "Tono cálido suave y moderno",
+            subtitle = tr(com.gomezmart.app.R.string.c_tono_calido_suave_y_moderno),
             tier = FrameTier.PRO_SOLID,
             primaryColor = 0xFFE17C89.toInt(),
             palette = intArrayOf(0xFFE17C89.toInt(), 0xFFBE5A6A.toInt()),
@@ -219,7 +219,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_grad_golden_sunset",
             name = "Atardecer Dorado",
-            subtitle = "Degradado ámbar, coral y fucsia",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_ambar_coral_y_fucsia),
             tier = FrameTier.ENTERPRISE_GRADIENT,
             primaryColor = 0xFFF59E0B.toInt(),
             palette = intArrayOf(0xFFF59E0B.toInt(), 0xFFEF4444.toInt(), 0xFFEC4899.toInt()),
@@ -237,7 +237,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_grad_cosmic_violet",
             name = "Violeta Cósmico",
-            subtitle = "Degradado índigo, púrpura y rosa",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_indigo_purpura_y_rosa),
             tier = FrameTier.ENTERPRISE_GRADIENT,
             primaryColor = 0xFF7C3AED.toInt(),
             palette = intArrayOf(0xFF4F46E5.toInt(), 0xFF9333EA.toInt(), 0xFFEC4899.toInt()),
@@ -255,7 +255,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_grad_crimson_flame",
             name = "Llama Carmesí",
-            subtitle = "Degradado rubí oscuro a naranja vivo",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_rubi_oscuro_a_naranja_vivo),
             tier = FrameTier.ENTERPRISE_GRADIENT,
             primaryColor = 0xFFDC2626.toInt(),
             palette = intArrayOf(0xFF7F1D1D.toInt(), 0xFFDC2626.toInt(), 0xFFFB923C.toInt()),
@@ -291,7 +291,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_grad_tropical_mango",
             name = "Mango Tropical",
-            subtitle = "Degradado mandarina, sol y menta",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_mandarina_sol_y_menta),
             tier = FrameTier.ENTERPRISE_GRADIENT,
             primaryColor = 0xFFEA580C.toInt(),
             palette = intArrayOf(0xFFEA580C.toInt(), 0xFFFACC15.toInt(), 0xFF10B981.toInt()),
@@ -300,7 +300,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_grad_velvet_berry",
             name = "Frutos del Bosque",
-            subtitle = "Degradado borgoña, frambuesa y uva",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_borgona_frambuesa_y_uva),
             tier = FrameTier.ENTERPRISE_GRADIENT,
             primaryColor = 0xFFBE185D.toInt(),
             palette = intArrayOf(0xFF4C0519.toInt(), 0xFFBE185D.toInt(), 0xFF7C3AED.toInt()),
@@ -315,7 +315,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_imperial_gold",
             name = "Oro Imperial",
-            subtitle = "Oro líquido 24K + destellos diamante",
+            subtitle = tr(com.gomezmart.app.R.string.c_oro_liquido_24k_destellos_diamante),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFF59E0B.toInt(),
             palette = intArrayOf(
@@ -332,7 +332,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_aurora_borealis",
             name = "Aurora Boreal",
-            subtitle = "Ondas polares esmeralda y violeta",
+            subtitle = tr(com.gomezmart.app.R.string.c_ondas_polares_esmeralda_y_violeta),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF10B981.toInt(),
             palette = intArrayOf(
@@ -349,7 +349,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_cyber_neon",
             name = "Ciber Neón",
-            subtitle = "Doble arco láser contrarrotatorio",
+            subtitle = tr(com.gomezmart.app.R.string.c_doble_arco_laser_contrarrotatorio),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF06B6D4.toInt(),
             palette = intArrayOf(
@@ -364,7 +364,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_solar_flare",
             name = "Llamarada Solar",
-            subtitle = "Núcleo magma pulsante y corona solar",
+            subtitle = tr(com.gomezmart.app.R.string.c_nucleo_magma_pulsante_y_corona_solar),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFF97316.toInt(),
             palette = intArrayOf(
@@ -381,7 +381,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_galaxy_nebula",
             name = "Nebulosa Galáctica",
-            subtitle = "Espacio profundo y constelación viva",
+            subtitle = tr(com.gomezmart.app.R.string.c_espacio_profundo_y_constelacion_viva),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF6366F1.toInt(),
             palette = intArrayOf(
@@ -398,7 +398,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_diamond_prism",
             name = "Prisma Diamante",
-            subtitle = "Platino facetado con reflejos arcoíris",
+            subtitle = tr(com.gomezmart.app.R.string.c_platino_facetado_con_reflejos_arcoiris),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF94A3B8.toInt(),
             palette = intArrayOf(
@@ -415,7 +415,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_emerald_matrix",
             name = "Pulso Esmeralda",
-            subtitle = "Estelas gemelas neón de alta velocidad",
+            subtitle = tr(com.gomezmart.app.R.string.c_estelas_gemelas_neon_de_alta_velocidad),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF10B981.toInt(),
             palette = intArrayOf(
@@ -431,7 +431,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_royal_velvet",
             name = "Terciopelo Real",
-            subtitle = "Borgoña imperial con corona dorada",
+            subtitle = tr(com.gomezmart.app.R.string.c_borgona_imperial_con_corona_dorada),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF881337.toInt(),
             palette = intArrayOf(
@@ -447,7 +447,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_holographic_foil",
             name = "Holográfico 3D",
-            subtitle = "Lámina iridiscente con haz diagonal",
+            subtitle = tr(com.gomezmart.app.R.string.c_lamina_iridiscente_con_haz_diagonal),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFA78BFA.toInt(),
             palette = intArrayOf(
@@ -464,7 +464,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_electric_storm",
             name = "Tormenta Eléctrica",
-            subtitle = "Cobalto cargado con descargas de plasma",
+            subtitle = tr(com.gomezmart.app.R.string.c_cobalto_cargado_con_descargas_de_plasma),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF2563EB.toInt(),
             palette = intArrayOf(
@@ -481,7 +481,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_rose_champagne",
             name = "Champán Rosa",
-            subtitle = "Oro rosado con burbujas perladas",
+            subtitle = tr(com.gomezmart.app.R.string.c_oro_rosado_con_burbujas_perladas),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFF43F5E.toInt(),
             palette = intArrayOf(
@@ -498,7 +498,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_obsidian_gold",
             name = "Obsidiana y Oro",
-            subtitle = "Bisel negro mate con doble arco 24K",
+            subtitle = tr(com.gomezmart.app.R.string.c_bisel_negro_mate_con_doble_arco),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF111827.toInt(),
             palette = intArrayOf(
@@ -514,7 +514,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_ocean_tide",
             name = "Marea Oceánica",
-            subtitle = "Corriente zafiro con reflejos de espuma",
+            subtitle = tr(com.gomezmart.app.R.string.c_corriente_zafiro_con_reflejos_de_espuma),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF0284C7.toInt(),
             palette = intArrayOf(
@@ -531,7 +531,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_phoenix_wings",
             name = "Fénix Carmesí",
-            subtitle = "Latido de fuego y chispas ascendentes",
+            subtitle = tr(com.gomezmart.app.R.string.c_latido_de_fuego_y_chispas_ascendentes),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFE11D48.toInt(),
             palette = intArrayOf(
@@ -548,7 +548,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_quantum_orbit",
             name = "Órbita Cuántica",
-            subtitle = "Halo tecnológico con 3 satélites armónicos",
+            subtitle = tr(com.gomezmart.app.R.string.c_halo_tecnologico_con_3_satelites_armonic),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF7C3AED.toInt(),
             palette = intArrayOf(
@@ -564,7 +564,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_sunset_miami",
             name = "Atardecer Miami",
-            subtitle = "Degradado synthwave con pulso rítmico",
+            subtitle = tr(com.gomezmart.app.R.string.c_degradado_synthwave_con_pulso_ritmico),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFEC4899.toInt(),
             palette = intArrayOf(
@@ -580,7 +580,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_titanium_gear",
             name = "Cronógrafo Titanio",
-            subtitle = "Bisel de reloj suizo con aguja zafiro",
+            subtitle = tr(com.gomezmart.app.R.string.c_bisel_de_reloj_suizo_con_aguja),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF64748B.toInt(),
             palette = intArrayOf(
@@ -596,7 +596,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_jade_dragon",
             name = "Jade Imperial",
-            subtitle = "Dualidad jade y oro antiguo giratorio",
+            subtitle = tr(com.gomezmart.app.R.string.c_dualidad_jade_y_oro_antiguo_giratorio),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF047857.toInt(),
             palette = intArrayOf(
@@ -613,7 +613,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_sakura_breeze",
             name = "Brisa Sakura",
-            subtitle = "Perla rosada con pétalos giratorios",
+            subtitle = tr(com.gomezmart.app.R.string.c_perla_rosada_con_petalos_giratorios),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFFF472B6.toInt(),
             palette = intArrayOf(
@@ -630,7 +630,7 @@ object AvatarFrameCatalog {
         AvatarFrameSpec(
             id = "ent_supernova",
             name = "Supernova Elite",
-            subtitle = "Energía multiespectro + estrellas 4 puntas",
+            subtitle = tr(com.gomezmart.app.R.string.c_energia_multiespectro_estrellas_4_puntas),
             tier = FrameTier.ENTERPRISE_ANIMATED,
             primaryColor = 0xFF8B5CF6.toInt(),
             palette = intArrayOf(

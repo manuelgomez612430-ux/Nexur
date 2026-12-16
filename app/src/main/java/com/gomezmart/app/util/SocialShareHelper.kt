@@ -122,15 +122,15 @@ object SocialShareHelper {
         val priceFormatted = CurrencyManager.format(productPrice, activity)
 
         val shareMessage = buildString {
-            append("¡Mira este producto en GoMezMart! 🛍️✨\n\n")
+            append(tr(R.string.c_mira_este_producto_en_gomezmart))
             append("🏷️ $productName\n")
             append("💰 Precio: $priceFormatted\n")
             if (storeName.isNotBlank() && storeName != "Tienda") {
                 append("🏪 Tienda: $storeName\n")
             }
-            append("\n👉 Toca aquí para ver el producto en GoMezMart:\n")
+            append(tr(R.string.c_toca_aqui_para_ver_el_producto))
             append(deepLink)
-            append("\n\n📲 ¿Aún no tienes la app? Descárgala gratis en Google Play:\n")
+            append(tr(R.string.c_aun_no_tienes_la_app_descargala))
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
         }
 
@@ -218,14 +218,14 @@ object SocialShareHelper {
         }
 
         val shareMessage = buildString {
-            append("¡Conoce la tienda \"$storeName\" en GoMezMart! 🏪✨\n\n")
+            append(tr(R.string.c_conoce_la_tienda_en_gomezmart, storeName))
             if (!storeAddress.isNullOrBlank() && storeAddress != "Sin dirección") {
-                append("📍 Ubicación: $storeAddress\n")
+                append(tr(R.string.c_ubicacion, storeAddress))
             }
-            append("Explora todo su catálogo de productos y haz tus pedidos al instante.\n\n")
-            append("👉 Toca aquí para ver la tienda en GoMezMart:\n")
+            append(tr(R.string.c_explora_todo_su_catalogo_de_productos))
+            append(tr(R.string.c_toca_aqui_para_ver_la_tienda))
             append(deepLink)
-            append("\n\n📲 ¿Aún no tienes la app? Descárgala gratis en Google Play:\n")
+            append(tr(R.string.c_aun_no_tienes_la_app_descargala))
             append("https://play.google.com/store/apps/details?id=com.naxor.app")
         }
 
@@ -297,7 +297,7 @@ object SocialShareHelper {
         storeName: String,
         storeType: String = "PRODUCTS"
     ) {
-        if (activity.requireLoginForGuest("recomendar productos a tus amigos")) return
+        if (activity.requireLoginForGuest(tr(R.string.c_recomendar_productos_a_tus_amigos))) return
         val auth = FirebaseAuth.getInstance()
         val myUid = auth.currentUser?.uid ?: return
         val db = FirebaseFirestore.getInstance()
@@ -427,7 +427,7 @@ object SocialShareHelper {
                     )
                 }
                 if (res.isFailure) {
-                    throw res.exceptionOrNull() ?: IllegalStateException("Error enviando recomendación")
+                    throw res.exceptionOrNull() ?: IllegalStateException(tr(R.string.c_error_enviando_recomendacion))
                 }
 
                 AlertDialog.Builder(activity)

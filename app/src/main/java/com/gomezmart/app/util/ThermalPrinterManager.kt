@@ -348,15 +348,15 @@ object ThermalPrinterManager {
         // 7. Aviso legal / simulación SUNAT
         when {
             docTypeUpper == "NOTA_VENTA" || docTypeUpper.isBlank() -> {
-                appendCenteredWrapped(sb, "Documento interno de control.", cols)
+                appendCenteredWrapped(sb, tr(com.gomezmart.app.R.string.c_documento_interno_de_control), cols)
                 appendCenteredWrapped(sb, "No valido como comprobante SUNAT.", cols)
             }
             payload.isSimulation -> {
-                appendCenteredWrapped(sb, "Vista previa en modo simulacion.", cols)
+                appendCenteredWrapped(sb, tr(com.gomezmart.app.R.string.c_vista_previa_en_modo_simulacion), cols)
                 appendCenteredWrapped(sb, "Emision oficial requiere SUNAT.", cols)
             }
             else -> {
-                appendCenteredWrapped(sb, "Representacion impresa de la", cols)
+                appendCenteredWrapped(sb, tr(com.gomezmart.app.R.string.c_representacion_impresa_de_la), cols)
                 appendCenteredWrapped(sb, "$docTypeUpper ELECTRONICA", cols)
             }
         }
@@ -370,7 +370,7 @@ object ThermalPrinterManager {
 
         if (payload.showGoMezMartFooter) {
             sb.appendLine()
-            appendCenteredWrapped(sb, "Emitido con GoMezMart", cols)
+            appendCenteredWrapped(sb, tr(com.gomezmart.app.R.string.c_emitido_con_gomezmart), cols)
         }
 
         return sb.toString().trimEnd()
@@ -388,24 +388,24 @@ object ThermalPrinterManager {
     ): Result<Unit> = withContext(Dispatchers.IO) {
         if (!hasBluetoothConnectPermission(context)) {
             return@withContext Result.failure(
-                SecurityException("Se requiere permiso de Bluetooth para imprimir.")
+                SecurityException(tr(com.gomezmart.app.R.string.c_se_requiere_permiso_de_bluetooth_para))
             )
         }
         val cleanMac = macAddress.trim()
         if (cleanMac.isBlank()) {
             return@withContext Result.failure(
-                IllegalArgumentException("No hay una ticketera Bluetooth vinculada.")
+                IllegalArgumentException(tr(com.gomezmart.app.R.string.c_no_hay_una_ticketera_bluetooth_vinculada))
             )
         }
 
         val manager = context.getSystemService(Context.BLUETOOTH_SERVICE) as? BluetoothManager
         val adapter = manager?.adapter
             ?: return@withContext Result.failure(
-                IllegalStateException("Este dispositivo no cuenta con Bluetooth.")
+                IllegalStateException(tr(com.gomezmart.app.R.string.c_este_dispositivo_no_cuenta_con_bluetooth))
             )
         if (!adapter.isEnabled) {
             return@withContext Result.failure(
-                IllegalStateException("Activa el Bluetooth antes de imprimir.")
+                IllegalStateException(tr(com.gomezmart.app.R.string.c_activa_el_bluetooth_antes_de_imprimir))
             )
         }
 
@@ -523,7 +523,7 @@ object ThermalPrinterManager {
             callback: WriteResultCallback?
         ) {
             if (destination == null) {
-                callback?.onWriteFailed("Destino de impresión no disponible.")
+                callback?.onWriteFailed(tr(com.gomezmart.app.R.string.c_destino_de_impresion_no_disponible))
                 return
             }
             try {
@@ -545,7 +545,7 @@ object ThermalPrinterManager {
                 }
                 callback?.onWriteFinished(arrayOf(PageRange.ALL_PAGES))
             } catch (e: Exception) {
-                callback?.onWriteFailed(e.message ?: "Error al escribir el documento PDF.")
+                callback?.onWriteFailed(e.message ?: tr(com.gomezmart.app.R.string.c_error_al_escribir_el_documento_pdf))
             }
         }
     }

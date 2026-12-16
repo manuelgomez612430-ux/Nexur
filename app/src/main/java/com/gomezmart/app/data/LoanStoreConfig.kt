@@ -1,6 +1,7 @@
 package com.gomezmart.app.data
 
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 data class LoanStoreConfig(
     val schemaVersion: Int = 1,
@@ -33,7 +34,7 @@ data class LoanStoreConfig(
 
     fun getEntityBadgeLabel(): String {
         val base = when (entityType) {
-            ENTITY_COMPANY -> "EMPRESA / CASA DE PRÉSTAMOS"
+            ENTITY_COMPANY -> tr(com.gomezmart.app.R.string.c_empresa_casa_de_prestamos)
             ENTITY_SUPERVISED -> "ENTIDAD SUPERVISADA"
             else -> "PRESTAMISTA INDEPENDIENTE"
         }
@@ -211,8 +212,8 @@ data class LoanPlan(
 ) {
     fun getCategoryDisplay(): String = when (category.uppercase()) {
         CATEGORY_BUSINESS -> "💼 Negocio / Capital"
-        CATEGORY_COLLATERAL -> "🔐 Con Garantía"
-        CATEGORY_MICROCREDIT -> "⚡ Microcrédito"
+        CATEGORY_COLLATERAL -> tr(com.gomezmart.app.R.string.c_con_garantia)
+        CATEGORY_MICROCREDIT -> tr(com.gomezmart.app.R.string.c_microcredito)
         CATEGORY_EMERGENCY -> "🛡️ Emergencia"
         else -> "👤 Personal"
     }

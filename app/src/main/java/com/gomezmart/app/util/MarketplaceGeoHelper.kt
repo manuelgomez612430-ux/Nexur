@@ -399,7 +399,7 @@ object MarketplaceGeoHelper {
                     dist != null && dist < 1.0 -> "📍 A ${(dist * 1000).toInt().coerceAtLeast(50)} m"
                     dist != null && dist <= 50.0 -> String.format(Locale.US, "📍 A %.1f km", dist)
                     cityLabel.isNotBlank() -> "📍 $cityLabel"
-                    else -> "📍 Cerca de ti"
+                    else -> tr(com.gomezmart.app.R.string.c_cerca_de_ti)
                 }
             }
             MarketScope.NATIONAL -> {

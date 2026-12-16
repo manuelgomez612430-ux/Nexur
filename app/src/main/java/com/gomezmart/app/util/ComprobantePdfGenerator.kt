@@ -211,7 +211,7 @@ class ComprobantePdfGenerator(private val context: Context) {
             }
             canvas.drawRect(0f, 0f, 595f, 22f, bannerBg)
             canvas.drawText(
-                "VISTA PREVIA (SIMULACIÓN) — DOCUMENTO DE PRUEBA SIN VALIDEZ TRIBUTARIA",
+                tr(com.gomezmart.app.R.string.c_vista_previa_simulacion_documento_de_pru),
                 595f / 2f,
                 15f,
                 bannerText
@@ -257,8 +257,8 @@ class ComprobantePdfGenerator(private val context: Context) {
 
         boldPaint.textSize = 14f
         val docTitle = when (firstSale.documentType) {
-            "BOLETA" -> "BOLETA DE VENTA\nELECTRÓNICA"
-            "FACTURA" -> "FACTURA\nELECTRÓNICA"
+            "BOLETA" -> tr(com.gomezmart.app.R.string.c_boleta_de_venta_electronica)
+            "FACTURA" -> tr(com.gomezmart.app.R.string.c_factura_electronica)
             else -> "NOTA DE VENTA"
         }
 
@@ -289,7 +289,7 @@ class ComprobantePdfGenerator(private val context: Context) {
         // 3. DATOS DEL CLIENTE
         paint.color = Color.BLACK; paint.textSize = 10f
         val sdf = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
-        canvas.drawText("Fecha de Emisión: ${sdf.format(Date(firstSale.timestamp))}", 50f, 150f, paint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_fecha_de_emision_2, sdf.format(Date(firstSale.timestamp))), 50f, 150f, paint)
         canvas.drawText("Cliente: ${firstSale.customerName.ifBlank { "ANÓNIMO" }}", 50f, 165f, paint)
         canvas.drawText("Documento: ${firstSale.customerDoc.ifBlank { "---" }}", 50f, 180f, paint)
         canvas.drawText("Dirección: ${firstSale.customerAddress.ifBlank { "---" }}", 50f, 195f, paint)
@@ -349,7 +349,7 @@ class ComprobantePdfGenerator(private val context: Context) {
         paint.isFakeBoldText = false
         y += 25f
         if (firstSale.documentType != "NOTA_VENTA" && firstSale.documentType.isNotBlank()) {
-            canvas.drawText("Representación impresa de la ${firstSale.documentType} ELECTRÓNICA", 50f, y, paint)
+            canvas.drawText(tr(com.gomezmart.app.R.string.c_representacion_impresa_de_la_electronica_2, firstSale.documentType), 50f, y, paint)
             y += 20f
         }
 

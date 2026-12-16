@@ -97,14 +97,14 @@ object ProductStoreScheduleHelper {
                 return if (remaining <= 45) {
                     LiveStoreStatus(
                         type = LiveStatusType.CLOSING_SOON,
-                        headline = "Cierra pronto · Hasta las $closeStr",
+                        headline = tr(com.gomezmart.app.R.string.c_cierra_pronto_hasta_las, closeStr),
                         shortMarketplaceTag = "Cierra $closeStr",
                         isOpenForImmediateDelivery = true
                     )
                 } else {
                     LiveStoreStatus(
                         type = LiveStatusType.OPEN,
-                        headline = "Abierto ahora · Cierra a las $closeStr",
+                        headline = tr(com.gomezmart.app.R.string.c_abierto_ahora_cierra_a_las, closeStr),
                         shortMarketplaceTag = "Abierto",
                         isOpenForImmediateDelivery = true
                     )
@@ -113,7 +113,7 @@ object ProductStoreScheduleHelper {
                 val openStr = formatMinutes(openMin)
                 return LiveStoreStatus(
                     type = LiveStatusType.CLOSED,
-                    headline = "Cerrado · Abre hoy a las $openStr",
+                    headline = tr(com.gomezmart.app.R.string.c_cerrado_abre_hoy_a_las, openStr),
                     shortMarketplaceTag = "Abre $openStr",
                     isOpenForImmediateDelivery = false
                 )
@@ -130,7 +130,7 @@ object ProductStoreScheduleHelper {
                 val dayText = if (offset == 1) "mañana" else dayLabelsShort[nextKey].orEmpty()
                 return LiveStoreStatus(
                     type = LiveStatusType.CLOSED,
-                    headline = "Cerrado · Abre $dayText a las $openStr",
+                    headline = tr(com.gomezmart.app.R.string.c_cerrado_abre_a_las, dayText, openStr),
                     shortMarketplaceTag = "Cerrado",
                     isOpenForImmediateDelivery = false
                 )
@@ -139,7 +139,7 @@ object ProductStoreScheduleHelper {
 
         return LiveStoreStatus(
             type = LiveStatusType.ORDERS_ONLY,
-            headline = "Atención por pedido · Consultar horario",
+            headline = tr(com.gomezmart.app.R.string.c_atencion_por_pedido_consultar_horario),
             shortMarketplaceTag = "Por pedido",
             isOpenForImmediateDelivery = true
         )
@@ -223,9 +223,9 @@ object ProductStoreScheduleHelper {
 
         val remaining = if (freeMin > 0.0) max(0.0, freeMin - safeSubtotal) else 0.0
         val label = if (remaining > 0.0) {
-            "Envío ${CurrencyManager.format(baseFee, currencySymbol)} · Te faltan ${CurrencyManager.format(remaining, currencySymbol)} para envío gratis"
+            tr(com.gomezmart.app.R.string.c_envio_te_faltan_para_envio_gratis, CurrencyManager.format(baseFee, currencySymbol), CurrencyManager.format(remaining, currencySymbol))
         } else {
-            "Costo de envío: ${CurrencyManager.format(baseFee, currencySymbol)}"
+            tr(com.gomezmart.app.R.string.c_costo_de_envio, CurrencyManager.format(baseFee, currencySymbol))
         }
 
         return ShippingQuote(

@@ -12,7 +12,7 @@ object HotelRoomAmenities {
 
     /** Etiquetas de la plantilla, en el orden en que se muestran. */
     val TEMPLATE: List<String> = listOf(
-        "Baño privado",
+        tr(com.gomezmart.app.R.string.c_bano_privado),
         "Agua caliente",
         "TV",
         "Wi-Fi",
@@ -85,7 +85,7 @@ object HotelRoomMarketplaceReadiness {
     fun missing(room: HotelRoomEntity): List<String> {
         val out = mutableListOf<String>()
         val photosLeft = MIN_PHOTOS - photoCount(room)
-        if (photosLeft == 1) out.add("1 foto más")
+        if (photosLeft == 1) out.add(tr(com.gomezmart.app.R.string.c_1_foto_mas))
         if (photosLeft > 1) out.add("$photosLeft fotos")
         if (!hasDescription(room)) out.add("características")
         if (room.baseRate <= 0.0) out.add("precio")
@@ -97,7 +97,7 @@ object HotelRoomMarketplaceReadiness {
     /** Texto para mostrar al dueño, p. ej. "Para el Mercado falta: 1 foto más · características". */
     fun summary(room: HotelRoomEntity): String {
         val miss = missing(room)
-        return if (miss.isEmpty()) "✓ Lista para el Mercado" else "Para el Mercado falta: ${miss.joinToString(" · ")}"
+        return if (miss.isEmpty()) "✓ Lista para el Mercado" else tr(com.gomezmart.app.R.string.c_para_el_mercado_falta, miss.joinToString(" · "))
     }
 
     data class TypeSummary(val type: HotelRoomTypeEntity, val roomCount: Int, val readyCount: Int) {

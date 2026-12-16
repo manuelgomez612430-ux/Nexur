@@ -96,7 +96,7 @@ class BusinessDebtsActivity : BaseActivity() {
     }
 
     private fun showDebtOptions(debt: BusinessDebtEntity) {
-        val options = arrayOf("📄 Generar PDF / Compromiso", "🗑️ Eliminar Cuenta por Pagar")
+        val options = arrayOf("📄 Generar PDF / Compromiso", tr(R.string.c_eliminar_cuenta_por_pagar))
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_opciones, debt.acreedor))
             .setItems(options) { _, which ->
@@ -338,7 +338,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     
                     val log = MovementLogEntity(
                         type = "BUSINESS_DEBT_ADDED",
-                        title = "Deuda Contraída",
+                        title = tr(R.string.c_deuda_contraida),
                         description = "Acreedor: $acreedor ($concepto)",
                         value = com.gomezmart.app.util.CurrencyManager.format(montoTotal, this@BusinessDebtsActivity),
                         colorHex = "#475569",
@@ -484,7 +484,7 @@ class BusinessDebtsActivity : BaseActivity() {
                     
                     val log = MovementLogEntity(
                         type = "EXPENSE",
-                        title = if (isService) "Pago de Servicio" else "Pago de Deuda",
+                        title = if (isService) "Pago de Servicio" else tr(R.string.c_pago_de_deuda),
                         description = "${debt.acreedor}: ${debt.concepto}",
                         value = "- ${com.gomezmart.app.util.CurrencyManager.format(pago, currency ?: "S/")}",
                         colorHex = "#F43F5E",
@@ -575,7 +575,7 @@ class BusinessDebtsActivity : BaseActivity() {
                 holder.b.tvDebtRecurrenceBadge.visibility = View.VISIBLE
                 val recText = when(d.recurrencia) {
                     "DAILY" -> "🔄 Pago Diario"
-                    "MONTHLY" -> "🔄 Mensual (Día ${d.diaRecurrencia})"
+                    "MONTHLY" -> tr(R.string.c_mensual_dia, d.diaRecurrencia)
                     else -> ""
                 }
                 holder.b.tvDebtRecurrenceBadge.text = recText

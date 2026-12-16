@@ -372,9 +372,9 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
     private fun updateSuccessDocBadge() {
         val first = completedItems.firstOrNull() ?: return
         val docLabel = when (first.documentType) {
-            "BOLETA" -> "Boleta de Venta"
-            "FACTURA" -> "Factura Electrónica"
-            else -> "Nota de Venta"
+            "BOLETA" -> tr(R.string.c_boleta_de_venta)
+            "FACTURA" -> tr(R.string.c_factura_electronica_2)
+            else -> tr(R.string.c_nota_de_venta_2)
         }
         val num = String.format(Locale.getDefault(), "%s-%05d", first.series.ifBlank { "NV01" }, first.correlative)
         binding.tvSuccessDocInfo.text = "$docLabel · $num"

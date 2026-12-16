@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.util.concurrent.ConcurrentHashMap
+import com.gomezmart.app.util.tr
 
 class StoreProfileViewModel : ViewModel() {
 
@@ -213,7 +214,7 @@ class StoreProfileViewModel : ViewModel() {
                 onSuccess()
             }
             .addOnFailureListener { e ->
-                onError(e.message ?: "Error al guardar calificación")
+                onError(e.message ?: tr(com.gomezmart.app.R.string.c_error_al_guardar_calificacion))
             }
     }
 
@@ -278,7 +279,7 @@ class StoreProfileViewModel : ViewModel() {
                     syncStoreFollowersToSettings(storeId, settingsDocId, newCount)
                     onSuccess(true)
                 }.onFailure { e ->
-                    onError(e.message ?: "No se pudo seguir la tienda")
+                    onError(e.message ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_seguir_la_tienda))
                 }
             } else {
                 val res = SocialRepository.unfollowStore(
@@ -292,7 +293,7 @@ class StoreProfileViewModel : ViewModel() {
                     syncStoreFollowersToSettings(storeId, settingsDocId, newCount)
                     onSuccess(false)
                 }.onFailure { e ->
-                    onError(e.message ?: "No se pudo actualizar")
+                    onError(e.message ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_actualizar))
                 }
             }
             _isFollowActionInFlight.value = false

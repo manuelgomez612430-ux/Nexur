@@ -61,8 +61,8 @@ class CustomersActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_guia_de_clientes_vip))
             .setMessage(tr(R.string.c_registro_guarda_a_tus_clientes_frecuente) +
-                    "• CONTACTO: Usa el botón de WhatsApp para saludarlos o enviarles promociones.\n" +
-                    "• ELIMINAR: Mantén presionado el nombre del cliente para borrarlo de la lista.")
+                    tr(R.string.c_contacto_usa_el_boton_de_whatsapp) +
+                    tr(R.string.c_eliminar_manten_presionado_el_nombre_del))
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
@@ -86,8 +86,8 @@ class CustomersActivity : BaseActivity() {
         }
         
         val etNombre = EditText(this).apply { hint = "Nombre Completo" }
-        val etTelefono = EditText(this).apply { hint = "Teléfono"; inputType = android.text.InputType.TYPE_CLASS_PHONE }
-        val etDireccion = EditText(this).apply { hint = "Dirección (Opcional)" }
+        val etTelefono = EditText(this).apply { hint = tr(R.string.c_telefono); inputType = android.text.InputType.TYPE_CLASS_PHONE }
+        val etDireccion = EditText(this).apply { hint = tr(R.string.c_direccion_opcional) }
         
         layout.addView(etNombre)
         layout.addView(etTelefono)

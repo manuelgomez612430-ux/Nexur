@@ -154,7 +154,7 @@ class LoanStoreEditorActivity : BaseActivity() {
     }
 
     private fun showImagePickerOptions(type: String) {
-        val options = arrayOf("📸 Tomar Fotografía", "🖼️ Elegir de Galería")
+        val options = arrayOf(tr(R.string.c_tomar_fotografia), tr(R.string.c_elegir_de_galeria))
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_seleccionar_imagen))
             .setItems(options) { _, which ->
@@ -756,9 +756,9 @@ class LoanStoreEditorActivity : BaseActivity() {
                     com.gomezmart.app.fragment.BuyerMarketplaceFragment.needsMarketplaceRefresh = true
                     progress.dismiss()
                     val msg = if (isOnline) {
-                        "¡Servicio publicado en el Mercado! 🚀 Tu rol público ahora es Dueño"
+                        tr(R.string.c_servicio_publicado_en_el_mercado_tu)
                     } else {
-                        "Borrador privado guardado 💾 · Publica tu página cuando esté lista para activar el rol Dueño"
+                        tr(R.string.c_borrador_privado_guardado_publica_tu_pag)
                     }
                     Toast.makeText(this@LoanStoreEditorActivity, msg, Toast.LENGTH_LONG).show()
                     finish()
@@ -815,7 +815,7 @@ class LoanStoreEditorActivity : BaseActivity() {
             return
         }
         val progress = ProgressDialog(this).apply {
-            setMessage("La IA está RE-DISEÑANDO tu financiera... 🪄🤖")
+            setMessage(tr(R.string.c_la_ia_esta_re_disenando_tu))
             setCancelable(false)
             show()
         }

@@ -72,9 +72,9 @@ class DownloadedModulesActivity : BaseActivity() {
                 Toast.LENGTH_SHORT
             ).show()
         }
-        binding.cardComingSoonVet.setOnClickListener { showComingSoon("Sistema de Veterinaria") }
-        binding.cardComingSoonGym.setOnClickListener { showComingSoon("Sistema de Gyms") }
-        binding.cardComingSoonRestaurant.setOnClickListener { showComingSoon("Sistema de Restaurante") }
+        binding.cardComingSoonVet.setOnClickListener { showComingSoon(tr(R.string.c_sistema_de_veterinaria)) }
+        binding.cardComingSoonGym.setOnClickListener { showComingSoon(tr(R.string.c_sistema_de_gyms)) }
+        binding.cardComingSoonRestaurant.setOnClickListener { showComingSoon(tr(R.string.c_sistema_de_restaurante)) }
         binding.cardComingSoonTaxi.setOnClickListener { showComingSoon("Uber / Taxi") }
     }
 
@@ -142,7 +142,7 @@ class DownloadedModulesActivity : BaseActivity() {
 
         if (isHotelInstalled) {
             installedCount++
-            binding.tvHotelModuleSize.text = String.format(Locale.US, "Peso estimado: %.1f MB en el dispositivo", HOTEL_ESTIMATED_SIZE_MB)
+            binding.tvHotelModuleSize.text = String.format(Locale.US, tr(R.string.c_peso_estimado_1f_mb_en_el), HOTEL_ESTIMATED_SIZE_MB)
             binding.chipHotelStatus.text = tr(R.string.c_instalado)
             binding.chipHotelStatus.setChipBackgroundColorResource(R.color.emerald_50)
             binding.chipHotelStatus.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
@@ -159,7 +159,7 @@ class DownloadedModulesActivity : BaseActivity() {
             binding.containerInstalledModules.addView(hotelCard)
         } else {
             availableCount++
-            binding.tvHotelModuleSize.text = String.format(Locale.US, "En la nube · ~%.1f MB al instalar", HOTEL_ESTIMATED_SIZE_MB)
+            binding.tvHotelModuleSize.text = String.format(Locale.US, tr(R.string.c_en_la_nube_1f_mb_al), HOTEL_ESTIMATED_SIZE_MB)
             binding.chipHotelStatus.text = tr(R.string.c_disponible)
             binding.chipHotelStatus.setChipBackgroundColorResource(R.color.purple_50)
             binding.chipHotelStatus.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
@@ -179,7 +179,7 @@ class DownloadedModulesActivity : BaseActivity() {
 
         if (isLoansInstalled) {
             installedCount++
-            binding.tvLoansModuleSize.text = String.format(Locale.US, "Peso estimado: %.1f MB en el dispositivo", LOANS_ESTIMATED_SIZE_MB)
+            binding.tvLoansModuleSize.text = String.format(Locale.US, tr(R.string.c_peso_estimado_1f_mb_en_el), LOANS_ESTIMATED_SIZE_MB)
             binding.chipLoansStatus.text = tr(R.string.c_instalado)
             binding.chipLoansStatus.setChipBackgroundColorResource(R.color.emerald_50)
             binding.chipLoansStatus.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
@@ -196,7 +196,7 @@ class DownloadedModulesActivity : BaseActivity() {
             binding.containerInstalledModules.addView(loansCard)
         } else {
             availableCount++
-            binding.tvLoansModuleSize.text = String.format(Locale.US, "En la nube · ~%.1f MB al instalar", LOANS_ESTIMATED_SIZE_MB)
+            binding.tvLoansModuleSize.text = String.format(Locale.US, tr(R.string.c_en_la_nube_1f_mb_al), LOANS_ESTIMATED_SIZE_MB)
             binding.chipLoansStatus.text = tr(R.string.c_disponible)
             binding.chipLoansStatus.setChipBackgroundColorResource(R.color.purple_50)
             binding.chipLoansStatus.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
@@ -216,7 +216,7 @@ class DownloadedModulesActivity : BaseActivity() {
 
         if (isProductsInstalled) {
             installedCount++
-            binding.tvProductsModuleSize.text = String.format(Locale.US, "Peso estimado: %.1f MB en el dispositivo", PRODUCTS_ESTIMATED_SIZE_MB)
+            binding.tvProductsModuleSize.text = String.format(Locale.US, tr(R.string.c_peso_estimado_1f_mb_en_el), PRODUCTS_ESTIMATED_SIZE_MB)
             binding.chipProductsStatus.text = tr(R.string.c_instalado)
             binding.chipProductsStatus.setChipBackgroundColorResource(R.color.emerald_50)
             binding.chipProductsStatus.setTextColor(ContextCompat.getColor(this, R.color.emerald_700))
@@ -233,7 +233,7 @@ class DownloadedModulesActivity : BaseActivity() {
             binding.containerInstalledModules.addView(productsCard)
         } else {
             availableCount++
-            binding.tvProductsModuleSize.text = String.format(Locale.US, "En la nube · ~%.1f MB al instalar", PRODUCTS_ESTIMATED_SIZE_MB)
+            binding.tvProductsModuleSize.text = String.format(Locale.US, tr(R.string.c_en_la_nube_1f_mb_al), PRODUCTS_ESTIMATED_SIZE_MB)
             binding.chipProductsStatus.text = tr(R.string.c_disponible)
             binding.chipProductsStatus.setChipBackgroundColorResource(R.color.purple_50)
             binding.chipProductsStatus.setTextColor(ContextCompat.getColor(this, R.color.purple_700))
@@ -361,16 +361,16 @@ class DownloadedModulesActivity : BaseActivity() {
 
     private fun confirmWipeModuleData(module: DynamicFeatureModule, details: String) {
         val title = when (module) {
-            DynamicFeatureModule.HOTEL -> "Sistema de Hotel"
-            DynamicFeatureModule.LOANS -> "Sistema de Préstamos"
-            DynamicFeatureModule.PRODUCTS -> "Sistema de Productos e Inventario"
+            DynamicFeatureModule.HOTEL -> tr(R.string.c_sistema_de_hotel)
+            DynamicFeatureModule.LOANS -> tr(R.string.c_sistema_de_prestamos)
+            DynamicFeatureModule.PRODUCTS -> tr(R.string.c_sistema_de_productos_e_inventario)
         }
 
-        val message = "⚠️ ¿Deseas limpiar todos los datos guardados en el $title?\n\n" +
-                "• Se eliminarán definitivamente: $details.\n" +
-                "• El sistema quedará en blanco y listo para usarse desde cero.\n" +
-                "• El módulo seguirá instalado en tu dispositivo y tu cuenta no se verá afectada.\n\n" +
-                "¿Deseas proceder a dejar este sistema completamente limpio?"
+        val message = tr(R.string.c_deseas_limpiar_todos_los_datos_guardados, title) +
+                tr(R.string.c_se_eliminaran_definitivamente, details) +
+                tr(R.string.c_el_sistema_quedara_en_blanco_y) +
+                tr(R.string.c_el_modulo_seguira_instalado_en_tu) +
+                tr(R.string.c_deseas_proceder_a_dejar_este_sistema)
 
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_limpiar_datos_de, title))
@@ -473,17 +473,17 @@ class DownloadedModulesActivity : BaseActivity() {
             DynamicFeatureModule.PRODUCTS -> "Productos e Inventario"
         }
 
-        val message = "⚠️ Atención: Esto solo borra el módulo del sistema de $title para liberar ~${String.format(Locale.US, "%.1f", sizeMb)} MB en tu dispositivo.\n\n" +
-                "• Tus datos guardados están a salvo en la nube (solo para cuentas con sesión iniciada).\n" +
-                "• Si tienes datos importantes y estás en Modo Invitado o sin registrarte, vincule su cuenta para salvar sus datos antes de continuar.\n\n" +
-                "Para borrar tus datos por completo y tu cuenta, vaya a:\n" +
-                "Ajustes > Perfil y Seguridad de Cuenta."
+        val message = tr(R.string.c_atencion_esto_solo_borra_el_modulo, title, String.format(Locale.US, "%.1f", sizeMb)) +
+                tr(R.string.c_tus_datos_guardados_estan_a_salvo) +
+                tr(R.string.c_si_tienes_datos_importantes_y_estas) +
+                tr(R.string.c_para_borrar_tus_datos_por_completo) +
+                tr(R.string.c_ajustes_perfil_y_seguridad_de_cuenta)
 
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_borrar_modulo_de, title))
             .setMessage(message)
             .setPositiveButton(tr(R.string.c_si_borrar_modulo)) { _, _ ->
-                performDeletionProcess(module, "Sistema de $title", sizeMb)
+                performDeletionProcess(module, tr(R.string.c_sistema_de, title), sizeMb)
             }
             .setNegativeButton(tr(R.string.c_cancelar), null)
             .show()
@@ -539,9 +539,9 @@ class DownloadedModulesActivity : BaseActivity() {
 
     private fun downloadModule(module: DynamicFeatureModule) {
         val title = when (module) {
-            DynamicFeatureModule.HOTEL -> "Sistema de Hotel"
-            DynamicFeatureModule.LOANS -> "Sistema de Préstamos"
-            DynamicFeatureModule.PRODUCTS -> "Sistema de Productos"
+            DynamicFeatureModule.HOTEL -> tr(R.string.c_sistema_de_hotel)
+            DynamicFeatureModule.LOANS -> tr(R.string.c_sistema_de_prestamos)
+            DynamicFeatureModule.PRODUCTS -> tr(R.string.c_sistema_de_productos)
         }
 
         val dialogLayout = LinearLayout(this).apply {

@@ -25,9 +25,9 @@ object PaymentGuard {
     /** Mensaje claro para mostrar al usuario cuando se intenta pagar de más. */
     fun overpaymentMessage(context: Context, pending: Double): String =
         if (isSettled(pending)) {
-            "Esta cuenta ya está pagada. No hay saldo pendiente por cobrar."
+            tr(com.gomezmart.app.R.string.c_esta_cuenta_ya_esta_pagada_no)
         } else {
-            "El pago no puede ser mayor a lo que se debe. Máximo: ${CurrencyManager.format(pending.coerceAtLeast(0.0), context)}"
+            tr(com.gomezmart.app.R.string.c_el_pago_no_puede_ser_mayor, CurrencyManager.format(pending.coerceAtLeast(0.0), context))
         }
 
     /** Total pagado de una reserva de hotel (misma regla que la ficha del huésped). */

@@ -28,8 +28,8 @@ object AiCreditsApi {
         verificationFailureReported = true
         ErrorReporter.report(
             "AiCredits",
-            IllegalStateException("Play Integrity sin token: ${reason ?: "desconocido"}"),
-            "$function rechazada por verificación del teléfono"
+            IllegalStateException(tr(com.gomezmart.app.R.string.c_play_integrity_sin_token, reason ?: "desconocido")),
+            tr(com.gomezmart.app.R.string.c_rechazada_por_verificacion_del_telefono, function)
         )
     }
 
@@ -42,14 +42,14 @@ object AiCreditsApi {
         val r = appCheckFailure.lowercase()
         return when {
             r.contains("too many") || r.contains("throttl") ->
-                "Demasiados intentos de verificación en este teléfono. Espera unos minutos y vuelve a intentarlo."
+                tr(com.gomezmart.app.R.string.c_demasiados_intentos_de_verificacion_en_e)
             r.contains("-14") || r.contains("-15") || r.contains("outdated") || r.contains("-2") && r.contains("play store") ->
-                "Actualiza Google Play Store y Servicios de Google Play y vuelve a intentarlo."
+                tr(com.gomezmart.app.R.string.c_actualiza_google_play_store_y_servicios)
             r.contains("-3") || r.contains("network") || r.contains("sin respuesta") ->
-                "No se pudo verificar el teléfono con Google Play (conexión lenta). Inténtalo de nuevo."
+                tr(com.gomezmart.app.R.string.c_no_se_pudo_verificar_el_telefono)
             else ->
-                "Este teléfono no pasó la verificación de seguridad de Google Play. Actualiza Google Play " +
-                    "Store y Servicios de Google Play, y usa la app instalada desde Play Store."
+                tr(com.gomezmart.app.R.string.c_este_telefono_no_paso_la_verificacion) +
+                    tr(com.gomezmart.app.R.string.c_store_y_servicios_de_google_play)
         }
     }
 
@@ -117,10 +117,10 @@ object AiCreditsApi {
 
     private suspend fun callOnce(name: String, data: JSONObject, forceAppCheck: Boolean): CallResult = withContext(Dispatchers.IO) {
         val user = FirebaseAuth.getInstance().currentUser
-            ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = "Inicia sesión.")
+            ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = tr(com.gomezmart.app.R.string.c_inicia_sesion_2))
         try {
             val token = user.getIdToken(false).await()?.token
-                ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = "Inicia sesión.")
+                ?: return@withContext CallResult(false, code = "UNAUTHENTICATED", message = tr(com.gomezmart.app.R.string.c_inicia_sesion_2))
             val conn = (URL(BASE_URL + name).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15_000
@@ -143,7 +143,7 @@ object AiCreditsApi {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Fallo llamando a $name: ${e.message}")
-            CallResult(false, code = "NETWORK", message = "Sin conexión. Lo intentaremos de nuevo más tarde.")
+            CallResult(false, code = "NETWORK", message = tr(com.gomezmart.app.R.string.c_sin_conexion_lo_intentaremos_de_nuevo))
         }
     }
 }

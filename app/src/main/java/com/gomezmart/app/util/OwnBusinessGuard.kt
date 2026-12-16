@@ -19,7 +19,7 @@ object OwnBusinessGuard {
     }
 
     fun notifyBlocked(context: Context, action: String? = null) {
-        val msg = if (action.isNullOrBlank()) MESSAGE else "$MESSAGE: no puedes $action"
+        val msg = if (action.isNullOrBlank()) MESSAGE else tr(com.gomezmart.app.R.string.c_no_puedes, MESSAGE, action)
         Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
     }
 

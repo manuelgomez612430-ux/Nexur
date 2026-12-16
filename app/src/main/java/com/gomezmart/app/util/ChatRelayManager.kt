@@ -1182,9 +1182,9 @@ object ChatRelayManager {
                     NotificationHelper.claimChatMessageNotification(msgId)
                 ) {
                     val notifTitle = if (resolvedReqStatus == "PENDING") {
-                        "📩 Solicitud de mensaje de $senderName"
+                        tr(com.gomezmart.app.R.string.c_solicitud_de_mensaje_de, senderName)
                     } else {
-                        "Nuevo mensaje de $senderName 💬"
+                        tr(com.gomezmart.app.R.string.c_nuevo_mensaje_de, senderName)
                     }
                     try {
                         NotificationHelper.showMessageNotification(
@@ -1507,7 +1507,7 @@ object ChatRelayManager {
                 else -> "destinatario vacío"
             }
             ErrorReporter.report("ChatSend", IllegalStateException("Envío de chat bloqueado: $why"))
-            return Result.failure(IllegalStateException("Usuario no autenticado"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_usuario_no_autenticado)))
         }
 
         // Unificar siempre por chatId canónico (negocio + dueño = 1 sola conversación)
@@ -1595,7 +1595,7 @@ object ChatRelayManager {
                 ?: if (resolvedReqStatus == "PENDING") me.uid else ""
 
             if (existingChat?.otherAccountStatus == "DELETED" || existingChat?.otherAccountStatus == "MERGED") {
-                return Result.failure(IllegalStateException("Esta cuenta ya no está disponible para recibir mensajes."))
+                return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_esta_cuenta_ya_no_esta_disponible_2)))
             }
 
             val resolvedOtherTitle = otherTitle.ifBlank { existingChat?.otherTitle ?: "Comprador" }
@@ -1653,7 +1653,7 @@ object ChatRelayManager {
                 pushOverride = PushOverride(messageId, customPushTitle, customPushBody, pushType)
             )
             when (chatDao.getMessageById(me.uid, messageId)?.deliveryStatus) {
-                "FAILED" -> Result.failure(IllegalStateException("No se pudo enviar el mensaje"))
+                "FAILED" -> Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_no_se_pudo_enviar_el_mensaje_2)))
                 else -> Result.success(messageId)
             }
         } catch (e: Exception) {
@@ -1698,12 +1698,12 @@ object ChatRelayManager {
 
     /** Texto para el usuario según el motivo real (antes siempre decía "Verifica tu conexión"). */
     fun describeSendFailure(code: String?): String = when (code) {
-        "PERMISSION_DENIED" -> "No se pudo entregar: esta persona no puede recibir tus mensajes ahora (bloqueo o cuenta no disponible)."
-        "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
-        "INVALID_ARGUMENT" -> "El mensaje no es válido (demasiado largo o con datos incorrectos)."
-        "IMAGE_UPLOAD" -> "No se pudo subir la foto. Revisa tu conexión e inténtalo de nuevo."
-        null, "" -> "No se pudo reenviar todavía. Queda en cola y se volverá a intentar solo."
-        else -> "No se pudo reenviar (error $code). Inténtalo de nuevo."
+        "PERMISSION_DENIED" -> tr(com.gomezmart.app.R.string.c_no_se_pudo_entregar_esta_persona)
+        "UNAUTHENTICATED" -> tr(com.gomezmart.app.R.string.c_tu_sesion_vencio_cierra_sesion_y)
+        "INVALID_ARGUMENT" -> tr(com.gomezmart.app.R.string.c_el_mensaje_no_es_valido_demasiado)
+        "IMAGE_UPLOAD" -> tr(com.gomezmart.app.R.string.c_no_se_pudo_subir_la_foto)
+        null, "" -> tr(com.gomezmart.app.R.string.c_no_se_pudo_reenviar_todavia_queda)
+        else -> tr(com.gomezmart.app.R.string.c_no_se_pudo_reenviar_error_intentalo, code)
     }
 
     private const val RELAY_WRITE_TIMEOUT_MS = 15_000L
@@ -1814,7 +1814,7 @@ object ChatRelayManager {
                     .filter { it.chatId == chatId }
                     .forEach { chatDao.updateMessageStatus(me.uid, it.id, "FAILED") }
                 ErrorReporter.report("ChatSend", IllegalStateException("Chat local sin destinatario"),
-                    "Mensajes marcados como fallidos: chat sin datos locales")
+                    tr(com.gomezmart.app.R.string.c_mensajes_marcados_como_fallidos_chat_sin))
                 return
             }
             val pending = chatDao.getPendingOutgoingMessages(me.uid)
@@ -1889,8 +1889,8 @@ object ChatRelayManager {
                         if (scheduleAutoRetry(context, me.uid, msg.id, "IMAGE_UPLOAD")) return Result.success(msg.id)
                         chatDao.updateMessageStatus(me.uid, msg.id, "FAILED")
                         ErrorReporter.report("ChatSend", IllegalStateException("Subida de foto temporal fallida"),
-                            "Foto de chat no enviada")
-                        return Result.failure(IllegalStateException("No se pudo subir la imagen temporal"))
+                            tr(com.gomezmart.app.R.string.c_foto_de_chat_no_enviada))
+                        return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_no_se_pudo_subir_la_imagen_2)))
                     }
                 }
             }
@@ -2014,9 +2014,9 @@ object ChatRelayManager {
                 else -> msg.messageText
             }
             val notifTitle = customPushTitle ?: if (requestStatus == "PENDING") {
-                "📩 Solicitud de mensaje de ${me.name}"
+                tr(com.gomezmart.app.R.string.c_solicitud_de_mensaje_de, me.name)
             } else {
-                "Nuevo mensaje de ${me.name} 💬"
+                tr(com.gomezmart.app.R.string.c_nuevo_mensaje_de, me.name)
             }
             val notifBody = customPushBody ?: previewText
             FcmHelper.sendPushNotification(
@@ -2113,12 +2113,12 @@ object ChatRelayManager {
     ): Result<String> {
         val me = getMySenderSummary(context)
         if (me.uid.isBlank() || chatId.isBlank() || messageId.isBlank()) {
-            return Result.failure(IllegalStateException("Datos inválidos para reintentar"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_datos_invalidos_para_reintentar)))
         }
 
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val msg = chatDao.getMessageById(me.uid, messageId)
-            ?: return Result.failure(IllegalStateException("Mensaje local no encontrado"))
+            ?: return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_mensaje_local_no_encontrado)))
         // Reintento manual: vuelve a tener sus reintentos automáticos.
         resetAutoRetries(context, messageId)
         // El mensaje sabe a qué chat pertenece: usar ese id (el de la pantalla podía no coincidir).
@@ -2128,7 +2128,7 @@ object ChatRelayManager {
             // Chat local ausente o sin destinatario: se reconstruye desde el id canónico "uidA_uidB".
             val other = effectiveChatId.split("_").firstOrNull { it.isNotBlank() && it != me.uid }.orEmpty()
             if (other.isBlank() || buildDirectChatId(me.uid, other) != effectiveChatId) {
-                return Result.failure(IllegalStateException("Destinatario no encontrado"))
+                return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_destinatario_no_encontrado)))
             }
             val now = System.currentTimeMillis()
             val rebuilt = (chat ?: LocalChatEntity(
@@ -2173,12 +2173,12 @@ object ChatRelayManager {
         val me = getMySenderSummary(context)
         val canonicalOtherUid = canonicalizeOtherUid(otherUid)
         if (me.uid.isBlank() || canonicalOtherUid.isBlank() || targetMessageId.isBlank()) {
-            return Result.failure(IllegalStateException("Datos inválidos para reaccionar"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_datos_invalidos_para_reaccionar)))
         }
         val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val target = chatDao.getMessageById(me.uid, targetMessageId)
-            ?: return Result.failure(IllegalStateException("Mensaje no encontrado"))
+            ?: return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_mensaje_no_encontrado)))
 
         val (updatedJson, appliedEmoji) = ChatMessageReactionsHelper.toggleReaction(
             currentJson = target.reactionsJson,
@@ -2235,14 +2235,14 @@ object ChatRelayManager {
         val me = getMySenderSummary(context)
         val canonicalOtherUid = canonicalizeOtherUid(otherUid)
         if (me.uid.isBlank() || canonicalOtherUid.isBlank() || targetMessageId.isBlank() || cleanText.isEmpty()) {
-            return Result.failure(IllegalStateException("Datos inválidos para editar"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_datos_invalidos_para_editar)))
         }
         val resolvedChatId = buildDirectChatId(me.uid, canonicalOtherUid)
         val chatDao = ChatDatabase.getInstance(context).chatDao()
         val target = chatDao.getMessageById(me.uid, targetMessageId)
-            ?: return Result.failure(IllegalStateException("Mensaje no encontrado"))
+            ?: return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_mensaje_no_encontrado)))
         if (target.senderId != me.uid || target.messageType != "TEXT") {
-            return Result.failure(IllegalStateException("Solo puedes editar tus mensajes de texto"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_solo_puedes_editar_tus_mensajes_de)))
         }
 
         val now = ServerClock.now(context)
@@ -2298,7 +2298,7 @@ object ChatRelayManager {
     ): Result<String> {
         val me = getMySenderSummary(context)
         if (me.uid.isBlank() || targetChat.otherUid.isBlank()) {
-            return Result.failure(IllegalStateException("Chat destino inválido"))
+            return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_chat_destino_invalido)))
         }
         val type = sourceMessage.type.uppercase()
         var imageFile: File? = null
@@ -2315,7 +2315,7 @@ object ChatRelayManager {
                 )
             } else null
             if (imageFile == null || !imageFile.exists()) {
-                return Result.failure(IllegalStateException("No se encontró la imagen para reenviar"))
+                return Result.failure(IllegalStateException(tr(com.gomezmart.app.R.string.c_no_se_encontro_la_imagen_para)))
             }
         } else if (type == "ORDER_ALERT") {
             forwardType = "TEXT"

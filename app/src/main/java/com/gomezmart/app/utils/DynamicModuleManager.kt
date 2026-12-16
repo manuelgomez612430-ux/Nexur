@@ -326,9 +326,9 @@ class DynamicModuleManager(private val context: Context) {
                     listener?.let { splitInstallManager.unregisterListener(it) }
                     val errorCode = state.errorCode()
                     val msg = if (errorCode == SplitInstallErrorCode.APP_NOT_OWNED) {
-                        "Para instalar este módulo adicional, la aplicación debe estar instalada desde Google Play Store."
+                        tr(com.gomezmart.app.R.string.c_para_instalar_este_modulo_adicional_la)
                     } else {
-                        "Error de instalación (código: $errorCode)"
+                        tr(com.gomezmart.app.R.string.c_error_de_instalacion_codigo, errorCode)
                     }
                     onError(msg)
                 }
@@ -347,7 +347,7 @@ class DynamicModuleManager(private val context: Context) {
                 listener?.let { splitInstallManager.unregisterListener(it) }
                 val errorMsg = exception.message ?: ""
                 val msg = if (errorMsg.contains("-15")) {
-                    "Para instalar este módulo adicional, la aplicación debe estar instalada desde Google Play Store."
+                    tr(com.gomezmart.app.R.string.c_para_instalar_este_modulo_adicional_la)
                 } else {
                     errorMsg.ifEmpty { "Error al iniciar instalación desde Google Play" }
                 }

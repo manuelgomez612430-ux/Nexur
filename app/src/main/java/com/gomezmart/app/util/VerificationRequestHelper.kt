@@ -107,7 +107,7 @@ object VerificationRequestHelper {
                     .setTitle(tr(R.string.c_verificacion_pausada_temporalmente))
                     .setMessage(
                         tr(R.string.c_tu_cuenta_ya_cuenta_con_aprobacion) +
-                            "Al renovar tu Plan Pro o Premium, tu verificación oficial se reactivará automáticamente."
+                            tr(R.string.c_al_renovar_tu_plan_pro_o)
                     )
                     .setPositiveButton(tr(R.string.c_ver_planes_pro_y_premium)) { _, _ ->
                         BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))
@@ -123,7 +123,7 @@ object VerificationRequestHelper {
                     .setTitle(tr(R.string.c_beneficio_exclusivo_pro_y_premium))
                     .setMessage(
                         tr(R.string.c_la_solicitud_de_verificacion_oficial_est) +
-                            "Activa un plan para acceder a la nube, Nexi IA y solicitar la verificación de tu cuenta o tienda publicada."
+                            tr(R.string.c_activa_un_plan_para_acceder_a)
                     )
                     .setPositiveButton(tr(R.string.c_ver_planes_pro_y_premium)) { _, _ ->
                         BillingManager.showSubscriptionBottomSheet(activity, BillingManager(activity))

@@ -163,8 +163,8 @@ object StoreLogoFrameStudioDialog {
                 tvPreviewTierBadge.setBackgroundResource(R.drawable.bg_pill_purple_light)
                 tvPreviewFrameName.text = tr(R.string.c_predeterminado_de_tu_plan)
                 tvPreviewFrameSubtitle.text = when (planTier) {
-                    PlanTier.PREMIUM -> "Aro dorado clásico de Plan Empresarial"
-                    PlanTier.PRO -> "Aro azul clásico de Plan Profesional"
+                    PlanTier.PREMIUM -> tr(R.string.c_aro_dorado_clasico_de_plan_empresarial)
+                    PlanTier.PRO -> tr(R.string.c_aro_azul_clasico_de_plan_profesional)
                     PlanTier.NORMAL -> "Sin marco personalizado"
                 }
                 tvPreviewAccessState.text = tr(R.string.c_listo_para_aplicar)
@@ -207,7 +207,7 @@ object StoreLogoFrameStudioDialog {
                 tvPreviewAccessState.text = if (spec.id == currentFrameId) {
                     "✅ Marco activo actualmente"
                 } else {
-                    "✅ Incluido en tu plan · Listo para guardar"
+                    tr(R.string.c_incluido_en_tu_plan_listo_para)
                 }
                 tvPreviewAccessState.setTextColor(0xFF059669.toInt())
                 cardLockBanner.visibility = View.GONE
@@ -230,9 +230,9 @@ object StoreLogoFrameStudioDialog {
                     "un marco animado Empresarial"
                 }
                 tvLockBanner.text = if (planTier == PlanTier.PRO) {
-                    "👑 Estás probando $typeLabel en tu logo. Para guardarlo, activa el Plan Empresarial y desbloquea los 10 degradados + 20 marcos animados."
+                    tr(R.string.c_estas_probando_en_tu_logo_para, typeLabel)
                 } else {
-                    "👑 Vista previa Empresarial activa. Mejora al Plan Empresarial para guardar $typeLabel y desbloquear los 45 marcos."
+                    tr(R.string.c_vista_previa_empresarial_activa_mejora_a, typeLabel)
                 }
                 btnPrimaryAction.text = tr(R.string.c_activar_plan_empresarial)
                 btnPrimaryAction.backgroundTintList = ColorStateList.valueOf(0xFFD97706.toInt())

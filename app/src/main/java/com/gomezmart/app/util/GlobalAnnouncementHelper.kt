@@ -183,10 +183,10 @@ object GlobalAnnouncementHelper {
         val actionLabel = if (destination != ActionDestination.None) {
             rawActionLabel?.trim().orEmpty().ifBlank {
                 when (destination) {
-                    ActionDestination.AiCredits -> "Ver Créditos IA ✨"
+                    ActionDestination.AiCredits -> tr(com.gomezmart.app.R.string.c_ver_creditos_ia)
                     is ActionDestination.Plans -> "Ver Planes ⭐"
                     ActionDestination.AnnouncementsChat -> "Abrir Comunicados"
-                    is ActionDestination.ExternalUrl -> "Ver más"
+                    is ActionDestination.ExternalUrl -> tr(com.gomezmart.app.R.string.c_ver_mas)
                     ActionDestination.None -> ""
                 }
             }

@@ -378,9 +378,9 @@ class MetricsDetailActivity : BaseActivity() {
     }
 
     private fun subtitulo(name: String): String = when (name) {
-        "Capital prestado" -> "Dinero que está en la calle"
-        "Interés x cobrar" -> "Intereses pendientes de cobrar"
-        "Ganancia cobrada" -> "Ganancia ya recibida"
+        "Capital prestado" -> tr(R.string.c_dinero_que_esta_en_la_calle)
+        "Interés x cobrar" -> tr(R.string.c_intereses_pendientes_de_cobrar)
+        "Ganancia cobrada" -> tr(R.string.c_ganancia_ya_recibida)
         "Gastos del negocio" -> "Gastos registrados"
         "Caja disponible" -> "Presupuesto restante"
         else -> ""
@@ -545,37 +545,37 @@ class MetricsDetailActivity : BaseActivity() {
         val health = if (pendingTotal > 0) collectedProfit / pendingTotal * 100 else 0.0
 
         addIndicator(parent, "Cobrado (7 días)", com.gomezmart.app.util.CurrencyManager.format(weekCollected, this),
-            "Cobros de la última semana")
+            tr(R.string.c_cobros_de_la_ultima_semana))
         addIndicator(parent, "Cobrado (histórico)", com.gomezmart.app.util.CurrencyManager.format(totalCollected, this),
-            "Todos los cobros registrados")
+            tr(R.string.c_todos_los_cobros_registrados))
         addIndicator(parent, "Gastos (7 días)", com.gomezmart.app.util.CurrencyManager.format(weekSpent, this),
-            "Gastos de la última semana")
+            tr(R.string.c_gastos_de_la_ultima_semana))
         addIndicator(parent, "Ganancia neta", com.gomezmart.app.util.CurrencyManager.format(netProfit, this),
-            "Cobrado menos gastos del negocio")
-        addIndicator(parent, "Margen de ganancia", "${oneDecimal(margin)} %",
+            tr(R.string.c_cobrado_menos_gastos_del_negocio))
+        addIndicator(parent, tr(R.string.c_margen_de_ganancia), "${oneDecimal(margin)} %",
             "Ganancia sobre lo cobrado")
         addIndicator(parent, "Gastos del negocio", com.gomezmart.app.util.CurrencyManager.format(businessExpensesTotal, this),
-            "Registrados en el periodo")
-        addIndicator(parent, "Promedio cobrado / día", com.gomezmart.app.util.CurrencyManager.format(avgDay, this),
-            "Media de la última semana")
-        addIndicator(parent, "Capital en la calle", com.gomezmart.app.util.CurrencyManager.format(capitalInStreet, this),
-            "Préstamos activos por recuperar")
-        addIndicator(parent, "Interés por cobrar", com.gomezmart.app.util.CurrencyManager.format(pendingProfit, this),
-            "Ganancia aún no cobrada")
+            tr(R.string.c_registrados_en_el_periodo))
+        addIndicator(parent, tr(R.string.c_promedio_cobrado_dia), com.gomezmart.app.util.CurrencyManager.format(avgDay, this),
+            tr(R.string.c_media_de_la_ultima_semana))
+        addIndicator(parent, tr(R.string.c_capital_en_la_calle), com.gomezmart.app.util.CurrencyManager.format(capitalInStreet, this),
+            tr(R.string.c_prestamos_activos_por_recuperar))
+        addIndicator(parent, tr(R.string.c_interes_por_cobrar), com.gomezmart.app.util.CurrencyManager.format(pendingProfit, this),
+            tr(R.string.c_ganancia_aun_no_cobrada))
         addIndicator(parent, "Rentabilidad (ROI)", "${oneDecimal(roi)} %",
             "Ganancia cobrada / capital prestado")
         addIndicator(parent, "Recuperación", "${oneDecimal(health)} %",
             "Ganancia cobrada sobre lo invertido")
         addIndicator(parent, "Por cobrar", com.gomezmart.app.util.CurrencyManager.format(lastPendingBalance, this),
-            "Saldo pendiente de cuotas")
+            tr(R.string.c_saldo_pendiente_de_cuotas))
         addIndicator(parent, "Capital prestado", com.gomezmart.app.util.CurrencyManager.format(lastTotalLent, this),
-            "En préstamos activos")
+            tr(R.string.c_en_prestamos_activos))
         addIndicator(parent, "Compromisos", com.gomezmart.app.util.CurrencyManager.format(lastCommitments, this),
             "Compromisos pendientes")
         addIndicator(parent, "Clientes", lastClientsCount.toString(),
-            "Registrados en total")
+            tr(R.string.c_registrados_en_total))
         addIndicator(parent, "Clientes morosos", lastOverdueCount.toString(),
-            "Con al menos una cuota vencida")
+            tr(R.string.c_con_al_menos_una_cuota_vencida))
     }
 
     private fun addIndicator(parent: LinearLayout, title: String, value: String, subtitle: String) {

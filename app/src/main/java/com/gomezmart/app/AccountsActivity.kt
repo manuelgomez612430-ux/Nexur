@@ -121,7 +121,7 @@ class AccountsActivity : BaseActivity() {
         val iconRes: Int
         when {
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion)
                 color = android.graphics.Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
             }
@@ -131,7 +131,7 @@ class AccountsActivity : BaseActivity() {
                 iconRes = android.R.drawable.stat_notify_sync
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = android.graphics.Color.parseColor("#059669")
                 iconRes = android.R.drawable.stat_sys_download_done
             }
@@ -233,8 +233,8 @@ class AccountsActivity : BaseActivity() {
         val balanceStr = CurrencyManager.format(account.balance, this)
 
         val options = arrayOf(
-            "📋 Ver Movimientos de esta Cuenta",
-            "➕ Ingresar Dinero (Inyección)",
+            tr(R.string.c_ver_movimientos_de_esta_cuenta),
+            tr(R.string.c_ingresar_dinero_inyeccion),
             "➖ Retirar Dinero",
             "🔄 Transferir a otra Cuenta",
             "✏️ Editar Cuenta",
@@ -276,9 +276,9 @@ class AccountsActivity : BaseActivity() {
                 val clientName = loan?.let { clientsMap[it.clientId]?.name } ?: "Cliente"
                 val total = p.amount + p.lateFeeAmount
                 if (p.type == 1) {
-                    rows.add(AccountMovRow(p.timestamp, "📤 Aumento de préstamo a $clientName", "- ${CurrencyManager.format(total, this@AccountsActivity)}"))
+                    rows.add(AccountMovRow(p.timestamp, tr(R.string.c_aumento_de_prestamo_a, clientName), "- ${CurrencyManager.format(total, this@AccountsActivity)}"))
                 } else {
-                    rows.add(AccountMovRow(p.timestamp, "📥 Cobro recibido de $clientName", "+ ${CurrencyManager.format(total, this@AccountsActivity)}"))
+                    rows.add(AccountMovRow(p.timestamp, tr(R.string.c_cobro_recibido_de, clientName), "+ ${CurrencyManager.format(total, this@AccountsActivity)}"))
                 }
             }
 
@@ -291,7 +291,7 @@ class AccountsActivity : BaseActivity() {
 
             withContext(Dispatchers.Main) {
                 val msg = if (sorted.isEmpty()) {
-                    "Aún no hay cobros ni gastos vinculados a '${account.name}'.\n\nCuando registres un préstamo, cobro o gasto eligiendo esta cuenta, aparecerán aquí."
+                    tr(R.string.c_aun_no_hay_cobros_ni_gastos, account.name)
                 } else {
                     sorted.take(25).joinToString("\n\n") { r ->
                         "${r.title}\n${sdf.format(Date(r.timestamp))}   •   ${r.amountStr}"
@@ -325,7 +325,7 @@ class AccountsActivity : BaseActivity() {
         container.addView(etAmount)
         container.addView(etNote)
 
-        val title = if (isDeposit) "➕ Ingresar Dinero a ${account.name}" else "➖ Retirar Dinero de ${account.name}"
+        val title = if (isDeposit) "➕ Ingresar Dinero a ${account.name}" else tr(R.string.c_retirar_dinero_de, account.name)
 
         AlertDialog.Builder(this)
             .setTitle(title)
@@ -355,8 +355,8 @@ class AccountsActivity : BaseActivity() {
 
                     val log = MovementLogEntity(
                         type = if (isDeposit) "ACCOUNT_DEPOSIT" else "ACCOUNT_WITHDRAW",
-                        title = if (isDeposit) "Ingreso a ${account.name}" else "Retiro de ${account.name}",
-                        description = note.ifEmpty { if (isDeposit) "Inyección manual de saldo" else "Retiro manual de saldo" },
+                        title = if (isDeposit) "Ingreso a ${account.name}" else tr(R.string.c_retiro_de, account.name),
+                        description = note.ifEmpty { if (isDeposit) "Inyección manual de saldo" else tr(R.string.c_retiro_manual_de_saldo) },
                         value = "${if (isDeposit) "+" else "-"} ${CurrencyManager.format(amount, this@AccountsActivity)}",
                         colorHex = if (isDeposit) "#059669" else "#DC2626",
                         iconRes = android.R.drawable.ic_menu_agenda

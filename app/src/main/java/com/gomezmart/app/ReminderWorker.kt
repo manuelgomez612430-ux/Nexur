@@ -110,13 +110,13 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
                     if (diffDays == 7) {
                         val key = "7days_${c.id}_${currentYear}"
                         if (!prefs.getBoolean(key, false)) {
-                            showCommitmentNotification(c, "Faltan 7 días para: ${c.description}", 20000 + c.id.hashCode())
+                            showCommitmentNotification(c, tr(R.string.c_faltan_7_dias_para, c.description), 20000 + c.id.hashCode())
                             prefs.edit().putBoolean(key, true).apply()
                         }
                     } else if (diffDays == 0) {
                         val key = "today_${c.id}_${currentYear}"
                         if (!prefs.getBoolean(key, false)) {
-                            showCommitmentNotification(c, "¡Hoy vence! ${c.description}", 30000 + c.id.hashCode())
+                            showCommitmentNotification(c, tr(R.string.c_hoy_vence, c.description), 30000 + c.id.hashCode())
                             prefs.edit().putBoolean(key, true).apply()
                         }
                     }
@@ -136,13 +136,13 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
                     if (diffDays == 7) {
                         val key = "7days_${c.id}_${currentMonth}_${currentYear}"
                         if (!prefs.getBoolean(key, false)) {
-                            showCommitmentNotification(c, "Faltan 7 días para: ${c.description}", 20000 + c.id.hashCode())
+                            showCommitmentNotification(c, tr(R.string.c_faltan_7_dias_para, c.description), 20000 + c.id.hashCode())
                             prefs.edit().putBoolean(key, true).apply()
                         }
                     } else if (diffDays == 0) {
                         val key = "today_${c.id}_${currentMonth}_${currentYear}"
                         if (!prefs.getBoolean(key, false)) {
-                            showCommitmentNotification(c, "¡Hoy vence! ${c.description}", 30000 + c.id.hashCode())
+                            showCommitmentNotification(c, tr(R.string.c_hoy_vence, c.description), 30000 + c.id.hashCode())
                             prefs.edit().putBoolean(key, true).apply()
                         }
                     }
@@ -249,9 +249,9 @@ class ReminderWorker(val context: Context, workerParams: WorkerParameters) :
                     val notifKey = "tool_${tool.id}_${diffDays}_${currentYear}_${dayOfYear}"
                     if (!prefs.getBoolean(notifKey, false)) {
                         val message = when (diffDays) {
-                            0 -> "¡Hoy vence la vida útil de: ${tool.name}! (#${tool.code})"
-                            1 -> "Mañana vence la vida útil de: ${tool.name}"
-                            else -> "Faltan $diffDays días para renovar: ${tool.name}"
+                            0 -> tr(R.string.c_hoy_vence_la_vida_util_de, tool.name, tool.code)
+                            1 -> tr(R.string.c_manana_vence_la_vida_util_de, tool.name)
+                            else -> tr(R.string.c_faltan_dias_para_renovar, diffDays, tool.name)
                         }
                         showToolNotification(message, 35000 + tool.id.hashCode() + diffDays)
                         prefs.edit().putBoolean(notifKey, true).apply()

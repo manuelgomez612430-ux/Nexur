@@ -117,7 +117,7 @@ class SettingsFragment : Fragment() {
 
         binding.cardChatBackupSettings.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("gestionar la copia de seguridad de chats") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(R.string.c_gestionar_la_copia_de_seguridad_de)) == true) return@setOnClickListener
             com.gomezmart.app.util.ChatBackupBottomSheetHelper.show(requireActivity())
         }
 

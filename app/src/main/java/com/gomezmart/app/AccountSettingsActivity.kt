@@ -283,9 +283,9 @@ class AccountSettingsActivity : BaseActivity() {
                 ?: bizPrefs.getString("business_name", "")
                 ?.takeIf { it.isNotBlank() }
                 ?: when (activeType) {
-                    "LOANS" -> "Sistema de Préstamos"
-                    "HOTEL" -> "Hospedaje y Hotel"
-                    else -> "Tienda de Productos"
+                    "LOANS" -> tr(R.string.c_sistema_de_prestamos)
+                    "HOTEL" -> tr(R.string.c_hospedaje_y_hotel)
+                    else -> tr(R.string.c_tienda_de_productos)
                 }
             val activeLogo = bizPrefs.getString("${activeType}_logo_url", "")
                 ?.takeIf { it.isNotBlank() }
@@ -481,7 +481,7 @@ class AccountSettingsActivity : BaseActivity() {
             com.gomezmart.app.util.BillingManager.TIER_PRO ->
                 if (hasCourtesy) "🛡️ Plan Profesional · Cortesía" else "🛡️ Plan Profesional Activo"
             com.gomezmart.app.util.BillingManager.TIER_BASIC ->
-                if (hasCourtesy) "✨ Plan Básico · Cortesía" else "✨ Plan Básico Activo"
+                if (hasCourtesy) "✨ Plan Básico · Cortesía" else tr(R.string.c_plan_basico_activo)
             else -> "Plan Gratuito"
         }
 
@@ -491,19 +491,19 @@ class AccountSettingsActivity : BaseActivity() {
                     com.gomezmart.app.util.BillingManager.getCourtesyExpiresAt(this),
                     com.gomezmart.app.util.BillingManager.getCourtesyGrantedAt(this)
                 )
-                val remLabel = if (time.daysLeft == 1) "1 día restante" else "${time.daysLeft} días restantes"
-                "$remLabel · Activo hasta el ${time.formattedExpiryDate}"
+                val remLabel = if (time.daysLeft == 1) "1 día restante" else tr(R.string.c_dias_restantes, time.daysLeft)
+                tr(R.string.c_activo_hasta_el_2, remLabel, time.formattedExpiryDate)
             }
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_VIP ->
-                "5 GB nube · 15 colaboradores · 250 créditos IA/mes"
+                tr(R.string.c_5_gb_nube_15_colaboradores_250)
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BUSINESS ->
-                "1.5 GB nube · 5 colaboradores · 100 créditos IA/mes"
+                tr(R.string.c_1_5_gb_nube_5_colaboradores)
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_PRO ->
-                "500 MB nube · 2 colaboradores · Sync tiempo real · 40 créditos IA/mes"
+                tr(R.string.c_500_mb_nube_2_colaboradores_sync)
             activeCanonicalTier == com.gomezmart.app.util.BillingManager.TIER_BASIC ->
-                "150 MB nube · Logo propio en Mi ticketera · 15 créditos IA/mes"
+                tr(R.string.c_150_mb_nube_logo_propio_en)
             else ->
-                "Local · 20 MB nube · Mejora desde S/ 19.90/mes para ampliar tu negocio"
+                tr(R.string.c_local_20_mb_nube_mejora_desde)
         }
 
         binding.btnManagePlan.setOnClickListener {
@@ -550,9 +550,9 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusSubtitle.text = if (until < Long.MAX_VALUE / 2) {
                     val dateText = java.text.SimpleDateFormat("d 'de' MMMM 'de' yyyy", Locale("es", "PE"))
                         .format(Date(until))
-                    "Verificación activa hasta el $dateText · renueva tu plan para mantenerla."
+                    tr(R.string.c_verificacion_activa_hasta_el_renueva_tu, dateText)
                 } else {
-                    "Tu plan venció: renueva tu plan para mantener la verificación."
+                    tr(R.string.c_tu_plan_vencio_renueva_tu_plan)
                 }
                 binding.btnVerificationAction.visibility = View.VISIBLE
                 binding.btnVerificationAction.text = tr(R.string.c_renovar_para_mantener)
@@ -566,9 +566,9 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusTitle.text = tr(R.string.c_verificacion_oficial_activa)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#047857"))
                 val scopeMsg = if (state.verifiedScope.equals("STORE", ignoreCase = true)) {
-                    "Tu tienda publicada y perfil muestran la insignia azul oficial."
+                    tr(R.string.c_tu_tienda_publicada_y_perfil_muestran)
                 } else {
-                    "Tu cuenta muestra la insignia azul oficial en Comunidad y Chats."
+                    tr(R.string.c_tu_cuenta_muestra_la_insignia_azul)
                 }
                 binding.tvVerificationStatusSubtitle.text = scopeMsg
                 binding.btnVerificationAction.visibility = View.VISIBLE
@@ -596,7 +596,7 @@ class AccountSettingsActivity : BaseActivity() {
                 binding.tvVerificationStatusTitle.text = tr(R.string.c_solicitud_no_aprobada)
                 binding.tvVerificationStatusTitle.setTextColor(android.graphics.Color.parseColor("#B91C1C"))
                 val reason = state.rejectionReason.takeIf { it.isNotBlank() }?.let { "Motivo: $it" }
-                    ?: "Revisa los datos de tu perfil o negocio e inténtalo nuevamente."
+                    ?: tr(R.string.c_revisa_los_datos_de_tu_perfil)
                 binding.tvVerificationStatusSubtitle.text = reason
                 binding.btnVerificationAction.visibility = View.VISIBLE
                 val eligible = com.gomezmart.app.util.UserPlanVisualHelper.canRequestVerification(planTier)
@@ -933,7 +933,7 @@ class AccountSettingsActivity : BaseActivity() {
                     if ((roomsCount > 0 || bookingsCount > 0) && items.none { it.businessType.equals("HOTEL", ignoreCase = true) }) {
                         val name = bizPrefs.getString("HOTEL_name", "")
                             ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
-                            ?: "Hospedaje y Hotel"
+                            ?: tr(R.string.c_hospedaje_y_hotel)
                         val logo = bizPrefs.getString("HOTEL_logo_url", "")?.takeIf { it.isNotBlank() }
                         items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "HOTEL", logoUrl = logo, phone = "OFFLINE"))
                     }
@@ -946,7 +946,7 @@ class AccountSettingsActivity : BaseActivity() {
                     if ((productsCount > 0 || salesCount > 0 || debtorsCount > 0) && items.none { it.businessType.equals("PRODUCTS", ignoreCase = true) }) {
                         val name = bizPrefs.getString("PRODUCTS_name", "")
                             ?.takeIf { com.gomezmart.app.util.AccountRoleResolver.isMeaningfulBusinessName(it) }
-                            ?: "Tienda de Productos"
+                            ?: tr(R.string.c_tienda_de_productos)
                         val logo = bizPrefs.getString("PRODUCTS_logo_url", "")?.takeIf { it.isNotBlank() }
                             ?: bizPrefs.getString("business_logo_url", "")?.takeIf { it.isNotBlank() }
                         items.add(StoreModel(id = userId.ifEmpty { "guest" }, name = name, businessType = "PRODUCTS", logoUrl = logo, phone = "OFFLINE"))
@@ -1200,7 +1200,7 @@ class AccountSettingsActivity : BaseActivity() {
 
     private fun showPhotoOptionsDialog() {
         if (requireLoginForGuest(tr(R.string.c_cambiar_tu_foto_de_perfil))) return
-        val options = arrayOf("📸 Tomar Foto", "🖼️ Elegir de Galería")
+        val options = arrayOf("📸 Tomar Foto", tr(R.string.c_elegir_de_galeria))
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_cambiar_foto_de_perfil))
             .setItems(options) { _, which ->
@@ -1574,9 +1574,9 @@ class AccountSettingsActivity : BaseActivity() {
 
         val options = mutableListOf<String>()
         if (ownedCount > 1) {
-            options.add("⭐ Mostrar como negocio principal en mi perfil y chats")
+            options.add(tr(R.string.c_mostrar_como_negocio_principal_en_mi))
         }
-        options.add("🗑️ Eliminar este negocio y todos sus datos")
+        options.add(tr(R.string.c_eliminar_este_negocio_y_todos_sus))
 
         AlertDialog.Builder(this)
             .setTitle(store.name)
@@ -1679,9 +1679,9 @@ class AccountSettingsActivity : BaseActivity() {
                     btnBusinessOptions.visibility = View.GONE
                 } else {
                     tvBusinessType.text = when(item.businessType) {
-                        "HOTEL" -> "Hospedaje y Turismo 🏨"
-                        "LOANS" -> "Servicios de Préstamos 💰"
-                        else -> "Tienda de Productos 🛒"
+                        "HOTEL" -> tr(R.string.c_hospedaje_y_turismo)
+                        "LOANS" -> tr(R.string.c_servicios_de_prestamos)
+                        else -> tr(R.string.c_tienda_de_productos_2)
                     }
                     tvBusinessType.setTextColor(root.context.getColor(R.color.slate_500))
 
@@ -1735,7 +1735,7 @@ class AccountSettingsActivity : BaseActivity() {
         if (requireLoginForGuest(tr(R.string.c_gestionar_tu_perfil_de_comprador))) return
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_perfil_de_comprador))
-            .setItems(arrayOf("✏️ Ver o editar", "🗑️ Borrar mi perfil de comprador")) { _, which ->
+            .setItems(arrayOf(tr(R.string.c_ver_o_editar), tr(R.string.c_borrar_mi_perfil_de_comprador))) { _, which ->
                 if (which == 0) {
                     startActivity(com.gomezmart.app.buyer.BuyerProfileActivity.intent(this))
                 } else {
@@ -1751,8 +1751,8 @@ class AccountSettingsActivity : BaseActivity() {
             .setTitle(tr(R.string.c_borrar_tu_perfil_de_comprador))
             .setMessage(
                 tr(R.string.c_borraremos_tu_nombre_real_tu_celular) +
-                    "Para volver a pedir tendrás que completarlo otra vez.\n\n" +
-                    "Conservamos solo tu historial de entregas y de «No se presentó», y un código cifrado " +
+                    tr(R.string.c_para_volver_a_pedir_tendras_que) +
+                    tr(R.string.c_conservamos_solo_tu_historial_de_entrega) +
                     "de tu celular para que no se use en otra cuenta. Los pedidos ya hechos borran sus datos " +
                     "de entrega a los 30 días de cerrarse."
             )

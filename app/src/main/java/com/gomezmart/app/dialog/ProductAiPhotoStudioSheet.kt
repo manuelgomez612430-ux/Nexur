@@ -66,15 +66,15 @@ object ProductAiPhotoStudioSheet {
     private data class LoadingStep(val text: String, val mood: NexiAvatarView.Mood)
 
     private val ANALYSIS_STEPS = listOf(
-        LoadingStep("Nexi está mirando tu producto…", NexiAvatarView.Mood.TYPING_WATCH),
-        LoadingStep("Leyendo la marca y la etiqueta…", NexiAvatarView.Mood.RESEARCHING),
-        LoadingStep("Investigando el producto en línea…", NexiAvatarView.Mood.RESEARCHING),
-        LoadingStep("Buscando precio de referencia en Perú…", NexiAvatarView.Mood.MONEY_HAPPY),
-        LoadingStep("Escribiendo una descripción para tus clientes…", NexiAvatarView.Mood.SPEAKING)
+        LoadingStep(tr(R.string.c_nexi_esta_mirando_tu_producto), NexiAvatarView.Mood.TYPING_WATCH),
+        LoadingStep(tr(R.string.c_leyendo_la_marca_y_la_etiqueta), NexiAvatarView.Mood.RESEARCHING),
+        LoadingStep(tr(R.string.c_investigando_el_producto_en_linea), NexiAvatarView.Mood.RESEARCHING),
+        LoadingStep(tr(R.string.c_buscando_precio_de_referencia_en_peru), NexiAvatarView.Mood.MONEY_HAPPY),
+        LoadingStep(tr(R.string.c_escribiendo_una_descripcion_para_tus_cli), NexiAvatarView.Mood.SPEAKING)
     )
 
     private fun generationSteps(count: Int, boxOnly: Boolean): List<LoadingStep> = buildList {
-        add(LoadingStep("Preparando el estudio de fotos…", NexiAvatarView.Mood.THINKING))
+        add(LoadingStep(tr(R.string.c_preparando_el_estudio_de_fotos), NexiAvatarView.Mood.THINKING))
         val names = if (boxOnly) {
             listOf("la caja en fondo blanco", "la caja en escenario", "la caja desde otro ángulo")
         } else {
@@ -83,8 +83,8 @@ object ProductAiPhotoStudioSheet {
         names.take(count.coerceIn(1, 3)).forEachIndexed { i, name ->
             add(LoadingStep("Creando foto ${i + 1}: $name…", if (i % 2 == 0) NexiAvatarView.Mood.SPARKLE_CLEAN else NexiAvatarView.Mood.SPEAKING))
         }
-        add(LoadingStep("Cuidando que marca y textos queden iguales…", NexiAvatarView.Mood.TYPING_WATCH))
-        add(LoadingStep("Ajustando luz y sombras…", NexiAvatarView.Mood.SPARKLE_CLEAN))
+        add(LoadingStep(tr(R.string.c_cuidando_que_marca_y_textos_queden), NexiAvatarView.Mood.TYPING_WATCH))
+        add(LoadingStep(tr(R.string.c_ajustando_luz_y_sombras), NexiAvatarView.Mood.SPARKLE_CLEAN))
     }
 
     fun show(
@@ -137,7 +137,7 @@ object ProductAiPhotoStudioSheet {
             deleteFiles(tempFilesToCleanup.map { it.absolutePath })
             showProUpsellDialog(
                 context = context,
-                message = "Inicia sesión con tu cuenta de negocio para usar el Estudio Fotográfico IA. Mientras tanto puedes seguir recortando tus fotos manualmente en 1:1 o 16:9.",
+                message = tr(R.string.c_inicia_sesion_con_tu_cuenta_de_2),
                 onUpgradeProRequested = null
             )
             return
@@ -226,9 +226,9 @@ object ProductAiPhotoStudioSheet {
         val btnBuyCredits = view.findViewById<MaterialButton>(R.id.btnAiStudioBuyCredits)
 
         val refCountLabel = if (limitedSources.size == 1) {
-            "1 foto de referencia"
+            tr(R.string.c_1_foto_de_referencia)
         } else {
-            "${limitedSources.size} fotos de referencia"
+            tr(R.string.c_fotos_de_referencia, limitedSources.size)
         }
         // Análisis del producto (datos para el formulario y contexto para las fotos).
         var analysis: ProductAiPhotoStudioClient.ProductAnalysis? = null
@@ -355,8 +355,8 @@ object ProductAiPhotoStudioSheet {
             val count = selectedIndices.size
             btnApply.isEnabled = count > 0
             btnApply.text = when {
-                count == 0 -> "Selecciona al menos 1"
-                activeMode == StudioMode.REDESIGN_SINGLE_IMAGE -> "Usar foto rediseñada"
+                count == 0 -> tr(R.string.c_selecciona_al_menos_1)
+                activeMode == StudioMode.REDESIGN_SINGLE_IMAGE -> tr(R.string.c_usar_foto_redisenada)
                 count == 1 -> "Usar 1 foto IA"
                 else -> "Usar $count fotos IA"
             }
@@ -392,9 +392,9 @@ object ProductAiPhotoStudioSheet {
 
             val singleVariant = variants.size == 1
             tvResultsHint.text = if (singleVariant) {
-                "Revisa tu foto rediseñada (puedes comparar con la original o regenerar):"
+                tr(R.string.c_revisa_tu_foto_redisenada_puedes_compara)
             } else {
-                "Toca las fotos que deseas subir (puedes elegir 1, 2 o las 3):"
+                tr(R.string.c_toca_las_fotos_que_deseas_subir)
             }
 
             val d = context.resources.displayMetrics.density
@@ -548,7 +548,7 @@ object ProductAiPhotoStudioSheet {
         fun runGeneration() {
             if (isGenerating) return
             if ((wallet?.total ?: Int.MAX_VALUE) < photoCount) {
-                showNeedCredits("Necesitas $photoCount crédito${if (photoCount == 1) "" else "s"} IA para crear las fotos. Tienes ${wallet?.total ?: 0}.")
+                showNeedCredits(tr(R.string.c_necesitas_credito_ia_para_crear_las, photoCount, if (photoCount == 1) "" else "s", wallet?.total ?: 0))
                 return
             }
             activeSteps = generationSteps(photoCount, analysis?.isBoxOnly == true)
@@ -560,7 +560,7 @@ object ProductAiPhotoStudioSheet {
             runningJob?.cancel()
             setLoading(
                 loading = true,
-                subtitleText = "Manteniendo fielmente la forma, color y etiqueta de tu producto real (6-12 seg)."
+                subtitleText = tr(R.string.c_manteniendo_fielmente_la_forma_color_y)
             )
             layoutError.visibility = View.GONE
             layoutResults.visibility = View.GONE
@@ -599,7 +599,7 @@ object ProductAiPhotoStudioSheet {
                         android.widget.Toast.makeText(
                             context,
                             buildString {
-                                append("✨ Se cobraron ${result.creditsCharged} crédito${if (result.creditsCharged == 1) "" else "s"}")
+                                append(tr(R.string.c_se_cobraron_credito, result.creditsCharged, if (result.creditsCharged == 1) "" else "s"))
                                 result.wallet?.let { w -> append(" · Te quedan ${w.total}") }
                             },
                             android.widget.Toast.LENGTH_LONG
@@ -723,7 +723,7 @@ object ProductAiPhotoStudioSheet {
                     btnConfigPrimary.backgroundTintList = ColorStateList.valueOf(colorPurple600)
                     btnConfigPrimary.text = when {
                         activeMode == StudioMode.REDESIGN_SINGLE_IMAGE && !configIsRegeneration ->
-                            "✨ Rediseñar foto (1 crédito)"
+                            tr(R.string.c_redisenar_foto_1_credito)
                         configIsRegeneration && chosenCount == 1 ->
                             "✨ Regenerar 1 foto"
                         configIsRegeneration ->
@@ -803,9 +803,9 @@ object ProductAiPhotoStudioSheet {
             tvStudioTitle.text = when {
                 isRegeneration && isSingleRedesign -> "Regenerar foto IA"
                 isRegeneration -> "Regenerar fotos IA"
-                isSingleRedesign -> "Rediseñar foto con IA"
-                activeMode == StudioMode.RESEARCH_ONLY -> "Datos encontrados por Nexi"
-                else -> "Estudio Fotográfico IA"
+                isSingleRedesign -> tr(R.string.c_redisenar_foto_con_ia)
+                activeMode == StudioMode.RESEARCH_ONLY -> tr(R.string.c_datos_encontrados_por_nexi)
+                else -> tr(R.string.c_estudio_fotografico_ia_2)
             }
 
             // 1) Tarjeta de reconocimiento de producto
@@ -854,9 +854,9 @@ object ProductAiPhotoStudioSheet {
                 cardRecognizedProduct.visibility = View.GONE
                 tvConfigModeNote.visibility = View.VISIBLE
                 tvConfigModeNote.text = when {
-                    isSingleRedesign -> "Nexi rediseñará únicamente esta foto con fondo comercial e iluminación profesional, manteniendo fiel tu producto."
-                    activeMode == StudioMode.CREATE_IMAGE_ONLY -> "Modo solo imagen · elige cuántas fotos comerciales y el formato ideal para tu producto."
-                    else -> "No pude reconocer el producto esta vez; igual puedo crear las fotos comerciales usando tus fotos reales."
+                    isSingleRedesign -> tr(R.string.c_nexi_redisenara_unicamente_esta_foto_con)
+                    activeMode == StudioMode.CREATE_IMAGE_ONLY -> tr(R.string.c_modo_solo_imagen_elige_cuantas_fotos)
+                    else -> tr(R.string.c_no_pude_reconocer_el_producto_esta)
                 }
             }
 
@@ -932,7 +932,7 @@ object ProductAiPhotoStudioSheet {
             tvStudioTitle.text = tr(R.string.c_estudio_fotografico_ia_2)
             setLoading(
                 loading = true,
-                subtitleText = "Nexi observa tu foto e investiga referencias en línea para completar los datos (3-8 seg)."
+                subtitleText = tr(R.string.c_nexi_observa_tu_foto_e_investiga)
             )
             layoutError.visibility = View.GONE
             layoutResults.visibility = View.GONE

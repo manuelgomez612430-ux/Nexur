@@ -90,7 +90,7 @@ class CartCheckoutActivity : BaseActivity() {
             val myUid = FirebaseAuth.getInstance().currentUser?.uid
             val groups = CartManager.groups().filter { it.storeId.isNotBlank() && it.storeId != myUid }
             if (groups.isEmpty()) {
-                val msg = if (CartManager.getItems().isEmpty()) "El carrito está vacío" else "No puedes pedir en tu propio negocio"
+                val msg = if (CartManager.getItems().isEmpty()) "El carrito está vacío" else tr(R.string.c_no_puedes_pedir_en_tu_propio)
                 Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
                 return@setOnClickListener
             }
@@ -185,7 +185,7 @@ class CartCheckoutActivity : BaseActivity() {
         }
         sb.append("--------------------------------\n")
         sb.append("*TOTAL A PAGAR: ${CurrencyManager.format(group.subtotal, this)}*\n\n")
-        sb.append("Por favor, confírmeme la recepción del pedido. ✅")
+        sb.append(tr(R.string.c_por_favor_confirmeme_la_recepcion_del))
 
         val message = sb.toString()
         val formattedPhone = CurrencyManager.formatWhatsAppNumber(phone, this)

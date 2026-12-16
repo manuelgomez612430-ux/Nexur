@@ -49,9 +49,9 @@ object NexiNameMatcher {
     /** Mensaje para pedir que el usuario elija o confirme el nombre. */
     fun <T> askMessage(query: String?, outcome: Outcome<T>, what: String, name: (T) -> String): String =
         if (outcome.ranked.isEmpty()) {
-            "No encontré ningún $what llamado **${query.orEmpty().trim()}**. Revisa el nombre e inténtalo de nuevo."
+            tr(com.gomezmart.app.R.string.c_no_encontre_ningun_llamado_revisa_el, what, query.orEmpty().trim())
         } else {
             "Encontré varios ${what}s parecidos: " + outcome.ranked.take(5).joinToString(", ") { "**${name(it)}**" } +
-                ". ¿Cuál es?"
+                tr(com.gomezmart.app.R.string.c_cual_es)
         }
 }

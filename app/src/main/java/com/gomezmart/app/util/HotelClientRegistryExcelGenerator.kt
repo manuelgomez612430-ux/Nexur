@@ -28,7 +28,7 @@ object HotelClientRegistryExcelGenerator {
         val headers = if (isStayBookMode) {
             listOf("#", "Fecha", "Cliente", "Documento", "Nacionalidad", "Teléfono", "Procedencia", "Habitación", "Noches", "Total", "Notas")
         } else {
-            listOf("#", "Cliente", "Documento", "Nacionalidad", "Teléfono", "Procedencia", "Visitas", "Última Visita", "Total Gastado", "Descripción / Notas")
+            listOf("#", "Cliente", "Documento", "Nacionalidad", "Teléfono", "Procedencia", "Visitas", tr(com.gomezmart.app.R.string.c_ultima_visita), "Total Gastado", "Descripción / Notas")
         }
 
         val colWidths = if (isStayBookMode) {

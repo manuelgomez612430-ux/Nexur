@@ -279,7 +279,7 @@ class HotelManageRoomActivity : BaseActivity() {
         binding.tvPaidNights.text = if (totalPayments > 0.01) {
             "Pagado: ${CurrencyManager.format(totalPayments, this)}"
         } else {
-            "Sin abonos aún"
+            tr(R.string.c_sin_abonos_aun)
         }
 
         val items = mutableListOf<HotelMovementItem>()
@@ -373,9 +373,9 @@ class HotelManageRoomActivity : BaseActivity() {
 
             val title = if (currentlyNeedsCleaning) "Confirmar Limpieza" else "Solicitar Aseo"
             val message = if (currentlyNeedsCleaning) 
-                "¿Confirmas que la habitación #${room.number} ha sido limpiada?" 
+                tr(R.string.c_confirmas_que_la_habitacion_ha_sido, room.number) 
             else 
-                "¿Confirmas que deseas registrar la solicitud de aseo para la habitación #${room.number}?"
+                tr(R.string.c_confirmas_que_deseas_registrar_la_solici, room.number)
 
             AlertDialog.Builder(this@HotelManageRoomActivity)
                 .setTitle(title)
@@ -779,9 +779,9 @@ class HotelManageRoomActivity : BaseActivity() {
 
     private fun showReceiptOptions(booking: HotelBookingEntity, charges: List<HotelChargeEntity>, payments: List<HotelPaymentEntity>) {
         val options = arrayOf(
-            "🧾 Emitir Nota de Venta",
-            "🔒 Boleta Electrónica · Próximamente",
-            "🔒 Factura Electrónica · Próximamente",
+            tr(R.string.c_emitir_nota_de_venta_2),
+            tr(R.string.c_boleta_electronica_proximamente),
+            tr(R.string.c_factura_electronica_proximamente),
             "Solo Salida (Sin comprobante)"
         )
         AlertDialog.Builder(this)
@@ -830,7 +830,7 @@ class HotelManageRoomActivity : BaseActivity() {
     }
 
     private fun generateReceiptText(type: String, booking: HotelBookingEntity, charges: List<HotelChargeEntity>, payments: List<HotelPaymentEntity>): String {
-        val sb = StringBuilder(); sb.append("🏨 *GOMEZMART HOTEL - $type*\n----------------------------\n*Huésped:* ${booking.guestName}\n*Doc:* ${booking.guestDoc}\n----------------------------\n*Detalle:*\n- Estancia: ${CurrencyManager.format(booking.totalAmount, this)}\n")
+        val sb = StringBuilder(); sb.append(tr(R.string.c_gomezmart_hotel_huesped_doc_detalle_esta, type, booking.guestName, booking.guestDoc, CurrencyManager.format(booking.totalAmount, this)))
         charges.forEach { sb.append("- ${it.concept}: ${CurrencyManager.format(it.amount, this)}\n") }
         sb.append("----------------------------\n")
         val total = booking.totalAmount + charges.sumOf { it.amount }; sb.append("*TOTAL:* ${CurrencyManager.format(total, this)}\n")
@@ -838,7 +838,7 @@ class HotelManageRoomActivity : BaseActivity() {
         val totalPaid = payments.sumOf { it.amount } + effectiveDeposit; sb.append("*PAGADO:* ${CurrencyManager.format(totalPaid, this)}\n")
         val balance = total - totalPaid
         if (balance > 0.01) sb.append("*PENDIENTE:* ${CurrencyManager.format(balance, this)}\n")
-        sb.append("----------------------------\n¡Gracias por su estancia!"); return sb.toString()
+        sb.append(tr(R.string.c_gracias_por_su_estancia)); return sb.toString()
     }
 
     private fun sendToWhatsApp(phone: String, message: String) {

@@ -366,10 +366,10 @@ class HotelManageTeamActivity : BaseActivity() {
         dialogBinding.toggleCollabRole.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (isChecked) {
                 dialogBinding.tvRoleDescription.text = when (checkedId) {
-                    R.id.btnRoleReception -> "🛎️ Recepción: Podrá realizar check-in/out, gestionar reservas y consultar el registro de huéspedes."
-                    R.id.btnRoleCleaner -> "🧹 Limpieza: Podrá actualizar el estado de aseo de las habitaciones y reportar averías de inmediato."
-                    R.id.btnRoleAdmin -> "👑 Administración: Acceso total a métricas, finanzas, mapa del hotel y configuración general."
-                    else -> "🛎️ Recepción: Podrá realizar check-in/out, gestionar reservas y consultar el registro de huéspedes."
+                    R.id.btnRoleReception -> tr(R.string.c_recepcion_podra_realizar_check_in_out)
+                    R.id.btnRoleCleaner -> tr(R.string.c_limpieza_podra_actualizar_el_estado_de)
+                    R.id.btnRoleAdmin -> tr(R.string.c_administracion_acceso_total_a_metricas_f)
+                    else -> tr(R.string.c_recepcion_podra_realizar_check_in_out)
                 }
             }
         }

@@ -12,5 +12,5 @@ object PhotoCountText {
 
     /** Texto para lectores de pantalla. */
     fun description(current: Int?, total: Int): String =
-        if (current == null) "$total fotos" else "Foto ${current + 1} de $total"
+        if (current == null) "$total fotos" else tr(com.gomezmart.app.R.string.c_foto_de, current + 1, total)
 }

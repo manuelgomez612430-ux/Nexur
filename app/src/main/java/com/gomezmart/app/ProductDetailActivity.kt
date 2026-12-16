@@ -140,7 +140,7 @@ class ProductDetailActivity : BaseActivity() {
         currentProductName = intent.getStringExtra("PROD_NAME")?.takeIf { it.isNotBlank() }
             ?: deepName.takeIf { it.isNotBlank() }
             ?: if (deepId.isNotBlank()) "Cargando..." else "Producto"
-        currentProductDesc = intent.getStringExtra("PROD_DESC") ?: "Sin descripción"
+        currentProductDesc = intent.getStringExtra("PROD_DESC") ?: tr(R.string.c_sin_descripcion)
         // Nunca confiar en precios provenientes de deep links o Intents externos: esperar confirmación de Firestore.
         currentProductPrice = if (isExternalViewIntent) 0.0 else intent.getDoubleExtra("PROD_PRICE", 0.0).coerceAtLeast(0.0)
         currentProductCategory = intent.getStringExtra("PROD_CAT") ?: "General"
@@ -448,7 +448,7 @@ class ProductDetailActivity : BaseActivity() {
                     if (ownerLocalGallery.size > docGallery.size) {
                         android.util.Log.w(
                             "ProductDetail",
-                            "Producto $id: ${ownerLocalGallery.size} fotos locales pero solo ${docGallery.size} en la nube (subida pendiente)"
+                            tr(R.string.c_producto_fotos_locales_pero_solo_en, id, ownerLocalGallery.size, docGallery.size)
                         )
                     }
                     val formatForUi = com.gomezmart.app.util.ProductMarketplacePolicy.CardFormat
@@ -486,7 +486,7 @@ class ProductDetailActivity : BaseActivity() {
                     } else if (!localProduct?.descripcion.isNullOrBlank()) {
                         localProduct.descripcion
                     } else {
-                        "Producto disponible en tienda. Puedes consultar detalles adicionales o coordinar entregas directamente con el vendedor usando el botón de Chat."
+                        tr(R.string.c_producto_disponible_en_tienda_puedes_con)
                     }
                     
                     withContext(Dispatchers.Main) {
@@ -774,8 +774,8 @@ class ProductDetailActivity : BaseActivity() {
         binding.tvDetailStoreStatus.text = when {
             verified && currentStoreType == "HOTEL" -> "Hospedaje verificado"
             verified -> "Tienda verificada"
-            currentStoreType == "HOTEL" -> "Hospedaje en GoMezMart"
-            else -> "Tienda en GoMezMart"
+            currentStoreType == "HOTEL" -> tr(R.string.c_hospedaje_en_gomezmart)
+            else -> tr(R.string.c_tienda_en_gomezmart)
         }
         binding.tvDetailStoreStatus.setTextColor(
             if (verified) Color.parseColor("#1D4ED8")
@@ -1113,9 +1113,9 @@ class ProductDetailActivity : BaseActivity() {
     private fun applyOwnProductActions() {
         val isHotel = currentStoreType.equals("HOTEL", ignoreCase = true)
         binding.tvOwnProductNotice.text = if (isHotel) {
-            "👀 Así ven tu habitación los clientes · Es tu negocio, no puedes reservarla"
+            tr(R.string.c_asi_ven_tu_habitacion_los_clientes)
         } else {
-            "👀 Así ven tu producto los clientes · Es tu negocio, no puedes comprarlo"
+            tr(R.string.c_asi_ven_tu_producto_los_clientes)
         }
         binding.tvOwnProductNotice.visibility = View.VISIBLE
         binding.btnDetailChatStore.visibility = View.GONE
@@ -1380,7 +1380,7 @@ class ProductDetailActivity : BaseActivity() {
         binding.etNewProductReviewComment.setText("")
         binding.rbNewProductReview.rating = 5f
         binding.btnCancelProductReview.visibility = View.GONE
-        binding.btnSubmitProductReview.text = if (myProductReview != null) "ACTUALIZAR CALIFICACIÓN" else "PUBLICAR CALIFICACIÓN"
+        binding.btnSubmitProductReview.text = if (myProductReview != null) "ACTUALIZAR CALIFICACIÓN" else tr(R.string.c_publicar_calificacion)
     }
 
     private fun startEditProductReview(review: StoreReview) {

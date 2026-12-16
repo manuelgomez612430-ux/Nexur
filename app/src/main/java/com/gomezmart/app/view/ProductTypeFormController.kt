@@ -39,7 +39,7 @@ class ProductTypeFormController(private val container: LinearLayout) {
 
     init {
         container.removeAllViews()
-        container.addView(label("Tipo de producto"))
+        container.addView(label(tr(R.string.c_tipo_de_producto)))
         chipGroup.isSingleSelection = true
         chipGroup.isSelectionRequired = true
         chipGroup.chipSpacingHorizontal = dp(6)

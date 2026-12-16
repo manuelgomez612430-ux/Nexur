@@ -91,7 +91,7 @@ class AccountSwitcherSheet private constructor(
             val needsSaving = AccountSwitcher.accounts(activity).none {
                 it.uid == AccountSwitcher.currentRealUser()?.uid && it.hasKey
             }
-            if (needsSaving) setBusy(true, "Guardando tu cuenta en este teléfono…")
+            if (needsSaving) setBusy(true, tr(R.string.c_guardando_tu_cuenta_en_este_telefono))
             activity.lifecycleScope.launch {
                 val result = AccountSwitcher.ensureCurrentSaved(activity)
                 if (needsSaving) setBusy(false)
@@ -162,7 +162,7 @@ class AccountSwitcherSheet private constructor(
 
     private fun showRowMenu(anchor: View, account: SavedAccount) {
         PopupMenu(activity, anchor).apply {
-            menu.add("Quitar de este teléfono")
+            menu.add(tr(R.string.c_quitar_de_este_telefono))
             setOnMenuItemClickListener {
                 confirmRemove(account)
                 true
@@ -175,7 +175,7 @@ class AccountSwitcherSheet private constructor(
             .setTitle(tr(R.string.c_quitar, account.displayName))
             .setMessage(tr(R.string.c_la_cuenta_no_se_borra_solo))
             .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
-                setBusy(true, "Quitando la cuenta…")
+                setBusy(true, tr(R.string.c_quitando_la_cuenta))
                 activity.lifecycleScope.launch {
                     AccountSwitcher.removeFromPhone(activity, account.uid)
                     setBusy(false)
@@ -232,7 +232,7 @@ class AccountSwitcherSheet private constructor(
                     setBusy(false)
                     AlertDialog.Builder(activity)
                         .setTitle(tr(R.string.c_cambios_sin_subir))
-                        .setMessage(AccountSwitcher.PENDING_SYNC_MESSAGE + "\n\nSi cambias igual, esos cambios se perderán.")
+                        .setMessage(AccountSwitcher.PENDING_SYNC_MESSAGE + tr(R.string.c_si_cambias_igual_esos_cambios_se))
                         .setPositiveButton(tr(R.string.c_reintentar)) { _, _ -> switchTo(account) }
                         .setNeutralButton(tr(R.string.c_cambiar_igual)) { _, _ -> switchTo(account, allowUnsyncedLoss = true) }
                         .setNegativeButton(tr(R.string.c_cancelar), null)

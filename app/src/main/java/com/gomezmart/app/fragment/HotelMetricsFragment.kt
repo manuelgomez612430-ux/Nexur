@@ -71,8 +71,8 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             val daysInMonth = cal.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
             val projected = r.monthIncome / dayOfMonth * daysInMonth
             val pct = (r.monthIncome / goal * 100).toInt()
-            ui.heroGoal(theme, "Meta del mes ${money(goal)}", "$pct%", (r.monthIncome / goal).toFloat(),
-                if (r.monthIncome >= goal) "¡Meta alcanzada!" else "A este ritmo cierras el mes en ${money(projected)}").apply {
+            ui.heroGoal(theme, tr(com.gomezmart.app.R.string.c_meta_del_mes, money(goal)), "$pct%", (r.monthIncome / goal).toFloat(),
+                if (r.monthIncome >= goal) "¡Meta alcanzada!" else tr(com.gomezmart.app.R.string.c_a_este_ritmo_cierras_el_mes, money(projected))).apply {
                 isClickable = true
                 setOnClickListener { showGoalDialog() }
             }
@@ -90,7 +90,7 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             deltaSuffix = period.compareLabel()
         ))
         if (goal <= 0) {
-            into.addView(ui.text("🎯 Fijar una meta de ingresos del mes", 13f, Palette.PURPLE, bold = true).apply {
+            into.addView(ui.text(tr(com.gomezmart.app.R.string.c_fijar_una_meta_de_ingresos_del), 13f, Palette.PURPLE, bold = true).apply {
                 minHeight = ui.dp(40); gravity = android.view.Gravity.CENTER_VERTICAL
                 setOnClickListener { showGoalDialog() }
             })
@@ -101,9 +101,9 @@ class HotelMetricsFragment : BasePerformanceFragment() {
         into.addView(ui.tiles(listOf(
             Tile("Ocupación", "${cur.occupancyPct}%", occDelta?.let { "${if (it >= 0) "▲" else "▼"} ${kotlin.math.abs(it)} pts ${period.compareLabel()}" } ?: "${cur.nightsSold} noches vendidas",
                 bg = Color.WHITE, noteColor = if ((occDelta ?: 0) >= 0) Palette.GREEN else Palette.RED),
-            Tile("Precio prom. por noche", money(cur.adr), "lo que cobras por noche", bg = Color.WHITE),
-            Tile("Ingreso por habitación", money(cur.revPar), "por noche disponible", bg = Color.WHITE),
-            Tile("Estadía promedio", if (cur.stays > 0) String.format(PerformancePeriod.LOCALE, "%.1f noches", cur.avgStay) else "—", "${cur.nightsSold} noches vendidas", bg = Color.WHITE)
+            Tile(tr(com.gomezmart.app.R.string.c_precio_prom_por_noche), money(cur.adr), "lo que cobras por noche", bg = Color.WHITE),
+            Tile(tr(com.gomezmart.app.R.string.c_ingreso_por_habitacion), money(cur.revPar), "por noche disponible", bg = Color.WHITE),
+            Tile(tr(com.gomezmart.app.R.string.c_estadia_promedio), if (cur.stays > 0) String.format(PerformancePeriod.LOCALE, "%.1f noches", cur.avgStay) else "—", "${cur.nightsSold} noches vendidas", bg = Color.WHITE)
         )))
 
         // 3. Salud
@@ -111,7 +111,7 @@ class HotelMetricsFragment : BasePerformanceFragment() {
 
         // 4. Avisos
         if (r.insights.isNotEmpty()) {
-            into.addView(ui.dismissiblePanel("insights_hidden_HOTEL", "Lo que debes saber", r.insights.map { ins ->
+            into.addView(ui.dismissiblePanel("insights_hidden_HOTEL", tr(com.gomezmart.app.R.string.c_lo_que_debes_saber), r.insights.map { ins ->
                 if (ins.action == StorePerformanceEngine.Insight.Action.FEATURED)
                     ui.insightRow(ins.text, "Destacar") { activity?.let { FeaturedPromoteActivity.start(it, system, open = FeaturedPromoteActivity.OPEN_PRODUCTS) } }
                 else ui.insightRow(ins.text, null, null)
@@ -120,8 +120,8 @@ class HotelMetricsFragment : BasePerformanceFragment() {
 
         // 5. Ocupación por día
         into.addView(ui.card().apply {
-            addView(ui.titleRow("Ocupación por día", "promedio del periodo"))
-            if (r.weekdayOccupancy.all { it == 0 }) addView(ui.empty("Aún no hay noches ocupadas en este periodo."))
+            addView(ui.titleRow(tr(com.gomezmart.app.R.string.c_ocupacion_por_dia), "promedio del periodo"))
+            if (r.weekdayOccupancy.all { it == 0 }) addView(ui.empty(tr(com.gomezmart.app.R.string.c_aun_no_hay_noches_ocupadas_en)))
             else addView(ui.bars(listOf("Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"), r.weekdayOccupancy.map { it.toDouble() }, null,
                 Color.parseColor("#0284C7"), Color.parseColor("#BAE6FD"), r.weekdayOccupancy.map { "$it%" }))
         })
@@ -129,30 +129,30 @@ class HotelMetricsFragment : BasePerformanceFragment() {
         // 6. Tipos de habitación
         if (r.byType.isNotEmpty()) {
             into.addView(ui.card().apply {
-                addView(ui.title("Qué habitación rinde más"))
+                addView(ui.title(tr(com.gomezmart.app.R.string.c_que_habitacion_rinde_mas)))
                 val top = r.byType.maxOf { it.income }.coerceAtLeast(0.01)
                 r.byType.take(if (isPaid) 10 else 4).forEach { t ->
                     addView(ui.rankRow("${t.name} (${t.rooms})", "${money(t.income)} · ${t.occupancyPct}% ocup.", (t.income / top).toFloat(), Color.parseColor("#0284C7"), Color.parseColor("#E0F2FE")))
                 }
                 if (r.extras > 0) {
                     val share = if (cur.income > 0) (r.extras / cur.income * 100) else 0.0
-                    addView(ui.text("Extras y minibar: ${money(r.extras)} (${String.format(PerformancePeriod.LOCALE, "%.1f", share)}% de tus ingresos)", 12f, Palette.MUTED))
+                    addView(ui.text(tr(com.gomezmart.app.R.string.c_extras_y_minibar_de_tus_ingresos, money(r.extras), String.format(PerformancePeriod.LOCALE, "%.1f", share)), 12f, Palette.MUTED))
                 }
             })
         }
 
         // 7. Huéspedes
         into.addView(ui.card().apply {
-            addView(ui.title("Tus huéspedes"))
+            addView(ui.title(tr(com.gomezmart.app.R.string.c_tus_huespedes)))
             addView(ui.tiles(listOf(
                 Tile("Llegadas", cur.stays.toString()),
                 Tile("Vuelven", "${r.returningPct}%"),
                 Tile("Cancelan", "${r.cancelPct}%", valueColor = if (r.cancelPct >= 15) Palette.RED else Palette.INK)
             ), columns = 3))
-            if (r.upcoming7 > 0) addView(ui.text("Próximos 7 días: ${r.upcoming7} reservas confirmadas (${money(r.upcomingDeposits)} en anticipos).", 12.5f, Palette.MUTED))
+            if (r.upcoming7 > 0) addView(ui.text(tr(com.gomezmart.app.R.string.c_proximos_7_dias_reservas_confirmadas_en, r.upcoming7, money(r.upcomingDeposits)), 12.5f, Palette.MUTED))
             stats?.let { s ->
                 val visits = s.pageVisits + s.productViews
-                if (visits > 0) addView(ui.highlight("$visits personas vieron tu hospedaje en el Mercado de GoMezMart y ${s.productClicks} mostraron interés en reservar."))
+                if (visits > 0) addView(ui.highlight(tr(com.gomezmart.app.R.string.c_personas_vieron_tu_hospedaje_en_el, visits, s.productClicks)))
             }
         })
 
@@ -161,30 +161,30 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             addView(ui.title("Dinero pendiente"))
             addView(ui.tiles(listOf(
                 Tile("Por cobrar a alojados", money(r.pendingNow), "${r.pendingGuests} huéspedes", if (r.pendingNow > 0) Palette.GREEN else Palette.INK),
-                Tile("Anticipos por llegar", money(r.upcomingDeposits), "próximos 7 días")
+                Tile(tr(com.gomezmart.app.R.string.c_anticipos_por_llegar), money(r.upcomingDeposits), "próximos 7 días")
             )))
         })
 
         // 9. Avanzado
         if (isPaid) {
             into.addView(ui.card().apply {
-                addView(ui.titleRow("Últimos 12 meses", "ingresos"))
+                addView(ui.titleRow(tr(com.gomezmart.app.R.string.c_ultimos_12_meses), "ingresos"))
                 val months = r.monthly
-                if (months.all { it.second.isEmpty }) addView(ui.empty("Aún no hay historial suficiente."))
+                if (months.all { it.second.isEmpty }) addView(ui.empty(tr(com.gomezmart.app.R.string.c_aun_no_hay_historial_suficiente)))
                 else addView(ui.bars(months.map { it.first }, months.map { it.second.income }, null, Color.parseColor("#0284C7"), Color.parseColor("#BAE6FD"),
                     months.map { "${it.second.occupancyPct}%" }))
                 val high = months.filter { !it.second.isEmpty }.maxByOrNull { it.second.occupancyPct }
                 val low = months.filter { !it.second.isEmpty }.minByOrNull { it.second.occupancyPct }
                 if (high != null && low != null && high != low) {
-                    addView(ui.text("Temporada alta: ${high.first} (${high.second.occupancyPct}% ocupación). Temporada baja: ${low.first} (${low.second.occupancyPct}%).", 12f, Palette.MUTED))
+                    addView(ui.text(tr(com.gomezmart.app.R.string.c_temporada_alta_ocupacion_temporada_baja, high.first, high.second.occupancyPct, low.first, low.second.occupancyPct), 12f, Palette.MUTED))
                 }
                 if (cur.adr > 0 && r.weekdayOccupancy.drop(4).take(2).average() >= 85) {
-                    addView(ui.highlight("Precio sugerido para viernes y sábado: ${money(cur.adr * 1.1)} por noche (+10%), porque esos días se llenan."))
+                    addView(ui.highlight(tr(com.gomezmart.app.R.string.c_precio_sugerido_para_viernes_y_sabado, money(cur.adr * 1.1))))
                 }
             })
         } else {
-            into.addView(ui.lockedCard("Temporadas y precio sugerido",
-                "Compara 12 meses, detecta tu temporada alta, recibe un precio sugerido por noche y descarga un PDF para tu banco o socio.") { openPlans() })
+            into.addView(ui.lockedCard(tr(com.gomezmart.app.R.string.c_temporadas_y_precio_sugerido),
+                tr(com.gomezmart.app.R.string.c_compara_12_meses_detecta_tu_temporada)) { openPlans() })
         }
 
         buildList {
@@ -195,14 +195,14 @@ class HotelMetricsFragment : BasePerformanceFragment() {
             add("Margen" to "${cur.marginPct}%")
             add("Ocupación" to "${cur.occupancyPct}%")
             add("Noches vendidas" to cur.nightsSold.toString())
-            add("Precio promedio por noche" to money(cur.adr))
-            add("Ingreso por habitación disponible" to money(cur.revPar))
-            add("Salud del negocio" to "${r.health.score}/100 (${r.health.label})")
+            add(tr(com.gomezmart.app.R.string.c_precio_promedio_por_noche) to money(cur.adr))
+            add(tr(com.gomezmart.app.R.string.c_ingreso_por_habitacion_disponible) to money(cur.revPar))
+            add(tr(com.gomezmart.app.R.string.c_salud_del_negocio) to "${r.health.score}/100 (${r.health.label})")
             add("" to "Tipos de habitación")
             r.byType.forEach { add("${it.name} (${it.rooms})" to "${money(it.income)} · ${it.occupancyPct}%") }
             add("" to "Huéspedes y cobros")
             add("Llegadas" to cur.stays.toString())
-            add("Huéspedes que vuelven" to "${r.returningPct}%")
+            add(tr(com.gomezmart.app.R.string.c_huespedes_que_vuelven) to "${r.returningPct}%")
             add("Cancelaciones" to "${r.cancelPct}%")
             add("Por cobrar a alojados" to money(r.pendingNow))
             add("" to "Últimos 12 meses")

@@ -93,7 +93,7 @@ object NexiBusinessOperations {
         val syncManager = SyncManager(context)
 
         val summary = getHotelAccountSummary(context, bookingId = bookingId)
-            ?: return@withContext OperationResult(false, "No encontré la reserva activa para registrar la salida.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_activa_para))
 
         if (collectAmount > 0.01 && PaymentGuard.exceedsPending(collectAmount, summary.balance)) {
             return@withContext OperationResult(false, "⚠️ " + PaymentGuard.overpaymentMessage(context, summary.balance))
@@ -137,9 +137,9 @@ object NexiBusinessOperations {
         val receipt = buildHotelReceiptText(context, updatedBooking, summary.charges, allPayments)
         val cur = CurrencyManager.format(collectAmount, context)
         val msg = if (collectAmount > 0.01) {
-            "✅ **Salida registrada en Hab. ${room.number}** (${booking.guestName}).\nCobré **$cur** ($paymentMethod) y pasé la habitación a **Limpieza**."
+            tr(com.gomezmart.app.R.string.c_salida_registrada_en_hab_cobre_y, room.number, booking.guestName, cur, paymentMethod)
         } else {
-            "✅ **Salida registrada en Hab. ${room.number}** (${booking.guestName}).\nLa habitación quedó marcada para **Limpieza**."
+            tr(com.gomezmart.app.R.string.c_salida_registrada_en_hab_la_habitacion, room.number, booking.guestName)
         }
 
         OperationResult(
@@ -158,7 +158,7 @@ object NexiBusinessOperations {
                     val restoredRoom = updatedRoom.copy(status = previousRoomStatus, isSynced = false)
                     hotelDao.updateRoom(restoredRoom)
                     syncManager.syncHotelRoomToCloud(restoredRoom)
-                    "↩️ Salida anulada: **Hab. ${room.number}** vuelve a estar ocupada por **${booking.guestName}**."
+                    tr(com.gomezmart.app.R.string.c_salida_anulada_hab_vuelve_a_estar, room.number, booking.guestName)
                 }
             }
         )
@@ -170,14 +170,14 @@ object NexiBusinessOperations {
         extraNights: Int
     ): OperationResult = withContext(Dispatchers.IO) {
         if (extraNights <= 0) {
-            return@withContext OperationResult(false, "Indica al menos 1 noche para extender.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_indica_al_menos_1_noche_para))
         }
         val db = AppDatabase.getDatabase(context)
         val hotelDao = db.hotelDao()
         val syncManager = SyncManager(context)
 
         val summary = getHotelAccountSummary(context, bookingId = bookingId)
-            ?: return@withContext OperationResult(false, "No encontré la reserva activa.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_activa))
 
         val booking = summary.booking
         val room = summary.room
@@ -236,7 +236,7 @@ object NexiBusinessOperations {
                     )
                     hotelDao.updateBooking(reverted)
                     syncManager.syncHotelBookingToCloud(reverted)
-                    "↩️ Extensión deshecha en **Hab. ${room.number}**."
+                    tr(com.gomezmart.app.R.string.c_extension_deshecha_en_hab, room.number)
                 }
             }
         )
@@ -250,14 +250,14 @@ object NexiBusinessOperations {
         paymentMethod: String = "EFECTIVO"
     ): OperationResult = withContext(Dispatchers.IO) {
         if (amount <= 0.0) {
-            return@withContext OperationResult(false, "El monto del pago debe ser mayor a 0.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_el_monto_del_pago_debe_ser))
         }
         val db = AppDatabase.getDatabase(context)
         val hotelDao = db.hotelDao()
         val syncManager = SyncManager(context)
 
         val summary = getHotelAccountSummary(context, bookingId = bookingId)
-            ?: return@withContext OperationResult(false, "No encontré la reserva activa para registrar el pago.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_activa_para_2))
         if (PaymentGuard.exceedsPending(amount, summary.balance)) {
             return@withContext OperationResult(false, "⚠️ " + PaymentGuard.overpaymentMessage(context, summary.balance))
         }
@@ -276,9 +276,9 @@ object NexiBusinessOperations {
         val paidFmt = CurrencyManager.format(amount, context)
         val balFmt = CurrencyManager.format(newBalance, context)
         val msg = if (newBalance <= 0.01) {
-            "💰 **Pago de $paidFmt registrado ($paymentMethod)** en **Hab. ${summary.room.number}**.\n¡Cuenta **100% saldada**!"
+            tr(com.gomezmart.app.R.string.c_pago_de_registrado_en_hab_cuenta, paidFmt, paymentMethod, summary.room.number)
         } else {
-            "💰 **Abono de $paidFmt registrado ($paymentMethod)** en **Hab. ${summary.room.number}**.\nSaldo restante: **$balFmt**."
+            tr(com.gomezmart.app.R.string.c_abono_de_registrado_en_hab_saldo, paidFmt, paymentMethod, summary.room.number, balFmt)
         }
 
         OperationResult(
@@ -288,7 +288,7 @@ object NexiBusinessOperations {
             undoAction = {
                 withContext(Dispatchers.IO) {
                     hotelDao.deletePayment(payment)
-                    "↩️ Pago de **$paidFmt** eliminado de **Hab. ${summary.room.number}**."
+                    tr(com.gomezmart.app.R.string.c_pago_de_eliminado_de_hab, paidFmt, summary.room.number)
                 }
             }
         )
@@ -301,14 +301,14 @@ object NexiBusinessOperations {
         amount: Double
     ): OperationResult = withContext(Dispatchers.IO) {
         if (amount <= 0.0 || concept.isBlank()) {
-            return@withContext OperationResult(false, "Indica el concepto y monto del consumo.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_indica_el_concepto_y_monto_del))
         }
         val db = AppDatabase.getDatabase(context)
         val hotelDao = db.hotelDao()
         val syncManager = SyncManager(context)
 
         val summary = getHotelAccountSummary(context, bookingId = bookingId)
-            ?: return@withContext OperationResult(false, "No encontré una reserva activa para añadir el consumo.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_una_reserva_activa_para))
 
         val charge = HotelChargeEntity(
             bookingId = summary.booking.id,
@@ -327,7 +327,7 @@ object NexiBusinessOperations {
             undoAction = {
                 withContext(Dispatchers.IO) {
                     hotelDao.deleteCharge(charge)
-                    "↩️ Consumo **${charge.concept}** eliminado de **Hab. ${summary.room.number}**."
+                    tr(com.gomezmart.app.R.string.c_consumo_eliminado_de_hab, charge.concept, summary.room.number)
                 }
             }
         )
@@ -346,7 +346,7 @@ object NexiBusinessOperations {
             !roomId.isNullOrBlank() -> hotelDao.getRoomById(roomId)
             !roomNumber.isNullOrBlank() -> hotelDao.getRoomByNumber(roomNumber.trim())
             else -> null
-        } ?: return@withContext OperationResult(false, "No encontré esa habitación.")
+        } ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_esa_habitacion))
 
         val oldStatus = room.status
         val oldLastCleaned = room.lastCleaned
@@ -376,7 +376,7 @@ object NexiBusinessOperations {
                     val reverted = updated.copy(status = oldStatus, lastCleaned = oldLastCleaned, isSynced = false)
                     hotelDao.updateRoom(reverted)
                     syncManager.syncHotelRoomToCloud(reverted)
-                    "↩️ **Hab. ${room.number}** restaurada a su estado anterior."
+                    tr(com.gomezmart.app.R.string.c_hab_restaurada_a_su_estado_anterior, room.number)
                 }
             }
         )
@@ -391,7 +391,7 @@ object NexiBusinessOperations {
         val syncManager = SyncManager(context)
 
         val report = hotelDao.getAllMaintenanceReports().first().firstOrNull { it.id == reportId }
-            ?: return@withContext OperationResult(false, "No encontré ese reporte de avería.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_reporte_de_averia))
 
         val updatedReport = report.copy(status = "FIXED", isSynced = false)
         hotelDao.updateMaintenanceReport(updatedReport)
@@ -425,7 +425,7 @@ object NexiBusinessOperations {
                         hotelDao.updateRoom(backRoom)
                         syncManager.syncHotelRoomToCloud(backRoom)
                     }
-                    "↩️ Reporte de avería vuelto a **Pendiente**."
+                    tr(com.gomezmart.app.R.string.c_reporte_de_averia_vuelto_a_pendiente)
                 }
             }
         )
@@ -445,13 +445,13 @@ object NexiBusinessOperations {
         val syncManager = SyncManager(context)
 
         val room = hotelDao.getRoomById(roomId)
-            ?: return@withContext OperationResult(false, "No encontré la habitación seleccionada.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_seleccionada))
         if (!HotelRoomMarketplaceReadiness.isRoomFree(room.status)) {
-            return@withContext OperationResult(false, "La **Hab. ${room.number}** ya no está disponible.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_la_hab_ya_no_esta_disponible, room.number))
         }
         val cleanName = guestName.trim()
         if (cleanName.isBlank()) {
-            return@withContext OperationResult(false, "Escribe el nombre del huésped para registrar el ingreso.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_escribe_el_nombre_del_huesped_para))
         }
 
         val safeNights = nights.coerceAtLeast(1)
@@ -469,7 +469,7 @@ object NexiBusinessOperations {
         if (PaymentGuard.exceedsPending(safeDeposit, totalAmount)) {
             return@withContext OperationResult(
                 false,
-                "⚠️ El adelanto no puede ser mayor al total de la estancia (${CurrencyManager.format(totalAmount, context)})."
+                tr(com.gomezmart.app.R.string.c_el_adelanto_no_puede_ser_mayor, CurrencyManager.format(totalAmount, context))
             )
         }
 
@@ -558,7 +558,7 @@ object NexiBusinessOperations {
         if (balance > 0.01) {
             sb.append("*PENDIENTE:* ${CurrencyManager.format(balance, context)}\n")
         }
-        sb.append("----------------------------\n¡Gracias por su preferencia!")
+        sb.append(tr(com.gomezmart.app.R.string.c_gracias_por_su_preferencia))
         return sb.toString()
     }
 
@@ -581,11 +581,11 @@ object NexiBusinessOperations {
         val syncManager = SyncManager(context)
 
         val product = productDao.getProductById(productId)
-            ?: return@withContext OperationResult(false, "No encontré ese producto.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_producto))
         if (product.stock < quantity) {
             return@withContext OperationResult(
                 false,
-                "Stock insuficiente de **${product.nombre}** (disponible: **${product.stock}**)."
+                tr(com.gomezmart.app.R.string.c_stock_insuficiente_de_disponible, product.nombre, product.stock)
             )
         }
 
@@ -634,7 +634,7 @@ object NexiBusinessOperations {
                     syncManager.syncSaleToCloud(voided)
                     val restored = productDao.getProductById(product.id)
                     restored?.let { syncManager.syncProductToCloud(it) }
-                    "↩️ Venta anulada y stock de **${product.nombre}** devuelto (ahora **${restored?.stock ?: oldStock}**)."
+                    tr(com.gomezmart.app.R.string.c_venta_anulada_y_stock_de_devuelto, product.nombre, restored?.stock ?: oldStock)
                 }
             }
         )
@@ -647,14 +647,14 @@ object NexiBusinessOperations {
         concept: String = "Abono registrado con Nexi"
     ): OperationResult = withContext(Dispatchers.IO) {
         if (amount <= 0.0) {
-            return@withContext OperationResult(false, "El monto del abono debe ser mayor a 0.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_el_monto_del_abono_debe_ser))
         }
         val db = AppDatabase.getDatabase(context)
         val debtorDao = db.debtorDao()
         val syncManager = SyncManager(context)
 
         val debtor = debtorDao.getDebtorById(debtorId)
-            ?: return@withContext OperationResult(false, "No encontré a ese cliente deudor.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_a_ese_cliente_deudor))
 
         val oldDebt = debtor.deudaTotal
         val oldFechaCobro = debtor.fechaCobro
@@ -685,9 +685,9 @@ object NexiBusinessOperations {
         val paidFmt = CurrencyManager.format(appliedAmount, context)
         val remFmt = CurrencyManager.format(newDebt, context)
         val msg = if (newDebt <= 0.01) {
-            "💰 **Deuda liquidada de ${debtor.nombre}** (**$paidFmt**). ¡Saldo en cero!"
+            tr(com.gomezmart.app.R.string.c_deuda_liquidada_de_saldo_en_cero, debtor.nombre, paidFmt)
         } else {
-            "💰 **Abono de $paidFmt registrado a ${debtor.nombre}**.\nDeuda restante: **$remFmt**."
+            tr(com.gomezmart.app.R.string.c_abono_de_registrado_a_deuda_restante, paidFmt, debtor.nombre, remFmt)
         }
 
         OperationResult(
@@ -716,14 +716,14 @@ object NexiBusinessOperations {
         addQuantity: Int
     ): OperationResult = withContext(Dispatchers.IO) {
         if (addQuantity <= 0) {
-            return@withContext OperationResult(false, "Indica cuántas unidades deseas sumar al stock.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_indica_cuantas_unidades_deseas_sumar_al))
         }
         val db = AppDatabase.getDatabase(context)
         val productDao = db.productDao()
         val syncManager = SyncManager(context)
 
         val product = productDao.getProductById(productId)
-            ?: return@withContext OperationResult(false, "No encontré ese producto.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_producto))
 
         val oldStock = product.stock
         val newStock = oldStock + addQuantity
@@ -743,7 +743,7 @@ object NexiBusinessOperations {
                     val reverted = updated.copy(stock = oldStock, isSynced = false)
                     productDao.update(reverted)
                     syncManager.syncProductToCloud(reverted)
-                    "↩️ Stock de **${product.nombre}** restaurado a **$oldStock**."
+                    tr(com.gomezmart.app.R.string.c_stock_de_restaurado_a, product.nombre, oldStock)
                 }
             }
         )
@@ -762,13 +762,13 @@ object NexiBusinessOperations {
         category: String
     ): Pair<OperationResult, String?> = withContext(Dispatchers.IO) {
         val cleanName = name.trim().replace(Regex("\\s+"), " ")
-        if (cleanName.length < 2) return@withContext OperationResult(false, "Dime el nombre del producto.") to null
-        if (price <= 0.0) return@withContext OperationResult(false, "Dime el precio de venta de **$cleanName**.") to null
+        if (cleanName.length < 2) return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_nombre_del_producto)) to null
+        if (price <= 0.0) return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_precio_de_venta_de, cleanName)) to null
         val db = AppDatabase.getDatabase(context)
         val dao = db.productDao()
         val existing = dao.allProducts.firstOrNull { !it.isDeleted && NexiNameMatcher.normalize(it.nombre) == NexiNameMatcher.normalize(cleanName) }
         if (existing != null) {
-            return@withContext OperationResult(false, "Ya tienes **${existing.nombre}** en el inventario (stock ${existing.stock}). Si quieres, dime cuántas unidades sumar.") to null
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_ya_tienes_en_el_inventario_stock, existing.nombre, existing.stock)) to null
         }
         val product = ProductEntity().apply {
             nombre = cleanName.replaceFirstChar { it.uppercase() }
@@ -784,7 +784,7 @@ object NexiBusinessOperations {
         val log = MovementLogEntity(
             type = "PRODUCT_CREATED",
             title = "Nuevo Producto",
-            description = "${product.categoria}: ${product.nombre} (registrado por Nexi)",
+            description = tr(com.gomezmart.app.R.string.c_registrado_por_nexi, product.categoria, product.nombre),
             value = "Stock: ${product.stock}",
             colorHex = "#8E44AD",
             iconRes = android.R.drawable.ic_menu_edit
@@ -802,7 +802,7 @@ object NexiBusinessOperations {
                     val removed = product.copy(isDeleted = true, isSynced = false, timestamp = System.currentTimeMillis())
                     dao.update(removed)
                     sm.syncProductToCloud(removed)
-                    "↩️ Quité **${product.nombre}** del inventario."
+                    tr(com.gomezmart.app.R.string.c_quite_del_inventario, product.nombre)
                 }
             }
         ) to product.id
@@ -815,7 +815,7 @@ object NexiBusinessOperations {
         val db = AppDatabase.getDatabase(context)
         val dao = db.commitmentDao()
         val item = dao.getCommitmentById(commitmentId)
-            ?: return@withContext OperationResult(false, "No encontré ese compromiso.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_compromiso))
 
         val updated = item.copy(isPaid = true, isSynced = false)
         dao.updateCommitment(updated)
@@ -870,9 +870,9 @@ object NexiBusinessOperations {
         val syncManager = SyncManager(context)
 
         val inst = loanDao.getInstallmentById(installmentId)
-            ?: return@withContext OperationResult(false, "No encontré la cuota indicada.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_la_cuota_indicada))
         val loan = loanDao.getLoanById(inst.loanId)
-            ?: return@withContext OperationResult(false, "No encontré el préstamo asociado.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_el_prestamo_asociado))
         val client = loanDao.getClientById(loan.clientId)
 
         val oldAmountPaid = inst.amountPaid
@@ -927,7 +927,7 @@ object NexiBusinessOperations {
             "💰 **Cuota #${inst.installmentNumber} cobrada ($paidFmt · $accountName)** de **$clientName**." +
                 if (allPaid) "\n🎉 ¡Préstamo **100% pagado**!" else ""
         } else {
-            "💰 **Abono parcial de $paidFmt ($accountName)** en Cuota #${inst.installmentNumber} de **$clientName**.\nRestante en cuota: **${CurrencyManager.format(remAfter, context)}**."
+            tr(com.gomezmart.app.R.string.c_abono_parcial_de_en_cuota_de, paidFmt, accountName, inst.installmentNumber, clientName, CurrencyManager.format(remAfter, context))
         }
 
         OperationResult(
@@ -941,7 +941,7 @@ object NexiBusinessOperations {
                     val revertedLoan = updatedLoan.copy(status = oldLoanStatus, isSynced = false)
                     loanDao.updateLoan(revertedLoan)
                     syncManager.syncLoanToCloud(revertedLoan)
-                    "↩️ Cobro de **$paidFmt** revertido en cuota #${inst.installmentNumber} de **$clientName**."
+                    tr(com.gomezmart.app.R.string.c_cobro_de_revertido_en_cuota_de, paidFmt, inst.installmentNumber, clientName)
                 }
             }
         )
@@ -953,14 +953,14 @@ object NexiBusinessOperations {
         extraDays: Int
     ): OperationResult = withContext(Dispatchers.IO) {
         if (extraDays <= 0) {
-            return@withContext OperationResult(false, "Indica al menos 1 día para prorrogar.")
+            return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_indica_al_menos_1_dia_para))
         }
         val db = AppDatabase.getDatabase(context)
         val loanDao = db.loanDao()
         val syncManager = SyncManager(context)
 
         val inst = loanDao.getInstallmentById(installmentId)
-            ?: return@withContext OperationResult(false, "No encontré esa cuota.")
+            ?: return@withContext OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_esa_cuota))
         val loan = loanDao.getLoanById(inst.loanId)
         val client = loan?.let { loanDao.getClientById(it.clientId) }
 
@@ -986,7 +986,7 @@ object NexiBusinessOperations {
                 withContext(Dispatchers.IO) {
                     loanDao.updateInstallment(updated.copy(dueDate = oldDueDate, isSynced = false))
                     loan?.let { syncManager.syncLoanToCloud(it) }
-                    "↩️ Prórroga deshecha en cuota #${inst.installmentNumber} de **$clientName**."
+                    tr(com.gomezmart.app.R.string.c_prorroga_deshecha_en_cuota_de, inst.installmentNumber, clientName)
                 }
             }
         )
@@ -1017,7 +1017,7 @@ object NexiBusinessOperations {
             "• Préstamos activos: **${loans.size}**\n" +
             "• Saldo total por cobrar: **${CurrencyManager.format(totalToCollect, context)}**\n" +
             "• Cuotas vencidas: **${overdue.size}** (${CurrencyManager.format(overdueSum, context)})\n" +
-            "• Cobros de hoy: **${dueToday.size}** (${CurrencyManager.format(todaySum, context)})"
+            tr(com.gomezmart.app.R.string.c_cobros_de_hoy, dueToday.size, CurrencyManager.format(todaySum, context))
     }
 
     // =========================================================================

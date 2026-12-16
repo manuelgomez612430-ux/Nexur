@@ -76,7 +76,7 @@ object NexiActionExecutor {
                 if (!res.receiptText.isNullOrBlank()) {
                     followUps.add(
                         NexiInlineAction(
-                            label = "📄 Enviar Nota de Venta WhatsApp",
+                            label = tr(com.gomezmart.app.R.string.c_enviar_nota_de_venta_whatsapp),
                             type = NexiInlineActionType.HOTEL_SEND_RECEIPT_WHATSAPP,
                             style = NexiActionStyle.WHATSAPP,
                             phone = res.phone ?: action.phone,
@@ -106,7 +106,7 @@ object NexiActionExecutor {
                 if (action.baseRate > 0.0) {
                     followUps.add(
                         NexiInlineAction(
-                            label = "💰 Cobrar extensión",
+                            label = tr(com.gomezmart.app.R.string.c_cobrar_extension),
                             type = NexiInlineActionType.HOTEL_REGISTER_PAYMENT,
                             style = NexiActionStyle.SUCCESS,
                             roomId = action.roomId,
@@ -238,9 +238,9 @@ object NexiActionExecutor {
                 val guest = action.entityName ?: "estimado huésped"
                 val roomTxt = action.roomNumber?.let { "Habitación $it" } ?: "tu habitación"
                 val balTxt = if (action.amount > 0.01) {
-                    " El saldo pendiente es de ${CurrencyManager.format(action.amount, context)}."
+                    tr(com.gomezmart.app.R.string.c_el_saldo_pendiente_es_de, CurrencyManager.format(action.amount, context))
                 } else ""
-                val text = "Hola $guest, te escribimos de recepción respecto a tu estancia en $roomTxt.$balTxt ¿Deseas registrar tu salida o extender tu estancia?"
+                val text = tr(com.gomezmart.app.R.string.c_hola_te_escribimos_de_recepcion_respecto, guest, roomTxt, balTxt)
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
@@ -313,7 +313,7 @@ object NexiActionExecutor {
                 val exec = NexiHotelBrain.registerExpense(
                     context = context,
                     amount = action.amount,
-                    concept = action.concept?.takeIf { it.isNotBlank() } ?: "Gasto operativo de hotel",
+                    concept = action.concept?.takeIf { it.isNotBlank() } ?: tr(com.gomezmart.app.R.string.c_gasto_operativo_de_hotel),
                     category = "Hotel",
                     businessSystem = "HOTEL"
                 )
@@ -399,7 +399,7 @@ object NexiActionExecutor {
                 if (!res.success) return@withContext failure(res.message)
                 NexiActionOutcome(
                     success = true,
-                    message = res.message + "\n\n¿Le agregamos una foto? Sin foto no aparece en el Mercado.",
+                    message = res.message + tr(com.gomezmart.app.R.string.c_le_agregamos_una_foto_sin_foto),
                     reactionType = NexiHotelBrain.ReactionType.CLEAN,
                     soundType = NexiHotelBrain.SoundType.SUCCESS,
                     dataChanged = true,
@@ -557,7 +557,7 @@ object NexiActionExecutor {
                     soundType = NexiHotelBrain.SoundType.POP,
                     followUpActions = listOf(
                         NexiInlineAction(
-                            label = "🛒 Venta Rápida",
+                            label = tr(com.gomezmart.app.R.string.c_venta_rapida),
                             type = NexiInlineActionType.PRODUCTS_QUICK_SALE,
                             style = NexiActionStyle.PRIMARY,
                             requiresInlineForm = true
@@ -570,9 +570,9 @@ object NexiActionExecutor {
                 val db = com.gomezmart.app.data.AppDatabase.getDatabase(context)
                 val agotados = db.productDao().getAgotados()
                 val bajos = db.productDao().getPocoStock()
-                val sb = StringBuilder("📦 **Productos por agotarse**\n\n")
+                val sb = StringBuilder(tr(com.gomezmart.app.R.string.c_productos_por_agotarse_2))
                 if (agotados.isEmpty() && bajos.isEmpty()) {
-                    sb.append("✨ ¡Excelente! No tienes productos agotados ni con pocas existencias.")
+                    sb.append(tr(com.gomezmart.app.R.string.c_excelente_no_tienes_productos_agotados_n))
                 } else {
                     if (agotados.isNotEmpty()) {
                         sb.append("🔴 **Agotados (${agotados.size}):** ${agotados.take(5).joinToString(", ") { it.nombre }}\n")
@@ -603,7 +603,7 @@ object NexiActionExecutor {
             NexiInlineActionType.PRODUCTS_WHATSAPP_DEBTOR -> {
                 val name = action.entityName ?: "estimado cliente"
                 val amt = CurrencyManager.format(action.amount, context)
-                val text = "Hola $name, te saludamos cordialmente para recordarte tu saldo pendiente de $amt. Quedamos atentos para coordinar el pago. ¡Gracias!"
+                val text = tr(com.gomezmart.app.R.string.c_hola_te_saludamos_cordialmente_para_reco, name, amt)
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
@@ -738,7 +738,7 @@ object NexiActionExecutor {
                     val sm = com.gomezmart.app.SyncManager(context.applicationContext)
                     val log = com.gomezmart.app.data.MovementLogEntity(
                         type = "EXPENSE_QUICK",
-                        title = "Gasto Registrado por Nexi",
+                        title = tr(com.gomezmart.app.R.string.c_gasto_registrado_por_nexi),
                         description = "Operativo: $desc",
                         value = CurrencyManager.format(action.amount, context),
                         colorHex = "#DC2626",
@@ -772,7 +772,7 @@ object NexiActionExecutor {
                 val name = action.entityName ?: "estimado cliente"
                 val amt = CurrencyManager.format(action.amount, context)
                 val cuotaLabel = action.concept ?: "tu cuota"
-                val text = "Hola $name, te recordamos cordialmente el pago de $cuotaLabel por $amt. Por favor avísanos cuando realices el abono. ¡Gracias!"
+                val text = tr(com.gomezmart.app.R.string.c_hola_te_recordamos_cordialmente_el_pago, name, cuotaLabel, amt)
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
@@ -803,7 +803,7 @@ object NexiActionExecutor {
     private fun buildNextEmergencySuffix(alerts: List<NexiAlert>): String {
         val emergencies = alerts.filter { it.severity == NexiAlertSeverity.EMERGENCY }
         return when {
-            emergencies.isEmpty() -> "\n\n✨ **¡Sin emergencias pendientes!**"
+            emergencies.isEmpty() -> tr(com.gomezmart.app.R.string.c_sin_emergencias_pendientes)
             emergencies.size == 1 -> "\n\n⚠️ Queda **1 emergencia pendiente**: ${emergencies.first().title}."
             else -> "\n\n⚠️ Quedan **${emergencies.size} emergencias pendientes** arriba."
         }

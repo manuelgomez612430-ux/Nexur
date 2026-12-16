@@ -47,7 +47,7 @@ class DeleteDataOrAccountActivity : BaseActivity() {
     private fun showDeleteSavedDataConfirmation() {
         val currentRole = com.gomezmart.app.util.AccountRoleResolver.readCachedRole(this)
         val roleWarning = if (currentRole.accountRole == com.gomezmart.app.util.AccountRoleResolver.AccountRole.BUSINESS_OWNER) {
-            "\n\n⚠️ Cambio de rol de cuenta: Al borrar todos los datos de tus negocios, perderás tu rol público de \"${currentRole.roleLabel}\" y tu cuenta volverá automáticamente a \"Comprador\" en tu perfil, directorio y chats."
+            tr(R.string.c_cambio_de_rol_de_cuenta_al, currentRole.roleLabel)
         } else {
             ""
         }
@@ -189,12 +189,12 @@ class DeleteDataOrAccountActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_eliminar_cuenta_definitivamente))
             .setMessage(tr(R.string.c_esta_accion_es_irreversible_se_borraran) +
-                    "• Tu perfil de usuario y configuraciones.\n" +
-                    "• Todos tus negocios, productos e inventario.\n" +
-                    "• Todas las fotos subidas a la nube de Supabase.\n" +
-                    "• Tus conversaciones, chats y mensajes.\n" +
+                    tr(R.string.c_tu_perfil_de_usuario_y_configuraciones) +
+                    tr(R.string.c_todos_tus_negocios_productos_e_inventari) +
+                    tr(R.string.c_todas_las_fotos_subidas_a_la) +
+                    tr(R.string.c_tus_conversaciones_chats_y_mensajes) +
                     "• Tus ubicaciones registradas e historial.\n\n" +
-                    "¿Estás seguro de que deseas continuar?")
+                    tr(R.string.c_estas_seguro_de_que_deseas_continuar))
             .setPositiveButton(tr(R.string.c_si_eliminar_cuenta)) { _, _ ->
                 confirmFinalAccountDeletion()
             }

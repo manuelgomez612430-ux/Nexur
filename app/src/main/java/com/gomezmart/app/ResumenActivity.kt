@@ -106,7 +106,7 @@ class ResumenActivity : BaseActivity() {
             canvas.drawText("REPORTE FINANCIERO - $businessName", 50f, 60f, titlePaint)
             
             paint.textSize = 12f
-            canvas.drawText("Fecha de emisión: ${SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())}", 50f, 90f, paint)
+            canvas.drawText(tr(R.string.c_fecha_de_emision, SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())), 50f, 90f, paint)
 
             // Resumen Numérico
             var y = 140f
@@ -133,7 +133,7 @@ class ResumenActivity : BaseActivity() {
             // Listado de Ventas Recientes
             y += 60f
             paint.textSize = 12f
-            canvas.drawText("DETALLE DE ÚLTIMAS VENTAS", 50f, y, paint)
+            canvas.drawText(tr(R.string.c_detalle_de_ultimas_ventas), 50f, y, paint)
             y += 25f
             paint.isFakeBoldText = false
             

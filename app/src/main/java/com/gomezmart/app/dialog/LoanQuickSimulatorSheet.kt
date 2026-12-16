@@ -86,12 +86,12 @@ object LoanQuickSimulatorSheet {
             val last = quotas.last()
             val first = quotas.first()
             b.tvSimQuota.text = if (count == 1) {
-                "Pago único: ${CurrencyManager.format(total, context)}"
+                tr(R.string.c_pago_unico_2, CurrencyManager.format(total, context))
             } else {
-                "$count cuotas $freqLabel de ${CurrencyManager.format(first, context)}"
+                tr(R.string.c_cuotas_de, count, freqLabel, CurrencyManager.format(first, context))
             }
             val lastNote = if (count > 1 && kotlin.math.abs(last - first) >= 0.01) {
-                " (la última de ${CurrencyManager.format(last, context)})"
+                tr(R.string.c_la_ultima_de, CurrencyManager.format(last, context))
             } else ""
             b.tvSimTotal.text = tr(R.string.c_total_a_cobrar, CurrencyManager.format(total, context), lastNote)
             b.tvSimProfit.text = tr(R.string.c_ganancia_de_interes, CurrencyManager.format(total - amount, context), formatPercent(interest))

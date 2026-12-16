@@ -123,9 +123,9 @@ object MarketplaceFeaturedRow {
                     b.tvFeaturedRowBadge.visibility = View.VISIBLE
                     b.tvFeaturedRowPrice.text = item.name
                     b.tvFeaturedRowName.text = when (item.campaign.businessType) {
-                        "HOTEL" -> "Hospedaje · Ver página"
-                        "LOANS" -> "Préstamos · Ver página"
-                        else -> "Tienda · Ver página"
+                        "HOTEL" -> tr(R.string.c_hospedaje_ver_pagina)
+                        "LOANS" -> tr(R.string.c_prestamos_ver_pagina)
+                        else -> tr(R.string.c_tienda_ver_pagina)
                     }
                     com.gomezmart.app.util.ProductCardVisualHelper.loadProductImage(
                         imageView = b.ivFeaturedRowImage,

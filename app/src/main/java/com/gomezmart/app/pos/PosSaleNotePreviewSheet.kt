@@ -140,7 +140,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_58MM,
             ignoreCase = true
         )
-        binding.tvTicketFormatBadge.text = if (is58mm) "58 mm · Térmico B/N" else "80 mm · Térmico B/N"
+        binding.tvTicketFormatBadge.text = if (is58mm) "58 mm · Térmico B/N" else tr(R.string.c_80_mm_termico_b_n)
         binding.tvReceiptPreview.textSize = if (is58mm) 11f else 9.5f
 
         val payload = buildTicketPayload(items, cfg, logoBitmap = null)
@@ -166,18 +166,18 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
                     }.getOrNull()
                     if (fetched != null) {
                         monoLogo = ThermalPrinterManager.toThermalMonochromePreview(fetched, maxWidthPx = maxLogoWidth)
-                        caption = "Logo térmico B/N: Tu empresa (Plan $planDisplayName)"
+                        caption = tr(R.string.c_logo_termico_b_n_tu_empresa, planDisplayName)
                     } else {
                         monoLogo = loadGoMezMartMonoLogo(appCtx, maxLogoWidth)
-                        caption = "Logo térmico B/N: GoMezMart (no se pudo cargar tu logo)"
+                        caption = tr(R.string.c_logo_termico_b_n_gomezmart_no)
                     }
                 } else {
                     monoLogo = loadGoMezMartMonoLogo(appCtx, maxLogoWidth)
-                    caption = "Logo térmico B/N: GoMezMart (sube un logo en tu perfil)"
+                    caption = tr(R.string.c_logo_termico_b_n_gomezmart_sube)
                 }
             } else {
                 monoLogo = loadGoMezMartMonoLogo(appCtx, maxLogoWidth)
-                caption = "Logo térmico B/N: GoMezMart (Plan $planDisplayName)"
+                caption = tr(R.string.c_logo_termico_b_n_gomezmart_plan, planDisplayName)
             }
 
             withContext(Dispatchers.Main) {
@@ -266,7 +266,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             binding.tvPrinterStatus.text = if (pairedPrinters.size > 1) {
                 "Tiquetera vinculada · ${pairedPrinters.size} disponibles"
             } else {
-                "Tiquetera vinculada lista para imprimir"
+                tr(R.string.c_tiquetera_vinculada_lista_para_imprimir)
             }
             binding.btnPrinterAction.text = tr(R.string.c_cambiar)
             binding.cardPrinterStatus.setCardBackgroundColor(ContextCompat.getColor(ctx, R.color.emerald_50))
@@ -301,7 +301,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
 
         val options = pairedPrinters.map { printer ->
             if (printer.address == selectedPrinter?.address) "✓ ${printer.name}" else printer.name
-        } + "➕ Vincular nueva tiquetera (Bluetooth)"
+        } + tr(R.string.c_vincular_nueva_tiquetera_bluetooth)
 
         AlertDialog.Builder(ctx)
             .setTitle(tr(R.string.c_seleccionar_tiquetera))
@@ -349,7 +349,7 @@ class PosSaleNotePreviewSheet : BottomSheetDialogFragment() {
             }.onFailure { err ->
                 Toast.makeText(
                     ctx,
-                    err.message ?: "No se pudo conectar con ${printer.name}",
+                    err.message ?: tr(R.string.c_no_se_pudo_conectar_con, printer.name),
                     Toast.LENGTH_LONG
                 ).show()
             }

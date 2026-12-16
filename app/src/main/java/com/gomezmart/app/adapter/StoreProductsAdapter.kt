@@ -12,6 +12,7 @@ import com.gomezmart.app.databinding.ItemMarketplaceGridProductBinding
 import com.gomezmart.app.util.ProductCardVisualHelper
 import com.gomezmart.app.util.ProductMarketplacePolicy
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class StoreProductsAdapter(
     private val onClick: (MarketplaceProduct) -> Unit
@@ -104,7 +105,7 @@ class StoreProductsAdapter(
             // Badge de escasez (solo productos con stock bajo positivo)
             if (p.storeType != "HOTEL" && p.stock in 1..2) {
                 tvProductHighlightBadge.visibility = View.VISIBLE
-                tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else "Últimos ${p.stock}"
+                tvProductHighlightBadge.text = if (p.stock == 1) "Último 1" else tr(R.string.c_ultimos, p.stock)
             } else {
                 tvProductHighlightBadge.visibility = View.GONE
             }

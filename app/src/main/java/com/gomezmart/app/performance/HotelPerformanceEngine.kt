@@ -10,6 +10,7 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /** Cálculo puro del Rendimiento del Hospedaje (ocupación, tarifa promedio, ingreso por habitación…). */
 object HotelPerformanceEngine {
@@ -255,17 +256,17 @@ object HotelPerformanceEngine {
         pending: Double, pendingGuests: Int, weekendAhead: Int?
     ): List<StorePerformanceEngine.Insight> {
         val out = mutableListOf<StorePerformanceEngine.Insight>()
-        if (pending > 0.009) out += StorePerformanceEngine.Insight("${StorePerformanceEngine.money(pending)} pendientes de $pendingGuests ${if (pendingGuests == 1) "huésped alojado" else "huéspedes alojados"} ahora. Cobra antes del check-out.")
-        if (weekendAhead != null && weekendAhead >= 80) out += StorePerformanceEngine.Insight("Este fin de semana ya tienes $weekendAhead% reservado. Puedes subir la tarifa.")
+        if (pending > 0.009) out += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_pendientes_de_ahora_cobra_antes_del, StorePerformanceEngine.money(pending), pendingGuests, if (pendingGuests == 1) "huésped alojado" else "huéspedes alojados"))
+        if (weekendAhead != null && weekendAhead >= 80) out += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_este_fin_de_semana_ya_tienes, weekendAhead))
         idle.firstOrNull()?.let { (room, d) ->
-            out += StorePerformanceEngine.Insight("Hab. $room lleva $d días sin alquilarse. Revísala o destácala en el Mercado.", StorePerformanceEngine.Insight.Action.FEATURED)
+            out += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_hab_lleva_dias_sin_alquilarse_revisala, room, d), StorePerformanceEngine.Insight.Action.FEATURED)
         }
         if (days >= 14) {
             val withData = weekdayOcc.indices.filter { weekdayOcc[it] > 0 }
             if (withData.size >= 4) {
                 val low = withData.minByOrNull { weekdayOcc[it] }!!
                 val high = withData.maxByOrNull { weekdayOcc[it] }!!
-                if (weekdayOcc[high] - weekdayOcc[low] >= 30) out += StorePerformanceEngine.Insight("Los ${WEEKDAYS[low]} solo llenas ${weekdayOcc[low]}%. Una tarifa especial ese día puede atraer más huéspedes.")
+                if (weekdayOcc[high] - weekdayOcc[low] >= 30) out += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_los_solo_llenas_una_tarifa_especial, WEEKDAYS[low], weekdayOcc[low]))
             }
         }
         return out.take(4)

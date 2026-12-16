@@ -72,7 +72,7 @@ class DebtorPdfGenerator(private val context: Context) {
                 canvas.drawText("📞 Contacto: $bPhone", 50f, headerY, paint)
             }
         } else {
-            canvas.drawText("Generado el: ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())}", 50f, headerY, paint)
+            canvas.drawText(tr(com.gomezmart.app.R.string.c_generado_el_2, SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())), 50f, headerY, paint)
         }
         
         // Línea divisoria
@@ -81,7 +81,7 @@ class DebtorPdfGenerator(private val context: Context) {
 
         // --- 3. DATOS DEL CLIENTE ---
         boldPaint.textSize = 14f; boldPaint.color = Color.BLACK
-        canvas.drawText("INFORMACIÓN DEL CLIENTE", 50f, 170f, boldPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_informacion_del_cliente), 50f, 170f, boldPaint)
         
         paint.textSize = 12f; paint.color = Color.DKGRAY
         canvas.drawText("Nombre: ${debtor.nombre.uppercase()}", 50f, 195f, paint)
@@ -91,7 +91,7 @@ class DebtorPdfGenerator(private val context: Context) {
         
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         if (debtor.fechaCobro > 0) {
-            canvas.drawText("Fecha Límite de Pago: ${sdf.format(Date(debtor.fechaCobro))}", 50f, 235f, paint)
+            canvas.drawText(tr(com.gomezmart.app.R.string.c_fecha_limite_de_pago, sdf.format(Date(debtor.fechaCobro))), 50f, 235f, paint)
         }
 
         // --- 4. CUADRO DE DEUDA DESTACADO ---
@@ -115,38 +115,38 @@ class DebtorPdfGenerator(private val context: Context) {
         val messages = if (isProfessional) {
             listOf(
                 "Estimado(a) ${debtor.nombre},",
-                "En *$senderLabel* valoro mucho su preferencia y confianza. Trabajo día a día",
+                tr(com.gomezmart.app.R.string.c_en_valoro_mucho_su_preferencia_y, senderLabel),
                 "para ofrecerle el mejor servicio y calidad que usted se merece.",
                 "",
-                "Le envío este documento como un recordatorio formal de su saldo pendiente.",
-                "Mantener sus cuentas al día me permite seguir brindándole beneficios exclusivos",
+                tr(com.gomezmart.app.R.string.c_le_envio_este_documento_como_un),
+                tr(com.gomezmart.app.R.string.c_mantener_sus_cuentas_al_dia_me),
                 "y una atención de primera clase.",
                 "",
-                "💳 MÉTODOS DE PAGO DISPONIBLES:",
-                "- Transferencia bancaria o depósitos.",
-                "- Pagos directos en mi local.",
-                "- Billeteras digitales (Yape/Plin) al número: $bPhone",
+                tr(com.gomezmart.app.R.string.c_metodos_de_pago_disponibles),
+                tr(com.gomezmart.app.R.string.c_transferencia_bancaria_o_depositos),
+                tr(com.gomezmart.app.R.string.c_pagos_directos_en_mi_local),
+                tr(com.gomezmart.app.R.string.c_billeteras_digitales_yape_plin_al_numero, bPhone),
                 "",
-                "Si ya realizó el pago, por favor ignore este mensaje y envíeme el comprobante",
+                tr(com.gomezmart.app.R.string.c_si_ya_realizo_el_pago_por),
                 "para actualizar mi sistema. ¡Muchas gracias por su puntualidad!"
             )
         } else {
             listOf(
                 "Hola ${debtor.nombre},",
-                "Espero que te encuentres muy bien.",
+                tr(com.gomezmart.app.R.string.c_espero_que_te_encuentres_muy_bien),
                 "",
-                "Te envío este pequeño recordatorio sobre el saldo pendiente que tengo",
+                tr(com.gomezmart.app.R.string.c_te_envio_este_pequeno_recordatorio_sobre),
                 "registrado con $senderLabel por el valor mencionado arriba.",
                 "",
-                "Agradecería mucho que pudieras ponerte al día en cuanto te sea posible.",
-                "Esto me ayuda a seguir trabajando contigo de la mejor manera.",
+                tr(com.gomezmart.app.R.string.c_agradeceria_mucho_que_pudieras_ponerte_a),
+                tr(com.gomezmart.app.R.string.c_esto_me_ayuda_a_seguir_trabajando),
                 "",
                 "💰 MEDIOS DE PAGO:",
-                "- En efectivo o transferencia.",
+                tr(com.gomezmart.app.R.string.c_en_efectivo_o_transferencia),
                 "- Billeteras digitales: $bPhone",
                 "",
-                "Cualquier duda o si ya realizaste el pago, solo avísame.",
-                "¡Que tengas un excelente día!"
+                tr(com.gomezmart.app.R.string.c_cualquier_duda_o_si_ya_realizaste),
+                tr(com.gomezmart.app.R.string.c_que_tengas_un_excelente_dia)
             )
         }
 
@@ -158,7 +158,7 @@ class DebtorPdfGenerator(private val context: Context) {
         // --- 6. PIE DE PÁGINA ---
         paint.textSize = 9f; paint.color = Color.LTGRAY
         val sdfFull = SimpleDateFormat("dd 'de' MMMM 'de' yyyy, HH:mm", Locale("es", "PE"))
-        canvas.drawText("Documento informativo generado por GoMezMart.", 50f, 780f, paint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_documento_informativo_generado_por_gomez), 50f, 780f, paint)
         canvas.drawText("Emisión: ${sdfFull.format(Date())}", 50f, 795f, paint)
         
         if (isProfessional) {

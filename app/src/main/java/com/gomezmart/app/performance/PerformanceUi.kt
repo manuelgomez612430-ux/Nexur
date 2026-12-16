@@ -265,7 +265,7 @@ class PerformanceUi(val ctx: Context) {
         val r = row(14)
         r.addView(ScoreRingView(ctx, score), LinearLayout.LayoutParams(dp(76), dp(76)))
         val col = column(4)
-        col.addView(title("Salud del negocio: $label"))
+        col.addView(title(tr(R.string.c_salud_del_negocio_2, label)))
         signals.forEach { (ok, s) ->
             col.addView(text((if (ok) "✓ " else "! ") + s, 12.5f, if (ok) Palette.MUTED else Palette.AMBER))
         }
@@ -361,7 +361,7 @@ private class StackedBarView(ctx: Context, private val parts: List<Pair<Float, I
 private class ScoreRingView(ctx: Context, private val score: Int) : View(ctx) {
     private val p = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val t = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
-    init { contentDescription = "Puntaje $score de 100" }
+    init { contentDescription = tr(R.string.c_puntaje_de_100, score) }
     override fun onDraw(c: Canvas) {
         val sw = width * 0.11f
         p.strokeWidth = sw

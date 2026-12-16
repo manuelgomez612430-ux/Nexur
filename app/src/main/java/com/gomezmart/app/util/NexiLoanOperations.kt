@@ -75,10 +75,10 @@ object NexiLoanOperations {
         frequency: String
     ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
         val name = clientName.trim().replace(Regex("\\s+"), " ")
-        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "Dime el nombre del cliente.")
-        if (amount <= 0.0) return@withContext NexiBusinessOperations.OperationResult(false, "Dime el monto que vas a prestar.")
+        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_nombre_del_cliente))
+        if (amount <= 0.0) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_monto_que_vas_a))
         if (interestPercent < 0.0 || interestPercent > 1000.0) {
-            return@withContext NexiBusinessOperations.OperationResult(false, "Revisa el interés: debe estar entre 0 y 1000 %.")
+            return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_revisa_el_interes_debe_estar_entre))
         }
         val freq = if (frequency in FREQUENCIES) frequency else "DAILY"
         val n = if (freq == "NONE") 1 else installments.coerceIn(1, 365)
@@ -99,7 +99,7 @@ object NexiLoanOperations {
             dao.insertClient(LoanClientEntity(id = clientId, name = displayName))
             val clientLog = MovementLogEntity(
                 type = "CLIENT_CREATED", title = "Nuevo Cliente",
-                description = "Cliente registrado por Nexi: $displayName", value = "",
+                description = tr(com.gomezmart.app.R.string.c_cliente_registrado_por_nexi, displayName), value = "",
                 colorHex = "#3B82F6", iconRes = android.R.drawable.ic_input_add
             )
             db.movementLogDao().insert(clientLog)
@@ -132,7 +132,7 @@ object NexiLoanOperations {
                 success = true,
                 message = "✅ Aumenté la deuda de **$displayName** en **${CurrencyManager.format(amount, context)}** " +
                     "(+${CurrencyManager.format(total, context)} a pagar en $n cuota(s)). Ahora debe en total " +
-                    "**${CurrencyManager.format(updated.totalToPay, context)}** en el mismo préstamo.",
+                    tr(com.gomezmart.app.R.string.c_en_el_mismo_prestamo, CurrencyManager.format(updated.totalToPay, context)),
                 undoAction = {
                     withContext(Dispatchers.IO) {
                         newInsts.forEach { dao.updateInstallment(it.copy(isDeleted = true, isSynced = false)) }
@@ -141,7 +141,7 @@ object NexiLoanOperations {
                         dao.updateLoan(reverted)
                         sync.syncLoanToCloud(reverted)
                         sync.scheduleOfflineSync()
-                        "↩️ Quité el aumento de **$displayName**; el préstamo quedó como antes."
+                        tr(com.gomezmart.app.R.string.c_quite_el_aumento_de_el_prestamo, displayName)
                     }
                 }
             )
@@ -169,7 +169,7 @@ object NexiLoanOperations {
                         dao.updateLoan(removed)
                         sync.syncLoanToCloud(removed)
                         sync.scheduleOfflineSync()
-                        "↩️ Anulé el préstamo a **$displayName**."
+                        tr(com.gomezmart.app.R.string.c_anule_el_prestamo_a, displayName)
                     }
                 }
             )
@@ -177,7 +177,7 @@ object NexiLoanOperations {
 
         val log = MovementLogEntity(
             type = "LOAN_CREATED", title = if (active != null) "Aumento de deuda" else "Nuevo Préstamo",
-            description = "Préstamo a $displayName (por Nexi) • Capital: ${CurrencyManager.format(amount, context)} • Total: ${CurrencyManager.format(total, context)}",
+            description = tr(com.gomezmart.app.R.string.c_prestamo_a_por_nexi_capital_total, displayName, CurrencyManager.format(amount, context), CurrencyManager.format(total, context)),
             value = CurrencyManager.format(amount, context), colorHex = "#2563EB", iconRes = android.R.drawable.ic_menu_send
         )
         db.movementLogDao().insert(log)
@@ -199,14 +199,14 @@ object NexiLoanClientOperations {
         doc: String
     ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
         val clean = name.trim().replace(Regex("\\s+"), " ")
-        if (clean.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "Dime el nombre del cliente.")
+        if (clean.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_nombre_del_cliente))
         val db = AppDatabase.getDatabase(context)
         val dao = db.loanDao()
         val existing = dao.getAllClientsOnce().firstOrNull {
             !it.isDeleted && NexiNameMatcher.normalize(it.name) == NexiNameMatcher.normalize(clean)
         }
         if (existing != null) {
-            return@withContext NexiBusinessOperations.OperationResult(false, "**${existing.name}** ya está registrado como cliente.")
+            return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_ya_esta_registrado_como_cliente, existing.name))
         }
         val client = LoanClientEntity(
             name = clean.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } },
@@ -216,7 +216,7 @@ object NexiLoanClientOperations {
         dao.insertClient(client)
         val log = MovementLogEntity(
             type = "CLIENT_CREATED", title = "Nuevo Cliente",
-            description = "Cliente registrado por Nexi: ${client.name}", value = "",
+            description = tr(com.gomezmart.app.R.string.c_cliente_registrado_por_nexi, client.name), value = "",
             colorHex = "#3B82F6", iconRes = android.R.drawable.ic_input_add
         )
         db.movementLogDao().insert(log)
@@ -225,12 +225,12 @@ object NexiLoanClientOperations {
         sm.scheduleOfflineSync()
         NexiBusinessOperations.OperationResult(
             success = true,
-            message = "👤 Cliente **${client.name}** registrado" + (if (client.phone.isNotBlank()) " (tel. ${client.phone})" else "") + ". ¿Le hago un préstamo?",
+            message = "👤 Cliente **${client.name}** registrado" + (if (client.phone.isNotBlank()) " (tel. ${client.phone})" else "") + tr(com.gomezmart.app.R.string.c_le_hago_un_prestamo),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     dao.updateClient(client.copy(isDeleted = true, isSynced = false))
                     sm.scheduleOfflineSync()
-                    "↩️ Quité al cliente **${client.name}**."
+                    tr(com.gomezmart.app.R.string.c_quite_al_cliente, client.name)
                 }
             }
         )

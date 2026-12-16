@@ -179,7 +179,7 @@ class HomeFragment : Fragment() {
         homeBinding.btnProductsPlanPro.visibility = View.VISIBLE
         homeBinding.btnProductsPlanPro.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(com.gomezmart.app.R.string.c_obtener_el_plan_profesional_y_la)) == true) return@setOnClickListener
             val hasCourtesy = com.gomezmart.app.util.BillingManager.hasActiveCourtesyPlan(ctx)
             val activeTier = com.gomezmart.app.util.BillingManager.getActiveTier(ctx)
             if (hasCourtesy) {
@@ -382,7 +382,7 @@ class HomeFragment : Fragment() {
 
     private fun handleMarketClick() {
         val baseActivity = activity as? BaseActivity
-        if (baseActivity?.requireLoginForGuest("publicar o editar tu tienda en el Mercado en Línea") == true) return
+        if (baseActivity?.requireLoginForGuest(tr(com.gomezmart.app.R.string.c_publicar_o_editar_tu_tienda_en)) == true) return
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
         val ctx = context ?: return
         val prefs = ctx.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
@@ -458,7 +458,7 @@ class HomeFragment : Fragment() {
         val b = _binding ?: return
         if (total <= 0) return
         b.tvMarketHeroSubtitle.text = if (total == 1) "👀 1 visita esta semana · Edita vitrina y ofertas"
-            else "👀 $total visitas esta semana · Edita vitrina y ofertas"
+            else tr(com.gomezmart.app.R.string.c_visitas_esta_semana_edita_vitrina_y, total)
     }
 
     private fun renderDebtorsBadge(overdue: Int) {
@@ -548,7 +548,7 @@ class HomeFragment : Fragment() {
         } else {
             homeBinding.tvMainBusinessName.text = tr(com.gomezmart.app.R.string.c_hola, userFullName)
             homeBinding.tvWelcomeSubtitle.visibility = View.VISIBLE
-            homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel ?: "Panel de control"
+            homeBinding.tvWelcomeSubtitle.text = resolvedBizLabel ?: tr(com.gomezmart.app.R.string.c_panel_de_control)
         }
         
         val currency = bizPrefs.getString("currency_symbol", "S/") ?: "S/"
@@ -663,7 +663,7 @@ class HomeFragment : Fragment() {
         val total = pending + out
         homeBinding.rowParaHoyPedidos.visibility = if (pending > 0) View.VISIBLE else View.GONE
         homeBinding.tvParaHoyPedidos.text =
-            if (pending == 1) "1 pedido espera envío" else "$pending pedidos esperan envío"
+            if (pending == 1) "1 pedido espera envío" else tr(com.gomezmart.app.R.string.c_pedidos_esperan_envio, pending)
         homeBinding.rowParaHoyAgotados.visibility = if (out > 0) View.VISIBLE else View.GONE
         homeBinding.tvParaHoyAgotados.text =
             if (out == 1) "1 producto agotado" else "$out productos agotados"

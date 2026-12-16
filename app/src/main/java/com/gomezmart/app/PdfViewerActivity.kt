@@ -135,7 +135,7 @@ class PdfViewerActivity : BaseActivity() {
 
         val phone = guestPhone ?: ""
         val name = guestName ?: "Cliente"
-        val message = "Hola *$name*, te envío el documento PDF de parte de GOMEZMART. 😊"
+        val message = tr(R.string.c_hola_te_envio_el_documento_pdf, name)
 
         try {
             val uri = resolveShareablePdfUri(currentPdf)

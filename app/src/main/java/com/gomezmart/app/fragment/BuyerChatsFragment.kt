@@ -249,14 +249,14 @@ class BuyerChatsFragment : Fragment() {
         if (showHint) {
             val missing = backupChats - localDirectRows.size
             binding.tvCloudSyncHintTitle.text = if (localDirectRows.isEmpty()) {
-                "¿No ves tus mensajes anteriores?"
+                tr(com.gomezmart.app.R.string.c_no_ves_tus_mensajes_anteriores)
             } else {
-                "Tienes chats en tu copia de seguridad"
+                tr(com.gomezmart.app.R.string.c_tienes_chats_en_tu_copia_de)
             }
             binding.tvCloudSyncHintSubtitle.text = if (missing == 1) {
-                "Encontramos 1 chat en tu copia de la nube que no está en este teléfono. Toca para recuperarlo."
+                tr(com.gomezmart.app.R.string.c_encontramos_1_chat_en_tu_copia)
             } else {
-                "Encontramos $missing chats en tu copia de la nube que no están en este teléfono. Toca para recuperarlos."
+                tr(com.gomezmart.app.R.string.c_encontramos_chats_en_tu_copia_de, missing)
             }
         }
     }
@@ -381,9 +381,9 @@ class BuyerChatsFragment : Fragment() {
                 else -> ChatsTab.ALL
             }
             binding.etSearchUserChat.hint = when (currentChatsTab) {
-                ChatsTab.FRIENDS -> "Buscar amigos o solicitudes..."
-                ChatsTab.UNREAD -> "Buscar en no leídos..."
-                ChatsTab.ALL -> "Buscar chats o personas..."
+                ChatsTab.FRIENDS -> tr(com.gomezmart.app.R.string.c_buscar_amigos_o_solicitudes)
+                ChatsTab.UNREAD -> tr(com.gomezmart.app.R.string.c_buscar_en_no_leidos)
+                ChatsTab.ALL -> tr(com.gomezmart.app.R.string.c_buscar_chats_o_personas)
             }
             applyCurrentChatsFilter()
         }
@@ -829,11 +829,11 @@ class BuyerChatsFragment : Fragment() {
             binding.layoutEmptyChats.visibility = if (isEmpty && !isGuestMode()) View.VISIBLE else View.GONE
             if (isEmpty) {
                 binding.tvEmptyChatsEmoji.text = "🤝"
-                binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else "Aún no tienes amigos"
+                binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else tr(com.gomezmart.app.R.string.c_aun_no_tienes_amigos)
                 binding.tvEmptyChatsSubtitle.text = if (query.isNotEmpty()) {
                     "Prueba buscando otro nombre."
                 } else {
-                    "Conecta con personas en Comunidad o escaneando su Código QR para verlas aquí junto con tus solicitudes."
+                    tr(com.gomezmart.app.R.string.c_conecta_con_personas_en_comunidad_o)
                 }
                 binding.btnEmptyOpenCommunity.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
             } else {
@@ -891,11 +891,11 @@ class BuyerChatsFragment : Fragment() {
                 }
                 else -> {
                     binding.tvEmptyChatsEmoji.text = "💬"
-                    binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else "Aún no tienes chats"
+                    binding.tvEmptyChatsTitle.text = if (query.isNotEmpty()) "Sin resultados" else tr(com.gomezmart.app.R.string.c_aun_no_tienes_chats)
                     binding.tvEmptyChatsSubtitle.text = if (query.isNotEmpty()) {
-                        "Prueba buscando otro nombre o mensaje."
+                        tr(com.gomezmart.app.R.string.c_prueba_buscando_otro_nombre_o_mensaje)
                     } else {
-                        "Si ya tenías mensajes antes, sincroniza con la nube para recuperarlos al instante."
+                        tr(com.gomezmart.app.R.string.c_si_ya_tenias_mensajes_antes_sincroniza)
                     }
                     val isSignedIn = auth.currentUser != null && auth.currentUser?.isAnonymous != true
                     binding.btnEmptySyncCloud.visibility = if (query.isEmpty() && isSignedIn) View.VISIBLE else View.GONE
@@ -914,7 +914,7 @@ class BuyerChatsFragment : Fragment() {
         val unreadCount = allSys.count { it.first > lastRead }
         val latestEntry = allSys.firstOrNull()
         val preview = latestEntry?.second?.takeIf { it.isNotBlank() }
-            ?: "Avisos, comunicados oficiales e información del sistema."
+            ?: tr(com.gomezmart.app.R.string.c_avisos_comunicados_oficiales_e_informaci)
         val latestTs = latestEntry?.first ?: 0L
 
         val chat = DirectChat(
@@ -952,7 +952,7 @@ class BuyerChatsFragment : Fragment() {
             val unread = (row.chat.unreadCount[myUid] as? Number)?.toInt() ?: 0
             unread > 0
         }
-        binding.chipChatsUnread.text = if (unreadTotalChats > 0) "No leídos ($unreadTotalChats)" else "No leídos"
+        binding.chipChatsUnread.text = if (unreadTotalChats > 0) "No leídos ($unreadTotalChats)" else tr(com.gomezmart.app.R.string.c_no_leidos)
 
         applyCurrentChatsFilter()
     }
@@ -1313,7 +1313,7 @@ class BuyerChatsFragment : Fragment() {
     private fun openExistingChat(chat: DirectChat) {
         val base = activity as? BaseActivity
         if (chat.id == "AI_ASSISTANT_CHAT") {
-            if (base?.requireLoginForGuest("usar el Asesor IA") == true) return
+            if (base?.requireLoginForGuest(tr(com.gomezmart.app.R.string.c_usar_el_asesor_ia)) == true) return
             val intent = Intent(requireContext(), AiChatActivity::class.java)
             base?.startActivityWithFade(intent)
             return
@@ -1513,7 +1513,7 @@ class BuyerChatsFragment : Fragment() {
     }
 
     private fun showFriendOptionsDialog(item: FriendListItem) {
-        val options = arrayOf("Enviar mensaje 💬", "Eliminar de amigos")
+        val options = arrayOf("Enviar mensaje 💬", tr(com.gomezmart.app.R.string.c_eliminar_de_amigos))
         AlertDialog.Builder(requireContext())
             .setTitle(item.name)
             .setItems(options) { _, which ->
@@ -1645,7 +1645,7 @@ class BuyerChatsFragment : Fragment() {
             holder.tvName.text = item.name
             val title = item.businessTitle ?: "Comprador"
             holder.tvRole.text = if (item.requestDirection == FriendRequestDirection.INCOMING) {
-                "📩 Solicitud de amistad"
+                tr(com.gomezmart.app.R.string.c_solicitud_de_amistad)
             } else {
                 title
             }
@@ -2116,7 +2116,7 @@ class BuyerChatsFragment : Fragment() {
 
         btnPin.text = if (row.isPinned) "📌  Desfijar chat" else "📌  Fijar chat arriba"
         btnMute.text = if (row.isMuted) "🔔  Activar notificaciones" else "🔕  Silenciar notificaciones"
-        btnReadUnread.text = if (unread > 0) "✓  Marcar como leído" else "●  Marcar como no leído"
+        btnReadUnread.text = if (unread > 0) "✓  Marcar como leído" else tr(com.gomezmart.app.R.string.c_marcar_como_no_leido)
         if (accountStatus == "DELETED" || accountStatus == "MERGED") {
             btnDelete.text = tr(com.gomezmart.app.R.string.c_eliminar_conversacion_obsoleta)
         }

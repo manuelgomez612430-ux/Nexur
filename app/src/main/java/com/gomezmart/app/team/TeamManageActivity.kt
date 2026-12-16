@@ -96,10 +96,10 @@ class TeamManageActivity : BaseActivity() {
         binding.btnBackTeam.setOnClickListener { finish() }
         binding.tvBusinessSystemBadge.text = TeamPermissions.businessLabel(businessType)
         binding.tvRolesSummaryHint.text = when (businessType) {
-            "HOTEL" -> "Recepción, Limpieza, Mantenimiento o Administración."
-            "PRODUCTS" -> "Ventas, Almacén, Finanzas o Administración."
-            "LOANS" -> "Cobranza, Asesor, Finanzas o Administración."
-            else -> "Define qué secciones puede ver y operar cada persona."
+            "HOTEL" -> tr(R.string.c_recepcion_limpieza_mantenimiento_o_admin)
+            "PRODUCTS" -> tr(R.string.c_ventas_almacen_finanzas_o_administracion)
+            "LOANS" -> tr(R.string.c_cobranza_asesor_finanzas_o_administracio)
+            else -> tr(R.string.c_define_que_secciones_puede_ver_y)
         }
 
         binding.rvCollaborators.layoutManager = LinearLayoutManager(this)
@@ -175,7 +175,7 @@ class TeamManageActivity : BaseActivity() {
         if (hasInvites) {
             binding.tvOpenInvitesTitle.text =
                 if (openInvites.size == 1) "1 código de invitación activo"
-                else "${openInvites.size} códigos de invitación activos"
+                else tr(R.string.c_codigos_de_invitacion_activos_2, openInvites.size)
             val nextExpire = SimpleDateFormat("dd/MM HH:mm", Locale.getDefault())
                 .format(Date(openInvites.first().expiresAt))
             binding.tvOpenInvitesSub.text = tr(R.string.c_proximo_vencimiento_toca_para_revisar_o, nextExpire)
@@ -239,9 +239,9 @@ class TeamManageActivity : BaseActivity() {
                 cat = cat,
                 roles = roles,
                 stepLabel = "PASO 1 DE 2 · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}",
-                title = "¿Qué hará esta persona?",
+                title = tr(R.string.c_que_hara_esta_persona),
                 initialRoleKey = initialKey,
-                confirmLabelFor = { r -> "Continuar con ${r.label}" },
+                confirmLabelFor = { r -> tr(R.string.c_continuar_con, r.label) },
                 onConfirm = { chosen -> askEmailAndCreate(chosen) }
             )
         }
@@ -391,7 +391,7 @@ class TeamManageActivity : BaseActivity() {
 
         sheetBinding.tvCreatedCodeValue.text = created.code
         sheetBinding.tvCreatedCodeMeta.text = buildString {
-            if (email.isNotBlank()) append("Solo para $email · ")
+            if (email.isNotBlank()) append(tr(R.string.c_solo_para, email))
             append("Un solo uso · vence $expires")
         }
         qrBitmap(TeamJoinFlow.QR_PREFIX + created.code.replace("-", ""))?.let {
@@ -399,8 +399,8 @@ class TeamManageActivity : BaseActivity() {
         }
 
         val shareText = "Únete al equipo de $bizName en GoMezMart como $roleLabel.\n" +
-            "Abre la app, toca \"Unirme a un equipo con código\" y escribe: ${created.code}\n" +
-            "El código vence el $expires y sirve una sola vez."
+            tr(R.string.c_abre_la_app_toca_unirme_a, created.code) +
+            tr(R.string.c_el_codigo_vence_el_y_sirve, expires)
 
         val dialog = createStyledBottomSheet(sheetBinding.root, sheetBinding.contentCodeCreated)
         sheetBinding.btnCloseCodeCreated.setOnClickListener { dialog.dismiss() }
@@ -412,7 +412,7 @@ class TeamManageActivity : BaseActivity() {
             startActivity(
                 Intent.createChooser(
                     Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, shareText),
-                    "Compartir código"
+                    tr(R.string.c_compartir_codigo)
                 )
             )
         }
@@ -607,23 +607,23 @@ class TeamManageActivity : BaseActivity() {
         }
 
         if (member.isActive) {
-            addActionCard("Programar pago", "Sueldo, frecuencia y aviso el día de pago") {
+            addActionCard("Programar pago", tr(R.string.c_sueldo_frecuencia_y_aviso_el_dia)) {
                 startActivity(TeamWorkActivity.payIntent(this, businessType, member.uid, member.name, role, TeamWorkActivity.PAY_SCHEDULE))
             }
-            addActionCard("Registrar pago", "Anota un pago hecho; queda en el historial") {
+            addActionCard("Registrar pago", tr(R.string.c_anota_un_pago_hecho_queda_en)) {
                 startActivity(TeamWorkActivity.payIntent(this, businessType, member.uid, member.name, role, TeamWorkActivity.PAY_REGISTER))
             }
         }
-        addActionCard("Cambiar rol", "Aplica los permisos predefinidos de otro rol") { changeRole(member) }
-        addActionCard("Ajustar permisos", "Activa o desactiva cada sección de forma individual") { editPermissions(member) }
+        addActionCard("Cambiar rol", tr(R.string.c_aplica_los_permisos_predefinidos_de_otro)) { changeRole(member) }
+        addActionCard("Ajustar permisos", tr(R.string.c_activa_o_desactiva_cada_seccion_de)) { editPermissions(member) }
         if (member.isActive) {
-            addActionCard("Suspender temporalmente", "Pausa su acceso al instante sin borrar sus permisos") { confirmSuspend(member) }
+            addActionCard("Suspender temporalmente", tr(R.string.c_pausa_su_acceso_al_instante_sin)) { confirmSuspend(member) }
         } else {
-            addActionCard("Reactivar acceso", "Devuelve el acceso con su rol y permisos guardados") {
+            addActionCard("Reactivar acceso", tr(R.string.c_devuelve_el_acceso_con_su_rol)) {
                 run(member, "Reactivado") { TeamRepository.updateMember(member.uid, status = "ACTIVE") }
             }
         }
-        addActionCard("Quitar del equipo", "Retira el acceso de forma definitiva", danger = true) { confirmRemove(member) }
+        addActionCard(tr(R.string.c_quitar_del_equipo), tr(R.string.c_retira_el_acceso_de_forma_definitiva), danger = true) { confirmRemove(member) }
         dialog.show()
     }
 
@@ -634,7 +634,7 @@ class TeamManageActivity : BaseActivity() {
             cat = cat,
             roles = roles,
             stepLabel = "CAMBIAR ROL · ${TeamPermissions.businessLabel(businessType).uppercase(Locale.ROOT)}",
-            title = "Rol de ${member.name}",
+            title = tr(R.string.c_rol_de, member.name),
             initialRoleKey = member.roles[businessType],
             confirmLabelFor = { r -> "Aplicar rol ${r.label}" },
             onConfirm = { chosen ->
@@ -745,10 +745,10 @@ class TeamManageActivity : BaseActivity() {
             .setTitle(tr(R.string.c_quitar_a, member.name))
             .setMessage(
                 if (onlyHere) "Deja de tener acceso a tu ${TeamPermissions.businessLabel(businessType)} al instante. Sigue en tus otros negocios."
-                else "Deja de tener acceso al instante. Para volver necesitará un código nuevo."
+                else tr(R.string.c_deja_de_tener_acceso_al_instante)
             )
             .setPositiveButton(tr(R.string.c_quitar_2)) { _, _ ->
-                run(member, "Quitado del equipo") {
+                run(member, tr(R.string.c_quitado_del_equipo)) {
                     TeamRepository.removeMember(member.uid, if (onlyHere) businessType else null)
                 }
             }

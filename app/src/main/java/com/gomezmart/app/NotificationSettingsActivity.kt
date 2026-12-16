@@ -51,7 +51,7 @@ class NotificationSettingsActivity : BaseActivity() {
         binding.switchNotifyAll.setOnCheckedChangeListener { _, isChecked ->
             savePreference("notify_all", isChecked)
             updateCategorySwitchesEnabledState(isChecked)
-            val msg = if (isChecked) "Todas las notificaciones activadas 🔔" else "Todas las notificaciones desactivadas 🔕"
+            val msg = if (isChecked) "Todas las notificaciones activadas 🔔" else tr(R.string.c_todas_las_notificaciones_desactivadas)
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
 

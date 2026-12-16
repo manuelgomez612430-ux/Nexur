@@ -121,7 +121,7 @@ object AiCreditsStoreSheet {
             BillingManager.TIER_VIP -> "💎 Plan VIP"
             BillingManager.TIER_BUSINESS -> "👑 Plan Empresarial"
             BillingManager.TIER_PRO -> "🛡️ Plan Profesional"
-            BillingManager.TIER_BASIC -> "⭐ Plan Básico"
+            BillingManager.TIER_BASIC -> tr(R.string.c_plan_basico)
             else -> ""
         }
         when {
@@ -134,7 +134,7 @@ object AiCreditsStoreSheet {
             isCourtesy -> {
                 tvPlanLabel.text = tr(R.string.c_cortesia, planName)
                 tvPlanGiftsText.text = tr(R.string.c_tu_es_de_cortesia_no_incluye, planName) +
-                    "Puedes usar la prueba gratis del Estudio IA (si aún no la usaste) o comprar una recarga."
+                    tr(R.string.c_puedes_usar_la_prueba_gratis_del)
                 btnSeePlans.visibility = View.GONE
             }
             else -> {
@@ -175,16 +175,16 @@ object AiCreditsStoreSheet {
             val cap = if (w.adDailyCap > 0) w.adDailyCap else adConfig.dailyViewCap
             val capped = w.adViewsTodayAt(System.currentTimeMillis()) >= cap
             val earnedNote = if (w.rewardCredits > 0) {
-                "\nYa tienes ${w.rewardCredits} crédito${if (w.rewardCredits == 1) "" else "s"} ganado${if (w.rewardCredits == 1) "" else "s"} con anuncios."
+                tr(R.string.c_ya_tienes_credito_ganado_con_anuncios, w.rewardCredits, if (w.rewardCredits == 1) "" else "s", if (w.rewardCredits == 1) "" else "s")
             } else ""
             tvAdInfo.text = tr(R.string.c_mira_anuncios_completos_cada_anuncios_re, perCredit, earnedNote)
             progressAd.max = perCredit
             progressAd.setProgressCompat(progress, true)
             val left = perCredit - progress
             tvAdProgress.text = when {
-                capped -> "Llegaste al límite de $cap anuncios por hoy. Vuelve mañana 🙌"
-                waitingAdCredit -> "⏳ Sumando tu anuncio… $progress de $perCredit"
-                else -> "$progress de $perCredit anuncios · faltan $left para tu próxima foto"
+                capped -> tr(R.string.c_llegaste_al_limite_de_anuncios_por, cap)
+                waitingAdCredit -> tr(R.string.c_sumando_tu_anuncio_de, progress, perCredit)
+                else -> tr(R.string.c_de_anuncios_faltan_para_tu_proxima, progress, perCredit, left)
             }
             when {
                 capped -> {
@@ -281,7 +281,7 @@ object AiCreditsStoreSheet {
                         if (dialog.isShowing && waitingAdCredit) {
                             waitingAdCredit = false
                             renderAd()
-                            showStatus("⏳ Google aún no confirma tu último anuncio; se sumará solo en unos minutos.")
+                            showStatus(tr(R.string.c_google_aun_no_confirma_tu_ultimo))
                         }
                     }, 60_000L)
                 },
@@ -289,13 +289,13 @@ object AiCreditsStoreSheet {
                     if (dialog.isShowing) {
                         showStatus(
                             if (earned) "✅ ¡Gracias! Tu anuncio se suma en unos segundos."
-                            else "El anuncio se cerró antes de terminar: no suma punto."
+                            else tr(R.string.c_el_anuncio_se_cerro_antes_de)
                         )
                         renderAd()
                     }
                 }
             )
-            if (!shown) showStatus("Preparando el anuncio… inténtalo en unos segundos.")
+            if (!shown) showStatus(tr(R.string.c_preparando_el_anuncio_intentalo_en_unos))
         }
 
         // Packs: se pintan con precio de referencia y se actualizan con el precio real de Play.
@@ -371,17 +371,17 @@ object AiCreditsStoreSheet {
                 val onBuy = View.OnClickListener {
                     val details = packDetails[productId]
                     if (details == null) {
-                        showStatus("Conectando con Google Play… inténtalo en unos segundos.")
+                        showStatus(tr(R.string.c_conectando_con_google_play_intentalo_en))
                         billing.queryAiCreditPacks { map ->
                             packDetails = map
                             if (dialog.isShowing) renderPacks()
-                            if (map.isEmpty()) showStatus("Los paquetes de créditos aún no están disponibles en Google Play.")
+                            if (map.isEmpty()) showStatus(tr(R.string.c_los_paquetes_de_creditos_aun_no))
                         }
                         return@OnClickListener
                     }
                     showStatus(null)
                     if (!billing.launchAiCreditPurchase(activity, details)) {
-                        showStatus("No se pudo abrir Google Play. Inténtalo de nuevo.")
+                        showStatus(tr(R.string.c_no_se_pudo_abrir_google_play_2))
                     }
                 }
                 buy.setOnClickListener(onBuy)
@@ -443,10 +443,10 @@ object AiCreditsStoreSheet {
             if (dialog.isShowing) {
                 when (event) {
                     is AiCreditPurchaseEvent.Credited -> {
-                        showStatus("✅ ¡Listo! Se sumaron ${event.credits} créditos a tu saldo.")
+                        showStatus(tr(R.string.c_listo_se_sumaron_creditos_a_tu, event.credits))
                         if (ledgerOpen) AiCreditsManager.loadRecentLedger { renderLedger(it) }
                     }
-                    AiCreditPurchaseEvent.Pending -> showStatus("⏳ Tu pago está pendiente. Los créditos llegarán cuando Google Play lo confirme.")
+                    AiCreditPurchaseEvent.Pending -> showStatus(tr(R.string.c_tu_pago_esta_pendiente_los_creditos))
                     AiCreditPurchaseEvent.Canceled -> showStatus(null)
                     is AiCreditPurchaseEvent.Failed -> showStatus(
                         if (event.code == "PLAY_API_NOT_CONFIGURED") "⏳ ${event.message}" else "⚠️ ${event.message}"

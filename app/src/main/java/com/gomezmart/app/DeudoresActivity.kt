@@ -270,16 +270,16 @@ class DeudoresActivity : BaseActivity() {
         binding.tvStatClientesValue.text = s.activeCount.toString()
 
         binding.tvDeudasSubtitle.text = when {
-            profiles.isEmpty() -> "Anota tu primer fiado para empezar a controlarlo"
-            s.activeCount == 0 -> "Todos tus clientes están al día 🎉"
-            s.dueSoonCount > 0 -> "${s.dueSoonCount} ${plural(s.dueSoonCount, "cliente vence", "clientes vencen")} hoy o en los próximos días"
+            profiles.isEmpty() -> tr(R.string.c_anota_tu_primer_fiado_para_empezar)
+            s.activeCount == 0 -> tr(R.string.c_todos_tus_clientes_estan_al_dia)
+            s.dueSoonCount > 0 -> tr(R.string.c_hoy_o_en_los_proximos_dias, s.dueSoonCount, plural(s.dueSoonCount, "cliente vence", "clientes vencen"))
             else -> "${s.activeCount} ${plural(s.activeCount, "cliente te debe", "clientes te deben")}"
         }
         if (s.overdueCount > 0) {
             binding.tvDeudasStatus.text = "● ${s.overdueCount} ${plural(s.overdueCount, "vencido", "vencidos")}"
             binding.tvDeudasStatus.setBackgroundResource(R.drawable.bg_deuda_status_pill_overdue)
         } else {
-            binding.tvDeudasStatus.text = if (s.activeCount == 0) "● Sin deudas" else "● Al día"
+            binding.tvDeudasStatus.text = if (s.activeCount == 0) "● Sin deudas" else tr(R.string.c_al_dia_3)
             binding.tvDeudasStatus.setBackgroundResource(R.drawable.bg_caja_status_pill_open)
         }
 
@@ -300,15 +300,15 @@ class DeudoresActivity : BaseActivity() {
             labels[i].text = moneyWithPct(s.aging[i], s.pending)
         }
         binding.tvAgingNote.text = buildString {
-            append("Este mes fiaste ${money(s.chargedThisMonth)} y cobraste ${money(s.collectedThisMonth)}.")
+            append(tr(R.string.c_este_mes_fiaste_y_cobraste, money(s.chargedThisMonth), money(s.collectedThisMonth)))
             val old = s.aging[2] + s.aging[3]
-            if (old > 0.004) append(" Tienes ${money(old)} con más de 60 días: es lo más difícil de cobrar.")
+            if (old > 0.004) append(tr(R.string.c_tienes_con_mas_de_60_dias, money(old)))
         }
 
         if (!overdueGreetingShown && s.overdueCount > 0) {
             overdueGreetingShown = true
             binding.root.postDelayed({
-                nexiWorried("Tienes ${s.overdueCount} ${plural(s.overdueCount, "cliente vencido", "clientes vencidos")} por ${money(s.overdue)}. ¿Les recordamos por WhatsApp? 📲")
+                nexiWorried(tr(R.string.c_tienes_por_les_recordamos_por_whatsapp, s.overdueCount, plural(s.overdueCount, "cliente vencido", "clientes vencidos"), money(s.overdue)))
             }, 900L)
         }
     }
@@ -326,13 +326,13 @@ class DeudoresActivity : BaseActivity() {
         binding.layoutEmptyDeudores.visibility = if (empty) View.VISIBLE else View.GONE
         if (empty) {
             val (emoji, title, subtitle) = when {
-                currentQuery.isNotBlank() -> Triple("🔎", "Sin resultados", "No hay clientes que coincidan con «${currentQuery.trim()}».")
-                profiles.isEmpty() -> Triple("📒", "Aún no has fiado", "Cuando fíes a un cliente, anótalo con «Nuevo fiado».")
-                currentFilter == Filter.OVERDUE -> Triple("✅", "Nadie está vencido", "Todos los que te deben están dentro de su fecha.")
-                currentFilter == Filter.DUE_SOON -> Triple("🗓️", "Nada vence pronto", "Ningún cliente vence hoy ni en los próximos ${DebtMath.DUE_SOON_DAYS} días.")
-                currentFilter == Filter.NO_DATE -> Triple("📅", "Todos tienen fecha", "Cada cliente que te debe tiene una fecha de pago.")
-                currentFilter == Filter.PAID -> Triple("🧾", "Aún no hay pagados", "Cuando un cliente pague todo, aparecerá aquí con su historial.")
-                else -> Triple("🎉", "¡Nadie te debe!", "Todos tus clientes están al día.")
+                currentQuery.isNotBlank() -> Triple("🔎", "Sin resultados", tr(R.string.c_no_hay_clientes_que_coincidan_con, currentQuery.trim()))
+                profiles.isEmpty() -> Triple("📒", tr(R.string.c_aun_no_has_fiado), tr(R.string.c_cuando_fies_a_un_cliente_anotalo))
+                currentFilter == Filter.OVERDUE -> Triple("✅", tr(R.string.c_nadie_esta_vencido), tr(R.string.c_todos_los_que_te_deben_estan))
+                currentFilter == Filter.DUE_SOON -> Triple("🗓️", "Nada vence pronto", tr(R.string.c_ningun_cliente_vence_hoy_ni_en, DebtMath.DUE_SOON_DAYS))
+                currentFilter == Filter.NO_DATE -> Triple("📅", "Todos tienen fecha", tr(R.string.c_cada_cliente_que_te_debe_tiene))
+                currentFilter == Filter.PAID -> Triple("🧾", tr(R.string.c_aun_no_hay_pagados), tr(R.string.c_cuando_un_cliente_pague_todo_aparecera))
+                else -> Triple("🎉", tr(R.string.c_nadie_te_debe), tr(R.string.c_todos_tus_clientes_estan_al_dia_2))
             }
             binding.tvEmptyEmoji.text = emoji
             binding.tvEmptyTitle.text = title
@@ -341,7 +341,7 @@ class DeudoresActivity : BaseActivity() {
     }
 
     private fun showSortDialog() {
-        val options = arrayOf("Mayor deuda", "Más antiguo primero", "Próximo a vencer", "Nombre (A–Z)")
+        val options = arrayOf("Mayor deuda", tr(R.string.c_mas_antiguo_primero), tr(R.string.c_proximo_a_vencer), "Nombre (A–Z)")
         val values = arrayOf(Sort.AMOUNT, Sort.OLDEST, Sort.DUE_DATE, Sort.NAME)
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_ordenar_clientes))
@@ -358,7 +358,7 @@ class DeudoresActivity : BaseActivity() {
     private fun updateSortLabel() {
         binding.btnSortDeudores.text = when (currentSort) {
             Sort.AMOUNT -> "Mayor deuda"
-            Sort.OLDEST -> "Más antiguo"
+            Sort.OLDEST -> tr(R.string.c_mas_antiguo)
             Sort.DUE_DATE -> "Vence primero"
             Sort.NAME -> "A–Z"
         }
@@ -422,8 +422,8 @@ class DeudoresActivity : BaseActivity() {
         sheet.barDetailPaid.requestLayout()
         sheet.tvDetailProgress.text = when {
             p.status == Status.PAID -> "Pagó todo lo que le fiaste ✓"
-            p.totalPaid <= 0.004 -> "Aún no ha hecho abonos"
-            else -> "Ha pagado el ${Math.round(paidPct * 100)}% de lo que le fiaste" +
+            p.totalPaid <= 0.004 -> tr(R.string.c_aun_no_ha_hecho_abonos)
+            else -> tr(R.string.c_ha_pagado_el_de_lo_que, Math.round(paidPct * 100)) +
                 (p.lastPayment?.let { " · último abono ${dayFmt.format(Date(it.time))}" } ?: "")
         }
 
@@ -459,7 +459,7 @@ class DeudoresActivity : BaseActivity() {
         }
         sheet.tvDetailHistoryTitle.text = tr(R.string.c_historial, rows.size)
         sheet.btnDetailMoreHistory.visibility = if (rows.size > HISTORY_PREVIEW) View.VISIBLE else View.GONE
-        sheet.btnDetailMoreHistory.text = if (detailShowAll) "Ver menos" else "Ver todo (${rows.size})"
+        sheet.btnDetailMoreHistory.text = if (detailShowAll) "Ver menos" else tr(R.string.c_ver_todo, rows.size)
         sheet.tvDetailHistoryHint.visibility = if (rows.any { !it.entry.isSynthetic }) View.VISIBLE else View.GONE
         return true
     }
@@ -480,7 +480,7 @@ class DeudoresActivity : BaseActivity() {
         }
         row.tvMovTitle.text = e.concept.ifBlank { if (e.isPayment) DebtMath.CONCEPT_PAYMENT else DebtMath.CONCEPT_CHARGE }
         row.tvMovSubtitle.text = if (e.isSynthetic) {
-            "Registrado antes del historial · saldo ${money(r.balanceAfter)}"
+            tr(R.string.c_registrado_antes_del_historial_saldo, money(r.balanceAfter))
         } else {
             "${fullFmt.format(Date(e.time))} · saldo ${money(r.balanceAfter)}"
         }
@@ -514,7 +514,7 @@ class DeudoresActivity : BaseActivity() {
                 SyncManager(this@DeudoresActivity).syncDebtorToCloud(updated)
             }
             SyncManager(this@DeudoresActivity).scheduleOfflineSync()
-            nexiSay(if (due > 0) "Listo: ${p.debtor.nombre} paga el ${dayYearFmt.format(Date(due))} 📅" else "Quité la fecha de pago de ${p.debtor.nombre}")
+            nexiSay(if (due > 0) "Listo: ${p.debtor.nombre} paga el ${dayYearFmt.format(Date(due))} 📅" else tr(R.string.c_quite_la_fecha_de_pago_de, p.debtor.nombre))
             loadDebtors()
         }
     }
@@ -552,7 +552,7 @@ class DeudoresActivity : BaseActivity() {
                 PaymentCheck.Ok -> {
                     val rest = DebtMath.roundMoney(p.balance - amount)
                     sheet.tvPayPreview.text = if (DebtMath.isZero(rest)) "🎉 Con este abono ${p.debtor.nombre} queda al día."
-                    else "Quedará debiendo ${money(rest)}."
+                    else tr(R.string.c_quedara_debiendo, money(rest))
                     sheet.tvPayPreview.setTextColor(color(R.color.slate_700))
                     sheet.tilPayAmount.error = null
                 }
@@ -689,7 +689,7 @@ class DeudoresActivity : BaseActivity() {
                 val dao = database.debtorDao()
                 // Se valida otra vez con el dato fresco: otro dispositivo pudo cobrar antes.
                 val fresh = dao.getDebtorById(debtorId)?.takeIf { !it.isDeleted }
-                    ?: return@withContext PayResult.Rejected("Ese cliente ya no existe")
+                    ?: return@withContext PayResult.Rejected(tr(R.string.c_ese_cliente_ya_no_existe))
                 if (PaymentGuard.exceedsPending(amount, fresh.deudaTotal) || amount <= 0.004) {
                     return@withContext PayResult.Rejected(PaymentGuard.overpaymentMessage(this@DeudoresActivity, fresh.deudaTotal))
                 }
@@ -710,7 +710,7 @@ class DeudoresActivity : BaseActivity() {
 
                 val log = MovementLogEntity(
                     type = "DEBTOR_PAYMENT",
-                    title = if (DebtMath.isZero(remaining)) "Deuda Liquidada" else "Pago de Deuda",
+                    title = if (DebtMath.isZero(remaining)) "Deuda Liquidada" else tr(R.string.c_pago_de_deuda),
                     description = "Cliente: ${fresh.nombre} · $method",
                     value = "+ ${CurrencyManager.format(amount, this@DeudoresActivity)}",
                     colorHex = "#10B981",
@@ -725,7 +725,7 @@ class DeudoresActivity : BaseActivity() {
                         val movement = CashRegisterMath.Movement(
                             type = CashRegisterMath.TYPE_IN,
                             amount = amount,
-                            note = "Cobro de deuda · ${fresh.nombre}".take(120),
+                            note = tr(R.string.c_cobro_de_deuda_2, fresh.nombre).take(120),
                             time = now,
                             by = actorName()
                         )
@@ -753,9 +753,9 @@ class DeudoresActivity : BaseActivity() {
                 is PayResult.Done -> {
                     val caja = if (result.addedToCaja) " Sumado a la caja." else ""
                     if (DebtMath.isZero(result.remaining)) {
-                        nexiCelebrate("¡${result.name} pagó todo! 🎉 Abono de ${money(result.amount)}.$caja")
+                        nexiCelebrate(tr(R.string.c_pago_todo_abono_de, result.name, money(result.amount), caja))
                     } else {
-                        nexiMoney("Abono de ${money(result.amount)} de ${result.name} 💰 Aún debe ${money(result.remaining)}.$caja")
+                        nexiMoney(tr(R.string.c_abono_de_de_aun_debe, money(result.amount), result.name, money(result.remaining), caja))
                     }
                     offerReceipt(result)
                 }
@@ -768,9 +768,9 @@ class DeudoresActivity : BaseActivity() {
     private fun offerReceipt(r: PayResult.Done) {
         if (r.phone.isBlank()) return
         val msg = buildString {
-            append("Hola *${r.name}*, ${if (isCollaborator()) "registramos" else "registré"} tu abono de *${money(r.amount)}* el ${fullFmt.format(Date())}. ✅\n\n")
-            if (DebtMath.isZero(r.remaining)) append("Tu cuenta quedó *pagada por completo*. ¡Muchas gracias! 🙌")
-            else append("Saldo pendiente: *${money(r.remaining)}*.\n¡Gracias por tu pago! 🙌")
+            append(tr(R.string.c_hola_tu_abono_de_el, r.name, if (isCollaborator()) "registramos" else "registré", money(r.amount), fullFmt.format(Date())))
+            if (DebtMath.isZero(r.remaining)) append(tr(R.string.c_tu_cuenta_quedo_pagada_por_completo))
+            else append(tr(R.string.c_saldo_pendiente_gracias_por_tu_pago, money(r.remaining)))
         }
         com.google.android.material.snackbar.Snackbar.make(binding.root, tr(R.string.c_abono_guardado), com.google.android.material.snackbar.Snackbar.LENGTH_LONG)
             .setAnchorView(binding.layoutDeudasBottomBar)
@@ -834,7 +834,7 @@ class DeudoresActivity : BaseActivity() {
                 if (e != null) {
                     sheet.tvChargeExisting.visibility = View.VISIBLE
                     sheet.tvChargeExisting.text = if (e.balance > 0.004) "Ya te debe ${money(e.balance)}. Este fiado se sumará a su cuenta."
-                    else "Ya está en tu lista (sin deuda). Se le abrirá una nueva cuenta."
+                    else tr(R.string.c_ya_esta_en_tu_lista_sin)
                     sheet.layoutChargePhone.visibility = if (e.debtor.telefono.isBlank()) View.VISIBLE else View.GONE
                     sheet.btnSaveCharge.text = tr(R.string.c_sumar_a_su_cuenta)
                 } else {
@@ -854,7 +854,7 @@ class DeudoresActivity : BaseActivity() {
         if (mode == ChargeMode.EDIT) sheet.btnChargeContacts.visibility = View.GONE
 
         // --- Conceptos rápidos
-        listOf("Compras del día", "Productos", "Préstamo", "Servicio").forEach { c ->
+        listOf(tr(R.string.c_compras_del_dia), "Productos", "Préstamo", "Servicio").forEach { c ->
             sheet.chipGroupChargeConcepts.addView(Chip(this).apply {
                 text = c
                 isCheckable = true
@@ -865,7 +865,7 @@ class DeudoresActivity : BaseActivity() {
         // --- Fecha de pago
         fun showDue() {
             sheet.tvChargeDue.text = if (due > 0) "Te pagará el ${dayYearFmt.format(Date(due))} · ${relativeDays(due, now)}"
-            else "Sin fecha: no aparecerá como vencido."
+            else tr(R.string.c_sin_fecha_no_aparecera_como_vencido)
         }
         data class DueOption(val label: String, val value: () -> Long?)
         val dueOptions = buildList {
@@ -977,7 +977,7 @@ class DeudoresActivity : BaseActivity() {
             }
             SyncManager(this@DeudoresActivity).scheduleOfflineSync()
             isBusy = false
-            nexiSay("Anoté ${money(amount)} fiado a ${saved.nombre} 📝 Ahora debe ${money(saved.deudaTotal)}.")
+            nexiSay(tr(R.string.c_anote_fiado_a_ahora_debe, money(amount), saved.nombre, money(saved.deudaTotal)))
             loadDebtors()
         }
     }
@@ -1003,7 +1003,7 @@ class DeudoresActivity : BaseActivity() {
                 sm.syncLogToCloud(log)
             }
             SyncManager(this@DeudoresActivity).scheduleOfflineSync()
-            nexiSay("Datos de $name actualizados ✏️")
+            nexiSay(tr(R.string.c_datos_de_actualizados, name))
             loadDebtors()
         }
     }
@@ -1070,9 +1070,9 @@ class DeudoresActivity : BaseActivity() {
 
     private fun confirmDeleteDebtor(p: Profile) {
         val msg = if (p.balance > 0.004) {
-            "${p.debtor.nombre} todavía te debe ${money(p.balance)}. Si lo eliminas, se borra su cuenta y todo su historial. Si ya te pagó, mejor registra el abono."
+            tr(R.string.c_todavia_te_debe_si_lo_eliminas, p.debtor.nombre, money(p.balance))
         } else {
-            "Se borrará a ${p.debtor.nombre} y su historial de fiados y abonos."
+            tr(R.string.c_se_borrara_a_y_su_historial, p.debtor.nombre)
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_eliminar_cliente_2))
@@ -1097,7 +1097,7 @@ class DeudoresActivity : BaseActivity() {
                     }
                     SyncManager(this@DeudoresActivity).scheduleOfflineSync()
                     detailDialog?.dismiss()
-                    nexiSay("Eliminé a ${p.debtor.nombre} de tu lista")
+                    nexiSay(tr(R.string.c_elimine_a_de_tu_lista, p.debtor.nombre))
                     loadDebtors()
                 }
             }
@@ -1138,23 +1138,23 @@ class DeudoresActivity : BaseActivity() {
             val dueStr = dateFmt.format(Date(d.fechaCobro))
             val days = DebtMath.daysUntil(d.fechaCobro, now)
             when {
-                days < 0 -> "⚠️ *Fecha vencida:* tu pago era para el *$dueStr* (hace ${-days} ${plural(-days, "día", "días")}). $requestVerb ponerte al día lo antes posible."
-                days == 0 -> "⏰ *Vence hoy* ($dueStr). Por favor no olvides tu pago."
-                else -> "🗓️ *Fecha de pago:* $dueStr (${relativeDays(d.fechaCobro, now)})."
+                days < 0 -> tr(R.string.c_fecha_vencida_tu_pago_era_para, dueStr, -days, plural(-days, "día", "días"), requestVerb)
+                days == 0 -> tr(R.string.c_vence_hoy_por_favor_no_olvides, dueStr)
+                else -> tr(R.string.c_fecha_de_pago, dueStr, relativeDays(d.fechaCobro, now))
             }
         } else {
-            "🗓️ Escríbeme para coordinar la fecha de pago."
+            tr(R.string.c_escribeme_para_coordinar_la_fecha_de)
         }
         return buildString {
             append("Hola *${d.nombre}*, te saluda *${senderLabel()}*. 👋\n\n")
-            append("$writeVerb para recordarte tu saldo pendiente de *${money(p.balance)}*.\n\n")
+            append(tr(R.string.c_para_recordarte_tu_saldo_pendiente_de, writeVerb, money(p.balance)))
             append("📌 *Detalle:*\n")
             since?.let { append("• Debe desde: *${dateFmt.format(Date(it))}* (${ageLong(now - it)})\n") }
-            if (p.totalPaid > 0.004) append("• Ya abonaste: *${money(p.totalPaid)}* ¡gracias!\n")
-            p.lastPayment?.let { append("• Último abono: ${money(abs(it.amount))} el ${dateFmt.format(Date(it.time))}\n") }
+            if (p.totalPaid > 0.004) append(tr(R.string.c_ya_abonaste_gracias, money(p.totalPaid)))
+            p.lastPayment?.let { append(tr(R.string.c_ultimo_abono_el, money(abs(it.amount)), dateFmt.format(Date(it.time)))) }
             append("• Saldo pendiente: *${money(p.balance)}*\n\n")
             append("$statusLine\n\n")
-            append("$thanksVerb tu puntualidad. ¡Que tengas un excelente día! 😊")
+            append(tr(R.string.c_tu_puntualidad_que_tengas_un_excelente, thanksVerb))
         }
     }
 
@@ -1196,7 +1196,7 @@ class DeudoresActivity : BaseActivity() {
             val p = profiles.firstOrNull { it.debtor.id == id && it.status != Status.PAID } ?: continue
             if (openWhatsApp(p.debtor.telefono, buildReminderMessage(p))) {
                 awaitingNextReminder = reminderQueue.isNotEmpty()
-                if (!awaitingNextReminder) nexiCelebrate("¡Listo! Recordaste a tus $reminderTotal clientes vencidos 📲")
+                if (!awaitingNextReminder) nexiCelebrate(tr(R.string.c_listo_recordaste_a_tus_clientes_vencidos, reminderTotal))
                 return
             }
         }
@@ -1208,7 +1208,7 @@ class DeudoresActivity : BaseActivity() {
         val done = reminderTotal - reminderQueue.size
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_siguiente_recordatorio_de_enviados, done, reminderTotal))
-            .setMessage(next?.let { "¿Abrir WhatsApp para ${it.debtor.nombre} (${money(it.balance)})?" } ?: "¿Continuar con el siguiente cliente?")
+            .setMessage(next?.let { "¿Abrir WhatsApp para ${it.debtor.nombre} (${money(it.balance)})?" } ?: tr(R.string.c_continuar_con_el_siguiente_cliente))
             .setPositiveButton(tr(R.string.c_siguiente)) { _, _ -> sendNextReminder() }
             .setNegativeButton(tr(R.string.c_terminar)) { _, _ -> reminderQueue.clear() }
             .setCancelable(false)
@@ -1220,12 +1220,12 @@ class DeudoresActivity : BaseActivity() {
     // =====================================================================
 
     private fun showStatementOptions(p: Profile) {
-        val options = arrayOf("Texto con historial (WhatsApp)", "PDF personal (amistoso)", "PDF empresarial (profesional)")
+        val options = arrayOf(tr(R.string.c_texto_con_historial_whatsapp), "PDF personal (amistoso)", "PDF empresarial (profesional)")
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_estado_de_cuenta_de, p.debtor.nombre))
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> if (p.debtor.telefono.isNotBlank()) openWhatsApp(p.debtor.telefono, buildStatementText(p)) else shareText(buildStatementText(p), "Estado de cuenta")
+                    0 -> if (p.debtor.telefono.isNotBlank()) openWhatsApp(p.debtor.telefono, buildStatementText(p)) else shareText(buildStatementText(p), tr(R.string.c_estado_de_cuenta))
                     else -> generateAndShowPdf(p.debtor, isProfessional = which == 2)
                 }
             }
@@ -1248,7 +1248,7 @@ class DeudoresActivity : BaseActivity() {
         appendLine("Total fiado: ${money(p.totalCharged)}")
         appendLine("Total abonado: ${money(p.totalPaid)}")
         appendLine("*Saldo pendiente: ${money(p.balance)}*")
-        if (p.debtor.fechaCobro > 0 && p.balance > 0.004) appendLine("Fecha de pago: ${dateFmt.format(Date(p.debtor.fechaCobro))}")
+        if (p.debtor.fechaCobro > 0 && p.balance > 0.004) appendLine(tr(R.string.c_fecha_de_pago_2, dateFmt.format(Date(p.debtor.fechaCobro))))
     }.trimEnd()
 
     private fun generateAndShowPdf(debtor: DebtorEntity, isProfessional: Boolean) {
@@ -1263,7 +1263,7 @@ class DeudoresActivity : BaseActivity() {
                     putExtra("GUEST_NAME", debtor.nombre)
                 })
             } else {
-                nexiWorried("No pude generar el PDF. Inténtalo otra vez.")
+                nexiWorried(tr(R.string.c_no_pude_generar_el_pdf_intentalo))
             }
         }
     }
@@ -1273,12 +1273,12 @@ class DeudoresActivity : BaseActivity() {
             toast(tr(R.string.c_aun_no_hay_deudas_para_exportar))
             return
         }
-        val options = arrayOf("Resumen para compartir (texto)", "Lista de clientes (Excel / CSV)", "Todos los fiados y abonos (Excel / CSV)")
+        val options = arrayOf(tr(R.string.c_resumen_para_compartir_texto), tr(R.string.c_lista_de_clientes_excel_csv), tr(R.string.c_todos_los_fiados_y_abonos_excel))
         MaterialAlertDialogBuilder(this)
             .setTitle(tr(R.string.c_exportar_deudas))
             .setItems(options) { _, which ->
                 when (which) {
-                    0 -> shareText(buildSummaryText(), "Resumen de deudas")
+                    0 -> shareText(buildSummaryText(), tr(R.string.c_resumen_de_deudas))
                     1 -> exportClientsCsv()
                     else -> exportMovementsCsv()
                 }
@@ -1301,14 +1301,14 @@ class DeudoresActivity : BaseActivity() {
             appendLine("Hasta 30 días: ${money(s.aging[0])}")
             appendLine("31 a 60 días: ${money(s.aging[1])}")
             appendLine("61 a 90 días: ${money(s.aging[2])}")
-            appendLine("Más de 90 días: ${money(s.aging[3])}")
+            appendLine(tr(R.string.c_mas_de_90_dias, money(s.aging[3])))
             if (active.isNotEmpty()) {
                 appendLine()
                 appendLine("👥 CLIENTES")
                 active.forEach { p ->
                     val tag = when (p.status) {
                         Status.OVERDUE -> " ⚠️ vencido"
-                        Status.DUE_TODAY -> " ⏰ vence hoy"
+                        Status.DUE_TODAY -> tr(R.string.c_vence_hoy)
                         else -> ""
                     }
                     appendLine("• ${p.debtor.nombre}: ${money(p.balance)}$tag")
@@ -1319,7 +1319,7 @@ class DeudoresActivity : BaseActivity() {
 
     private fun exportClientsCsv() {
         val now = System.currentTimeMillis()
-        val header = listOf("Cliente", "Celular", "Saldo", "Estado", "Fecha de pago", "Debe desde", "Días", "Total fiado", "Total abonado", "Último abono")
+        val header = listOf("Cliente", "Celular", "Saldo", "Estado", tr(R.string.c_fecha_de_pago_3), "Debe desde", "Días", "Total fiado", "Total abonado", tr(R.string.c_ultimo_abono))
         val rows = DebtMath.sort(profiles, Sort.AMOUNT).map { p ->
             listOf(
                 p.debtor.nombre,
@@ -1334,11 +1334,11 @@ class DeudoresActivity : BaseActivity() {
                 p.lastPayment?.let { "${dateFmt.format(Date(it.time))} ${num(abs(it.amount))}" }.orEmpty()
             )
         }
-        writeAndShareCsv("deudores", "Clientes que te deben", header, rows)
+        writeAndShareCsv("deudores", tr(R.string.c_clientes_que_te_deben), header, rows)
     }
 
     private fun exportMovementsCsv() {
-        val header = listOf("Fecha", "Cliente", "Tipo", "Concepto", "Monto", "Saldo después")
+        val header = listOf("Fecha", "Cliente", "Tipo", "Concepto", "Monto", tr(R.string.c_saldo_despues))
         val rows = profiles.flatMap { p ->
             DebtMath.runningBalance(p.entries).map { r ->
                 val e = r.entry
@@ -1352,7 +1352,7 @@ class DeudoresActivity : BaseActivity() {
                 ) to e.time
             }
         }.sortedByDescending { it.second }.map { it.first }
-        writeAndShareCsv("fiados_y_abonos", "Fiados y abonos", header, rows)
+        writeAndShareCsv("fiados_y_abonos", tr(R.string.c_fiados_y_abonos), header, rows)
     }
 
     private fun writeAndShareCsv(baseName: String, subject: String, header: List<String>, rows: List<List<String>>) {
@@ -1370,7 +1370,7 @@ class DeudoresActivity : BaseActivity() {
             }
             nexi()?.setWorking(false)
             if (file == null) {
-                nexiWorried("No se pudo crear el archivo")
+                nexiWorried(tr(R.string.c_no_se_pudo_crear_el_archivo))
                 return@launch
             }
             val uri = FileProvider.getUriForFile(this@DeudoresActivity, "$packageName.provider", file)
@@ -1426,10 +1426,10 @@ class DeudoresActivity : BaseActivity() {
             .setTitle(tr(R.string.c_como_funciona_el_control_de_deudas))
             .setMessage(
                 tr(R.string.c_1_nuevo_fiado_escribe_a_quien) +
-                    "2. COBRAR: registra cada abono. Nunca se acepta un pago mayor a lo que debe. Si te pagan en efectivo con la caja abierta, puedes sumarlo a la caja.\n\n" +
-                    "3. FICHA: toca un cliente para ver su historial, cambiar la fecha de pago o mandarle su estado de cuenta. Mantén presionado un movimiento para anularlo.\n\n" +
-                    "4. VENCIDOS: si pasó la fecha de pago, el cliente se marca en rojo. Con «Avisar» le mandas un recordatorio por WhatsApp a cada uno.\n\n" +
-                    "La antigüedad cuenta desde el fiado más viejo que sigue sin pagarse."
+                    tr(R.string.c_2_cobrar_registra_cada_abono_nunca) +
+                    tr(R.string.c_3_ficha_toca_un_cliente_para) +
+                    tr(R.string.c_4_vencidos_si_paso_la_fecha) +
+                    tr(R.string.c_la_antiguedad_cuenta_desde_el_fiado)
             )
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
@@ -1484,9 +1484,9 @@ class DeudoresActivity : BaseActivity() {
         val (text, bg, fg) = when (p.status) {
             Status.PAID -> Triple("Pagado", R.drawable.bg_caja_badge_green, R.color.emerald_700)
             Status.OVERDUE -> Triple(if (long) "Vencido hace ${-days} d" else "Vencido", R.drawable.bg_caja_badge_red, R.color.red_700)
-            Status.DUE_TODAY -> Triple("Vence hoy", R.drawable.bg_deuda_badge_orange, R.color.orange_700)
-            Status.DUE_SOON -> Triple(if (days == 1) "Vence mañana" else "Vence en $days d", R.drawable.bg_caja_badge_amber, R.color.amber_700)
-            Status.ON_TIME -> Triple("Al día", R.drawable.bg_deuda_badge_purple, R.color.purple_700)
+            Status.DUE_TODAY -> Triple(tr(R.string.c_vence_hoy_2), R.drawable.bg_deuda_badge_orange, R.color.orange_700)
+            Status.DUE_SOON -> Triple(if (days == 1) "Vence mañana" else tr(R.string.c_vence_en_d, days), R.drawable.bg_caja_badge_amber, R.color.amber_700)
+            Status.ON_TIME -> Triple(tr(R.string.c_al_dia_2), R.drawable.bg_deuda_badge_purple, R.color.purple_700)
             Status.NO_DATE -> Triple("Sin fecha", R.drawable.bg_caja_badge_slate, R.color.slate_600)
         }
         view.text = text
@@ -1497,9 +1497,9 @@ class DeudoresActivity : BaseActivity() {
     private fun statusLabel(p: Profile): String = when (p.status) {
         Status.PAID -> "Pagado"
         Status.OVERDUE -> "Vencido"
-        Status.DUE_TODAY -> "Vence hoy"
+        Status.DUE_TODAY -> tr(R.string.c_vence_hoy_2)
         Status.DUE_SOON -> "Vence pronto"
-        Status.ON_TIME -> "Al día"
+        Status.ON_TIME -> tr(R.string.c_al_dia_2)
         Status.NO_DATE -> "Sin fecha"
     }
 
@@ -1508,9 +1508,9 @@ class DeudoresActivity : BaseActivity() {
         val days = DebtMath.daysUntil(due, now)
         val date = dayYearFmt.format(Date(due))
         return when {
-            days < 0 -> "⚠️ Debía pagar el $date (${relativeDays(due, now)})"
-            days == 0 -> "⏰ Paga hoy, $date"
-            else -> "📅 Paga el $date (${relativeDays(due, now)})"
+            days < 0 -> tr(R.string.c_debia_pagar_el, date, relativeDays(due, now))
+            days == 0 -> tr(R.string.c_paga_hoy, date)
+            else -> tr(R.string.c_paga_el, date, relativeDays(due, now))
         }
     }
 
@@ -1624,7 +1624,7 @@ class DeudoresActivity : BaseActivity() {
 
             b.tvDeudorDetalle.text = buildString {
                 if (p.status == Status.PAID) {
-                    append("Pagó todo")
+                    append(tr(R.string.c_pago_todo))
                     p.lastPayment?.let { append(" · ${dayFmt.format(Date(it.time))}") }
                 } else {
                     p.oldestUnpaidSince?.let { append("Debe hace ${ageShort(now - it)}") }
@@ -1715,7 +1715,7 @@ class DeudoresActivity : BaseActivity() {
                 }
             }
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión (modo local)"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion_modo_local)
                 tint = Color.parseColor("#FFCDD2")
                 iconRes = android.R.drawable.ic_menu_upload
                 animation = null

@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import com.gomezmart.app.util.tr
 
 /**
  * "Cambiar de cuenta": varias cuentas en el mismo teléfono y pasar de una a otra sin cerrar sesión
@@ -114,7 +115,7 @@ object AccountSwitcher {
     ): Result<SavedAccount> = mutex.withLock {
         withContext(Dispatchers.IO) {
             val user = currentRealUser()
-                ?: return@withContext Result.failure(AccountSwitchFailure("UNAUTHENTICATED", "Inicia sesión primero."))
+                ?: return@withContext Result.failure(AccountSwitchFailure("UNAUTHENTICATED", tr(com.gomezmart.app.R.string.c_inicia_sesion_primero)))
             val (localName, localEmail, localPhoto) = localProfile(context, user)
             val now = System.currentTimeMillis()
             val list = accounts(context)
@@ -141,7 +142,7 @@ object AccountSwitcher {
                     // Sin Keystore no se guarda nada en claro: se anula la llave recién creada.
                     runCatching { AccountSwitchApi.revoke(registered.keyId, registered.secret) }
                     return@withContext Result.failure(
-                        AccountSwitchFailure("KEYSTORE", "Este teléfono no permite guardar cuentas de forma segura.")
+                        AccountSwitchFailure("KEYSTORE", tr(com.gomezmart.app.R.string.c_este_telefono_no_permite_guardar_cuentas))
                     )
                 }
                 entry = entry.copy(keyId = registered.keyId, secretCipher = sealed.cipherB64, secretIv = sealed.ivB64)
@@ -171,11 +172,11 @@ object AccountSwitcher {
      */
     suspend fun prepareAddAccount(context: Context): Result<Unit> {
         if (!canAddMore(context) && accounts(context).none { it.uid == currentRealUser()?.uid }) {
-            return Result.failure(AccountSwitchFailure("LIMIT", "Puedes tener hasta ${SavedAccountList.MAX_ACCOUNTS} cuentas en este teléfono."))
+            return Result.failure(AccountSwitchFailure("LIMIT", tr(com.gomezmart.app.R.string.c_puedes_tener_hasta_cuentas_en_este, SavedAccountList.MAX_ACCOUNTS)))
         }
         ensureCurrentSaved(context).onFailure { return Result.failure(it) }
         if (!canAddMore(context)) {
-            return Result.failure(AccountSwitchFailure("LIMIT", "Puedes tener hasta ${SavedAccountList.MAX_ACCOUNTS} cuentas en este teléfono. Quita una para agregar otra."))
+            return Result.failure(AccountSwitchFailure("LIMIT", tr(com.gomezmart.app.R.string.c_puedes_tener_hasta_cuentas_en_este_2, SavedAccountList.MAX_ACCOUNTS)))
         }
         if (!waitForLocalChangesUploaded(context)) {
             return Result.failure(AccountSwitchFailure("PENDING_SYNC", PENDING_SYNC_MESSAGE))
@@ -222,7 +223,7 @@ object AccountSwitcher {
         val secret = target.takeIf { it.hasKey }?.let { AccountSwitchSecretBox.decrypt(it.secretCipher, it.secretIv) }
         if (secret == null) {
             removeLocalOnly(appCtx, target.uid)
-            return@withContext SwitchResult.NeedsLogin(target, "Vuelve a iniciar sesión en esta cuenta para guardarla de nuevo.")
+            return@withContext SwitchResult.NeedsLogin(target, tr(com.gomezmart.app.R.string.c_vuelve_a_iniciar_sesion_en_esta))
         }
 
         if (current != null && isAvailable(appCtx)) {
@@ -252,7 +253,7 @@ object AccountSwitcher {
             false
         }
         if (!signedIn || currentRealUser()?.uid != target.uid) {
-            return@withContext SwitchResult.SignedOut("No se pudo entrar a ${target.displayName}. Inicia sesión de nuevo.")
+            return@withContext SwitchResult.SignedOut(tr(com.gomezmart.app.R.string.c_no_se_pudo_entrar_a_inicia, target.displayName))
         }
         SessionManager.setLoginInProgress(appCtx, true)
         mutex.withLock {
@@ -311,18 +312,18 @@ object AccountSwitcher {
 
     // ── Mensajes ────────────────────────────────────────────────────────────────────────────────
 
-    const val PENDING_SYNC_MESSAGE =
-        "Hay cambios de esta cuenta que aún no se subieron a la nube. Conéctate a internet y espera unos segundos antes de cambiar de cuenta."
+    val PENDING_SYNC_MESSAGE: String get() =
+        tr(com.gomezmart.app.R.string.c_hay_cambios_de_esta_cuenta_que)
 
     fun friendlyMessage(error: Throwable): String {
         val failure = error as? AccountSwitchFailure
         return when (failure?.code) {
-            "NETWORK" -> "Sin conexión a internet. Conéctate e inténtalo de nuevo."
-            "SWITCH_NOT_CONFIGURED", "FAILED_PRECONDITION" -> "El cambio de cuenta aún no está activado. Inicia sesión de la forma normal por ahora."
-            "RATE_LIMITED", "RESOURCE_EXHAUSTED" -> "Demasiados intentos seguidos. Espera un minuto."
-            "ACCOUNT_DISABLED" -> "Esta cuenta está deshabilitada."
-            null -> error.message?.takeIf { it.isNotBlank() } ?: "No se pudo cambiar de cuenta."
-            else -> failure.message?.takeIf { it.isNotBlank() } ?: "No se pudo cambiar de cuenta."
+            "NETWORK" -> tr(com.gomezmart.app.R.string.c_sin_conexion_a_internet_conectate_e)
+            "SWITCH_NOT_CONFIGURED", "FAILED_PRECONDITION" -> tr(com.gomezmart.app.R.string.c_el_cambio_de_cuenta_aun_no)
+            "RATE_LIMITED", "RESOURCE_EXHAUSTED" -> tr(com.gomezmart.app.R.string.c_demasiados_intentos_seguidos_espera_un_m)
+            "ACCOUNT_DISABLED" -> tr(com.gomezmart.app.R.string.c_esta_cuenta_esta_deshabilitada)
+            null -> error.message?.takeIf { it.isNotBlank() } ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_cambiar_de_cuenta_2)
+            else -> failure.message?.takeIf { it.isNotBlank() } ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_cambiar_de_cuenta_2)
         }
     }
 }

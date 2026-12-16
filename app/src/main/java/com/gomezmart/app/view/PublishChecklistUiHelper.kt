@@ -92,9 +92,9 @@ object PublishChecklistUiHelper {
 
         tvSubtitle?.apply {
             text = when {
-                allDone -> "¡Todo listo! Ya puedes publicar en el Mercado"
-                remaining == 1 -> "Te falta 1 paso para publicar en el Mercado"
-                else -> "Te faltan $remaining pasos para publicar en el Mercado"
+                allDone -> tr(R.string.c_todo_listo_ya_puedes_publicar_en)
+                remaining == 1 -> tr(R.string.c_te_falta_1_paso_para_publicar)
+                else -> tr(R.string.c_te_faltan_pasos_para_publicar_en, remaining)
             }
             setTextColor(
                 ContextCompat.getColor(

@@ -209,9 +209,9 @@ class MyBusinessesActivity : BaseActivity() {
 
         if (!dynamicManager.isModuleInstalled(targetModule)) {
             val systemName = when (store.businessType) {
-                "HOTEL" -> "Sistema de Hotel"
-                "LOANS" -> "Sistema de Préstamos"
-                else -> "Sistema de Productos"
+                "HOTEL" -> tr(R.string.c_sistema_de_hotel)
+                "LOANS" -> tr(R.string.c_sistema_de_prestamos)
+                else -> tr(R.string.c_sistema_de_productos)
             }
             AlertDialog.Builder(this)
                 .setTitle(tr(R.string.c_desinstalado, systemName))
@@ -343,9 +343,9 @@ class MyBusinessesActivity : BaseActivity() {
 
         val options = mutableListOf<String>()
         if (ownedCount > 1) {
-            options.add("⭐ Mostrar como negocio principal en mi perfil y chats")
+            options.add(tr(R.string.c_mostrar_como_negocio_principal_en_mi))
         }
-        options.add("🗑️ Eliminar este negocio y todos sus datos")
+        options.add(tr(R.string.c_eliminar_este_negocio_y_todos_sus))
 
         AlertDialog.Builder(this)
             .setTitle(store.name)
@@ -434,9 +434,9 @@ class MyBusinessesActivity : BaseActivity() {
                     btnBusinessOptions.visibility = View.GONE
                 } else {
                     tvBusinessType.text = when(item.businessType) {
-                        "HOTEL" -> "Hospedaje y Turismo 🏨"
-                        "LOANS" -> "Servicios de Préstamos 💰"
-                        else -> "Tienda de Productos 🛒"
+                        "HOTEL" -> tr(R.string.c_hospedaje_y_turismo)
+                        "LOANS" -> tr(R.string.c_servicios_de_prestamos)
+                        else -> tr(R.string.c_tienda_de_productos_2)
                     }
                     tvBusinessType.setTextColor(root.context.getColor(R.color.slate_500))
                     

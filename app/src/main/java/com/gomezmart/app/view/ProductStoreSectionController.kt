@@ -191,9 +191,9 @@ class ProductStoreSectionController(
         }
         banner.visibility = View.VISIBLE
         banner.text = if (count == 1) {
-            "📦 Tienes 1 producto solo en inventario (el público no lo ve)"
+            tr(R.string.c_tienes_1_producto_solo_en_inventario)
         } else {
-            "📦 Tienes $count productos solo en inventario (el público no los ve)"
+            tr(R.string.c_tienes_productos_solo_en_inventario_el, count)
         }
     }
 
@@ -440,7 +440,7 @@ class ProductStoreSectionController(
             config.offersDelivery -> {
                 tvPillDelivery.visibility = View.VISIBLE
                 tvPillDelivery.text = if (config.deliveryFee <= 0.0) {
-                    "🛵 Envío gratis"
+                    tr(R.string.c_envio_gratis_2)
                 } else {
                     "🛵 Delivery ${CurrencyManager.format(config.deliveryFee, context)}"
                 }
@@ -465,7 +465,7 @@ class ProductStoreSectionController(
         // Pill 2b: Envíos a nivel nacional
         if (config.offersNationalShipping) {
             tvPillNational.visibility = View.VISIBLE
-            tvPillNational.text = if (config.offersGlobalShipping) "🌎 Envíos nacionales e internacionales" else "📦 Envíos nacionales"
+            tvPillNational.text = if (config.offersGlobalShipping) "🌎 Envíos nacionales e internacionales" else tr(R.string.c_envios_nacionales)
         } else {
             tvPillNational.visibility = View.GONE
         }
@@ -501,7 +501,7 @@ class ProductStoreSectionController(
         return when (config.returnPolicyType) {
             ProductStoreConfig.RETURN_EXCHANGE_7_DAYS -> "🔄 Cambios 7d"
             ProductStoreConfig.RETURN_EXCHANGE_3_DAYS -> "🔄 Cambios 3d"
-            ProductStoreConfig.RETURN_WARRANTY_DEFECT -> "🛡️ Garantía por falla"
+            ProductStoreConfig.RETURN_WARRANTY_DEFECT -> tr(R.string.c_garantia_por_falla_2)
             ProductStoreConfig.RETURN_CUSTOM -> {
                 val detail = config.returnPolicyDetail.trim()
                 val warranty = config.warrantySummary.trim()
@@ -572,7 +572,7 @@ class ProductStoreSectionController(
                     "Gratis desde ${CurrencyManager.format(config.freeDeliveryMinAmount, context)}"
                 config.deliveryZoneLabel.isNotBlank() -> config.deliveryZoneLabel
                 config.preparationTimeLabel.isNotBlank() -> config.preparationTimeLabel
-                else -> "Coordinar envío con la tienda"
+                else -> tr(R.string.c_coordinar_envio_con_la_tienda)
             }
             tvDeliverySub.text = deliverySubText
             tvDeliverySub.visibility = if (deliverySubText.isBlank()) View.GONE else View.VISIBLE
@@ -580,13 +580,13 @@ class ProductStoreSectionController(
             tvDeliveryValue.text = tr(R.string.c_no_aplica)
             val deliverySubText = when {
                 config.offersNationalShipping && config.offersStorePickup ->
-                    "Retiro en local y envíos nacionales"
+                    tr(R.string.c_retiro_en_local_y_envios_nacionales)
                 config.offersNationalShipping ->
-                    "Solo envíos a nivel nacional"
+                    tr(R.string.c_solo_envios_a_nivel_nacional)
                 config.offersStorePickup ->
-                    "Solo retiro en local"
+                    tr(R.string.c_solo_retiro_en_local)
                 else ->
-                    "Sin servicio de delivery"
+                    tr(R.string.c_sin_servicio_de_delivery)
             }
             tvDeliverySub.text = deliverySubText
             tvDeliverySub.visibility = View.VISIBLE
@@ -604,7 +604,7 @@ class ProductStoreSectionController(
 
         if (config.offersNationalShipping) {
             cardNationalShipping.visibility = View.VISIBLE
-            tvNationalValue.text = if (config.offersGlobalShipping) "A todo el país y al extranjero" else "Disponible a todo el país"
+            tvNationalValue.text = if (config.offersGlobalShipping) "A todo el país y al extranjero" else tr(R.string.c_disponible_a_todo_el_pais)
             tvNationalSub.text = config.nationalShippingNote.ifBlank { "Envíos por agencia / courier a coordinar" }
             tvNationalSub.visibility = View.VISIBLE
         } else {
@@ -640,7 +640,7 @@ class ProductStoreSectionController(
         }
         tvScheduleStatus.setTextColor(ContextCompat.getColor(context, statusColorRes))
         tvScheduleSummarySheet.text = if (config.weeklySchedule.isEmpty()) {
-            "Horario de atención sin configurar"
+            tr(R.string.c_horario_de_atencion_sin_configurar)
         } else {
             ProductStoreScheduleHelper.formatWeeklyScheduleSummary(config.weeklySchedule)
         }
@@ -799,9 +799,9 @@ class ProductStoreSectionController(
             rvShowcase.visibility = View.GONE
             layoutShowcaseEmpty.visibility = View.VISIBLE
             tvShowcaseEmptyText.text = if (isEditMode) {
-                "Aún no tienes productos publicados. Agrega tu primer producto para activar tu vitrina en vivo."
+                tr(R.string.c_aun_no_tienes_productos_publicados_agreg)
             } else {
-                "Esta tienda está actualizando su inventario. Vuelve pronto ✨"
+                tr(R.string.c_esta_tienda_esta_actualizando_su_inventa)
             }
             btnShowcaseEmptyAdd.visibility = if (isEditMode) View.VISIBLE else View.GONE
             return
@@ -830,7 +830,7 @@ class ProductStoreSectionController(
         val extraCount = (matching.size - visible.size).coerceAtLeast(0)
 
         tvShowcaseSubtitle.text = when {
-            isEditMode -> "${eligible.size} ${if (eligible.size == 1) "producto" else "productos"} · toca 📌 para destacar"
+            isEditMode -> tr(R.string.c_toca_para_destacar, eligible.size, if (eligible.size == 1) "producto" else "productos")
             eligible.size == 1 -> "1 producto"
             else -> "${eligible.size} productos"
         }
@@ -854,9 +854,9 @@ class ProductStoreSectionController(
         tvFreeShippingBanner.visibility = View.VISIBLE
         tvFreeShippingBanner.text = when {
             currentCartSubtotal <= 0.0 ->
-                "🛵 Envío gratis en pedidos desde ${CurrencyManager.format(config.freeDeliveryMinAmount, context)}"
+                tr(R.string.c_envio_gratis_en_pedidos_desde, CurrencyManager.format(config.freeDeliveryMinAmount, context))
             quote.isFree ->
-                "🎉 ¡Tu carrito ya califica para ENVÍO GRATIS en esta tienda!"
+                tr(R.string.c_tu_carrito_ya_califica_para_envio)
             else ->
                 "🛵 ${quote.summaryLabel}"
         }
@@ -867,12 +867,12 @@ class ProductStoreSectionController(
         cardPolicies.visibility = if (isEditMode) View.VISIBLE else View.GONE
         btnEditPolicies.visibility = if (isEditMode) View.VISIBLE else View.GONE
         tvScheduleSummary.text = if (config.weeklySchedule.isEmpty()) {
-            "📅 Horario de atención sin configurar"
+            tr(R.string.c_horario_de_atencion_sin_configurar_2)
         } else {
             "📅 ${ProductStoreScheduleHelper.formatWeeklyScheduleSummary(config.weeklySchedule)}"
         }
         tvReturnPolicyFull.text = if (config.returnPolicyDetail.isBlank()) {
-            "🔄 Política de cambios y devoluciones sin configurar"
+            tr(R.string.c_politica_de_cambios_y_devoluciones_sin)
         } else {
             "🔄 ${config.returnPolicyDetail}"
         }

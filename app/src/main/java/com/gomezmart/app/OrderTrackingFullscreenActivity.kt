@@ -109,7 +109,7 @@ class OrderTrackingFullscreenActivity : BaseActivity() {
             val statusText = when (order.status) {
                 "PENDING" -> "Pedido Recibido ⏳"
                 "ACCEPTED" -> "Preparando Pedido 👨‍🍳"
-                "EN_ROUTE" -> "¡Pedido en camino! 🛵"
+                "EN_ROUTE" -> tr(R.string.c_pedido_en_camino_2)
                 "DELIVERED" -> "Pedido Entregado ✅"
                 else -> order.status
             }

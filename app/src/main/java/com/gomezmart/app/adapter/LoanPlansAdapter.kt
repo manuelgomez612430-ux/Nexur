@@ -13,6 +13,7 @@ import com.gomezmart.app.R
 import com.gomezmart.app.data.LoanPlan
 import com.gomezmart.app.data.LoanStoreConfig
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class LoanPlansAdapter(
     private val onSelectPlan: (LoanPlan) -> Unit,
@@ -111,7 +112,7 @@ class LoanPlansAdapter(
             } else {
                 layoutOwnerActions.visibility = View.GONE
                 tvBuyerAction.visibility = View.VISIBLE
-                tvBuyerAction.text = if (isSelected) "✓ Activo en simulador" else "Toca para simular →"
+                tvBuyerAction.text = if (isSelected) "✓ Activo en simulador" else tr(R.string.c_toca_para_simular)
                 card.setOnClickListener { onSelectPlan(plan) }
             }
         }

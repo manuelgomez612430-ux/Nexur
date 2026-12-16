@@ -247,7 +247,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         }
 
         binding.btnQuickScanReceipt.setOnClickListener {
-            val options = arrayOf("📷 Tomar foto de boleta / ticket", "🖼️ Elegir captura (Yape, Plin, Galería)")
+            val options = arrayOf(tr(R.string.c_tomar_foto_de_boleta_ticket), tr(R.string.c_elegir_captura_yape_plin_galeria))
             AlertDialog.Builder(requireContext())
                 .setTitle(tr(R.string.c_escanear_gasto_con_nexi_ia))
                 .setItems(options) { _, which ->
@@ -411,7 +411,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun showAccountPicker() {
-        val labels = mutableListOf("💵 Efectivo (sin descontar cuenta)")
+        val labels = mutableListOf(tr(R.string.c_efectivo_sin_descontar_cuenta))
         accounts.forEach { acc ->
             val bank = acc.bankName.takeIf { it.isNotBlank() && !it.equals(acc.name, true) }?.let { " ($it)" } ?: ""
             labels.add("💳 ${acc.name}$bank — ${CurrencyManager.format(acc.balance, requireContext())}")
@@ -467,7 +467,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     private fun showScheduleDialog() {
         val options = arrayOf(
             "Pagado ahora (inmediato)",
-            "Programar pago futuro (recordatorio único)",
+            tr(R.string.c_programar_pago_futuro_recordatorio_unico),
             "Gasto fijo mensual (recordatorio recurrente)",
             "Gasto fijo semanal (recordatorio recurrente)"
         )
@@ -600,7 +600,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     private fun processReceiptFile(file: File) {
         receiptPhotoPath = file.absolutePath
         updateReceiptBadge()
-        showAiBanner(loading = true, message = "Analizando boleta / captura con Nexi IA...")
+        showAiBanner(loading = true, message = tr(R.string.c_analizando_boleta_captura_con_nexi_ia))
 
         lifecycleScope.launch {
             val bitmap = withContext(Dispatchers.IO) {
@@ -608,7 +608,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
                 BitmapSampling.decodeFile(file.absolutePath, 1024)
             }
             if (bitmap == null) {
-                showAiBanner(loading = false, message = "Comprobante adjuntado. Ingresa el monto.")
+                showAiBanner(loading = false, message = tr(R.string.c_comprobante_adjuntado_ingresa_el_monto))
                 return@launch
             }
             val allCatNames = (categories.map { it.name } +
@@ -623,7 +623,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             if (draft != null) {
                 applyParsedDraft(draft, fallbackText = "")
             } else {
-                showAiBanner(loading = false, message = "Comprobante adjuntado. Revisa o escribe el monto manualmente.")
+                showAiBanner(loading = false, message = tr(R.string.c_comprobante_adjuntado_revisa_o_escribe_e))
             }
         }
     }
@@ -672,7 +672,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         val amountSummary = draft.amount?.let { CurrencyManager.format(it, requireContext()) } ?: "sin monto"
         showAiBanner(
             loading = false,
-            message = "✨ ${draft.sourceLabel}: ${draft.category ?: "Gasto"} · $amountSummary. Revisa y pulsa Listo."
+            message = tr(R.string.c_revisa_y_pulsa_listo, draft.sourceLabel, draft.category ?: "Gasto", amountSummary)
         )
     }
 

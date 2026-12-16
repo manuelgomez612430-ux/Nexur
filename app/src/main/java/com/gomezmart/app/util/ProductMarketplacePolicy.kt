@@ -95,10 +95,10 @@ object ProductMarketplacePolicy {
 
         val missingReasons: List<String>
             get() = buildList {
-                if (!hasValidPhoto) add("Agrega al menos 1 foto recortada")
-                if (!hasValidName) add("Nombre claro (mín. $MIN_NAME_LENGTH letras)")
+                if (!hasValidPhoto) add(tr(com.gomezmart.app.R.string.c_agrega_al_menos_1_foto_recortada))
+                if (!hasValidName) add(tr(com.gomezmart.app.R.string.c_nombre_claro_min_letras, MIN_NAME_LENGTH))
                 if (!hasValidPrice) add("Precio mayor a 0")
-                if (!hasValidCategory) add("Elige una categoría")
+                if (!hasValidCategory) add(tr(com.gomezmart.app.R.string.c_elige_una_categoria))
                 if (!hasValidDescription) add("Descripción (mín. $MIN_DESCRIPTION_LENGTH letras)")
             }
 

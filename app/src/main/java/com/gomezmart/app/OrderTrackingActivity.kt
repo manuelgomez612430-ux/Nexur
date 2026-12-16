@@ -100,11 +100,11 @@ class OrderTrackingActivity : BaseActivity() {
         val statusText = when (order.status) {
             "PENDING" -> "PEDIDO RECIBIDO ⏳"
             "ACCEPTED" -> "PREPARANDO TU PEDIDO 👨‍🍳"
-            "READY_FOR_PICKUP" -> "¡LISTO PARA RECOGER! 📦"
-            "EN_ROUTE" -> "¡PEDIDO EN CAMINO! 🛵"
+            "READY_FOR_PICKUP" -> tr(R.string.c_listo_para_recoger)
+            "EN_ROUTE" -> tr(R.string.c_pedido_en_camino)
             "DELIVERED" -> "PEDIDO ENTREGADO ✅"
             "CANCELLED" -> "PEDIDO CANCELADO 🚫"
-            "NO_SHOW" -> "NO SE PRESENTÓ 🚷"
+            "NO_SHOW" -> tr(R.string.c_no_se_presento)
             else -> order.status
         }
         binding.tvTrackingStatus.text = statusText

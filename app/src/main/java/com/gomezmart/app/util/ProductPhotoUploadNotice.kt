@@ -88,10 +88,10 @@ object ProductPhotoUploadNotice {
 
     /** Texto para mostrar dentro de la app (detalle del producto). */
     fun message(issue: Issue): String {
-        val fotos = if (issue.pendingCount == 1) "1 foto no se publicó" else "${issue.pendingCount} fotos no se publicaron"
+        val fotos = if (issue.pendingCount == 1) "1 foto no se publicó" else tr(R.string.c_fotos_no_se_publicaron, issue.pendingCount)
         return when (issue.reason) {
-            Reason.QUOTA -> "$fotos: alcanzaste el límite de almacenamiento de tu plan. Los compradores solo ven las fotos ya publicadas. Libera espacio o mejora tu plan."
-            Reason.UPLOAD_FAILED -> "$fotos: no se pudieron subir a la nube (sin internet o error del servidor de fotos). Se reintenta sola; también puedes tocar SUBIR en Inventario."
+            Reason.QUOTA -> tr(R.string.c_alcanzaste_el_limite_de_almacenamiento_d, fotos)
+            Reason.UPLOAD_FAILED -> tr(R.string.c_no_se_pudieron_subir_a_la, fotos)
         }
     }
 
@@ -106,7 +106,7 @@ object ProductPhotoUploadNotice {
         val manager = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Fotos de productos", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL_ID, tr(R.string.c_fotos_de_productos), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
 
@@ -124,8 +124,8 @@ object ProductPhotoUploadNotice {
 
         val name = productName.ifBlank { "tu producto" }
         val title = when (reason) {
-            Reason.QUOTA -> "Sin espacio para las fotos de \"$name\""
-            Reason.UPLOAD_FAILED -> "No se pudieron subir fotos de \"$name\""
+            Reason.QUOTA -> tr(R.string.c_sin_espacio_para_las_fotos_de, name)
+            Reason.UPLOAD_FAILED -> tr(R.string.c_no_se_pudieron_subir_fotos_de, name)
         }
         val text = message(Issue(name, pendingCount, reason, 0))
 

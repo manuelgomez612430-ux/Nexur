@@ -25,7 +25,7 @@ import java.util.Locale
 object ChatBackupBottomSheetHelper {
 
     fun show(activity: FragmentActivity, onChatsChanged: (() -> Unit)? = null) {
-        if ((activity as? BaseActivity)?.requireLoginForGuest("gestionar la copia de seguridad de tus chats") == true) {
+        if ((activity as? BaseActivity)?.requireLoginForGuest(tr(R.string.c_gestionar_la_copia_de_seguridad_de_2)) == true) {
             return
         }
         val uid = ChatRelayManager.getCurrentUid() ?: return
@@ -128,9 +128,9 @@ object ChatBackupBottomSheetHelper {
                 tvDetails.text = tr(R.string.c_chats_mensajes_comprimido_fotos_locales, est.chatsCount, est.messagesCount, textSizeStr, est.mediaFilesCount, mediaSizeStr, targetSizeStr)
 
                 tvQuotaNote.text = if (!est.fitsInQuota) {
-                    "⚠️ El respaldo con multimedia supera tu espacio libre. Desactiva fotos para respaldar solo texto ($textSizeStr) o amplía tu plan."
+                    tr(R.string.c_el_respaldo_con_multimedia_supera_tu, textSizeStr)
                 } else {
-                    "Se descuenta de tu espacio compartido. El texto comprimido usa muy pocos KB."
+                    tr(R.string.c_se_descuenta_de_tu_espacio_compartido)
                 }
             }
         }
@@ -189,7 +189,7 @@ object ChatBackupBottomSheetHelper {
                             .setTitle(tr(R.string.c_espacio_en_nube_insuficiente))
                             .setMessage(
                                 tr(R.string.c_necesitas_adicionales_y_te_quedan, ChatMediaStorageHelper.formatSize(res.neededDeltaBytes)) +
-                                "${ChatMediaStorageHelper.formatSize(res.remainingBytes)} disponibles en tu plan actual."
+                                tr(R.string.c_disponibles_en_tu_plan_actual, ChatMediaStorageHelper.formatSize(res.remainingBytes))
                             )
                             .setNegativeButton(tr(R.string.c_cerrar), null)
                             .setNeutralButton(tr(R.string.c_ampliar_plan)) { _, _ ->
@@ -230,7 +230,7 @@ object ChatBackupBottomSheetHelper {
                         setBusy(false)
                         Toast.makeText(
                             activity,
-                            if (ok) "Copia eliminada y espacio liberado ✅" else "No se pudo eliminar la copia",
+                            if (ok) "Copia eliminada y espacio liberado ✅" else tr(R.string.c_no_se_pudo_eliminar_la_copia),
                             Toast.LENGTH_SHORT
                         ).show()
                         refreshEstimate()

@@ -138,11 +138,11 @@ object ProductAiPhotoStudioClient {
     ): AnalysisResult = withContext(Dispatchers.IO) {
         try {
             val user = FirebaseAuth.getInstance().currentUser
-                ?: return@withContext AnalysisResult.Failure("Inicia sesión para usar el Estudio IA.")
+                ?: return@withContext AnalysisResult.Failure(tr(com.gomezmart.app.R.string.c_inicia_sesion_para_usar_el_estudio))
             val files = sourceFiles.filter { it.exists() && it.length() > 0L }.take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
-            if (files.isEmpty()) return@withContext AnalysisResult.Failure("No se encontró la foto del producto.")
+            if (files.isEmpty()) return@withContext AnalysisResult.Failure(tr(com.gomezmart.app.R.string.c_no_se_encontro_la_foto_del))
             val encoded = files.mapNotNull { encodeOptimizedBase64(it, maxDim = 768) }
-            if (encoded.isEmpty()) return@withContext AnalysisResult.Failure("No se pudo procesar la foto.")
+            if (encoded.isEmpty()) return@withContext AnalysisResult.Failure(tr(com.gomezmart.app.R.string.c_no_se_pudo_procesar_la_foto))
             val payload = JSONObject().apply {
                 put("images", JSONArray().apply {
                     encoded.forEach { b64 -> put(JSONObject().put("base64", b64).put("mimeType", "image/jpeg")) }
@@ -151,7 +151,7 @@ object ProductAiPhotoStudioClient {
                 put("category", category.trim())
             }
             var token = runCatching { user.getIdToken(false).await()?.token }.getOrNull()
-                ?: return@withContext AnalysisResult.Failure("No se pudo verificar tu sesión.")
+                ?: return@withContext AnalysisResult.Failure(tr(com.gomezmart.app.R.string.c_no_se_pudo_verificar_tu_sesion))
             var reply = postJson(token, payload, ANALYSIS_URL, readTimeoutMs = 60_000)
             if (reply.code == 401) {
                 token = runCatching { user.getIdToken(true).await()?.token }.getOrNull() ?: token
@@ -163,14 +163,14 @@ object ProductAiPhotoStudioClient {
             } else {
                 AnalysisResult.Failure(
                     reply.json?.optString("error")?.takeIf { it.isNotBlank() }
-                        ?: "No pudimos reconocer el producto esta vez."
+                        ?: tr(com.gomezmart.app.R.string.c_no_pudimos_reconocer_el_producto_esta)
                 )
             }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.w(TAG, "Análisis de producto falló: ${e.message}")
-            AnalysisResult.Failure("Sin conexión con el Estudio IA. Revisa tu internet.")
+            AnalysisResult.Failure(tr(com.gomezmart.app.R.string.c_sin_conexion_con_el_estudio_ia))
         }
     }
 
@@ -200,30 +200,30 @@ object ProductAiPhotoStudioClient {
     internal fun mapErrorCode(code: Int, serverCode: String, serverMsg: String?): StudioResult {
         return when {
             code == 401 -> StudioResult.SessionInvalid(
-                "Tu sesión expiró. Cierra sesión y vuelve a entrar para usar el Estudio IA."
+                tr(com.gomezmart.app.R.string.c_tu_sesion_expiro_cierra_sesion_y)
             )
             code == 402 || serverCode == "INSUFFICIENT_CREDITS" -> StudioResult.InsufficientCredits(
-                serverMsg ?: "Necesitas 3 créditos IA para generar las fotos. Consigue más y vuelve a intentarlo."
+                serverMsg ?: tr(com.gomezmart.app.R.string.c_necesitas_3_creditos_ia_para_generar)
             )
             code == 403 && serverCode == "PRO_REQUIRED" -> StudioResult.ProRequired(
-                serverMsg ?: "El Estudio Fotográfico IA está disponible solo en el Plan Empresarial."
+                serverMsg ?: tr(com.gomezmart.app.R.string.c_el_estudio_fotografico_ia_esta_disponibl)
             )
             code == 503 && serverCode == "CREDITS_UNAVAILABLE" -> StudioResult.Error(
-                serverMsg ?: "No pudimos verificar tus créditos. Inténtalo en un momento."
+                serverMsg ?: tr(com.gomezmart.app.R.string.c_no_pudimos_verificar_tus_creditos_intent)
             )
-            code == 403 -> StudioResult.Error("No tienes permiso para usar el Estudio IA en este momento.", retryable = false)
+            code == 403 -> StudioResult.Error(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_usar_el), retryable = false)
             code == 429 && serverCode == "DAILY_LIMIT" -> StudioResult.DailyLimit(
-                serverMsg ?: "Llegaste al tope de generaciones del Estudio IA por hoy. Vuelve mañana; mientras tanto puedes recortar tus fotos manualmente."
+                serverMsg ?: tr(com.gomezmart.app.R.string.c_llegaste_al_tope_de_generaciones_del)
             )
-            code == 429 -> StudioResult.Error("Vas muy rápido 😅 Espera unos segundos e inténtalo de nuevo.")
+            code == 429 -> StudioResult.Error(tr(com.gomezmart.app.R.string.c_vas_muy_rapido_espera_unos_segundos))
             code == 400 || code == 413 -> StudioResult.Error(
-                serverMsg ?: "No se pudo usar esta foto. Prueba con otra o recórtala de nuevo.",
+                serverMsg ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_usar_esta_foto),
                 retryable = false
             )
             code >= 500 -> StudioResult.Error(
-                "El estudio de Nexi tuvo un problema en el servidor. Inténtalo de nuevo en un momento."
+                tr(com.gomezmart.app.R.string.c_el_estudio_de_nexi_tuvo_un)
             )
-            else -> StudioResult.Error("No se pudieron generar las fotos IA (código $code).")
+            else -> StudioResult.Error(tr(com.gomezmart.app.R.string.c_no_se_pudieron_generar_las_fotos, code))
         }
     }
 
@@ -341,25 +341,25 @@ object ProductAiPhotoStudioClient {
         try {
             val user = FirebaseAuth.getInstance().currentUser
                 ?: return@withContext StudioResult.Error(
-                    "Inicia sesión con tu cuenta para usar el Estudio Fotográfico IA."
+                    tr(com.gomezmart.app.R.string.c_inicia_sesion_con_tu_cuenta_para)
                 )
 
             val validFiles = sourceFiles
                 .filter { it.exists() && it.length() > 0L }
                 .take(ProductMarketplacePolicy.MAX_PRODUCT_IMAGES)
             if (validFiles.isEmpty()) {
-                return@withContext StudioResult.Error("No se encontró ninguna foto base del producto.")
+                return@withContext StudioResult.Error(tr(com.gomezmart.app.R.string.c_no_se_encontro_ninguna_foto_base))
             }
 
             val idToken = runCatching { user.getIdToken(false).await()?.token }.getOrNull()
             if (idToken.isNullOrBlank()) {
-                return@withContext StudioResult.SessionInvalid("No se pudo verificar tu sesión. Vuelve a iniciar sesión.")
+                return@withContext StudioResult.SessionInvalid(tr(com.gomezmart.app.R.string.c_no_se_pudo_verificar_tu_sesion_2))
             }
 
             // 768px mantiene legibilidad de etiquetas/marcas y reduce peso + tokens de entrada.
             val encodedImages = validFiles.mapNotNull { encodeOptimizedBase64(it, maxDim = 768) }
             if (encodedImages.isEmpty()) {
-                return@withContext StudioResult.Error("No se pudieron procesar las fotos seleccionadas.", retryable = false)
+                return@withContext StudioResult.Error(tr(com.gomezmart.app.R.string.c_no_se_pudieron_procesar_las_fotos), retryable = false)
             }
 
             val payload = buildRequestPayload(
@@ -383,7 +383,7 @@ object ProductAiPhotoStudioClient {
             val json = reply.json
             if (code !in 200..299 || json?.optBoolean("ok", false) != true) {
                 return@withContext if (code in 200..299) {
-                    StudioResult.Error("La IA no devolvió imágenes esta vez. Intenta de nuevo.")
+                    StudioResult.Error(tr(com.gomezmart.app.R.string.c_la_ia_no_devolvio_imagenes_esta))
                 } else {
                     mapErrorReply(code, json)
                 }
@@ -391,7 +391,7 @@ object ProductAiPhotoStudioClient {
 
             val variantsArray = json.optJSONArray("variants")
             if (variantsArray == null || variantsArray.length() == 0) {
-                return@withContext StudioResult.Error("La IA no devolvió imágenes esta vez. Intenta de nuevo.")
+                return@withContext StudioResult.Error(tr(com.gomezmart.app.R.string.c_la_ia_no_devolvio_imagenes_esta))
             }
 
             val walletInfo = parseWallet(json.optJSONObject("wallet"))
@@ -428,7 +428,7 @@ object ProductAiPhotoStudioClient {
             }
 
             if (results.isEmpty()) {
-                StudioResult.Error("No se pudieron guardar las imágenes generadas.")
+                StudioResult.Error(tr(com.gomezmart.app.R.string.c_no_se_pudieron_guardar_las_imagenes))
             } else {
                 StudioResult.Success(results, creditsCharged, walletInfo)
             }
@@ -436,10 +436,10 @@ object ProductAiPhotoStudioClient {
             throw e
         } catch (e: Exception) {
             Log.e(TAG, "Error en Estudio Fotográfico IA: ${e.message}", e)
-            StudioResult.Error("Error de conexión con el Estudio IA. Revisa tu internet e inténtalo otra vez.")
+            StudioResult.Error(tr(com.gomezmart.app.R.string.c_error_de_conexion_con_el_estudio))
         } catch (oom: OutOfMemoryError) {
             Log.e(TAG, "Sin memoria procesando imágenes IA")
-            StudioResult.Error("El teléfono se quedó sin memoria procesando las fotos. Cierra otras apps e intenta de nuevo.")
+            StudioResult.Error(tr(com.gomezmart.app.R.string.c_el_telefono_se_quedo_sin_memoria))
         }
     }
 

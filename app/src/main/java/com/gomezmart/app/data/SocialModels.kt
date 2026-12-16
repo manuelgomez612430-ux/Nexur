@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 enum class FriendRelationStatus {
     NONE,
@@ -19,7 +20,7 @@ enum class FriendRelationStatus {
 }
 
 enum class MessagePrivacy(val value: String, val label: String) {
-    EVERYONE_WITH_REQUEST("EVERYONE_WITH_REQUEST", "Cualquiera (con solicitud de mensaje)"),
+    EVERYONE_WITH_REQUEST("EVERYONE_WITH_REQUEST", tr(com.gomezmart.app.R.string.c_cualquiera_con_solicitud_de_mensaje)),
     FRIENDS_ONLY("FRIENDS_ONLY", "Solo mis amigos"),
     NOBODY("NOBODY", "Nadie (solo negocios/pedidos)");
 
@@ -112,7 +113,7 @@ object SocialRepository {
         note: String = ""
     ): Result<FriendRelationStatus> = runCatching {
         if (myUid.isBlank() || targetUid.isBlank() || myUid == targetUid) {
-            throw IllegalArgumentException("Usuarios inválidos para solicitud")
+            throw IllegalArgumentException(tr(com.gomezmart.app.R.string.c_usuarios_invalidos_para_solicitud))
         }
 
         val now = System.currentTimeMillis()
@@ -252,7 +253,7 @@ object SocialRepository {
         businessType: String
     ): Result<Unit> = runCatching {
         if (buyerUid.isBlank() || storeId.isBlank() || buyerUid == storeId) {
-            throw IllegalArgumentException("Datos inválidos para seguir tienda")
+            throw IllegalArgumentException(tr(com.gomezmart.app.R.string.c_datos_invalidos_para_seguir_tienda))
         }
         val now = System.currentTimeMillis()
         val followerRef = db.collection(COLLECTION_USERS).document(storeId)
@@ -322,7 +323,7 @@ object SocialRepository {
         imageUrl: String? = null
     ): Result<StoreUpdate> = runCatching {
         if (storeId.isBlank() || title.isBlank()) {
-            throw IllegalArgumentException("Tienda o título inválido")
+            throw IllegalArgumentException(tr(com.gomezmart.app.R.string.c_tienda_o_titulo_invalido))
         }
         val now = System.currentTimeMillis()
         val updateRef = db.collection(COLLECTION_USERS).document(storeId)

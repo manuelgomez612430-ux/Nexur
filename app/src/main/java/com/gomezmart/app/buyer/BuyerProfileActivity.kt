@@ -214,7 +214,7 @@ class BuyerProfileActivity : BaseActivity() {
             setBusy(false)
             Toast.makeText(
                 this@BuyerProfileActivity,
-                if (ok) "Te enviamos el enlace. Revisa tu correo (también en spam)." else "No se pudo enviar ahora. Intenta en unos minutos.",
+                if (ok) "Te enviamos el enlace. Revisa tu correo (también en spam)." else tr(com.gomezmart.app.R.string.c_no_se_pudo_enviar_ahora_intenta),
                 Toast.LENGTH_LONG
             ).show()
         }
@@ -240,9 +240,9 @@ class BuyerProfileActivity : BaseActivity() {
 
     private fun renderMapPoint() {
         binding.tvBuyerMapPoint.text = if (mapLat != 0.0 || mapLng != 0.0) {
-            "✔ Punto marcado en el mapa"
+            tr(com.gomezmart.app.R.string.c_punto_marcado_en_el_mapa)
         } else {
-            "Aún sin punto en el mapa (opcional, ayuda al repartidor)"
+            tr(com.gomezmart.app.R.string.c_aun_sin_punto_en_el_mapa)
         }
     }
 
@@ -260,9 +260,9 @@ class BuyerProfileActivity : BaseActivity() {
     private fun refreshPrimaryLabel() {
         binding.btnBuyerContinue.text = when {
             busy -> "Un momento…"
-            step == 2 && verificationId != null -> "Verificar código"
+            step == 2 && verificationId != null -> tr(com.gomezmart.app.R.string.c_verificar_codigo)
             step == 2 && binding.etBuyerPhone.text.isNullOrBlank() -> "Continuar"
-            step == 2 -> "Enviar código por SMS"
+            step == 2 -> tr(com.gomezmart.app.R.string.c_enviar_codigo_por_sms)
             step == 3 || singleStep -> "Guardar"
             else -> "Continuar"
         }
@@ -289,11 +289,11 @@ class BuyerProfileActivity : BaseActivity() {
         val last = binding.etBuyerLastName.text?.toString()?.trim().orEmpty()
         fun check(value: String, empty: String): String? = when {
             value.length < 2 -> empty
-            !BuyerProfileApi.looksLikeRealName(value) -> "Escribe tu nombre real (sin apodos, números ni emojis)"
+            !BuyerProfileApi.looksLikeRealName(value) -> tr(com.gomezmart.app.R.string.c_escribe_tu_nombre_real_sin_apodos)
             else -> null
         }
-        binding.tilBuyerFirstName.error = check(first, "Escribe tu nombre")
-        binding.tilBuyerLastName.error = check(last, "Escribe tus apellidos")
+        binding.tilBuyerFirstName.error = check(first, tr(com.gomezmart.app.R.string.c_escribe_tu_nombre))
+        binding.tilBuyerLastName.error = check(last, tr(com.gomezmart.app.R.string.c_escribe_tus_apellidos))
         if (binding.tilBuyerFirstName.error != null || binding.tilBuyerLastName.error != null) return
 
         setBusy(true)
@@ -328,7 +328,7 @@ class BuyerProfileActivity : BaseActivity() {
             if (profile.hasVerifiedContact) {
                 if (singleStep) finishReady() else showStep(3)
             } else {
-                showPhoneStatus("Verifica tu correo (arriba) o tu celular para poder hacer pedidos.")
+                showPhoneStatus(tr(com.gomezmart.app.R.string.c_verifica_tu_correo_arriba_o_tu))
             }
             return
         }
@@ -350,7 +350,7 @@ class BuyerProfileActivity : BaseActivity() {
         }
         pendingPhone = phone
         setBusy(true)
-        showPhoneStatus("Enviando código a $phone…")
+        showPhoneStatus(tr(com.gomezmart.app.R.string.c_enviando_codigo_a, phone))
         val builder = PhoneAuthOptions.newBuilder(FirebaseAuth.getInstance())
             .setPhoneNumber(phone)
             .setTimeout(60L, TimeUnit.SECONDS)
@@ -365,9 +365,9 @@ class BuyerProfileActivity : BaseActivity() {
                     setBusy(false)
                     showPhoneStatus(
                         when (e) {
-                            is FirebaseAuthInvalidCredentialsException -> "Ese número no es válido. Revísalo."
-                            is FirebaseTooManyRequestsException -> "Demasiados intentos desde este teléfono. Prueba más tarde."
-                            else -> "No se pudo enviar el SMS: ${e.localizedMessage ?: "intenta de nuevo"}"
+                            is FirebaseAuthInvalidCredentialsException -> tr(com.gomezmart.app.R.string.c_ese_numero_no_es_valido_revisalo)
+                            is FirebaseTooManyRequestsException -> tr(com.gomezmart.app.R.string.c_demasiados_intentos_desde_este_telefono)
+                            else -> tr(com.gomezmart.app.R.string.c_no_se_pudo_enviar_el_sms, e.localizedMessage ?: "intenta de nuevo")
                         }
                     )
                 }
@@ -379,7 +379,7 @@ class BuyerProfileActivity : BaseActivity() {
                     binding.tilBuyerSmsCode.visibility = View.VISIBLE
                     binding.btnBuyerResendSms.visibility = View.VISIBLE
                     binding.etBuyerSmsCode.requestFocus()
-                    showPhoneStatus("Te enviamos un SMS a $phone. Escribe el código.")
+                    showPhoneStatus(tr(com.gomezmart.app.R.string.c_te_enviamos_un_sms_a_escribe, phone))
                     refreshPrimaryLabel()
                 }
             })
@@ -398,13 +398,13 @@ class BuyerProfileActivity : BaseActivity() {
                 confirmOnServer()
             } catch (e: FirebaseAuthUserCollisionException) {
                 setBusy(false)
-                showPhoneStatus("Ese celular ya está en otra cuenta de GoMezMart. Usa otro número o entra con esa cuenta.")
+                showPhoneStatus(tr(com.gomezmart.app.R.string.c_ese_celular_ya_esta_en_otra))
             } catch (e: FirebaseAuthInvalidCredentialsException) {
                 setBusy(false)
                 binding.tilBuyerSmsCode.error = tr(com.gomezmart.app.R.string.c_codigo_incorrecto_o_vencido)
             } catch (e: Exception) {
                 setBusy(false)
-                showPhoneStatus("No se pudo verificar: ${e.localizedMessage ?: "intenta de nuevo"}")
+                showPhoneStatus(tr(com.gomezmart.app.R.string.c_no_se_pudo_verificar, e.localizedMessage ?: "intenta de nuevo"))
             }
         }
     }

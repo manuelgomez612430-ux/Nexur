@@ -168,9 +168,9 @@ object UserRelationshipResolver {
                 showButton = false,
                 buttonText = "",
                 helperNotice = if (messagePrivacy == MessagePrivacy.NOBODY) {
-                    "Este usuario no acepta mensajes nuevos"
+                    tr(com.gomezmart.app.R.string.c_este_usuario_no_acepta_mensajes_nuevos)
                 } else {
-                    "Agrega como amigo para enviarle mensajes"
+                    tr(com.gomezmart.app.R.string.c_agrega_como_amigo_para_enviarle_mensajes)
                 },
                 openAsMessageRequest = false
             )

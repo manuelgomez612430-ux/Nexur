@@ -26,13 +26,13 @@ object OrderBuyerTrustUi {
     fun trustLine(order: OrderModel): String {
         val parts = mutableListOf<String>()
         if (order.buyerUnverified || (!order.buyerVerified && order.placedVia != "server" && order.buyerStats.isEmpty())) {
-            parts.add("⚠ Comprador sin verificar")
+            parts.add(tr(com.gomezmart.app.R.string.c_comprador_sin_verificar))
         }
         if (order.buyerStats.isNotEmpty()) {
             val delivered = statInt(order, "delivered")
             val noShow = statInt(order, "noShow")
             parts.add(if (delivered == 1) "1 pedido recibido" else "$delivered pedidos recibidos")
-            parts.add(if (noShow == 0) "0 no se presentó" else "🚷 $noShow no se presentó")
+            parts.add(if (noShow == 0) "0 no se presentó" else tr(com.gomezmart.app.R.string.c_no_se_presento_2, noShow))
             if (statBool(order, "phoneVerified")) parts.add("✔ celular verificado")
             if (statBool(order, "emailVerified")) parts.add("✔ correo verificado")
         }
@@ -44,12 +44,12 @@ object OrderBuyerTrustUi {
         val parts = mutableListOf<String>()
         val pay = when (order.paymentMethod) {
             "YAPE_PLIN" -> "Yape / Plin"
-            "CARD_ON_DELIVERY" -> "Tarjeta al recibir"
+            "CARD_ON_DELIVERY" -> tr(com.gomezmart.app.R.string.c_tarjeta_al_recibir)
             "CASH" -> "Efectivo"
             else -> ""
         }
         if (order.deliveryType == "SHIPPING") {
-            parts.add("📦 Envío a ${listOf(order.deliveryCity, order.deliveryCountry).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "coordinar" }} (costo a coordinar)")
+            parts.add(tr(com.gomezmart.app.R.string.c_envio_a_costo_a_coordinar, listOf(order.deliveryCity, order.deliveryCountry).filter { it.isNotBlank() }.joinToString(", ").ifBlank { "coordinar" }))
         }
         if (pay.isNotEmpty()) parts.add("💳 $pay")
         if (order.buyerPhone.isNotBlank()) parts.add("📞 ${order.buyerPhone}")
@@ -75,13 +75,13 @@ object OrderBuyerTrustUi {
         val pending = OrderChatFlowHelper.normalizeStatus(currentStatus) == OrderChatFlowHelper.STATUS_PENDING
         val options = mutableListOf<String>()
         if (canMarkNoShow(OrderChatFlowHelper.normalizeStatus(currentStatus))) options.add(NO_SHOW_OPTION)
-        options.addAll(listOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", "Pedido sospechoso o de broma", "Otro motivo…"))
+        options.addAll(listOf("Sin stock disponible", "Local cerrado", "No puedo atender ahora", tr(com.gomezmart.app.R.string.c_pedido_sospechoso_o_de_broma), "Otro motivo…"))
         AlertDialog.Builder(activity)
-            .setTitle(if (pending) "¿Por qué rechazas el pedido?" else "¿Por qué anulas el pedido?")
+            .setTitle(if (pending) "¿Por qué rechazas el pedido?" else tr(com.gomezmart.app.R.string.c_por_que_anulas_el_pedido))
             .setItems(options.toTypedArray()) { _, which ->
                 val chosen = options[which]
                 when (chosen) {
-                    NO_SHOW_OPTION -> confirmNoShow(activity) { onPick(STATUS_NO_SHOW, "El cliente no se presentó") }
+                    NO_SHOW_OPTION -> confirmNoShow(activity) { onPick(STATUS_NO_SHOW, tr(com.gomezmart.app.R.string.c_el_cliente_no_se_presento)) }
                     "Otro motivo…" -> askFreeReason(activity) { onPick(OrderChatFlowHelper.STATUS_CANCELLED, it) }
                     else -> onPick(OrderChatFlowHelper.STATUS_CANCELLED, chosen)
                 }
@@ -92,7 +92,7 @@ object OrderBuyerTrustUi {
 
     /** Motivo obligatorio cuando el comprador cancela. */
     fun showBuyerReasonDialog(activity: Activity, onPick: (String) -> Unit) {
-        val options = arrayOf("Cambié de opinión", "Pedí por error", "Tarda demasiado", "Otro motivo…")
+        val options = arrayOf(tr(com.gomezmart.app.R.string.c_cambie_de_opinion), tr(com.gomezmart.app.R.string.c_pedi_por_error), "Tarda demasiado", "Otro motivo…")
         AlertDialog.Builder(activity)
             .setTitle(tr(com.gomezmart.app.R.string.c_por_que_cancelas_el_pedido))
             .setItems(options) { _, which ->

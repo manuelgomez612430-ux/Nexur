@@ -63,13 +63,13 @@ class MainActivity : BaseActivity() {
     
     private var currentTutorialStep = 0
     private val tutorialSteps = listOf(
-        "¡Bienvenido a GoMezMart!" to "Hemos actualizado tu sistema para que sea más potente y profesional. Sigue esta guía rápida para conocer las novedades.",
-        "Nuevo Panel de Control" to "Ahora tienes acceso directo a tus productos, métricas y configuración desde la barra inferior.",
+        tr(R.string.c_bienvenido_a_gomezmart) to "Hemos actualizado tu sistema para que sea más potente y profesional. Sigue esta guía rápida para conocer las novedades.",
+        tr(R.string.c_nuevo_panel_de_control) to "Ahora tienes acceso directo a tus productos, métricas y configuración desde la barra inferior.",
         "Sistema Inteligente" to "El menú lateral se adapta automáticamente a tu tipo de negocio (Tienda, Hotel o Préstamos).",
         "Entorno Colaborativo" to "Invita a tu equipo y asigna permisos específicos para que te ayuden a gestionar tu negocio.",
         "Mercado GoMezMart" to "Tu negocio ahora puede estar online. Actívalo en Ajustes para que aparezca en nuestra red global.",
-        "Buzón de Mensajes" to "Recibe avisos importantes y mensajes directos en tu nuevo centro de notificaciones.",
-        "¡Éxito en tus cobros!" to "Ya puedes empezar. Recuerda que puedes ver esta guía de nuevo en Ajustes."
+        tr(R.string.c_buzon_de_mensajes) to "Recibe avisos importantes y mensajes directos en tu nuevo centro de notificaciones.",
+        tr(R.string.c_exito_en_tus_cobros) to "Ya puedes empezar. Recuerda que puedes ver esta guía de nuevo en Ajustes."
     )
 
     private var loadJob: Job? = null
@@ -378,7 +378,7 @@ class MainActivity : BaseActivity() {
 
             AlertDialog.Builder(this@MainActivity)
                 .setTitle(tr(R.string.c_acceso_revocado))
-                .setMessage(if (suspended) "$ownerName pausó tu acceso a su negocio. Pídele que lo reactive." else "Has sido retirado del sistema por: $ownerName.")
+                .setMessage(if (suspended) "$ownerName pausó tu acceso a su negocio. Pídele que lo reactive." else tr(R.string.c_has_sido_retirado_del_sistema_por, ownerName))
                 .setCancelable(false)
                 .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                     val intent = Intent(this@MainActivity, WelcomeRoleActivity::class.java)
@@ -577,9 +577,9 @@ class MainActivity : BaseActivity() {
             .uppercase()
 
         optionsBinding.tvCurrentSystemBadge.text = when (currentSystem) {
-            "HOTEL" -> "Sistema actual: Gestión de Hotel"
-            "LOANS" -> "Sistema actual: Gestión de Préstamos"
-            else -> "Sistema actual: Gestión de Productos"
+            "HOTEL" -> tr(R.string.c_sistema_actual_gestion_de_hotel)
+            "LOANS" -> tr(R.string.c_sistema_actual_gestion_de_prestamos)
+            else -> tr(R.string.c_sistema_actual_gestion_de_productos)
         }
         optionsBinding.tvCurrentSystemBadge.visibility = View.VISIBLE
 
@@ -769,9 +769,9 @@ class MainActivity : BaseActivity() {
 
         val anyInstalled = hasOtherSystems
         optionsBinding.tvNoInstalledSystems.text = if (hasProductsInstalled || hasLoansInstalled || hasHotelInstalled) {
-            "No tienes otros sistemas instalados para cambiar."
+            tr(R.string.c_no_tienes_otros_sistemas_instalados_para)
         } else {
-            "Aún no tienes sistemas descargados en tu dispositivo."
+            tr(R.string.c_aun_no_tienes_sistemas_descargados_en)
         }
         optionsBinding.tvNoInstalledSystems.visibility = if (anyInstalled) View.GONE else View.VISIBLE
         optionsBinding.tvDownloadedSystemsSubtitle.visibility = if (anyInstalled) View.VISIBLE else View.GONE
@@ -1087,7 +1087,7 @@ class MainActivity : BaseActivity() {
         binding.nexiHotelCompanionGlobal.postDelayed({
             if (!isFinishing && !isDestroyed && binding.nexiHotelCompanionGlobal.visibility == View.VISIBLE) {
                 binding.nexiHotelCompanionGlobal.showBubbleMessage(
-                    "💡 Tu gestión aquí es privada. Prepara tu página sin prisa; al publicarla en el Mercado activarás tu rol público de Dueño.",
+                    tr(R.string.c_tu_gestion_aqui_es_privada_prepara),
                     durationMs = 7500L
                 )
             }
@@ -1200,9 +1200,9 @@ class MainActivity : BaseActivity() {
                 syncBusinessTelemetryToUserDoc(activeType)
             } else {
                 binding.tvExplorationBannerText.text = when (activeType) {
-                    "HOTEL" -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que crees tu primera habitación o reserva."
-                    "LOANS" -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que registres tu primer cliente o préstamo."
-                    else -> "Modo exploración · Explora libremente. No se guarda nada ni cambia tu perfil hasta que agregues tu primer producto o venta."
+                    "HOTEL" -> tr(R.string.c_modo_exploracion_explora_libremente_no_s)
+                    "LOANS" -> tr(R.string.c_modo_exploracion_explora_libremente_no_s_2)
+                    else -> tr(R.string.c_modo_exploracion_explora_libremente_no_s_3)
                 }
                 binding.layoutExplorationBanner.visibility = View.VISIBLE
                 binding.layoutExplorationBanner.post { keepExplorationBannerClearOfNexi() }
@@ -1571,7 +1571,7 @@ class MainActivity : BaseActivity() {
         val isCollab = com.gomezmart.app.team.TeamAccess.isCollaboratorMode(this)
         val ownerUid = com.gomezmart.app.team.TeamWork.currentOwnerUid(this)
         drawer.rowDrawerTeam.isVisible = !isCollab
-        drawer.tvDrawerTeamWork.text = if (isCollab) "Mis tareas y pagos" else "Tareas y pagos del equipo"
+        drawer.tvDrawerTeamWork.text = if (isCollab) "Mis tareas y pagos" else tr(R.string.c_tareas_y_pagos_del_equipo)
 
         fun applyTeamWorkVisibility(serverEnabled: Boolean) {
             if (!this::binding.isInitialized) return
@@ -1699,7 +1699,7 @@ class MainActivity : BaseActivity() {
             "HOTEL" -> {
                 if (!isCollabMode) {
                     tiles.add(
-                        DrawerQuickTile("Mi Página Hotel", R.drawable.ic_nav_market_24) {
+                        DrawerQuickTile(tr(R.string.c_mi_pagina_hotel), R.drawable.ic_nav_market_24) {
                             openMarketBusiness()
                         }
                     )
@@ -1729,7 +1729,7 @@ class MainActivity : BaseActivity() {
             "LOANS" -> {
                 if (!isCollabMode) {
                     tiles.add(
-                        DrawerQuickTile("Mi Página Web", R.drawable.ic_loans_market_24) {
+                        DrawerQuickTile(tr(R.string.c_mi_pagina_web), R.drawable.ic_loans_market_24) {
                             openMarketBusiness()
                         }
                     )
@@ -1828,7 +1828,7 @@ class MainActivity : BaseActivity() {
 
     fun checkPinAndNavigate(onSuccess: () -> Unit) {
         if (!com.gomezmart.app.util.SecurityPinStore.hasPin(this)) { onSuccess(); return }
-        val etPin = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = "Escribe el PIN" }
+        val etPin = EditText(this).apply { inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD; hint = tr(R.string.c_escribe_el_pin) }
         AlertDialog.Builder(this).setTitle(tr(R.string.c_acceso_restringido)).setMessage(tr(R.string.c_ingresa_tu_pin)).setView(etPin).setPositiveButton(tr(R.string.c_entrar)) { _, _ -> if (com.gomezmart.app.util.SecurityPinStore.verifyPin(this, etPin.text.toString())) onSuccess() else Toast.makeText(this, tr(R.string.c_pin_incorrecto), Toast.LENGTH_SHORT).show() }.setNegativeButton(tr(R.string.c_cancelar), null).show()
     }
 

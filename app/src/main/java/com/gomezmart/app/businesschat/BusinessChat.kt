@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.Query
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 /**
  * Chat del NEGOCIO, separado del chat personal (servidor: functions/businessChat.js).
@@ -231,7 +232,7 @@ object BusinessChat {
     fun assigneeLabel(thread: BizThread, myUid: String): String = when {
         thread.isDone -> if (thread.assignedName.isNotBlank()) "Terminado · ${thread.assignedName}" else "Terminado"
         thread.assignedTo.isBlank() -> "Sin asignar"
-        thread.assignedTo == myUid -> "Atiendes tú"
+        thread.assignedTo == myUid -> tr(com.gomezmart.app.R.string.c_atiendes_tu)
         else -> "Atiende ${thread.assignedName.ifBlank { "otra persona" }}"
     }
 

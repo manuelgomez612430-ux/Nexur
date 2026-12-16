@@ -717,7 +717,7 @@ class BillingManager(
             when (billingResult.responseCode) {
                 BillingClient.BillingResponseCode.USER_CANCELED -> emitFeaturedEvent(FeaturedPurchaseEvent.Canceled)
                 BillingClient.BillingResponseCode.ITEM_ALREADY_OWNED -> recoverPendingAiCreditPurchases()
-                else -> emitFeaturedEvent(FeaturedPurchaseEvent.Failed("Google Play no pudo completar la compra. Inténtalo de nuevo."))
+                else -> emitFeaturedEvent(FeaturedPurchaseEvent.Failed(tr(com.gomezmart.app.R.string.c_google_play_no_pudo_completar_la)))
             }
         } else if (lastFlowWasAiCredits) {
             lastFlowWasAiCredits = false
@@ -727,7 +727,7 @@ class BillingManager(
                 // Pack pagado pero sin consumir: se canjea ahora.
                 recoverPendingAiCreditPurchases()
             } else {
-                emitAiCreditEvent(AiCreditPurchaseEvent.Failed("Google Play no pudo completar la compra. Inténtalo de nuevo."))
+                emitAiCreditEvent(AiCreditPurchaseEvent.Failed(tr(com.gomezmart.app.R.string.c_google_play_no_pudo_completar_la)))
             }
         } else if (billingResult.responseCode == BillingClient.BillingResponseCode.USER_CANCELED) {
             Log.d(TAG, "Compra cancelada por el usuario.")

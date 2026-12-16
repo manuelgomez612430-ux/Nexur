@@ -217,9 +217,9 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             return
         }
         val options = arrayOf(
-            "📷 Tomar foto del DNI (recomendado)",
-            "🖼️ Elegir foto del DNI de la galería",
-            "▦ Escanear código de barras / QR"
+            tr(R.string.c_tomar_foto_del_dni_recomendado),
+            tr(R.string.c_elegir_foto_del_dni_de_la),
+            tr(R.string.c_escanear_codigo_de_barras_qr)
         )
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_escanear_dni))
@@ -290,9 +290,9 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                     val modelPending = (e as? com.google.mlkit.common.MlKitException)?.errorCode ==
                         com.google.mlkit.common.MlKitException.UNAVAILABLE
                     binding.tvDocStatus.text = if (modelPending) {
-                        "El lector de DNI del sistema hotelero se está descargando. Conéctate a internet y vuelve a intentar en un minuto."
+                        tr(R.string.c_el_lector_de_dni_del_sistema)
                     } else {
-                        "No se pudo leer la foto. Intenta de nuevo."
+                        tr(R.string.c_no_se_pudo_leer_la_foto)
                     }
                 }
                 .addOnCompleteListener {
@@ -341,9 +341,9 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         if (result.age == null) missing.add("edad")
         binding.layoutDocStatus.visibility = View.VISIBLE
         binding.tvDocStatus.text = if (missing.isEmpty()) {
-            "✓ Datos leídos del DNI. Revísalos antes de guardar."
+            tr(R.string.c_datos_leidos_del_dni_revisalos_antes)
         } else {
-            "✓ Datos leídos del DNI. Completa: ${missing.joinToString(", ")}."
+            tr(R.string.c_datos_leidos_del_dni_completa, missing.joinToString(", "))
         }
     }
 
@@ -570,7 +570,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         val tagUpper = client.clientTag.uppercase(Locale.ROOT)
         val details = buildString {
-            if (tagUpper == "ALERT") append("⚠️ ATENCIÓN: CLIENTE MARCADO CON ALERTA\n\n")
+            if (tagUpper == "ALERT") append(tr(R.string.c_atencion_cliente_marcado_con_alerta))
             if (tagUpper == "VIP") append("⭐ CLIENTE VIP DEL HOTEL\n\n")
             append("Nombre: ${client.name}\n")
             if (client.doc.isNotBlank()) append("Documento: ${client.doc}\n")
@@ -585,7 +585,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         }.trim()
 
         val dialogTitle = when (tagUpper) {
-            "ALERT" -> "⚠️ Cliente con Alerta detectado"
+            "ALERT" -> tr(R.string.c_cliente_con_alerta_detectado)
             "VIP" -> "⭐ Cliente VIP detectado"
             else -> "Cliente registrado detectado"
         }
@@ -657,7 +657,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.tvClientTagBannerBody.setTextColor(Color.parseColor("#7F1D1D"))
                 binding.tvClientTagBannerTitle.text = tr(R.string.c_cliente_con_alerta)
                 binding.tvClientTagBannerBody.text = notes.ifBlank {
-                    "Este cliente fue marcado con alerta en tu Registro de Clientes. Verifica sus antecedentes antes de hospedar."
+                    tr(R.string.c_este_cliente_fue_marcado_con_alerta)
                 }
             }
             "VIP" -> {
@@ -668,7 +668,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
                 binding.tvClientTagBannerBody.setTextColor(Color.parseColor("#92400E"))
                 binding.tvClientTagBannerTitle.text = tr(R.string.c_cliente_vip)
                 binding.tvClientTagBannerBody.text = notes.ifBlank {
-                    "Cliente destacado del hotel. Brindar atención preferencial."
+                    tr(R.string.c_cliente_destacado_del_hotel_brindar_aten)
                 }
             }
             else -> {
@@ -963,7 +963,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
             .setTitle(tr(R.string.c_borrar_la_firma))
             .setMessage(
                 tr(R.string.c_la_firma_no_se_puede_editar) +
-                    "(documento, nombres, apellidos, sexo, edad, celular y procedencia) y tendrás que registrarlos de nuevo."
+                    tr(R.string.c_documento_nombres_apellidos_sexo_edad_ce)
             )
             .setPositiveButton(tr(R.string.c_borrar_firma_y_datos)) { _, _ -> clearSignatureAndGuestData() }
             .setNegativeButton(tr(R.string.c_cancelar), null)
@@ -1152,7 +1152,7 @@ class HotelCheckInActivity : BaseActivity(), NexiCheckInFormFiller {
         } else phoneDigits.length in 6..15
         if (!phoneValid) {
             binding.layoutGuestPhone.error = if (phoneDigits.isEmpty()) "Ingresa el celular"
-            else if (nationality == "NATIONAL") "Debe tener 9 dígitos y empezar con 9" else "Número no válido"
+            else if (nationality == "NATIONAL") "Debe tener 9 dígitos y empezar con 9" else tr(R.string.c_numero_no_valido)
             firstError = firstError ?: binding.layoutGuestPhone
         } else binding.layoutGuestPhone.error = null
 

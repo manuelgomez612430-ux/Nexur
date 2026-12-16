@@ -118,7 +118,7 @@ class LoansCollectionsActivity : BaseActivity() {
         
         when {
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion)
                 color = android.graphics.Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
             }
@@ -128,7 +128,7 @@ class LoansCollectionsActivity : BaseActivity() {
                 iconRes = android.R.drawable.stat_notify_sync
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = android.graphics.Color.parseColor("#059669")
                 iconRes = android.R.drawable.stat_sys_download_done
             }
@@ -263,7 +263,7 @@ class LoansCollectionsActivity : BaseActivity() {
             val paymentLog = MovementLogEntity(
                 type = "PAYMENT_REGISTERED",
                 title = "Abono Registrado",
-                description = "Abono de ${client.name} • Cuota #${installment.installmentNumber}",
+                description = tr(R.string.c_abono_de_cuota, client.name, installment.installmentNumber),
                 value = CurrencyManager.format(amount, this@LoansCollectionsActivity),
                 colorHex = "#059669",
                 iconRes = android.R.drawable.ic_menu_agenda,
@@ -404,21 +404,21 @@ class LoansCollectionsActivity : BaseActivity() {
                     val dueDateStr = sdf.format(Date(installment.dueDate))
                     val diffDaysDue = ((installment.dueDate - now) / (1000 * 60 * 60 * 24))
                     when {
-                        diffDaysDue < -1 -> "⚠️ *Aviso de Vencimiento:* Tu cuota tenía como fecha de pago el *$dueDateStr* (vencido hace ${-diffDaysDue} días). $requestVerb regularizar tu abono a la brevedad."
-                        diffDaysDue in -1..0 -> "⏰ *Recordatorio de Hoy:* Hoy *$dueDateStr* vence tu cuota. Por favor no olvides realizar tu pago hoy."
-                        else -> "🗓️ *Próximo Vencimiento:* Tu cuota programada es para el *$dueDateStr*."
+                        diffDaysDue < -1 -> tr(R.string.c_aviso_de_vencimiento_tu_cuota_tenia, dueDateStr, -diffDaysDue, requestVerb)
+                        diffDaysDue in -1..0 -> tr(R.string.c_recordatorio_de_hoy_hoy_vence_tu_2, dueDateStr)
+                        else -> tr(R.string.c_proximo_vencimiento_tu_cuota_programada, dueDateStr)
                     }
                 } else {
-                    "🗓️ Por favor contáctame para coordinar la fecha de tu pago."
+                    tr(R.string.c_por_favor_contactame_para_coordinar_la)
                 }
 
                 val message = "Hola *${it.name}*, te saluda *${senderLabel}*. 👋\n\n" +
-                       "$writeVerb para recordarte tu préstamo activo por un saldo pendiente de *$montoStr*.\n\n" +
-                       "📌 *Detalles del Préstamo:*\n" +
-                       "• Fecha de Préstamo: *$startDateStr* ($ageText)\n" +
+                       tr(R.string.c_para_recordarte_tu_prestamo_activo_por, writeVerb, montoStr) +
+                       tr(R.string.c_detalles_del_prestamo) +
+                       tr(R.string.c_fecha_de_prestamo, startDateStr, ageText) +
                        "• Cuota Pendiente: *$montoStr*\n\n" +
                        "$statusSection\n\n" +
-                       "$thanksVerb mucho tu puntualidad y preferencia. ¡Que tengas un excelente día! 😊"
+                       tr(R.string.c_mucho_tu_puntualidad_y_preferencia_que, thanksVerb)
                 
                 val cleanNumber = it.phone.replace(" ", "").replace("-", "").replace("+", "").trim()
                 if (cleanNumber.isEmpty()) {
@@ -473,11 +473,11 @@ class LoansCollectionsActivity : BaseActivity() {
                         val diffDays = if (item.dueDate > 0L) (now - item.dueDate) / (1000 * 60 * 60 * 24) else 0L
 
                         val dueDateInfo = when {
-                            item.dueDate > 0L && dueStr == todayStr -> "Vence hoy"
-                            item.dueDate > 0L && item.dueDate < now -> "⚠️ VENCIDO (hace ${diffDays.coerceAtLeast(1)} días)"
+                            item.dueDate > 0L && dueStr == todayStr -> tr(R.string.c_vence_hoy_2)
+                            item.dueDate > 0L && item.dueDate < now -> tr(R.string.c_vencido_hace_dias, diffDays.coerceAtLeast(1))
                             isLoanOverdue -> "⚠️ CON MORA ACUMULADA"
                             item.dueDate > 0L -> "Vence: ${sdf.format(Date(item.dueDate))}"
-                            else -> "Pendiente de cobro"
+                            else -> tr(R.string.c_pendiente_de_cobro)
                         }
 
                         tvCollInstallmentInfo.text = tr(R.string.c_cuota, item.installmentNumber, dueDateInfo)

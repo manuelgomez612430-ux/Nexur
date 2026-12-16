@@ -283,8 +283,8 @@ class GastosActivity : BaseActivity() {
             ExpenseSystemFilter.HOTEL -> "Gastos · Hotel"
         }
         binding.tvGastosSubtitle.text = when (currentSystemFilter) {
-            ExpenseSystemFilter.ALL -> "Vista consolidada (Tienda + Préstamos + Hotel)"
-            else -> "Toca un movimiento para editar o desliza para borrar"
+            ExpenseSystemFilter.ALL -> tr(R.string.c_vista_consolidada_tienda_prestamos_hotel)
+            else -> tr(R.string.c_toca_un_movimiento_para_editar_o)
         }
     }
 
@@ -348,7 +348,7 @@ class GastosActivity : BaseActivity() {
             setDrawEntryLabels(false)
             setCenterTextSize(14f)
             setCenterTextColor(ContextCompat.getColor(this@GastosActivity, R.color.slate_700))
-            setNoDataText("Registra gastos para ver tu distribución")
+            setNoDataText(tr(R.string.c_registra_gastos_para_ver_tu_distribucion))
         }
 
         binding.barChartTrend.apply {
@@ -364,7 +364,7 @@ class GastosActivity : BaseActivity() {
             xAxis.textColor = ContextCompat.getColor(this@GastosActivity, R.color.slate_600)
             setScaleEnabled(false)
             setPinchZoom(false)
-            setNoDataText("Sin historial suficiente aún")
+            setNoDataText(tr(R.string.c_sin_historial_suficiente_aun))
         }
     }
 
@@ -429,7 +429,7 @@ class GastosActivity : BaseActivity() {
                 R.color.red_600,
                 android.R.drawable.ic_menu_upload
             )
-            lastUnsyncedCount > 0 -> Triple("$lastUnsyncedCount cambios por subir", R.color.amber_600, android.R.drawable.stat_notify_sync)
+            lastUnsyncedCount > 0 -> Triple(tr(R.string.c_cambios_por_subir, lastUnsyncedCount), R.color.amber_600, android.R.drawable.stat_notify_sync)
             else -> Triple("Todo sincronizado", R.color.emerald_600, android.R.drawable.stat_sys_download_done)
         }
         syncStatusText = status
@@ -551,7 +551,7 @@ class GastosActivity : BaseActivity() {
             val remText = if (bStatus.remaining >= 0.0) {
                 "Quedan ${CurrencyManager.format(bStatus.remaining, this)}"
             } else {
-                "Excedido por ${CurrencyManager.format(-bStatus.remaining, this)}"
+                tr(R.string.c_excedido_por, CurrencyManager.format(-bStatus.remaining, this))
             }
             binding.tvHeroBudgetText.text =
                 tr(R.string.c_presupuesto_2, CurrencyManager.format(bStatus.limit, this), remText)
@@ -609,9 +609,9 @@ class GastosActivity : BaseActivity() {
         val buckets = snapshot.trendBuckets
         val isDaily = currentPeriodFilter == ExpensePeriodFilter.DAY || currentPeriodFilter == ExpensePeriodFilter.WEEK
         binding.tvTrendChartTitle.text = if (isDaily) {
-            "Tendencia de Gastos (Últimos 7 días)"
+            tr(R.string.c_tendencia_de_gastos_ultimos_7_dias)
         } else {
-            "Tendencia de Gastos (Últimos 6 meses)"
+            tr(R.string.c_tendencia_de_gastos_ultimos_6_meses)
         }
 
         val barEntries = buckets.mapIndexed { i, b -> BarEntry(i.toFloat(), b.totalAmount.toFloat()) }
@@ -631,9 +631,9 @@ class GastosActivity : BaseActivity() {
     private fun renderBudgetsTab(snapshot: ExpenseAnalyticsSnapshot) {
         val global = snapshot.globalBudgetStatus
         binding.tvGlobalBudgetDetail.text = if (global.limit > 0.0) {
-            "Meta: ${CurrencyManager.format(global.limit, this)} · Gastado este mes: ${CurrencyManager.format(global.spent, this)} (${global.percentUsed.toInt()}%)"
+            tr(R.string.c_meta_gastado_este_mes, CurrencyManager.format(global.limit, this), CurrencyManager.format(global.spent, this), global.percentUsed.toInt())
         } else {
-            "Sin meta mensual configurada · Toca Ajustar para activar alertas"
+            tr(R.string.c_sin_meta_mensual_configurada_toca_ajusta)
         }
 
         lifecycleScope.launch {
@@ -723,7 +723,7 @@ class GastosActivity : BaseActivity() {
 
     private fun confirmDeleteWithUndo(item: UnifiedExpenseItem) {
         val accNote = if (item.isPaid && item.accountName.isNotBlank()) {
-            "\n\nSe devolverá ${CurrencyManager.format(item.amount, this)} a ${item.accountName}."
+            tr(R.string.c_se_devolvera_a, CurrencyManager.format(item.amount, this), item.accountName)
         } else ""
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_eliminar_gasto))
@@ -1002,9 +1002,9 @@ class GastosActivity : BaseActivity() {
                 holder.tvPct.setTextColor(ContextCompat.getColor(this@GastosActivity, R.color.purple_600))
                 holder.bar.progress = 0
                 holder.tvStatus.text = if (row.spentThisMonth > 0.0) {
-                    "Gastado este mes: ${CurrencyManager.format(row.spentThisMonth, this@GastosActivity)} · Sin tope"
+                    tr(R.string.c_gastado_este_mes_sin_tope, CurrencyManager.format(row.spentThisMonth, this@GastosActivity))
                 } else {
-                    "Toca para configurar tope mensual o personalizar"
+                    tr(R.string.c_toca_para_configurar_tope_mensual_o)
                 }
             }
             holder.itemView.setOnClickListener { onRowTap(cat) }

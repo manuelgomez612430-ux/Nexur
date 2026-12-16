@@ -299,7 +299,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         }
 
         addCategoryChip(
-            "⭐ Más vendidos",
+            tr(R.string.c_mas_vendidos_2),
             PosCatalogFilter.CATEGORY_TOP_SELLING,
             selectedCategory == PosCatalogFilter.CATEGORY_TOP_SELLING
         )
@@ -388,9 +388,9 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         if (!isProductBusiness() || !exceedsStock) return
         if (warnedStockProductIds.add(product.id)) {
             val msg = if (product.stock <= 0) {
-                "⚠️ '${product.nombre}' figura sin stock (se sumó igual)"
+                tr(R.string.c_figura_sin_stock_se_sumo_igual, product.nombre)
             } else {
-                "⚠️ '${product.nombre}' supera el stock actual (${product.stock})"
+                tr(R.string.c_supera_el_stock_actual, product.nombre, product.stock)
             }
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
         }
@@ -410,9 +410,9 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         } else {
             val linesCount = cartEngine.items().size
             binding.tvCartSummaryLabel.text = if (linesCount == 1) {
-                "Ver carrito · 1 ítem ▲"
+                tr(R.string.c_ver_carrito_1_item)
             } else {
-                "Ver carrito · $linesCount ítems ▲"
+                tr(R.string.c_ver_carrito_items, linesCount)
             }
             binding.tvCartUnitsBadge.alpha = 1f
             binding.btnOpenCheckout.alpha = 1f
@@ -544,7 +544,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         onError: (String) -> Unit
     ) {
         if (cartEngine.isEmpty()) {
-            onError("El carrito está vacío")
+            onError(tr(R.string.c_el_carrito_esta_vacio))
             return
         }
 
@@ -624,7 +624,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
             } catch (e: Exception) {
                 Log.e("Ventas", "Error al finalizar venta: ${e.message}", e)
                 withContext(Dispatchers.Main) {
-                    onError("Error al procesar venta: ${e.message}")
+                    onError(tr(R.string.c_error_al_procesar_venta, e.message))
                 }
             }
         }
@@ -650,9 +650,9 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
             .setTitle(tr(R.string.c_comprobantes_de_pago))
             .setMessage(
                 tr(R.string.c_nota_de_venta_activa_emitida_automaticam) +
-                    "🔒 Boleta Electrónica — Próximamente\n" +
-                    "🔒 Factura Electrónica — Próximamente\n\n" +
-                    "Estamos preparando la integración oficial con SUNAT. Por ahora solo está habilitada la emisión de Nota de Venta."
+                    tr(R.string.c_boleta_electronica_proximamente_2) +
+                    tr(R.string.c_factura_electronica_proximamente_2) +
+                    tr(R.string.c_estamos_preparando_la_integracion_oficia)
             )
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
@@ -711,7 +711,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         layoutDoc.setEndIconOnClickListener { consultaAction() }
 
         AlertDialog.Builder(this)
-            .setTitle(if (docType == "FACTURA") "Datos para Factura" else "Datos para Boleta")
+            .setTitle(if (docType == "FACTURA") "Datos para Factura" else tr(R.string.c_datos_para_boleta))
             .setView(view)
             .setPositiveButton(tr(R.string.c_guardar_comprobante)) { _, _ ->
                 val phone = etPhone.text.toString().trim()
@@ -871,7 +871,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         items.firstOrNull()?.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
             sb.append("Pago: $method\n")
         }
-        sb.append("\n¡Gracias por su compra!\n\n\n")
+        sb.append(tr(R.string.c_gracias_por_su_compra_2))
         return sb.toString()
     }
 

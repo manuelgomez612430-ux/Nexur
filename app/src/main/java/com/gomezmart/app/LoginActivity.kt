@@ -84,10 +84,10 @@ class LoginActivity : BaseActivity() {
     private var tapTipIndex = 0
 
     private val nexiTapResponses = listOf(
-        "¡Aquí estoy si me necesitas! 💜",
-        "¿Dudas? Toca cualquiera de los botones de abajo 👇",
-        "Con Google entras en un segundo ⚡",
-        "Cuando entres, nos vemos adentro del panel ✨"
+        tr(R.string.c_aqui_estoy_si_me_necesitas),
+        tr(R.string.c_dudas_toca_cualquiera_de_los_botones),
+        tr(R.string.c_con_google_entras_en_un_segundo),
+        tr(R.string.c_cuando_entres_nos_vemos_adentro_del)
     )
 
     private val googleSignInClient by lazy {
@@ -113,7 +113,7 @@ class LoginActivity : BaseActivity() {
             is GoogleAuthHelper.GoogleSignInOutcome.Cancelled -> {
                 setAuthLoading(false)
                 nexiSpeak(
-                    message = "Sin problema, tómate tu tiempo 😊",
+                    message = tr(R.string.c_sin_problema_tomate_tu_tiempo),
                     moodWhileSpeaking = NexiAvatarView.Mood.SPEAKING,
                     restingMood = NexiAvatarView.Mood.IDLE,
                     label = "NEXI"
@@ -165,7 +165,7 @@ class LoginActivity : BaseActivity() {
             val switchedUser = auth.currentUser
             if (switchedUser != null && !switchedUser.isAnonymous) {
                 SessionManager.setLoginInProgress(this, true)
-                setAuthLoading(true, "Cambiando de cuenta...")
+                setAuthLoading(true, tr(R.string.c_cambiando_de_cuenta))
                 syncUserProfileAndProceed(switchedUser, isGoogleSignIn = false)
             }
         }
@@ -261,10 +261,10 @@ class LoginActivity : BaseActivity() {
         binding.nexiLoginAvatar.startAnimationLoop()
 
         val greeting = when {
-            isNight -> "¡Aún trabajando! 🌙 Aquí te acompaño."
-            hour in 6..11 -> "¡Buenos días! ☀️ ¿Abrimos tu negocio hoy?"
-            hour in 12..18 -> "¡Hola! 👋 Soy Nexi. ¿Listo para continuar?"
-            else -> "¡Buenas noches! ✨ Qué bueno verte por aquí."
+            isNight -> tr(R.string.c_aun_trabajando_aqui_te_acompano)
+            hour in 6..11 -> tr(R.string.c_buenos_dias_abrimos_tu_negocio_hoy)
+            hour in 12..18 -> tr(R.string.c_hola_soy_nexi_listo_para_continuar)
+            else -> tr(R.string.c_buenas_noches_que_bueno_verte_por)
         }
 
         // Saludo inicial animado tras aparecer
@@ -295,7 +295,7 @@ class LoginActivity : BaseActivity() {
                 NexiSoundManager.playPop(this)
                 binding.nexiLoginAvatar.triggerHop(6.5f)
                 nexiSpeak(
-                    message = "¡Ah! Perdón, me distraje un segundo 😅",
+                    message = tr(R.string.c_ah_perdon_me_distraje_un_segundo),
                     moodWhileSpeaking = NexiAvatarView.Mood.SURPRISE,
                     restingMood = NexiAvatarView.Mood.IDLE,
                     label = "NEXI"
@@ -332,7 +332,7 @@ class LoginActivity : BaseActivity() {
                     NexiSoundManager.playAlert(this)
                     binding.nexiLoginAvatar.triggerShake()
                     nexiSpeak(
-                        message = "¡Ay, me mareé un poquito! 😵‍💫",
+                        message = tr(R.string.c_ay_me_maree_un_poquito),
                         moodWhileSpeaking = NexiAvatarView.Mood.DIZZY,
                         restingMood = NexiAvatarView.Mood.DIZZY,
                         label = "NEXI",
@@ -349,7 +349,7 @@ class LoginActivity : BaseActivity() {
                         lastTapSpeechAtMs = now
                         NexiSoundManager.playPop(this)
                         nexiSpeak(
-                            message = "¡Jaja, para que tengo cosquillas! 😆",
+                            message = tr(R.string.c_jaja_para_que_tengo_cosquillas),
                             moodWhileSpeaking = NexiAvatarView.Mood.GIGGLE,
                             restingMood = NexiAvatarView.Mood.GIGGLE,
                             label = "NEXI",
@@ -386,7 +386,7 @@ class LoginActivity : BaseActivity() {
                 chip = binding.chipAskSecurity,
                 mood = NexiAvatarView.Mood.SPARKLE_CLEAN,
                 label = "NEXI · SEGURIDAD",
-                message = "Tus datos se cifran en la nube. Si cambias de celular, no pierdes nada 🛡️",
+                message = tr(R.string.c_tus_datos_se_cifran_en_la),
                 doNod = true
             )
         }
@@ -396,7 +396,7 @@ class LoginActivity : BaseActivity() {
                 chip = binding.chipAskGuest,
                 mood = NexiAvatarView.Mood.WINK,
                 label = "NEXI · INVITADO",
-                message = "Entras gratis sin cuenta, pero los datos se guardan solo en este teléfono.",
+                message = tr(R.string.c_entras_gratis_sin_cuenta_pero_los),
                 doNod = false
             )
         }
@@ -405,8 +405,8 @@ class LoginActivity : BaseActivity() {
             onTrustChipClicked(
                 chip = binding.chipAskFeatures,
                 mood = NexiAvatarView.Mood.MONEY_HAPPY,
-                label = "NEXI · QUÉ INCLUYE",
-                message = "Hoteles, tiendas, préstamos y tu propia página web en línea ✨",
+                label = tr(R.string.c_nexi_que_incluye),
+                message = tr(R.string.c_hoteles_tiendas_prestamos_y_tu_propia),
                 doNod = false
             )
         }
@@ -571,7 +571,7 @@ class LoginActivity : BaseActivity() {
             updateNexiEmailGaze(currentText.length)
 
             val prompt = if (Patterns.EMAIL_ADDRESS.matcher(currentText).matches()) {
-                "Perfecto, ahora tu clave"
+                tr(R.string.c_perfecto_ahora_tu_clave)
             } else {
                 "Te leo 👀"
             }
@@ -592,7 +592,7 @@ class LoginActivity : BaseActivity() {
             if (isPasswordVisible) {
                 binding.nexiLoginAvatar.setLookTarget(0f, 0.55f)
                 nexiSpeak(
-                    message = "¡Ojo! Que nadie mire tu pantalla 😉",
+                    message = tr(R.string.c_ojo_que_nadie_mire_tu_pantalla),
                     moodWhileSpeaking = NexiAvatarView.Mood.WINK,
                     restingMood = NexiAvatarView.Mood.WINK,
                     label = "NEXI · PRIVACIDAD",
@@ -632,7 +632,7 @@ class LoginActivity : BaseActivity() {
             if (isPasswordVisible) {
                 binding.nexiLoginAvatar.setLookTarget(0f, 0.55f)
                 nexiSpeak(
-                    message = "¡Ojo! Que nadie mire tu pantalla 😉",
+                    message = tr(R.string.c_ojo_que_nadie_mire_tu_pantalla),
                     moodWhileSpeaking = NexiAvatarView.Mood.WINK,
                     restingMood = NexiAvatarView.Mood.WINK,
                     label = "NEXI · PRIVACIDAD",
@@ -640,7 +640,7 @@ class LoginActivity : BaseActivity() {
                 )
             } else {
                 nexiSpeak(
-                    message = "¡Listo, ojos cerrados! 🙈",
+                    message = tr(R.string.c_listo_ojos_cerrados),
                     moodWhileSpeaking = NexiAvatarView.Mood.SHY_HIDE,
                     restingMood = NexiAvatarView.Mood.SHY_HIDE,
                     label = "NEXI · PRIVACIDAD",
@@ -671,7 +671,7 @@ class LoginActivity : BaseActivity() {
                     hasNotifiedValidEmail = true
                     binding.nexiLoginAvatar.triggerNod()
                     nexiSpeak(
-                        message = "Perfecto, ahora tu clave",
+                        message = tr(R.string.c_perfecto_ahora_tu_clave),
                         moodWhileSpeaking = NexiAvatarView.Mood.TYPING_WATCH,
                         restingMood = NexiAvatarView.Mood.TYPING_WATCH,
                         label = "NEXI",
@@ -708,7 +708,7 @@ class LoginActivity : BaseActivity() {
                     binding.nexiLoginAvatar.triggerNod()
                     val readyMood = if (isPasswordVisible) NexiAvatarView.Mood.WINK else NexiAvatarView.Mood.SHY_HIDE
                     nexiSpeak(
-                        message = "Todo listo para entrar 🚀",
+                        message = tr(R.string.c_todo_listo_para_entrar),
                         moodWhileSpeaking = readyMood,
                         restingMood = readyMood,
                         label = "NEXI",
@@ -760,7 +760,7 @@ class LoginActivity : BaseActivity() {
     private fun setAuthLoading(loading: Boolean, message: String? = null) {
         isAuthenticating = loading
         binding.progressLoginAction.visibility = if (loading) View.VISIBLE else View.GONE
-        binding.btnLoginAction.text = if (loading) "" else "Iniciar Sesión"
+        binding.btnLoginAction.text = if (loading) "" else tr(R.string.c_iniciar_sesion_2)
         binding.etLoginEmail.isEnabled = !loading
         binding.etLoginPassword.isEnabled = !loading
         binding.btnGoogleSignIn.isEnabled = !loading
@@ -790,7 +790,7 @@ class LoginActivity : BaseActivity() {
         binding.nexiLoginAvatar.triggerShake()
         highlightSelectedChip(null)
         nexiSpeak(
-            message = "Sin conexión... pero puedes entrar como invitado 📶",
+            message = tr(R.string.c_sin_conexion_pero_puedes_entrar_como),
             moodWhileSpeaking = NexiAvatarView.Mood.OFFLINE_CONFUSED,
             restingMood = NexiAvatarView.Mood.IDLE,
             label = "NEXI · SIN RED"
@@ -867,7 +867,7 @@ class LoginActivity : BaseActivity() {
             val password = binding.etLoginPassword.text.toString().trim()
 
             if (email.isEmpty() || password.isEmpty()) {
-                nexiReactError("Falta completar tu correo o contraseña")
+                nexiReactError(tr(R.string.c_falta_completar_tu_correo_o_contrasena))
                 return@setOnClickListener
             }
 
@@ -890,7 +890,7 @@ class LoginActivity : BaseActivity() {
             resetIdleTimer()
             NexiSoundManager.playPop(this)
             nexiSpeak(
-                message = "Vamos a recuperar tu acceso 🔑",
+                message = tr(R.string.c_vamos_a_recuperar_tu_acceso),
                 moodWhileSpeaking = NexiAvatarView.Mood.WINK,
                 restingMood = NexiAvatarView.Mood.IDLE,
                 label = "NEXI"
@@ -950,7 +950,7 @@ class LoginActivity : BaseActivity() {
     }
 
     private fun firebaseAuthWithGoogle(idToken: String) {
-        setAuthLoading(true, "Sincronizando con Google... ☁️")
+        setAuthLoading(true, tr(R.string.c_sincronizando_con_google))
         SessionManager.setLoginInProgress(this@LoginActivity, true)
 
         val credential = GoogleAuthProvider.getCredential(idToken, null)
@@ -960,7 +960,7 @@ class LoginActivity : BaseActivity() {
                 if (user == null) {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
-                    nexiReactError("No pude cargar tu cuenta de Google. Intenta de nuevo.")
+                    nexiReactError(tr(R.string.c_no_pude_cargar_tu_cuenta_de))
                     return@addOnCompleteListener
                 }
 
@@ -989,7 +989,7 @@ class LoginActivity : BaseActivity() {
                 } else {
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
-                    nexiReactError("No pude completar el acceso. Intenta de nuevo.")
+                    nexiReactError(tr(R.string.c_no_pude_completar_el_acceso_intenta))
                 }
             } else {
                 SessionManager.setLoginInProgress(this@LoginActivity, false)
@@ -1001,11 +1001,11 @@ class LoginActivity : BaseActivity() {
                         return@addOnCompleteListener
                     }
                     is FirebaseAuthInvalidUserException ->
-                        "Ese correo no me suena. ¿Creamos tu cuenta abajo?"
+                        tr(R.string.c_ese_correo_no_me_suena_creamos)
                     is FirebaseAuthInvalidCredentialsException ->
-                        "Mmm, esa clave no me coincide. ¿La revisamos?"
+                        tr(R.string.c_mmm_esa_clave_no_me_coincide)
                     else ->
-                        "No pude validar esos datos. Revisa tu correo y clave."
+                        tr(R.string.c_no_pude_validar_esos_datos_revisa)
                 }
                 nexiReactError(friendly)
             }
@@ -1034,7 +1034,7 @@ class LoginActivity : BaseActivity() {
                 var bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user)
                 if (!bootstrap.identityVerified) {
                     // La red falló o tardó: reintentar una vez con más margen antes de decidir nada.
-                    setAuthLoading(true, "La conexión está lenta, verificando tu cuenta...")
+                    setAuthLoading(true, tr(R.string.c_la_conexion_esta_lenta_verificando_tu))
                     bootstrap = AuthBootstrapRepository.fetchSessionBootstrap(db, user, timeoutMs = 12_000L)
                 }
                 if (!bootstrap.identityVerified) {
@@ -1055,11 +1055,11 @@ class LoginActivity : BaseActivity() {
                     AuthBootstrapRepository.clearCache()
                     SessionManager.setLoginInProgress(this@LoginActivity, false)
                     setAuthLoading(false)
-                    nexiReactError("Esta cuenta se encuentra suspendida.")
+                    nexiReactError(tr(R.string.c_esta_cuenta_se_encuentra_suspendida))
                     val detail = if (banReason.isNotBlank()) {
-                        "Tu cuenta de GoMezMart está suspendida.\n\nMotivo: $banReason"
+                        tr(R.string.c_tu_cuenta_de_gomezmart_esta_suspendida, banReason)
                     } else {
-                        "Tu cuenta de GoMezMart se encuentra suspendida temporalmente por revisión de moderación."
+                        tr(R.string.c_tu_cuenta_de_gomezmart_se_encuentra)
                     }
                     AlertDialog.Builder(this@LoginActivity)
                         .setTitle(tr(R.string.c_cuenta_suspendida))
@@ -1081,9 +1081,9 @@ class LoginActivity : BaseActivity() {
                     setAuthLoading(false)
                     val title = if (rootAccountStatus == "MERGED") "🔄 Cuenta consolidada" else "ℹ️ Cuenta inactiva"
                     val msg = if (rootAccountStatus == "MERGED") {
-                        "Esta cuenta duplicada fue fusionada con tu cuenta principal. Por favor inicia sesión con tu cuenta principal."
+                        tr(R.string.c_esta_cuenta_duplicada_fue_fusionada_con)
                     } else {
-                        "Esta cuenta fue eliminada y ya no se encuentra disponible."
+                        tr(R.string.c_esta_cuenta_fue_eliminada_y_ya)
                     }
                     nexiReactError(msg)
                     AlertDialog.Builder(this@LoginActivity)
@@ -1340,9 +1340,9 @@ class LoginActivity : BaseActivity() {
 
                 val firstName = name.trim().split(" ").firstOrNull().orEmpty()
                 val welcomeMsg = if (firstName.isNotBlank()) {
-                    "¡Bienvenido, $firstName! 🚀"
+                    tr(R.string.c_bienvenido, firstName)
                 } else {
-                    "¡Bienvenido! 🚀"
+                    tr(R.string.c_bienvenido_2)
                 }
 
                 celebrateAndNavigate(
@@ -1449,7 +1449,7 @@ class LoginActivity : BaseActivity() {
                             NexiSoundManager.playSuccess(this)
                             binding.nexiLoginAvatar.triggerHop(5.5f)
                             nexiSpeak(
-                                message = "¡Enviado! Revisa tu bandeja en $email 📩",
+                                message = tr(R.string.c_enviado_revisa_tu_bandeja_en, email),
                                 moodWhileSpeaking = NexiAvatarView.Mood.HAPPY,
                                 restingMood = NexiAvatarView.Mood.IDLE,
                                 label = "NEXI"
@@ -1457,10 +1457,10 @@ class LoginActivity : BaseActivity() {
                             Toast.makeText(this, tr(R.string.c_enlace_enviado_a, email), Toast.LENGTH_LONG).show()
                         }
                         .addOnFailureListener { err ->
-                            nexiReactError("No pude enviar el enlace: ${err.localizedMessage ?: "verifica el correo"}")
+                            nexiReactError(tr(R.string.c_no_pude_enviar_el_enlace, err.localizedMessage ?: "verifica el correo"))
                         }
                 } else {
-                    nexiReactError("Necesito un correo válido para enviarte el enlace.")
+                    nexiReactError(tr(R.string.c_necesito_un_correo_valido_para_enviarte))
                 }
             }
             .setNegativeButton(tr(R.string.c_cancelar), null)

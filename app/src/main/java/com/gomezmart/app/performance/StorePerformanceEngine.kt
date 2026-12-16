@@ -9,6 +9,7 @@ import java.util.Locale
 import java.util.TimeZone
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /**
  * Cálculo puro (sin Android) del Rendimiento de la Tienda. Todo sale de los datos locales:
@@ -303,10 +304,10 @@ object StorePerformanceEngine {
         inv.runningOut.firstOrNull()?.let { (name, d) ->
             val extra = if (inv.runningOut.size > 1) " y ${inv.runningOut.size - 1} más" else ""
             val whenTxt = if (d <= 0) "hoy" else "en ~$d ${if (d == 1) "día" else "días"}"
-            out += Insight("$name$extra se agota $whenTxt al ritmo actual. Repón stock.", Insight.Action.STOCK)
+            out += Insight(tr(com.gomezmart.app.R.string.c_se_agota_al_ritmo_actual_repon, name, extra, whenTxt), Insight.Action.STOCK)
         }
         if (oldReceivable > 0.009) {
-            out += Insight("Tienes ${money(oldReceivable)} fiado hace más de 30 días. Cóbralo antes de que se pierda.", Insight.Action.DEBTORS)
+            out += Insight(tr(com.gomezmart.app.R.string.c_tienes_fiado_hace_mas_de_30, money(oldReceivable)), Insight.Action.DEBTORS)
         }
         if (periodDays >= 14) {
             val withSales = weekday.indices.filter { weekday[it] > 0 }
@@ -315,18 +316,18 @@ object StorePerformanceEngine {
                 val worst = withSales.minByOrNull { weekday[it] }!!
                 val ratio = weekday[best] / weekday[worst]
                 if (ratio >= 1.5) {
-                    out += Insight("Tus ${WEEKDAYS[best]} venden ${"%.1f".format(Locale.US, ratio)}× más que los ${WEEKDAYS[worst]}. Refuerza stock y personal ese día.")
+                    out += Insight(tr(com.gomezmart.app.R.string.c_tus_venden_mas_que_los_refuerza, WEEKDAYS[best], "%.1f".format(Locale.US, ratio), WEEKDAYS[worst]))
                 }
             }
         }
         if (inv.dormantCount > 0 && inv.dormantCapital > 0) {
-            out += Insight("${money(inv.dormantCapital)} en ${inv.dormantCount} productos sin vender hace 30 días. Haz una promo o destácalos.", Insight.Action.FEATURED)
+            out += Insight(tr(com.gomezmart.app.R.string.c_en_productos_sin_vender_hace_30, money(inv.dormantCapital), inv.dormantCount), Insight.Action.FEATURED)
         }
         top.take(5).firstOrNull { it.revenue > 0 && it.marginPct in 0..14 && it.units >= 3 }?.let {
-            out += Insight("${it.name} vende bien pero solo te deja ${it.marginPct}% de margen. Revisa su precio.")
+            out += Insight(tr(com.gomezmart.app.R.string.c_vende_bien_pero_solo_te_deja, it.name, it.marginPct))
         }
         pctChange(cur.expenses, prev.expenses)?.let { ch ->
-            if (ch >= 25 && cur.expenses > 50) out += Insight("Tus gastos subieron $ch% frente al periodo anterior.", Insight.Action.EXPENSES)
+            if (ch >= 25 && cur.expenses > 50) out += Insight(tr(com.gomezmart.app.R.string.c_tus_gastos_subieron_frente_al_periodo, ch), Insight.Action.EXPENSES)
         }
         return out.take(4)
     }

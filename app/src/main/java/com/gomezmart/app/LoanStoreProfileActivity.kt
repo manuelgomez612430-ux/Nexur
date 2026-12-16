@@ -117,9 +117,9 @@ class LoanStoreProfileActivity : BaseActivity() {
                     } else if (isBanned && isOwner) {
                         val reason = com.gomezmart.app.util.ModerationReportHelper.getBanReason(doc)
                         val msg = if (reason.isNotEmpty()) {
-                            "Tu página fue suspendida temporalmente del Mercado.\n\nMotivo: $reason"
+                            tr(R.string.c_tu_pagina_fue_suspendida_temporalmente_d, reason)
                         } else {
-                            "Tu página fue suspendida temporalmente del Mercado por revisión de moderación."
+                            tr(R.string.c_tu_pagina_fue_suspendida_temporalmente_d_2)
                         }
                         androidx.appcompat.app.AlertDialog.Builder(this@LoanStoreProfileActivity)
                             .setTitle(tr(R.string.c_pagina_suspendida))

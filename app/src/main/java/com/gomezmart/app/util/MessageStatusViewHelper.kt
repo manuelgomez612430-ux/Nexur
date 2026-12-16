@@ -40,13 +40,13 @@ object MessageStatusViewHelper {
             "FAILED" -> Triple(
                 R.drawable.ic_msg_status_error,
                 if (surface == Surface.DARK_BUBBLE) "#FCA5A5" else "#EF4444",
-                "Error al enviar, toca para reintentar"
+                tr(R.string.c_error_al_enviar_toca_para_reintentar)
             )
             "READ" -> Triple(
                 R.drawable.ic_msg_status_check_double,
                 // Azul brillante de alto contraste sobre burbuja morada y azul WhatsApp intenso sobre blanco
                 if (surface == Surface.DARK_BUBBLE) "#00E5FF" else "#0284C7",
-                "Mensaje leído"
+                tr(R.string.c_mensaje_leido)
             )
             "DELIVERED" -> Triple(
                 R.drawable.ic_msg_status_check_double,

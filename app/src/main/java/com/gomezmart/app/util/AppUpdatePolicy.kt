@@ -62,7 +62,7 @@ object AppUpdatePolicy {
     ): UpdatePromptCandidate? {
         val defaultTitle = "¡Nueva versión disponible!"
         val defaultMessage =
-            "Actualiza GoMezMart en Google Play para tener las últimas mejoras, funciones y sincronización en tiempo real."
+            tr(com.gomezmart.app.R.string.c_actualiza_gomezmart_en_google_play_para)
 
         if (playStoreUpdateAvailable) {
             val resolvedCode = if (playStoreAvailableVersionCode > currentVersionCode) {

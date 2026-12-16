@@ -16,6 +16,7 @@ import io.github.jan.supabase.storage.storage
 import kotlinx.coroutines.tasks.await
 import java.io.ByteArrayOutputStream
 import java.io.File
+import com.gomezmart.app.util.tr
 
 object SupabaseManager {
 
@@ -223,7 +224,7 @@ object SupabaseManager {
 
             Log.d(
                 "SupabaseManager",
-                "Compresión inteligente: Original=${file.length() / 1024}KB -> Servidor=${optimizedBytes.size / 1024}KB"
+                tr(com.gomezmart.app.R.string.c_compresion_inteligente_original_kb_servi, file.length() / 1024, optimizedBytes.size / 1024)
             )
 
             if (!isSafeStoragePath(path)) return null

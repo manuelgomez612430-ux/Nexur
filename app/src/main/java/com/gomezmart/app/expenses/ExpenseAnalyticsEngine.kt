@@ -4,6 +4,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /**
  * Motor analítico puro para filtrar gastos por periodo/sistema/alcance, agrupar por día,
@@ -94,7 +95,7 @@ object ExpenseAnalyticsEngine {
             ExpensePeriodFilter.YEAR -> {
                 SimpleDateFormat("yyyy", locale).format(Date(anchorTimeMs))
             }
-            ExpensePeriodFilter.ALL -> "Todo el historial"
+            ExpensePeriodFilter.ALL -> tr(com.gomezmart.app.R.string.c_todo_el_historial)
         }
     }
 

@@ -319,14 +319,14 @@ object HotelMarketplaceHelper {
     fun buildPreviewHintText(totalTypesCount: Int, remainingCount: Int): String {
         return when {
             remainingCount > 0 -> {
-                val moreLabel = if (remainingCount == 1) "+1 tipo más" else "+$remainingCount tipos más"
-                "$moreLabel · Presiona \"Ver página\" para ver más habitaciones o \"Consultar\" para más detalles."
+                val moreLabel = if (remainingCount == 1) "+1 tipo más" else tr(com.gomezmart.app.R.string.c_tipos_mas, remainingCount)
+                tr(com.gomezmart.app.R.string.c_presiona_ver_pagina_para_ver_mas, moreLabel)
             }
             totalTypesCount > 0 -> {
-                "Presiona \"Ver página\" para ver el hospedaje completo o \"Consultar\" para más precios y disponibilidad."
+                tr(com.gomezmart.app.R.string.c_presiona_ver_pagina_para_ver_el)
             }
             else -> {
-                "Presiona \"Ver página\" para conocer el hospedaje o \"Consultar\" para preguntar por habitaciones y precios."
+                tr(com.gomezmart.app.R.string.c_presiona_ver_pagina_para_conocer_el)
             }
         }
     }

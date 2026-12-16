@@ -2,26 +2,27 @@ package com.gomezmart.feature_hotel.util
 
 import java.text.Normalizer
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 /** Lista de procedencias para el registro de huéspedes: departamentos del Perú y países. */
 object GuestOriginCatalog {
 
     val PERU_DEPARTMENTS = listOf(
         "Lima", "Arequipa", "Cusco", "La Libertad", "Piura", "Lambayeque", "Junín", "Puno",
-        "Áncash", "Cajamarca", "Ica", "Loreto", "Ayacucho", "Huánuco", "San Martín", "Ucayali",
+        tr(com.gomezmart.app.R.string.c_ancash), "Cajamarca", "Ica", "Loreto", "Ayacucho", "Huánuco", tr(com.gomezmart.app.R.string.c_san_martin), "Ucayali",
         "Tacna", "Apurímac", "Amazonas", "Huancavelica", "Pasco", "Tumbes", "Moquegua",
-        "Madre de Dios", "Callao"
+        tr(com.gomezmart.app.R.string.c_madre_de_dios), "Callao"
     )
 
     val COUNTRIES = listOf(
         "Venezuela", "Colombia", "Ecuador", "Bolivia", "Chile", "Argentina", "Brasil", "Estados Unidos",
         "México", "España", "Paraguay", "Uruguay", "Canadá", "Francia", "Alemania", "Italia",
-        "Reino Unido", "Países Bajos", "Suiza", "Portugal", "China", "Japón", "Corea del Sur", "India",
-        "Australia", "Israel", "Cuba", "República Dominicana", "Panamá", "Costa Rica", "Guatemala",
+        "Reino Unido", tr(com.gomezmart.app.R.string.c_paises_bajos), "Suiza", "Portugal", "China", "Japón", tr(com.gomezmart.app.R.string.c_corea_del_sur), "India",
+        "Australia", "Israel", "Cuba", tr(com.gomezmart.app.R.string.c_republica_dominicana), "Panamá", "Costa Rica", "Guatemala",
         "Honduras", "El Salvador", "Nicaragua", "Puerto Rico", "Haití", "Rusia", "Ucrania", "Polonia",
         "Bélgica", "Suecia", "Noruega", "Dinamarca", "Finlandia", "Austria", "Irlanda", "Grecia",
         "Turquía", "Nueva Zelanda", "Sudáfrica", "Marruecos", "Egipto", "Filipinas", "Tailandia",
-        "Vietnam", "Indonesia", "Taiwán", "Otro país"
+        "Vietnam", "Indonesia", "Taiwán", tr(com.gomezmart.app.R.string.c_otro_pais)
     )
 
     /**

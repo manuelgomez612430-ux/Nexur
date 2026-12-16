@@ -51,7 +51,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
         val categorias = arrayOf(
             "Abarrotes", "Alimentos", "Belleza y Cosméticos", "Calzado",
             "Electrónica", "Farmacia y Salud", "Ferretería", "Hogar",
-            "Juguetería", "Librería y Útiles", "Mascotas", "Regalos y Novedades",
+            "Juguetería", tr(R.string.c_libreria_y_utiles), "Mascotas", "Regalos y Novedades",
             "Repuestos Automotriz", "Ropa", "Otros"
         )
         val adapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, categorias)
@@ -68,7 +68,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
             "Abarrotes", "Alimentos" -> "15"
             "Farmacia y Salud" -> "25"
             "Electrónica", "Ferretería", "Mascotas" -> "30"
-            "Hogar", "Librería y Útiles", "Repuestos Automotriz" -> "35"
+            "Hogar", tr(R.string.c_libreria_y_utiles), "Repuestos Automotriz" -> "35"
             "Juguetería", "Ropa" -> "40"
             "Belleza y Cosméticos" -> "45"
             "Calzado", "Regalos y Novedades" -> "50"
@@ -89,7 +89,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
             "Ferretería" to listOf("martillo", "clavo", "cemento", "pintur", "taladro", "perno", "fierro", "herramient", "wincha", "lija", "tubo"),
             "Mascotas" to listOf("perro", "gato", "comida", "croquet", "collar", "mascot"),
             "Belleza y Cosméticos" to listOf("perfume", "crema", "labial", "maquillaje", "shampoo", "jabon", "bellez", "desodorante"),
-            "Librería y Útiles" to listOf("cuaderno", "lapicero", "lapiz", "regla", "mochila", "utiles", "plumon", "borrador"),
+            tr(R.string.c_libreria_y_utiles) to listOf("cuaderno", "lapicero", "lapiz", "regla", "mochila", "utiles", "plumon", "borrador"),
             "Juguetería" to listOf("juguete", "muñec", "carro", "peluche", "lego", "pelota"),
             "Farmacia y Salud" to listOf("medicin", "pastill", "jarabe", "alcohol", "gasa", "venda", "farmaci", "vitamina"),
             "Hogar" to listOf("mesa", "silla", "cama", "saban", "toalla", "olla", "plato", "hogar", "vaso", "taza")
@@ -293,7 +293,7 @@ class AsignadorDePreciosActivity : BaseActivity() {
 
         binding.tvResultadoPrecioSugerido.text = CurrencyManager.format(precioRedondeadoActual, this)
         binding.tvPrecioExacto.text = tr(R.string.c_matematicamente_exacto, CurrencyManager.format(precioExacto, this))
-        binding.tvMargenGanancia.text = String.format(Locale.getDefault(), "Margen de este escenario: %.0f%%", margenFinal)
+        binding.tvMargenGanancia.text = String.format(Locale.getDefault(), tr(R.string.c_margen_de_este_escenario_0f), margenFinal)
         
         binding.rowGananciaUnidad.tvLabel.text = tr(R.string.c_ganancia_x_unidad)
         binding.rowGananciaUnidad.tvValue.text = CurrencyManager.format(gananciaU, this)

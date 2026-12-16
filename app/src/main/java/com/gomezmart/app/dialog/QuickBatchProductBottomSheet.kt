@@ -100,7 +100,7 @@ object QuickBatchProductBottomSheet {
                 database.productDao().insert(product)
                 val log = MovementLogEntity(
                     type = "PRODUCT_CREATED",
-                    title = "Alta Rápida Interna",
+                    title = tr(R.string.c_alta_rapida_interna),
                     description = "$cat: $name",
                     value = "Stock: ${product.stock}",
                     colorHex = "#64748B",

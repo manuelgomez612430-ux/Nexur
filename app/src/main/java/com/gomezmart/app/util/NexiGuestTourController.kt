@@ -333,25 +333,25 @@ class NexiGuestTourController(
      */
     private fun buildBuyerOnlySteps(resolution: NexiTourModeResolver.TourResolution): List<TourStep> {
         val welcomeTitle = when {
-            resolution.isGuest -> "¡Bienvenido al Modo Invitado!"
-            resolution.userFirstName.isNotBlank() -> "¡Bienvenido a GoMezMart, ${resolution.userFirstName}!"
-            else -> "¡Bienvenido a GoMezMart!"
+            resolution.isGuest -> tr(R.string.c_bienvenido_al_modo_invitado)
+            resolution.userFirstName.isNotBlank() -> tr(R.string.c_bienvenido_a_gomezmart_3, resolution.userFirstName)
+            else -> tr(R.string.c_bienvenido_a_gomezmart)
         }
         val welcomeMsg = if (resolution.isGuest) {
-            "Hola, soy Nexi 👋 Estás en modo Comprador. Te daré un recorrido rápido para que explores y sepas dónde activar sistemas si creas tu negocio."
+            tr(R.string.c_hola_soy_nexi_estas_en_modo)
         } else {
-            "Hola, soy Nexi 👋 Te daré un recorrido rápido de 20 segundos para que domines el Mercado y sepas dónde descargar sistemas para emprender."
+            tr(R.string.c_hola_soy_nexi_te_dare_un)
         }
 
         val chatsMsg = if (resolution.isGuest) {
-            "Aquí verás tus chats con negocios y contactos. Al crear tu cuenta podrás escribir y recibir respuestas en tiempo real."
+            tr(R.string.c_aqui_veras_tus_chats_con_negocios)
         } else {
-            "Aquí chateas en tiempo real con negocios, amigos y recibes notificaciones sobre tus pedidos o reservas."
+            tr(R.string.c_aqui_chateas_en_tiempo_real_con)
         }
 
         val finalStep = if (resolution.isGuest) {
             TourStep(
-                title = "Tu cuenta y respaldo",
+                title = tr(R.string.c_tu_cuenta_y_respaldo),
                 message = tr(R.string.c_cuando_quieras_registrate_gratis_desde_a),
                 targetViewIds = listOf(R.id.cardGuestActionPrompt, R.id.btnNavAccount),
                 targetTab = 2,
@@ -368,7 +368,7 @@ class NexiGuestTourController(
             )
         } else {
             TourStep(
-                title = "Menú rápido y ¡a explorar!",
+                title = tr(R.string.c_menu_rapido_y_a_explorar),
                 message = tr(R.string.c_desde_el_menu_lateral_accedes_rapido),
                 targetViewIds = listOf(R.id.btnOpenMenu),
                 targetTab = 0,
@@ -398,7 +398,7 @@ class NexiGuestTourController(
                 triggerHop = 5.0f
             ),
             TourStep(
-                title = "Busca y guarda favoritos",
+                title = tr(R.string.c_busca_y_guarda_favoritos),
                 message = tr(R.string.c_usa_el_buscador_para_encontrar_tiendas),
                 targetViewIds = listOf(R.id.cardSearchMarketplace, R.id.btnFavorites),
                 targetTab = 0,
@@ -410,7 +410,7 @@ class NexiGuestTourController(
                 triggerNod = true
             ),
             TourStep(
-                title = "Ubicación, alcance y rubros",
+                title = tr(R.string.c_ubicacion_alcance_y_rubros),
                 message = tr(R.string.c_elige_tu_ubicacion_alterna_entre_local),
                 targetViewIds = listOf(R.id.btnLocationSelector, R.id.cardMarketScopeBar, R.id.hsvCategoryTabs),
                 targetTab = 0,
@@ -434,7 +434,7 @@ class NexiGuestTourController(
                 triggerNod = true
             ),
             TourStep(
-                title = "¿Tienes un negocio? Descarga sistemas aquí",
+                title = tr(R.string.c_tienes_un_negocio_descarga_sistemas_aqui),
                 message = tr(R.string.c_ahora_estas_en_modo_comprador_cuando),
                 targetViewIds = listOf(R.id.cardDownloadedModulesAccount),
                 targetTab = 2,
@@ -466,14 +466,14 @@ class NexiGuestTourController(
         val systemsText = resolution.installedSystemsSummary.ifBlank { "tus sistemas de gestión" }
         val installedWord = if (resolution.installedSystems.size == 1) "instalado" else "instalados"
         val guestExtra = if (resolution.isGuest) {
-            " Estás en Modo Invitado, así que podrás probar todo localmente."
+            tr(R.string.c_estas_en_modo_invitado_asi_que)
         } else {
             ""
         }
 
         return listOf(
             TourStep(
-                title = "¡Al parecer tienes sistemas descargados! 🚀",
+                title = tr(R.string.c_al_parecer_tienes_sistemas_descargados),
                 message = tr(R.string.c_detecte_en_tu_dispositivo_te_ensenare, greeting, systemsText, installedWord, guestExtra),
                 targetViewIds = emptyList(),
                 targetTab = 0,
@@ -487,7 +487,7 @@ class NexiGuestTourController(
                 triggerHop = 5.6f
             ),
             TourStep(
-                title = "Botón Interfaz 🌐: tu puente principal",
+                title = tr(R.string.c_boton_interfaz_tu_puente_principal),
                 message = tr(R.string.c_como_tienes_sistemas_descargados_este_bo),
                 targetViewIds = listOf(R.id.btnNavGestion),
                 targetTab = 0,
@@ -500,7 +500,7 @@ class NexiGuestTourController(
                 triggerHop = 5.0f
             ),
             TourStep(
-                title = "Vista previa: Mercado vs. Gestión",
+                title = tr(R.string.c_vista_previa_mercado_vs_gestion),
                 message = tr(R.string.c_al_tocar_interfaz_se_abre_este, systemsText),
                 targetViewIds = listOf(R.id.cardInterfaceMenuOverlay),
                 targetTab = 0,
@@ -514,7 +514,7 @@ class NexiGuestTourController(
                 triggerNod = true
             ),
             TourStep(
-                title = "Mercado, ubicación y rubros",
+                title = tr(R.string.c_mercado_ubicacion_y_rubros),
                 message = tr(R.string.c_desde_la_barra_superior_buscas_negocios),
                 targetViewIds = listOf(R.id.cardSearchMarketplace, R.id.btnLocationSelector, R.id.hsvCategoryTabs),
                 targetTab = 0,
@@ -526,7 +526,7 @@ class NexiGuestTourController(
                 triggerNod = true
             ),
             TourStep(
-                title = "Mensajes con clientes y contactos",
+                title = tr(R.string.c_mensajes_con_clientes_y_contactos),
                 message = tr(R.string.c_en_mensajes_atiendes_consultas_de_compra),
                 targetViewIds = listOf(R.id.btnNavChats),
                 targetTab = 0,
@@ -538,7 +538,7 @@ class NexiGuestTourController(
                 triggerNod = true
             ),
             TourStep(
-                title = "Administra tus sistemas en Cuenta",
+                title = tr(R.string.c_administra_tus_sistemas_en_cuenta),
                 message = tr(R.string.c_aqui_en_sistemas_y_modulos_descargados),
                 targetViewIds = listOf(R.id.cardDownloadedModulesAccount),
                 targetTab = 2,

@@ -281,7 +281,7 @@ object IdentityGovernanceClient {
 
     private suspend fun invokeCallable(functionName: String, data: JSONObject): CallableResponse {
         val currentUser = FirebaseAuth.getInstance().currentUser
-            ?: return CallableResponse(false, errorStatus = "UNAUTHENTICATED", errorMessage = "Sesión no iniciada.")
+            ?: return CallableResponse(false, errorStatus = "UNAUTHENTICATED", errorMessage = tr(com.gomezmart.app.R.string.c_sesion_no_iniciada))
 
         val idToken = try {
             currentUser.getIdToken(false).await()?.token.orEmpty()
@@ -290,7 +290,7 @@ object IdentityGovernanceClient {
             ""
         }
         if (idToken.isBlank()) {
-            return CallableResponse(false, errorStatus = "UNAUTHENTICATED", errorMessage = "Token de sesión no disponible.")
+            return CallableResponse(false, errorStatus = "UNAUTHENTICATED", errorMessage = tr(com.gomezmart.app.R.string.c_token_de_sesion_no_disponible))
         }
 
         var conn: HttpURLConnection? = null
@@ -338,7 +338,7 @@ object IdentityGovernanceClient {
             }
         } catch (e: Exception) {
             Log.w(TAG, "Excepción llamando a $functionName: ${e.message}")
-            CallableResponse(false, errorStatus = "UNAVAILABLE", errorMessage = e.message ?: "Error de red")
+            CallableResponse(false, errorStatus = "UNAVAILABLE", errorMessage = e.message ?: tr(com.gomezmart.app.R.string.c_error_de_red))
         } finally {
             conn?.disconnect()
         }

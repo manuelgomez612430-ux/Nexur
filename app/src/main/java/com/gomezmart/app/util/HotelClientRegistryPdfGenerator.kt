@@ -115,7 +115,7 @@ object HotelClientRegistryPdfGenerator {
                 val reportTitle = if (isStayBookMode) "LIBRO DE REGISTRO DE CLIENTES" else "DIRECTORIO DE CLIENTES DEL HOTEL"
                 canvas.drawText(reportTitle, MARGIN_X, 30f, titlePaint)
                 canvas.drawText(
-                    "${hotelName.ifBlank { "Mi Hotel" }}  •  Período: $periodLabel",
+                    tr(com.gomezmart.app.R.string.c_periodo, hotelName.ifBlank { "Mi Hotel" }, periodLabel),
                     MARGIN_X, 48f, subtitlePaint
                 )
                 canvas.drawText("Generado: $nowStr", MARGIN_X, 63f, subtitlePaint)
@@ -139,7 +139,7 @@ object HotelClientRegistryPdfGenerator {
                 y = 140f
             } else {
                 canvas.drawText(
-                    "${hotelName.ifBlank { "Mi Hotel" }} — Registro de Clientes (Cont.)",
+                    tr(com.gomezmart.app.R.string.c_registro_de_clientes_cont, hotelName.ifBlank { "Mi Hotel" }),
                     MARGIN_X, 32f, mutedPaint
                 )
                 y = 44f
@@ -164,7 +164,7 @@ object HotelClientRegistryPdfGenerator {
                 canvas.drawText("TELÉFONO", MARGIN_X + 240f, thY, thPaint)
                 canvas.drawText("PROCEDENCIA", MARGIN_X + 308f, thY, thPaint)
                 canvas.drawText("VISITAS", MARGIN_X + 394f, thY, thPaint)
-                canvas.drawText("ÚLT. VISITA", MARGIN_X + 434f, thY, thPaint)
+                canvas.drawText(tr(com.gomezmart.app.R.string.c_ult_visita), MARGIN_X + 434f, thY, thPaint)
                 canvas.drawText("TOTAL", MARGIN_X + 488f, thY, thPaint)
             }
             y += 24f
@@ -319,11 +319,11 @@ object HotelClientRegistryPdfGenerator {
 
         // Historial de estadías
         y = 266f
-        canvas.drawText("HISTORIAL DE ESTADÍAS (${stays.size})", MARGIN_X, y, sectionPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_historial_de_estadias, stays.size), MARGIN_X, y, sectionPaint)
         y += 14f
 
         if (stays.isEmpty()) {
-            canvas.drawText("Este cliente aún no registra estadías en habitaciones.", MARGIN_X, y + 14f, labelPaint)
+            canvas.drawText(tr(com.gomezmart.app.R.string.c_este_cliente_aun_no_registra_estadias), MARGIN_X, y + 14f, labelPaint)
         } else {
             val thBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EDE9FE") }
             val thPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -362,7 +362,7 @@ object HotelClientRegistryPdfGenerator {
     }
 
     private fun drawFooter(canvas: Canvas, pageNum: Int, totalPages: Int, paint: Paint) {
-        canvas.drawText("GoMezMart · Registro de Clientes", MARGIN_X, PAGE_HEIGHT - 16f, paint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_gomezmart_registro_de_clientes), MARGIN_X, PAGE_HEIGHT - 16f, paint)
         val pageLabel = "Página $pageNum de $totalPages"
         val textW = paint.measureText(pageLabel)
         canvas.drawText(pageLabel, PAGE_WIDTH - MARGIN_X - textW, PAGE_HEIGHT - 16f, paint)

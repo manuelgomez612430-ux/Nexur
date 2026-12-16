@@ -6,6 +6,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.firebase.Timestamp
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.gomezmart.app.util.tr
 
 /**
  * Accesos secundarios a «Destacar en el Mercado» (p. ej. Inventario); llevan a la misma pantalla.
@@ -43,7 +44,7 @@ object FeaturedEntry {
                         (d.getTimestamp("featuredUntil")?.let { it > now } == true)
                 }
                 promote.text = if (active == 0) "⭐ Destaca un producto y sal primero en el Mercado"
-                else "⭐ $active destacado${if (active == 1) "" else "s"} · Destacar más"
+                else tr(com.gomezmart.app.R.string.c_destacado_destacar_mas, active, if (active == 1) "" else "s")
             }
     }
 }

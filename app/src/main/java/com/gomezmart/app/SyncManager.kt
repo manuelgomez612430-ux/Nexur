@@ -29,6 +29,7 @@ import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import com.gomezmart.app.util.tr
 
 class SyncManager(private val context: Context) {
 
@@ -235,7 +236,7 @@ class SyncManager(private val context: Context) {
                         storeType = storeType,
                         type = "NEW_PRODUCT",
                         title = product.nombre.ifBlank { "Nuevo producto" },
-                        message = "Nuevo en catálogo por ${com.gomezmart.app.util.CurrencyManager.format(product.precioVenta, context)}$catText",
+                        message = tr(R.string.c_nuevo_en_catalogo_por, com.gomezmart.app.util.CurrencyManager.format(product.precioVenta, context), catText),
                         productId = product.id,
                         productPrice = product.precioVenta,
                         imageUrl = product.photoUrl

@@ -132,9 +132,9 @@ class MovementsActivity : BaseActivity() {
             .setTitle(tr(R.string.c_deshacer_este_cobro))
             .setMessage(
                 tr(R.string.c_se_anulara_el_cobro_de_2, item.value) +
-                "• El pago se eliminará del historial de pagos.\n" +
-                "• La cuota volverá a estar pendiente o parcial.\n" +
-                "• Si el préstamo estaba cancelado, se reabrirá."
+                tr(R.string.c_el_pago_se_eliminara_del_historial_2) +
+                tr(R.string.c_la_cuota_volvera_a_estar_pendiente) +
+                tr(R.string.c_si_el_prestamo_estaba_cancelado_se)
             )
             .setPositiveButton(tr(R.string.c_si_deshacer)) { _, _ -> performReversePayment(item) }
             .setNegativeButton(tr(R.string.c_cancelar), null)
@@ -169,7 +169,7 @@ class MovementsActivity : BaseActivity() {
                     database.movementLogDao().insert(it.copy(
                         type = "PAYMENT_REVERSED",
                         title = "Cobro Deshecho",
-                        description = "Se anuló: ${it.description}",
+                        description = tr(R.string.c_se_anulo, it.description),
                         colorHex = "#DC2626",
                         iconRes = android.R.drawable.ic_menu_revert,
                         referenceId = null,
@@ -182,7 +182,7 @@ class MovementsActivity : BaseActivity() {
             withContext(Dispatchers.Main) {
                 android.widget.Toast.makeText(
                     this@MovementsActivity,
-                    if (ok) "Cobro deshecho ✅" else "No se pudo deshacer el cobro",
+                    if (ok) "Cobro deshecho ✅" else tr(R.string.c_no_se_pudo_deshacer_el_cobro),
                     android.widget.Toast.LENGTH_SHORT
                 ).show()
                 loadMovements()
@@ -198,8 +198,8 @@ class MovementsActivity : BaseActivity() {
             .setTitle(tr(R.string.c_borrar_este_registro))
                 .setMessage(
                 tr(R.string.c_se_eliminara_del_historial_de_movimiento, item.title) +
-                "• El movimiento desaparecerá de esta lista.\n" +
-                "• No se modifican los saldos ni los cobros ya registrados."
+                tr(R.string.c_el_movimiento_desaparecera_de_esta_lista) +
+                tr(R.string.c_no_se_modifican_los_saldos_ni)
             )
             .setPositiveButton(tr(R.string.c_borrar)) { _, _ ->
                 lifecycleScope.launch(Dispatchers.IO) {
@@ -305,7 +305,7 @@ class MovementsActivity : BaseActivity() {
                 }
             }
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión (modo local)"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion_modo_local)
                 color = Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
                 animation = null

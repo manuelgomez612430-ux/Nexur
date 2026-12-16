@@ -106,7 +106,7 @@ object NexiAiAgent {
     internal fun notDoneReply(aiReply: String): String {
         val claims = Regex("(?i)\\b(registr[eéa]|listo|hecho|cobr[eéa]|anot[eéa]|guard[eéa]|prorrog[uea]|vend[ií])")
         return if (claims.containsMatchIn(aiReply)) {
-            "No pude completar esa acción con los datos que tengo. Dime el nombre exacto (y el monto o la cantidad) y lo preparo para que lo confirmes."
+            tr(com.gomezmart.app.R.string.c_no_pude_completar_esa_accion_con)
         } else {
             aiReply
         }
@@ -150,7 +150,7 @@ object NexiAiAgent {
         if (!isNetworkAvailable(context)) {
             val offlineMsg = "**Error de conexión con la IA**\n\n" +
                 "• **Causa:** Este dispositivo no tiene acceso a internet.\n" +
-                "• **Acción:** Verifica Wi-Fi o datos móviles e intenta de nuevo."
+                tr(com.gomezmart.app.R.string.c_accion_verifica_wi_fi_o_datos)
             Log.w(TAG, "Sin conexión a internet para consultar IA.")
             return@withContext NexiHotelBrain.NexiResponse(
                 message = offlineMsg,
@@ -177,7 +177,7 @@ object NexiAiAgent {
         var source = "FirebaseAI"
         var round = 0
         while (true) {
-            val context2 = if (toolResults.isEmpty()) snapshot else "$snapshot\n\nRESULTADOS DE HERRAMIENTAS (datos exactos, úsalos tal cual):$toolResults"
+            val context2 = if (toolResults.isEmpty()) snapshot else tr(com.gomezmart.app.R.string.c_resultados_de_herramientas_datos_exactos, snapshot, toolResults)
 
             // Canal 1 (Principal — Firebase AI Logic SDK):
             structured = callFirebaseAiSdk(context, businessType, userMessage, context2, history, diagnostics)
@@ -263,7 +263,7 @@ object NexiAiAgent {
         val base = firstResponse ?: return executeAgentAction(context, businessType, structured)
         val msg = buildString {
             if (forms.isNotEmpty()) {
-                append("Preparé **${forms.size} acciones** para que las confirmes una por una:\n")
+                append(tr(com.gomezmart.app.R.string.c_prepare_acciones_para_que_las_confirmes, forms.size))
                 forms.forEachIndexed { i, f -> append("${i + 1}. ${f.label} · ${f.entityName ?: f.concept ?: ""}\n") }
             }
             if (notes.isNotEmpty()) {
@@ -324,16 +324,16 @@ object NexiAiAgent {
             lower.contains("app check") || lower.contains("appcheck") -> {
                 val debugToken = getAppCheckDebugTokenIfAvailable(context)
                 cause = if (BuildConfig.DEBUG) {
-                    "Firebase App Check rechazó el token de depuración de este dispositivo."
+                    tr(com.gomezmart.app.R.string.c_firebase_app_check_rechazo_el_token)
                 } else {
-                    "Firebase App Check (Play Integrity) rechazó la verificación de la app."
+                    tr(com.gomezmart.app.R.string.c_firebase_app_check_play_integrity_rechaz)
                 }
                 solution = if (debugToken != null) {
-                    "En Firebase Console ($projectId) → **App Check → Apps → Administrar tokens de depuración**, agrega este token:\n**$debugToken**"
+                    tr(com.gomezmart.app.R.string.c_en_firebase_console_app_check_apps, projectId, debugToken)
                 } else if (BuildConfig.DEBUG) {
-                    "Registra el token de depuración de App Check en Firebase Console ($projectId) o prueba en versión Release."
+                    tr(com.gomezmart.app.R.string.c_registra_el_token_de_depuracion_de, projectId)
                 } else {
-                    "Verifica que la firma SHA-256 de Release esté registrada en Firebase Console ($projectId) y Play Integrity habilitado."
+                    tr(com.gomezmart.app.R.string.c_verifica_que_la_firma_sha_256, projectId)
                 }
             }
 
@@ -374,16 +374,16 @@ object NexiAiAgent {
         }
 
         val techLines = if (diagnostics.isEmpty()) {
-            "Sin respuesta de ningún canal de IA."
+            tr(com.gomezmart.app.R.string.c_sin_respuesta_de_ningun_canal_de)
         } else {
             diagnostics.distinct().take(3).joinToString("\n• ")
         }
 
         return buildString {
-            append("**Error de conexión con la IA**\n\n")
+            append(tr(com.gomezmart.app.R.string.c_error_de_conexion_con_la_ia))
             append("• **Causa:** $cause\n")
-            append("• **Solución:** $solution\n")
-            append("• **Diagnóstico técnico:**\n• $techLines")
+            append(tr(com.gomezmart.app.R.string.c_solucion, solution))
+            append(tr(com.gomezmart.app.R.string.c_diagnostico_tecnico, techLines))
         }
     }
 
@@ -424,7 +424,7 @@ object NexiAiAgent {
         }
 
         val sb = StringBuilder()
-        sb.appendLine("Fecha y hora actual: ${sdf.format(Date(now))}")
+        sb.appendLine(tr(com.gomezmart.app.R.string.c_fecha_y_hora_actual, sdf.format(Date(now))))
         sb.appendLine("Moneda: $currency")
         sb.appendLine(
             "Resumen: Total=${rooms.size}, Libres=${rooms.count { it.status == "FREE" }}, " +
@@ -440,7 +440,7 @@ object NexiAiAgent {
         )
 
         if (rooms.isEmpty()) {
-            sb.appendLine("Habitaciones: No hay habitaciones registradas aún.")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_habitaciones_no_hay_habitaciones_registr))
         } else {
             sb.appendLine("Habitaciones:")
             for (r in rooms.take(45)) {
@@ -467,7 +467,7 @@ object NexiAiAgent {
 
         if (pendingMaintenance.isNotEmpty()) {
             val roomsById = rooms.associateBy { it.id }
-            sb.appendLine("Averías pendientes (${pendingMaintenance.size}):")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_averias_pendientes, pendingMaintenance.size))
             for (m in pendingMaintenance.take(10)) {
                 val num = roomsById[m.roomId]?.number ?: "?"
                 sb.appendLine("- Hab $num: ${m.description}")
@@ -506,7 +506,7 @@ object NexiAiAgent {
         val todaySalesList = try { db.saleDao().getSalesInRange(calStart, now) } catch (_: Exception) { emptyList() }
 
         val sb = StringBuilder()
-        sb.appendLine("Fecha y hora actual: ${sdf.format(Date(now))}")
+        sb.appendLine(tr(com.gomezmart.app.R.string.c_fecha_y_hora_actual, sdf.format(Date(now))))
         sb.appendLine("Moneda: $currency")
         sb.appendLine(
             "Caja de hoy: Ventas=$currency${CurrencyManager.formatNumber(todaySales)} " +
@@ -544,7 +544,7 @@ object NexiAiAgent {
             }
         }
         if (allProducts.isNotEmpty()) {
-            sb.appendLine("Muestra de catálogo (primeros 15):")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_muestra_de_catalogo_primeros_15))
             for (p in allProducts.take(15)) {
                 sb.appendLine("- ${p.nombre} (${p.categoria}): stock=${p.stock}, precio=$currency${CurrencyManager.formatNumber(p.precioVenta)}")
             }
@@ -646,10 +646,10 @@ object NexiAiAgent {
         if (monthlyExpenseInfo.isNotBlank()) {
             sb.appendLine(monthlyExpenseInfo)
         }
-        sb.appendLine("Cobros de hoy: ${todayDueInsts.size} cuotas | Cuotas atrasadas: ${overdueInsts.size}")
+        sb.appendLine(tr(com.gomezmart.app.R.string.c_cobros_de_hoy_cuotas_cuotas_atrasadas, todayDueInsts.size, overdueInsts.size))
 
         if (todayDueInsts.isNotEmpty()) {
-            sb.appendLine("A cobrar hoy (primeros 10):")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_a_cobrar_hoy_primeros_10))
             for (inst in todayDueInsts.take(10)) {
                 val clientName = loansById[inst.loanId]?.let { clientsMap[it.clientId]?.name } ?: "Cliente"
                 val rem = (inst.amount - inst.amountPaid).coerceAtLeast(0.0)
@@ -665,10 +665,10 @@ object NexiAiAgent {
             }
         }
         if (activeLoanSummaries.isNotEmpty()) {
-            sb.appendLine("Préstamos activos (primeros 20):")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_prestamos_activos_primeros_20))
             activeLoanSummaries.take(20).forEach { sb.appendLine(it) }
         } else {
-            sb.appendLine("Préstamos activos: Ninguno registrado aún.")
+            sb.appendLine(tr(com.gomezmart.app.R.string.c_prestamos_activos_ninguno_registrado_aun))
         }
 
         return sb.toString().trim()
@@ -725,13 +725,13 @@ object NexiAiAgent {
                 )
             }
             if (mixedSnap.totalSpent > snap.totalSpent + 0.01) {
-                sb.append(" | Total mezclado todos los sistemas=$currency${CurrencyManager.formatNumber(mixedSnap.totalSpent)}")
+                sb.append(tr(com.gomezmart.app.R.string.c_total_mezclado_todos_los_sistemas, currency, CurrencyManager.formatNumber(mixedSnap.totalSpent)))
             }
             if (snap.categorySummaries.isNotEmpty()) {
                 val topCats = snap.categorySummaries.take(5).joinToString(", ") { c ->
                     "${c.category}=$currency${CurrencyManager.formatNumber(c.totalAmount)} (${c.percentage.toInt()}%)"
                 }
-                sb.append("\nTop categorías de gasto del mes: $topCats")
+                sb.append(tr(com.gomezmart.app.R.string.c_top_categorias_de_gasto_del_mes, topCats))
             }
             sb.toString()
         } catch (_: Exception) {
@@ -841,7 +841,7 @@ object NexiAiAgent {
             null
         }
         if (currentUser == null) {
-            diagnostics?.add("NexiCloudProxy: Usuario sin sesión Firebase Auth activa")
+            diagnostics?.add(tr(com.gomezmart.app.R.string.c_nexicloudproxy_usuario_sin_sesion_fireba))
             return@withContext null
         }
 
@@ -852,7 +852,7 @@ object NexiAiAgent {
             null
         }
         if (idToken.isNullOrBlank()) {
-            diagnostics?.add("NexiCloudProxy: ID Token de Firebase vacío")
+            diagnostics?.add(tr(com.gomezmart.app.R.string.c_nexicloudproxy_id_token_de_firebase_vaci))
             return@withContext null
         }
 
@@ -974,7 +974,7 @@ ERES UN AGENTE QUE HACE EL TRABAJO: si existe una acción para lo que pide, devu
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para lectura rápida en mostrador.
-- Ve directo al grano: SIN introducciones de relleno ("Claro que sí", "Con mucho gusto", "Según tus datos...").
+- Ve directo al grano: SIN introducciones de relleno (tr(com.gomezmart.app.R.string.c_claro_que_si), "Con mucho gusto", tr(com.gomezmart.app.R.string.c_segun_tus_datos)).
 - Usa **negritas** solo en datos clave (montos, productos, deudores o estados).
 - SOLO extiéndete un poco más si el usuario pide explícitamente un detalle completo, una lista larga o redactar un mensaje.
 - Usa EXCLUSIVAMENTE los datos reales del negocio; nunca inventes información.
@@ -1033,7 +1033,7 @@ RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANT
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para consulta rápida.
-- Ve directo al grano: SIN introducciones de relleno ("Claro que sí", "Con mucho gusto", "Según tu cartera...").
+- Ve directo al grano: SIN introducciones de relleno (tr(com.gomezmart.app.R.string.c_claro_que_si), "Con mucho gusto", tr(com.gomezmart.app.R.string.c_segun_tu_cartera)).
 - Usa **negritas** solo en datos clave (clientes, montos, cuotas o saldos).
 - SOLO extiéndete un poco más si el usuario pide explícitamente una lista detallada o redactar un recordatorio de cobro por WhatsApp.
 - Usa EXCLUSIVAMENTE los datos reales de la cartera; nunca inventes información.
@@ -1086,7 +1086,7 @@ RESUELVE SIEMPRE QUE PUEDAS DIRECTAMENTE AQUÍ SIN MANDAR AL USUARIO A OTRA PANT
 
 ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Sé MUY BREVE, directo y accionable: idealmente 1 a 2 oraciones cortas (máximo ~25-35 palabras) para lectura rápida en mostrador.
-- Ve directo al grano: SIN introducciones de relleno ("Claro que sí", "Con mucho gusto", "Según los datos del hotel...").
+- Ve directo al grano: SIN introducciones de relleno (tr(com.gomezmart.app.R.string.c_claro_que_si), "Con mucho gusto", tr(com.gomezmart.app.R.string.c_segun_los_datos_del_hotel)).
 - Usa **negritas** solo en datos clave (número de habitación, huésped, monto o estado).
 - SOLO extiéndete un poco más si el usuario pide explícitamente un detalle completo, una lista larga o redactar un mensaje.
 - Usa EXCLUSIVAMENTE los datos reales del hotel; nunca inventes información.
@@ -1290,17 +1290,17 @@ $userMessage
                 }
                 "MULTI_SALE" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para vender en este negocio.", soundType = NexiHotelBrain.SoundType.ALERT)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender_en), soundType = NexiHotelBrain.SoundType.ALERT)
                     }
                     val catalog = db.productDao().allProducts.filter { !it.isDeleted }
                     val lines = mutableListOf<Pair<com.gomezmart.app.data.ProductEntity, Int>>()
                     for ((typed, qty) in action.items) {
                         val (p, ask) = matchOrAsk(typed, catalog, "producto") { it.nombre }
-                        if (p == null) return NexiHotelBrain.NexiResponse(message = ask ?: "No encontré **$typed**.", soundType = defaultSound)
+                        if (p == null) return NexiHotelBrain.NexiResponse(message = ask ?: tr(com.gomezmart.app.R.string.c_no_encontre, typed), soundType = defaultSound)
                         lines += p to qty
                     }
                     if (lines.isEmpty()) {
-                        return NexiHotelBrain.NexiResponse(message = "¿Qué productos y cuántos de cada uno?", soundType = defaultSound)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_que_productos_y_cuantos_de_cada), soundType = defaultSound)
                     }
                     val merged = lines.groupBy { it.first.id }.map { (_, rows) -> rows.first().first to rows.sumOf { it.second } }
                     merged.firstOrNull { (p, q) -> p.stock < q }?.let { (p, q) ->
@@ -1328,14 +1328,14 @@ $userMessage
                 }
                 "CLOSE_CASH" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para cerrar la caja.", soundType = NexiHotelBrain.SoundType.ALERT)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_cerrar_la), soundType = NexiHotelBrain.SoundType.ALERT)
                     }
                     val open = NexiStoreOperations.openCashSummary(context)
-                        ?: return NexiHotelBrain.NexiResponse(message = "No hay una caja abierta ahora mismo.", soundType = defaultSound)
+                        ?: return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_hay_una_caja_abierta_ahora), soundType = defaultSound)
                     val s = open.second
                     NexiHotelBrain.NexiResponse(
                         message = "Turno actual: ventas **${CurrencyManager.format(s.totalSales, context)}** en ${s.ticketCount} tickets, gastos ${CurrencyManager.format(s.expenses, context)}. " +
-                            "Debería haber **${CurrencyManager.format(s.expectedCash, context)}** en efectivo. Cuenta y confirma:",
+                            tr(com.gomezmart.app.R.string.c_deberia_haber_en_efectivo_cuenta_y, CurrencyManager.format(s.expectedCash, context)),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
                             label = "🔒 Cerrar caja",
@@ -1349,11 +1349,11 @@ $userMessage
                 }
                 "CREDIT_SALE" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para vender en este negocio.", soundType = NexiHotelBrain.SoundType.ALERT)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender_en), soundType = NexiHotelBrain.SoundType.ALERT)
                     }
                     val (matched, askMsg) = matchOrAsk(action.productName, db.productDao().allProducts.filter { !it.isDeleted }, "producto") { it.nombre }
                     if (matched == null) {
-                        return NexiHotelBrain.NexiResponse(message = askMsg ?: "¿Qué producto vas a fiar y a quién?", soundType = defaultSound)
+                        return NexiHotelBrain.NexiResponse(message = askMsg ?: tr(com.gomezmart.app.R.string.c_que_producto_vas_a_fiar_y), soundType = defaultSound)
                     }
                     val qty = (action.quantity ?: 1).coerceAtLeast(1)
                     if (matched.stock < qty) {
@@ -1375,9 +1375,9 @@ $userMessage
                     val clientName = debtor?.nombre ?: typedClient
                     NexiHotelBrain.NexiResponse(
                         message = if (debtor != null) {
-                            "**${debtor.nombre}** ya debe **${CurrencyManager.format(debtor.deudaTotal, context)}**; esto se le suma. Confirma:"
+                            tr(com.gomezmart.app.R.string.c_ya_debe_esto_se_le_suma, debtor.nombre, CurrencyManager.format(debtor.deudaTotal, context))
                         } else {
-                            "Fiado de **$qty × ${matched.nombre}** (${CurrencyManager.format(matched.precioVenta * qty, context)}). Confirma:"
+                            tr(com.gomezmart.app.R.string.c_fiado_de_confirma, qty, matched.nombre, CurrencyManager.format(matched.precioVenta * qty, context))
                         },
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
@@ -1395,11 +1395,11 @@ $userMessage
                 }
                 "UPDATE_PRODUCT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
-                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para modificar el inventario.", soundType = NexiHotelBrain.SoundType.ALERT)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_modificar_el), soundType = NexiHotelBrain.SoundType.ALERT)
                     }
                     val (matched, askMsg) = matchOrAsk(action.productName, db.productDao().allProducts.filter { !it.isDeleted }, "producto") { it.nombre }
                     if (matched == null) {
-                        return NexiHotelBrain.NexiResponse(message = askMsg ?: "¿Qué producto quieres cambiar?", soundType = defaultSound)
+                        return NexiHotelBrain.NexiResponse(message = askMsg ?: tr(com.gomezmart.app.R.string.c_que_producto_quieres_cambiar), soundType = defaultSound)
                     }
                     NexiHotelBrain.NexiResponse(
                         message = tr(com.gomezmart.app.R.string.c_cambios_para_precio_actual_stock_revisa, matched.nombre, CurrencyManager.format(matched.precioVenta, context), matched.stock),
@@ -1462,9 +1462,9 @@ $userMessage
                     }
                     NexiHotelBrain.NexiResponse(
                         message = if (missing.isEmpty()) {
-                            "Te preparé **${name}**. Revisa los datos y confírmalo:"
+                            tr(com.gomezmart.app.R.string.c_te_prepare_revisa_los_datos_y, name)
                         } else {
-                            "Te dejé el producto listo para registrar. Solo falta ${missing.joinToString(" y ")}:"
+                            tr(com.gomezmart.app.R.string.c_te_deje_el_producto_listo_para, missing.joinToString(" y "))
                         },
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = form
@@ -1482,7 +1482,7 @@ $userMessage
                     val (matched, askMsg) = matchOrAsk(queryName, db.productDao().allProducts, "producto") { it.nombre }
                     if (matched != null && qty > 0) {
                         val restockAction = NexiInlineAction(
-                            label = "📦 Confirmar Reposición",
+                            label = tr(com.gomezmart.app.R.string.c_confirmar_reposicion),
                             type = NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT,
                             style = NexiActionStyle.PRIMARY,
                             entityId = matched.id,
@@ -1623,14 +1623,14 @@ $userMessage
             return when (action.type) {
                 "REGISTER_CLIENT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
-                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para registrar clientes.", soundType = NexiHotelBrain.SoundType.ALERT)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_cliente), soundType = NexiHotelBrain.SoundType.ALERT)
                     }
                     val typed = action.clientName.orEmpty().trim()
                     val existing = db.loanDao().getAllClientsOnce().firstOrNull {
                         !it.isDeleted && typed.isNotBlank() && NexiNameMatcher.normalize(it.name) == NexiNameMatcher.normalize(typed)
                     }
                     if (existing != null) {
-                        return NexiHotelBrain.NexiResponse(message = "**${existing.name}** ya está registrado. ¿Le hago un préstamo?", soundType = NexiHotelBrain.SoundType.POP)
+                        return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_ya_esta_registrado_le_hago_un, existing.name), soundType = NexiHotelBrain.SoundType.POP)
                     }
                     val phone = action.description?.filter { it.isDigit() || it == '+' }?.takeIf { it.length >= 6 }
                     NexiHotelBrain.NexiResponse(
@@ -1658,7 +1658,7 @@ $userMessage
                     val outcome = NexiNameMatcher.match(typed, clients) { it.name }
                     if (typed.isNotBlank() && outcome.ambiguous) {
                         return NexiHotelBrain.NexiResponse(
-                            message = NexiNameMatcher.askMessage(typed, outcome, "cliente") { it.name } + " Si es un cliente nuevo, dime su nombre completo.",
+                            message = NexiNameMatcher.askMessage(typed, outcome, "cliente") { it.name } + tr(com.gomezmart.app.R.string.c_si_es_un_cliente_nuevo_dime),
                             soundType = NexiHotelBrain.SoundType.POP
                         )
                     }
@@ -1671,7 +1671,7 @@ $userMessage
                     }
                     val freq = NexiLoanOperations.normalizeFrequency(action.frequency ?: activeLoan?.frequency)
                     val form = NexiInlineAction(
-                        label = if (activeLoan != null) "➕ Aumentar deuda" else "🆕 Nuevo préstamo",
+                        label = if (activeLoan != null) "➕ Aumentar deuda" else tr(com.gomezmart.app.R.string.c_nuevo_prestamo),
                         type = NexiInlineActionType.LOANS_CREATE_LOAN,
                         style = NexiActionStyle.PRIMARY,
                         entityId = activeLoan?.id,
@@ -1688,11 +1688,11 @@ $userMessage
                                 .filter { !it.isDeleted && it.status != "PAID" }
                                 .sumOf { (it.amount - it.amountPaid).coerceAtLeast(0.0) }
                             "**${client?.name}** ya tiene un préstamo activo y debe **${CurrencyManager.format(pending, context)}**. " +
-                                "Lo nuevo se suma a ese mismo préstamo. Revisa y confirma:"
+                                tr(com.gomezmart.app.R.string.c_lo_nuevo_se_suma_a_ese)
                         }
-                        typed.isBlank() || (action.amount ?: 0.0) <= 0.0 -> "Te dejé el préstamo listo. Completa lo que falta y confirma:"
-                        client == null -> "**$typed** es un cliente nuevo; lo registro junto con el préstamo. Revisa y confirma:"
-                        else -> "Préstamo para **${client.name}** listo. Revisa y confirma:"
+                        typed.isBlank() || (action.amount ?: 0.0) <= 0.0 -> tr(com.gomezmart.app.R.string.c_te_deje_el_prestamo_listo_completa)
+                        client == null -> tr(com.gomezmart.app.R.string.c_es_un_cliente_nuevo_lo_registro, typed)
+                        else -> tr(com.gomezmart.app.R.string.c_prestamo_para_listo_revisa_y_confirma, client.name)
                     }
                     NexiHotelBrain.NexiResponse(message = message, soundType = NexiHotelBrain.SoundType.POP, pendingInlineForm = form)
                 }
@@ -1753,7 +1753,7 @@ $userMessage
                     if (nextInst != null) {
                         val extraDays = (action.nights ?: 1).coerceAtLeast(1)
                         val postponeAction = NexiInlineAction(
-                            label = "📅 Confirmar Prórroga",
+                            label = tr(com.gomezmart.app.R.string.c_confirmar_prorroga),
                             type = NexiInlineActionType.LOANS_POSTPONE_INSTALLMENT,
                             style = NexiActionStyle.PRIMARY,
                             entityId = nextInst.id,
@@ -2127,10 +2127,10 @@ $userMessage
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
                     !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
                 ) {
-                    return NexiHotelBrain.NexiResponse(message = "No tienes permiso para hacer reservas.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_hacer_reservas), soundType = NexiHotelBrain.SoundType.ALERT)
                 }
                 val checkIn = NexiHotelOperations.parseDate(action.date)
-                    ?: return NexiHotelBrain.NexiResponse(message = "¿Para qué fecha es la reserva? (por ejemplo 24/12)", soundType = defaultSound)
+                    ?: return NexiHotelBrain.NexiResponse(message = tr(com.gomezmart.app.R.string.c_para_que_fecha_es_la_reserva), soundType = defaultSound)
                 val nights = (action.nights ?: 1).coerceIn(1, 365)
                 val free = NexiHotelOperations.availableRooms(context, checkIn, nights)
                 val room = if (!action.roomNumber.isNullOrBlank()) {
@@ -2149,7 +2149,7 @@ $userMessage
                 }
                 NexiHotelBrain.NexiResponse(
                     message = "Habitación **${room.number}** libre del ${NexiHotelOperations.formatDate(checkIn)} por $nights noche(s) " +
-                        "(${CurrencyManager.format(room.baseRate * nights, context)}). Revisa y confirma:",
+                        tr(com.gomezmart.app.R.string.c_revisa_y_confirma, CurrencyManager.format(room.baseRate * nights, context)),
                     soundType = NexiHotelBrain.SoundType.POP,
                     pendingInlineForm = NexiInlineAction(
                         label = "📅 Reservar Hab. ${room.number}",
@@ -2201,9 +2201,9 @@ $userMessage
                     NexiHotelBrain.NexiResponse(message = run {
                         val free = db.hotelDao().getAllRoomsOnce().filter { !it.isDeleted && HotelRoomMarketplaceReadiness.isRoomFree(it.status) }.map { it.number }
                         when {
-                            room != null -> "La habitación **${room.number}** está ocupada. " + if (free.isEmpty()) "No hay habitaciones libres ahora." else "Libres: **${free.take(8).joinToString(", ")}**. ¿En cuál lo hospedo?"
-                            free.isEmpty() -> "No hay habitaciones libres ahora."
-                            else -> "No encontré la habitación **${action.roomNumber}**. Libres: **${free.take(8).joinToString(", ")}**."
+                            room != null -> "La habitación **${room.number}** está ocupada. " + if (free.isEmpty()) "No hay habitaciones libres ahora." else tr(com.gomezmart.app.R.string.c_libres_en_cual_lo_hospedo, free.take(8).joinToString(", "))
+                            free.isEmpty() -> tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_libres_ahora)
+                            else -> tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_libres, action.roomNumber, free.take(8).joinToString(", "))
                         }
                     }, soundType = defaultSound)
                 }
@@ -2258,7 +2258,7 @@ $userMessage
                     )
                 }
                 val amount = action.amount ?: 0.0
-                val desc = action.description ?: "Gasto operativo de hotel"
+                val desc = action.description ?: tr(com.gomezmart.app.R.string.c_gasto_operativo_de_hotel)
                 if (amount > 0.0) {
                     val hotelExpenseAction = NexiInlineAction(
                         label = "💸 Confirmar Gasto",
@@ -2290,7 +2290,7 @@ $userMessage
 
             "REPORT_MAINTENANCE" -> {
                 val roomNum = action.roomNumber
-                val desc = action.description ?: "Avería reportada"
+                val desc = action.description ?: tr(com.gomezmart.app.R.string.c_averia_reportada)
                 if (!roomNum.isNullOrBlank()) {
                     val exec = NexiHotelBrain.reportMaintenance(context, roomNum, desc)
                     if (exec.actionCompleted) {

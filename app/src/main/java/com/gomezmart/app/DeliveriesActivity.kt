@@ -364,7 +364,7 @@ class DeliveriesActivity : BaseActivity() {
                 
                 val rawAddress = order.deliveryAddress
                 tvOrderAddress.text = when {
-                    rawAddress.isEmpty() -> "📍 Entrega en tienda / Sin dirección"
+                    rawAddress.isEmpty() -> tr(R.string.c_entrega_en_tienda_sin_direccion)
                     rawAddress.contains("Ubicación actual") && order.deliveryLat != 0.0 -> "📍 Ubicación fijada por GPS"
                     else -> "📍 $rawAddress"
                 }

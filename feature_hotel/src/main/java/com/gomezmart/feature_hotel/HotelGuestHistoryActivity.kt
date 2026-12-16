@@ -73,9 +73,9 @@ class HotelGuestHistoryActivity : BaseActivity() {
     }
 
     private enum class SortOrder(val label: String) {
-        LAST_VISIT("Más recientes"),
+        LAST_VISIT(tr(R.string.c_mas_recientes)),
         NAME_AZ("Nombre (A–Z)"),
-        MOST_VISITS("Más visitas"),
+        MOST_VISITS(tr(R.string.c_mas_visitas)),
         HIGHEST_SPENT("Mayor consumo")
     }
 
@@ -286,7 +286,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
 
     private fun showDatePicker() {
         val picker = MaterialDatePicker.Builder.datePicker()
-            .setTitleText("Seleccionar Día")
+            .setTitleText(tr(R.string.c_seleccionar_dia))
             .setSelection(MaterialDatePicker.todayInUtcMilliseconds())
             .build()
 
@@ -585,7 +585,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 detailBinding.tvDetailTagCallout.text = if (client.notes.isNotBlank()) {
                     "⭐ Cliente VIP · ${client.notes}"
                 } else {
-                    "⭐ Cliente VIP destacado del hotel."
+                    tr(R.string.c_cliente_vip_destacado_del_hotel)
                 }
             }
             "ALERT" -> {
@@ -603,7 +603,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 detailBinding.tvDetailTagCallout.text = if (client.notes.isNotBlank()) {
                     "⚠️ Alerta: ${client.notes}"
                 } else {
-                    "⚠️ Cliente marcado con alerta. Revisar antes de hospedar."
+                    tr(R.string.c_cliente_marcado_con_alerta_revisar_antes)
                 }
             }
             else -> {
@@ -757,9 +757,9 @@ class HotelGuestHistoryActivity : BaseActivity() {
         }.toTypedArray()
 
         val title = if (client.clientTag.equals("ALERT", ignoreCase = true)) {
-            "⚠️ Elegir habitación (${client.name})"
+            tr(R.string.c_elegir_habitacion, client.name)
         } else {
-            "Elegir habitación para ${client.name}"
+            tr(R.string.c_elegir_habitacion_para, client.name)
         }
 
         AlertDialog.Builder(this)
@@ -982,11 +982,11 @@ class HotelGuestHistoryActivity : BaseActivity() {
 
     private fun showDeleteConfirmation(row: ClientRegistryRow) {
         val isBooking = row.isStayBookRow && !row.bookingId.isNullOrBlank()
-        val title = if (isBooking) "¿Eliminar registro de estadía?" else "¿Eliminar cliente del registro?"
+        val title = if (isBooking) "¿Eliminar registro de estadía?" else tr(R.string.c_eliminar_cliente_del_registro)
         val msg = if (isBooking) {
-            "¿Seguro que deseas eliminar esta estadía de ${row.client.name}? Esta acción no se puede deshacer."
+            tr(R.string.c_seguro_que_deseas_eliminar_esta_estadia, row.client.name)
         } else {
-            "¿Seguro que deseas eliminar a ${row.client.name} de tu Registro de Clientes?"
+            tr(R.string.c_seguro_que_deseas_eliminar_a_de, row.client.name)
         }
 
         AlertDialog.Builder(this)
@@ -1097,7 +1097,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                         isStayBookMode = isStayBookMode
                     )
                 }
-                shareFile(file, "application/pdf", "Exportar Registro de Clientes (PDF)")
+                shareFile(file, "application/pdf", tr(R.string.c_exportar_registro_de_clientes_pdf))
             } catch (e: Exception) {
                 Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_pdf_2, e.message), Toast.LENGTH_LONG).show()
             }
@@ -1121,7 +1121,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                 shareFile(
                     file,
                     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    "Exportar Registro de Clientes (Excel)"
+                    tr(R.string.c_exportar_registro_de_clientes_excel)
                 )
             } catch (e: Exception) {
                 Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_excel, e.message), Toast.LENGTH_LONG).show()
@@ -1177,7 +1177,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
                         stays = stayRows
                     )
                 }
-                shareFile(file, "application/pdf", "Compartir Ficha del Cliente (PDF)")
+                shareFile(file, "application/pdf", tr(R.string.c_compartir_ficha_del_cliente_pdf))
             } catch (e: Exception) {
                 Toast.makeText(this@HotelGuestHistoryActivity, tr(R.string.c_error_al_generar_pdf_2, e.message), Toast.LENGTH_LONG).show()
             }
@@ -1203,7 +1203,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
         sb.append("Filtro: ${getActiveExportLabel()}\n")
         sb.append("------------------------------------------\n")
         sb.append("📋 *Total:* ${displayedRows.size} registro(s)\n")
-        sb.append("💰 *Recaudación:* ${binding.tvTotalRevenue.text}\n")
+        sb.append(tr(R.string.c_recaudacion_2, binding.tvTotalRevenue.text))
         sb.append("------------------------------------------\n\n")
 
         displayedRows.forEachIndexed { idx, row ->
@@ -1223,7 +1223,7 @@ class HotelGuestHistoryActivity : BaseActivity() {
             if (isStayBookMode) {
                 sb.append("   • ${row.stayRoomLabel} | ${row.stayNights} noche(s) | $dateStr | ${CurrencyManager.format(row.totalSpent, this)}\n")
             } else {
-                sb.append("   • ${row.badgeText} | Últ. fecha: $dateStr\n")
+                sb.append(tr(R.string.c_ult_fecha, row.badgeText, dateStr))
             }
             if (c.notes.isNotBlank()) sb.append("   • Nota: ${c.notes}\n")
             sb.append("\n")

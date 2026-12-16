@@ -228,11 +228,11 @@ open class BaseActivity : AppCompatActivity() {
         isAccountBanDialogShowing = true
         stopAccountBanGuardListener()
 
-        val title = if (accountStatus == "MERGED") "🔄 Cuenta consolidada" else "ℹ️ Sesión finalizada"
+        val title = if (accountStatus == "MERGED") "🔄 Cuenta consolidada" else tr(R.string.c_sesion_finalizada)
         val message = if (accountStatus == "MERGED") {
-            "Esta cuenta duplicada fue consolidada con tu cuenta principal para mantener tus datos organizados. Inicia sesión nuevamente con tu cuenta principal."
+            tr(R.string.c_esta_cuenta_duplicada_fue_consolidada_co)
         } else {
-            "Esta cuenta ya no se encuentra activa en GoMezMart. Inicia sesión con tu cuenta vigente."
+            tr(R.string.c_esta_cuenta_ya_no_se_encuentra)
         }
 
         val appCtx = applicationContext
@@ -274,9 +274,9 @@ open class BaseActivity : AppCompatActivity() {
         stopAccountBanGuardListener()
 
         val message = if (reason.isNotBlank()) {
-            "Tu cuenta de GoMezMart fue suspendida por moderación.\n\nMotivo: $reason"
+            tr(R.string.c_tu_cuenta_de_gomezmart_fue_suspendida, reason)
         } else {
-            "Tu cuenta de GoMezMart fue suspendida temporalmente por incumplir las normas de la comunidad."
+            tr(R.string.c_tu_cuenta_de_gomezmart_fue_suspendida_2)
         }
 
         val appCtx = applicationContext
@@ -849,9 +849,9 @@ open class BaseActivity : AppCompatActivity() {
         }
 
         val systemName = when (businessType) {
-            "HOTEL" -> "Sistema de Hotel"
-            "LOANS" -> "Sistema de Préstamos"
-            else -> "Sistema de Productos"
+            "HOTEL" -> tr(R.string.c_sistema_de_hotel)
+            "LOANS" -> tr(R.string.c_sistema_de_prestamos)
+            else -> tr(R.string.c_sistema_de_productos)
         }
 
         androidx.appcompat.app.AlertDialog.Builder(this)
@@ -927,7 +927,7 @@ open class BaseActivity : AppCompatActivity() {
                 .setTitle(tr(R.string.c_descarga_disponible_en_google_play))
                 .setMessage(
                     tr(R.string.c_para_descargar_bajo_demanda_la_aplicacio, systemName) +
-                        "Si instalaste la app manualmente desde un archivo APK, ábrela en Google Play para obtener la versión completa."
+                        tr(R.string.c_si_instalaste_la_app_manualmente_desde)
                 )
                 .setPositiveButton(tr(R.string.c_ir_a_google_play)) { _, _ ->
                     Updater.openPlayStore(this)

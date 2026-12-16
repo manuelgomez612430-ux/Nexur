@@ -210,8 +210,8 @@ object NexiAlertCenter {
                     severity = NexiAlertSeverity.EMERGENCY,
                     badgeLabel = "SALIDA VENCIDA",
                     bubbleShortText = "⚠️ Hab. ${room.number} vencida",
-                    title = "Habitación ${room.number} · ${booking.guestName}",
-                    detailedMessage = "¡Atención! La **Habitación ${room.number}** tiene su salida vencida (**${booking.guestName}**). Puedes resolverlo aquí mismo sin cambiar de pantalla.",
+                    title = tr(com.gomezmart.app.R.string.c_habitacion_3, room.number, booking.guestName),
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_atencion_la_habitacion_tiene_su_salida, room.number, booking.guestName),
                     metadataLine = metaLine,
                     entityId = booking.id,
                     roomId = room.id,
@@ -296,8 +296,8 @@ object NexiAlertCenter {
                     severity = NexiAlertSeverity.WARNING,
                     badgeLabel = "PRÓXIMA SALIDA",
                     bubbleShortText = "⏱️ Hab. ${room.number} sale ${timeFmt.format(Date(booking.checkOutDate))}",
-                    title = "Habitación ${room.number} · ${booking.guestName}",
-                    detailedMessage = "La **Habitación ${room.number}** tiene salida programada a las **${timeFmt.format(Date(booking.checkOutDate))}** (**${booking.guestName}**).",
+                    title = tr(com.gomezmart.app.R.string.c_habitacion_3, room.number, booking.guestName),
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_la_habitacion_tiene_salida_programada_a, room.number, timeFmt.format(Date(booking.checkOutDate)), booking.guestName),
                     metadataLine = if (balance > 0.01) "Saldo pendiente: ${CurrencyManager.format(balance, context)}" else "Cuenta saldada",
                     entityId = booking.id,
                     roomId = room.id,
@@ -323,8 +323,8 @@ object NexiAlertCenter {
                     severity = if (isLongDirty) NexiAlertSeverity.WARNING else NexiAlertSeverity.INFO,
                     badgeLabel = "LIMPIEZA PENDIENTE",
                     bubbleShortText = "🧹 Hab. ${room.number} por limpiar",
-                    title = "Habitación ${room.number} en limpieza",
-                    detailedMessage = "La **Habitación ${room.number}** está marcada como **Sucia**. ¿Ya terminaron el aseo para habilitarla?",
+                    title = tr(com.gomezmart.app.R.string.c_habitacion_en_limpieza, room.number),
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_marcada_como_sucia, room.number),
                     metadataLine = "Tipo: ${room.type} · Tarifa: ${CurrencyManager.format(room.baseRate, context)}",
                     entityId = room.id,
                     roomId = room.id,
@@ -354,8 +354,8 @@ object NexiAlertCenter {
                     severity = NexiAlertSeverity.WARNING,
                     badgeLabel = "AVERÍA PENDIENTE",
                     bubbleShortText = "🔧 Avería $roomLabel",
-                    title = "Avería en $roomLabel",
-                    detailedMessage = "Reporte pendiente en **$roomLabel**: *${report.description}*.",
+                    title = tr(com.gomezmart.app.R.string.c_averia_en, roomLabel),
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_reporte_pendiente_en, roomLabel, report.description),
                     entityId = report.id,
                     roomId = room?.id,
                     roomNumber = room?.number,
@@ -369,7 +369,7 @@ object NexiAlertCenter {
                             roomNumber = room?.number
                         ),
                         NexiInlineAction(
-                            label = "Ver averías ›",
+                            label = tr(com.gomezmart.app.R.string.c_ver_averias),
                             type = NexiInlineActionType.HOTEL_OPEN_MAINTENANCE,
                             style = NexiActionStyle.LINK
                         )
@@ -440,7 +440,7 @@ object NexiAlertCenter {
                     badgeLabel = "COBRO PENDIENTE",
                     bubbleShortText = "⚠️ Cobrar a ${debtor.nombre.substringBefore(" ")}",
                     title = "Deudor · ${debtor.nombre}",
-                    detailedMessage = "**${debtor.nombre}** tiene un cobro vencido o programado para hoy por **$debtFmt**.",
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_tiene_un_cobro_vencido_o_programado, debtor.nombre, debtFmt),
                     metadataLine = "Deuda total: $debtFmt",
                     entityId = debtor.id,
                     guestOrClientName = debtor.nombre,
@@ -466,7 +466,7 @@ object NexiAlertCenter {
                     badgeLabel = "COMPROMISO HOY",
                     bubbleShortText = "⚠️ Pago: ${item.description.take(18)}",
                     title = item.description,
-                    detailedMessage = "Tienes un compromiso pendiente para hoy: **${item.description}** por **$amtFmt**.",
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_tienes_un_compromiso_pendiente_para_hoy, item.description, amtFmt),
                     metadataLine = "Monto: $amtFmt",
                     entityId = item.id,
                     pendingBalance = item.amount,
@@ -500,7 +500,7 @@ object NexiAlertCenter {
                     badgeLabel = "SIN EXISTENCIAS",
                     bubbleShortText = "📦 Agotado: ${prod.nombre.take(16)}",
                     title = "${prod.nombre} (0 uds)",
-                    detailedMessage = "**${prod.nombre}** se quedó sin existencias (**0 unidades**). ¿Quieres reponer unidades ahora?",
+                    detailedMessage = tr(com.gomezmart.app.R.string.c_se_quedo_sin_existencias_0_unidades, prod.nombre),
                     metadataLine = "Precio venta: ${CurrencyManager.format(prod.precioVenta, context)}",
                     entityId = prod.id,
                     actions = listOf(
@@ -597,7 +597,7 @@ object NexiAlertCenter {
                     requiresInlineForm = true
                 ),
                 NexiInlineAction(
-                    label = "📅 +1 Día",
+                    label = tr(com.gomezmart.app.R.string.c_1_dia),
                     type = NexiInlineActionType.LOANS_POSTPONE_INSTALLMENT,
                     style = NexiActionStyle.SECONDARY,
                     entityId = inst.id,
@@ -650,9 +650,9 @@ object NexiAlertCenter {
                     bubbleShortText = if (isOverdue) "⚠️ ${clientName.substringBefore(" ")} vencida" else "💵 Cobrar a ${clientName.substringBefore(" ")}",
                     title = "$clientName · $itemConcept",
                     detailedMessage = if (isOverdue) {
-                        "**$clientName** tiene **$itemConcept** vencido desde el **${df.format(Date(inst.dueDate))}** por **$remFmt**."
+                        tr(com.gomezmart.app.R.string.c_tiene_vencido_desde_el_por, clientName, itemConcept, df.format(Date(inst.dueDate)), remFmt)
                     } else {
-                        "Hoy vence **$itemConcept** de **$clientName** por **$remFmt**."
+                        tr(com.gomezmart.app.R.string.c_hoy_vence_de_por, itemConcept, clientName, remFmt)
                     },
                     metadataLine = "Monto pendiente: $remFmt · Fecha: ${df.format(Date(inst.dueDate))}",
                     entityId = inst.id,

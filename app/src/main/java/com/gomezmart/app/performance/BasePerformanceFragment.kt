@@ -123,7 +123,7 @@ abstract class BasePerformanceFragment : Fragment() {
         // Refresca "hoy/este mes" si la app quedó abierta de un día para otro.
         if (period.kind != PerformancePeriod.Kind.CUSTOM) period = PerformancePeriod.load(ctx, system)
         loadJob?.cancel()
-        if (content.childCount == 0) content.addView(ui.empty("Calculando tu rendimiento…"))
+        if (content.childCount == 0) content.addView(ui.empty(tr(com.gomezmart.app.R.string.c_calculando_tu_rendimiento)))
         loadJob = viewLifecycleOwner.lifecycleScope.launch {
             val fresh = ui.column(14)
             val report = runCatching { buildContent(fresh, period, isPaidPlan(ctx)) }
@@ -132,7 +132,7 @@ abstract class BasePerformanceFragment : Fragment() {
             if (_binding == null) return@launch
             content.removeAllViews()
             if (report == null) {
-                content.addView(ui.empty("No pudimos calcular el rendimiento. Desliza o vuelve a abrir la pantalla."))
+                content.addView(ui.empty(tr(com.gomezmart.app.R.string.c_no_pudimos_calcular_el_rendimiento_desli)))
                 return@launch
             }
             lastReport = report
@@ -160,7 +160,7 @@ abstract class BasePerformanceFragment : Fragment() {
             addView(ui.text("☰", 22f, PerformanceUi.Palette.INK, bold = true).apply {
                 gravity = Gravity.CENTER
                 minWidth = ui.dp(44); minHeight = ui.dp(44)
-                contentDescription = "Abrir menú"
+                contentDescription = tr(com.gomezmart.app.R.string.c_abrir_menu)
                 isClickable = true
                 setOnClickListener { (activity as? com.gomezmart.app.MainActivity)?.openSideMenu() }
             }, LinearLayout.LayoutParams(ui.dp(44), ui.dp(44)).apply { marginEnd = ui.dp(6) })

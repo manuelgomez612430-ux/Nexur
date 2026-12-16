@@ -257,7 +257,7 @@ class LoanDetailsActivity : BaseActivity() {
         
         when {
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion)
                 color = android.graphics.Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
             }
@@ -267,7 +267,7 @@ class LoanDetailsActivity : BaseActivity() {
                 iconRes = android.R.drawable.stat_notify_sync
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = android.graphics.Color.parseColor("#059669")
                 iconRes = android.R.drawable.stat_sys_download_done
             }
@@ -622,7 +622,7 @@ class LoanDetailsActivity : BaseActivity() {
                 val clientLog = MovementLogEntity(
                     type = "CLIENT_UPDATED",
                     title = "Cliente Actualizado",
-                    description = "Datos actualizados de ${updated.name}",
+                    description = tr(R.string.c_datos_actualizados_de, updated.name),
                     value = "",
                     colorHex = "#3B82F6",
                     iconRes = android.R.drawable.ic_menu_edit
@@ -691,12 +691,12 @@ class LoanDetailsActivity : BaseActivity() {
 
         fun updateDateButtonsText(isSinglePayment: Boolean) {
             btnStartDate.text = if (hasStartDateSet) {
-                "📅 Cambiar Fecha de Inicio: ${sdf.format(Date(tempStartDate))}"
+                tr(R.string.c_cambiar_fecha_de_inicio, sdf.format(Date(tempStartDate)))
             } else {
-                "📅 Agregar Fecha de Inicio"
+                tr(R.string.c_agregar_fecha_de_inicio)
             }
 
-            val labelPrefix = if (isSinglePayment) "🗓️ Fecha de Cobro (Pago Único)" else "🗓️ Fecha de Cobro 1ª Cuota"
+            val labelPrefix = if (isSinglePayment) "🗓️ Fecha de Cobro (Pago Único)" else tr(R.string.c_fecha_de_cobro_1_cuota)
 
             if (hasDueDateSet && tempDueDate > 0L) {
                 btnDueDate.text = "$labelPrefix: ${sdf.format(Date(tempDueDate))}"
@@ -1126,7 +1126,7 @@ class LoanDetailsActivity : BaseActivity() {
                         // 3. Fecha de Cobro
                         val firstUnpaid = sortedInstallments.firstOrNull { it.status != "PAID" }
                         val dueDate = firstUnpaid?.dueDate ?: 0L
-                        binding.tvDetailDueDate.text = if (dueDate > 0L) sdf.format(Date(dueDate)) else "Sin fecha límite"
+                        binding.tvDetailDueDate.text = if (dueDate > 0L) sdf.format(Date(dueDate)) else tr(R.string.c_sin_fecha_limite)
 
                         // 4. Estado de Mora en la pastilla/pill
                         val daysOld = if (startDate > 0L) ((now - startDate) / (1000 * 60 * 60 * 24)).coerceAtLeast(0L) else 0L
@@ -1220,7 +1220,7 @@ class LoanDetailsActivity : BaseActivity() {
                             if (!l.collateralDescription.isNullOrEmpty() || !l.collateralPhotoPath.isNullOrEmpty()) {
                                 binding.tvLabelCollateral.visibility = View.VISIBLE
                                 binding.cardCollateralDisplay.visibility = View.VISIBLE
-                                binding.tvCollateralDescDetail.text = l.collateralDescription ?: "Sin descripción"
+                                binding.tvCollateralDescDetail.text = l.collateralDescription ?: tr(R.string.c_sin_descripcion)
                                 if (!l.collateralPhotoPath.isNullOrEmpty()) {
                                     binding.ivCollateralPreview.visibility = View.VISIBLE
                                     Glide.with(this@LoanDetailsActivity).load(File(l.collateralPhotoPath)).into(binding.ivCollateralPreview)
@@ -1289,8 +1289,8 @@ class LoanDetailsActivity : BaseActivity() {
 
                 val clientLog = MovementLogEntity(
                     type = "CLIENT_UPDATED",
-                    title = "Teléfono Registrado",
-                    description = "Se registró el número de ${updated.name}",
+                    title = tr(R.string.c_telefono_registrado),
+                    description = tr(R.string.c_se_registro_el_numero_de, updated.name),
                     value = newPhone,
                     colorHex = "#3B82F6",
                     iconRes = android.R.drawable.ic_menu_call
@@ -1363,21 +1363,21 @@ class LoanDetailsActivity : BaseActivity() {
             val dueDateStr = sdf.format(Date(dueDate))
             val diffDaysDue = ((dueDate - now) / (1000 * 60 * 60 * 24))
             when {
-                diffDaysDue < -1 -> "⚠️ *Aviso de Vencimiento:* Tu saldo tenía como fecha límite el *$dueDateStr* (vencido hace ${-diffDaysDue} días). $requestVerb regularizar tu abono a la brevedad."
-                diffDaysDue in -1..0 -> "⏰ *Recordatorio de Hoy:* Hoy *$dueDateStr* vence tu fecha de pago. Por favor no olvides realizar tu abono."
-                else -> "🗓️ *Próximo Vencimiento:* Tu fecha de pago programada es el *$dueDateStr*."
+                diffDaysDue < -1 -> tr(R.string.c_aviso_de_vencimiento_tu_saldo_tenia, dueDateStr, -diffDaysDue, requestVerb)
+                diffDaysDue in -1..0 -> tr(R.string.c_recordatorio_de_hoy_hoy_vence_tu, dueDateStr)
+                else -> tr(R.string.c_proximo_vencimiento_tu_fecha_de_pago, dueDateStr)
             }
         } else {
-            "🗓️ Por favor contáctame para coordinar la fecha de tu pago."
+            tr(R.string.c_por_favor_contactame_para_coordinar_la)
         }
 
         val message = "Hola *${client.name}*, te saluda *${senderLabel}*. 👋\n\n" +
-               "$writeVerb para recordarte tu préstamo activo por un saldo pendiente de *$montoStr*.\n\n" +
-               "📌 *Detalles del Préstamo:*\n" +
-               "• Fecha de Préstamo: *$startDateStr* ($ageText)\n" +
+               tr(R.string.c_para_recordarte_tu_prestamo_activo_por, writeVerb, montoStr) +
+               tr(R.string.c_detalles_del_prestamo) +
+               tr(R.string.c_fecha_de_prestamo, startDateStr, ageText) +
                "• Saldo Pendiente: *$montoStr*\n\n" +
                "$statusSection\n\n" +
-               "$thanksVerb mucho tu puntualidad y preferencia. ¡Que tengas un excelente día! 😊"
+               tr(R.string.c_mucho_tu_puntualidad_y_preferencia_que, thanksVerb)
 
         try {
             val finalNumber = CurrencyManager.formatWhatsAppNumber(client.phone, this)
@@ -1476,7 +1476,7 @@ class LoanDetailsActivity : BaseActivity() {
     }
 
     private fun showPdfOptionsDialog() {
-        val options = arrayOf("📄 Generar Contrato Formal", "🔔 Generar Recordatorio de Pago")
+        val options = arrayOf("📄 Generar Contrato Formal", tr(R.string.c_generar_recordatorio_de_pago))
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_seleccione_el_tipo_de_documento))
             .setItems(options) { _, which ->
@@ -1658,7 +1658,7 @@ class LoanDetailsActivity : BaseActivity() {
         cardReceiptContainer?.visibility = View.GONE
 
         btnAddReceipt?.setOnClickListener {
-            val options = arrayOf("📸 Tomar Foto con Cámara", "🖼️ Elegir de Galería")
+            val options = arrayOf(tr(R.string.c_tomar_foto_con_camara), tr(R.string.c_elegir_de_galeria))
             AlertDialog.Builder(this)
                 .setTitle(tr(R.string.c_adjuntar_comprobante_de_pago))
                 .setItems(options) { _, which ->
@@ -1816,7 +1816,7 @@ class LoanDetailsActivity : BaseActivity() {
                 val log = MovementLogEntity(
                     type = "PAYMENT_REGISTERED",
                     title = "Abono Registrado",
-                    description = "Abono de ${client.name}$accSuffix • ${CurrencyManager.formatNumberGrouped(amount)}",
+                    description = tr(R.string.c_abono_de_2, client.name, accSuffix, CurrencyManager.formatNumberGrouped(amount)),
                     value = CurrencyManager.format(amount, this@LoanDetailsActivity),
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_agenda
@@ -1885,7 +1885,7 @@ class LoanDetailsActivity : BaseActivity() {
             with(holder.b) {
                 tvInstallmentNumber.text = item.installmentNumber.toString()
                 tvInstallmentAmount.text = CurrencyManager.format(item.amount, holder.itemView.context)
-                tvInstallmentDueDate.text = if (item.dueDate > 0L) "Vence: ${sdf.format(Date(item.dueDate))}" else "Sin fecha límite"
+                tvInstallmentDueDate.text = if (item.dueDate > 0L) "Vence: ${sdf.format(Date(item.dueDate))}" else tr(R.string.c_sin_fecha_limite)
                 val now = System.currentTimeMillis()
                 val statusColor = when {
                     item.status == "PAID" -> R.color.emerald_600
@@ -2014,7 +2014,7 @@ class LoanDetailsActivity : BaseActivity() {
 
                     val details = mutableListOf<String>()
                     if (item.accountName.isNotEmpty()) details.add("Desde: ${item.accountName}")
-                    if (item.lateFeeAmount > 0) details.add("Incluye ${CurrencyManager.format(item.lateFeeAmount, ctx)} de mora")
+                    if (item.lateFeeAmount > 0) details.add(tr(R.string.c_incluye_de_mora, CurrencyManager.format(item.lateFeeAmount, ctx)))
 
                     if (details.isNotEmpty()) {
                         tvPaymentDetail.visibility = View.VISIBLE
@@ -2033,7 +2033,7 @@ class LoanDetailsActivity : BaseActivity() {
 
                     val details = mutableListOf<String>()
                     if (item.accountName.isNotEmpty()) details.add("Cuenta: ${item.accountName}")
-                    if (item.lateFeeAmount > 0) details.add("Incluye ${CurrencyManager.format(item.lateFeeAmount, ctx)} de mora")
+                    if (item.lateFeeAmount > 0) details.add(tr(R.string.c_incluye_de_mora, CurrencyManager.format(item.lateFeeAmount, ctx)))
 
                     if (details.isNotEmpty()) {
                         tvPaymentDetail.visibility = View.VISIBLE
@@ -2109,9 +2109,9 @@ class LoanDetailsActivity : BaseActivity() {
             .setMessage(
                 tr(R.string.c_se_anulara_el_cobro_de, CurrencyManager.format(total, this)) +
                 "registrado el ${sdf.format(Date(row.primary.timestamp))}.\n\n" +
-                "• El pago se eliminará del historial y se descontará de la cuenta receptor.\n" +
-                "• La cuota volverá a estar pendiente o parcial.\n" +
-                "• Si el préstamo estaba cancelado, se reabrirá."
+                tr(R.string.c_el_pago_se_eliminara_del_historial) +
+                tr(R.string.c_la_cuota_volvera_a_estar_pendiente) +
+                tr(R.string.c_si_el_prestamo_estaba_cancelado_se)
             )
             .setPositiveButton(tr(R.string.c_si_deshacer)) { _, _ ->
                 performReversePayment(row)
@@ -2150,7 +2150,7 @@ class LoanDetailsActivity : BaseActivity() {
                 val log = MovementLogEntity(
                     type = "PAYMENT_REVERSED",
                     title = "Cobro Deshecho",
-                    description = "Se anuló el cobro de ${client?.name ?: CurrencyManager.format(total, this@LoanDetailsActivity)}" +
+                    description = tr(R.string.c_se_anulo_el_cobro_de, client?.name ?: CurrencyManager.format(total, this@LoanDetailsActivity)) +
                             " • ${CurrencyManager.formatNumberGrouped(total)}",
                     value = CurrencyManager.format(total, this@LoanDetailsActivity),
                     colorHex = "#DC2626",
@@ -2164,7 +2164,7 @@ class LoanDetailsActivity : BaseActivity() {
             withContext(Dispatchers.Main) {
                 Toast.makeText(
                     this@LoanDetailsActivity,
-                    if (ok) "Cobro deshecho ✅" else "No se pudo deshacer el cobro",
+                    if (ok) "Cobro deshecho ✅" else tr(R.string.c_no_se_pudo_deshacer_el_cobro),
                     Toast.LENGTH_SHORT
                 ).show()
             }

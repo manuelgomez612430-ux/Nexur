@@ -94,7 +94,7 @@ object LoanPreRequestBottomSheet {
             summaryBody.addView(TextView(context).apply {
                 text = String.format(
                     Locale.US,
-                    "%sMonto consultado: %s %s\nPlazo: %d %s (%s)\nCuota ref.: %d cuotas de %s %s",
+                    tr(R.string.c_smonto_consultado_s_s_plazo_d),
                     planLine,
                     simulation.currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(simulation.principal),
                     simulation.termCount, unitText, freqText,
@@ -162,7 +162,7 @@ object LoanPreRequestBottomSheet {
 
         fun buildMessage(): String {
             val sb = StringBuilder()
-            sb.append("Hola, vi tu servicio \"$storeName\" en GoMezMart y deseo consultar por un préstamo.")
+            sb.append(tr(R.string.c_hola_vi_tu_servicio_en_gomezmart, storeName))
             if (selectedPlan != null) {
                 sb.append("\n• Modalidad: ${selectedPlan.title}")
             }
@@ -187,7 +187,7 @@ object LoanPreRequestBottomSheet {
             if (note.isNotBlank()) {
                 sb.append("\n• Comentario: $note")
             }
-            sb.append("\n¿Podrían indicarme los pasos para la evaluación?")
+            sb.append(tr(R.string.c_podrian_indicarme_los_pasos_para_la))
             return sb.toString()
         }
 

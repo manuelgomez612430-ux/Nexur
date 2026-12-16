@@ -254,9 +254,9 @@ object ProductQuickViewSheet {
         val eligibility = ProductMarketplacePolicy.evaluateEntity(p)
         when {
             eligibility.isPublishedInMarketplace ->
-                group.addStatusChip(context, "Publicado en el Mercado", R.color.emerald_50, R.color.green_600)
+                group.addStatusChip(context, tr(R.string.c_publicado_en_el_mercado), R.color.emerald_50, R.color.green_600)
             !eligibility.publishRequested ->
-                group.addStatusChip(context, "Solo en tu inventario", R.color.slate_100, R.color.slate_600)
+                group.addStatusChip(context, tr(R.string.c_solo_en_tu_inventario), R.color.slate_100, R.color.slate_600)
             else -> {
                 val missing = buildList {
                     if (!eligibility.hasValidPhoto) add("foto")
@@ -273,9 +273,9 @@ object ProductQuickViewSheet {
         val pendingLocal = ProductMarketplacePolicy.readSlots(p).count { !it.isEmpty && !it.hasRemoteUrl }
         when {
             issue?.reason == ProductPhotoUploadNotice.Reason.QUOTA ->
-                group.addStatusChip(context, "${issue.pendingCount} foto(s) sin publicar: sin espacio en la nube", R.color.red_50, R.color.red_700)
+                group.addStatusChip(context, tr(R.string.c_foto_s_sin_publicar_sin_espacio, issue.pendingCount), R.color.red_50, R.color.red_700)
             issue != null ->
-                group.addStatusChip(context, "${issue.pendingCount} foto(s) sin subir a la nube", R.color.amber_50, R.color.amber_700)
+                group.addStatusChip(context, tr(R.string.c_foto_s_sin_subir_a_la, issue.pendingCount), R.color.amber_50, R.color.amber_700)
             pendingLocal > 0 ->
                 group.addStatusChip(context, "$pendingLocal foto(s) subiéndose…", R.color.sky_50, R.color.sky_700)
         }
@@ -285,11 +285,11 @@ object ProductQuickViewSheet {
             val date = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(p.expirationDate))
             when {
                 p.expirationDate < System.currentTimeMillis() ->
-                    group.addStatusChip(context, "Vencido el $date", R.color.red_50, R.color.red_700)
+                    group.addStatusChip(context, tr(R.string.c_vencido_el, date), R.color.red_50, R.color.red_700)
                 days <= 30 ->
-                    group.addStatusChip(context, "Vence el $date", R.color.amber_50, R.color.amber_700)
+                    group.addStatusChip(context, tr(R.string.c_vence_el, date), R.color.amber_50, R.color.amber_700)
                 else ->
-                    group.addStatusChip(context, "Vence el $date", R.color.slate_100, R.color.slate_600)
+                    group.addStatusChip(context, tr(R.string.c_vence_el, date), R.color.slate_100, R.color.slate_600)
             }
         }
 

@@ -129,9 +129,9 @@ class HotelRoomsFragment : Fragment() {
         if (!isCollab && !isDismissed && isListView && allRooms.isNotEmpty() && missingCount > 0) {
             b.cardPhotoReadinessBanner.visibility = View.VISIBLE
             b.tvPhotoBannerTitle.text = if (missingCount == 1) {
-                "📸 1 habitación aún no sale en el Mercado"
+                tr(R.string.c_1_habitacion_aun_no_sale_en)
             } else {
-                "📸 $missingCount habitaciones aún no salen en el Mercado"
+                tr(R.string.c_habitaciones_aun_no_salen_en_el, missingCount)
             }
             b.tvPhotoBannerSubtitle.text =
                 tr(R.string.c_cada_una_necesita_fotos_y_sus, HotelRoomMarketplaceReadiness.MIN_PHOTOS)
@@ -174,7 +174,7 @@ class HotelRoomsFragment : Fragment() {
                     SyncManager(safeCtx.applicationContext).syncHotelRoomsBatchToCloud(updatedList)
                     context?.let { c ->
                         val msg = if (updatedList.size == 1) {
-                            "✓ Foto guardada para Habitación ${updatedList.first().number}"
+                            tr(R.string.c_foto_guardada_para_habitacion, updatedList.first().number)
                         } else {
                             "✓ Foto aplicada a ${updatedList.size} habitaciones"
                         }
@@ -189,11 +189,11 @@ class HotelRoomsFragment : Fragment() {
                 val first = latestMissing.first()
                 val sameType = latestMissing.filter { it.type.equals(first.type, ignoreCase = true) }
                 val options = mutableListOf<Pair<String, List<HotelRoomEntity>>>()
-                options.add("Solo en Habitación ${first.number}" to listOf(first))
+                options.add(tr(R.string.c_solo_en_habitacion, first.number) to listOf(first))
                 if (sameType.size > 1 && sameType.size < latestMissing.size) {
-                    options.add("En todas las ${first.type} sin foto (${sameType.size})" to sameType)
+                    options.add(tr(R.string.c_en_todas_las_sin_foto, first.type, sameType.size) to sameType)
                 }
-                options.add("En todas las sin foto (${latestMissing.size})" to latestMissing)
+                options.add(tr(R.string.c_en_todas_las_sin_foto_2, latestMissing.size) to latestMissing)
 
                 AlertDialog.Builder(safeCtx)
                     .setTitle(tr(R.string.c_donde_aplicar_esta_foto))
@@ -379,7 +379,7 @@ class HotelRoomsFragment : Fragment() {
     }
 
     private fun showBulkDeleteDialog() {
-        val options = arrayOf("🗑️ Por Piso", "🔢 Por Rango de Números")
+        val options = arrayOf("🗑️ Por Piso", tr(R.string.c_por_rango_de_numeros))
         AlertDialog.Builder(requireContext())
             .setTitle(tr(R.string.c_eliminacion_masiva))
             .setItems(options) { _, which ->
@@ -402,7 +402,7 @@ class HotelRoomsFragment : Fragment() {
             .setTitle(tr(R.string.c_seleccionar_piso_a_vaciar))
             .setItems(floorNames) { _, which ->
                 val floor = floors[which]
-                confirmBulkDelete("¿Eliminar TODAS las habitaciones del Piso $floor?") {
+                confirmBulkDelete(tr(R.string.c_eliminar_todas_las_habitaciones_del_piso, floor)) {
                     viewLifecycleOwner.lifecycleScope.launch {
                         val safeCtx = context ?: return@launch
                         val roomsToDelete = allRooms.filter { it.floor == floor }
@@ -440,7 +440,7 @@ class HotelRoomsFragment : Fragment() {
                 val end = etEnd.text.toString().toIntOrNull()
 
                 if (start != null && end != null && start <= end) {
-                    confirmBulkDelete("¿Eliminar habitaciones desde la $start hasta la $end?") {
+                    confirmBulkDelete(tr(R.string.c_eliminar_habitaciones_desde_la_hasta_la, start, end)) {
                         viewLifecycleOwner.lifecycleScope.launch {
                             val safeCtx = context ?: return@launch
                             val roomsToDelete = allRooms.filter {
@@ -743,8 +743,8 @@ class HotelRoomsFragment : Fragment() {
             val price = dialogBinding.etRoomPrice.text.toString().toDoubleOrNull() ?: 0.0
             dialogBinding.layoutRoomPrice.helperText = when {
                 t == null || t.baseRate <= 0.0 -> if (price > 0.0) "Será el precio base del tipo ${selectedTypeName()}" else null
-                price == t.baseRate -> "Precio del tipo ${t.name}"
-                else -> "Precio propio de esta habitación (el tipo ${t.name} cuesta $currencySymbol ${formatRateText(t.baseRate)})"
+                price == t.baseRate -> tr(R.string.c_precio_del_tipo, t.name)
+                else -> tr(R.string.c_precio_propio_de_esta_habitacion_el, t.name, currencySymbol, formatRateText(t.baseRate))
             }
         }
 
@@ -1494,7 +1494,7 @@ class HotelRoomsFragment : Fragment() {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad / 2, pad, 0)
         }
-        val nameLayout = TextInputLayout(ctx).apply { hint = "Nombre del tipo (ej. Matrimonial)" }
+        val nameLayout = TextInputLayout(ctx).apply { hint = tr(R.string.c_nombre_del_tipo_ej_matrimonial) }
         val etName = com.google.android.material.textfield.TextInputEditText(nameLayout.context).apply {
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
             setText(existing?.name.orEmpty())
@@ -1503,7 +1503,7 @@ class HotelRoomsFragment : Fragment() {
         val priceLayout = TextInputLayout(ctx).apply {
             hint = tr(R.string.c_precio_base_por_noche)
             prefixText = com.gomezmart.app.util.CurrencyManager.getPrefix(ctx)
-            helperText = "Las habitaciones de este tipo usan este precio, salvo las que tengan precio propio"
+            helperText = tr(R.string.c_las_habitaciones_de_este_tipo_usan)
         }
         val etPrice = com.google.android.material.textfield.TextInputEditText(priceLayout.context).apply {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
@@ -1514,7 +1514,7 @@ class HotelRoomsFragment : Fragment() {
         container.addView(priceLayout)
 
         val builder = AlertDialog.Builder(ctx, R.style.Theme_Gomezmart_Dialog)
-            .setTitle(if (existing == null) "Nuevo tipo de habitación" else "Editar tipo de habitación")
+            .setTitle(if (existing == null) "Nuevo tipo de habitación" else tr(R.string.c_editar_tipo_de_habitacion))
             .setView(container)
             .setNegativeButton(tr(R.string.c_cancelar), null)
             .setPositiveButton(tr(R.string.c_guardar), null)
@@ -1592,7 +1592,7 @@ class HotelRoomsFragment : Fragment() {
             list.removeAllViews()
             list.addView(android.widget.TextView(ctx).apply {
                 text = tr(R.string.c_cada_tipo_sale_en_el_mercado) +
-                    "${HotelRoomMarketplaceReadiness.MIN_PHOTOS} fotos y sus características. Toca un tipo para editarlo."
+                    tr(R.string.c_fotos_y_sus_caracteristicas_toca_un, HotelRoomMarketplaceReadiness.MIN_PHOTOS)
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(ctx, R.color.slate_500))
                 setPadding(0, 0, 0, (10 * density).toInt())
@@ -1680,9 +1680,9 @@ class HotelRoomsFragment : Fragment() {
 
             if (newRoomsTotal == 0) {
                 wizardBinding.tvWizardSummary.text = if (skippedExisting > 0) {
-                    "⚠️ Todas las habitaciones indicadas ya existen"
+                    tr(R.string.c_todas_las_habitaciones_indicadas_ya_exis)
                 } else {
-                    "Define al menos 1 habitación en algún piso"
+                    tr(R.string.c_define_al_menos_1_habitacion_en)
                 }
                 wizardBinding.tvWizardSummary.setBackgroundColor(ContextCompat.getColor(ctx, R.color.amber_50))
                 wizardBinding.tvWizardSummary.setTextColor(ContextCompat.getColor(ctx, R.color.amber_700))

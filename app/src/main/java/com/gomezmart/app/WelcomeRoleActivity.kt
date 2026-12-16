@@ -61,20 +61,20 @@ class WelcomeRoleActivity : BaseActivity() {
     private val allExploreOptions = listOf(
         ExploreSystemOption(
             businessType = "PRODUCTS",
-            title = "Tienda de Productos",
-            subtitle = "Inventario, ventas rápidas y fiados",
+            title = tr(R.string.c_tienda_de_productos),
+            subtitle = tr(R.string.c_inventario_ventas_rapidas_y_fiados),
             iconRes = R.drawable.logo_sistema_productos
         ),
         ExploreSystemOption(
             businessType = "HOTEL",
-            title = "Hospedaje y Hotel",
-            subtitle = "Habitaciones, reservas y huéspedes",
+            title = tr(R.string.c_hospedaje_y_hotel),
+            subtitle = tr(R.string.c_habitaciones_reservas_y_huespedes),
             iconRes = R.drawable.logo_sistema_hoteles
         ),
         ExploreSystemOption(
             businessType = "LOANS",
-            title = "Servicios de Préstamos",
-            subtitle = "Clientes, cuotas y control de cobros",
+            title = tr(R.string.c_servicios_de_prestamos_3),
+            subtitle = tr(R.string.c_clientes_cuotas_y_control_de_cobros),
             iconRes = R.drawable.logo_sistema_prestamos
         )
     )
@@ -752,7 +752,7 @@ class WelcomeRoleActivity : BaseActivity() {
             .setTitle(tr(R.string.c_desinstalar_modulo_del_telefono))
             .setMessage(
                 tr(R.string.c_se_liberara_espacio_en_este_dispositivo, friendlyName) +
-                    "Tus datos y tu negocio en la nube se conservan intactos y podrás volver a descargarlo cuando quieras."
+                    tr(R.string.c_tus_datos_y_tu_negocio_en)
             )
             .setPositiveButton(tr(R.string.c_desinstalar_modulo)) { _, _ ->
                 DynamicModuleManager(this).uninstallSystemCompletely(moduleFor(item.businessType))
@@ -775,9 +775,9 @@ class WelcomeRoleActivity : BaseActivity() {
     ) {
         val friendlyName = systemFriendlyName(item.businessType)
         val dataDetails = when (item.businessType) {
-            "HOTEL" -> "Habitaciones, reservas, huéspedes, configuración y colaboradores de este sistema."
-            "LOANS" -> "Clientes, préstamos, pagos, configuración y colaboradores de este sistema."
-            else -> "Productos, ventas, fiados, tienda online, configuración y colaboradores de este sistema."
+            "HOTEL" -> tr(R.string.c_habitaciones_reservas_huespedes_configur)
+            "LOANS" -> tr(R.string.c_clientes_prestamos_pagos_configuracion_y)
+            else -> tr(R.string.c_productos_ventas_fiados_tienda_online_co)
         }
 
         val sheetBinding = com.gomezmart.app.databinding.BottomSheetDeleteBusinessBinding.inflate(layoutInflater)
@@ -817,13 +817,13 @@ class WelcomeRoleActivity : BaseActivity() {
             val remainingOwned = (configuredOwnedCount - 1).coerceAtLeast(0)
             val roleImpactText = when {
                 !item.isOnline ->
-                    "Sin cambios, porque este negocio estaba en modo privado (sin publicar en el Mercado)."
+                    tr(R.string.c_sin_cambios_porque_este_negocio_estaba)
                 remainingOwned > 0 ->
-                    "Se actualizará automáticamente a tu otro negocio publicado."
+                    tr(R.string.c_se_actualizara_automaticamente_a_tu_otro)
                 collabCount > 0 ->
-                    "Dejarás el rol público de dueño de «${item.name}» y pasarás a Colaborador."
+                    tr(R.string.c_dejaras_el_rol_publico_de_dueno, item.name)
                 else ->
-                    "Dejarás el rol público de dueño de «${item.name}» y volverás a Comprador."
+                    tr(R.string.c_dejaras_el_rol_publico_de_dueno_2, item.name)
             }
             sheetBinding.tvDeleteSheetTitle.text = tr(R.string.c_eliminar_negocio)
             sheetBinding.badgeIrreversible.visibility = View.VISIBLE
@@ -925,9 +925,9 @@ class WelcomeRoleActivity : BaseActivity() {
                     loading.dismiss()
                     bindCanonicalRoleBadge()
                     val toastMsg = if (item.isConfiguredBusiness) {
-                        "Negocio eliminado. Tu rol actual es: ${updatedRole.roleLabel}"
+                        tr(R.string.c_negocio_eliminado_tu_rol_actual_es, updatedRole.roleLabel)
                     } else {
-                        "Datos de ${systemFriendlyName(item.businessType)} eliminados."
+                        tr(R.string.c_datos_de_eliminados, systemFriendlyName(item.businessType))
                     }
                     Toast.makeText(this@WelcomeRoleActivity, toastMsg, Toast.LENGTH_LONG).show()
                     checkExistingData(keepInlineOnEmpty = true)
@@ -967,8 +967,8 @@ class WelcomeRoleActivity : BaseActivity() {
         val rubro = systemFriendlyName(item.businessType)
         return when {
             item.isCollab -> "$rubro · 🤝 Colaborador (${item.role})"
-            item.isConfiguredBusiness && item.isOnline -> "$rubro · 🌐 Publicado · 👑 Dueño"
-            item.isConfiguredBusiness -> "$rubro · 🔒 Gestión privada (Sin publicar)"
+            item.isConfiguredBusiness && item.isOnline -> tr(R.string.c_publicado_dueno, rubro)
+            item.isConfiguredBusiness -> tr(R.string.c_gestion_privada_sin_publicar, rubro)
             else -> "$rubro · 🧪 Datos guardados · Sin publicar"
         }
     }
@@ -1144,11 +1144,11 @@ class WelcomeRoleActivity : BaseActivity() {
             }
 
             val metaParts = mutableListOf<String>()
-            if (item.isLastUsed) metaParts.add("⚡ Última sesión")
+            if (item.isLastUsed) metaParts.add(tr(R.string.c_ultima_sesion))
             if (item.isInstalled) {
-                metaParts.add("📦 Listo en este equipo")
+                metaParts.add(tr(R.string.c_listo_en_este_equipo))
             } else {
-                metaParts.add("☁️ En la nube · Toca para descargar")
+                metaParts.add(tr(R.string.c_en_la_nube_toca_para_descargar))
             }
             holder.tvMetaLine.text = metaParts.joinToString(" · ")
             holder.tvMetaLine.setTextColor(

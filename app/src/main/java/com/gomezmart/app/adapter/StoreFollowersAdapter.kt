@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import com.gomezmart.app.util.tr
 
 class StoreFollowersAdapter : RecyclerView.Adapter<StoreFollowersAdapter.ViewHolder>() {
 
@@ -45,7 +46,7 @@ class StoreFollowersAdapter : RecyclerView.Adapter<StoreFollowersAdapter.ViewHol
             tvFollowerInitial.text = displayName.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "U"
             tvFollowerSelfBadge.visibility = if (myUid != null && item.uid == myUid) View.VISIBLE else View.GONE
             val sdf = SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("es-PE"))
-            tvFollowerSince.text = if (item.followedAt > 0) "Sigue desde ${sdf.format(Date(item.followedAt))}" else "Sigue esta tienda"
+            tvFollowerSince.text = if (item.followedAt > 0) "Sigue desde ${sdf.format(Date(item.followedAt))}" else tr(com.gomezmart.app.R.string.c_sigue_esta_tienda)
             GlideHelper.loadUserAvatar(
                 context = ivFollowerPhoto.context,
                 rawUrl = item.photoUrl,

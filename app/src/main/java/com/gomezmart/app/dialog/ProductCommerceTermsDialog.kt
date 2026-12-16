@@ -47,11 +47,11 @@ object ProductCommerceTermsDialog {
         })
 
         val bullets = listOf(
-            "1. Solo publicaré productos lícitos, reales y permitidos por la ley y las políticas de Google Play (sin bienes prohibidos ni falsificaciones).",
-            "2. Informaré precios totales claros y costos de envío reales, sin cobros ocultos ni publicidad engañosa.",
-            "3. Cumpliré con los horarios, entregas, garantía y política de cambios publicados en mi página.",
-            "4. Nunca solicitaré claves bancarias, códigos SMS ni datos confidenciales de tarjetas a mis clientes.",
-            "5. Acepto que GoMezMart actúa únicamente como plataforma escaparate y puede suspender mi página ante denuncias fundadas o incumplimiento."
+            tr(com.gomezmart.app.R.string.c_1_solo_publicare_productos_licitos_reale),
+            tr(com.gomezmart.app.R.string.c_2_informare_precios_totales_claros_y),
+            tr(com.gomezmart.app.R.string.c_3_cumplire_con_los_horarios_entregas),
+            tr(com.gomezmart.app.R.string.c_4_nunca_solicitare_claves_bancarias_codi),
+            tr(com.gomezmart.app.R.string.c_5_acepto_que_gomezmart_actua_unicamente)
         )
 
         bullets.forEach { line ->

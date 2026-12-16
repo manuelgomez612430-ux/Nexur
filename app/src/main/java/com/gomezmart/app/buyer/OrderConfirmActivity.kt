@@ -102,7 +102,7 @@ class OrderConfirmActivity : BaseActivity() {
         /** Texto del método de pago para el chat y la vista del negocio. */
         fun paymentLabel(method: String): String = when (method) {
             "YAPE_PLIN" -> "Yape / Plin"
-            "CARD_ON_DELIVERY" -> "Tarjeta al recibir"
+            "CARD_ON_DELIVERY" -> tr(R.string.c_tarjeta_al_recibir)
             "CASH" -> "Efectivo"
             else -> ""
         }
@@ -172,7 +172,7 @@ class OrderConfirmActivity : BaseActivity() {
         }
 
         binding.toolbarOrderConfirm.subtitle =
-            if (stores.size == 1) stores.first().group.storeName else "${stores.size} tiendas · un pedido por tienda"
+            if (stores.size == 1) stores.first().group.storeName else tr(R.string.c_tiendas_un_pedido_por_tienda, stores.size)
         binding.toolbarOrderConfirm.setNavigationOnClickListener { finish() }
         binding.cbOrderCommit.setOnCheckedChangeListener { _, _ -> render() }
         binding.btnOrderChangeAddress.setOnClickListener {
@@ -266,7 +266,7 @@ class OrderConfirmActivity : BaseActivity() {
                 v.chipStorePickup.visibility = if (opt?.offersPickup == true) View.VISIBLE else View.GONE
                 v.chipStoreDelivery.visibility = if (opt?.offersDelivery == true) View.VISIBLE else View.GONE
                 v.chipStoreShipping.visibility = if (opt?.offersShipping == true) View.VISIBLE else View.GONE
-                v.chipStoreShipping.text = if (opt?.shipsGlobal == true) "🌎 Envío internacional" else "📦 Envío nacional"
+                v.chipStoreShipping.text = if (opt?.shipsGlobal == true) "🌎 Envío internacional" else tr(R.string.c_envio_nacional)
                 when (st.choice) {
                     PICKUP -> v.chipStorePickup.isChecked = true
                     DELIVERY -> v.chipStoreDelivery.isChecked = true
@@ -284,32 +284,32 @@ class OrderConfirmActivity : BaseActivity() {
         if (!opt.anyAllowed) {
             lines.add(
                 when {
-                    opt.offersDelivery && profile.address == null -> "Agrega tu dirección para ver si llega a tu zona."
-                    opt.offersDelivery || opt.offersShipping -> "⚠️ Esta tienda no entrega en tu ciudad y no tiene retiro. No se enviará este pedido."
-                    else -> "⚠️ Esta tienda todavía no configuró cómo entrega. No se enviará este pedido."
+                    opt.offersDelivery && profile.address == null -> tr(R.string.c_agrega_tu_direccion_para_ver_si)
+                    opt.offersDelivery || opt.offersShipping -> tr(R.string.c_esta_tienda_no_entrega_en_tu)
+                    else -> tr(R.string.c_esta_tienda_todavia_no_configuro_como)
                 }
             )
             return lines.joinToString("\n")
         }
         if (opt.offersDelivery && !opt.delivery && profile.address != null) {
-            lines.add("El delivery de esta tienda es solo en ${opt.storeCity.ifBlank { "su ciudad" }}.")
+            lines.add(tr(R.string.c_el_delivery_de_esta_tienda_es, opt.storeCity.ifBlank { "su ciudad" }))
         }
         if (opt.offersShipping && !opt.shipping && profile.address != null) {
-            lines.add("Esta tienda solo envía dentro de su país.")
+            lines.add(tr(R.string.c_esta_tienda_solo_envia_dentro_de))
         }
         when (st.choice) {
-            PICKUP -> lines.add("Recoges tu pedido en el local cuando el negocio te avise que está listo.")
+            PICKUP -> lines.add(tr(R.string.c_recoges_tu_pedido_en_el_local))
             DELIVERY -> if (opt.freeDeliveryMin > 0) {
                 lines.add("🎁 Delivery gratis desde ${CurrencyManager.format(opt.freeDeliveryMin, this)}")
             }
             SHIPPING -> lines.add(
-                "📦 El costo del envío lo coordinas con la tienda." +
+                tr(R.string.c_el_costo_del_envio_lo_coordinas) +
                     if (opt.shippingNote.isNotBlank()) "\n${opt.shippingNote}" else ""
             )
         }
         st.config?.takeIf { it.isConfigured }?.let { cfg ->
             val live = ProductStoreScheduleHelper.evaluateLiveStatus(cfg)
-            if (!live.isOpenForImmediateDelivery) lines.add("🕒 ${live.headline} (tu pedido quedará programado)")
+            if (!live.isOpenForImmediateDelivery) lines.add(tr(R.string.c_tu_pedido_quedara_programado, live.headline))
         }
         return lines.joinToString("\n")
     }
@@ -321,7 +321,7 @@ class OrderConfirmActivity : BaseActivity() {
         val address = profile.address
         val needsAddress = stores.any { it.choice == DELIVERY || it.choice == SHIPPING }
         binding.cardOrderAddress.visibility = if (needsAddress || address == null) View.VISIBLE else View.GONE
-        binding.tvOrderAddress.text = address?.oneLine() ?: "Agrega tu dirección (para delivery o envío)"
+        binding.tvOrderAddress.text = address?.oneLine() ?: tr(R.string.c_agrega_tu_direccion_para_delivery_o)
         binding.tvOrderAddress.setTextColor(getColor(if (address == null) R.color.red_600 else R.color.slate_800))
         binding.tvOrderAddressRef.visibility = if (!address?.reference.isNullOrBlank()) View.VISIBLE else View.GONE
         binding.tvOrderAddressRef.text = tr(R.string.c_ref, address?.reference.orEmpty())
@@ -361,9 +361,9 @@ class OrderConfirmActivity : BaseActivity() {
         }
         val count = sendable().size
         binding.tvOrderItems.text = when {
-            count == 0 -> "Ningún pedido se puede enviar todavía."
+            count == 0 -> tr(R.string.c_ningun_pedido_se_puede_enviar_todavia)
             stores.size == 1 -> "1 pedido"
-            else -> "$count de ${stores.size} pedidos (uno por tienda)"
+            else -> tr(R.string.c_de_pedidos_uno_por_tienda, count, stores.size)
         }
         binding.tvOrderSubtotal.text = CurrencyManager.format(subtotal, this)
         binding.tvOrderShipping.text = CurrencyManager.format(fees, this) + if (shippingToCoordinate) " + envío a coordinar" else ""
@@ -427,7 +427,7 @@ class OrderConfirmActivity : BaseActivity() {
             val sentIds = stores.filter { it.sent }.map { it.group.storeId }
             if (failures.isEmpty()) {
                 val msg = if (sentIds.size > 1) "¡${sentIds.size} pedidos enviados! 🎉 Cada tienda te confirmará pronto."
-                else "¡Pedido enviado! 🎉 El negocio te confirmará pronto."
+                else tr(R.string.c_pedido_enviado_el_negocio_te_confirmara)
                 com.gomezmart.app.util.AppSounds.play(this@OrderConfirmActivity, com.gomezmart.app.util.AppSounds.Sound.EXITO)
                 Toast.makeText(this@OrderConfirmActivity, msg, Toast.LENGTH_LONG).show()
                 finishWithResult(sentIds, firstOrderId)
@@ -443,8 +443,8 @@ class OrderConfirmActivity : BaseActivity() {
                     val detail = failures.joinToString("\n") { (st, rep) ->
                         "• ${st.group.storeName}: ${rep.message.ifBlank { "no se pudo enviar" }}"
                     }
-                    val title = if (sentIds.isEmpty()) "No se pudo enviar" else "Algunos pedidos no se enviaron"
-                    val head = if (sentIds.isEmpty()) "" else "Se enviaron ${sentIds.size} pedido(s). Estos quedaron en tu carrito:\n\n"
+                    val title = if (sentIds.isEmpty()) "No se pudo enviar" else tr(R.string.c_algunos_pedidos_no_se_enviaron)
+                    val head = if (sentIds.isEmpty()) "" else tr(R.string.c_se_enviaron_pedido_s_estos_quedaron, sentIds.size)
                     AlertDialog.Builder(this@OrderConfirmActivity)
                         .setTitle(title)
                         .setMessage(head + detail)

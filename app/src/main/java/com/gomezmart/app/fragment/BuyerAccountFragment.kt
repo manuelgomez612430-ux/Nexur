@@ -194,9 +194,9 @@ class BuyerAccountFragment : Fragment() {
         if (roleSnapshot.accountRole == AccountRoleResolver.AccountRole.BUYER && roleSnapshot.privateBusinessCount > 0) {
             binding.tvAccountPrivateBizHint.visibility = View.VISIBLE
             binding.tvAccountPrivateBizHint.text = if (roleSnapshot.privateBusinessCount > 1) {
-                "🔒 Gestionas ${roleSnapshot.privateBusinessCount} negocios en modo privado · Publica uno para activar el rol Dueño"
+                tr(R.string.c_gestionas_negocios_en_modo_privado_publi, roleSnapshot.privateBusinessCount)
             } else {
-                "🔒 Gestionas un negocio en modo privado · Publica tu página para activar el rol Dueño"
+                tr(R.string.c_gestionas_un_negocio_en_modo_privado)
             }
         } else {
             binding.tvAccountPrivateBizHint.visibility = View.GONE
@@ -245,9 +245,9 @@ class BuyerAccountFragment : Fragment() {
                     BillingManager.getCourtesyGrantedAt(ctx)
                 )
                 binding.tvAccountCourtesyTitle.text = if (isVip) {
-                    "👑 Plan Empresarial · Cortesía"
+                    tr(R.string.c_plan_empresarial_cortesia)
                 } else {
-                    "🎁 Plan Profesional · Cortesía"
+                    tr(R.string.c_plan_profesional_cortesia)
                 }
                 if (time.isExpiringSoon) {
                     val cloudStr = ChatMediaStorageHelper.formatSize(
@@ -266,7 +266,7 @@ class BuyerAccountFragment : Fragment() {
                 }
             } else {
                 miniNexiAnimator?.playGreetingWave()
-                val limitStr = if (isVip) "1.5 GB Nube · 50 Nexi/día · +20% IA" else "250 MB Nube · 10 Nexi/día · +10% IA"
+                val limitStr = if (isVip) "1.5 GB Nube · 50 Nexi/día · +20% IA" else tr(R.string.c_250_mb_nube_10_nexi_dia)
                 binding.tvAccountCourtesyTitle.text = if (isVip) "👑 Plan Empresarial Activo" else "🛡️ Plan Profesional Activo"
                 binding.tvAccountCourtesySub.text = tr(R.string.c_toca_para_ver_tu_uso_de, limitStr)
                 binding.cardAccountCourtesyBanner.setOnClickListener {

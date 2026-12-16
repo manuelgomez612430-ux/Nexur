@@ -532,7 +532,7 @@ class EmitirComprobanteActivity : BaseActivity() {
                 .setTitle(tr(R.string.c_sin_impresoras_bluetooth_emparejadas))
                 .setMessage(
                     tr(R.string.c_primero_empareja_tu_ticketera_termica_de) +
-                        "(PIN habitual: 0000 o 1234). Luego regresa aquí y pulsa Conectar."
+                        tr(R.string.c_pin_habitual_0000_o_1234_luego)
                 )
                 .setPositiveButton(tr(R.string.c_abrir_bluetooth)) { _, _ ->
                     try {
@@ -618,9 +618,9 @@ class EmitirComprobanteActivity : BaseActivity() {
     ): ThermalPrinterManager.TicketPayload {
         val series = config.resolveSeries(selectedDocType)
         val customerName = if (selectedDocType == DOC_FACTURA) {
-            "Cliente de prueba S.A.C."
+            tr(R.string.c_cliente_de_prueba_s_a_c)
         } else {
-            "Cliente de prueba"
+            tr(R.string.c_cliente_de_prueba)
         }
         val customerDoc = when (selectedDocType) {
             DOC_FACTURA -> "20123456789"
@@ -694,8 +694,8 @@ class EmitirComprobanteActivity : BaseActivity() {
         }
 
         binding.tvA4DocTypeTitle.text = when (docTypeUpper) {
-            DOC_BOLETA -> "BOLETA DE VENTA\nELECTRÓNICA"
-            DOC_FACTURA -> "FACTURA\nELECTRÓNICA"
+            DOC_BOLETA -> tr(R.string.c_boleta_de_venta_electronica)
+            DOC_FACTURA -> tr(R.string.c_factura_electronica)
             else -> "NOTA DE VENTA"
         }
         binding.tvA4SeriesNumber.text = payload.seriesNumber.trim()
@@ -818,11 +818,11 @@ class EmitirComprobanteActivity : BaseActivity() {
 
         binding.tvA4LegalNotice.text = when {
             docTypeUpper == DOC_NOTA_VENTA || docTypeUpper.isBlank() ->
-                "Documento interno de control. No válido como comprobante SUNAT."
+                tr(R.string.c_documento_interno_de_control_no_valido)
             payload.isSimulation ->
-                "Vista previa en modo simulación. Emisión oficial requiere activar Facturación SUNAT."
+                tr(R.string.c_vista_previa_en_modo_simulacion_emision)
             else ->
-                "Representación impresa de la $docTypeUpper ELECTRÓNICA."
+                tr(R.string.c_representacion_impresa_de_la_electronica, docTypeUpper)
         }
         binding.tvA4GoMezMartBrand.visibility = if (payload.showGoMezMartFooter) View.VISIBLE else View.GONE
     }
@@ -834,7 +834,7 @@ class EmitirComprobanteActivity : BaseActivity() {
             ComprobantePdfGenerator.ComprobanteConfig.PAPER_FORMAT_58MM -> 220
             else -> 280
         }
-        val modeLabel = if (isA4) "Logo en documento A4" else "Logo térmico B/N"
+        val modeLabel = if (isA4) "Logo en documento A4" else tr(R.string.c_logo_termico_b_n)
         val planDisplayName = BillingManager.getDisplayName(activeDetailedTier)
 
         logoLoadJob?.cancel()
@@ -863,12 +863,12 @@ class EmitirComprobanteActivity : BaseActivity() {
                     } else {
                         resolvedMono = loadGoMezMartMonoLogo(maxLogoWidth)
                         resolvedA4 = loadGoMezMartColorLogo()
-                        caption = "$modeLabel: GoMezMart (no se pudo cargar tu logo · Plan $planDisplayName)"
+                        caption = tr(R.string.c_gomezmart_no_se_pudo_cargar_tu, modeLabel, planDisplayName)
                     }
                 } else {
                     resolvedMono = loadGoMezMartMonoLogo(maxLogoWidth)
                     resolvedA4 = loadGoMezMartColorLogo()
-                    caption = "$modeLabel: GoMezMart (sube un logo en tu perfil · Plan $planDisplayName)"
+                    caption = tr(R.string.c_gomezmart_sube_un_logo_en_tu, modeLabel, planDisplayName)
                 }
             } else {
                 resolvedMono = loadGoMezMartMonoLogo(maxLogoWidth)
@@ -941,8 +941,8 @@ class EmitirComprobanteActivity : BaseActivity() {
             .setTitle(tr(R.string.c_logo_propio_en_tickets))
             .setMessage(
                 tr(R.string.c_personalizar_tus_tickets_con_el_logo) +
-                    "Plan Básico ($basicPrice/mes) en adelante (Básico, Profesional, Empresarial y VIP).\n\n" +
-                    "En el plan Gratuito tus comprobantes se imprimen con el logo oficial de GoMezMart."
+                    tr(R.string.c_plan_basico_mes_en_adelante_basico, basicPrice) +
+                    tr(R.string.c_en_el_plan_gratuito_tus_comprobantes)
             )
             .setPositiveButton(tr(R.string.c_ver_planes_2)) { _, _ ->
                 BillingManager.showSubscriptionBottomSheet(this, BillingManager(this), BillingManager.TIER_BASIC)
@@ -1236,7 +1236,7 @@ class EmitirComprobanteActivity : BaseActivity() {
             }.onFailure { err ->
                 Toast.makeText(
                     this@EmitirComprobanteActivity,
-                    err.message ?: "No se pudo conectar con la ticketera Bluetooth",
+                    err.message ?: tr(R.string.c_no_se_pudo_conectar_con_la),
                     Toast.LENGTH_LONG
                 ).show()
             }
@@ -1295,9 +1295,9 @@ class EmitirComprobanteActivity : BaseActivity() {
         val now = System.currentTimeMillis()
         val series = config.resolveSeries(selectedDocType)
         val customerName = if (selectedDocType == DOC_FACTURA) {
-            "Cliente de prueba S.A.C."
+            tr(R.string.c_cliente_de_prueba_s_a_c)
         } else {
-            "Cliente de prueba"
+            tr(R.string.c_cliente_de_prueba)
         }
         val customerDoc = when (selectedDocType) {
             DOC_FACTURA -> "20123456789"

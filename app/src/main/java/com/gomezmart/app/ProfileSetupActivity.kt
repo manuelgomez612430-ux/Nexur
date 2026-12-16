@@ -195,7 +195,7 @@ class ProfileSetupActivity : BaseActivity() {
     }
 
     private fun showPhotoOptionsDialog() {
-        val options = arrayOf("📸 Tomar Foto", "🖼️ Elegir de Galería")
+        val options = arrayOf("📸 Tomar Foto", tr(R.string.c_elegir_de_galeria))
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_foto_de_perfil))
             .setItems(options) { _, which ->

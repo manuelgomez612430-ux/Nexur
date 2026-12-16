@@ -52,7 +52,7 @@ class LoanPdfGenerator(private val context: Context) {
             isAntiAlias = true 
             letterSpacing = 0.04f
         }
-        canvas.drawText("CONTRATO DE MUTUO DE DINERO CON GARANTÍA EJECUTIVA", center, 65f, titlePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_contrato_de_mutuo_de_dinero_con), center, 65f, titlePaint)
         
         val subTitlePaint = Paint().apply { 
             textSize = 9.5f; 
@@ -60,7 +60,7 @@ class LoanPdfGenerator(private val context: Context) {
             textAlign = Paint.Align.CENTER; 
             isAntiAlias = true 
         }
-        canvas.drawText("(Artículo 1648° y ss. del Código Civil y D.L. 1529 de Bancarización)", center, 80f, subTitlePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_articulo_1648_y_ss_del_codigo), center, 80f, subTitlePaint)
         canvas.drawLine(margin, 90f, 550f, 90f, Paint().apply { color = Color.LTGRAY; strokeWidth = 1f })
         
         var y = 115f
@@ -73,9 +73,9 @@ class LoanPdfGenerator(private val context: Context) {
         val mutuanteAddr = if (!oAddress.isNullOrEmpty()) oAddress else "domicilio registrado"
 
         val introText = "Conste por el presente documento el CONTRATO DE MUTUO DE DINERO CON GARANTÍA EJECUTIVA que celebran de una parte:\n\n" +
-                "• EL MUTUANTE (Prestamista): $mutuanteName, identificado con DNI/CE $mutuanteDni, con domicilio en $mutuanteAddr.\n\n" +
-                "• EL MUTUATARIO (Deudor): ${client.name}, identificado con DNI/CE N° ${client.doc}, con domicilio en ${client.address ?: "registrado en el sistema"}.\n\n" +
-                "Ambas partes declaran hallarse en pleno uso de sus facultades civiles y convienen las siguientes cláusulas:"
+                tr(com.gomezmart.app.R.string.c_el_mutuante_prestamista_identificado_con, mutuanteName, mutuanteDni, mutuanteAddr) +
+                tr(com.gomezmart.app.R.string.c_el_mutuatario_deudor_identificado_con_dn, client.name, client.doc, client.address ?: "registrado en el sistema") +
+                tr(com.gomezmart.app.R.string.c_ambas_partes_declaran_hallarse_en_pleno)
 
         fun drawMultilineText(text: String, x: Float, startY: Float, paint: Paint, width: Float): Float {
             var currentY = startY
@@ -115,16 +115,16 @@ class LoanPdfGenerator(private val context: Context) {
         }
 
         val clauses = mutableListOf(
-            "PRIMERA (OBJETO): EL MUTUANTE entrega en calidad de préstamo a EL MUTUATARIO la suma de ${CurrencyManager.format(loan.amount, context)}.",
-            "SEGUNDA (FORMA Y MEDIO DE ENTREGA): La entrega del dinero se hace efectiva mediante transferencia/depósito/efectivo conforme al D.L. 1529, sirviendo la firma y constancia adjunta como comprobante probatorio suficiente.",
-            "TERCERA (PLAZO Y DEVOLUCIÓN): EL MUTUATARIO se obliga a devolver la totalidad del capital e intereses acumulados por un total de ${CurrencyManager.format(loan.totalToPay, context)}. El reembolso se realizará bajo la modalidad $freqLabel en ${loan.installmentsCount} cuota(s) según el cronograma adjunto.",
-            "CUARTA (INTERESES Y MORA AUTOMÁTICA): Se acuerda una tasa de interés compensatorio del ${loan.interestRate}%. En caso de incumplimiento o retraso, la mora operará de forma automática sin necesidad de aviso previo, aplicándose una penalidad moratoria diaria de ${CurrencyManager.format(loan.lateFeeAmount, context)} por día de retraso.",
-            "QUINTA (INCUMPLIMIENTO, VENCIMIENTO ANTICIPADO Y TÍTULO EJECUTIVO): El incumplimiento de una sola cuota facultará a EL MUTUANTE a dar por vencidos todos los plazos y exigir el pago inmediato del total adeudado. En respaldo de esta obligación, EL MUTUATARIO suscribe en la fecha un Pagaré a la orden de EL MUTUANTE, el cual posee mérito ejecutivo para embargo y acciones judiciales según ley.",
-            "SEXTA (JURISDICCIÓN): Para cualquier controversia, las partes renuncian al fuero de sus domicilios y se someten a la competencia de los Jueces y Tribunales del Distrito Judicial correspondiente."
+            tr(com.gomezmart.app.R.string.c_primera_objeto_el_mutuante_entrega_en, CurrencyManager.format(loan.amount, context)),
+            tr(com.gomezmart.app.R.string.c_segunda_forma_y_medio_de_entrega),
+            tr(com.gomezmart.app.R.string.c_tercera_plazo_y_devolucion_el_mutuatario, CurrencyManager.format(loan.totalToPay, context), freqLabel, loan.installmentsCount),
+            tr(com.gomezmart.app.R.string.c_cuarta_intereses_y_mora_automatica_se, loan.interestRate, CurrencyManager.format(loan.lateFeeAmount, context)),
+            tr(com.gomezmart.app.R.string.c_quinta_incumplimiento_vencimiento_antici),
+            tr(com.gomezmart.app.R.string.c_sexta_jurisdiccion_para_cualquier_contro)
         )
 
         if (!loan.collateralDescription.isNullOrEmpty()) {
-            clauses.add(5, "CLÁUSULA ADICIONAL DE GARANTÍA: EL MUTUATARIO suscribe e individualiza en prenda/garantía el siguiente bien de respaldo: ${loan.collateralDescription}.")
+            clauses.add(5, tr(com.gomezmart.app.R.string.c_clausula_adicional_de_garantia_el_mutuat, loan.collateralDescription))
         }
 
         for (clause in clauses) {
@@ -147,7 +147,7 @@ class LoanPdfGenerator(private val context: Context) {
 
         val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
         installments.take(8).forEach { inst ->
-            val dueText = if (inst.dueDate > 0L) sdf.format(Date(inst.dueDate)) else "Sin fecha límite"
+            val dueText = if (inst.dueDate > 0L) sdf.format(Date(inst.dueDate)) else tr(com.gomezmart.app.R.string.c_sin_fecha_limite)
             canvas.drawText("#${inst.installmentNumber}", margin + 10f, y, bodyPaint.apply { textSize = 9.5f })
             canvas.drawText(dueText, 160f, y, bodyPaint)
             canvas.drawText(CurrencyManager.format(inst.amount, context), 430f, y, bodyPaint)
@@ -213,7 +213,7 @@ class LoanPdfGenerator(private val context: Context) {
             textAlign = Paint.Align.CENTER; 
             isAntiAlias = true 
         }
-        canvas.drawText("Recordatorio de pago pendiente", center, 100f, subTitlePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_recordatorio_de_pago_pendiente), center, 100f, subTitlePaint)
         
         var y = 180f
         
@@ -238,11 +238,11 @@ class LoanPdfGenerator(private val context: Context) {
         
         val senderLabel = if (!oName.isNullOrEmpty()) oName else if (!bName.isNullOrEmpty()) bName else "mi sistema de gestión"
 
-        canvas.drawText("Espero que estés teniendo un excelente día.", center, y, bodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_espero_que_estes_teniendo_un_excelente), center, y, bodyPaint)
         y += 30f
-        canvas.drawText("Te envío este documento para recordarte el saldo", center, y, bodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_te_envio_este_documento_para_recordarte), center, y, bodyPaint)
         y += 28f
-        canvas.drawText("pendiente que tienes registrado con $senderLabel.", center, y, bodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_pendiente_que_tienes_registrado_con, senderLabel), center, y, bodyPaint)
         
         y += 80f
         
@@ -283,7 +283,7 @@ class LoanPdfGenerator(private val context: Context) {
             color = Color.parseColor("#1E293B")
             textAlign = Paint.Align.CENTER 
         }
-        canvas.drawText("¿CÓMO REALIZAR TU PAGO?", center, y, instrTitlePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_como_realizar_tu_pago), center, y, instrTitlePaint)
         y += 35f
         
         val instrBodyPaint = Paint().apply { 
@@ -294,11 +294,11 @@ class LoanPdfGenerator(private val context: Context) {
         }
         
         val contactAction = if (showPhone && !bPhone.isNullOrEmpty()) "escribiéndome al $bPhone" else "poniéndote en contacto conmigo"
-        canvas.drawText("Puedes coordinar tu abono directamente $contactAction.", center, y, instrBodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_puedes_coordinar_tu_abono_directamente, contactAction), center, y, instrBodyPaint)
         y += 25f
-        canvas.drawText("Mantener tus cuentas al día te ayuda a mejorar tu calificación", center, y, instrBodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_mantener_tus_cuentas_al_dia_te), center, y, instrBodyPaint)
         y += 25f
-        canvas.drawText("en el sistema y acceder a mejores beneficios.", center, y, instrBodyPaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_en_el_sistema_y_acceder_a), center, y, instrBodyPaint)
         
         y += 70f
         
@@ -309,7 +309,7 @@ class LoanPdfGenerator(private val context: Context) {
             textAlign = Paint.Align.CENTER
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
         }
-        canvas.drawText("Si ya realizaste tu pago, por favor ignora este mensaje y envíame tu comprobante.", center, y, notePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_si_ya_realizaste_tu_pago_por), center, y, notePaint)
         
         // --- PIE DE PÁGINA (BRANDING) ---
         y = 790f
@@ -327,7 +327,7 @@ class LoanPdfGenerator(private val context: Context) {
             color = Color.parseColor("#94A3B8")
             textAlign = Paint.Align.CENTER 
         }
-        canvas.drawText("Generado el ${SimpleDateFormat("dd 'de' MMMM, yyyy", Locale("es")).format(Date())}", center, y + 18f, datePaint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_generado_el_3, SimpleDateFormat("dd 'de' MMMM, yyyy", Locale("es")).format(Date())), center, y + 18f, datePaint)
 
         document.finishPage(page)
         val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Recordatorio_${client.name.replace(" ", "_")}.pdf")
@@ -456,17 +456,17 @@ class LoanPdfGenerator(private val context: Context) {
         val remaining = (installment.amount - installment.amountPaid).coerceAtLeast(0.0)
         if (remaining > 0.01) {
             val remainPaint = Paint().apply { textSize = 13f; color = Color.parseColor("#64748B"); textAlign = Paint.Align.CENTER; isFakeBoldText = true }
-            val balanceLabel = if (isSinglePayment) "Saldo pendiente del préstamo: ${CurrencyManager.format(remaining, context)}" else "Saldo pendiente de esta cuota: ${CurrencyManager.format(remaining, context)}"
+            val balanceLabel = if (isSinglePayment) "Saldo pendiente del préstamo: ${CurrencyManager.format(remaining, context)}" else tr(com.gomezmart.app.R.string.c_saldo_pendiente_de_esta_cuota, CurrencyManager.format(remaining, context))
             canvas.drawText(balanceLabel, center, y, remainPaint)
         } else {
             val successTextPaint = Paint().apply { isFakeBoldText = true; textSize = 15f; color = Color.parseColor("#059669"); textAlign = Paint.Align.CENTER }
-            val cancelLabel = if (isSinglePayment) "¡PRÉSTAMO CANCELADO TOTALMENTE! 🎯" else "¡CUOTA CANCELADA TOTALMENTE! 🎯"
+            val cancelLabel = if (isSinglePayment) "¡PRÉSTAMO CANCELADO TOTALMENTE! 🎯" else tr(com.gomezmart.app.R.string.c_cuota_cancelada_totalmente)
             canvas.drawText(cancelLabel, center, y, successTextPaint)
         }
         
         // --- PIE DE PÁGINA (GRAMÁTICA SINGULAR VS PLURAL) ---
         y = h - 35f
-        val thankYouNote = if (isCollabMode) "Gracias por confiar en nuestra gestión profesional." else "Gracias por tu puntualidad y preferencia."
+        val thankYouNote = if (isCollabMode) "Gracias por confiar en nuestra gestión profesional." else tr(com.gomezmart.app.R.string.c_gracias_por_tu_puntualidad_y_preferencia)
         val footerNotePaint = Paint().apply { 
             textSize = 11f; color = Color.parseColor("#94A3B8"); textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.DEFAULT, Typeface.ITALIC)
         }

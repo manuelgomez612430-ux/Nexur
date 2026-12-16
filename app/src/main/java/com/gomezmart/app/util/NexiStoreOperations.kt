@@ -26,10 +26,10 @@ object NexiStoreOperations {
         clientName: String
     ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
         val name = clientName.trim().replace(Regex("\\s+"), " ")
-        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "Dime a quién le fías.")
+        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_a_quien_le_fias))
         val db = AppDatabase.getDatabase(context)
         val product = db.productDao().getProductById(productId)
-            ?: return@withContext NexiBusinessOperations.OperationResult(false, "No encontré ese producto.")
+            ?: return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_producto))
         val sale = NexiBusinessOperations.performQuickSale(context, productId, quantity, METHOD_CREDIT)
         if (!sale.success) return@withContext sale
 
@@ -62,7 +62,7 @@ object NexiStoreOperations {
         val log = MovementLogEntity(
             type = if (existing == null) "DEBTOR_ADDED" else "DEBTOR_DEBT_INCREASE",
             title = if (existing == null) "Nuevo Deudor" else "Deuda Aumentada",
-            description = "Cliente: ${debtor.nombre} · Fiado: $quantity × ${product.nombre} (por Nexi)",
+            description = tr(com.gomezmart.app.R.string.c_cliente_fiado_por_nexi, debtor.nombre, quantity, product.nombre),
             value = "- " + CurrencyManager.format(amount, context),
             colorHex = "#F43F5E",
             iconRes = android.R.drawable.ic_input_add
@@ -87,7 +87,7 @@ object NexiStoreOperations {
                     dao.updateDebtor(restored)
                     sm.syncDebtorToCloud(restored)
                     sm.scheduleOfflineSync()
-                    "↩️ Fiado anulado: la venta se anuló y **${debtor.nombre}** vuelve a deber **${CurrencyManager.format(before?.deudaTotal ?: 0.0, context)}**."
+                    tr(com.gomezmart.app.R.string.c_fiado_anulado_la_venta_se_anulo, debtor.nombre, CurrencyManager.format(before?.deudaTotal ?: 0.0, context))
                 }
             }
         )
@@ -104,11 +104,11 @@ object NexiStoreOperations {
     /** Cierra la caja con el efectivo contado. Deshacer la vuelve a abrir tal como estaba. */
     suspend fun closeCash(context: Context, counted: Double, note: String): NexiBusinessOperations.OperationResult =
         withContext(Dispatchers.IO) {
-            if (counted < 0.0) return@withContext NexiBusinessOperations.OperationResult(false, "El efectivo contado no puede ser negativo.")
+            if (counted < 0.0) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_el_efectivo_contado_no_puede_ser))
             val db = AppDatabase.getDatabase(context)
             val dao = db.cashDao()
             val fresh = dao.getOpenSession()?.takeIf { !it.isDeleted }
-                ?: return@withContext NexiBusinessOperations.OperationResult(false, "No hay una caja abierta.")
+                ?: return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_hay_una_caja_abierta))
             val now = System.currentTimeMillis()
             val summary = com.gomezmart.app.cash.CashRegisterMath.summarize(fresh, db.saleDao().allSales, db.expenseDao().getAllExpenses(), now = now)
             val who = runCatching {
@@ -132,13 +132,13 @@ object NexiStoreOperations {
                 message = "🔒 **Caja cerrada:** $result. Ventas **${CurrencyManager.format(summary.totalSales, context)}** " +
                     "(efectivo ${CurrencyManager.format(summary.cashSales, context)}, digital ${CurrencyManager.format(summary.digitalSales, context)}, " +
                     "tarjeta ${CurrencyManager.format(summary.cardSales, context)}) en ${summary.ticketCount} tickets; gastos " +
-                    "${CurrencyManager.format(summary.expenses, context)}. Esperado en efectivo ${CurrencyManager.format(summary.expectedCash, context)}, contado ${CurrencyManager.format(counted, context)}.",
+                    tr(com.gomezmart.app.R.string.c_esperado_en_efectivo_contado, CurrencyManager.format(summary.expenses, context), CurrencyManager.format(summary.expectedCash, context), CurrencyManager.format(counted, context)),
                 undoAction = {
                     withContext(Dispatchers.IO) {
                         val reopened = fresh.copy(updatedAt = System.currentTimeMillis(), isSynced = false)
                         dao.update(reopened)
                         sm.syncCashSessionToCloud(reopened)
-                        "↩️ La caja volvió a quedar abierta."
+                        tr(com.gomezmart.app.R.string.c_la_caja_volvio_a_quedar_abierta)
                     }
                 }
             )
@@ -163,16 +163,16 @@ object NexiStoreOperations {
         items: List<Pair<String, Int>>,
         paymentMethod: String
     ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
-        if (items.isEmpty()) return@withContext NexiBusinessOperations.OperationResult(false, "No hay productos en el ticket.")
+        if (items.isEmpty()) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_hay_productos_en_el_ticket))
         val db = AppDatabase.getDatabase(context)
         val productDao = db.productDao()
         val saleDao = db.saleDao()
         val merged = items.groupBy { it.first }.map { (id, rows) -> id to rows.sumOf { it.second } }
         val products = merged.map { (id, qty) ->
             val p = productDao.getProductById(id)?.takeIf { !it.isDeleted }
-                ?: return@withContext NexiBusinessOperations.OperationResult(false, "Uno de los productos ya no existe.")
+                ?: return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_uno_de_los_productos_ya_no))
             if (p.stock < qty) {
-                return@withContext NexiBusinessOperations.OperationResult(false, "Solo quedan **${p.stock}** de **${p.nombre}** (pediste $qty).")
+                return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_solo_quedan_de_pediste, p.stock, p.nombre, qty))
             }
             p to qty
         }
@@ -199,7 +199,7 @@ object NexiStoreOperations {
         val total = sales.sumOf { it.total }
         val log = MovementLogEntity(
             type = "SALE", title = "Venta Realizada",
-            description = "${sales.size} productos (por Nexi)",
+            description = tr(com.gomezmart.app.R.string.c_productos_por_nexi, sales.size),
             value = "+ ${CurrencyManager.format(total, context)}",
             colorHex = "#059669", iconRes = android.R.drawable.ic_menu_add
         )
@@ -222,7 +222,7 @@ object NexiStoreOperations {
                     }
                     voided.forEach { sm.syncSaleToCloud(it) }
                     products.forEach { (p, _) -> productDao.getProductById(p.id)?.let { sm.syncProductToCloud(it) } }
-                    "↩️ Ticket anulado y stock devuelto."
+                    tr(com.gomezmart.app.R.string.c_ticket_anulado_y_stock_devuelto)
                 }
             }
         )
@@ -241,8 +241,8 @@ object NexiStoreOperations {
         val db = AppDatabase.getDatabase(context)
         val dao = db.productDao()
         val before = dao.getProductById(productId)?.takeIf { !it.isDeleted }
-            ?: return@withContext NexiBusinessOperations.OperationResult(false, "No encontré ese producto.")
-        if (name.trim().length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "El nombre es muy corto.")
+            ?: return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_ese_producto))
+        if (name.trim().length < 2) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_el_nombre_es_muy_corto))
         if (price <= 0.0) return@withContext NexiBusinessOperations.OperationResult(false, "El precio debe ser mayor a 0.")
         val updated = before.copy(
             nombre = name.trim(),
@@ -260,12 +260,12 @@ object NexiStoreOperations {
             if (updated.stock != before.stock) add("stock: ${before.stock} → ${updated.stock}")
             if (updated.categoria != before.categoria) add("categoría: ${before.categoria} → ${updated.categoria}")
         }
-        if (changes.isEmpty()) return@withContext NexiBusinessOperations.OperationResult(false, "No hay cambios que guardar en **${before.nombre}**.")
+        if (changes.isEmpty()) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_hay_cambios_que_guardar_en, before.nombre))
         dao.update(updated)
         val log = MovementLogEntity(
             type = "PRODUCT_UPDATED",
             title = "Producto Modificado",
-            description = "En ${updated.nombre} se cambió (por Nexi): ${changes.joinToString(", ")}",
+            description = tr(com.gomezmart.app.R.string.c_en_se_cambio_por_nexi, updated.nombre, changes.joinToString(", ")),
             value = "Stock act: ${updated.stock}",
             colorHex = "#8E44AD",
             iconRes = android.R.drawable.ic_menu_edit
@@ -283,7 +283,7 @@ object NexiStoreOperations {
                     val reverted = before.copy(timestamp = System.currentTimeMillis(), isSynced = false)
                     dao.update(reverted)
                     sm.syncProductToCloud(reverted)
-                    "↩️ **${before.nombre}** quedó como estaba."
+                    tr(com.gomezmart.app.R.string.c_quedo_como_estaba, before.nombre)
                 }
             }
         )

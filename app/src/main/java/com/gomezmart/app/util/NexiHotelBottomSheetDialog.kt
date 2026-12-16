@@ -149,9 +149,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
     private fun getDefaultPromptForSystem(bType: String, ctx: Context? = context): String {
         return when (bType) {
-            "HOTEL" -> "¿Qué deseas hacer en el hotel?"
-            "LOANS" -> "¿Qué revisamos hoy de tus préstamos o cobranzas?"
-            else -> "¿Qué revisamos hoy de tus ventas, inventario o gastos?"
+            "HOTEL" -> tr(R.string.c_que_deseas_hacer_en_el_hotel)
+            "LOANS" -> tr(R.string.c_que_revisamos_hoy_de_tus_prestamos)
+            else -> tr(R.string.c_que_revisamos_hoy_de_tus_ventas)
         }
     }
 
@@ -188,21 +188,21 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
             val proLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_PRO_15)
             val vipLimit = AppRemoteConfigGuard.getNexiDailyLimit(ctx, BillingManager.TIER_VIP_30)
-            setFormattedResponse("Ya usaste tus **${quotaStatus.limit} pruebas gratis** de consulta IA.\n\nLos botones directos de arriba siguen activos gratis, o activa el **Plan Profesional** ($proLimit consultas/día) o **Empresarial** ($vipLimit consultas/día) para voz e IA en $featuresText.")
+            setFormattedResponse(tr(R.string.c_ya_usaste_tus_pruebas_gratis_de, quotaStatus.limit, proLimit, vipLimit, featuresText))
             characterAnimator?.playGreetingWave()
         } else if (quotaStatus.isFreeTrial && quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
-            setFormattedResponse("¡Hola! Soy **Nexi**. Tienes **${quotaStatus.remaining} de ${quotaStatus.limit} pruebas gratis** de IA y acciones directas ilimitadas.\n\n${getDefaultPromptForSystem(bType, ctx)}")
+            setFormattedResponse(tr(R.string.c_hola_soy_nexi_tienes_de_pruebas, quotaStatus.remaining, quotaStatus.limit, getDefaultPromptForSystem(bType, ctx)))
             characterAnimator?.playGreetingWave()
         } else if (!quotaStatus.canMakeQuery) {
             applyNormalResponseCard()
             binding.cardNexiAlertAction.visibility = View.GONE
-            setFormattedResponse("Has completado tus **${quotaStatus.limit} consultas IA de hoy**. Puedes seguir usando los botones directos de arriba sin límite.")
+            setFormattedResponse(tr(R.string.c_has_completado_tus_consultas_ia_de, quotaStatus.limit))
             characterAnimator?.playShiftGreeting(ctx)
         } else if (bType == "HOTEL" && activity is NexiCheckInFormFiller) {
             applyNormalResponseCard()
-            setFormattedResponse("Estoy contigo en la ficha de **registro**. Puedes dictarme el nombre, DNI, teléfono o procedencia y yo lo escribo por ti.")
+            setFormattedResponse(tr(R.string.c_estoy_contigo_en_la_ficha_de))
             binding.cardNexiAlertAction.visibility = View.GONE
             characterAnimator?.playShiftGreeting(ctx)
         } else {
@@ -354,25 +354,25 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     style = NexiActionStyle.PRIMARY
                 ),
                 NexiInlineAction(
-                    label = "📋 Cobros hoy",
+                    label = tr(R.string.c_cobros_hoy),
                     type = NexiInlineActionType.LOANS_OPEN_COLLECTIONS,
                     style = NexiActionStyle.SECONDARY
                 ),
                 NexiInlineAction(
-                    label = "➕ Nuevo préstamo",
+                    label = tr(R.string.c_nuevo_prestamo_2),
                     type = NexiInlineActionType.LOANS_OPEN_NEW_LOAN,
                     style = NexiActionStyle.LINK
                 )
             )
             else -> listOf(
                 NexiInlineAction(
-                    label = "🛒 Venta rápida",
+                    label = tr(R.string.c_venta_rapida_2),
                     type = NexiInlineActionType.PRODUCTS_QUICK_SALE,
                     style = NexiActionStyle.PRIMARY,
                     requiresInlineForm = true
                 ),
                 NexiInlineAction(
-                    label = "💰 Caja hoy",
+                    label = tr(R.string.c_caja_hoy),
                     type = NexiInlineActionType.PRODUCTS_CASH_SUMMARY,
                     style = NexiActionStyle.SECONDARY
                 ),
@@ -765,7 +765,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             status.isFreeTrial && status.remaining > 0 ->
                 "$planName · ${status.remaining}/${status.limit} pruebas ✨"
             status.isFreeUser -> "$planName · Pruebas agotadas"
-            status.remaining > 0 -> "$planName · ${status.remaining}/${status.limit} hoy"
+            status.remaining > 0 -> tr(R.string.c_hoy, planName, status.remaining, status.limit)
             else -> "$planName · Cuota agotada (0/${status.limit})"
         }
 
@@ -956,8 +956,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 badgeTextColor = "#B91C1C",
                 badgeLabel = when (alert.actionType) {
                     "OPEN_ROOM" -> "SALIDA VENCIDA"
-                    "OPEN_MAINTENANCE" -> "AVERÍA PENDIENTE"
-                    else -> "ATENCIÓN URGENTE"
+                    "OPEN_MAINTENANCE" -> tr(R.string.c_averia_pendiente)
+                    else -> tr(R.string.c_atencion_urgente)
                 }
             )
             NexiHotelBrain.AlertSeverity.NOTICE -> AlertStyle(
@@ -967,7 +967,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 badgeTextColor = "#6D28D9",
                 badgeLabel = when (alert.actionType) {
                     "CLEAN_ROOM" -> "LIMPIEZA PENDIENTE"
-                    "OPEN_ROOM" -> "PRÓXIMA SALIDA"
+                    "OPEN_ROOM" -> tr(R.string.c_proxima_salida)
                     "OPEN_BOOKINGS" -> "SALIDAS DE HOY"
                     else -> "AVISO IMPORTANTE"
                 }
@@ -1400,7 +1400,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                         b.tvVoiceStateHint.visibility = View.VISIBLE
                         b.tvVoiceStateHint.text = tr(R.string.c_escuchando_toca_para_detener)
                         b.tvVoiceStateHint.setTextColor(Color.parseColor("#DC2626"))
-                        setFormattedResponse("Te estoy escuchando... **Habla con confianza.**")
+                        setFormattedResponse(tr(R.string.c_te_estoy_escuchando_habla_con_confianza))
                     }
                     startMicPulseAnimation()
                     characterAnimator?.setListeningMode(true)
@@ -1436,10 +1436,10 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     resetVoiceUiState()
                     characterAnimator?.setThinkingMode(false)
                     val errorMsg = when (error) {
-                        android.speech.SpeechRecognizer.ERROR_NO_MATCH -> "No alcancé a captar tu orden. Toca el micrófono para intentar de nuevo."
-                        android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No detecté voz. Habla cerca del micrófono."
-                        android.speech.SpeechRecognizer.ERROR_AUDIO -> "Error al acceder al micrófono."
-                        android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Permiso de micrófono denegado."
+                        android.speech.SpeechRecognizer.ERROR_NO_MATCH -> tr(R.string.c_no_alcance_a_captar_tu_orden)
+                        android.speech.SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> tr(R.string.c_no_detecte_voz_habla_cerca_del)
+                        android.speech.SpeechRecognizer.ERROR_AUDIO -> tr(R.string.c_error_al_acceder_al_microfono)
+                        android.speech.SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> tr(R.string.c_permiso_de_microfono_denegado)
                         else -> null
                     }
                     if (errorMsg != null) {
@@ -1485,7 +1485,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
                         executeQuery(spokenText)
                     } else {
-                        setFormattedResponse("No alcancé a captar tu orden. Intenta dictar nuevamente.")
+                        setFormattedResponse(tr(R.string.c_no_alcance_a_captar_tu_orden_2))
                     }
                 }
 
@@ -1570,8 +1570,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         binding.btnHideNexiCompanion.setOnClickListener { anchor ->
             val popup = PopupMenu(requireContext(), anchor)
-            popup.menu.add(0, 2, 0, "Nueva conversación")
-            popup.menu.add(0, 1, 1, "Ocultar burbuja de Nexi")
+            popup.menu.add(0, 2, 0, tr(R.string.c_nueva_conversacion))
+            popup.menu.add(0, 1, 1, tr(R.string.c_ocultar_burbuja_de_nexi))
             popup.setOnMenuItemClickListener { item ->
                 when (item.itemId) {
                     2 -> {
@@ -1586,9 +1586,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                         applyNormalResponseCard()
                         binding.cardNexiAlertAction.visibility = View.GONE
                         val resetMsg = when (resolveBusinessType(requireContext())) {
-                            "HOTEL" -> "Conversación reiniciada. ¿En qué te ayudo en el hotel?"
-                            "LOANS" -> "Conversación reiniciada. ¿En qué te ayudo con tus préstamos?"
-                            else -> "Conversación reiniciada. ¿En qué te ayudo en tu negocio?"
+                            "HOTEL" -> tr(R.string.c_conversacion_reiniciada_en_que_te_ayudo)
+                            "LOANS" -> tr(R.string.c_conversacion_reiniciada_en_que_te_ayudo_2)
+                            else -> tr(R.string.c_conversacion_reiniciada_en_que_te_ayudo_3)
                         }
                         setFormattedResponse(resetMsg)
                         characterAnimator?.playGreetingWave()
@@ -1700,7 +1700,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         phone?.let { summaryList.add("Teléfono: **$it**") }
         origin?.let { summaryList.add("Procedencia: **$it**") }
 
-        return "**Anotado en la ficha:**\n\n• " + summaryList.joinToString("\n• ") + "\n\nSe completaron los datos en la pantalla."
+        return "**Anotado en la ficha:**\n\n• " + summaryList.joinToString("\n• ") + tr(R.string.c_se_completaron_los_datos_en_la)
     }
 
     private fun executeQuery(query: String) {
@@ -1760,9 +1760,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 else -> "tu negocio"
             }
             val msg = if (status.isFreeUser) {
-                "Ya usaste tus **${status.limit} pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando $targetName con IA."
+                tr(R.string.c_ya_usaste_tus_pruebas_gratis_de_2, status.limit, targetName)
             } else {
-                "Has alcanzado tu límite de **${status.limit} consultas diarias** de hoy en tu plan y no tienes créditos IA. Tu cuota se reinicia mañana; también puedes comprar créditos IA (1 crédito = 1 tarea de Nexi)."
+                tr(R.string.c_has_alcanzado_tu_limite_de_consultas, status.limit)
             }
             setFormattedResponse(msg)
             NexiSoundManager.playAlert(context)
@@ -1820,9 +1820,9 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 binding.cardNexiResponseContainer.strokeColor = Color.parseColor("#FECACA")
                 binding.tvNexiAlertBadge.visibility = View.VISIBLE
                 binding.tvNexiAlertBadge.text = if (response.reactionType == NexiHotelBrain.ReactionType.OFFLINE) {
-                    "SIN CONEXIÓN A INTERNET"
+                    tr(R.string.c_sin_conexion_a_internet_4)
                 } else {
-                    "ERROR DE CONEXIÓN IA"
+                    tr(R.string.c_error_de_conexion_ia)
                 }
                 binding.tvNexiAlertBadge.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#FEE2E2"))
                 binding.tvNexiAlertBadge.setTextColor(Color.parseColor("#B91C1C"))
@@ -1832,7 +1832,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     characterAnimator?.playAlertReaction()
                 }
                 setFormattedResponse(response.message, animateWordByWord = false)
-                speakIfEnabled("Error de conexión con la inteligencia artificial.")
+                speakIfEnabled(tr(R.string.c_error_de_conexion_con_la_inteligencia))
             } else {
                 // Solo se cobra cuando Nexi respondió bien y usó la IA (las respuestas locales son gratis).
                 // Una tarea cuenta 1 aunque haya pedido herramientas o encadene varias acciones.

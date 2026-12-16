@@ -134,10 +134,10 @@ class BusinessInboxController(
         }
         binding.tvBizEmpty.visibility = if (rows.isEmpty()) View.VISIBLE else View.GONE
         binding.tvBizEmpty.text = when {
-            all.isEmpty() -> "Aquí llegan los mensajes de tus clientes: los que escriben desde tu página, los pedidos y el delivery.\n\nTus chats personales siguen en la pestaña Personal."
+            all.isEmpty() -> tr(R.string.c_aqui_llegan_los_mensajes_de_tus)
             filter == BusinessChat.Filter.UNANSWERED -> "Todo respondido 👌"
-            filter == BusinessChat.Filter.MINE -> "No tienes conversaciones asignadas.\nToca \"Atender yo\" dentro de una conversación."
-            filter == BusinessChat.Filter.DONE -> "Aún no hay conversaciones terminadas."
+            filter == BusinessChat.Filter.MINE -> tr(R.string.c_no_tienes_conversaciones_asignadas_toca)
+            filter == BusinessChat.Filter.DONE -> tr(R.string.c_aun_no_hay_conversaciones_terminadas)
             else -> ""
         }
     }

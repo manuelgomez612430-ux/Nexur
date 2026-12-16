@@ -251,9 +251,9 @@ class HotelBookingsActivity : BaseActivity() {
             })
         }
         val date = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(request.bookingDate))
-        val summary = "¡Hola ${request.guestName}! Tu reserva está confirmada ✅\n" +
+        val summary = tr(R.string.c_hola_tu_reserva_esta_confirmada, request.guestName) +
             "$assignedRoomName · llegada $date · ${request.stayNights} noche(s).\n" +
-            "Cualquier consulta, escríbeme por aquí."
+            tr(R.string.c_cualquier_consulta_escribeme_por_aqui)
         androidx.appcompat.app.AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_reserva_aceptada))
             .setMessage(tr(R.string.c_coordina_con_por_chat, request.guestName.ifBlank { "el huésped" }))
@@ -262,9 +262,9 @@ class HotelBookingsActivity : BaseActivity() {
                 lifecycleScope.launch {
                     val rooms = freeRoomsFor(request.roomTypeId)
                     val text = if (rooms.isEmpty()) summary else
-                        "¡Hola ${request.guestName}! Estas son mis habitaciones libres:\n" +
+                        tr(R.string.c_hola_estas_son_mis_habitaciones_libres, request.guestName) +
                             rooms.take(15).joinToString("\n") { describeRoom(it) } +
-                            "\n¿Cuál prefieres?"
+                            tr(R.string.c_cual_prefieres)
                     openChat(text)
                 }
             }
@@ -431,7 +431,7 @@ class HotelBookingsActivity : BaseActivity() {
             .setTitle(tr(R.string.c_cancelar_reserva))
             .setMessage(
                 tr(R.string.c_deseas_cancelar_la_reserva_de, booking.guestName, roomLabel) +
-                    "La habitación quedará disponible y, si la reserva proviene de un usuario de la app, se le enviará una notificación automáticamente."
+                    tr(R.string.c_la_habitacion_quedara_disponible_y_si)
             )
             .setView(container)
             .setPositiveButton(tr(R.string.c_si_cancelar)) { _, _ ->
@@ -503,7 +503,7 @@ class HotelBookingsActivity : BaseActivity() {
 
             if (!isFinishing && !isDestroyed) {
                 val feedback = if (buyerNotified) {
-                    "Reserva cancelada y usuario notificado ✅"
+                    tr(R.string.c_reserva_cancelada_y_usuario_notificado)
                 } else {
                     "Reserva cancelada ✅"
                 }
@@ -720,7 +720,7 @@ class HotelBookingsActivity : BaseActivity() {
             val totalAmount = selectedRoom.baseRate * stayNights
             if (deposit < 0.0 || PaymentGuard.exceedsPending(deposit, totalAmount)) {
                 val msg = if (deposit < 0.0) "La seña no puede ser negativa" else
-                    "La seña no puede ser mayor al total de la reserva (${CurrencyManager.format(totalAmount, this)})"
+                    tr(R.string.c_la_sena_no_puede_ser_mayor, CurrencyManager.format(totalAmount, this))
                 dialogBinding.etDepositAmount.error = msg
                 dialogBinding.etDepositAmount.requestFocus()
                 Toast.makeText(this, msg, Toast.LENGTH_LONG).show()

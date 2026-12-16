@@ -267,9 +267,9 @@ class SearchUsersActivity : BaseActivity() {
         currentTab = tab
         updateTabVisuals()
         binding.etSearchUserAdd.hint = when (tab) {
-            CommunityTab.DISCOVER -> "Buscar personas o negocios..."
-            CommunityTab.STORES -> "Buscar tiendas o servicios..."
-            CommunityTab.UPDATES -> "Buscar en novedades..."
+            CommunityTab.DISCOVER -> tr(R.string.c_buscar_personas_o_negocios)
+            CommunityTab.STORES -> tr(R.string.c_buscar_tiendas_o_servicios)
+            CommunityTab.UPDATES -> tr(R.string.c_buscar_en_novedades)
         }
         if (tab == CommunityTab.UPDATES && !updatesLoaded) {
             loadFollowedStoreUpdates(force = false)
@@ -673,9 +673,9 @@ class SearchUsersActivity : BaseActivity() {
                     refreshListView()
                 }
                 val msg = if (status == FriendRelationStatus.FRIENDS) {
-                    "¡Ahora tú y ${user.name} son amigos! 🤝✨"
+                    tr(R.string.c_ahora_tu_y_son_amigos, user.name)
                 } else {
-                    "✅ Solicitud enviada a ${user.name}. Te avisaremos cuando la acepte."
+                    tr(R.string.c_solicitud_enviada_a_te_avisaremos_cuando, user.name)
                 }
                 Toast.makeText(this@SearchUsersActivity, msg, Toast.LENGTH_SHORT).show()
             }.onFailure {
@@ -815,7 +815,7 @@ class SearchUsersActivity : BaseActivity() {
                     }
                     Triple(bType, sName, when (bType) {
                         "HOTEL" -> "🏨 Hospedaje"
-                        "LOANS" -> "💰 Préstamos"
+                        "LOANS" -> tr(R.string.c_prestamos)
                         else -> "🛒 Tienda"
                     })
                 }
@@ -906,14 +906,14 @@ class SearchUsersActivity : BaseActivity() {
             if (isEmpty) {
                 binding.tvEmptyUsersEmoji.text = if (query.isNotEmpty()) "🔍" else "✨"
                 binding.tvEmptyUsersTitle.text = when {
-                    query.isNotEmpty() -> "Sin novedades para \"$query\""
-                    followedStoreIds.isEmpty() -> "Aún no sigues ninguna tienda"
+                    query.isNotEmpty() -> tr(R.string.c_sin_novedades_para, query)
+                    followedStoreIds.isEmpty() -> tr(R.string.c_aun_no_sigues_ninguna_tienda)
                     else -> "Sin novedades recientes"
                 }
                 binding.tvEmptyUsersSubtitle.text = when {
-                    query.isNotEmpty() -> "Prueba buscando otra tienda o palabra clave."
-                    followedStoreIds.isEmpty() -> "Sigue negocios en la pestaña Tiendas para ver aquí sus nuevos productos, ofertas y anuncios."
-                    else -> "Cuando las tiendas que sigues publiquen productos u ofertas, aparecerán aquí."
+                    query.isNotEmpty() -> tr(R.string.c_prueba_buscando_otra_tienda_o_palabra)
+                    followedStoreIds.isEmpty() -> tr(R.string.c_sigue_negocios_en_la_pestana_tiendas)
+                    else -> tr(R.string.c_cuando_las_tiendas_que_sigues_publiquen)
                 }
                 binding.btnEmptyCommunityAction.visibility = if (query.isEmpty()) View.VISIBLE else View.GONE
             } else {
@@ -1013,7 +1013,7 @@ class SearchUsersActivity : BaseActivity() {
                         items.add(
                             CommunityItem.SectionHeader(
                                 id = "sec_people",
-                                title = "Personas en GoMezMart",
+                                title = tr(R.string.c_personas_en_gomezmart),
                                 actionText = null
                             )
                         )
@@ -1049,14 +1049,14 @@ class SearchUsersActivity : BaseActivity() {
         if (isEmpty) {
             binding.tvEmptyUsersEmoji.text = if (currentTab == CommunityTab.STORES) "🏪" else "🔍"
             binding.tvEmptyUsersTitle.text = when {
-                query.isNotEmpty() -> "Sin resultados para \"$query\""
-                currentTab == CommunityTab.STORES -> "Aún no hay tiendas publicadas"
-                else -> "No encontramos personas aún"
+                query.isNotEmpty() -> tr(R.string.c_sin_resultados_para, query)
+                currentTab == CommunityTab.STORES -> tr(R.string.c_aun_no_hay_tiendas_publicadas)
+                else -> tr(R.string.c_no_encontramos_personas_aun)
             }
             binding.tvEmptyUsersSubtitle.text = when {
-                query.isNotEmpty() -> "Prueba con otro nombre o negocio."
-                currentTab == CommunityTab.STORES -> "Desliza hacia abajo para actualizar."
-                else -> "Desliza hacia abajo para actualizar Comunidad."
+                query.isNotEmpty() -> tr(R.string.c_prueba_con_otro_nombre_o_negocio)
+                currentTab == CommunityTab.STORES -> tr(R.string.c_desliza_hacia_abajo_para_actualizar)
+                else -> tr(R.string.c_desliza_hacia_abajo_para_actualizar_comu)
             }
         }
     }
@@ -1077,8 +1077,8 @@ class SearchUsersActivity : BaseActivity() {
     private fun showFriendQrOptionsDialog() {
         if (requireLoginForGuest(tr(R.string.c_usar_tu_codigo_qr_de_amistad))) return
         val options = arrayOf(
-            "🪪 Mostrar mi Código QR de Amistad",
-            "📷 Escanear QR de un Amigo"
+            tr(R.string.c_mostrar_mi_codigo_qr_de_amistad),
+            tr(R.string.c_escanear_qr_de_un_amigo)
         )
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_conectar_por_codigo_qr))
@@ -1403,7 +1403,7 @@ class SearchUsersActivity : BaseActivity() {
 
     private fun businessTypeLabel(type: String): String = when (type.uppercase()) {
         "HOTEL" -> "🏨 Hospedaje"
-        "LOANS" -> "💰 Préstamos"
+        "LOANS" -> tr(R.string.c_prestamos)
         else -> "🛒 Tienda"
     }
 

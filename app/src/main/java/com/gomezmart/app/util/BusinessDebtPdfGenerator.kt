@@ -28,7 +28,7 @@ class BusinessDebtPdfGenerator(private val context: Context) {
         canvas.drawText("COMPROMISO DE PAGO", 50f, 60f, boldPaint)
         
         paint.textSize = 10f; paint.color = Color.GRAY
-        canvas.drawText("Emitido por: $bName", 50f, 80f, paint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_emitido_por, bName), 50f, 80f, paint)
         canvas.drawLine(50f, 100f, 545f, 100f, paint)
 
         // 2. Información del Acreedor
@@ -54,7 +54,7 @@ class BusinessDebtPdfGenerator(private val context: Context) {
 
         // 4. Footer
         paint.textSize = 10f; paint.color = Color.GRAY
-        canvas.drawText("Documento de control interno generado por GoMezMart", 50f, 800f, paint)
+        canvas.drawText(tr(com.gomezmart.app.R.string.c_documento_de_control_interno_generado_po), 50f, 800f, paint)
 
         doc.finishPage(page)
         val file = File(context.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS), "Compromiso_Pago_${debt.acreedor.replace(" ", "_")}.pdf")

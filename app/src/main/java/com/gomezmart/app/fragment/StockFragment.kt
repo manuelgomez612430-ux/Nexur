@@ -71,7 +71,7 @@ class StockFragment : Fragment() {
     }
 
     private enum class Sort(val label: String) {
-        URGENTE("Más urgente"), NOMBRE("Nombre"), STOCK("Stock"), PRECIO("Precio"), GANANCIA("Ganancia %"), VENDIDOS("Más vendidos")
+        URGENTE(tr(com.gomezmart.app.R.string.c_mas_urgente)), NOMBRE("Nombre"), STOCK("Stock"), PRECIO("Precio"), GANANCIA("Ganancia %"), VENDIDOS(tr(com.gomezmart.app.R.string.c_mas_vendidos))
     }
 
     private enum class Quick { TODOS, AGOTADOS, POCO, POR_VENCER, SIN_MOVERSE }
@@ -292,12 +292,12 @@ class StockFragment : Fragment() {
                 if (_binding == null) return@withContext
                 renderPendingPhotosBanner(pendingPhotos)
                 val networkStatus = if (isNetworkAvailable) "Conectado" else "Sin internet"
-                val syncStatusText = if (unsynced > 0) "Sincronizando ($unsynced pendientes)" else "Todo al día"
+                val syncStatusText = if (unsynced > 0) "Sincronizando ($unsynced pendientes)" else tr(com.gomezmart.app.R.string.c_todo_al_dia_2)
                 val pill = binding.btnSyncIndicator
                 val (text, fg, bg) = when {
                     !isNetworkAvailable -> Triple("Sin internet", Color.parseColor("#374151"), Color.parseColor("#F3F4F6"))
                     unsynced > 0 -> Triple("⟳ $unsynced pendiente${if (unsynced == 1) "" else "s"}", Color.parseColor("#92400E"), Color.parseColor("#FEF3C7"))
-                    else -> Triple("● Al día", Color.parseColor("#065F46"), Color.parseColor("#ECFDF5"))
+                    else -> Triple(tr(com.gomezmart.app.R.string.c_al_dia_3), Color.parseColor("#065F46"), Color.parseColor("#ECFDF5"))
                 }
                 pill.text = text
                 pill.setTextColor(fg)
@@ -327,11 +327,11 @@ class StockFragment : Fragment() {
             return
         }
         card.visibility = View.VISIBLE
-        val fotos = if (pendingPhotos == 1) "1 foto que aún no se sube" else "$pendingPhotos fotos que aún no se suben"
+        val fotos = if (pendingPhotos == 1) "1 foto que aún no se sube" else tr(com.gomezmart.app.R.string.c_fotos_que_aun_no_se_suben, pendingPhotos)
         binding.tvPendingPhotosBanner.text = if (isNetworkAvailable) {
-            "📤 Tienes $fotos a la nube. No desinstales la app ni borres sus datos hasta que se suban, o se perderán."
+            tr(com.gomezmart.app.R.string.c_tienes_a_la_nube_no_desinstales, fotos)
         } else {
-            "📵 Tienes $fotos a la nube. Conéctate a internet y no desinstales la app, o se perderán."
+            tr(com.gomezmart.app.R.string.c_tienes_a_la_nube_conectate_a, fotos)
         }
         binding.btnUploadPendingPhotos.visibility = if (isNetworkAvailable) View.VISIBLE else View.GONE
         binding.btnUploadPendingPhotos.setOnClickListener { uploadPendingPhotosNow() }
@@ -386,10 +386,10 @@ class StockFragment : Fragment() {
             binding.btnUploadPendingPhotos.text = tr(com.gomezmart.app.R.string.c_subir_3)
             val uploaded = (pendingBefore - pendingAfter).coerceAtLeast(0)
             val message = when {
-                pendingAfter == 0 -> "✅ Listo: se subieron $uploaded foto(s) a la nube."
-                quotaBlocked -> "No se subieron $pendingAfter foto(s): alcanzaste el límite de almacenamiento de tu plan."
-                !isNetworkAvailable -> "No se subieron $pendingAfter foto(s): no hay conexión a internet."
-                else -> "No se subieron $pendingAfter foto(s): el servidor de fotos rechazó la subida. Vuelve a intentarlo más tarde."
+                pendingAfter == 0 -> tr(com.gomezmart.app.R.string.c_listo_se_subieron_foto_s_a, uploaded)
+                quotaBlocked -> tr(com.gomezmart.app.R.string.c_no_se_subieron_foto_s_alcanzaste, pendingAfter)
+                !isNetworkAvailable -> tr(com.gomezmart.app.R.string.c_no_se_subieron_foto_s_no, pendingAfter)
+                else -> tr(com.gomezmart.app.R.string.c_no_se_subieron_foto_s_el, pendingAfter)
             }
             Toast.makeText(requireContext(), message, Toast.LENGTH_LONG).show()
             loadProducts()
@@ -534,14 +534,14 @@ class StockFragment : Fragment() {
         val paid = InventoryStockOps.isPaid(requireContext())
         val pro = if (paid) "" else " (PRO)"
         m.add(0, 1, 0, "Exportar a Excel")
-        m.add(0, 2, 1, "Reporte PDF de inventario$pro")
+        m.add(0, 2, 1, tr(com.gomezmart.app.R.string.c_reporte_pdf_de_inventario, pro))
         m.add(0, 3, 2, "Seleccionar varios")
         if (canFeature) {
             m.add(0, 4, 3, "Destacar productos")
-            m.add(0, 5, 4, "Rendimiento de destacados")
+            m.add(0, 5, 4, tr(com.gomezmart.app.R.string.c_rendimiento_de_destacados))
         }
-        m.add(0, 6, 5, "Lista para reponer$pro")
-        m.add(0, 7, 6, "Conteo físico$pro")
+        m.add(0, 6, 5, tr(com.gomezmart.app.R.string.c_lista_para_reponer, pro))
+        m.add(0, 7, 6, tr(com.gomezmart.app.R.string.c_conteo_fisico, pro))
         m.add(0, 8, 7, "Ayuda")
         menu.setOnMenuItemClickListener { item ->
             when (item.itemId) {
@@ -692,14 +692,14 @@ class StockFragment : Fragment() {
         }
         rows += "" to "Productos"
         products.sortedWith(InventoryInsights.urgencyComparator(ins)).forEach { p ->
-            val badge = ins[p.id]?.let { InventoryInsights.badgeText(it) } ?: "${p.stock} en stock"
+            val badge = ins[p.id]?.let { InventoryInsights.badgeText(it) } ?: tr(com.gomezmart.app.R.string.c_en_stock, p.stock)
             rows += p.nombre.ifBlank { "Producto" } to badge
         }
         runCatching {
             val dir = File(ctx.cacheDir, "exports").apply { mkdirs() }
             val file = File(dir, "Inventario_${System.currentTimeMillis()}.pdf")
             val business = InventoryLabels.businessName(ctx)
-            PerformanceReportPdf.write(file, business, "Reporte de inventario", rows)
+            PerformanceReportPdf.write(file, business, tr(com.gomezmart.app.R.string.c_reporte_de_inventario), rows)
             val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
             val send = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
@@ -858,9 +858,9 @@ class StockFragment : Fragment() {
                     if (unregisteredPending.isNotEmpty()) {
                         binding.cardUnregisteredProducts.visibility = View.VISIBLE
                         binding.tvUnregisteredBannerTitle.text = if (unregisteredPending.size == 1) {
-                            "1 producto vendido sin inventario"
+                            tr(com.gomezmart.app.R.string.c_1_producto_vendido_sin_inventario)
                         } else {
-                            "${unregisteredPending.size} productos vendidos sin inventario"
+                            tr(com.gomezmart.app.R.string.c_productos_vendidos_sin_inventario, unregisteredPending.size)
                         }
                     } else {
                         binding.cardUnregisteredProducts.visibility = View.GONE
@@ -871,8 +871,8 @@ class StockFragment : Fragment() {
                     binding.layoutEmptyInventario.visibility = if (empty) View.VISIBLE else View.GONE
                     if (empty) {
                         val noProducts = all.isEmpty()
-                        binding.tvEmptyInventarioTitle.text = if (noProducts) "Aún no tienes productos" else "No hay productos con este filtro"
-                        binding.tvEmptyInventarioSubtitle.text = if (noProducts) "Toca \"Producto\" para agregar el primero." else "Prueba con otro nombre o muestra todos."
+                        binding.tvEmptyInventarioTitle.text = if (noProducts) "Aún no tienes productos" else tr(com.gomezmart.app.R.string.c_no_hay_productos_con_este_filtro)
+                        binding.tvEmptyInventarioSubtitle.text = if (noProducts) "Toca \"Producto\" para agregar el primero." else tr(com.gomezmart.app.R.string.c_prueba_con_otro_nombre_o_muestra)
                         binding.btnEmptyShowAll.visibility = if (noProducts) View.GONE else View.VISIBLE
                     }
                     adapter.updateList(finalList, insights)
@@ -904,10 +904,10 @@ class StockFragment : Fragment() {
             withStock > 0 && noCost == withStock -> {
                 binding.tvInvHeroInvested.text = "—"
                 binding.tvInvHeroProfit.text = "—"
-                "Registra el costo de tus productos para ver cuánto invertiste y cuánto ganarías."
+                tr(com.gomezmart.app.R.string.c_registra_el_costo_de_tus_productos)
             }
-            noCost > 0 -> "Falta el costo en $noCost producto${if (noCost == 1) "" else "s"}: la ganancia real será menor."
-            else -> "Verde: stock sano · Ámbar: poco · Rojo: agotado"
+            noCost > 0 -> tr(com.gomezmart.app.R.string.c_falta_el_costo_en_producto_la, noCost, if (noCost == 1) "" else "s")
+            else -> tr(com.gomezmart.app.R.string.c_verde_stock_sano_ambar_poco_rojo)
         }
         fun weight(v: View, w: Float) {
             (v.layoutParams as LinearLayout.LayoutParams).weight = w
@@ -948,18 +948,18 @@ class StockFragment : Fragment() {
         if (out + low > 0) {
             val parts = buildList {
                 if (out > 0) add(if (out == 1) "1 agotado" else "$out agotados")
-                if (low > 0) add(if (low == 1) "1 por agotarse" else "$low por agotarse")
+                if (low > 0) add(if (low == 1) "1 por agotarse" else tr(com.gomezmart.app.R.string.c_por_agotarse, low))
             }.joinToString(" y ")
             val cost = if (s.urgentRestockCost > 0) ". Reponerlos cuesta ${CurrencyManager.format(s.urgentRestockCost, ctx)}" else ""
-            rows += ui.insightRow("${parts.replaceFirstChar { it.uppercase() }}$cost.", "Ver lista para reponer") { openRestock() }
+            rows += ui.insightRow("${parts.replaceFirstChar { it.uppercase() }}$cost.", tr(com.gomezmart.app.R.string.c_ver_lista_para_reponer)) { openRestock() }
         }
         if (exp > 0) {
             rows += ui.insightRow(
-                if (exp == 1) "1 producto vence en 7 días o menos." else "$exp productos vencen en 7 días o menos.",
-                "Ver cuáles"
+                if (exp == 1) "1 producto vence en 7 días o menos." else tr(com.gomezmart.app.R.string.c_productos_vencen_en_7_dias_o, exp),
+                tr(com.gomezmart.app.R.string.c_ver_cuales)
             ) { selectQuick(Quick.POR_VENCER) }
         }
-        holder.addView(ui.dismissiblePanel("inventory_attention_hidden", "Necesitan atención", rows))
+        holder.addView(ui.dismissiblePanel("inventory_attention_hidden", tr(com.gomezmart.app.R.string.c_necesitan_atencion), rows))
         holder.visibility = View.VISIBLE
     }
 
@@ -1079,11 +1079,11 @@ class StockFragment : Fragment() {
             .setTitle("Inventario")
             .setMessage(
                 tr(com.gomezmart.app.R.string.c_la_tarjeta_de_arriba_muestra_cuanto) +
-                    "• Los colores de cada producto: rojo agotado, ámbar poco stock (o se acaba en 7 días al ritmo de tus ventas), naranja por vencer y gris sin ventas en 30 días.\n\n" +
-                    "• Toca un producto para ver su ficha y ajustar el stock con un motivo. Mantén presionado para seleccionar varios.\n\n" +
-                    "• Usa − y + en la lista para cambios rápidos de una unidad.\n\n" +
-                    "• En Filtros eliges la categoría, el orden y desde cuántas unidades es \"poco stock\".\n\n" +
-                    "• Con PRO: lista para reponer con cantidades sugeridas, conteo físico, historial completo y reporte PDF."
+                    tr(com.gomezmart.app.R.string.c_los_colores_de_cada_producto_rojo) +
+                    tr(com.gomezmart.app.R.string.c_toca_un_producto_para_ver_su) +
+                    tr(com.gomezmart.app.R.string.c_usa_y_en_la_lista_para) +
+                    tr(com.gomezmart.app.R.string.c_en_filtros_eliges_la_categoria_el) +
+                    tr(com.gomezmart.app.R.string.c_con_pro_lista_para_reponer_con)
             )
             .setPositiveButton(tr(com.gomezmart.app.R.string.c_entendido), null).show()
     }

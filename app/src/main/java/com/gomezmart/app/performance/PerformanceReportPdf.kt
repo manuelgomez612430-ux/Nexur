@@ -7,6 +7,7 @@ import android.graphics.pdf.PdfDocument
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
+import com.gomezmart.app.util.tr
 
 /** PDF A4 sencillo con los números del Rendimiento, para el banco, un socio o el contador. */
 object PerformanceReportPdf {
@@ -27,7 +28,7 @@ object PerformanceReportPdf {
         var c = page.canvas
         var y = margin + 10
         c.drawText(business, margin, y, title); y += 20
-        c.drawText(subtitle + " · generado el " + SimpleDateFormat("dd/MM/yyyy HH:mm", PerformancePeriod.LOCALE).format(Date()), margin, y, sub); y += 28
+        c.drawText(subtitle + tr(com.gomezmart.app.R.string.c_generado_el) + SimpleDateFormat("dd/MM/yyyy HH:mm", PerformancePeriod.LOCALE).format(Date()), margin, y, sub); y += 28
 
         for ((k, v) in rows) {
             if (y > h - margin - 30) {
@@ -47,7 +48,7 @@ object PerformanceReportPdf {
                 y += 6; c.drawLine(margin, y, w - margin, y, line); y += 14
             }
         }
-        c.drawText("Hecho con GoMezMart", margin, h - 24f, sub)
+        c.drawText(tr(com.gomezmart.app.R.string.c_hecho_con_gomezmart), margin, h - 24f, sub)
         doc.finishPage(page)
         file.outputStream().use { doc.writeTo(it) }
         doc.close()

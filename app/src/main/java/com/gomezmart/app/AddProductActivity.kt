@@ -614,7 +614,7 @@ class AddProductActivity : BaseActivity() {
         if (c.offersNationalShipping) lines += "📦 Envío nacional"
         if (c.offersGlobalShipping) lines += "🌎 Envío internacional"
         binding.tvShippingSummary.text = if (lines.isEmpty()) {
-            "Aún no configuraste cómo entregas. Sin esto, los compradores no sabrán cómo recibir el producto."
+            tr(R.string.c_aun_no_configuraste_como_entregas_sin)
         } else lines.joinToString("\n")
     }
 
@@ -669,12 +669,12 @@ class AddProductActivity : BaseActivity() {
         btn.text = tr(R.string.c_redactando)
 
         val prompt = buildString {
-            append("Redacta una descripción comercial breve, clara y persuasiva en español para vender este producto en un catálogo de tienda local.\n")
+            append(tr(R.string.c_redacta_una_descripcion_comercial_breve))
             append("Producto: $name\n")
             if (category.isNotEmpty()) append("Categoría: $category\n")
             if (price.isNotEmpty()) append("Precio referencial: S/ $price\n")
-            if (existingNotes.isNotEmpty()) append("Notas del vendedor: $existingNotes\n")
-            append("Reglas: máximo 280 caracteres, 1 solo párrafo natural, destaca qué es y su principal beneficio o uso, sin comillas, sin asteriscos, sin hashtags ni emojis excesivos.")
+            if (existingNotes.isNotEmpty()) append(tr(R.string.c_notas_del_vendedor, existingNotes))
+            append(tr(R.string.c_reglas_maximo_280_caracteres_1_solo))
         }
 
         lifecycleScope.launch {
@@ -712,12 +712,12 @@ class AddProductActivity : BaseActivity() {
             val after = NexiQuotaManager.getQuotaStatus(this@AddProductActivity)
             val toastMsg = if (after.isFreeTrial) {
                 if (after.remaining > 0) {
-                    "✨ Descripción redactada (${after.remaining} prueba${if (after.remaining == 1) "" else "s"} gratis restante${if (after.remaining == 1) "" else "s"})"
+                    tr(R.string.c_descripcion_redactada_prueba_gratis_rest, after.remaining, if (after.remaining == 1) "" else "s", if (after.remaining == 1) "" else "s")
                 } else {
-                    "✨ Descripción redactada · Usaste tus ${after.limit} pruebas gratis de Nexi"
+                    tr(R.string.c_descripcion_redactada_usaste_tus_pruebas, after.limit)
                 }
             } else {
-                "✨ Descripción redactada con Nexi"
+                tr(R.string.c_descripcion_redactada_con_nexi)
             }
             Toast.makeText(this@AddProductActivity, toastMsg, Toast.LENGTH_SHORT).show()
         }
@@ -726,9 +726,9 @@ class AddProductActivity : BaseActivity() {
     private fun setMoreDetailsExpanded(expanded: Boolean) {
         binding.layoutMoreDetails.visibility = if (expanded) View.VISIBLE else View.GONE
         binding.tvMoreDetailsToggle.text = if (expanded) {
-            "▾ Más detalles"
+            tr(R.string.c_mas_detalles)
         } else {
-            "▸ Más detalles (código, ubicación, vencimiento…)"
+            tr(R.string.c_mas_detalles_codigo_ubicacion_vencimient)
         }
     }
 
@@ -744,9 +744,9 @@ class AddProductActivity : BaseActivity() {
         // La descripción solo se pide cuando se publica en el Mercado.
         binding.layoutDescriptionSection.visibility = if (market) View.VISIBLE else View.GONE
         binding.tvModeHint.text = if (market) {
-            "Se publica en el Mercado cuando cumple: foto, nombre, precio y categoría."
+            tr(R.string.c_se_publica_en_el_mercado_cuando)
         } else {
-            "Solo inventario: no se publica en el Mercado y no necesita foto."
+            tr(R.string.c_solo_inventario_no_se_publica_en)
         }
         if (fromUser && currentProduct == null) {
             getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
@@ -790,9 +790,9 @@ class AddProductActivity : BaseActivity() {
         }
         updateRequirements()
         val msg = if (filled.isEmpty()) {
-            "Nexi no cambió nada: ya tenías esos datos."
+            tr(R.string.c_nexi_no_cambio_nada_ya_tenias)
         } else {
-            "✨ Nexi completó: ${filled.joinToString(", ")}. Revísalos antes de guardar."
+            tr(R.string.c_nexi_completo_revisalos_antes_de_guardar, filled.joinToString(", "))
         }
         Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
     }
@@ -1239,10 +1239,10 @@ class AddProductActivity : BaseActivity() {
         val btnConfirm = view.findViewById<MaterialButton>(R.id.btnPhotoOrderConfirm)
 
         tvSubtitle.text = if (startSlotIndex == 0) {
-            "Así irán en tu panel. La #1 será la portada."
+            tr(R.string.c_asi_iran_en_tu_panel_la)
         } else {
             val endNum = startSlotIndex + ordered.size
-            "Así llenarán los espacios ${startSlotIndex + 1} a $endNum del panel."
+            tr(R.string.c_asi_llenaran_los_espacios_a_del, startSlotIndex + 1, endNum)
         }
         btnConfirm.text = confirmLabel
 
@@ -1251,9 +1251,9 @@ class AddProductActivity : BaseActivity() {
             val selectedIdx = swapSourceIndex
             tvHint.text = if (selectedIdx != null) {
                 val selectedNumber = startSlotIndex + selectedIdx + 1
-                "Toca otra foto para intercambiar con la #$selectedNumber"
+                tr(R.string.c_toca_otra_foto_para_intercambiar_con, selectedNumber)
             } else {
-                "Toca dos fotos para intercambiarlas o usa las flechas"
+                tr(R.string.c_toca_dos_fotos_para_intercambiarlas_o)
             }
 
             ordered.forEachIndexed { idx, uri ->
@@ -1453,7 +1453,7 @@ class AddProductActivity : BaseActivity() {
             // El Estudio IA es para todo gestor con cuenta (se paga con créditos IA).
             ProductAiPhotoStudioSheet.showProUpsellDialog(
                 context = this,
-                message = "Inicia sesión con tu cuenta de negocio para usar el Estudio Fotográfico IA. Mientras tanto puedes recortar tus fotos manualmente en 1:1 o 16:9.",
+                message = tr(R.string.c_inicia_sesion_con_tu_cuenta_de),
                 onUpgradeProRequested = null
             )
             return
@@ -1510,9 +1510,9 @@ class AddProductActivity : BaseActivity() {
                 .setTitle(tr(R.string.c_estudio_fotografico_ia))
                 .setMessage(
                     tr(R.string.c_nexi_va_a_ver_tu_foto) +
-                        "• Estudiar y crear imagen para el mercado: investiga tu producto y genera fotos comerciales (1 crédito por foto lograda).\n\n" +
-                        "• Solo crear imagen: genera fotos comerciales directamente sin investigar los datos (1 crédito por foto lograda).\n\n" +
-                        "• Solo investigar: analiza tu foto y rellena los datos del producto sin costo de créditos."
+                        tr(R.string.c_estudiar_y_crear_imagen_para_el) +
+                        tr(R.string.c_solo_crear_imagen_genera_fotos_comercial) +
+                        tr(R.string.c_solo_investigar_analiza_tu_foto_y)
                 )
                 .setPositiveButton(tr(R.string.c_entendido), null)
                 .show()
@@ -1726,7 +1726,7 @@ class AddProductActivity : BaseActivity() {
         if (!AppRemoteConfigGuard.canUseProductAiStudio(this)) {
             ProductAiPhotoStudioSheet.showProUpsellDialog(
                 context = this,
-                message = "Inicia sesión con tu cuenta de negocio para usar el Estudio Fotográfico IA. Mientras tanto puedes seguir recortando tus fotos manualmente en 1:1 o 16:9.",
+                message = tr(R.string.c_inicia_sesion_con_tu_cuenta_de_2),
                 onUpgradeProRequested = null
             )
             return
@@ -1827,15 +1827,15 @@ class AddProductActivity : BaseActivity() {
         mark(binding.tvReqCategory, r.hasValidCategory, "Categoría")
         mark(binding.tvReqDescription, r.hasValidDescription, "Descripción")
         binding.tvReqSummary.text = if (r.meetsMarketplaceRequirements) {
-            "🌐 Listo: aparecerá en el Mercado al guardar."
+            tr(R.string.c_listo_aparecera_en_el_mercado_al)
         } else {
             when {
                 !r.hasValidDescription && r.completedCount == r.totalRequiredCount - 1 ->
-                    "${r.completedCount}/${r.totalRequiredCount} · Solo falta la descripción para publicar."
+                    tr(R.string.c_solo_falta_la_descripcion_para_publicar, r.completedCount, r.totalRequiredCount)
                 !r.hasValidDescription ->
-                    "${r.completedCount}/${r.totalRequiredCount} · La descripción es obligatoria para el Mercado."
+                    tr(R.string.c_la_descripcion_es_obligatoria_para_el, r.completedCount, r.totalRequiredCount)
                 else ->
-                    "${r.completedCount}/${r.totalRequiredCount} · Si guardas así quedará como 📦 Solo interno."
+                    tr(R.string.c_si_guardas_asi_quedara_como_solo, r.completedCount, r.totalRequiredCount)
             }
         }
         binding.tvReqSummary.setTextColor(
@@ -2002,7 +2002,7 @@ class AddProductActivity : BaseActivity() {
             if (editing.expirationDate != form.expiration) changes.add("Vencimiento")
             if (editing.publishToMarketplace != form.market) changes.add(if (form.market) "Mercado activado" else "Mercado desactivado")
             if (ProductMarketplacePolicy.readSlots(editing) != form.slots) changes.add("Fotos")
-            if (editing.productType != form.productType || editing.productAttributes != form.productAttributes) changes.add("Detalles del producto")
+            if (editing.productType != form.productType || editing.productAttributes != form.productAttributes) changes.add(tr(R.string.c_detalles_del_producto))
         }
         product.codigo = form.codes
         product.nombre = form.name
@@ -2030,7 +2030,7 @@ class AddProductActivity : BaseActivity() {
             type = if (isNew) "PRODUCT_CREATED" else "PRODUCT_UPDATED",
             title = if (isNew) "Nuevo Producto" else "Producto Modificado",
             description = if (isNew) "${product.categoria.ifBlank { "Sin categoría" }}: ${product.nombre}"
-            else "En ${product.nombre} se cambió: ${changes.joinToString(", ").ifBlank { "detalles" }}",
+            else tr(R.string.c_en_se_cambio, product.nombre, changes.joinToString(", ").ifBlank { "detalles" }),
             value = if (isNew) "Stock: ${product.stock}" else "Stock act: ${product.stock}",
             colorHex = "#8E44AD",
             iconRes = android.R.drawable.ic_menu_edit
@@ -2074,7 +2074,7 @@ class AddProductActivity : BaseActivity() {
                 .setTitle(tr(R.string.c_guardado_como_solo_interno))
                 .setMessage(
                     tr(R.string.c_para_que_aparezca_en_el_mercado) + missing.joinToString("\n• ") +
-                        "\n\nCuando lo completes se publicará solo."
+                        tr(R.string.c_cuando_lo_completes_se_publicara_solo)
                 )
                 .setPositiveButton(tr(R.string.c_entendido)) { _, _ -> finish() }
                 .setNegativeButton(tr(R.string.c_completar_ahora)) { _, _ ->
@@ -2171,7 +2171,7 @@ class AddProductActivity : BaseActivity() {
                     val log = MovementLogEntity(
                         type = "PRODUCT_UPDATED",
                         title = "Productos Unificados",
-                        description = "Se sumó stock a ${target.nombre}. Cambio: $oldStock -> ${target.stock}",
+                        description = tr(R.string.c_se_sumo_stock_a_cambio, target.nombre, oldStock, target.stock),
                         value = "+${form.stock} uds",
                         colorHex = "#8E44AD",
                         iconRes = android.R.drawable.ic_menu_edit

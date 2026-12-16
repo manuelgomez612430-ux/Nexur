@@ -8,20 +8,20 @@ object OrderErrorMessages {
 
     /** Al cargar la lista de pedidos. */
     fun loadFailure(code: String?): String = when (code) {
-        "FAILED_PRECONDITION" -> "La lista de pedidos se está preparando en el servidor. Vuelve a abrirla en unos minutos."
-        "PERMISSION_DENIED" -> "Tu cuenta no tiene permiso para ver estos pedidos."
-        "UNAVAILABLE", "DEADLINE_EXCEEDED" -> "Sin conexión con el servidor. Los pedidos se cargarán al volver la conexión."
-        "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
-        else -> "No se pudieron cargar los pedidos. Inténtalo de nuevo."
+        "FAILED_PRECONDITION" -> tr(com.gomezmart.app.R.string.c_la_lista_de_pedidos_se_esta)
+        "PERMISSION_DENIED" -> tr(com.gomezmart.app.R.string.c_tu_cuenta_no_tiene_permiso_para)
+        "UNAVAILABLE", "DEADLINE_EXCEEDED" -> tr(com.gomezmart.app.R.string.c_sin_conexion_con_el_servidor_los)
+        "UNAUTHENTICATED" -> tr(com.gomezmart.app.R.string.c_tu_sesion_vencio_cierra_sesion_y)
+        else -> tr(com.gomezmart.app.R.string.c_no_se_pudieron_cargar_los_pedidos)
     }
 
     /** Al cambiar el estado de un pedido (aceptar, en camino, entregado, cancelar). */
     fun updateFailure(code: String?): String = when (code) {
-        "PERMISSION_DENIED" -> "No tienes permiso para cambiar este pedido (o ya cambió de estado). Actualiza la lista."
-        "NOT_FOUND" -> "Este pedido ya no existe."
-        "UNAVAILABLE", "DEADLINE_EXCEEDED" -> "Sin conexión. El cambio no se guardó; inténtalo de nuevo."
-        "UNAUTHENTICATED" -> "Tu sesión venció. Cierra sesión y vuelve a entrar."
-        else -> "No se pudo actualizar el pedido. Inténtalo de nuevo."
+        "PERMISSION_DENIED" -> tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_cambiar_este)
+        "NOT_FOUND" -> tr(com.gomezmart.app.R.string.c_este_pedido_ya_no_existe)
+        "UNAVAILABLE", "DEADLINE_EXCEEDED" -> tr(com.gomezmart.app.R.string.c_sin_conexion_el_cambio_no_se)
+        "UNAUTHENTICATED" -> tr(com.gomezmart.app.R.string.c_tu_sesion_vencio_cierra_sesion_y)
+        else -> tr(com.gomezmart.app.R.string.c_no_se_pudo_actualizar_el_pedido)
     }
 
     /** Errores que conviene registrar en Crashlytics (los de red son pasajeros). */

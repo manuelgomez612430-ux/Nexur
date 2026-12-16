@@ -52,7 +52,7 @@ object ProductTypeCatalog {
         ProductType(
             TYPE_SHOES, "Zapatillas", "👟", listOf(
                 Field("size", "Talla(s)", "Ej. 38, 39, 40, 41"),
-                Field("color", "Color(es)", "Ej. blanco con negro"),
+                Field("color", "Color(es)", tr(com.gomezmart.app.R.string.c_ej_blanco_con_negro)),
                 BRAND,
                 Field("model", "Modelo"),
                 MATERIAL,
@@ -66,7 +66,7 @@ object ProductTypeCatalog {
                 Field("capacity", "Capacidad / memoria", "Ej. 128 GB, 8 GB RAM"),
                 Field("color", "Color"),
                 Field("condition", "Estado", "Nuevo, usado…", listOf("Nuevo", "Seminuevo", "Reacondicionado", "Usado")),
-                Field("warranty", "Garantía", "Ej. 12 meses, sin garantía")
+                Field("warranty", "Garantía", tr(com.gomezmart.app.R.string.c_ej_12_meses_sin_garantia))
             )
         )
     )

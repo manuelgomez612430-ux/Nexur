@@ -422,17 +422,17 @@ class RegisterActivity : BaseActivity() {
         when (currentStep) {
             0 -> {
                 binding.tvStepDescription.text = if (isGoogleMode) {
-                    "Verifica tu nombre y apellidos obtenidos de tu cuenta de Google."
+                    tr(R.string.c_verifica_tu_nombre_y_apellidos_obtenidos)
                 } else {
-                    "¡Vamos a crear tu cuenta!\nIngresa tu correo, nombres y apellidos."
+                    tr(R.string.c_vamos_a_crear_tu_cuenta_ingresa)
                 }
                 binding.btnCompleteRegistration.text = tr(R.string.c_siguiente)
             }
             1 -> {
                 binding.tvStepDescription.text = if (isGoogleMode) {
-                    "Hemos autocompletado tus datos de Google ✨\nSi deseas, ingresa tu número de celular (opcional)."
+                    tr(R.string.c_hemos_autocompletado_tus_datos_de_google)
                 } else {
-                    "Ingresa un número de celular (opcional) para poder contactarte si es necesario."
+                    tr(R.string.c_ingresa_un_numero_de_celular_opcional)
                 }
                 binding.btnCompleteRegistration.text = tr(R.string.c_siguiente)
             }

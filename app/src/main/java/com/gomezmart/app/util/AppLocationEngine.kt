@@ -91,7 +91,7 @@ object AppLocationEngine {
                 c.isNotEmpty() && cn.isNotEmpty() -> "$c, $cn"
                 cn.isNotEmpty() -> cn
                 c.isNotEmpty() -> c
-                else -> "Ubicación general"
+                else -> tr(com.gomezmart.app.R.string.c_ubicacion_general)
             }
         }
     }

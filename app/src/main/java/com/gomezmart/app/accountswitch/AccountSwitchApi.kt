@@ -10,6 +10,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import com.gomezmart.app.util.tr
 
 /**
  * Llamadas a las Cloud Functions de "Cambiar de cuenta" (accountSwitchRegister, accountSwitchToken,
@@ -31,7 +32,7 @@ internal object AccountSwitchApi {
         val keyId = reply.result?.optString("keyId").orEmpty()
         val secret = reply.result?.optString("secret").orEmpty()
         if (keyId.isBlank() || secret.isBlank()) {
-            return Result.failure(AccountSwitchFailure("INTERNAL", "Respuesta incompleta del servidor."))
+            return Result.failure(AccountSwitchFailure("INTERNAL", tr(com.gomezmart.app.R.string.c_respuesta_incompleta_del_servidor)))
         }
         return Result.success(Registered(keyId, secret))
     }
@@ -45,7 +46,7 @@ internal object AccountSwitchApi {
         if (!reply.ok) return Result.failure(AccountSwitchFailure(reply.code, reply.message))
         val token = reply.result?.optString("token").orEmpty()
         return if (token.isBlank()) {
-            Result.failure(AccountSwitchFailure("INTERNAL", "Respuesta incompleta del servidor."))
+            Result.failure(AccountSwitchFailure("INTERNAL", tr(com.gomezmart.app.R.string.c_respuesta_incompleta_del_servidor)))
         } else {
             Result.success(token)
         }
@@ -86,7 +87,7 @@ internal object AccountSwitchApi {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "Fallo llamando a $name: ${e.message}")
-                AiCreditsApi.CallResult(false, code = "NETWORK", message = "Sin conexión a internet.")
+                AiCreditsApi.CallResult(false, code = "NETWORK", message = tr(com.gomezmart.app.R.string.c_sin_conexion_a_internet))
             }
         }
 }

@@ -92,7 +92,7 @@ class AiChatActivity : BaseActivity() {
         if (messages.isEmpty()) {
             messages.add(
                 AiMessage(
-                    "¡Hola! Soy Nexi ✨, tu asesor inteligente en Nexur / GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?",
+                    tr(R.string.c_hola_soy_nexi_tu_asesor_inteligente),
                     false
                 )
             )
@@ -132,7 +132,7 @@ class AiChatActivity : BaseActivity() {
                     messages.clear()
                     messages.add(
                         AiMessage(
-                            "¡Hola! Soy Nexi ✨, tu asesor inteligente en Nexur / GoMezMart. Estoy aquí para ayudarte a analizar tus finanzas, cobranzas de préstamos, ocupación de hotel, ventas de tienda o resolver cualquier duda de tu negocio. ¿En qué te apoyo hoy?",
+                            tr(R.string.c_hola_soy_nexi_tu_asesor_inteligente),
                             false
                         )
                     )
@@ -147,16 +147,16 @@ class AiChatActivity : BaseActivity() {
 
         // Sugerencias rápidas de la Hero Card
         binding.cardSuggestCollections.setOnClickListener {
-            sendMessage("¿A quiénes debo cobrar hoy y cuál es el monto total?")
+            sendMessage(tr(R.string.c_a_quienes_debo_cobrar_hoy_y))
         }
         binding.cardSuggestOverdue.setOnClickListener {
-            sendMessage("¿Qué clientes tienen cuotas vencidas y cuánta mora acumulan?")
+            sendMessage(tr(R.string.c_que_clientes_tienen_cuotas_vencidas_y))
         }
         binding.cardSuggestProfit.setOnClickListener {
-            sendMessage("¿Cuál es el saldo total por cobrar y la ganancia neta acumulada?")
+            sendMessage(tr(R.string.c_cual_es_el_saldo_total_por))
         }
         binding.cardSuggestTips.setOnClickListener {
-            sendMessage("Dame 3 recomendaciones clave para mejorar la recaudación y rentabilidad de mi negocio.")
+            sendMessage(tr(R.string.c_dame_3_recomendaciones_clave_para_mejora))
         }
 
         binding.btnActionWhatsapp.setOnClickListener {
@@ -293,7 +293,7 @@ class AiChatActivity : BaseActivity() {
                     conversationHistory = history,
                     userQuestion = text
                 )
-            } ?: "Lo siento, la IA tardó demasiado en responder en este momento. Por favor, inténtalo de nuevo."
+            } ?: tr(R.string.c_lo_siento_la_ia_tardo_demasiado)
 
             val mentionedClient = clients.find { client -> answer.contains(client.name, ignoreCase = true) }
             val clientPhone = mentionedClient?.phone

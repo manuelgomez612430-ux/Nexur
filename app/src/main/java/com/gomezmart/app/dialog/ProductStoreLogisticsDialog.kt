@@ -181,7 +181,7 @@ object ProductStoreLogisticsDialog {
         root.addView(receiptsRow)
 
         // 2. ESTADO Y HORARIOS
-        sectionHeader("2. ESTADO EN VIVO Y HORARIO DE ATENCIÓN")
+        sectionHeader(tr(R.string.c_2_estado_en_vivo_y_horario))
         var selectedMode = current.availabilityMode
         val cgMode = ChipGroup(context).apply {
             isSingleSelection = true
@@ -217,8 +217,8 @@ object ProductStoreLogisticsDialog {
         }
         val schedulePresets = listOf(
             "Lun–Sáb 8–20h" to ProductStoreConfig.defaultWeeklySchedule(),
-            "Todos los días 8–21h" to ProductStoreConfig.everyDaySchedule(),
-            "Oficina Lun–Sáb" to ProductStoreConfig.weekdayOfficeSchedule()
+            tr(R.string.c_todos_los_dias_8_21h) to ProductStoreConfig.everyDaySchedule(),
+            tr(R.string.c_oficina_lun_sab) to ProductStoreConfig.weekdayOfficeSchedule()
         )
         schedulePresets.forEach { (label, map) ->
             cgSchedulePreset.addView(Chip(context).apply {
@@ -236,12 +236,12 @@ object ProductStoreLogisticsDialog {
         val (tilPrepTime, etPrepTime) = inputBox(
             hint = "Tiempo estimado de despacho / entrega",
             value = current.preparationTimeLabel,
-            helper = "Ej. Entrega en 30–60 min, En el mismo día, 24 a 48 h"
+            helper = tr(R.string.c_ej_entrega_en_30_60_min)
         )
         root.addView(tilPrepTime)
 
         // 3. DELIVERY, RETIRO EN LOCAL Y ENVÍOS NACIONALES
-        sectionHeader("3. ENVÍOS, DELIVERY Y RETIRO EN LOCAL")
+        sectionHeader(tr(R.string.c_3_envios_delivery_y_retiro_en))
         val swDelivery = SwitchMaterial(context).apply {
             text = tr(R.string.c_ofrezco_delivery)
             isChecked = current.offersDelivery
@@ -278,7 +278,7 @@ object ProductStoreLogisticsDialog {
         val (tilZone, etZone) = inputBox(
             hint = "Zona de cobertura de envíos",
             value = current.deliveryZoneLabel,
-            helper = "Ej. Toda la ciudad, Distrito centro, Envíos nacionales"
+            helper = tr(R.string.c_ej_toda_la_ciudad_distrito_centro)
         )
         deliveryBox.addView(tilZone)
         root.addView(deliveryBox)
@@ -314,7 +314,7 @@ object ProductStoreLogisticsDialog {
         val (tilNationalNote, etNationalNote) = inputBox(
             hint = "Agencia / courier nacional (opcional)",
             value = current.nationalShippingNote,
-            helper = "Ej. Shalom, Olva Courier, Marvisur o agencia a coordinar"
+            helper = tr(R.string.c_ej_shalom_olva_courier_marvisur_o)
         )
         tilNationalNote.visibility = if (current.offersNationalShipping) View.VISIBLE else View.GONE
         root.addView(tilNationalNote)

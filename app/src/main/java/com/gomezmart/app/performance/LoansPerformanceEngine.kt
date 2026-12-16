@@ -8,6 +8,7 @@ import com.gomezmart.app.data.LoanPaymentEntity
 import java.util.Calendar
 import java.util.TimeZone
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /** Cálculo puro del Rendimiento de Préstamos: intereses, cobranza, cartera, mora y clientes. */
 object LoansPerformanceEngine {
@@ -147,13 +148,13 @@ object LoansPerformanceEngine {
 
         val health = health(cur, prev, aging)
         val insights = mutableListOf<StorePerformanceEngine.Insight>()
-        if (today.isNotEmpty()) insights += StorePerformanceEngine.Insight("${today.size} ${if (today.size == 1) "cuota vence" else "cuotas vencen"} hoy por ${StorePerformanceEngine.money(today.sumOf { (it.amount - it.amountPaid).coerceAtLeast(0.0) })}. Recuerda cobrar.", StorePerformanceEngine.Insight.Action.DEBTORS)
+        if (today.isNotEmpty()) insights += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_hoy_por_recuerda_cobrar, today.size, if (today.size == 1) "cuota vence" else "cuotas vencen", StorePerformanceEngine.money(today.sumOf { (it.amount - it.amountPaid).coerceAtLeast(0.0) })), StorePerformanceEngine.Insight.Action.DEBTORS)
         riskiest?.let { (id, amt) ->
             val n = unpaid.count { it.dueDate in 1 until now && loans[it.loanId]?.clientId == id }
-            insights += StorePerformanceEngine.Insight("${name(id)} tiene $n ${if (n == 1) "cuota atrasada" else "cuotas atrasadas"} (${StorePerformanceEngine.money(amt)}). Evita renovarle sin garantía.")
+            insights += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_tiene_evita_renovarle_sin_garantia, name(id), n, if (n == 1) "cuota atrasada" else "cuotas atrasadas", StorePerformanceEngine.money(amt)))
         }
-        if (next4[0] > 0) insights += StorePerformanceEngine.Insight("Esta semana deben entrar ${StorePerformanceEngine.money(next4[0])} en cuotas.")
-        if (aging.over30 > 0.009) insights += StorePerformanceEngine.Insight("${StorePerformanceEngine.money(aging.over30)} lleva más de 30 días vencido. Es el dinero con más riesgo de perderse.")
+        if (next4[0] > 0) insights += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_esta_semana_deben_entrar_en_cuotas, StorePerformanceEngine.money(next4[0])))
+        if (aging.over30 > 0.009) insights += StorePerformanceEngine.Insight(tr(com.gomezmart.app.R.string.c_lleva_mas_de_30_dias_vencido, StorePerformanceEngine.money(aging.over30)))
 
         val monthly = run {
             val names = listOf("Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic")
@@ -172,7 +173,7 @@ object LoansPerformanceEngine {
         return Result(
             cur, prev, daily(from), daily(prevFrom), capital, active.size, aging, returnPct, next4,
             activeClients.size, punctual, renew,
-            best?.let { ClientLine(name(it.key), "${it.value.count { l -> l.status == "PAID" }} préstamos pagados · 0 atrasos") },
+            best?.let { ClientLine(name(it.key), tr(com.gomezmart.app.R.string.c_prestamos_pagados_0_atrasos, it.value.count { l -> l.status == "PAID" })) },
             riskiest?.let { ClientLine(name(it.key), StorePerformanceEngine.money(it.value) + " vencido") },
             riskiest?.value ?: 0.0,
             today.size, today.sumOf { (it.amount - it.amountPaid).coerceAtLeast(0.0) },

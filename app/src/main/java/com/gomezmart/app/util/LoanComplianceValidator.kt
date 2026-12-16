@@ -68,27 +68,27 @@ object LoanComplianceValidator {
     fun validateConditionsDraft(config: LoanStoreConfig): List<String> {
         val errors = mutableListOf<String>()
         if (config.minAmount <= 0.0) {
-            errors.add("El monto mínimo debe ser mayor a 0.")
+            errors.add(tr(com.gomezmart.app.R.string.c_el_monto_minimo_debe_ser_mayor))
         }
         if (config.maxAmount < config.minAmount || config.maxAmount <= 0.0) {
-            errors.add("El monto máximo debe ser mayor o igual al monto mínimo.")
+            errors.add(tr(com.gomezmart.app.R.string.c_el_monto_maximo_debe_ser_mayor))
         }
         if (config.minTermCount <= 0 || config.maxTermCount < config.minTermCount) {
-            errors.add("El rango de plazos no es válido.")
+            errors.add(tr(com.gomezmart.app.R.string.c_el_rango_de_plazos_no_es))
         }
         val maxTermDays = LoanSimulatorCalculator.termToDays(config.maxTermCount, config.termUnit)
         if (maxTermDays < MIN_PUBLIC_MAX_TERM_DAYS) {
-            errors.add("Por normativa de transparencia y políticas de tienda, el plazo máximo ofrecido debe ser de al menos 60 días (ej. 2 meses o 9 semanas).")
+            errors.add(tr(com.gomezmart.app.R.string.c_por_normativa_de_transparencia_y_politic))
         }
         if (config.interestRatePercent <= 0.0 || config.interestRatePercent > 300.0) {
-            errors.add("Ingresa una tasa de interés referencial válida mayor a 0%.")
+            errors.add(tr(com.gomezmart.app.R.string.c_ingresa_una_tasa_de_interes_referencial))
         }
         if (config.allowedFrequencies.isEmpty()) {
-            errors.add("Selecciona al menos una frecuencia de pago.")
+            errors.add(tr(com.gomezmart.app.R.string.c_selecciona_al_menos_una_frecuencia_de))
         }
         val scamHits = findProhibitedPhrases(config.feesNote, config.requirementsExtraNote, config.responseTimeLabel)
         if (scamHits.isNotEmpty()) {
-            errors.add("Se detectaron términos prohibidos relacionados con cobros por adelantado o claves bancarias.")
+            errors.add(tr(com.gomezmart.app.R.string.c_se_detectaron_terminos_prohibidos_relaci))
         }
         return errors
     }
@@ -109,7 +109,7 @@ object LoanComplianceValidator {
         val hasValidName = cleanName.length >= 3 && !cleanName.equals("Mi Negocio", ignoreCase = true)
         val hasLogo = !storeLogoUrl.isNullOrBlank()
         val hasCover = !storeCoverUrl.isNullOrBlank()
-        val conditionErrors = if (config.isConditionsConfigured) validateConditionsDraft(config) else listOf("Falta configurar montos, plazos y tasa de interés referencial.")
+        val conditionErrors = if (config.isConditionsConfigured) validateConditionsDraft(config) else listOf(tr(com.gomezmart.app.R.string.c_falta_configurar_montos_plazos_y_tasa))
         val hasValidConditions = config.isConditionsConfigured && conditionErrors.isEmpty()
         val hasRequirements = config.requirementChips.isNotEmpty() || config.requirementsExtraNote.trim().length >= 8
         val hasContactOrZone = storePhone.trim().length >= 6 ||
@@ -121,67 +121,67 @@ object LoanComplianceValidator {
         val items = listOf(
             ComplianceItem(
                 id = "NAME",
-                label = "Nombre comercial y tipo de entidad",
+                label = tr(com.gomezmart.app.R.string.c_nombre_comercial_y_tipo_de_entidad),
                 completed = hasValidName,
-                subtitle = "Cómo te identificarán los clientes",
+                subtitle = tr(com.gomezmart.app.R.string.c_como_te_identificaran_los_clientes),
                 actionLabel = "Editar"
             ),
             ComplianceItem(
                 id = "LOGO",
-                label = "Logo del negocio",
+                label = tr(com.gomezmart.app.R.string.c_logo_del_negocio),
                 completed = hasLogo,
-                subtitle = "Imagen de perfil visible en el Mercado",
+                subtitle = tr(com.gomezmart.app.R.string.c_imagen_de_perfil_visible_en_el),
                 actionLabel = "Subir"
             ),
             ComplianceItem(
                 id = "COVER",
-                label = "Foto de portada",
+                label = tr(com.gomezmart.app.R.string.c_foto_de_portada),
                 completed = hasCover,
-                subtitle = "Banner principal de tu página",
+                subtitle = tr(com.gomezmart.app.R.string.c_banner_principal_de_tu_pagina),
                 actionLabel = "Subir"
             ),
             ComplianceItem(
                 id = "CONDITIONS",
                 label = "Condiciones transparentes",
                 completed = hasValidConditions,
-                subtitle = "Montos, plazo ≥ 60 días y tasa referencial",
+                subtitle = tr(com.gomezmart.app.R.string.c_montos_plazo_60_dias_y_tasa),
                 actionLabel = "Configurar"
             ),
             ComplianceItem(
                 id = "REQUIREMENTS",
-                label = "Requisitos para el solicitante",
+                label = tr(com.gomezmart.app.R.string.c_requisitos_para_el_solicitante),
                 completed = hasRequirements,
-                subtitle = "Qué debe cumplir quien solicita",
+                subtitle = tr(com.gomezmart.app.R.string.c_que_debe_cumplir_quien_solicita),
                 actionLabel = "Editar"
             ),
             ComplianceItem(
                 id = "CONTACT",
-                label = "Contacto o zona de cobertura",
+                label = tr(com.gomezmart.app.R.string.c_contacto_o_zona_de_cobertura),
                 completed = hasContactOrZone,
-                subtitle = "Teléfono, dirección o zona pública",
+                subtitle = tr(com.gomezmart.app.R.string.c_telefono_direccion_o_zona_publica),
                 actionLabel = "Agregar"
             ),
             ComplianceItem(
                 id = "ETHICS",
-                label = "Compromiso ético y legal",
+                label = tr(com.gomezmart.app.R.string.c_compromiso_etico_y_legal_2),
                 completed = hasAcceptedEthics,
-                subtitle = "Declaración de transparencia financiera",
+                subtitle = tr(com.gomezmart.app.R.string.c_declaracion_de_transparencia_financiera),
                 actionLabel = "Aceptar"
             )
         )
 
         val blocking = mutableListOf<String>()
-        if (!hasValidName) blocking.add("Edita el nombre comercial de tu negocio financiero.")
-        if (!hasLogo) blocking.add("Sube el logo de tu negocio.")
-        if (!hasCover) blocking.add("Sube una foto de portada para tu página.")
+        if (!hasValidName) blocking.add(tr(com.gomezmart.app.R.string.c_edita_el_nombre_comercial_de_tu))
+        if (!hasLogo) blocking.add(tr(com.gomezmart.app.R.string.c_sube_el_logo_de_tu_negocio))
+        if (!hasCover) blocking.add(tr(com.gomezmart.app.R.string.c_sube_una_foto_de_portada_para_2))
         if (!hasValidConditions) blocking.addAll(conditionErrors)
-        if (!hasRequirements) blocking.add("Indica al menos un requisito para solicitar un préstamo.")
-        if (!hasContactOrZone) blocking.add("Agrega una zona de cobertura, dirección o número de contacto.")
+        if (!hasRequirements) blocking.add(tr(com.gomezmart.app.R.string.c_indica_al_menos_un_requisito_para))
+        if (!hasContactOrZone) blocking.add(tr(com.gomezmart.app.R.string.c_agrega_una_zona_de_cobertura_direccion))
         val scamHits = findProhibitedPhrases(storeName, storeDescription, config.feesNote, config.requirementsExtraNote)
         if (scamHits.isNotEmpty()) {
-            blocking.add("Tu página contiene frases prohibidas (cobros por adelantado o claves). Corrige el texto antes de publicar.")
+            blocking.add(tr(com.gomezmart.app.R.string.c_tu_pagina_contiene_frases_prohibidas_cob))
         }
-        if (!hasAcceptedEthics) blocking.add("Debes aceptar el Compromiso Ético y Legal antes de publicar.")
+        if (!hasAcceptedEthics) blocking.add(tr(com.gomezmart.app.R.string.c_debes_aceptar_el_compromiso_etico_y))
 
         return ComplianceSummary(items = items, blockingErrors = blocking)
     }

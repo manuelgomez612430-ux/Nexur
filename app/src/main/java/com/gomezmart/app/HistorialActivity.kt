@@ -73,12 +73,12 @@ class HistorialActivity : BaseActivity() {
         ticketBody.append("🏪 *$businessName*\n")
         ticketBody.append("📅 Fecha: $fechaStr\n\n")
         ticketBody.append("🛍️ *Producto:* ${item.nombre}\n")
-        ticketBody.append("📂 Categoría: ${item.categoria}\n")
+        ticketBody.append(tr(R.string.c_categoria_3, item.categoria))
         ticketBody.append("🔢 Cantidad: ${item.unidades} uds\n")
         ticketBody.append("----------------------------\n")
         ticketBody.append("💰 *TOTAL: ${com.gomezmart.app.util.CurrencyManager.format(item.precioSugerido, currency ?: "S/")}*\n")
         ticketBody.append("----------------------------\n")
-        ticketBody.append("¡Gracias por su compra!")
+        ticketBody.append(tr(R.string.c_gracias_por_su_compra))
 
         val intent = Intent(Intent.ACTION_SEND)
         intent.type = "text/plain"
@@ -127,7 +127,7 @@ class HistorialActivity : BaseActivity() {
                     R.id.chipFerreteria -> "Ferretería"
                     R.id.chipHogar -> "Hogar"
                     R.id.chipJugueteria -> "Juguetería"
-                    R.id.chipLibreria -> "Librería y Útiles"
+                    R.id.chipLibreria -> tr(R.string.c_libreria_y_utiles)
                     R.id.chipMascotas -> "Mascotas"
                     R.id.chipRegalos -> "Regalos y Novedades"
                     R.id.chipRepuestos -> "Repuestos Automotriz"

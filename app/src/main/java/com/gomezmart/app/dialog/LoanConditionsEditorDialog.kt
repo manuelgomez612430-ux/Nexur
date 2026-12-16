@@ -249,12 +249,12 @@ object LoanConditionsEditorDialog {
         root.addView(freqRow)
 
         // 4. TASA DE INTERÉS Y FÓRMULA
-        sectionHeader("4. TASA DE INTERÉS REFERENCIAL Y COMISIONES")
+        sectionHeader(tr(R.string.c_4_tasa_de_interes_referencial_y))
         val (tilRate, etRate) = makeInput(
             hint = "Tasa referencial % (ej. 6)",
             initial = if (currentConfig.interestRatePercent > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(currentConfig.interestRatePercent) else "",
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL,
-            helper = "Se mostrará también el equivalente anual referencial para transparencia."
+            helper = tr(R.string.c_se_mostrara_tambien_el_equivalente_anual)
         )
         root.addView(tilRate)
 
@@ -301,7 +301,7 @@ object LoanConditionsEditorDialog {
         root.addView(tilFees)
 
         // 5. PRIVACIDAD DE UBICACIÓN
-        sectionHeader("5. PRIVACIDAD DE UBICACIÓN")
+        sectionHeader(tr(R.string.c_5_privacidad_de_ubicacion))
         val swHideAddress = MaterialSwitch(context).apply {
             text = tr(R.string.c_proteger_direccion_exacta_mostrar_solo_z)
             isChecked = currentConfig.hideExactAddress
@@ -312,7 +312,7 @@ object LoanConditionsEditorDialog {
         val (tilZone, etZone) = makeInput(
             hint = "Zona de cobertura pública (ej. Requena, Loreto)",
             initial = currentConfig.publicZoneLabel,
-            helper = "Recomendado si eres prestamista independiente sin local comercial público."
+            helper = tr(R.string.c_recomendado_si_eres_prestamista_independ)
         )
         root.addView(tilZone)
 

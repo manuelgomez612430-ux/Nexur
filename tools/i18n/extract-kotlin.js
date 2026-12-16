@@ -15,6 +15,11 @@ const MAP_JSON = path.join(__dirname, 'code-map.json');
 const args = process.argv.slice(2);
 const DRY = args.includes('--dry');
 const listOut = args.find(a => !a.startsWith('--'));
+// --wide: segunda pasada más amplia (propiedades como title =, label =, ramas de if/when,
+// textos de PDF/recibos, listas de opciones). Solo frases (con espacio o emoji), nunca
+// textos sueltos de una palabra que podrían ser datos guardados.
+const WIDE = args.includes('--wide');
+const wideLog = [];
 
 const SRC_DIRS = ['app/src/main/java', 'feature_hotel/src/main', 'feature_loans/src/main', 'feature_products/src/main'];
 const HAS_WORD = /[A-Za-zÁÉÍÓÚÑáéíóúñü]{2,}/;
@@ -105,6 +110,34 @@ function isSink(before, nexiFile) {
   return sinks.some(re => re.test(re.flags.includes('m') ? line : tail));
 }
 
+const WIDE_SKIP_FILES = /^(\w*Dao|\w*Migrat\w*|\w*Database\w*|\w*Schema\w*|GeminiHelper|NexiToolbox|ExpenseSmartParser|SpanishInputHelper|NexiIntent\w*|\w*Parser|\w*Prompt\w*)\.kt$/;
+const WIDE_PROP = /(?:^|[\s(,])(?:title|subtitle|message|hint|label|description|helper|helperText|caption|text|contentDescription|statusBannerText|syncStatusText|detailLabel|nexiMessage|userMessage|detailedMessage|placeholder|emptyText|buttonText|actionLabel|subtitleText|titleText|body|summary|headline|reason|tip|note|errorMessage|successMessage|confirmText|cta|ctaText|badge|chipText|footer|header|prompt)\s*=\s*$/;
+const WIDE_CALL = /(?:\.drawText|\bappend|\bappendLine|\.add|\btext|\.text|\btitleRow|\bcreateStyledEditText|\bcreateFieldLabel|\bshowStatus|\bnexiSay|\bappendOrSetTemplate|\.Error|\.empty|\bTile|\bLoadingStep|\bProductDeliveryTagUi|\brequireLoginForGuest|\bsetContentDescription|\bsetTooltipText|Exception|\bshowDialog|\bshowConfirm\w*|\bconfirm|\bsnack\w*|\bnotify\w*|\bshow\w*)\(\s*$/;
+const WIDE_FLOW = /(?:\belse|->|\?:|\+|,|\(|\bthen)\s*$/;
+const WIDE_DENY = /(?:execSQL|rawQuery|@Query|DateFormat\(|ofPattern\(|DateTimeFormatter|NumberFormat|ErrorReporter|\.report\(|recordException|Crashlytics|\.log\(|Timber|setCustomKey|logEvent|Regex\(|\.contains\(|\bput\w*\(|collection\(|document\(|where\w*\(|getString\(|\.get\(|\bto\s*$|Log\.|println|const val|@\w+\(|\bkey\s*=|Key\s*=|\.update\(|\.set\(|mapOf\(|hashMapOf\(|\bfield|SharedPreferences|\.equals|startsWith|endsWith|matches|split\(|replace\(|Intent\(|setAction|action\s*=|\bid\s*=|\bname\s*=|type\s*=|status\s*=|category\s*=|categoria|metodo|method\s*=|unit\s*=|role\s*=|tag\s*=)/;
+// Debe parecer español: tilde, ñ, ¿¡ o una palabra común en minúscula. Evita SQL, claves y nombres técnicos.
+const SPANISH = /[áéíóúñÁÉÍÓÚÑ¿¡]|(?:^|[^\w])(?:de|la|el|los|las|para|con|tu|tus|su|sus|una|un|no|por|que|del|en|y|o|se|es|al|mi|sin|hay|ya|aquí|este|esta|tienes|puedes|hoy|cada|todo|todos|nuevo|nueva)(?=[^\w]|$)/;
+const SQL = /\b(?:AND|OR|NOT|NULL|IS|IN|DROP|TABLE|CREATE|ALTER|INDEX|EXISTS|LIMIT|JOIN|SET|VALUES|INTO|SELECT|UPDATE|DELETE|INSERT|FROM|WHERE)\b/;
+function sentenceLike(plain) {
+  if (!SPANISH.test(plain) || SQL.test(plain)) return false;
+  return /[A-Za-zÁÉÍÓÚÑáéíóúñ]{2,}\s+[A-Za-zÁÉÍÓÚÑáéíóúñ¿¡]/.test(plain) || /^[^\x00-\x7F]/.test(plain.trim()) && /[A-Za-z]{3,}/.test(plain);
+}
+function wideSink(before, lineBefore, plain) {
+  if (/const val[^\n]*=\s*\n?[ \t]*$/.test(before.slice(-120))) return false;
+  if (/\b(?:SELECT|UPDATE|DELETE|INSERT|FROM|WHERE|ORDER BY)\b/.test(plain) || /https?:|\{\"|^[\w.\/-]+$/.test(plain)) return false;
+  const tail = before.slice(-160);
+  if (WIDE_DENY.test(lineBefore)) return false;
+  if (SQL.test(plain)) return false;
+  if (WIDE_PROP.test(lineBefore) || WIDE_PROP.test(tail)) return /[A-Za-zÁÉÍÓÚáéíóúñ]{2,}/.test(plain) && (SPANISH.test(plain) || /^[A-ZÁÉÍÓÚ][a-záéíóúñ]+$/.test(plain.trim()));
+  if (WIDE_CALL.test(tail)) return sentenceLike(plain);
+  // En listas y ramas, los textos en minúscula suelen ser palabras clave que el código busca
+  // ("buenas tardes", "ciento ocho", frases prohibidas): se dejan.
+  const startsLower = /^[a-záéíóúñü]/.test(plain);
+  if (WIDE_FLOW.test(tail)) return !startsLower && sentenceLike(plain);
+  if (/^[ \t]*$/.test(lineBefore)) return !startsLower && sentenceLike(plain);
+  return false;
+}
+
 // Textos que el código compara: no se traducen.
 function collectCompared(files) {
   const set = new Set();
@@ -150,6 +183,11 @@ for (const f of files) {
     const plain = lit.parts.filter(p => p.t === 's').map(p => p.v).join('');
     const rawText = src.slice(i + 1, lit.end - 1);
     let ok = !lineBefore.includes('//') && isSink(before, nexiFile) && HAS_WORD.test(plain) && !compared.has(rawText);
+    if (!ok && WIDE && !WIDE_SKIP_FILES.test(path.basename(f)) && !lineBefore.includes('//') && !/^\s*\*/.test(lineBefore)
+        && HAS_WORD.test(plain) && !compared.has(rawText) && wideSink(before, lineBefore, plain)) {
+      ok = true;
+      wideLog.push(path.relative(ROOT, f) + ':' + (src.slice(0, i).split('\n').length) + '\t' + lineBefore.trim().slice(-40) + ' «' + rawText.slice(0, 70) + '»');
+    }
     // Assign "text =" como argumento con nombre: dejarlo (podría ser un dato).
     if (ok && /^[ \t]*(?:text|hint)\s*=\s*$/.test(lineBefore)) {
       const rest = src.slice(lit.end, src.indexOf('\n', lit.end));
@@ -201,5 +239,6 @@ if (!DRY) {
   fs.writeFileSync(OUT_XML, xml);
   fs.writeFileSync(MAP_JSON, JSON.stringify(Object.fromEntries(entries.map(e => [e.key, e.text])), null, 1));
 }
+if (WIDE && process.env.WIDE_LOG) fs.writeFileSync(process.env.WIDE_LOG, wideLog.join('\n') + '\n');
 if (listOut) fs.writeFileSync(listOut, entries.map(e => `${e.key}\t${e.text.replace(/\n/g, '\\n')}`).join('\n') + '\n');
 console.log(`literales: ${total} en ${filesChanged} archivos, textos únicos: ${entries.length}, excluidos por comparación: ${compared.size}`);

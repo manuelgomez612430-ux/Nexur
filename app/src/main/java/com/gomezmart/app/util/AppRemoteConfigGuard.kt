@@ -288,7 +288,7 @@ object AppRemoteConfigGuard {
             val title = doc.getString("maintenance_title")?.takeIf { it.isNotBlank() }
                 ?: "Estamos mejorando GoMezMart 🛠️"
             val message = doc.getString("maintenance_message")?.takeIf { it.isNotBlank() }
-                ?: "La aplicación se encuentra en mantenimiento temporal. Volveremos muy pronto."
+                ?: tr(com.gomezmart.app.R.string.c_la_aplicacion_se_encuentra_en_mantenimie)
             val key = "MAINT:$title:$message"
             if (activeBlockingDialog?.isShowing == true && activeBlockingKey == key) return
             dismissDialogs()
@@ -312,9 +312,9 @@ object AppRemoteConfigGuard {
         }
         if (minVersionCode > BuildConfig.VERSION_CODE.toLong()) {
             val title = doc.getString("update_title")?.takeIf { it.isNotBlank() }
-                ?: "Nueva versión disponible 🚀"
+                ?: tr(com.gomezmart.app.R.string.c_nueva_version_disponible)
             val message = doc.getString("update_message")?.takeIf { it.isNotBlank() }
-                ?: "Actualiza GoMezMart para disfrutar las últimas mejoras y correcciones de seguridad."
+                ?: tr(com.gomezmart.app.R.string.c_actualiza_gomezmart_para_disfrutar_las_u)
             val updateUrl = com.gomezmart.app.Updater.resolveSafePlayStoreUrl(
                 activity,
                 doc.getString("update_url")

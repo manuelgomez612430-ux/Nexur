@@ -202,18 +202,18 @@ object AiCreditsManager {
     }
 
     fun ledgerLabel(type: String): String = when (type) {
-        "WELCOME_GRANT" -> "🎁 Regalo de bienvenida del plan"
-        "MONTHLY_PLAN_GRANT" -> "🎁 Regalo mensual del plan"
-        "PACK_PURCHASE" -> "🛒 Compra de créditos"
+        "WELCOME_GRANT" -> tr(com.gomezmart.app.R.string.c_regalo_de_bienvenida_del_plan)
+        "MONTHLY_PLAN_GRANT" -> tr(com.gomezmart.app.R.string.c_regalo_mensual_del_plan)
+        "PACK_PURCHASE" -> tr(com.gomezmart.app.R.string.c_compra_de_creditos)
         "PACK_VOIDED" -> "↩️ Compra reembolsada"
         "STUDIO_SPEND" -> "📸 Estudio IA"
-        "STUDIO_REFUND" -> "↩️ Devolución por fotos no logradas"
-        "AD_REWARD" -> "📺 Crédito por ver anuncios"
-        "FREE_TRIAL" -> "🎁 Prueba gratis del Estudio IA"
-        "ADMIN_ADJUST" -> "🛠️ Ajuste de soporte"
-        "FEATURED" -> "⭐ Destacado en el Mercado"
-        "FEATURED_REFUND" -> "↩️ Devolución de un destacado"
-        "NEXI_SPEND" -> "🤖 Tarea de Nexi"
+        "STUDIO_REFUND" -> tr(com.gomezmart.app.R.string.c_devolucion_por_fotos_no_logradas)
+        "AD_REWARD" -> tr(com.gomezmart.app.R.string.c_credito_por_ver_anuncios)
+        "FREE_TRIAL" -> tr(com.gomezmart.app.R.string.c_prueba_gratis_del_estudio_ia)
+        "ADMIN_ADJUST" -> tr(com.gomezmart.app.R.string.c_ajuste_de_soporte)
+        "FEATURED" -> tr(com.gomezmart.app.R.string.c_destacado_en_el_mercado)
+        "FEATURED_REFUND" -> tr(com.gomezmart.app.R.string.c_devolucion_de_un_destacado)
+        "NEXI_SPEND" -> tr(com.gomezmart.app.R.string.c_tarea_de_nexi)
         else -> "Movimiento"
     }
 

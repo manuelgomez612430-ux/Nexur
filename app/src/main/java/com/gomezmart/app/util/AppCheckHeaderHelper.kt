@@ -57,7 +57,7 @@ object AppCheckHeaderHelper {
             val token = withTimeoutOrNull(timeoutMs) {
                 FirebaseAppCheck.getInstance().getAppCheckToken(forceRefresh).await()?.token
             }?.takeIf { it.isNotBlank() }
-            if (token == null) lastFailure = lastFailure ?: "Sin respuesta de Play Integrity en ${timeoutMs} ms"
+            if (token == null) lastFailure = lastFailure ?: tr(com.gomezmart.app.R.string.c_sin_respuesta_de_play_integrity_en, timeoutMs)
             else lastFailure = null
             token
         } catch (e: kotlinx.coroutines.CancellationException) {

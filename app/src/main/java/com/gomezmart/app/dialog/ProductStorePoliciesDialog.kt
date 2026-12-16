@@ -58,18 +58,18 @@ object ProductStorePoliciesDialog {
         val presets = listOf(
             Triple(
                 ProductStoreConfig.RETURN_EXCHANGE_7_DAYS,
-                "Cambios hasta 7 días",
-                "Cambios por falla de fábrica o error de envío dentro de 7 días con comprobante y empaque intacto."
+                tr(com.gomezmart.app.R.string.c_cambios_hasta_7_dias),
+                tr(com.gomezmart.app.R.string.c_cambios_por_falla_de_fabrica_o)
             ),
             Triple(
                 ProductStoreConfig.RETURN_EXCHANGE_3_DAYS,
-                "Cambios hasta 3 días",
-                "Cambios o reposición dentro de 3 días calendario presentando el producto sin uso y comprobante."
+                tr(com.gomezmart.app.R.string.c_cambios_hasta_3_dias),
+                tr(com.gomezmart.app.R.string.c_cambios_o_reposicion_dentro_de_3)
             ),
             Triple(
                 ProductStoreConfig.RETURN_WARRANTY_DEFECT,
-                "Garantía por falla",
-                "Reposición o cambio inmediato si el producto llega dañado, vencido o con falla de fábrica."
+                tr(com.gomezmart.app.R.string.c_garantia_por_falla),
+                tr(com.gomezmart.app.R.string.c_reposicion_o_cambio_inmediato_si_el)
             ),
             Triple(
                 ProductStoreConfig.RETURN_CUSTOM,
@@ -125,7 +125,7 @@ object ProductStorePoliciesDialog {
         ).apply {
             hint = tr(com.gomezmart.app.R.string.c_resumen_de_garantia_o_autenticidad)
             boxBackgroundMode = TextInputLayout.BOX_BACKGROUND_OUTLINE
-            helperText = "Ej. Productos originales sellados con garantía de tienda"
+            helperText = tr(com.gomezmart.app.R.string.c_ej_productos_originales_sellados_con_gar)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT

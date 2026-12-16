@@ -220,7 +220,7 @@ class TeamWorkActivity : BaseActivity() {
         }
         infoPanel.addView(TextView(this).apply {
             text = tr(com.gomezmart.app.R.string.c_aqui_se_reparten_las_tareas_del) +
-                "Nexi pide la limpieza sola cuando una habitación queda por limpiar."
+                tr(com.gomezmart.app.R.string.c_nexi_pide_la_limpieza_sola_cuando)
             textSize = 13f
         }, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         infoPanel.addView(Button(this).apply {
@@ -301,7 +301,7 @@ class TeamWorkActivity : BaseActivity() {
         actionButton.visibility = View.GONE
         content.addView(TextView(this).apply {
             text = message.ifBlank {
-                "Las tareas y pagos del equipo son del plan PRO o Empresarial y se activan cuando tienes al menos un colaborador."
+                tr(com.gomezmart.app.R.string.c_las_tareas_y_pagos_del_equipo)
             }
             textSize = 15f
             setPadding(8.px(), 24.px(), 8.px(), 8.px())
@@ -369,7 +369,7 @@ class TeamWorkActivity : BaseActivity() {
 
     private fun showError() {
         content.removeAllViews()
-        emptyText("No se pudo cargar. Revisa tu conexión o tus permisos.")
+        emptyText(tr(com.gomezmart.app.R.string.c_no_se_pudo_cargar_revisa_tu))
     }
 
     // ------------------------------------------------------------------ tareas
@@ -387,7 +387,7 @@ class TeamWorkActivity : BaseActivity() {
         val list = all.filter { showClosed || it.isOpen || (!coordinator && it.completedAt > System.currentTimeMillis() - 86_400_000L) }
             .sortedWith(compareBy<TeamTask>({ order.indexOf(it.status) }, { if (it.priority == "URGENT") 0 else 1 }, { -it.createdAt }))
         if (list.isEmpty()) {
-            emptyText(if (coordinator) "No hay tareas abiertas. Crea una con «Nueva tarea»." else "No tienes tareas pendientes. 🎉")
+            emptyText(if (coordinator) "No hay tareas abiertas. Crea una con «Nueva tarea»." else tr(com.gomezmart.app.R.string.c_no_tienes_tareas_pendientes))
             return
         }
         list.forEach { content.addView(taskCard(it, coordinator), marginParams(0, 0, 0, 8)) }
@@ -495,7 +495,7 @@ class TeamWorkActivity : BaseActivity() {
 
     private fun reportDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20.px(), 8.px(), 20.px(), 0) }
-        val title = EditText(this).apply { hint = "¿Qué pasa? (ej. falta jabón en la 5)" }
+        val title = EditText(this).apply { hint = tr(com.gomezmart.app.R.string.c_que_pasa_ej_falta_jabon_en) }
         val notes = EditText(this).apply { hint = "Detalle (opcional)" }
         box.addView(title); box.addView(notes)
         AlertDialog.Builder(this)
@@ -515,11 +515,11 @@ class TeamWorkActivity : BaseActivity() {
 
     private fun newTaskDialog() {
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(20.px(), 8.px(), 20.px(), 0) }
-        val title = EditText(this).apply { hint = "Qué hay que hacer" }
+        val title = EditText(this).apply { hint = tr(com.gomezmart.app.R.string.c_que_hay_que_hacer) }
         val notes = EditText(this).apply { hint = "Detalle (opcional)" }
         val kinds = kindOptions()
         val kindSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@TeamWorkActivity, android.R.layout.simple_spinner_dropdown_item, kinds.map { it.second }) }
-        val assigneeLabel = TextView(this).apply { text = "A quién: el rol que corresponde"; setPadding(0, 8.px(), 0, 0) }
+        val assigneeLabel = TextView(this).apply { text = tr(com.gomezmart.app.R.string.c_a_quien_el_rol_que_corresponde); setPadding(0, 8.px(), 0, 0) }
         var assigneeUid: String? = null
         var assigneeRole: String? = null
         val chooseBtn = Button(this).apply {
@@ -538,7 +538,7 @@ class TeamWorkActivity : BaseActivity() {
             text = tr(com.gomezmart.app.R.string.c_programar_inicio); isAllCaps = false
             setOnClickListener { pickDateTime { ms -> scheduledFor = ms; whenLabel.text = tr(com.gomezmart.app.R.string.c_empieza, dateFmt.format(Date(ms))) } }
         }
-        val dueLabel = TextView(this).apply { text = "Sin fecha límite" }
+        val dueLabel = TextView(this).apply { text = tr(com.gomezmart.app.R.string.c_sin_fecha_limite) }
         val dueBtn = Button(this).apply {
             text = tr(com.gomezmart.app.R.string.c_fecha_limite); isAllCaps = false
             setOnClickListener { pickDateTime { ms -> dueAt = ms; dueLabel.text = tr(com.gomezmart.app.R.string.c_vence_2, dateFmt.format(Date(ms))) } }
@@ -590,7 +590,7 @@ class TeamWorkActivity : BaseActivity() {
 
     private fun renderActivity(list: List<TeamActivityEntry>) {
         content.removeAllViews()
-        if (list.isEmpty()) { emptyText("Todavía no hay actividad del equipo."); return }
+        if (list.isEmpty()) { emptyText(tr(com.gomezmart.app.R.string.c_todavia_no_hay_actividad_del_equipo)); return }
         list.forEach { e ->
             val c = card()
             c.addView(line(e.text, 14f, color = "#0F172A"))
@@ -644,7 +644,7 @@ class TeamWorkActivity : BaseActivity() {
         if (manager) {
             content.addView(line("Sueldos programados", 15f, bold = true, color = "#0F172A"))
             val persons = people.ifEmpty { payrolls.values.map { TeamWorkPerson(it.memberUid, it.memberName, "") } }
-            if (persons.isEmpty()) emptyText("Aún no hay personas en el equipo de este negocio.")
+            if (persons.isEmpty()) emptyText(tr(com.gomezmart.app.R.string.c_aun_no_hay_personas_en_el))
             persons.forEach { p ->
                 val c = card()
                 val pr = payrolls[p.uid]
@@ -661,11 +661,11 @@ class TeamWorkActivity : BaseActivity() {
         } else {
             val pr = payrolls[myUid]
             content.addView(line(if (pr != null && pr.active) {
-                "Tu ${pr.concept.lowercase()}: ${money(pr.amount)} · ${TeamWork.frequencyLabel(pr.frequency)} · próximo pago ${dayFmt.format(Date(pr.nextPayDate))}"
-            } else "El dueño aún no programó tu pago.", 14f, color = "#0F172A"))
+                tr(com.gomezmart.app.R.string.c_tu_proximo_pago, pr.concept.lowercase(), money(pr.amount), TeamWork.frequencyLabel(pr.frequency), dayFmt.format(Date(pr.nextPayDate)))
+            } else tr(com.gomezmart.app.R.string.c_el_dueno_aun_no_programo_tu), 14f, color = "#0F172A"))
         }
         content.addView(line("Pagos registrados", 15f, bold = true, color = "#0F172A").apply { setPadding(0, 12.px(), 0, 4.px()) })
-        if (payments.isEmpty()) emptyText("Todavía no hay pagos registrados.")
+        if (payments.isEmpty()) emptyText(tr(com.gomezmart.app.R.string.c_todavia_no_hay_pagos_registrados))
         payments.forEach { p ->
             val c = card()
             val void = p.status == "VOID"
@@ -675,7 +675,7 @@ class TeamWorkActivity : BaseActivity() {
             if (p.note.isNotBlank()) c.addView(line(p.note, 12f))
             if (TeamWork.isOwner(this) && !void) {
                 c.setOnLongClickListener {
-                    askNoteThen("Motivo para anular este pago") { reason ->
+                    askNoteThen(tr(com.gomezmart.app.R.string.c_motivo_para_anular_este_pago)) { reason ->
                         lifecycleScope.launch {
                             val r = TeamWork.voidPayment(ownerUid, p.id, reason)
                             Toast.makeText(this@TeamWorkActivity, if (r.ok) "Pago anulado" else r.message, Toast.LENGTH_LONG).show()
@@ -687,7 +687,7 @@ class TeamWorkActivity : BaseActivity() {
             content.addView(c, marginParams(0, 0, 0, 6))
         }
         if (TeamWork.isOwner(this) && payments.any { it.status != "VOID" }) {
-            content.addView(line("Mantén presionado un pago para anularlo si se registró mal.", 11f, color = "#94A3B8"))
+            content.addView(line(tr(com.gomezmart.app.R.string.c_manten_presionado_un_pago_para_anularlo), 11f, color = "#94A3B8"))
         }
     }
 
@@ -718,12 +718,12 @@ class TeamWorkActivity : BaseActivity() {
             setSelection(freqs.indexOf(current?.frequency ?: "MONTHLY").coerceAtLeast(0))
         }
         var next = current?.nextPayDate ?: 0L
-        val nextLabel = TextView(this).apply { text = if (next > 0) "Próximo pago: ${dayFmt.format(Date(next))}" else "Elige la fecha del próximo pago" }
+        val nextLabel = TextView(this).apply { text = if (next > 0) "Próximo pago: ${dayFmt.format(Date(next))}" else tr(com.gomezmart.app.R.string.c_elige_la_fecha_del_proximo_pago) }
         val nextBtn = Button(this).apply {
             text = tr(com.gomezmart.app.R.string.c_fecha_del_proximo_pago); isAllCaps = false
             setOnClickListener { pickDate { ms -> next = ms; nextLabel.text = tr(com.gomezmart.app.R.string.c_proximo_pago, dayFmt.format(Date(ms))) } }
         }
-        val active = CheckBox(this).apply { text = "Activo (avisar el día de pago)"; isChecked = current?.active ?: true }
+        val active = CheckBox(this).apply { text = tr(com.gomezmart.app.R.string.c_activo_avisar_el_dia_de_pago); isChecked = current?.active ?: true }
         listOf(amount, concept, freqSpinner, nextLabel, nextBtn, active).forEach { box.addView(it) }
         AlertDialog.Builder(this)
             .setTitle(tr(com.gomezmart.app.R.string.c_pago_programado_de, p.name))
@@ -749,7 +749,7 @@ class TeamWorkActivity : BaseActivity() {
         val methodSpinner = Spinner(this).apply { adapter = ArrayAdapter(this@TeamWorkActivity, android.R.layout.simple_spinner_dropdown_item, methods) }
         val note = EditText(this).apply { hint = "Nota (opcional)" }
         val canExpense = TeamAccess.can(this, TeamPermissions.EXPENSES)
-        val asExpense = CheckBox(this).apply { text = "Anotar también en Gastos (Sueldos)"; isChecked = canExpense; visibility = if (canExpense) View.VISIBLE else View.GONE }
+        val asExpense = CheckBox(this).apply { text = tr(com.gomezmart.app.R.string.c_anotar_tambien_en_gastos_sueldos); isChecked = canExpense; visibility = if (canExpense) View.VISIBLE else View.GONE }
         listOf(amount, concept, period, methodSpinner, note, asExpense).forEach { box.addView(it) }
         AlertDialog.Builder(this)
             .setTitle(tr(com.gomezmart.app.R.string.c_pago_a, p.name))

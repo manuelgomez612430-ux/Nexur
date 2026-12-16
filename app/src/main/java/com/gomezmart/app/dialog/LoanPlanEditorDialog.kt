@@ -117,11 +117,11 @@ object LoanPlanEditorDialog {
         }
         root.addView(cgCat)
 
-        val (tilTitle, etTitle) = makeInput("Nombre del plan (ej. Capital de Trabajo)", base.title)
+        val (tilTitle, etTitle) = makeInput(tr(R.string.c_nombre_del_plan_ej_capital_de), base.title)
         (tilTitle.layoutParams as LinearLayout.LayoutParams).topMargin = dp(10)
         root.addView(tilTitle)
 
-        val (tilSub, etSub) = makeInput("Descripción breve (para quién es ideal)", base.subtitle)
+        val (tilSub, etSub) = makeInput(tr(R.string.c_descripcion_breve_para_quien_es_ideal), base.subtitle)
         root.addView(tilSub)
 
         val (tilTag, etTag) = makeInput("Etiqueta destacada (ej. En 24h, Sin aval)", base.highlightTag)
@@ -130,12 +130,12 @@ object LoanPlanEditorDialog {
         // Montos
         val amtRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilMinAmt, etMinAmt) = makeInput(
-            "Monto mín. (ej. 300)",
+            tr(R.string.c_monto_min_ej_300),
             if (existingPlan != null && base.minAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(base.minAmount) else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
         val (tilMaxAmt, etMaxAmt) = makeInput(
-            "Monto máx. (ej. 2000)",
+            tr(R.string.c_monto_max_ej_2000),
             if (existingPlan != null && base.maxAmount > 0) com.gomezmart.app.util.CurrencyManager.formatNumber(base.maxAmount) else "",
             InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
         )
@@ -148,12 +148,12 @@ object LoanPlanEditorDialog {
         // Plazos
         val termRow = LinearLayout(context).apply { orientation = LinearLayout.HORIZONTAL }
         val (tilMinT, etMinT) = makeInput(
-            "Plazo mín. (ej. 2)",
+            tr(R.string.c_plazo_min_ej_2),
             if (existingPlan != null && base.minTermCount > 0) base.minTermCount.toString() else "",
             InputType.TYPE_CLASS_NUMBER
         )
         val (tilMaxT, etMaxT) = makeInput(
-            "Plazo máx. (ej. 6)",
+            tr(R.string.c_plazo_max_ej_6),
             if (existingPlan != null && base.maxTermCount > 0) base.maxTermCount.toString() else "",
             InputType.TYPE_CLASS_NUMBER
         )

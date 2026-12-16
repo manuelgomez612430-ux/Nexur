@@ -19,7 +19,7 @@ class MessageDetailActivity : BaseActivity() {
         applyWindowInsetsMargins(binding.btnBackDetail, applyTop = true, applyBottom = false)
         applyWindowInsetsHeight(binding.headerBackground, applyTop = true, applyBottom = false)
 
-        val title = intent.getStringExtra("EXTRA_TITLE") ?: "Sin Título"
+        val title = intent.getStringExtra("EXTRA_TITLE") ?: tr(R.string.c_sin_titulo)
         val content = intent.getStringExtra("EXTRA_CONTENT")
         val timestamp = intent.getLongExtra("EXTRA_TIME", 0L)
 

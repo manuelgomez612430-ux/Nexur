@@ -6,6 +6,7 @@ import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import com.gomezmart.app.util.NotificationHelper
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 class MyFirebaseMessagingService : FirebaseMessagingService() {
 
@@ -24,7 +25,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
             val message = remoteMessage.data["message"]
                 ?: remoteMessage.notification?.body
                 ?: remoteMessage.data["total"]
-                ?: "Tienes una nueva notificación"
+                ?: tr(com.gomezmart.app.R.string.c_tienes_una_nueva_notificacion)
             val chatId = remoteMessage.data["chatId"]
             val senderId = remoteMessage.data["senderId"]
             val senderPhoto = remoteMessage.data["senderPhoto"]
@@ -166,7 +167,7 @@ class MyFirebaseMessagingService : FirebaseMessagingService() {
         // 2. Procesar notificación directa de sistema (Notification Payload)
         remoteMessage.notification?.let {
             val title = it.title ?: "GoMezMart"
-            val body = it.body ?: "Nueva notificación recibida"
+            val body = it.body ?: tr(com.gomezmart.app.R.string.c_nueva_notificacion_recibida)
             val localIntent = android.content.Intent("com.gomezmart.app.NEW_CHAT_MESSAGE").apply {
                 setPackage(packageName)
             }

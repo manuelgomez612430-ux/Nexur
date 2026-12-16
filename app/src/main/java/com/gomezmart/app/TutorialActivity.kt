@@ -59,56 +59,56 @@ class TutorialActivity : BaseActivity() {
         slides = if (businessType == "LOANS") {
             listOf(
                 TutorialSlide(
-                    "¡Bienvenido a GoMezMart Préstamos! 💰",
-                    "Tu aliado inteligente para la gestión de créditos y cobranzas. Mantén tus cuentas claras y seguras.",
+                    tr(R.string.c_bienvenido_a_gomezmart_prestamos),
+                    tr(R.string.c_tu_aliado_inteligente_para_la_gestion),
                     R.drawable.gomezmart_logo
                 ),
                 TutorialSlide(
-                    "👤 Cartera de Clientes",
-                    "Organiza a tus clientes, guarda sus datos de contacto y fotos de garantía para mayor seguridad.",
+                    tr(R.string.c_cartera_de_clientes),
+                    tr(R.string.c_organiza_a_tus_clientes_guarda_sus),
                     android.R.drawable.ic_menu_my_calendar
                 ),
                 TutorialSlide(
-                    "💵 Préstamos Rápidos",
-                    "Registra nuevos créditos en segundos. Calcula cuotas e intereses automáticamente con nuestra calculadora integrada.",
+                    tr(R.string.c_prestamos_rapidos),
+                    tr(R.string.c_registra_nuevos_creditos_en_segundos_cal),
                     android.R.drawable.ic_menu_add
                 ),
                 TutorialSlide(
-                    "📊 Control de Cobros",
-                    "Visualiza cuánto has prestado, cuánto has recuperado y tu utilidad neta en tiempo real.",
+                    tr(R.string.c_control_de_cobros),
+                    tr(R.string.c_visualiza_cuanto_has_prestado_cuanto_has),
                     android.R.drawable.ic_menu_compass
                 ),
                 TutorialSlide(
-                    "🔒 Respaldo en la Nube",
-                    "Nunca pierdas tus cuentas. Sincronizamos toda tu información con tu cuenta de Google automáticamente.",
+                    tr(R.string.c_respaldo_en_la_nube),
+                    tr(R.string.c_nunca_pierdas_tus_cuentas_sincronizamos),
                     android.R.drawable.ic_lock_lock
                 )
             )
         } else {
             listOf(
                 TutorialSlide(
-                    "¡Bienvenido a GoMezMart! 🚀",
-                    "Tu sistema inteligente de gestión comercial. Aquí podrás controlar tu inventario, ventas y rendimiento en tiempo real.",
+                    tr(R.string.c_bienvenido_a_gomezmart_2),
+                    tr(R.string.c_tu_sistema_inteligente_de_gestion_comerc),
                     R.drawable.gomezmart_logo
                 ),
                 TutorialSlide(
-                    "📦 Gestión de Inventario",
-                    "Registra tus productos, controla el stock y visualiza tu inversión total con solo un vistazo.",
+                    tr(R.string.c_gestion_de_inventario),
+                    tr(R.string.c_registra_tus_productos_controla_el_stock),
                     android.R.drawable.ic_menu_save
                 ),
                 TutorialSlide(
-                    "💸 Ventas Rápidas",
-                    "Realiza ventas usando el escáner de códigos de barras o búsqueda inteligente. ¡Emite comprobantes al instante!",
+                    tr(R.string.c_ventas_rapidas),
+                    tr(R.string.c_realiza_ventas_usando_el_escaner_de),
                     android.R.drawable.ic_menu_add
                 ),
                 TutorialSlide(
-                    "📈 Análisis de Rendimiento",
-                    "Mide el crecimiento de tu negocio con gráficos detallados de utilidad, gastos y ticket promedio.",
+                    tr(R.string.c_analisis_de_rendimiento),
+                    tr(R.string.c_mide_el_crecimiento_de_tu_negocio),
                     android.R.drawable.ic_menu_compass
                 ),
                 TutorialSlide(
-                    "🔒 Sincronización Segura",
-                    "Tus datos están protegidos en la nube. Accede desde cualquier dispositivo con tu cuenta de Google.",
+                    tr(R.string.c_sincronizacion_segura),
+                    tr(R.string.c_tus_datos_estan_protegidos_en_la),
                     android.R.drawable.ic_lock_lock
                 )
             )

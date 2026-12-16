@@ -168,7 +168,7 @@ class LoansClientsActivity : BaseActivity() {
                 }
             }
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión (modo local)"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion_modo_local)
                 color = android.graphics.Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
                 animation = null
@@ -180,7 +180,7 @@ class LoansClientsActivity : BaseActivity() {
                 animation = null
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = android.graphics.Color.parseColor("#3B82F6")
                 iconRes = android.R.drawable.stat_sys_download_done
                 animation = null

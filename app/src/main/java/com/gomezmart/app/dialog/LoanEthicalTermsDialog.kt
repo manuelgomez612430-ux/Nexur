@@ -39,11 +39,11 @@ object LoanEthicalTermsDialog {
         })
 
         val bullets = listOf(
-            "1. Identidad y condiciones reales: Toda la información, tasas referenciales y plazos publicados son veraces y verificables.",
-            "2. Cero cobros por adelantado: Nunca pediré transferencias, depósitos ni pagos previos para 'aprobar', 'asegurar' o 'liberar' un préstamo.",
-            "3. Trato ético y legal: No ejerceré amenazas, hostigamiento, extorsión ni acceso indebido a contactos o datos privados del cliente.",
-            "4. Transparencia previa al acuerdo: Informaré claramente el monto total a pagar, tasa, plazo y condiciones antes de formalizar cualquier préstamo.",
-            "5. Deslinde y moderación: Reconozco que GoMezMart solo brinda un escaparate de contacto y puede suspender la página inmediatamente ante denuncias fundamentadas."
+            tr(R.string.c_1_identidad_y_condiciones_reales_toda),
+            tr(R.string.c_2_cero_cobros_por_adelantado_nunca),
+            tr(R.string.c_3_trato_etico_y_legal_no),
+            tr(R.string.c_4_transparencia_previa_al_acuerdo_inform),
+            tr(R.string.c_5_deslinde_y_moderacion_reconozco_que)
         )
 
         bullets.forEach { line ->

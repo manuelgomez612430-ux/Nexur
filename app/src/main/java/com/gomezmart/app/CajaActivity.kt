@@ -294,7 +294,7 @@ class CajaActivity : BaseActivity() {
         binding.tvVentasTotal.text = money(summary.totalSales)
         binding.tvVentasTickets.text = if (summary.ticketCount > 0)
             "${summary.ticketCount} ${if (summary.ticketCount == 1) "ticket" else "tickets"} · prom. ${money(summary.averageTicket)}"
-        else "Sin ventas todavía"
+        else tr(R.string.c_sin_ventas_todavia)
         binding.tvCajaEfectivoMetodo.text = moneyWithPct(summary.cashSales, summary.totalSales)
         binding.tvCajaDigital.text = moneyWithPct(summary.digitalSales, summary.totalSales)
         binding.tvCajaTarjeta.text = moneyWithPct(summary.cardSales, summary.totalSales)
@@ -331,7 +331,7 @@ class CajaActivity : BaseActivity() {
     private fun buildTimeline(session: CashSessionEntity): List<TimelineItem> {
         val items = mutableListOf<TimelineItem>()
         items += TimelineItem(
-            session.startTime, "▶", R.drawable.bg_caja_circle_slate, "Apertura de caja",
+            session.startTime, "▶", R.drawable.bg_caja_circle_slate, tr(R.string.c_apertura_de_caja),
             "${timeFmt.format(Date(session.startTime))}${session.openedBy.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()}",
             money(session.initialAmount), R.color.slate_700
         )
@@ -400,7 +400,7 @@ class CajaActivity : BaseActivity() {
         }
         binding.tvMovimientosTitle.text = tr(R.string.c_movimientos_del_turno, timeline.size)
         binding.btnMasMovimientos.visibility = if (timeline.size > MOVEMENTS_PREVIEW) View.VISIBLE else View.GONE
-        binding.btnMasMovimientos.text = if (showAllMovements) "Ver menos" else "Ver todos (${timeline.size})"
+        binding.btnMasMovimientos.text = if (showAllMovements) "Ver menos" else tr(R.string.c_ver_todos, timeline.size)
     }
 
     // =====================================================================
@@ -442,7 +442,7 @@ class CajaActivity : BaseActivity() {
                 Toast.makeText(this@CajaActivity, tr(R.string.c_ya_hay_una_caja_abierta), Toast.LENGTH_SHORT).show()
             } else {
                 binding.etCajaMonto.text?.clear()
-                nexiMoney("¡Caja abierta! Empiezas con ${money(opened.initialAmount)} 💰")
+                nexiMoney(tr(R.string.c_caja_abierta_empiezas_con, money(opened.initialAmount)))
             }
             refresh()
         }
@@ -463,15 +463,15 @@ class CajaActivity : BaseActivity() {
         fun applyType() {
             val (title, hint, button, reasons) = when (type) {
                 CashRegisterMath.TYPE_IN -> Quad4(
-                    "Registrar ingreso", "Efectivo que entra al cajón y no es una venta (ej. sencillo que trajiste).",
-                    "Guardar ingreso", listOf("Sencillo para cambio", "Aporte del dueño", "Cobro de deuda", "Devolución")
+                    "Registrar ingreso", tr(R.string.c_efectivo_que_entra_al_cajon_y),
+                    "Guardar ingreso", listOf(tr(R.string.c_sencillo_para_cambio), tr(R.string.c_aporte_del_dueno), tr(R.string.c_cobro_de_deuda), "Devolución")
                 )
                 CashRegisterMath.TYPE_WITHDRAWAL -> Quad4(
-                    "Registrar retiro", "Dinero que sacas para depositar o guardar. No es un gasto del negocio.",
-                    "Guardar retiro", listOf("Depósito al banco", "Retiro del dueño", "Caja fuerte", "Pago de préstamo")
+                    "Registrar retiro", tr(R.string.c_dinero_que_sacas_para_depositar_o),
+                    "Guardar retiro", listOf(tr(R.string.c_deposito_al_banco), tr(R.string.c_retiro_del_dueno), "Caja fuerte", tr(R.string.c_pago_de_prestamo))
                 )
                 else -> Quad4(
-                    "Registrar egreso", "Pago hecho con efectivo del cajón (proveedor, pasaje, compra menor).",
+                    "Registrar egreso", tr(R.string.c_pago_hecho_con_efectivo_del_cajon),
                     "Guardar egreso", listOf("Pago a proveedor", "Movilidad", "Compra menor", "Adelanto a personal")
                 )
             }
@@ -577,9 +577,9 @@ class CajaActivity : BaseActivity() {
             if (!ok) {
                 Toast.makeText(this@CajaActivity, tr(R.string.c_la_caja_ya_no_esta_abierta), Toast.LENGTH_SHORT).show()
             } else when (movement.type) {
-                CashRegisterMath.TYPE_IN -> nexiMoney("Ingreso de ${money(movement.amount)} anotado ✅")
-                CashRegisterMath.TYPE_WITHDRAWAL -> nexiSay("Retiro de ${money(movement.amount)} anotado. ¡Buen control! 🏦")
-                else -> nexiSay("Egreso de ${money(movement.amount)} anotado 📝")
+                CashRegisterMath.TYPE_IN -> nexiMoney(tr(R.string.c_ingreso_de_anotado, money(movement.amount)))
+                CashRegisterMath.TYPE_WITHDRAWAL -> nexiSay(tr(R.string.c_retiro_de_anotado_buen_control, money(movement.amount)))
+                else -> nexiSay(tr(R.string.c_egreso_de_anotado, money(movement.amount)))
             }
             refresh()
         }
@@ -657,7 +657,7 @@ class CajaActivity : BaseActivity() {
             else {
                 val keep = CurrencyManager.parseAmount(next)
                 if (keep > total + 0.004) null.also { sheet.tilNextFloat.error = tr(R.string.c_no_puedes_dejar_mas_de_lo) }
-                else "Retiras ${money(total - keep)} del cajón."
+                else tr(R.string.c_retiras_del_cajon, money(total - keep))
             }
         }
 
@@ -762,7 +762,7 @@ class CajaActivity : BaseActivity() {
                     .setTitle(if (diff > 0) "Sobran ${money(diff)}" else "Faltan ${money(abs(diff))}")
                     .setMessage(
                         (if (note.isBlank()) "Te recomendamos anotar el motivo en la nota del cierre.\n\n" else "") +
-                            "Antes de cerrar revisa: ventas sin registrar, vueltos mal dados o pagos con Yape/tarjeta marcados como efectivo."
+                            tr(R.string.c_antes_de_cerrar_revisa_ventas_sin)
                     )
                     .setPositiveButton(tr(R.string.c_cerrar_igual)) { _, _ -> doClose() }
                     .setNegativeButton(tr(R.string.c_revisar), null)
@@ -812,9 +812,9 @@ class CajaActivity : BaseActivity() {
             }
             val diff = (closed.actualAmount ?: 0.0) - (closed.expectedCash ?: 0.0)
             when (CashRegisterMath.balanceOf(diff)) {
-                Balance.EXACT -> nexiCelebrate("¡Caja cuadrada al céntimo! 🎉")
-                Balance.OVER -> nexiSay("Cerraste con ${money(diff)} de más. Revisa si faltó registrar una venta 🤔")
-                Balance.SHORT -> nexiSay("Faltaron ${money(abs(diff))}. Revisa vueltos y pagos digitales 🔎")
+                Balance.EXACT -> nexiCelebrate(tr(R.string.c_caja_cuadrada_al_centimo))
+                Balance.OVER -> nexiSay(tr(R.string.c_cerraste_con_de_mas_revisa_si, money(diff)))
+                Balance.SHORT -> nexiSay(tr(R.string.c_faltaron_revisa_vueltos_y_pagos_digitale, money(abs(diff))))
             }
             refresh()
             showCloseResult(closed)
@@ -826,7 +826,7 @@ class CajaActivity : BaseActivity() {
         MaterialAlertDialogBuilder(this)
             .setTitle(
                 when (CashRegisterMath.balanceOf(diff)) {
-                    Balance.EXACT -> "✅ Caja cerrada y cuadrada"
+                    Balance.EXACT -> tr(R.string.c_caja_cerrada_y_cuadrada)
                     Balance.OVER -> "Caja cerrada · sobran ${money(diff)}"
                     Balance.SHORT -> "Caja cerrada · faltan ${money(abs(diff))}"
                 }
@@ -857,7 +857,7 @@ class CajaActivity : BaseActivity() {
             val shortCount = diffs.count { CashRegisterMath.balanceOf(it) == Balance.SHORT }
             val exact = diffs.count { CashRegisterMath.balanceOf(it) == Balance.EXACT }
             sheet.tvHistorySummary.text = tr(R.string.c_ultimos_30_dias_cierres_ventas, month.size, money(month.sumOf { it.totalSales })) +
-                "Cuadrados: $exact · con faltante: $shortCount · balance neto: ${signedMoney(net)}"
+                tr(R.string.c_cuadrados_con_faltante_balance_neto, exact, shortCount, signedMoney(net))
         }
         closedSessions.take(HISTORY_LIMIT).forEach { s ->
             sheet.layoutHistoryList.addView(buildHistoryItem(sheet.layoutHistoryList, s))
@@ -920,8 +920,8 @@ class CajaActivity : BaseActivity() {
                     val out = File(dir, "cierres_caja_$stamp.csv")
                     val header = listOf(
                         "Apertura", "Cierre", "Base inicial", "Ventas efectivo", "Ventas digitales", "Ventas tarjeta",
-                        "Total ventas", "Tickets", "Gastos", "Ingresos manuales", "Egresos y retiros",
-                        "Efectivo esperado", "Efectivo contado", "Diferencia", "Dejado para el siguiente turno",
+                        "Total ventas", "Tickets", "Gastos", "Ingresos manuales", tr(R.string.c_egresos_y_retiros),
+                        "Efectivo esperado", "Efectivo contado", "Diferencia", tr(R.string.c_dejado_para_el_siguiente_turno),
                         "Abrió", "Cerró", "Nota"
                     )
                     val rows = sessions.map { s ->
@@ -995,10 +995,10 @@ class CajaActivity : BaseActivity() {
             appendLine()
             appendLine("💵 EFECTIVO")
             appendLine("Base inicial: ${money(session.initialAmount)}")
-            if (cashSales > 0 || session.expectedCash != null || !isClosed) appendLine("Ventas en efectivo: + ${money(cashSales)}")
+            if (cashSales > 0 || session.expectedCash != null || !isClosed) appendLine(tr(R.string.c_ventas_en_efectivo, money(cashSales)))
             if (cashIn > 0) appendLine("Ingresos: + ${money(cashIn)}")
             if (expenses > 0) appendLine("Gastos: − ${money(expenses)}")
-            if (cashOut > 0) appendLine("Egresos y retiros: − ${money(cashOut)}")
+            if (cashOut > 0) appendLine(tr(R.string.c_egresos_y_retiros_2, money(cashOut)))
             appendLine("Debe haber: ${money(expected)}")
             if (isClosed) {
                 val counted = session.actualAmount ?: 0.0
@@ -1011,7 +1011,7 @@ class CajaActivity : BaseActivity() {
                         Balance.SHORT -> "Resultado: faltan ${money(abs(diff))}"
                     }
                 )
-                session.nextFloat?.let { appendLine("Se dejó para el siguiente turno: ${money(it)}") }
+                session.nextFloat?.let { appendLine(tr(R.string.c_se_dejo_para_el_siguiente_turno, money(it))) }
             }
             appendLine()
             appendLine("📊 VENTAS: ${money(totalSales)}${if (tickets > 0) " ($tickets tickets)" else ""}")
@@ -1075,10 +1075,10 @@ class CajaActivity : BaseActivity() {
             .setTitle(tr(R.string.c_como_funciona_la_caja))
             .setMessage(
                 tr(R.string.c_1_abrir_escribe_el_sencillo_con) +
-                    "2. DURANTE EL DÍA: las ventas y gastos se suman solos. Usa Ingreso, Egreso o Retiro para el efectivo que entra o sale por otros motivos.\n\n" +
-                    "3. CERRAR: cuenta billetes y monedas. La app compara con lo que debía haber y te dice si sobra o falta.\n\n" +
-                    "Efectivo esperado = base + ventas en efectivo + ingresos − gastos − egresos − retiros.\n\n" +
-                    "Yape, Plin y tarjeta se muestran aparte porque no entran al cajón."
+                    tr(R.string.c_2_durante_el_dia_las_ventas) +
+                    tr(R.string.c_3_cerrar_cuenta_billetes_y_monedas) +
+                    tr(R.string.c_efectivo_esperado_base_ventas_en_efectiv) +
+                    tr(R.string.c_yape_plin_y_tarjeta_se_muestran)
             )
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
@@ -1226,7 +1226,7 @@ class CajaActivity : BaseActivity() {
                 }
             }
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión (modo local)"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion_modo_local)
                 tint = Color.parseColor("#FFCDD2")
                 iconRes = android.R.drawable.ic_menu_upload
                 animation = null

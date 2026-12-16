@@ -484,7 +484,7 @@ object NotificationHelper {
         )
         val markReadAction = NotificationCompat.Action.Builder(
             0,
-            "Marcar como leído",
+            tr(R.string.c_marcar_como_leido),
             markReadPendingIntent
         )
             .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
@@ -597,7 +597,7 @@ object NotificationHelper {
             .setColor(Color.parseColor("#16A34A"))
             .setContentTitle(tr(R.string.c_venta_realizada))
             .setContentText(tr(R.string.c_se_registro_una_venta_por_en, total, businessName))
-            .setStyle(NotificationCompat.BigTextStyle().bigText("Se registró una venta por $total en $businessName"))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(tr(R.string.c_se_registro_una_venta_por_en, total, businessName)))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(pendingIntent)

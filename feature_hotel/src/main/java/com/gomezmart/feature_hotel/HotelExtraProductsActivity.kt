@@ -341,9 +341,9 @@ class HotelExtraProductsActivity : BaseActivity() {
                 if (!dialog.isShowing) return@launch
                 if (duplicate != null) {
                     sheetBinding.tvExtraDuplicateNameHint.text = if (fromAi) {
-                        "⚠️ Nexi detectó que ya existe un producto extra con este nombre: ${duplicate.name}"
+                        tr(R.string.c_nexi_detecto_que_ya_existe_un, duplicate.name)
                     } else {
-                        "⚠️ Ya existe un producto extra con este nombre: ${duplicate.name}"
+                        tr(R.string.c_ya_existe_un_producto_extra_con, duplicate.name)
                     }
                     sheetBinding.tvExtraDuplicateNameHint.isVisible = true
                 } else {
@@ -519,7 +519,7 @@ class HotelExtraProductsActivity : BaseActivity() {
         sheetBinding.cardAddExtraPhoto.setOnClickListener {
             AlertDialog.Builder(this)
                 .setTitle(tr(R.string.c_foto_del_producto))
-                .setItems(arrayOf("📷 Tomar foto", "🖼️ Elegir de galería", "✨ Crear foto y datos con IA")) { _, which ->
+                .setItems(arrayOf("📷 Tomar foto", tr(R.string.c_elegir_de_galeria_2), tr(R.string.c_crear_foto_y_datos_con_ia))) { _, which ->
                     when (which) {
                         0 -> requestCameraForSheet(openAiAfter = false)
                         1 -> requestGalleryForSheet(openAiAfter = false)

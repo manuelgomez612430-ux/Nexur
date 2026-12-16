@@ -211,7 +211,7 @@ class FeaturedPromoteActivity : BaseActivity() {
 
     private fun businessLabel() = when (businessType) {
         "HOTEL" -> "Tu hospedaje"
-        "LOANS" -> "Tu negocio de préstamos"
+        "LOANS" -> tr(R.string.c_tu_negocio_de_prestamos)
         else -> "Tu tienda"
     }
 
@@ -222,27 +222,27 @@ class FeaturedPromoteActivity : BaseActivity() {
         val page = campaigns.firstOrNull { it.kind == FeaturedApi.KIND_PAGE && it.targetId == "${uid}_$businessType" }
         binding.tvPageStatus.text = when {
             page == null || (!page.running && page.status != "REMOVED") ->
-                "Tu negocio sale en la fila «Destacados» de todo el Mercado. Se compra aparte del plan."
+                tr(R.string.c_tu_negocio_sale_en_la_fila)
             page.status == "REMOVED" && page.review == "REJECTED" ->
-                "Retirado por el equipo: ${page.reviewReason.ifBlank { "no cumple las normas" }}."
-            page.running -> "✅ Destacada hasta el ${dateText(page.featuredUntil)}" +
+                tr(R.string.c_retirado_por_el_equipo, page.reviewReason.ifBlank { "no cumple las normas" })
+            page.running -> tr(R.string.c_destacada_hasta_el, dateText(page.featuredUntil)) +
                 if (page.review == "PENDING") " · en revisión" else ""
-            else -> "Tu destacado venció el ${dateText(page.featuredUntil)}."
+            else -> tr(R.string.c_tu_destacado_vencio_el, dateText(page.featuredUntil))
         }
-        binding.btnPromotePage.text = if (page?.running == true) "Extender destacado" else "Destacar página"
+        binding.btnPromotePage.text = if (page?.running == true) "Extender destacado" else tr(R.string.c_destacar_pagina)
         binding.btnPromotePage.isEnabled = !(page?.status == "REMOVED" && page.review == "REJECTED")
 
         val activeProducts = campaigns.filter { it.kind == FeaturedApi.KIND_PRODUCT && it.running }
         binding.layoutActiveProducts.removeAllViews()
         binding.tvProductsStatus.text = if (activeProducts.isEmpty()) {
             if (businessType == "HOTEL") "Aún no tienes habitaciones destacadas. Destaca un tipo de habitación y sal en la primera fila de todo el Mercado."
-            else "Aún no tienes productos destacados. Destaca uno y sal en la primera fila de todo el Mercado."
+            else tr(R.string.c_aun_no_tienes_productos_destacados_desta)
         } else {
             "Tienes ${activeProducts.size} destacado${if (activeProducts.size == 1) "" else "s"} activo${if (activeProducts.size == 1) "" else "s"}:"
         }
         activeProducts.take(8).forEach { c ->
             binding.layoutActiveProducts.addView(smallRow(c.photoUrl, c.name.ifBlank { "Producto" },
-                "Hasta el ${dateText(c.featuredUntil)}${if (c.review == "PENDING") " · en revisión" else ""}"))
+                tr(R.string.c_hasta_el, dateText(c.featuredUntil), if (c.review == "PENDING") " · en revisión" else "")))
         }
     }
 
@@ -256,8 +256,8 @@ class FeaturedPromoteActivity : BaseActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(20))
         }
-        root.addView(text(if (businessType == "HOTEL") "Elige qué habitaciones destacar" else "Elige qué productos destacar", 17f, bold = true))
-        root.addView(text("Solo aparecen los publicados en el Mercado.", 12f, color = R.color.slate_500).apply { setPadding(0, dp(2), 0, dp(10)) })
+        root.addView(text(if (businessType == "HOTEL") "Elige qué habitaciones destacar" else tr(R.string.c_elige_que_productos_destacar), 17f, bold = true))
+        root.addView(text(tr(R.string.c_solo_aparecen_los_publicados_en_el), 12f, color = R.color.slate_500).apply { setPadding(0, dp(2), 0, dp(10)) })
         val progress = ProgressBar(this).apply { layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { gravity = Gravity.CENTER_HORIZONTAL } }
         root.addView(progress)
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -280,7 +280,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         val selected = LinkedHashMap<String, OwnItem>()
         fun refreshButton() {
             next.isEnabled = selected.isNotEmpty()
-            next.text = if (selected.isEmpty()) "Continuar" else "Continuar con ${selected.size}"
+            next.text = if (selected.isEmpty()) "Continuar" else tr(R.string.c_continuar_con, selected.size)
         }
 
         lifecycleScope.launch {
@@ -307,7 +307,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             if (items.isEmpty()) {
                 list.addView(text(
                     if (businessType == "HOTEL") "Aún no tienes habitaciones publicadas en el Mercado. Publica un tipo de habitación con foto y precio, y vuelve aquí."
-                    else "Aún no tienes productos publicados en el Mercado. Publica uno con foto, nombre y precio, y vuelve aquí.",
+                    else tr(R.string.c_aun_no_tienes_productos_publicados_en),
                     14f, color = R.color.slate_600
                 ))
                 return@launch
@@ -329,7 +329,7 @@ class FeaturedPromoteActivity : BaseActivity() {
                 }
                 col.addView(text(item.name, 14f, bold = true).apply { maxLines = 2 })
                 if (active != null) {
-                    col.addView(text("⭐ Destacado hasta el ${dateText(active.featuredUntil)} · se extiende", 11f, color = R.color.amber_700))
+                    col.addView(text(tr(R.string.c_destacado_hasta_el_se_extiende, dateText(active.featuredUntil)), 11f, color = R.color.amber_700))
                 }
                 row.addView(col)
                 fun toggle(on: Boolean) {
@@ -372,7 +372,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         root.addView(text(if (kind == FeaturedApi.KIND_PAGE) "Destacar página" else "Destacar $label", 17f, bold = true).apply { maxLines = 2 })
         root.addView(text(
             if (kind == FeaturedApi.KIND_PAGE) "«$label» saldrá en la fila «Destacados» de todo el Mercado."
-            else "Saldrá en la primera fila del Mercado, de las búsquedas y de su categoría, con la etiqueta «Destacado».",
+            else tr(R.string.c_saldra_en_la_primera_fila_del),
             12f, color = R.color.slate_500
         ).apply { setPadding(0, dp(2), 0, dp(12)) })
 
@@ -429,7 +429,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             val productId = FeaturedApi.playProductFor(kind, days)
             val unitPrice = playDetails[productId]?.oneTimePurchaseOfferDetails?.formattedPrice ?: FeaturedApi.FALLBACK_PRICES[productId]
             payPlay.text = if (targetIds.size == 1) "Pagar $unitPrice con Google Play"
-            else "Pagar con Google Play ($unitPrice c/u · ${targetIds.size} pagos)"
+            else tr(R.string.c_pagar_con_google_play_c_u, unitPrice, targetIds.size)
             lifecycleScope.launch {
                 val q = FeaturedApi.quote(kind, businessType, targetIds, days)
                 if (!q.ok) {
@@ -448,7 +448,7 @@ class FeaturedPromoteActivity : BaseActivity() {
                 payCredits.visibility = if (creditsOn) View.VISIBLE else View.GONE
                 payCredits.isEnabled = creditsOn && balance >= neededCredits
                 payCredits.text = if (balance >= neededCredits) "Pagar con $neededCredits créditos"
-                else "Te faltan ${neededCredits - balance} créditos"
+                else tr(R.string.c_te_faltan_creditos, neededCredits - balance)
                 payPlay.visibility = if (playOn) View.VISIBLE else View.GONE
             }
         }
@@ -547,16 +547,16 @@ class FeaturedPromoteActivity : BaseActivity() {
             return
         }
         if (campaigns.isEmpty()) {
-            box.addView(text("Aún no has destacado nada. En la pestaña Destacar eliges qué destacar y por cuántos días.", 13f, color = R.color.slate_500))
+            box.addView(text(tr(R.string.c_aun_no_has_destacado_nada_en), 13f, color = R.color.slate_500))
             return
         }
         campaigns.forEach { c ->
             val state = when {
                 c.status == "REMOVED" && c.review == "REJECTED" -> "Retirado: ${c.reviewReason.ifBlank { "no cumple las normas" }}"
                 c.status == "REMOVED" -> "Retirado"
-                c.running && c.review == "PENDING" -> "Activo hasta el ${dateText(c.featuredUntil)} · en revisión"
-                c.running -> "Activo hasta el ${dateText(c.featuredUntil)}"
-                else -> "Venció el ${dateText(c.featuredUntil)}"
+                c.running && c.review == "PENDING" -> tr(R.string.c_activo_hasta_el_en_revision, dateText(c.featuredUntil))
+                c.running -> tr(R.string.c_activo_hasta_el, dateText(c.featuredUntil))
+                else -> tr(R.string.c_vencio_el, dateText(c.featuredUntil))
             }
             val ctr = if (c.impressions > 0) " · ${(c.clicks * 100.0 / c.impressions).let { String.format(Locale.US, "%.1f", it) }}% de clics" else ""
             val title = (if (c.kind == FeaturedApi.KIND_PAGE) "🏪 " else "⭐ ") + c.name.ifBlank { if (c.kind == FeaturedApi.KIND_PAGE) "Tu página" else "Producto" }
@@ -581,7 +581,7 @@ class FeaturedPromoteActivity : BaseActivity() {
         if (businessType == "LOANS") return
         val top = stats.products.filter { it.views + it.clicks > 0 }.take(15)
         if (top.isEmpty()) {
-            binding.layoutTopProducts.addView(text("Cuando los compradores abran tus productos verás aquí cuáles atraen más.", 13f, color = R.color.slate_500))
+            binding.layoutTopProducts.addView(text(tr(R.string.c_cuando_los_compradores_abran_tus_product), 13f, color = R.color.slate_500))
             return
         }
         top.forEach { p ->

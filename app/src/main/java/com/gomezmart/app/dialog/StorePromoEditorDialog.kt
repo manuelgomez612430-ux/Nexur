@@ -76,21 +76,21 @@ object StorePromoEditorDialog {
         val (tilTitle, etTitle) = inputBox(
             hint = "Título de la oferta *",
             value = existing?.title.orEmpty(),
-            helper = "Ej. Envío gratis en pedidos desde S/ 80"
+            helper = tr(com.gomezmart.app.R.string.c_ej_envio_gratis_en_pedidos_desde)
         )
         root.addView(tilTitle)
 
         val (tilSubtitle, etSubtitle) = inputBox(
             hint = "Detalle breve (opcional)",
             value = existing?.subtitle.orEmpty(),
-            helper = "Ej. Válido en perfumería y cuidado personal"
+            helper = tr(com.gomezmart.app.R.string.c_ej_valido_en_perfumeria_y_cuidado)
         )
         root.addView(tilSubtitle)
 
         val (tilExpires, etExpires) = inputBox(
             hint = "Vigencia (opcional)",
             value = existing?.expiresLabel.orEmpty(),
-            helper = "Ej. Hasta agotar stock · Solo este fin de semana"
+            helper = tr(com.gomezmart.app.R.string.c_ej_hasta_agotar_stock_solo_este)
         )
         root.addView(tilExpires)
 

@@ -112,7 +112,7 @@ class BuyerBookingsActivity : BaseActivity() {
                         tvBookingStatusNote.text = if (item.cancellationReason.isNotBlank()) {
                             "Motivo: ${item.cancellationReason}"
                         } else {
-                            "Esta reserva fue cancelada por el alojamiento."
+                            tr(R.string.c_esta_reserva_fue_cancelada_por_el)
                         }
                     }
                 }

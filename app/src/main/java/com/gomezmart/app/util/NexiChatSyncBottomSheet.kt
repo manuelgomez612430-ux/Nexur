@@ -27,7 +27,7 @@ object NexiChatSyncBottomSheet {
         autoStart: Boolean = true,
         onSyncCompleted: ((ChatCloudRecoveryManager.SyncResult) -> Unit)? = null
     ) {
-        if ((activity as? BaseActivity)?.requireLoginForGuest("sincronizar tus chats con la nube") == true) {
+        if ((activity as? BaseActivity)?.requireLoginForGuest(tr(R.string.c_sincronizar_tus_chats_con_la_nube)) == true) {
             return
         }
         if (activity.isFinishing || activity.isDestroyed) return

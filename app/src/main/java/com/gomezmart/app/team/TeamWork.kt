@@ -6,6 +6,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.DocumentSnapshot
 import org.json.JSONObject
 import java.util.UUID
+import com.gomezmart.app.util.tr
 
 /** Tarea del equipo (users/{dueño}/team_tasks). La escribe solo el servidor (functions/teamWork.js). */
 data class TeamTask(
@@ -37,7 +38,7 @@ data class TeamTask(
 
     val statusLabel: String
         get() = when (status) {
-            "SUGGESTED" -> "Sugerida por Nexi"
+            "SUGGESTED" -> tr(com.gomezmart.app.R.string.c_sugerida_por_nexi)
             "SCHEDULED" -> "Programada"
             "PENDING" -> "Pendiente"
             "IN_PROGRESS" -> "En curso"

@@ -45,7 +45,7 @@ object CurrencyManager {
         CURRENCY_MXN,
         CURRENCY_EUR,
         CurrencyConfig("EUR", "€", "ES", "España", "🇪🇸", "España • Euro (€)", "34"),
-        CurrencyConfig("USD", "$", "US", "Estados Unidos", "🇺🇸", "Estados Unidos • Dólar (US$)", "1", "US$"),
+        CurrencyConfig("USD", "$", "US", "Estados Unidos", "🇺🇸", tr(com.gomezmart.app.R.string.c_estados_unidos_dolar_us), "1", "US$"),
         CurrencyConfig("COP", "$", "CO", "Colombia", "🇨🇴", "Colombia • Peso (COL$)", "57", "COL$"),
         CurrencyConfig("CLP", "$", "CL", "Chile", "🇨🇱", "Chile • Peso (CLP$)", "56", "CLP$"),
         CurrencyConfig("ARS", "$", "AR", "Argentina", "🇦🇷", "Argentina • Peso (AR$)", "54", "AR$"),
@@ -57,11 +57,11 @@ object CurrencyManager {
         CurrencyConfig("VES", "Bs.", "VE", "Venezuela", "🇻🇪", "Venezuela • Bolívar (Bs.)", "58"),
         CurrencyConfig("GTQ", "Q", "GT", "Guatemala", "🇬🇹", "Guatemala • Quetzal (Q)", "502"),
         CurrencyConfig("HNL", "L", "HN", "Honduras", "🇭🇳", "Honduras • Lempira (L)", "504"),
-        CurrencyConfig("USD", "$", "SV", "El Salvador", "🇸🇻", "El Salvador • Dólar (US$)", "503", "US$"),
+        CurrencyConfig("USD", "$", "SV", "El Salvador", "🇸🇻", tr(com.gomezmart.app.R.string.c_el_salvador_dolar_us), "503", "US$"),
         CurrencyConfig("NIO", "C$", "NI", "Nicaragua", "🇳🇮", "Nicaragua • Córdoba (C$)", "505"),
-        CurrencyConfig("CRC", "₡", "CR", "Costa Rica", "🇨🇷", "Costa Rica • Colón (₡)", "506"),
+        CurrencyConfig("CRC", "₡", "CR", "Costa Rica", "🇨🇷", tr(com.gomezmart.app.R.string.c_costa_rica_colon), "506"),
         CurrencyConfig("USD", "$", "PA", "Panamá", "🇵🇦", "Panamá • Dólar (US$)", "507", "US$"),
-        CurrencyConfig("DOP", "RD$", "DO", "República Dominicana", "🇩🇴", "Rep. Dominicana • Peso (RD$)", "1"),
+        CurrencyConfig("DOP", "RD$", "DO", tr(com.gomezmart.app.R.string.c_republica_dominicana), "🇩🇴", "Rep. Dominicana • Peso (RD$)", "1"),
     )
 
     private const val PREFS_APP = "AppPrefs"

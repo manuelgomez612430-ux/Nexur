@@ -6,6 +6,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToInt
+import com.gomezmart.app.util.tr
 
 /**
  * Cálculos del Inventario sin nada de Android (se prueban en app/src/test):
@@ -215,8 +216,8 @@ object InventoryInsights {
         Status.AGOTADO -> "Agotado"
         Status.POCO -> "Quedan ${ins.stock}" + (ins.daysLeft?.let { " · ~${daysLabel(it)}" } ?: "")
         Status.POR_VENCER -> expiryText(ins.daysToExpire ?: 0)
-        Status.SIN_MOVERSE -> ins.daysSinceLastSale?.let { "Sin ventas $it días" } ?: "Sin ventas en 30 días"
-        Status.OK -> "${ins.stock} en stock"
+        Status.SIN_MOVERSE -> ins.daysSinceLastSale?.let { "Sin ventas $it días" } ?: tr(com.gomezmart.app.R.string.c_sin_ventas_en_30_dias)
+        Status.OK -> tr(com.gomezmart.app.R.string.c_en_stock, ins.stock)
     }
 
     fun daysLabel(days: Double): String {
@@ -226,9 +227,9 @@ object InventoryInsights {
 
     fun expiryText(days: Int): String = when {
         days < 0 -> "Vencido"
-        days == 0 -> "Vence hoy"
-        days == 1 -> "Vence mañana"
-        else -> "Vence en $days días"
+        days == 0 -> tr(com.gomezmart.app.R.string.c_vence_hoy_2)
+        days == 1 -> tr(com.gomezmart.app.R.string.c_vence_manana)
+        else -> tr(com.gomezmart.app.R.string.c_vence_en_dias, days)
     }
 
     /** @param counted productId → unidades contadas (solo los ya contados). */

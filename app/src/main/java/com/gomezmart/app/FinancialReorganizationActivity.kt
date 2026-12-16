@@ -240,8 +240,8 @@ class FinancialReorganizationActivity : BaseActivity() {
                                 // 3. Registrar evento en historial
                                 val log = MovementLogEntity(
                                     type = "REORGANIZATION",
-                                    title = "Reorganización Financiera",
-                                    description = "Se actualizaron los saldos de cuentas y presupuesto del negocio.",
+                                    title = tr(R.string.c_reorganizacion_financiera),
+                                    description = tr(R.string.c_se_actualizaron_los_saldos_de_cuentas),
                                     value = "",
                                     colorHex = "#4F46E5",
                                     iconRes = android.R.drawable.ic_popup_sync

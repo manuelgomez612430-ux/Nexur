@@ -129,7 +129,7 @@ object StoreBackgroundStudioDialog {
         scrollToFocusCard()
 
         sheetView.findViewById<TextView>(R.id.tvHeaderBgStudioTitle)?.text =
-            if (isDesc) "🎨 Fondo de Descripción" else "🎨 Fondo de Cabecera"
+            if (isDesc) "🎨 Fondo de Descripción" else tr(R.string.c_fondo_de_cabecera)
 
         var isSaved = false
 
@@ -144,23 +144,23 @@ object StoreBackgroundStudioDialog {
         var activeOverlay = initialOverlay
 
         val gradientOptions = listOf(
-            HeaderBgStudioOption("GRADIENT", "🌅 Atardecer Cálido (Sunset)", "GRADIENT_SUNSET", "LIGHT", createHeaderGradient("GRADIENT_SUNSET")),
-            HeaderBgStudioOption("GRADIENT", "🌊 Océano Profundo (Ocean)", "GRADIENT_OCEAN", "LIGHT", createHeaderGradient("GRADIENT_OCEAN")),
+            HeaderBgStudioOption("GRADIENT", tr(R.string.c_atardecer_calido_sunset), "GRADIENT_SUNSET", "LIGHT", createHeaderGradient("GRADIENT_SUNSET")),
+            HeaderBgStudioOption("GRADIENT", tr(R.string.c_oceano_profundo_ocean), "GRADIENT_OCEAN", "LIGHT", createHeaderGradient("GRADIENT_OCEAN")),
             HeaderBgStudioOption("GRADIENT", "🌲 Esmeralda Fresco (Emerald)", "GRADIENT_EMERALD", "LIGHT", createHeaderGradient("GRADIENT_EMERALD")),
-            HeaderBgStudioOption("GRADIENT", "🌌 Carbón Nocturno (Midnight)", "GRADIENT_MIDNIGHT", "LIGHT", createHeaderGradient("GRADIENT_MIDNIGHT")),
-            HeaderBgStudioOption("GRADIENT", "💜 Neón Violeta (Purple Glow)", "GRADIENT_PURPLE", "LIGHT", createHeaderGradient("GRADIENT_PURPLE")),
+            HeaderBgStudioOption("GRADIENT", tr(R.string.c_carbon_nocturno_midnight), "GRADIENT_MIDNIGHT", "LIGHT", createHeaderGradient("GRADIENT_MIDNIGHT")),
+            HeaderBgStudioOption("GRADIENT", tr(R.string.c_neon_violeta_purple_glow), "GRADIENT_PURPLE", "LIGHT", createHeaderGradient("GRADIENT_PURPLE")),
             HeaderBgStudioOption("GRADIENT", "👑 Violeta Real (Royal)", "GRADIENT_ROYAL", "LIGHT", createHeaderGradient("GRADIENT_ROYAL")),
             HeaderBgStudioOption("GRADIENT", "✨ Oro Radiante (Warm Gold)", "GRADIENT_WARM_GOLD", "DARK", createHeaderGradient("GRADIENT_WARM_GOLD"))
         )
 
         val colorOptions = listOf(
             HeaderBgStudioOption("COLOR", "🤍 Blanco Neutro", "#FFFFFF", "DARK", previewColor = Color.WHITE),
-            HeaderBgStudioOption("COLOR", "🖤 Carbón Grafito", "#0F172A", "LIGHT", previewColor = Color.parseColor("#0F172A")),
-            HeaderBgStudioOption("COLOR", "💜 Púrpura Nexur", "#5B21B6", "LIGHT", previewColor = Color.parseColor("#5B21B6")),
+            HeaderBgStudioOption("COLOR", tr(R.string.c_carbon_grafito), "#0F172A", "LIGHT", previewColor = Color.parseColor("#0F172A")),
+            HeaderBgStudioOption("COLOR", tr(R.string.c_purpura_nexur), "#5B21B6", "LIGHT", previewColor = Color.parseColor("#5B21B6")),
             HeaderBgStudioOption("COLOR", "💙 Azul Marino", "#1E3A8A", "LIGHT", previewColor = Color.parseColor("#1E3A8A")),
             HeaderBgStudioOption("COLOR", "🌲 Verde Bosque", "#065F46", "LIGHT", previewColor = Color.parseColor("#065F46")),
-            HeaderBgStudioOption("COLOR", "🍷 Borgoña / Vino", "#881337", "LIGHT", previewColor = Color.parseColor("#881337")),
-            HeaderBgStudioOption("COLOR", "📜 Crema Cálido", "#FEF3C7", "DARK", previewColor = Color.parseColor("#FEF3C7")),
+            HeaderBgStudioOption("COLOR", tr(R.string.c_borgona_vino), "#881337", "LIGHT", previewColor = Color.parseColor("#881337")),
+            HeaderBgStudioOption("COLOR", tr(R.string.c_crema_calido), "#FEF3C7", "DARK", previewColor = Color.parseColor("#FEF3C7")),
             HeaderBgStudioOption("COLOR", "🌫️ Gris Pizarra", "#334155", "LIGHT", previewColor = Color.parseColor("#334155")),
             HeaderBgStudioOption("COLOR", "🌸 Rosa Pastel", "#FCE7F3", "DARK", previewColor = Color.parseColor("#FCE7F3")),
             HeaderBgStudioOption("COLOR", "🍃 Menta Suave", "#D1FAE5", "DARK", previewColor = Color.parseColor("#D1FAE5")),
@@ -255,7 +255,7 @@ object StoreBackgroundStudioDialog {
             if (currentSelectedCategory == "NONE") {
                 onApplyLive("NONE", "", 0.45, "DARK")
                 tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
-                tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Vuelve al estilo limpio original de la tienda"
+                tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else tr(R.string.c_vuelve_al_estilo_limpio_original_de)
                 return
             }
 
@@ -446,7 +446,7 @@ object StoreBackgroundStudioDialog {
                         applyCurrentSelectionLive()
                     } else {
                         tvName.text = tr(R.string.c_fondo_transparente_predeterminado)
-                        tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else "Estilo limpio original de la tienda"
+                        tvCounter.text = if (isDesc) "Descripción limpia sin fondo" else tr(R.string.c_estilo_limpio_original_de_la_tienda)
                     }
                 }
             }

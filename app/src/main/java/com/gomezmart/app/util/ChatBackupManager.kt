@@ -289,7 +289,7 @@ object ChatBackupManager {
         forceTextOnly: Boolean = false,
         onProgress: ((String) -> Unit)? = null
     ): BackupOutcome = withContext(Dispatchers.IO) {
-        val uid = uidOrNull() ?: return@withContext BackupOutcome.Error("Inicia sesión para respaldar en la nube")
+        val uid = uidOrNull() ?: return@withContext BackupOutcome.Error(tr(com.gomezmart.app.R.string.c_inicia_sesion_para_respaldar_en_la))
         syncRemoteBackupMetadata(context)
 
         val dao = ChatDatabase.getInstance(context).chatDao()
@@ -322,7 +322,7 @@ object ChatBackupManager {
         }
         val rawJsonBytes = buildBackupJson(uid, chats, messages, manifestForBundle).toByteArray(Charsets.UTF_8)
         val backupSecret = ChatBackupKeyStore.getOrCreate(uid)
-            ?: return@withContext BackupOutcome.Error("No se pudo preparar el cifrado de la copia. Revisa tu conexión e inténtalo de nuevo.")
+            ?: return@withContext BackupOutcome.Error(tr(com.gomezmart.app.R.string.c_no_se_pudo_preparar_el_cifrado))
         val textBundleBytes = encryptAndCompress(uid, rawJsonBytes, backupSecret)
         val newMediaBytes = desiredMediaEntries.sumOf { it.third.length() }
         val newTotalBytes = textBundleBytes.size.toLong() + newMediaBytes
@@ -342,14 +342,14 @@ object ChatBackupManager {
         }
 
         try {
-            onProgress?.invoke("Comprimiendo y cifrando mensajes...")
+            onProgress?.invoke(tr(com.gomezmart.app.R.string.c_comprimiendo_y_cifrando_mensajes))
             val uploadedBundleUrl = SupabaseManager.uploadBackupBytes(
                 BUCKET_USERS,
                 textBundlePath(uid),
                 textBundleBytes
             )
             if (uploadedBundleUrl == null) {
-                return@withContext BackupOutcome.Error("No se pudo subir el respaldo de texto a la nube")
+                return@withContext BackupOutcome.Error(tr(com.gomezmart.app.R.string.c_no_se_pudo_subir_el_respaldo))
             }
 
             // Subir solo fotos nuevas no respaldadas todavía
@@ -409,7 +409,7 @@ object ChatBackupManager {
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error ejecutando respaldo: ${e.message}")
-            BackupOutcome.Error(e.message ?: "Error desconocido al respaldar")
+            BackupOutcome.Error(e.message ?: tr(com.gomezmart.app.R.string.c_error_desconocido_al_respaldar))
         }
     }
 
@@ -427,7 +427,7 @@ object ChatBackupManager {
             val encrypted = SupabaseManager.downloadBackupBytes(BUCKET_USERS, textBundlePath(uid))
                 ?: return@withContext null
 
-            onProgress?.invoke("Descifrando copia de seguridad...")
+            onProgress?.invoke(tr(com.gomezmart.app.R.string.c_descifrando_copia_de_seguridad))
             val mediaSecret = ChatBackupKeyStore.getExisting(uid)
             val jsonBytes = decryptAndDecompress(uid, encrypted, mediaSecret)
             val root = JSONObject(String(jsonBytes, Charsets.UTF_8))
@@ -594,9 +594,9 @@ object ChatBackupManager {
         context: Context,
         onProgress: ((String) -> Unit)? = null
     ): RestoreOutcome = withContext(Dispatchers.IO) {
-        val uid = uidOrNull() ?: return@withContext RestoreOutcome.Error("Inicia sesión para restaurar")
+        val uid = uidOrNull() ?: return@withContext RestoreOutcome.Error(tr(com.gomezmart.app.R.string.c_inicia_sesion_para_restaurar))
         try {
-            onProgress?.invoke("Descargando copia de seguridad...")
+            onProgress?.invoke(tr(com.gomezmart.app.R.string.c_descargando_copia_de_seguridad))
             val snapshot = readCloudBackupSnapshot(context, downloadMedia = true, onProgress = onProgress)
                 ?: return@withContext RestoreOutcome.NoBackupFound
 
@@ -624,7 +624,7 @@ object ChatBackupManager {
             )
         } catch (e: Exception) {
             Log.e(TAG, "Error restaurando respaldo: ${e.message}")
-            RestoreOutcome.Error(e.message ?: "No se pudo restaurar la copia de seguridad")
+            RestoreOutcome.Error(e.message ?: tr(com.gomezmart.app.R.string.c_no_se_pudo_restaurar_la_copia))
         }
     }
 
@@ -731,7 +731,7 @@ object ChatBackupManager {
                         .setTitle(tr(com.gomezmart.app.R.string.c_copia_de_seguridad_encontrada))
                         .setMessage(
                             tr(com.gomezmart.app.R.string.c_encontramos_un_respaldo_de_tus_chats, dateLabel) +
-                            "($chatsCount conversaciones · $sizeLabel).\n\n¿Deseas restaurar tus mensajes en este dispositivo?"
+                            tr(com.gomezmart.app.R.string.c_conversaciones_deseas_restaurar_tus_mens, chatsCount, sizeLabel)
                         )
                         .setPositiveButton(tr(com.gomezmart.app.R.string.c_restaurar_ahora)) { _, _ ->
                             val loading = AlertDialog.Builder(activity)
@@ -932,11 +932,11 @@ object ChatBackupManager {
     ): ByteArray {
         if (!payload.startsWith(MEDIA_HEADER_V2)) {
             if (allowLegacyPlaintext) return payload
-            throw IllegalArgumentException("Foto de respaldo sin cifrado válido (cabecera GMM2 ausente)")
+            throw IllegalArgumentException(tr(com.gomezmart.app.R.string.c_foto_de_respaldo_sin_cifrado_valido))
         }
         val key = deriveAesKeyV2(
             uid,
-            secret ?: throw IllegalStateException("La foto está cifrada con el secreto del usuario y no se pudo obtener")
+            secret ?: throw IllegalStateException(tr(com.gomezmart.app.R.string.c_la_foto_esta_cifrada_con_el))
         )
         val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -953,10 +953,10 @@ object ChatBackupManager {
         val key = when {
             payload.startsWith(MAGIC_HEADER_V2) -> deriveAesKeyV2(
                 uid,
-                secret ?: throw IllegalStateException("La copia está cifrada con el secreto del usuario y no se pudo obtener")
+                secret ?: throw IllegalStateException(tr(com.gomezmart.app.R.string.c_la_copia_esta_cifrada_con_el))
             )
             payload.startsWith(MAGIC_HEADER) -> deriveLegacyAesKey(uid)
-            else -> throw IllegalArgumentException("Respaldo en formato no cifrado o cabecera inválida")
+            else -> throw IllegalArgumentException(tr(com.gomezmart.app.R.string.c_respaldo_en_formato_no_cifrado_o))
         }
         val iv = payload.copyOfRange(HEADER_SIZE, HEADER_SIZE + IV_SIZE)
         val ciphertext = payload.copyOfRange(HEADER_SIZE + IV_SIZE, payload.size)

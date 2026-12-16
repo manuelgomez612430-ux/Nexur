@@ -193,9 +193,9 @@ class SalesHistoryActivity : BaseActivity() {
 
     private fun showComprobanteDialog(items: List<SaleEntity>) {
         val options = arrayOf(
-            "🧾 Nota de Venta (Activa)",
-            "🔒 Boleta Electrónica · Próximamente",
-            "🔒 Factura Electrónica · Próximamente"
+            tr(R.string.c_nota_de_venta_activa),
+            tr(R.string.c_boleta_electronica_proximamente),
+            tr(R.string.c_factura_electronica_proximamente)
         )
         val dialog = AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_emitir_comprobante))
@@ -224,8 +224,8 @@ class SalesHistoryActivity : BaseActivity() {
         val etAddress = view.findViewById<android.widget.EditText>(R.id.etCustomerAddress)
         val progress = view.findViewById<android.view.View>(R.id.progressDocSearch)
         
-        etDoc.hint = if (docType == "FACTURA") "RUC del Cliente" else "DNI del Cliente (Opcional)"
-        etName.hint = if (docType == "FACTURA") "Razón Social" else "Nombre del Cliente (Opcional)"
+        etDoc.hint = if (docType == "FACTURA") "RUC del Cliente" else tr(R.string.c_dni_del_cliente_opcional)
+        etName.hint = if (docType == "FACTURA") "Razón Social" else tr(R.string.c_nombre_del_cliente_opcional)
 
         val apiToken = com.gomezmart.app.util.ApiTokenStore.get(this)
 

@@ -20,6 +20,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import com.gomezmart.app.util.tr
 
 /**
  * Sección «⭐ Destacados en el Mercado» dentro de Métricas (tienda, hotel y préstamos): es el lugar
@@ -142,16 +143,16 @@ class FeaturedMetricsSection private constructor(
         // ---- Página ----
         if (page != null) {
             body.addView(chips(buildList {
-                add("⭐ Página destacada" to R.color.purple_800)
+                add(tr(R.string.c_pagina_destacada) to R.color.purple_800)
                 if (verified) add("✔ Verificada" to R.color.emerald_700)
             }))
-            body.addView(text("Quedan ${daysLeft(page.featuredUntil, now)} · ${page.impressions} vistas · ${page.clicks} clics en Destacados", 12f, R.color.slate_600))
+            body.addView(text(tr(R.string.c_quedan_vistas_clics_en_destacados, daysLeft(page.featuredUntil, now), page.impressions, page.clicks), 12f, R.color.slate_600))
         } else if (verified) {
             body.addView(chips(listOf("✔ Verificada" to R.color.emerald_700)))
         }
         if (stats != null) {
             body.addView(text(
-                "Últimos 30 días: ${stats.pageVisits} visitas a tu página · ${stats.productViews} vistas y ${stats.productClicks} clics en tus $productWord",
+                tr(R.string.c_ultimos_30_dias_visitas_a_tu, stats.pageVisits, stats.productViews, stats.productClicks, productWord),
                 12f, R.color.slate_600
             ))
         }
@@ -170,7 +171,7 @@ class FeaturedMetricsSection private constructor(
             }
         } else if (page == null) {
             body.addView(text(
-                "Sal primero en todo el Mercado: tus $productWord o tu página aparecen en la fila «Destacados», también en búsquedas y categorías.",
+                tr(R.string.c_sal_primero_en_todo_el_mercado, productWord),
                 12f, R.color.slate_600, top = 2
             ))
         }
@@ -182,11 +183,11 @@ class FeaturedMetricsSection private constructor(
                 .apply { topMargin = (10 * d).toInt() }
         }
         row.addView(button(
-            if (products.isEmpty()) "Destacar $productWord" else "Destacar más",
+            if (products.isEmpty()) "Destacar $productWord" else tr(R.string.c_destacar_mas),
             filled = true
         ) { FeaturedPromoteActivity.start(activity, businessType, open = FeaturedPromoteActivity.OPEN_PRODUCTS) })
         row.addView(button(
-            if (page == null) "Destacar página" else "Extender página",
+            if (page == null) "Destacar página" else tr(R.string.c_extender_pagina),
             filled = false
         ) { FeaturedPromoteActivity.start(activity, businessType, open = FeaturedPromoteActivity.OPEN_PAGE) })
         body.addView(row)
@@ -202,7 +203,7 @@ class FeaturedMetricsSection private constructor(
         return if (days == 1) "1 día" else "$days días"
     }
 
-    private fun title() = text("⭐ Destacados en el Mercado", 15f, R.color.purple_800, bold = true)
+    private fun title() = text(tr(R.string.c_destacados_en_el_mercado), 15f, R.color.purple_800, bold = true)
 
     private fun text(value: String, size: Float, color: Int, bold: Boolean = false, top: Int = 4) =
         TextView(activity).apply {

@@ -143,7 +143,7 @@ class LoansHomeFragment : Fragment() {
         binding.btnLoansPlanPro.visibility = View.VISIBLE
         binding.btnLoansPlanPro.setOnClickListener {
             val baseActivity = activity as? BaseActivity
-            if (baseActivity?.requireLoginForGuest("obtener el Plan Profesional y la insignia oficial") == true) return@setOnClickListener
+            if (baseActivity?.requireLoginForGuest(tr(R.string.c_obtener_el_plan_profesional_y_la)) == true) return@setOnClickListener
             val hasCourtesy = BillingManager.hasActiveCourtesyPlan(ctx)
             val activeTier = BillingManager.getActiveTier(ctx)
             if (hasCourtesy) {
@@ -338,7 +338,7 @@ class LoansHomeFragment : Fragment() {
                 }
                 
                 val tvCurrentInfo = TextView(requireContext()).apply {
-                    text = if (currentBudget != null) "Capital actual en marcha: ${com.gomezmart.app.util.CurrencyManager.format(currentBudget.amount, requireContext())}" else "No hay presupuesto activo."
+                    text = if (currentBudget != null) "Capital actual en marcha: ${com.gomezmart.app.util.CurrencyManager.format(currentBudget.amount, requireContext())}" else tr(R.string.c_no_hay_presupuesto_activo)
                     textSize = 12f
                     setTextColor(Color.parseColor("#059669"))
                     setPadding(0, 0, 0, 10)
@@ -447,12 +447,12 @@ class LoansHomeFragment : Fragment() {
                 })
 
                 layout.addView(tvCurrentInfo)
-                layout.addView(TextView(requireContext()).apply { text = "Modo de Ajuste:"; setPadding(0,5,0,5); setTextColor(Color.BLACK); setTypeface(null, android.graphics.Typeface.BOLD) })
+                layout.addView(TextView(requireContext()).apply { text = tr(R.string.c_modo_de_ajuste); setPadding(0,5,0,5); setTextColor(Color.BLACK); setTypeface(null, android.graphics.Typeface.BOLD) })
                 layout.addView(toggleModeGroup)
                 layout.addView(tvExplanation)
                 layout.addView(TextView(requireContext()).apply { text = "Monto:"; setPadding(0,10,0,10); setTextColor(Color.BLACK) })
                 layout.addView(etAmount)
-                layout.addView(TextView(requireContext()).apply { text = "Periodo de Revisión:"; setPadding(0,30,0,10); setTextColor(Color.BLACK) })
+                layout.addView(TextView(requireContext()).apply { text = tr(R.string.c_periodo_de_revision); setPadding(0,30,0,10); setTextColor(Color.BLACK) })
                 layout.addView(toggleGroup)
                 layout.addView(cbResetPeriod)
 
@@ -562,7 +562,7 @@ class LoansHomeFragment : Fragment() {
             val budgetLog = MovementLogEntity(
                 type = "LOAN_BUDGET_UPDATED",
                 title = "Presupuesto Actualizado",
-                description = if (isInject) "Inyección al presupuesto de préstamos" else "Presupuesto de préstamos reemplazado",
+                description = if (isInject) "Inyección al presupuesto de préstamos" else tr(R.string.c_presupuesto_de_prestamos_reemplazado),
                 value = com.gomezmart.app.util.CurrencyManager.format(amount, ctx),
                 colorHex = "#6366F1",
                 iconRes = android.R.drawable.ic_menu_edit
@@ -685,7 +685,7 @@ class LoansHomeFragment : Fragment() {
             return
         }
         val baseActivity = activity as? BaseActivity
-        if (baseActivity?.requireLoginForGuest("ofrecer tu servicio en el Mercado en Línea") == true) {
+        if (baseActivity?.requireLoginForGuest(tr(R.string.c_ofrecer_tu_servicio_en_el_mercado)) == true) {
             return
         }
         val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: ""
@@ -761,13 +761,13 @@ class LoansHomeFragment : Fragment() {
             .setTitle(tr(R.string.c_explicacion_del_resumen))
             .setMessage(
                 tr(R.string.c_dinero_prestado) +
-                "Es el capital total original que entregaste a tus clientes en tus préstamos activos.\n\n" +
-                "• 💸 Saldo por cobrar:\n" +
-                "Es la cantidad total de dinero que te falta recibir hoy (capital restante + intereses acumulados).\n\n" +
+                tr(R.string.c_es_el_capital_total_original_que) +
+                tr(R.string.c_saldo_por_cobrar) +
+                tr(R.string.c_es_la_cantidad_total_de_dinero) +
                 "• 📊 Ganancia Estimada:\n" +
-                "Es el dinero en intereses que vas a ganar una vez que cobres el 100% de tus préstamos activos.\n\n" +
+                tr(R.string.c_es_el_dinero_en_intereses_que) +
                 "• 📈 Ganancia Obtenida:\n" +
-                "Es la ganancia neta real (intereses cobrados + moras - gastos del negocio) que ya ha ingresado efectivamente a tu bolsillo."
+                tr(R.string.c_es_la_ganancia_neta_real_intereses)
             )
             .setPositiveButton(tr(R.string.c_entendido_2), null)
             .show()

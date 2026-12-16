@@ -63,7 +63,7 @@ object AccountRoleResolver {
     ) {
         BUYER("BUYER", "COMPRADOR", "🛒"),
         COLLABORATOR("COLLABORATOR", "COLABORADOR", "🤝"),
-        BUSINESS_OWNER("BUSINESS_OWNER", "DUEÑO DE NEGOCIO", "👑");
+        BUSINESS_OWNER("BUSINESS_OWNER", tr(com.gomezmart.app.R.string.c_dueno_de_negocio), "👑");
 
         companion object {
             fun fromWire(raw: String?): AccountRole? {
@@ -217,7 +217,7 @@ object AccountRoleResolver {
             val collabBizName = primaryCollab.businessName.trim().ifBlank { "Negocio" }
             val hasPublishedCollabStore = primaryCollab.isOnline && !primaryCollab.isBanned && primaryCollab.ownerId.isNotBlank()
             val publishedCollabCount = validCollabs.count { it.isOnline && !it.isBanned && it.ownerId.isNotBlank() }
-            val label = "Colaborador en $collabBizName"
+            val label = tr(com.gomezmart.app.R.string.c_colaborador_en, collabBizName)
             return CanonicalRoleSnapshot(
                 accountRole = AccountRole.COLLABORATOR,
                 roleLabel = label,
@@ -395,17 +395,17 @@ object AccountRoleResolver {
             AccountRole.BUSINESS_OWNER -> {
                 val pName = doc.getString("primaryBusinessName")?.trim().orEmpty()
                 when {
-                    pName.isNotBlank() -> "Dueño de $pName"
+                    pName.isNotBlank() -> tr(com.gomezmart.app.R.string.c_dueno_de, pName)
                     !rawTitle.isNullOrBlank() && rawTitle.startsWith("Gestor de ", ignoreCase = true) ->
-                        "Dueño de ${rawTitle.substringAfter("Gestor de ").trim()}"
+                        tr(com.gomezmart.app.R.string.c_dueno_de, rawTitle.substringAfter("Gestor de ").trim())
                     !rawTitle.isNullOrBlank() -> rawTitle.trim()
-                    else -> "Dueño de Negocio"
+                    else -> tr(com.gomezmart.app.R.string.c_dueno_de_negocio_2)
                 }
             }
             AccountRole.COLLABORATOR -> {
                 val pName = doc.getString("primaryBusinessName")?.trim().orEmpty()
                 when {
-                    pName.isNotBlank() -> "Colaborador en $pName"
+                    pName.isNotBlank() -> tr(com.gomezmart.app.R.string.c_colaborador_en, pName)
                     !rawTitle.isNullOrBlank() -> rawTitle.trim()
                     else -> "Colaborador"
                 }
@@ -600,16 +600,16 @@ object AccountRoleResolver {
     ): String {
         val roleWarning = when {
             !isCurrentlyPublished ->
-                "Como este negocio estaba en modo privado (sin publicar en el Mercado), tu rol público actual no cambiará."
+                tr(com.gomezmart.app.R.string.c_como_este_negocio_estaba_en_modo)
             remainingOwnedCount > 0 ->
-                "Como aún conservas otro negocio publicado, tu rol público se actualizará automáticamente al negocio restante."
+                tr(com.gomezmart.app.R.string.c_como_aun_conservas_otro_negocio_publicad)
             activeCollabCount > 0 ->
-                "Como es tu último negocio publicado, perderás el rol público de 'Dueño de $businessName' y tu cuenta pasará a 'Colaborador'."
+                tr(com.gomezmart.app.R.string.c_como_es_tu_ultimo_negocio_publicado, businessName)
             else ->
-                "⚠️ Al eliminar tu último negocio publicado, perderás el rol público de 'Dueño de $businessName' y tu cuenta volverá automáticamente a 'Comprador' en tu perfil, directorio y chats."
+                tr(com.gomezmart.app.R.string.c_al_eliminar_tu_ultimo_negocio_publicado, businessName)
         }
         return "Se eliminarán permanentemente todos los datos en la nube de \"$businessName\" (registros, inventario/habitaciones/préstamos, configuración y colaboradores de este sistema).\n\n" +
-            "Tus chats personales y tu cuenta de usuario NO se borrarán.\n\n" +
+            tr(com.gomezmart.app.R.string.c_tus_chats_personales_y_tu_cuenta) +
             roleWarning
     }
 

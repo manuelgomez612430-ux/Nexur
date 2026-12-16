@@ -94,11 +94,11 @@ object InventoryQuickSheet {
         val elig = ProductMarketplacePolicy.evaluateEntity(p)
         when (elig.publishState) {
             ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE ->
-                badges.addView(ui.badge("Visible en Mercado", Color.parseColor("#065F46"), Color.parseColor("#ECFDF5")))
+                badges.addView(ui.badge(tr(com.gomezmart.app.R.string.c_visible_en_mercado), Color.parseColor("#065F46"), Color.parseColor("#ECFDF5")))
             ProductMarketplacePolicy.InventoryPublishState.INTERNAL_ONLY ->
                 badges.addView(ui.badge("Solo interno", Color.parseColor("#374151"), Color.parseColor("#F3F4F6")))
             ProductMarketplacePolicy.InventoryPublishState.INCOMPLETE_FOR_MARKETPLACE ->
-                badges.addView(ui.badge("Falta para el Mercado", Color.parseColor("#92400E"), Color.parseColor("#FEF3C7")))
+                badges.addView(ui.badge(tr(com.gomezmart.app.R.string.c_falta_para_el_mercado), Color.parseColor("#92400E"), Color.parseColor("#FEF3C7")))
         }
         insight?.let {
             if (it.status != InventoryInsights.Status.OK) {
@@ -134,7 +134,7 @@ object InventoryQuickSheet {
         val tvRunOut = ui.text("", 12f, InventoryLabels.C.MUTED)
         box.addView(tvRunOut)
 
-        box.addView(ui.text("¿Por qué cambia el stock?", 12f, InventoryLabels.C.INK, bold = true))
+        box.addView(ui.text(tr(com.gomezmart.app.R.string.c_por_que_cambia_el_stock), 12f, InventoryLabels.C.INK, bold = true))
         var reason = REASONS[0]
         val reasonRow = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL }
         val reasonScroll = android.widget.HorizontalScrollView(activity).apply { isHorizontalScrollBarEnabled = false; addView(reasonRow) }
@@ -155,7 +155,7 @@ object InventoryQuickSheet {
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(InventoryLabels.C.INK)
             hint = "0"
-            contentDescription = "Cantidad del ajuste"
+            contentDescription = tr(com.gomezmart.app.R.string.c_cantidad_del_ajuste)
             setPadding(ui.dp(8), 0, 0, 0)
         }
         qtyField.addView(etQty, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f))
@@ -192,7 +192,7 @@ object InventoryQuickSheet {
                 fill.layoutParams = (fill.layoutParams as FrameLayout.LayoutParams).apply { width = (track.width * frac).toInt() }
             }
             val runOut = insight?.salesPerDay?.takeIf { it > 0 }?.let { "Al ritmo actual se agota en ~${InventoryInsights.daysLabel(after / it)}" }
-                ?: "Sin ventas en los últimos 30 días"
+                ?: tr(com.gomezmart.app.R.string.c_sin_ventas_en_los_ultimos_30)
             tvRunOut.text = tr(com.gomezmart.app.R.string.c_aviso_de_poco_stock_o_menos, threshold, runOut)
             btnSave.isEnabled = d != 0
             btnSave.alpha = if (d != 0) 1f else 0.5f
@@ -235,7 +235,7 @@ object InventoryQuickSheet {
             PerformanceUi.Tile("Ganas c/u", if (p.precioCosto > 0) CurrencyManager.format(profit, activity) else "—",
                 valueColor = if (p.precioCosto <= 0) InventoryLabels.C.MUTED else if (profit < 0) InventoryLabels.C.RED else InventoryLabels.C.GREEN),
             PerformanceUi.Tile("Vendidos 30 días", (insight?.sold30 ?: 0).toString()),
-            PerformanceUi.Tile("Última venta", lastSaleLabel(insight?.lastSaleAt)),
+            PerformanceUi.Tile(tr(com.gomezmart.app.R.string.c_ultima_venta), lastSaleLabel(insight?.lastSaleAt)),
             // Sexto mosaico: con 3 columnas una fila incompleta queda sin alto (PerformanceUi.tiles).
             PerformanceUi.Tile("Margen", InventoryInsights.marginPct(p.precioCosto, p.precioVenta)?.let { "${Math.round(it * 100)}%" } ?: "—")
         )
@@ -244,7 +244,7 @@ object InventoryQuickSheet {
         // --- Movimientos ---
         val movesTitle = LinearLayout(activity).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
         movesTitle.addView(ui.title("Movimientos"), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        val tvMovesHint = ui.text("últimos 7 días", 12f, InventoryLabels.C.MUTED)
+        val tvMovesHint = ui.text(tr(com.gomezmart.app.R.string.c_ultimos_7_dias), 12f, InventoryLabels.C.MUTED)
         movesTitle.addView(tvMovesHint)
         content.addView(movesTitle)
         val movesList = ui.column(0)
@@ -266,7 +266,7 @@ object InventoryQuickSheet {
                 }
                 movesList.removeAllViews()
                 tvMovesHint.text = if (full) "historial completo" else "últimos 7 días"
-                if (moves.isEmpty()) movesList.addView(ui.text(if (full) "Aún no hay movimientos." else "Sin movimientos en los últimos 7 días.", 12.5f, InventoryLabels.C.MUTED))
+                if (moves.isEmpty()) movesList.addView(ui.text(if (full) "Aún no hay movimientos." else tr(com.gomezmart.app.R.string.c_sin_movimientos_en_los_ultimos_7), 12.5f, InventoryLabels.C.MUTED))
                 moves.forEach { m ->
                     val r = LinearLayout(activity).apply {
                         orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
@@ -281,7 +281,7 @@ object InventoryQuickSheet {
                 }
                 if (!full) {
                     val btn = if (paid) ui.primaryButton("Ver historial completo") { loadMoves(true) }
-                    else ui.primaryButton("Ver todo con PRO") { BillingManager.showSubscriptionBottomSheet(activity, null) }
+                    else ui.primaryButton(tr(com.gomezmart.app.R.string.c_ver_todo_con_pro)) { BillingManager.showSubscriptionBottomSheet(activity, null) }
                     btn.backgroundTintList = android.content.res.ColorStateList.valueOf(InventoryLabels.C.PURPLE_SOFT)
                     btn.setTextColor(InventoryLabels.C.PURPLE_DARK)
                     movesList.addView(btn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ui.dp(48)).apply { topMargin = ui.dp(6) })
@@ -341,7 +341,7 @@ object InventoryQuickSheet {
                     val fresh = AppDatabase.getDatabase(activity.applicationContext).productDao().getProductById(p.id) ?: p
                     InventoryStockOps.adjust(activity, fresh, d, chosen).also { p.stock = fresh.stock }
                 }
-                Toast.makeText(activity, if (applied == 0) "Sin cambios" else "${p.nombre}: ${p.stock} en stock", Toast.LENGTH_SHORT).show()
+                Toast.makeText(activity, if (applied == 0) "Sin cambios" else tr(com.gomezmart.app.R.string.c_en_stock_2, p.nombre, p.stock), Toast.LENGTH_SHORT).show()
                 setDelta(0)
                 renderStock()
                 loadMoves(false)
@@ -370,7 +370,7 @@ object InventoryQuickSheet {
         return when {
             days <= 0 -> "Hoy"
             days == 1 -> "Ayer"
-            days < 30 -> "Hace $days días"
+            days < 30 -> tr(com.gomezmart.app.R.string.c_hace_dias, days)
             else -> SimpleDateFormat("dd/MM/yy", Locale("es")).format(Date(t))
         }
     }

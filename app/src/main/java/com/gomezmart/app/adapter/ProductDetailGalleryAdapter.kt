@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.gomezmart.app.util.ProductCardVisualHelper
+import com.gomezmart.app.util.tr
 
 /** Páginas del carrusel de fotos (1 a 3) del detalle de producto. */
 class ProductDetailGalleryAdapter(
@@ -22,7 +23,7 @@ class ProductDetailGalleryAdapter(
             )
             scaleType = ImageView.ScaleType.FIT_CENTER
             setBackgroundColor(ProductCardVisualHelper.LEGACY_BACKGROUND)
-            contentDescription = "Foto del producto"
+            contentDescription = tr(com.gomezmart.app.R.string.c_foto_del_producto)
         }
         return Holder(iv)
     }

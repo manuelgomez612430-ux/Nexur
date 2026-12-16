@@ -99,7 +99,7 @@ class CommitmentsActivity : BaseActivity() {
         
         when {
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion)
                 color = android.graphics.Color.parseColor("#DC2626")
                 iconRes = android.R.drawable.ic_menu_upload
             }
@@ -109,7 +109,7 @@ class CommitmentsActivity : BaseActivity() {
                 iconRes = android.R.drawable.stat_notify_sync
             }
             else -> {
-                syncStatusText = "Datos a salvo en la nube"
+                syncStatusText = tr(R.string.c_datos_a_salvo_en_la_nube)
                 color = android.graphics.Color.parseColor("#059669")
                 iconRes = android.R.drawable.stat_sys_download_done
             }
@@ -160,7 +160,7 @@ class CommitmentsActivity : BaseActivity() {
         val btnCancel = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCancelCommitment)
         val btnSave = dialogView.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnSaveCommitment)
         
-        val freqOptions = arrayOf("Un solo pago", "Diario", "Mensual (Día fijo)")
+        val freqOptions = arrayOf("Un solo pago", "Diario", tr(R.string.c_mensual_dia_fijo))
         val freqAdapter = ArrayAdapter(this, android.R.layout.simple_dropdown_item_1line, freqOptions)
         autoFreq.setAdapter(freqAdapter)
         autoFreq.setText(freqOptions[0], false)
@@ -271,8 +271,8 @@ class CommitmentsActivity : BaseActivity() {
                 
                 val info = when(item.frequency) {
                     "DAILY" -> "Pago diario"
-                    "MONTHLY" -> "Cada día ${item.recurringDay} del mes"
-                    else -> "Vence el ${SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(item.dueDate))}"
+                    "MONTHLY" -> tr(R.string.c_cada_dia_del_mes, item.recurringDay)
+                    else -> tr(R.string.c_vence_el, SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(item.dueDate)))
                 }
                 tvCommitmentInfo.text = info
                 

@@ -212,7 +212,7 @@ class PosQuickSaleSheet : BottomSheetDialogFragment() {
 
     private fun showPhotoSourceChooser() {
         val ctx = requireContext()
-        val options = arrayOf("📷 Tomar foto con cámara", "🖼️ Elegir de la galería")
+        val options = arrayOf(tr(com.gomezmart.app.R.string.c_tomar_foto_con_camara_2), tr(com.gomezmart.app.R.string.c_elegir_de_la_galeria))
         AlertDialog.Builder(ctx)
             .setTitle(tr(com.gomezmart.app.R.string.c_agregar_foto_del_producto))
             .setItems(options) { _, which ->

@@ -148,7 +148,7 @@ class ProveedoresActivity : BaseActivity() {
                 }
             }
             !isNetworkAvailable -> {
-                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else "Sin conexión (modo local)"
+                syncStatusText = if (lastUnsyncedCount > 0) "Sin internet ($lastUnsyncedCount pendientes)" else tr(R.string.c_sin_conexion_modo_local)
                 color = android.graphics.Color.parseColor("#FFCDD2")
                 iconRes = android.R.drawable.ic_menu_upload
                 animation = null
@@ -202,8 +202,8 @@ class ProveedoresActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_guia_de_proveedores))
             .setMessage(tr(R.string.c_registro_guarda_aqui_los_contactos_de) +
-                    "• PEDIDOS: Toca el icono de WhatsApp para enviarles un mensaje rápido de consulta.\n" +
-                    "• ORGANIZACIÓN: Clasifícalos por categoría para encontrarlos más rápido.")
+                    tr(R.string.c_pedidos_toca_el_icono_de_whatsapp) +
+                    tr(R.string.c_organizacion_clasificalos_por_categoria))
             .setPositiveButton(tr(R.string.c_entendido), null)
             .show()
     }
@@ -228,8 +228,8 @@ class ProveedoresActivity : BaseActivity() {
         }
         
         val etNombre = EditText(this).apply { hint = "Empresa / Nombre" }
-        val etContacto = EditText(this).apply { hint = "Persona de contacto" }
-        val etTelefono = EditText(this).apply { hint = "Teléfono"; inputType = android.text.InputType.TYPE_CLASS_PHONE }
+        val etContacto = EditText(this).apply { hint = tr(R.string.c_persona_de_contacto) }
+        val etTelefono = EditText(this).apply { hint = tr(R.string.c_telefono); inputType = android.text.InputType.TYPE_CLASS_PHONE }
         
         val spinner = Spinner(this)
         val categories = resources.getStringArray(R.array.categorias_array)

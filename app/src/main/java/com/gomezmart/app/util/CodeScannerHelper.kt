@@ -33,23 +33,23 @@ object CodeScannerHelper {
         // El usuario cerró el escáner: no es un error.
         MlKitException.CODE_SCANNER_CANCELLED -> FailureAction(null, requestModule = false, report = false)
         MlKitException.UNAVAILABLE, MlKitException.CODE_SCANNER_UNAVAILABLE -> FailureAction(
-            "Google Play está descargando el escáner. Inténtalo de nuevo en unos segundos.",
+            tr(com.gomezmart.app.R.string.c_google_play_esta_descargando_el_escaner),
             requestModule = true, report = false
         )
         MlKitException.CODE_SCANNER_CAMERA_PERMISSION_NOT_GRANTED -> FailureAction(
-            "Activa el permiso de cámara para Servicios de Google Play y vuelve a intentarlo.",
+            tr(com.gomezmart.app.R.string.c_activa_el_permiso_de_camara_para),
             requestModule = false, report = false
         )
         MlKitException.CODE_SCANNER_TASK_IN_PROGRESS -> FailureAction(
-            "El escáner ya está abierto. Ciérralo e inténtalo de nuevo.",
+            tr(com.gomezmart.app.R.string.c_el_escaner_ya_esta_abierto_cierralo),
             requestModule = false, report = false
         )
         MlKitException.CODE_SCANNER_GOOGLE_PLAY_SERVICES_VERSION_TOO_OLD -> FailureAction(
-            "Actualiza Servicios de Google Play para usar el escáner.",
+            tr(com.gomezmart.app.R.string.c_actualiza_servicios_de_google_play_para),
             requestModule = false, report = true
         )
         else -> FailureAction(
-            "No se pudo abrir el escáner. Actualiza Servicios de Google Play e inténtalo de nuevo.",
+            tr(com.gomezmart.app.R.string.c_no_se_pudo_abrir_el_escaner_2),
             requestModule = false, report = true
         )
     }

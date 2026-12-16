@@ -317,13 +317,13 @@ object RichTextColorHelper {
         fun updateTargetHintText(tokens: List<WordToken>) {
             btnClearSelection.visibility = if (selectedWordIndices.isNotEmpty()) View.VISIBLE else View.GONE
             tvTargetHint.text = when {
-                selectedWordIndices.isEmpty() -> "🎨 Pintando: Todo el texto"
+                selectedWordIndices.isEmpty() -> tr(com.gomezmart.app.R.string.c_pintando_todo_el_texto)
                 selectedWordIndices.size == 1 -> {
                     val idx = selectedWordIndices.first()
                     val word = tokens.getOrNull(idx)?.word.orEmpty()
-                    "🎨 Pintando: \"$word\" (toca otra para unir)"
+                    tr(com.gomezmart.app.R.string.c_pintando_toca_otra_para_unir, word)
                 }
-                else -> "🎨 Pintando ${selectedWordIndices.size} palabras a la vez"
+                else -> tr(com.gomezmart.app.R.string.c_pintando_palabras_a_la_vez, selectedWordIndices.size)
             }
         }
 

@@ -119,10 +119,10 @@ class HotelToolsActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_guia_de_inventario))
             .setMessage(tr(R.string.c_bienvenido_al_control_de_activos) +
-                    "IMPORTANCIA:\nEsta herramienta te permite asegurar que tus sábanas, toallas y herramientas estén siempre en óptimo estado.\n\n" +
-                    "¿CÓMO EMPEZAR?\n1. Presiona el botón '+' abajo a la derecha.\n" +
-                    "2. Asigna un código físico (ej: 'S-101') y su vida útil.\n" +
-                    "GoMezMart te avisará 7, 5, 2 y 1 día antes de que venzan.")
+                    tr(R.string.c_importancia_esta_herramienta_te_permite) +
+                    tr(R.string.c_como_empezar_1_presiona_el_boton) +
+                    tr(R.string.c_2_asigna_un_codigo_fisico_ej) +
+                    tr(R.string.c_gomezmart_te_avisara_7_5_2))
             .setPositiveButton(tr(R.string.c_entendido)) { _, _ ->
                 getSharedPreferences("HotelToolsPrefs", MODE_PRIVATE).edit { putBoolean("intro_shown", true) }
             }
@@ -141,8 +141,8 @@ class HotelToolsActivity : BaseActivity() {
         AlertDialog.Builder(this)
             .setTitle(tr(R.string.c_gestion_de_activos))
             .setMessage(tr(R.string.c_tiempo_de_uso_tiempo_transcurrido) +
-                    "⏳ VIDA ÚTIL: Tiempo restante exacto.\n\n" +
-                    "🔄 RENOVAR: Reinicia el contador al comprar uno nuevo.")
+                    tr(R.string.c_vida_util_tiempo_restante_exacto) +
+                    tr(R.string.c_renovar_reinicia_el_contador_al_comprar))
             .setPositiveButton(tr(R.string.c_excelente_2)) { _, _ ->
                 getSharedPreferences("HotelToolsPrefs", MODE_PRIVATE).edit { putBoolean("card_tutorial_shown", true) }
             }
@@ -359,7 +359,7 @@ class HotelToolsActivity : BaseActivity() {
         // --- CHIPS DE UBICACIÓN ---
         db.chipGroupLocation.setOnCheckedStateChangeListener { _, checkedIds ->
             currentLocation = when (checkedIds.firstOrNull()) {
-                R.id.chipLocAlmacen -> "Almacén Central"
+                R.id.chipLocAlmacen -> tr(R.string.c_almacen_central)
                 R.id.chipLocPiso1 -> "Piso 1"
                 R.id.chipLocPiso2 -> "Piso 2"
                 R.id.chipLocRecepcion -> "Recepción"

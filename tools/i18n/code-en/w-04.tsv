@@ -1,0 +1,330 @@
+991	Margin for this scenario: %.0f%%
+992	Profit margin
+993	🚷 I marked this order as «No-show» because we couldn't deliver it to you.
+994	Oldest
+995	Oldest first
+996	Over 90 days: %1$s
+997	▾ More details
+998	▸ More details (code, location, expiration…)
+999	More reactions
+1000	Most recent
+1001	Most urgent
+1002	Best sellers
+1003	⭐ Best sellers
+1004	Most visited
+1005	Last week's average
+1006	Remote media exceeded 10 MB during download
+1007	Message read
+1008	Local message not found
+1009	Message not found
+1010	Messages with customers and contacts
+1011	Direct messages from customers, buyers and friends
+1012	Messages marked as failed: chat has no local data
+1013	Messages and Chats 💬
+1014	🔄 Monthly (Day %1$s)
+1015	Monthly (Fixed day)
+1016	Quick menu and off you go!
+1017	Marketplace, location and categories
+1018	Monthly goal %1$s
+1019	Goal: %1$s · Spent this month: %2$s (%3$s%%)
+1020	Payment method:
+1021	💳 AVAILABLE PAYMENT METHODS:
+1022	📈 Visit metrics
+1023	My Hotel Page
+1024	My Web Page
+1025	⚡ Microcredit
+1026	Measure your business growth with detailed charts of profit, expenses and average ticket.
+1027	As long as you don't have another published store, your public profile will temporarily go back to "Buyer" and the store button will be hidden from other users.\n\n
+1028	Check out this product on GoMezMart! 🛍️✨\n\n
+1029	Hmm, that password doesn't match. Shall we check it?
+1030	Adjustment Mode:
+1031	✏️ Edit mode on
+1032	Exploration mode · Explore freely. Nothing is saved and your profile doesn't change until you create your first room or booking.
+1033	Exploration mode · Explore freely. Nothing is saved and your profile doesn't change until you register your first customer or loan.
+1034	Exploration mode · Explore freely. Nothing is saved and your profile doesn't change until you add your first product or sale.
+1035	Image-only mode · choose how many commercial photos and the ideal format for your product.
+1036	Amount to collect at check-out:
+1037	Max. amount (e.g. 2000)
+1038	Min. amount (e.g. 300)
+1039	Amounts, term ≥ 60 days and reference rate
+1040	Showing %1$s of %2$s. Search or scan to find the rest.
+1041	⭐ Show as main business on my profile and chats
+1042	🪪 Show my Friend QR Code
+1043	Reason for voiding this payment
+1044	Reason: %1$s. Tap the red button to contact support.
+1045	%1$s your punctuality and preference very much. Have a great day! 😊
+1046	Catalog sample (first 15):
+1047	Nothing to restock: all your stock covers the next 2 weeks.
+1048	Nobody is overdue
+1049	Nobody owes you!
+1050	Natural and balanced
+1051	Need attention
+1052	You need 3 AI credits to generate the photos. Get more and try again.
+1053	You need %1$s AI credit%2$s to create the photos. You have %3$s.
+1054	I need a valid email to send you the link.
+1055	Business published on the Marketplace! 🌐 Your public role is now Owner
+1056	💜 Purple Glow Neon
+1057	✨ Nexi filled in: %1$s. Review them before saving.
+1058	⚠️ Nexi detected that an extra product with this name already exists: %1$s
+1059	Nexi is looking at your product…
+1060	Nexi didn't change anything: you already had those details.
+1061	Nexi looks at your photo and researches references online to complete the details (3-8 sec).
+1062	Nexi requests cleaning on its own when a room needs cleaning.
+1063	NEXI · WHAT'S INCLUDED
+1064	Nexi will redesign only this photo with a commercial background and professional lighting, keeping your product faithful.
+1065	NexiCloudProxy: empty Firebase ID Token
+1066	NexiCloudProxy: User without an active Firebase Auth session
+1067	No customer is due today or in the next %1$s days.
+1068	No order can be sent yet.
+1069	No product matches.
+1070	I didn't catch your command. Tap the microphone to try again.
+1071	I didn't catch your command. Try dictating again.
+1072	I didn't detect a voice. Speak close to the microphone.
+1073	We haven't found anyone yet
+1074	I couldn't find **%1$s**.
+1075	I couldn't find that debtor.
+1076	I couldn't find the associated loan.
+1077	I couldn't find that installment.
+1078	I couldn't find that room.
+1079	I couldn't find that product.
+1080	I couldn't find that breakdown report.
+1081	I couldn't find the indicated installment.
+1082	I couldn't find room **%1$s**. Free: **%2$s**.
+1083	I couldn't find the selected room.
+1084	I couldn't find the active booking.
+1085	I couldn't find the active booking to record the check-out.
+1086	I couldn't find the active booking to record the payment.
+1087	I couldn't find any %1$s named **%2$s**. Check the name and try again.
+1088	I couldn't find an active booking to add the charge to.
+1089	There are no changes to save in **%1$s**.
+1090	No customers match «%1$s».
+1091	No installments due in the next 4 weeks.
+1092	No free rooms
+1093	There are no free rooms right now.
+1094	No occupied rooms
+1095	There's no active budget.
+1096	No products with this filter
+1097	There are no products on the ticket.
+1098	No active bookings
+1099	Can't reach Google's servers (code %1$s). Check your Wi-Fi or mobile data.
+1100	There's no open register.
+1101	There's no open register right now.
+1102	No Bluetooth receipt printer is paired.
+1103	Unread
+1104	I couldn't load your Google account. Try again.
+1105	I couldn't complete sign-in. Try again.
+1106	I couldn't complete that action with the details I have. Tell me the exact name (and the amount or quantity) and I'll prepare it for you to confirm.
+1107	I couldn't connect to Google (code %1$s). Try again.
+1108	I couldn't send the link: %1$s
+1109	I couldn't generate the PDF. Try again.
+1110	I couldn't recognize the product this time; I can still create the commercial photos using your real photos.
+1111	I couldn't validate those details. Check your email and password.
+1112	We couldn't calculate performance. Swipe or reopen the screen.
+1113	We couldn't recognize the product this time.
+1114	We couldn't verify your credits. Try in a moment.
+1115	%1$s: you can't %2$s
+1116	No voice detected
+1117	The product photo wasn't found.
+1118	The image to resend wasn't found
+1119	No base photo of the product was found.
+1120	• Balances and collections already recorded aren't changed.
+1121	NO-SHOW 🚷
+1122	🚷 %1$s didn't show up
+1123	NO-SHOW
+1124	The orders couldn't be loaded. Try again.
+1125	The AI photos couldn't be generated (code %1$s).
+1126	The generated images couldn't be saved.
+1127	The selected photos couldn't be processed.
+1128	%1$s: couldn't be uploaded to the cloud (no internet or photo server error). It retries on its own; you can also tap UPLOAD in Inventory.
+1129	Photos of "%1$s" couldn't be uploaded
+1130	The scanner couldn't be opened. Update Google Play Services and try again.
+1131	Google Play couldn't be opened. Try again.
+1132	Couldn't update
+1133	The order couldn't be updated. Try again.
+1134	Couldn't switch accounts.
+1135	This store couldn't be loaded. Check your internet connection.
+1136	Couldn't load. Check your connection or your permissions.
+1137	Google sign-in couldn't be completed. Try again.
+1138	The sync couldn't be completed
+1139	Couldn't connect to %1$s
+1140	Couldn't connect to the server. Check your internet connection.
+1141	Couldn't connect to Google. Check your internet connection and try again.
+1142	Couldn't connect to the Bluetooth receipt printer
+1143	Couldn't connect to Google's servers. Check your internet connection.
+1144	The collection couldn't be undone
+1145	The backup couldn't be deleted
+1146	Couldn't enter %1$s. Sign in again.
+1147	Couldn't deliver: this person can't receive your messages right now (blocked or account unavailable).
+1148	Couldn't send right now. Try in a few minutes.
+1149	The message couldn't be sent
+1150	The SMS couldn't be sent: %1$s
+1151	Couldn't %1$s. Try again.
+1152	The catalog couldn't be read.
+1153	The backup encryption couldn't be prepared. Check your connection and try again.
+1154	The photo couldn't be processed.
+1155	Couldn't resend (error %1$s). Try again.
+1156	Couldn't resend yet. It stays queued and will retry on its own.
+1157	Couldn't resend. Check your connection.
+1158	The backup couldn't be restored
+1159	Couldn't follow the store
+1160	The text backup couldn't be uploaded to the cloud
+1161	The photo couldn't be uploaded. Check your connection and try again.
+1162	The temporary image couldn't be uploaded
+1163	This photo couldn't be used. Try another one or crop it again.
+1164	Couldn't verify: %1$s
+1165	The phone couldn't be verified with Google Play (slow connection). Try again.
+1166	Your session couldn't be verified.
+1167	Your session couldn't be verified. Sign in again.
+1168	Your Google account token wasn't received. Try again.
+1169	No command was recognized, try again
+1170	%1$s photo(s) weren't uploaded: you reached your plan's storage limit.
+1171	%1$s photo(s) weren't uploaded: the photo server rejected the upload. Try again later.
+1172	%1$s photo(s) weren't uploaded: no internet connection.
+1173	You have no internet connection. Check your Wi-Fi or mobile data.
+1174	You have no assigned conversations.\nTap "I'll handle it" inside a conversation.
+1175	You have no pending installments.
+1176	You have no other systems installed to switch to.
+1177	You don't have permission to change this order (or it already changed status). Refresh the list.
+1178	You don't have permission to use the AI Studio right now.
+1179	You don't have permission to sell in this business.
+1180	You have no pending tasks. 🎉
+1181	• We don't sell your personal data.\n
+1182	Don't see your previous messages?
+1183	Nights and deposit:
+1184	Clear name (min. %1$s letters)
+1185	Trade name and category
+1186	Trade name and type of entity
+1187	Customer Name (Optional)
+1188	Founder / Owner Name
+1189	Guest name
+1190	Business Name
+1191	Business name
+1192	Plan name (e.g. Working Capital)
+1193	Product name
+1194	Type name (e.g. Double)
+1195	Sales note
+1196	Sales Note
+1197	🧾 Sales Note (Active)
+1198	Seller notes: %1$s\n
+1199	Notifications for collections, recorded sales and register movements
+1200	Pulsing magma core and solar corona
+1201	New conversation
+1202	New notification received
+1203	New Booking Request
+1204	New version available 🚀
+1205	New in catalog for %1$s%2$s
+1206	New message from %1$s 💬
+1207	New Control Panel
+1208	🆕 New loan
+1209	➕ New loan
+1210	New Loan
+1211	Number of installments
+1212	Invalid number
+1213	Never lose your accounts. We sync all your information with your Google account automatically.
+1214	get the Professional Plan and the official badge
+1215	🌊 Deep Ocean
+1216	Hide Nexi bubble
+1217	⏸️ Temporarily hide from the Marketplace
+1218	📊 **Occupancy:** %1$s%% (%2$s of %3$s rooms)\n
+1219	Occupancy by day
+1220	Office Mon–Sat
+1221	offer your service on the Online Marketplace
+1222	Careful! Don't let anyone see your screen 😉
+1223	Emerald and violet polar waves
+1224	Sorting each message by date, merging repeated contacts and adjusting your read receipts...
+1225	Organize your customers, save their contact details and collateral photos for added security.
+1226	• ORGANIZATION: Sort them by category to find them faster.
+1227	24K liquid gold + diamond sparkles
+1228	Rose gold with pearly bubbles
+1229	Other country
+1230	📅 Pays on %1$s (%2$s)
+1231	⏰ Pays today, %1$s
+1232	Pay with Google Play (%1$s each · %2$s payments)
+1233	⭐ Featured page
+1234	Debt Payment
+1235	↩️ Payment of **%1$s** removed from **Room %2$s**.
+1236	Loan payment
+1237	💰 **Payment of %1$s recorded (%2$s)** for **Room %3$s**.\nBill **100%% settled**!
+1238	Payment made with cash from the drawer (supplier, fare, small purchase).
+1239	Paid in full
+1240	%1$s paid everything! 🎉 Payment of %2$s.%3$s
+1241	Single payment: %1$s
+1242	Single payment
+1243	- Direct payments at my premises.
+1244	Payments and commitments due soon
+1245	Netherlands
+1246	📊 Conversion panel
+1247	Control panel
+1248	To fully delete your data and your account, go to:\n
+1249	Missing for the Marketplace: %1$s
+1250	To install this additional module, the app must be installed from the Google Play Store.
+1251	What date is the booking for? (for example 24/12)
+1252	%1$s to remind you of your active loan with a pending balance of *%2$s*.\n\n
+1253	%1$s to remind you of your pending balance of *%2$s*.\n\n
+1254	To order again you'll have to complete it again.\n\n
+1255	Looks like you have no internet connection right now. When you're back online, tap retry and I'll recover your messages.
+1256	Pauses their access immediately without deleting their permissions
+1257	I ordered by mistake
+1258	✅ Order completed and delivered
+1259	Order from %1$s\n\n
+1260	ORDER ON THE WAY! 🛵
+1261	Order on the way! 🛵
+1262	🎉 Order delivered. Thank you for your purchase!
+1263	Order sent! 🎉 The business will confirm soon.
+1264	✅ Order finished and delivered
+1265	Order marked on the way 🛵
+1266	🚫 Order rejected by the business
+1267	Suspicious or prank order
+1268	• ORDER: Tap the blue button to send the whole list of missing items to a supplier via WhatsApp.\n
+1269	%1$s orders waiting to ship
+1270	• ORDERS: Tap the WhatsApp icon to send them a quick inquiry.\n
+1271	Orders and Shipping 🛵
+1272	Pending cleaning today
+1273	Pending collection
+1274	Pending on installment: %1$s
+1275	pending that you have recorded with %1$s.
+1276	%1$s pending from %2$s %3$s now. Collect before check-out.
+1277	Great, now your password
+1278	%1$s  •  Period: %2$s
+1279	Review Period:
+1280	Pink pearl with rotating petals
+1281	Microphone permission denied.
+1282	Microphone permission not granted 🎙️
+1283	Contact person
+1284	People on GoMezMart
+1285	%1$s people saw your lodging on the GoMezMart Marketplace and %2$s showed interest in booking.
+1286	%1$s people saw your loans on the GoMezMart Marketplace and %2$s showed interest.
+1287	Estimated size: %.1f MB on the device
+1288	🚨 Asked for upfront payment or deposit
+1289	(Usual PIN: 0000 or 1234). Then come back here and tap Connect.
+1290	🎨 Painting %1$s words at once
+1291	🎨 Painting: "%1$s" (tap another to join)
+1292	🎨 Painting: All text
+1293	✓ %1$s Plan active (Courtesy)
+1294	⭐ Basic Plan
+1295	✨ Basic Plan Active
+1296	Basic Plan (%1$s/month) and up (Basic, Professional, Business and VIP).\n\n
+1297	• Business Plan (%1$s): %2$s queries/day + %3$s AI credits/month
+1298	👑 Business Plan · Courtesy
+1299	🎁 Professional Plan · Courtesy
+1300	Faceted platinum with rainbow reflections
+1301	Play Integrity without token: %1$s
+1302	Max. term (e.g. 6)
+1303	Min. term (e.g. 2)
+1304	\nCould you tell me the steps for the evaluation?
+1305	Exchange policy and contact
+1306	🔄 Exchange and return policy not set
+1307	%1$s running low
+1308	Please confirm receipt of the order. ✅
+1309	🗓️ Please contact me to arrange your payment date.
+1310	Please send a quote. 📦
+1311	Due to transparency regulations and store policies, the maximum term offered must be at least 60 days (e.g. 2 months or 9 weeks).
+1312	Why are you canceling the order?
+1313	Why does the stock change?
+1314	🔢 By Number Range
+1315	Sale price
+1316	%1$s type price
+1317	⚠️ Misleading price, photo or description
+1318	Avg. price per night
+1319	Average price per night
+1320	This room's own price (type %1$s costs %2$s %3$s)

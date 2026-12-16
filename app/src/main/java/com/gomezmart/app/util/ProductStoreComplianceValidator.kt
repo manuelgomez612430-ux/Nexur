@@ -78,28 +78,28 @@ object ProductStoreComplianceValidator {
 
         val hasIdentity = validName && config.businessCategoryLabel.isNotBlank()
         if (!hasIdentity) {
-            errors.add("Define el nombre comercial y la categoría de tu tienda.")
+            errors.add(tr(com.gomezmart.app.R.string.c_define_el_nombre_comercial_y_la))
         }
 
         val hasLogo = !storeLogoUrl.isNullOrBlank()
         val hasCover = !storeCoverUrl.isNullOrBlank()
         if (!hasLogo) {
-            errors.add("Sube el logo de tu tienda.")
+            errors.add(tr(com.gomezmart.app.R.string.c_sube_el_logo_de_tu_tienda))
         }
         if (!hasCover) {
-            errors.add("Sube una foto de portada para tu tienda.")
+            errors.add(tr(com.gomezmart.app.R.string.c_sube_una_foto_de_portada_para_3))
         }
 
         val hasCatalog = activeProductsCount >= 1
         if (!hasCatalog) {
-            errors.add("Agrega al menos 1 producto activo con precio en tu inventario.")
+            errors.add(tr(com.gomezmart.app.R.string.c_agrega_al_menos_1_producto_activo))
         }
 
         val hasLogistics = config.isConfigured &&
             (config.offersDelivery || config.offersStorePickup || config.offersNationalShipping) &&
             config.deliveryFee >= 0.0
         if (!hasLogistics) {
-            errors.add("Configura tus opciones de delivery, retiro en local o envíos nacionales y tu horario.")
+            errors.add(tr(com.gomezmart.app.R.string.c_configura_tus_opciones_de_delivery_retir))
         }
 
         val hasPolicyAndContact = config.returnPolicyDetail.trim().length >= 10 &&
@@ -107,13 +107,13 @@ object ProductStoreComplianceValidator {
                 storeAddress.trim().length >= 4 ||
                 config.deliveryZoneLabel.trim().length >= 3)
         if (!hasPolicyAndContact) {
-            errors.add("Indica tu política de cambios/garantía y un canal de contacto o zona de cobertura.")
+            errors.add(tr(com.gomezmart.app.R.string.c_indica_tu_politica_de_cambios_garantia))
         }
 
         val hasCommerceTerms = config.commerceTermsAccepted &&
             config.commerceTermsVersion == ProductStoreConfig.CURRENT_COMMERCE_TERMS_VERSION
         if (!hasCommerceTerms) {
-            errors.add("Acepta el Compromiso de Comercio Responsable antes de publicar.")
+            errors.add(tr(com.gomezmart.app.R.string.c_acepta_el_compromiso_de_comercio_respons))
         }
 
         val promoTexts = promos.flatMap { listOf(it.title, it.subtitle, it.badgeText) }
@@ -126,57 +126,57 @@ object ProductStoreComplianceValidator {
             *promoTexts.toTypedArray()
         )
         if (flagged.isNotEmpty()) {
-            errors.add("Se detectaron frases o bienes prohibidos por políticas de seguridad: \"${flagged.first()}\".")
+            errors.add(tr(com.gomezmart.app.R.string.c_se_detectaron_frases_o_bienes_prohibidos, flagged.first()))
         }
 
         val items = listOf(
             ChecklistItem(
                 id = "IDENTITY",
-                label = "Nombre comercial y rubro",
+                label = tr(com.gomezmart.app.R.string.c_nombre_comercial_y_rubro),
                 completed = hasIdentity,
-                subtitle = "Identidad visible de tu tienda",
+                subtitle = tr(com.gomezmart.app.R.string.c_identidad_visible_de_tu_tienda),
                 actionLabel = "Editar"
             ),
             ChecklistItem(
                 id = "LOGO",
-                label = "Logo de la tienda",
+                label = tr(com.gomezmart.app.R.string.c_logo_de_la_tienda),
                 completed = hasLogo,
-                subtitle = "Imagen de perfil visible en el Mercado",
+                subtitle = tr(com.gomezmart.app.R.string.c_imagen_de_perfil_visible_en_el),
                 actionLabel = "Subir"
             ),
             ChecklistItem(
                 id = "COVER",
-                label = "Foto de portada",
+                label = tr(com.gomezmart.app.R.string.c_foto_de_portada),
                 completed = hasCover,
-                subtitle = "Banner principal de tu tienda",
+                subtitle = tr(com.gomezmart.app.R.string.c_banner_principal_de_tu_tienda),
                 actionLabel = "Subir"
             ),
             ChecklistItem(
                 id = "CATALOG",
-                label = "Catálogo de productos",
+                label = tr(com.gomezmart.app.R.string.c_catalogo_de_productos),
                 completed = hasCatalog,
-                subtitle = "Al menos 1 producto publicado ($activeProductsCount en catálogo)",
+                subtitle = tr(com.gomezmart.app.R.string.c_al_menos_1_producto_publicado_en, activeProductsCount),
                 actionLabel = "Agregar"
             ),
             ChecklistItem(
                 id = "LOGISTICS",
-                label = "Envíos, retiro y horarios",
+                label = tr(com.gomezmart.app.R.string.c_envios_retiro_y_horarios),
                 completed = hasLogistics,
-                subtitle = "Cómo entregas y en qué horario atiendes",
+                subtitle = tr(com.gomezmart.app.R.string.c_como_entregas_y_en_que_horario),
                 actionLabel = "Configurar"
             ),
             ChecklistItem(
                 id = "POLICY",
-                label = "Política de cambios y contacto",
+                label = tr(com.gomezmart.app.R.string.c_politica_de_cambios_y_contacto),
                 completed = hasPolicyAndContact,
-                subtitle = "Garantía y canal de atención al cliente",
+                subtitle = tr(com.gomezmart.app.R.string.c_garantia_y_canal_de_atencion_al),
                 actionLabel = "Editar"
             ),
             ChecklistItem(
                 id = "TERMS",
-                label = "Compromiso de comercio responsable",
+                label = tr(com.gomezmart.app.R.string.c_compromiso_de_comercio_responsable_2),
                 completed = hasCommerceTerms,
-                subtitle = "Reglas de venta transparente",
+                subtitle = tr(com.gomezmart.app.R.string.c_reglas_de_venta_transparente),
                 actionLabel = "Aceptar"
             )
         )

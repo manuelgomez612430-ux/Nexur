@@ -82,17 +82,17 @@ object NexiHotelOperations {
         deposit: Double
     ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
         val name = guestName.trim()
-        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "Dime el nombre del huésped.")
+        if (name.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_dime_el_nombre_del_huesped))
         val n = nights.coerceIn(1, 365)
         val today = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0) }.timeInMillis
-        if (checkIn < today) return@withContext NexiBusinessOperations.OperationResult(false, "La fecha de llegada ya pasó.")
+        if (checkIn < today) return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_la_fecha_de_llegada_ya_paso))
         val db = AppDatabase.getDatabase(context)
         val dao = db.hotelDao()
         val room = dao.getRoomById(roomId)?.takeIf { !it.isDeleted }
-            ?: return@withContext NexiBusinessOperations.OperationResult(false, "No encontré esa habitación.")
+            ?: return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_no_encontre_esa_habitacion))
         val checkOut = checkIn + n * DAY_MS
         if (overlaps(dao.getAllBookingsOnce(), room.id, checkIn, checkOut)) {
-            return@withContext NexiBusinessOperations.OperationResult(false, "La habitación **${room.number}** ya está ocupada o reservada en esas fechas.")
+            return@withContext NexiBusinessOperations.OperationResult(false, tr(com.gomezmart.app.R.string.c_la_habitacion_ya_esta_ocupada_o, room.number))
         }
         val total = room.baseRate * n
         val booking = HotelBookingEntity(
@@ -133,7 +133,7 @@ object NexiHotelOperations {
                         dao.updateRoom(roomBefore.copy())
                         sm.syncHotelRoomToCloud(roomBefore)
                     }
-                    "↩️ Reserva de **${booking.guestName}** cancelada."
+                    tr(com.gomezmart.app.R.string.c_reserva_de_cancelada, booking.guestName)
                 }
             }
         )

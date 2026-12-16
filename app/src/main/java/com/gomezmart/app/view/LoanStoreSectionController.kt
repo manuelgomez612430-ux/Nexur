@@ -418,9 +418,9 @@ class LoanStoreSectionController(
         if (config.requirementChips.isEmpty() && config.requirementsExtraNote.isBlank()) {
             layoutRequirementsList.addView(TextView(context).apply {
                 text = if (isEditMode) {
-                    "Toca ✏️ Editar para marcar los requisitos que solicitas (DNI, recibo, negocio, etc.)."
+                    tr(R.string.c_toca_editar_para_marcar_los_requisitos)
                 } else {
-                    "Consulta los requisitos directamente con el titular."
+                    tr(R.string.c_consulta_los_requisitos_directamente_con)
                 }
                 textSize = 12.5f
                 setTextColor(ContextCompat.getColor(context, R.color.slate_400))
@@ -462,7 +462,7 @@ class LoanStoreSectionController(
         tvSimulatorPlanBanner.text = if (selectedPlan != null) {
             "Simulando plan: ${selectedPlan!!.title}"
         } else {
-            "Calcula una cuota aproximada al instante"
+            tr(R.string.c_calcula_una_cuota_aproximada_al_instante)
         }
 
         val initialAmt = if (simAmount in minA..maxA) {

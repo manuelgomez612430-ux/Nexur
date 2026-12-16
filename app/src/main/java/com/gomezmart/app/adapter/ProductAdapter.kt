@@ -137,7 +137,7 @@ class ProductAdapter(
                 tvProdItemStatusBadge.background = GradientDrawable().apply { setColor(bg); cornerRadius = 6 * d }
             } else if (!isServices) {
                 tvProdItemStatusBadge.visibility = View.VISIBLE
-                tvProdItemStatusBadge.text = if (item.stock <= 0) "Agotado" else "${item.stock} en stock"
+                tvProdItemStatusBadge.text = if (item.stock <= 0) "Agotado" else tr(R.string.c_en_stock, item.stock)
                 tvProdItemStatusBadge.setTextColor(Color.parseColor("#374151"))
                 tvProdItemStatusBadge.setBackgroundResource(R.drawable.bg_inv_badge)
             } else {
@@ -193,22 +193,22 @@ class ProductAdapter(
         val pendingPhotos = runCatching {
             ProductMarketplacePolicy.countPendingLocalPhotos(ProductMarketplacePolicy.readSlots(item)) { path -> java.io.File(path).exists() }
         }.getOrDefault(0)
-        val pendingLabel = if (pendingPhotos == 1) "1 foto sin subir" else "$pendingPhotos fotos sin subir"
+        val pendingLabel = if (pendingPhotos == 1) "1 foto sin subir" else tr(R.string.c_fotos_sin_subir, pendingPhotos)
         val visibility = marketVisibility
         var explanation: Pair<String, String>? = null
         val (text, color) = when (eligibility.publishState) {
             ProductMarketplacePolicy.InventoryPublishState.PUBLISHED_MARKETPLACE -> when {
                 visibility != null && !visibility.storeOnline -> {
                     explanation = "Tu tienda no está en línea" to
-                        "Este producto está listo, pero los compradores no lo ven porque tu tienda está apagada o sin nombre.\n\n" +
-                        "Cómo arreglarlo: ve a Ajustes del negocio, ponle nombre a tu tienda y activa \"Tienda en línea\"."
+                        tr(R.string.c_este_producto_esta_listo_pero_los) +
+                        tr(R.string.c_como_arreglarlo_ve_a_ajustes_del)
                     "⚠ Tienda apagada" to amber
                 }
                 visibility != null && item.id !in visibility.indexedProductIds -> {
                     explanation = "Publicando en el Mercado" to
                         (if (pendingPhotos > 0) "Tiene $pendingLabel: los compradores no pueden ver fotos que solo están en tu teléfono. Se suben solas cuando hay internet.\n\n" else
-                            "El producto cumple todo y se está publicando. Normalmente tarda unos segundos; este aviso cambia solo a \"Mercado\" cuando ya lo ven los compradores.\n\n") +
-                        "Si sigue así varios minutos: conéctate a internet, ábrelo y toca Guardar."
+                            tr(R.string.c_el_producto_cumple_todo_y_se)) +
+                        tr(R.string.c_si_sigue_asi_varios_minutos_conectate)
                     (if (pendingPhotos > 0) "⏳ Publicando · $pendingLabel" else "⏳ Publicando…") to amber
                 }
                 pendingPhotos > 0 -> "● Mercado · $pendingLabel" to amber
@@ -219,9 +219,9 @@ class ProductAdapter(
                 val missing = MarketplaceVisibilityChecker.missingRequirements(eligibility)
                 explanation = "No visible en el Mercado" to
                     (if (missing.isNotEmpty()) "Para que los compradores lo vean le falta: ${missing.joinToString(", ")}.\n\n"
-                    else "Le faltan datos para publicarse.\n\n") +
+                    else tr(R.string.c_le_faltan_datos_para_publicarse)) +
                     (if (!eligibility.hasValidPhoto && pendingPhotos > 0) "Tiene $pendingLabel: conéctate a internet para que se suban.\n\n" else "") +
-                    "Cómo arreglarlo: ábrelo, completa lo que falta y toca Guardar."
+                    tr(R.string.c_como_arreglarlo_abrelo_completa_lo_que)
                 when {
                     !eligibility.hasValidPhoto && pendingPhotos > 0 -> "⏳ $pendingLabel"
                     !eligibility.hasValidPhoto -> "◐ Falta foto"

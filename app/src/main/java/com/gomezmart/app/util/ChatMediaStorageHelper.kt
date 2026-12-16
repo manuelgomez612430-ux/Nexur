@@ -155,7 +155,7 @@ object ChatMediaStorageHelper {
                                     if (read == -1) break
                                     totalRead += read
                                     if (totalRead > MAX_REMOTE_MEDIA_BYTES) {
-                                        throw IllegalStateException("Media remota excedió 10 MB durante la descarga")
+                                        throw IllegalStateException(tr(com.gomezmart.app.R.string.c_media_remota_excedio_10_mb_durante))
                                     }
                                     output.write(buffer, 0, read)
                                 }

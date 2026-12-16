@@ -276,23 +276,23 @@ object NexiQuotaManager {
             val bType = activity.getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE)
                 .getString("business_type", "PRODUCTS")
             val roleDesc = when (bType) {
-                "HOTEL" -> "Sigue usando a Nexi para responder consultas, registrar gastos, hacer check-in por voz y gestionar habitaciones."
-                "LOANS" -> "Sigue usando a Nexi para revisar cobranzas del día, clientes atrasados, registrar gastos y analizar tu cartera por voz."
-                else -> "Sigue usando a Nexi para redactar descripciones de venta, consultar stock bajo, controlar deudores y registrar gastos por voz."
+                "HOTEL" -> tr(R.string.c_sigue_usando_a_nexi_para_responder)
+                "LOANS" -> tr(R.string.c_sigue_usando_a_nexi_para_revisar)
+                else -> tr(R.string.c_sigue_usando_a_nexi_para_redactar)
             }
             tvTitle.text = if (status.isFreeTrial && !status.canMakeQuery) {
-                "Usaste tus $FREE_TRIAL_TOTAL_LIMIT pruebas gratis de Nexi"
+                tr(R.string.c_usaste_tus_pruebas_gratis_de_nexi, FREE_TRIAL_TOTAL_LIMIT)
             } else {
-                "Desbloquea a Nexi con un Plan"
+                tr(R.string.c_desbloquea_a_nexi_con_un_plan)
             }
             tvDesc.text = "$roleDesc\n\n" +
                     "• Plan Básico (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BASIC]}): ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_BASIC)} créditos IA/mes\n" +
                     "• Plan Profesional (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_PRO]}): $proLimit consultas/día + ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_PRO)} créditos IA/mes\n" +
-                    "• Plan Empresarial (${BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS]}): $businessLimit consultas/día + ${BillingManager.getMonthlyAiCredits(BillingManager.TIER_BUSINESS)} créditos IA/mes"
+                    tr(R.string.c_plan_empresarial_consultas_dia_creditos, BillingManager.PLAN_FALLBACK_PRICES[BillingManager.TIER_BUSINESS], businessLimit, BillingManager.getMonthlyAiCredits(BillingManager.TIER_BUSINESS))
             tvQuotaBadge.text = if (status.isFreeTrial) {
                 "🎁 $FREE_TRIAL_TOTAL_LIMIT/$FREE_TRIAL_TOTAL_LIMIT pruebas gratis usadas"
             } else {
-                "🔒 Exclusivo de Planes de Pago"
+                tr(R.string.c_exclusivo_de_planes_de_pago)
             }
             tvQuotaBadge.setTextColor(Color.parseColor("#B45309"))
             btnUpgradePlan.text = tr(R.string.c_ver_planes_y_regalos)
@@ -300,17 +300,17 @@ object NexiQuotaManager {
             val planName = BillingManager.getDisplayName(normalizedTier)
             tvTitle.text = tr(R.string.c_cuota_diaria_de_nexi_completada)
             val nextPlanHint = when (normalizedTier) {
-                BillingManager.TIER_VIP -> "Tu cuota se reiniciará automáticamente a la medianoche."
-                BillingManager.TIER_BUSINESS -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan VIP ($vipLimit peticiones/día)."
-                else -> "Tu cuota se reiniciará automáticamente a la medianoche. Si necesitas más capacidad diaria, puedes subir al Plan Empresarial ($businessLimit peticiones/día)."
+                BillingManager.TIER_VIP -> tr(R.string.c_tu_cuota_se_reiniciara_automaticamente_a)
+                BillingManager.TIER_BUSINESS -> tr(R.string.c_tu_cuota_se_reiniciara_automaticamente_a_2, vipLimit)
+                else -> tr(R.string.c_tu_cuota_se_reiniciara_automaticamente_a_3, businessLimit)
             }
             tvDesc.text = tr(R.string.c_has_alcanzado_tu_limite_de_hoy, planName, status.usedToday, status.limit, nextPlanHint)
             tvQuotaBadge.text = tr(R.string.c_de_peticiones_hoy, status.usedToday, status.limit)
             tvQuotaBadge.setTextColor(Color.parseColor("#7C3AED"))
             btnUpgradePlan.text = when (normalizedTier) {
-                BillingManager.TIER_VIP -> "Ver Detalles del Plan"
-                BillingManager.TIER_BUSINESS -> "Subir a Plan VIP ($vipLimit/día) 💎"
-                else -> "Subir a Plan Empresarial ($businessLimit/día) 👑"
+                BillingManager.TIER_VIP -> tr(R.string.c_ver_detalles_del_plan)
+                BillingManager.TIER_BUSINESS -> tr(R.string.c_subir_a_plan_vip_dia, vipLimit)
+                else -> tr(R.string.c_subir_a_plan_empresarial_dia, businessLimit)
             }
         }
 

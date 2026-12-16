@@ -11,6 +11,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import com.gomezmart.app.util.tr
 
 /** Un negocio donde la cuenta trabaja (uno por tipo: un mismo dueño puede dar Hotel y Productos). */
 data class TeamMembership(
@@ -202,7 +203,7 @@ object TeamRepository {
         cachedCatalog?.let { return Outcome(it, "") }
         val r = AiCreditsApi.call("teamGetCatalog", JSONObject())
         if (!r.ok || r.result == null) return Outcome(null, r.message)
-        val c = runCatching { parseCatalog(r.result) }.getOrNull() ?: return Outcome(null, "No se pudo leer el catálogo.")
+        val c = runCatching { parseCatalog(r.result) }.getOrNull() ?: return Outcome(null, tr(com.gomezmart.app.R.string.c_no_se_pudo_leer_el_catalogo))
         cachedCatalog = c
         return Outcome(c, "")
     }
