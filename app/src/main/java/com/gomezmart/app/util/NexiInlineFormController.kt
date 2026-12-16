@@ -99,6 +99,9 @@ class NexiInlineFormController(
             NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT -> bindRestockForm(action)
             NexiInlineActionType.PRODUCTS_CREATE_PRODUCT -> bindCreateProductForm(action)
             NexiInlineActionType.PRODUCTS_CREDIT_SALE -> bindCreditSaleForm(action)
+            NexiInlineActionType.PRODUCTS_MULTI_SALE -> bindMultiSaleForm(action)
+            NexiInlineActionType.PRODUCTS_CLOSE_CASH -> bindCloseCashForm(action)
+            NexiInlineActionType.HOTEL_CREATE_RESERVATION -> bindReservationForm(action)
             NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> bindUpdateProductForm(action)
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
                 title = "✅ Confirmar Pago de Compromiso",
@@ -779,6 +782,122 @@ class NexiInlineFormController(
                 action.copy(
                     entityName = name, phone = etPhone.text.toString().trim(), concept = etDoc.text.toString().trim(),
                     label = "👤 Registrar $name", requiresInlineForm = false
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 11. TICKET DE VARIOS PRODUCTOS (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindMultiSaleForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "🧾 Venta de varios productos"
+        binding.tvInlineFormSummary.text = "Total: ${CurrencyManager.format(action.amount, context)}"
+        binding.btnInlineFormConfirm.text = "Cobrar ${CurrencyManager.format(action.amount, context)}"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#059669"))
+        val body = binding.layoutInlineFormBody
+        body.addView(TextView(context).apply {
+            text = action.concept.orEmpty()
+            setTextColor(Color.parseColor("#334155"))
+            textSize = 14f
+            setPadding(0, 0, 0, 16)
+        })
+        var method = action.paymentMethod.ifBlank { "EFECTIVO" }.uppercase()
+        body.addView(createFieldLabel("¿Cómo pagó?"))
+        body.addView(createChipRow(listOf("EFECTIVO", "DIGITAL", "TARJETA"), method) { method = it })
+        binding.btnInlineFormConfirm.setOnClickListener {
+            hide()
+            onSubmitAction(action.copy(paymentMethod = method, label = "🧾 Ticket ${CurrencyManager.format(action.amount, context)}", requiresInlineForm = false))
+        }
+    }
+
+    // =========================================================================
+    // 12. CERRAR CAJA (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindCloseCashForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "🔒 Cerrar caja"
+        binding.btnInlineFormConfirm.text = "Cerrar caja"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0F172A"))
+        val body = binding.layoutInlineFormBody
+        fun num(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else String.format(java.util.Locale.US, "%.2f", v)
+        val etCounted = createStyledEditText("Efectivo contado", num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etNote = createStyledEditText("Nota (opcional)", "", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        fun refresh() {
+            val c = etCounted.text.toString().replace(",", ".").toDoubleOrNull()
+            binding.tvInlineFormSummary.text = if (c == null) {
+                "Esperado: ${CurrencyManager.format(action.baseRate, context)}"
+            } else {
+                val d = c - action.baseRate
+                "Esperado ${CurrencyManager.format(action.baseRate, context)} · " + when {
+                    kotlin.math.abs(d) < 0.01 -> "cuadra ✅"
+                    d > 0 -> "sobran ${CurrencyManager.format(d, context)}"
+                    else -> "faltan ${CurrencyManager.format(-d, context)}"
+                }
+            }
+        }
+        body.addView(createFieldLabel("Efectivo contado"))
+        body.addView(etCounted)
+        body.addView(createFieldLabel("Nota"))
+        body.addView(etNote)
+        etCounted.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = refresh()
+        })
+        refresh()
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val c = etCounted.text.toString().replace(",", ".").toDoubleOrNull()
+            if (c == null || c < 0) { etCounted.error = "Escribe lo que contaste"; return@setOnClickListener }
+            hide()
+            onSubmitAction(action.copy(amount = c, concept = etNote.text.toString().trim(), label = "🔒 Cerrar caja", requiresInlineForm = false))
+        }
+    }
+
+    // =========================================================================
+    // 13. RESERVA A FUTURO (HOTEL)
+    // =========================================================================
+
+    private fun bindReservationForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "📅 Reserva · Hab. ${action.roomNumber.orEmpty()}"
+        binding.btnInlineFormConfirm.text = "Confirmar reserva"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#0EA5E9"))
+        val body = binding.layoutInlineFormBody
+        val etName = createStyledEditText("Nombre del huésped", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etPhone = createStyledEditText("Teléfono (opcional)", action.phone.orEmpty(), InputType.TYPE_CLASS_PHONE)
+        val etDate = createStyledEditText("Llegada (dd/MM/yyyy)", action.receiptText.orEmpty(), InputType.TYPE_CLASS_DATETIME)
+        val etNights = createStyledEditText("Noches", action.extraDays.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
+        val etDeposit = createStyledEditText("Adelanto (opcional)", if (action.amount > 0) action.amount.toString() else "", InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        fun refresh() {
+            val n = etNights.text.toString().toIntOrNull() ?: 0
+            binding.tvInlineFormSummary.text = "Total estadía: ${CurrencyManager.format(action.baseRate * n, context)} ($n noche(s))"
+        }
+        listOf("Huésped" to etName, "Teléfono" to etPhone, "Llegada" to etDate, "Noches" to etNights, "Adelanto" to etDeposit).forEach {
+            body.addView(createFieldLabel(it.first))
+            body.addView(it.second)
+        }
+        etNights.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = refresh()
+        })
+        refresh()
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val n = etNights.text.toString().toIntOrNull() ?: 0
+            val date = etDate.text.toString().trim()
+            when {
+                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
+                NexiHotelOperations.parseDate(date) == null -> { etDate.error = "Fecha inválida"; return@setOnClickListener }
+                n <= 0 -> { etNights.error = "Noches inválidas"; return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    entityName = name, phone = etPhone.text.toString().trim(), receiptText = date, extraDays = n,
+                    amount = etDeposit.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0,
+                    label = "📅 Reservar a $name", requiresInlineForm = false
                 )
             )
         }

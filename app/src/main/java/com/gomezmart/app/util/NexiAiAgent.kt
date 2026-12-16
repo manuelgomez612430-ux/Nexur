@@ -65,7 +65,11 @@ object NexiAiAgent {
         val cost: Double? = null,
         val category: String? = null,
         val interest: Double? = null,
-        val frequency: String? = null
+        val frequency: String? = null,
+        /** Ticket de varios productos: (nombre, cantidad). */
+        val items: List<Pair<String, Int>> = emptyList(),
+        /** Fecha de llegada de una reserva (dd/MM, dd/MM/yyyy, hoy, mañana). */
+        val date: String? = null
     )
 
     data class AgentStructuredOutput(
@@ -982,7 +986,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | MULTI_SALE | CLOSE_CASH | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "productName": null,
@@ -990,7 +994,8 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
     "quantity": null,
     "paymentMethod": null,
     "cost": null,
-    "category": null
+    "category": null,
+    "items": null
   }
 }
 
@@ -999,6 +1004,8 @@ Reglas de acciones (prioriza las acciones INLINE antes que OPEN_*):
 - "QUICK_SALE": registrar venta rápida inline (productName, quantity >= 1, paymentMethod opcional: EFECTIVO/DIGITAL/TARJETA).
 - "PAY_DEBTOR": registrar abono o pago de un deudor inline (clientName y amount opcional; si falta amount se cobra el total o se pide confirmación).
 - "RESTOCK_PRODUCT": sumar unidades al stock de un producto inline (productName y quantity > 0).
+- "MULTI_SALE": vender VARIOS productos distintos en un solo ticket. Pon "items": [{"productName": "...", "quantity": 2}, ...] y paymentMethod. Úsalo en vez de varias QUICK_SALE.
+- "CLOSE_CASH": cerrar la caja / el turno. amount = efectivo contado si lo dice (si no, null y se le pregunta en el formulario).
 - "CREDIT_SALE": vender al fiado / a crédito (productName, quantity, clientName). La venta se registra y el total se suma a la deuda del cliente.
 - "UPDATE_PRODUCT": cambiar datos de un producto existente (productName = el producto actual; amount = precio nuevo, cost = costo nuevo, quantity = stock nuevo total, category = categoría nueva, description = nombre nuevo). Solo pon los campos que cambian.
 - "CREATE_PRODUCT": registrar un producto NUEVO en el inventario (productName, amount = precio de venta, cost = costo, quantity = stock inicial, category). Úsalo aunque falten datos: la app muestra una vista previa editable donde el usuario completa lo que falte y luego puede agregar la foto. Si el usuario dice "hazlo tú", "regístralo" o similar después de hablar de un producto, usa CREATE_PRODUCT con lo que ya sabes del historial.
@@ -1091,7 +1098,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CHECK_OUT_ROOM | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
+    "type": "NONE | CHECK_OUT_ROOM | CREATE_RESERVATION | EXTEND_STAY | REGISTER_ROOM_PAYMENT | UPDATE_ROOM_STATUS | ADD_CHARGE | RESOLVE_MAINTENANCE | WHATSAPP_GUEST | REGISTER_EXPENSE | OPEN_ROOM | START_CHECK_IN | OPEN_EXPENSES | REPORT_MAINTENANCE | OPEN_BOOKINGS | OPEN_MAINTENANCE",
     "roomNumber": null,
     "status": null,
     "guestName": null,
@@ -1101,6 +1108,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
     "amount": null,
     "description": null,
     "nights": null,
+    "date": null,
     "paymentMethod": null
   }
 }
@@ -1116,6 +1124,7 @@ Reglas de acciones (prioriza resolver INLINE antes que abrir otras pantallas):
 - "WHATSAPP_GUEST": abrir WhatsApp con el huésped de esa habitación (requiere roomNumber).
 - "REGISTER_EXPENSE": anotar gasto de caja (requiere amount > 0, description).
 - "REPORT_MAINTENANCE": reportar avería (requiere roomNumber, description).
+- "CREATE_RESERVATION": reservar para una fecha FUTURA (guestName, date = "dd/MM" o "mañana", nights, roomNumber opcional, guestPhone opcional, amount = adelanto opcional). Si llega hoy y ya está aquí, usa START_CHECK_IN.
 - "START_CHECK_IN": hospedar cliente (roomNumber opcional: si falta, la app elige una habitación libre; opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
 - "OPEN_ROOM" / "OPEN_EXPENSES" / "OPEN_BOOKINGS" / "OPEN_MAINTENANCE": abrir esa pantalla o mostrar ficha de la habitación.
 
@@ -1192,7 +1201,15 @@ $userMessage
                     cost = if (actionObj.has("cost") && !actionObj.isNull("cost")) actionObj.optDouble("cost").takeIf { !it.isNaN() } else null,
                     category = actionObj.optStringOrNull("category"),
                     interest = if (actionObj.has("interest") && !actionObj.isNull("interest")) actionObj.optDouble("interest").takeIf { !it.isNaN() } else null,
-                    frequency = actionObj.optStringOrNull("frequency")
+                    frequency = actionObj.optStringOrNull("frequency"),
+                    items = actionObj.optJSONArray("items")?.let { arr ->
+                        (0 until minOf(arr.length(), 20)).mapNotNull { i ->
+                            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+                            val n = o.optStringOrNull("productName") ?: return@mapNotNull null
+                            n to o.optInt("quantity", 1).coerceAtLeast(1)
+                        }
+                    }.orEmpty(),
+                    date = actionObj.optStringOrNull("date")
                 )
 
     private fun JSONObject.optStringOrNull(key: String): String? {
@@ -1268,6 +1285,65 @@ $userMessage
                     } else {
                         NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
+                }
+                "MULTI_SALE" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para vender en este negocio.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    }
+                    val catalog = db.productDao().allProducts.filter { !it.isDeleted }
+                    val lines = mutableListOf<Pair<com.gomezmart.app.data.ProductEntity, Int>>()
+                    for ((typed, qty) in action.items) {
+                        val (p, ask) = matchOrAsk(typed, catalog, "producto") { it.nombre }
+                        if (p == null) return NexiHotelBrain.NexiResponse(message = ask ?: "No encontré **$typed**.", soundType = defaultSound)
+                        lines += p to qty
+                    }
+                    if (lines.isEmpty()) {
+                        return NexiHotelBrain.NexiResponse(message = "¿Qué productos y cuántos de cada uno?", soundType = defaultSound)
+                    }
+                    val merged = lines.groupBy { it.first.id }.map { (_, rows) -> rows.first().first to rows.sumOf { it.second } }
+                    merged.firstOrNull { (p, q) -> p.stock < q }?.let { (p, q) ->
+                        return NexiHotelBrain.NexiResponse(
+                            message = "Solo quedan **${p.stock}** de **${p.nombre}** (pediste $q).",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    val total = merged.sumOf { (p, q) -> p.precioVenta * q }
+                    val detail = merged.joinToString("\n") { (p, q) -> "• $q × ${p.nombre} = ${CurrencyManager.format(p.precioVenta * q, context)}" }
+                    NexiHotelBrain.NexiResponse(
+                        message = "🧾 Ticket:\n$detail\n**Total ${CurrencyManager.format(total, context)}**. Confirma:",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "🧾 Cobrar ${CurrencyManager.format(total, context)}",
+                            type = NexiInlineActionType.PRODUCTS_MULTI_SALE,
+                            style = NexiActionStyle.PRIMARY,
+                            amount = total,
+                            paymentMethod = action.paymentMethod ?: "EFECTIVO",
+                            receiptText = NexiStoreOperations.encodeItems(merged.map { it.first.id to it.second }),
+                            concept = detail,
+                            requiresInlineForm = true
+                        )
+                    )
+                }
+                "CLOSE_CASH" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para cerrar la caja.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    }
+                    val open = NexiStoreOperations.openCashSummary(context)
+                        ?: return NexiHotelBrain.NexiResponse(message = "No hay una caja abierta ahora mismo.", soundType = defaultSound)
+                    val s = open.second
+                    NexiHotelBrain.NexiResponse(
+                        message = "Turno actual: ventas **${CurrencyManager.format(s.totalSales, context)}** en ${s.ticketCount} tickets, gastos ${CurrencyManager.format(s.expenses, context)}. " +
+                            "Debería haber **${CurrencyManager.format(s.expectedCash, context)}** en efectivo. Cuenta y confirma:",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "🔒 Cerrar caja",
+                            type = NexiInlineActionType.PRODUCTS_CLOSE_CASH,
+                            style = NexiActionStyle.PRIMARY,
+                            baseRate = s.expectedCash,
+                            amount = action.amount?.takeIf { it >= 0 } ?: s.expectedCash,
+                            requiresInlineForm = true
+                        )
+                    )
                 }
                 "CREDIT_SALE" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
@@ -2043,6 +2119,51 @@ $userMessage
                         NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
                     }
                 }
+            }
+
+            "CREATE_RESERVATION" -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
+                    !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
+                ) {
+                    return NexiHotelBrain.NexiResponse(message = "No tienes permiso para hacer reservas.", soundType = NexiHotelBrain.SoundType.ALERT)
+                }
+                val checkIn = NexiHotelOperations.parseDate(action.date)
+                    ?: return NexiHotelBrain.NexiResponse(message = "¿Para qué fecha es la reserva? (por ejemplo 24/12)", soundType = defaultSound)
+                val nights = (action.nights ?: 1).coerceIn(1, 365)
+                val free = NexiHotelOperations.availableRooms(context, checkIn, nights)
+                val room = if (!action.roomNumber.isNullOrBlank()) {
+                    free.firstOrNull { it.number.equals(action.roomNumber.trim(), ignoreCase = true) }
+                        ?: return NexiHotelBrain.NexiResponse(
+                            message = "La habitación **${action.roomNumber}** no está libre del ${NexiHotelOperations.formatDate(checkIn)} por $nights noche(s)." +
+                                if (free.isEmpty()) " No hay otras libres en esas fechas." else " Libres: ${free.take(8).joinToString(", ") { it.number }}.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                } else {
+                    free.firstOrNull()
+                        ?: return NexiHotelBrain.NexiResponse(
+                            message = "No hay habitaciones libres del ${NexiHotelOperations.formatDate(checkIn)} por $nights noche(s).",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                }
+                NexiHotelBrain.NexiResponse(
+                    message = "Habitación **${room.number}** libre del ${NexiHotelOperations.formatDate(checkIn)} por $nights noche(s) " +
+                        "(${CurrencyManager.format(room.baseRate * nights, context)}). Revisa y confirma:",
+                    soundType = NexiHotelBrain.SoundType.POP,
+                    pendingInlineForm = NexiInlineAction(
+                        label = "📅 Reservar Hab. ${room.number}",
+                        type = NexiInlineActionType.HOTEL_CREATE_RESERVATION,
+                        style = NexiActionStyle.PRIMARY,
+                        roomId = room.id,
+                        roomNumber = room.number,
+                        entityName = action.guestName.orEmpty(),
+                        phone = action.guestPhone,
+                        baseRate = room.baseRate,
+                        extraDays = nights,
+                        amount = action.amount?.takeIf { it > 0 } ?: 0.0,
+                        receiptText = NexiHotelOperations.formatDate(checkIn),
+                        requiresInlineForm = true
+                    )
+                )
             }
 
             "START_CHECK_IN" -> {

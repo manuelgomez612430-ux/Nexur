@@ -93,6 +93,141 @@ object NexiStoreOperations {
         )
     }
 
+    /** Resumen de la caja abierta (null si no hay caja abierta). Mismo cálculo que la pantalla Caja. */
+    suspend fun openCashSummary(context: Context): Pair<com.gomezmart.app.data.CashSessionEntity, com.gomezmart.app.cash.CashRegisterMath.Summary>? =
+        withContext(Dispatchers.IO) {
+            val db = AppDatabase.getDatabase(context)
+            val session = db.cashDao().getOpenSession()?.takeIf { !it.isDeleted } ?: return@withContext null
+            session to com.gomezmart.app.cash.CashRegisterMath.summarize(session, db.saleDao().allSales, db.expenseDao().getAllExpenses())
+        }
+
+    /** Cierra la caja con el efectivo contado. Deshacer la vuelve a abrir tal como estaba. */
+    suspend fun closeCash(context: Context, counted: Double, note: String): NexiBusinessOperations.OperationResult =
+        withContext(Dispatchers.IO) {
+            if (counted < 0.0) return@withContext NexiBusinessOperations.OperationResult(false, "El efectivo contado no puede ser negativo.")
+            val db = AppDatabase.getDatabase(context)
+            val dao = db.cashDao()
+            val fresh = dao.getOpenSession()?.takeIf { !it.isDeleted }
+                ?: return@withContext NexiBusinessOperations.OperationResult(false, "No hay una caja abierta.")
+            val now = System.currentTimeMillis()
+            val summary = com.gomezmart.app.cash.CashRegisterMath.summarize(fresh, db.saleDao().allSales, db.expenseDao().getAllExpenses(), now = now)
+            val who = runCatching {
+                com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.let { u ->
+                    u.displayName?.trim()?.takeIf { it.isNotEmpty() }?.split(" ")?.firstOrNull() ?: u.email?.substringBefore("@")
+                }
+            }.getOrNull().orEmpty().take(40)
+            val closed = com.gomezmart.app.cash.CashRegisterMath.closeSession(fresh, summary, counted, emptyMap(), note, null, who, now)
+            dao.update(closed)
+            val sm = SyncManager(context)
+            sm.syncCashSessionToCloud(closed)
+            sm.scheduleOfflineSync()
+            val diff = counted - summary.expectedCash
+            val result = when (com.gomezmart.app.cash.CashRegisterMath.balanceOf(diff)) {
+                com.gomezmart.app.cash.CashRegisterMath.Balance.EXACT -> "cuadrada al céntimo 🎉"
+                com.gomezmart.app.cash.CashRegisterMath.Balance.OVER -> "sobran **${CurrencyManager.format(diff, context)}**"
+                com.gomezmart.app.cash.CashRegisterMath.Balance.SHORT -> "faltan **${CurrencyManager.format(-diff, context)}**"
+            }
+            NexiBusinessOperations.OperationResult(
+                success = true,
+                message = "🔒 **Caja cerrada:** $result. Ventas **${CurrencyManager.format(summary.totalSales, context)}** " +
+                    "(efectivo ${CurrencyManager.format(summary.cashSales, context)}, digital ${CurrencyManager.format(summary.digitalSales, context)}, " +
+                    "tarjeta ${CurrencyManager.format(summary.cardSales, context)}) en ${summary.ticketCount} tickets; gastos " +
+                    "${CurrencyManager.format(summary.expenses, context)}. Esperado en efectivo ${CurrencyManager.format(summary.expectedCash, context)}, contado ${CurrencyManager.format(counted, context)}.",
+                undoAction = {
+                    withContext(Dispatchers.IO) {
+                        val reopened = fresh.copy(updatedAt = System.currentTimeMillis(), isSynced = false)
+                        dao.update(reopened)
+                        sm.syncCashSessionToCloud(reopened)
+                        "↩️ La caja volvió a quedar abierta."
+                    }
+                }
+            )
+        }
+
+    /** Líneas de un ticket codificadas como "productId|cantidad;productId|cantidad". */
+    fun encodeItems(items: List<Pair<String, Int>>): String = items.joinToString(";") { "${it.first}|${it.second}" }
+
+    fun decodeItems(raw: String?): List<Pair<String, Int>> = raw.orEmpty().split(';').mapNotNull { part ->
+        val bits = part.split('|')
+        val id = bits.getOrNull(0)?.trim().orEmpty()
+        val qty = bits.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
+        if (id.isBlank() || qty <= 0) null else id to qty
+    }
+
+    /**
+     * Varios productos en un solo ticket (mismo transactionId, como el punto de venta): todo o nada,
+     * stock descontado en la base. Deshacer anula el ticket completo y devuelve el stock.
+     */
+    suspend fun multiSale(
+        context: Context,
+        items: List<Pair<String, Int>>,
+        paymentMethod: String
+    ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
+        if (items.isEmpty()) return@withContext NexiBusinessOperations.OperationResult(false, "No hay productos en el ticket.")
+        val db = AppDatabase.getDatabase(context)
+        val productDao = db.productDao()
+        val saleDao = db.saleDao()
+        val merged = items.groupBy { it.first }.map { (id, rows) -> id to rows.sumOf { it.second } }
+        val products = merged.map { (id, qty) ->
+            val p = productDao.getProductById(id)?.takeIf { !it.isDeleted }
+                ?: return@withContext NexiBusinessOperations.OperationResult(false, "Uno de los productos ya no existe.")
+            if (p.stock < qty) {
+                return@withContext NexiBusinessOperations.OperationResult(false, "Solo quedan **${p.stock}** de **${p.nombre}** (pediste $qty).")
+            }
+            p to qty
+        }
+        val txId = java.util.UUID.randomUUID().toString()
+        val now = System.currentTimeMillis()
+        val method = paymentMethod.ifBlank { "EFECTIVO" }.uppercase()
+        val sales = products.map { (p, qty) ->
+            com.gomezmart.app.data.SaleEntity(
+                transactionId = txId, productId = p.id, nombreProducto = p.nombre, categoria = p.categoria,
+                cantidad = qty, precioVenta = p.precioVenta, costoUnitario = p.precioCosto,
+                total = DebtMath.roundMoney(p.precioVenta * qty), paymentMethod = method,
+                timestamp = now, isSynced = false
+            )
+        }
+        db.runInTransaction {
+            sales.forEach { s ->
+                saleDao.insert(s)
+                productDao.adjustStock(s.productId, -s.cantidad)
+            }
+        }
+        val sm = SyncManager(context)
+        sales.forEach { sm.syncSaleToCloud(it) }
+        products.forEach { (p, _) -> productDao.getProductById(p.id)?.let { sm.syncProductToCloud(it) } }
+        val total = sales.sumOf { it.total }
+        val log = MovementLogEntity(
+            type = "SALE", title = "Venta Realizada",
+            description = "${sales.size} productos (por Nexi)",
+            value = "+ ${CurrencyManager.format(total, context)}",
+            colorHex = "#059669", iconRes = android.R.drawable.ic_menu_add
+        )
+        db.movementLogDao().insert(log)
+        sm.syncLogToCloud(log)
+        sm.scheduleOfflineSync()
+        NexiBusinessOperations.OperationResult(
+            success = true,
+            message = "🛒 **Ticket registrado ($method):** " +
+                sales.joinToString(", ") { "${it.cantidad} × ${it.nombreProducto}" } +
+                ". Total **${CurrencyManager.format(total, context)}**.",
+            undoAction = {
+                withContext(Dispatchers.IO) {
+                    val voided = sales.map { it.copy(isDeleted = true, isSynced = false) }
+                    db.runInTransaction {
+                        voided.forEach { v ->
+                            saleDao.update(v)
+                            productDao.adjustStock(v.productId, v.cantidad)
+                        }
+                    }
+                    voided.forEach { sm.syncSaleToCloud(it) }
+                    products.forEach { (p, _) -> productDao.getProductById(p.id)?.let { sm.syncProductToCloud(it) } }
+                    "↩️ Ticket anulado y stock devuelto."
+                }
+            }
+        )
+    }
+
     /** Cambia nombre, precio, costo, stock o categoría de un producto (Deshacer lo deja como estaba). */
     suspend fun updateProduct(
         context: Context,

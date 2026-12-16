@@ -416,6 +416,58 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.PRODUCTS_MULTI_SALE -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                    return@withContext failure("No tienes permiso para vender.")
+                }
+                val res = NexiStoreOperations.multiSale(context, NexiStoreOperations.decodeItems(action.receiptText), action.paymentMethod)
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    reactionType = NexiHotelBrain.ReactionType.MONEY,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
+            NexiInlineActionType.PRODUCTS_CLOSE_CASH -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                    return@withContext failure("No tienes permiso para cerrar la caja.")
+                }
+                val res = NexiStoreOperations.closeCash(context, action.amount, action.concept.orEmpty())
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
+            NexiInlineActionType.HOTEL_CREATE_RESERVATION -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
+                    !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
+                ) {
+                    return@withContext failure("No tienes permiso para hacer reservas.")
+                }
+                val roomId = action.roomId ?: return@withContext failure("No encontré la habitación.")
+                val checkIn = NexiHotelOperations.parseDate(action.receiptText) ?: return@withContext failure("La fecha no es válida.")
+                val res = NexiHotelOperations.createReservation(
+                    context, roomId, action.entityName.orEmpty(), action.phone.orEmpty(), checkIn, action.extraDays, action.amount
+                )
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
             NexiInlineActionType.PRODUCTS_CREDIT_SALE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
                     return@withContext failure("No tienes permiso para vender.")
