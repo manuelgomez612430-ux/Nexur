@@ -1113,7 +1113,7 @@ Reglas de acciones (prioriza resolver INLINE antes que abrir otras pantallas):
 - "WHATSAPP_GUEST": abrir WhatsApp con el huésped de esa habitación (requiere roomNumber).
 - "REGISTER_EXPENSE": anotar gasto de caja (requiere amount > 0, description).
 - "REPORT_MAINTENANCE": reportar avería (requiere roomNumber, description).
-- "START_CHECK_IN": hospedar cliente en una habitación libre (roomNumber y opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
+- "START_CHECK_IN": hospedar cliente (roomNumber opcional: si falta, la app elige una habitación libre; opcionalmente guestName, guestDoc, guestPhone, guestOrigin).
 - "OPEN_ROOM" / "OPEN_EXPENSES" / "OPEN_BOOKINGS" / "OPEN_MAINTENANCE": abrir esa pantalla o mostrar ficha de la habitación.
 
 HISTORIAL RECIENTE:
@@ -1971,12 +1971,19 @@ $userMessage
                         requiresInlineForm = true
                     )
                     NexiHotelBrain.NexiResponse(
-                        message = output.reply,
+                        message = "Habitación **${room.number}** (${CurrencyManager.format(room.baseRate, context)}/noche) lista para el ingreso. Completa los datos del huésped y confirma:",
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = quickCheckIn
                     )
                 } else {
-                    NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                    NexiHotelBrain.NexiResponse(message = run {
+                        val free = db.hotelDao().getAllRoomsOnce().filter { !it.isDeleted && HotelRoomMarketplaceReadiness.isRoomFree(it.status) }.map { it.number }
+                        when {
+                            room != null -> "La habitación **${room.number}** está ocupada. " + if (free.isEmpty()) "No hay habitaciones libres ahora." else "Libres: **${free.take(8).joinToString(", ")}**. ¿En cuál lo hospedo?"
+                            free.isEmpty() -> "No hay habitaciones libres ahora."
+                            else -> "No encontré la habitación **${action.roomNumber}**. Libres: **${free.take(8).joinToString(", ")}**."
+                        }
+                    }, soundType = defaultSound)
                 }
             }
 
