@@ -54,6 +54,10 @@ class FeaturedPromoteActivity : BaseActivity() {
         const val TAB_STATS = "STATS"
         const val OPEN_PRODUCTS = "PRODUCTS"
         const val OPEN_PAGE = "PAGE"
+        /** Opcional: id local del producto que se marca al abrir la lista (Nuevo producto). */
+        const val EXTRA_PRESELECT_PRODUCT_ID = "PRESELECT_PRODUCT_ID"
+        /** Opcional: 7 o 30, duración que aparece elegida en el pago. */
+        const val EXTRA_DAYS = "DAYS"
         private const val PREFS = "AppPrefs"
         private const val KEY_INFO_HIDDEN = "featured_promote_info_hidden"
 
@@ -338,6 +342,9 @@ class FeaturedPromoteActivity : BaseActivity() {
                 }
                 check.setOnCheckedChangeListener { _, on -> toggle(on) }
                 row.setOnClickListener { check.isChecked = !check.isChecked }
+                // Viene de "Destacar al publicar" en Nuevo producto: ese producto ya va marcado.
+                val preselect = intent.getStringExtra(EXTRA_PRESELECT_PRODUCT_ID).orEmpty()
+                if (preselect.isNotBlank() && item.key.endsWith("_$preselect")) check.isChecked = true
                 list.addView(row)
             }
         }
@@ -450,7 +457,7 @@ class FeaturedPromoteActivity : BaseActivity() {
             days = if (id == b30.id) 30 else 7
             refreshQuote()
         }
-        toggle.check(b7.id)
+        toggle.check(if (intent.getIntExtra(EXTRA_DAYS, 7) == 30) b30.id else b7.id)
 
         payCredits.setOnClickListener {
             payCredits.isEnabled = false

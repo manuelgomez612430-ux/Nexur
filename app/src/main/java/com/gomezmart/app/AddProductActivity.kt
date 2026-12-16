@@ -481,6 +481,170 @@ class AddProductActivity : BaseActivity() {
 
         binding.btnConfirmAdd.setOnClickListener { saveProduct(andNext = false) }
         binding.btnSaveAndNext.setOnClickListener { saveProduct(andNext = true) }
+        setupMarketSteps()
+    }
+
+    // ---------------------------------------------------------------------
+    // PASOS DE "PARA MERCADO" (producto nuevo): 1 Fotos y datos · 2 Detalles del tipo · 3 Envío y Mercado.
+    // Modo Rápido y la edición de un producto existente siguen en una sola pantalla.
+    // "Guardar" y "+ Guardar y otro" funcionan en cualquier paso, con la misma validación.
+    // ---------------------------------------------------------------------
+
+    private var marketStep = 1
+    private var shippingLoaded = false
+    private var storeConfig: com.gomezmart.app.data.ProductStoreConfig? = null
+
+    private fun isMarketWizard(): Boolean =
+        isMarketMode && currentProduct == null && intent.getStringExtra(EXTRA_PRODUCT_ID) == null
+
+    private fun setupMarketSteps() {
+        binding.btnStepNext.setOnClickListener {
+            val next = when (marketStep) {
+                1 -> if (productTypeForm.hasDetailFields()) 2 else 3
+                else -> 3
+            }
+            showMarketStep(next)
+        }
+        binding.btnStepBack.setOnClickListener {
+            val prev = when (marketStep) {
+                3 -> if (productTypeForm.hasDetailFields()) 2 else 1
+                else -> 1
+            }
+            showMarketStep(prev)
+        }
+        binding.tvStep1.setOnClickListener { showMarketStep(1) }
+        binding.tvStep2.setOnClickListener { if (productTypeForm.hasDetailFields()) showMarketStep(2) }
+        binding.tvStep3.setOnClickListener { showMarketStep(3) }
+        binding.btnEditShipping.setOnClickListener { openShippingEditor() }
+        productTypeForm.onTypeChanged = { if (isMarketWizard()) renderStepBar() }
+        applyMarketSteps()
+    }
+
+    private fun showMarketStep(step: Int) {
+        marketStep = step.coerceIn(1, 3)
+        applyMarketSteps()
+        binding.scrollAddProduct.post { binding.scrollAddProduct.smoothScrollTo(0, 0) }
+    }
+
+    /** Muestra u oculta las tarjetas según el modo y el paso. */
+    private fun applyMarketSteps() {
+        if (!::binding.isInitialized || !::productTypeForm.isInitialized) return
+        val wizard = isMarketWizard()
+        binding.layoutStepBar.visibility = if (wizard) View.VISIBLE else View.GONE
+        binding.layoutStepNav.visibility = if (wizard) View.VISIBLE else View.GONE
+        if (!wizard) {
+            binding.cardMarketplaceSection.visibility = if (isMarketMode) View.VISIBLE else View.GONE
+            binding.cardMainData.visibility = View.VISIBLE
+            binding.cardProductType.visibility = View.VISIBLE
+            productTypeForm.setSections(showPicker = true, showDetails = true)
+            binding.cardShippingSummary.visibility = View.GONE
+            binding.cardFeatureOnPublish.visibility = View.GONE
+            binding.cardMoreDetails.visibility = View.VISIBLE
+            return
+        }
+        if (marketStep == 2 && !productTypeForm.hasDetailFields()) marketStep = 3
+        val s1 = marketStep == 1
+        val s2 = marketStep == 2
+        val s3 = marketStep == 3
+        binding.cardMarketplaceSection.visibility = if (s1) View.VISIBLE else View.GONE
+        binding.cardMainData.visibility = if (s1) View.VISIBLE else View.GONE
+        binding.cardProductType.visibility = if (s1 || s2) View.VISIBLE else View.GONE
+        productTypeForm.setSections(showPicker = s1, showDetails = s2)
+        binding.cardShippingSummary.visibility = if (s3) View.VISIBLE else View.GONE
+        binding.cardFeatureOnPublish.visibility = if (s3) View.VISIBLE else View.GONE
+        binding.cardMoreDetails.visibility = if (s3) View.VISIBLE else View.GONE
+        binding.btnStepBack.visibility = if (s1) View.INVISIBLE else View.VISIBLE
+        binding.btnStepNext.visibility = if (s3) View.INVISIBLE else View.VISIBLE
+        if (s3 && !shippingLoaded) loadShippingSummary()
+        renderStepBar()
+    }
+
+    private fun renderStepBar() {
+        val hasDetails = productTypeForm.hasDetailFields()
+        val d = resources.displayMetrics.density
+        listOf(binding.tvStep1 to 1, binding.tvStep2 to 2, binding.tvStep3 to 3).forEach { (tv, n) ->
+            val (bg, fg) = when {
+                n == marketStep -> R.color.purple_600 to R.color.white
+                n == 2 && !hasDetails -> R.color.slate_100 to R.color.slate_400
+                n < marketStep -> R.color.emerald_50 to R.color.emerald_700
+                else -> R.color.slate_100 to R.color.slate_600
+            }
+            tv.background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 12f * d
+                setColor(ContextCompat.getColor(this@AddProductActivity, bg))
+            }
+            tv.setTextColor(ContextCompat.getColor(this@AddProductActivity, fg))
+        }
+        binding.tvStep2.text = if (hasDetails) "2 · Detalles del tipo" else "2 · Sin detalles"
+    }
+
+    /** Resumen de la entrega de la tienda (users/{uid}/settings/PRODUCTS → product_store_config). */
+    private fun loadShippingSummary() {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid
+        if (uid == null) {
+            binding.tvShippingSummary.text = "Inicia sesión para ver cómo entregas tus pedidos."
+            return
+        }
+        shippingLoaded = true
+        com.google.firebase.firestore.FirebaseFirestore.getInstance()
+            .collection("users").document(uid).collection("settings").document("PRODUCTS")
+            .get()
+            .addOnSuccessListener { doc ->
+                @Suppress("UNCHECKED_CAST")
+                val raw = doc.get("product_store_config") as? Map<String, Any>
+                storeConfig = com.gomezmart.app.data.ProductStoreConfig.fromFirestoreMap(raw)
+                renderShippingSummary()
+            }
+            .addOnFailureListener {
+                shippingLoaded = false
+                binding.tvShippingSummary.text = "No se pudo cargar la entrega de tu tienda. Revisa tu conexión."
+            }
+    }
+
+    private fun renderShippingSummary() {
+        val c = storeConfig ?: return
+        val lines = mutableListOf<String>()
+        if (c.offersStorePickup) lines += "🏪 Retiro en tienda"
+        if (c.offersDelivery) {
+            val fee = if (c.deliveryFee > 0) CurrencyManager.format(c.deliveryFee, this) else "gratis"
+            val zone = c.deliveryZoneLabel.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+            lines += "🛵 Delivery local ($fee)$zone"
+        }
+        if (c.offersNationalShipping) lines += "📦 Envío nacional"
+        if (c.offersGlobalShipping) lines += "🌎 Envío internacional"
+        binding.tvShippingSummary.text = if (lines.isEmpty()) {
+            "Aún no configuraste cómo entregas. Sin esto, los compradores no sabrán cómo recibir el producto."
+        } else lines.joinToString("\n")
+    }
+
+    /** Edita la entrega de la tienda con el mismo editor de la página del negocio. */
+    private fun openShippingEditor() {
+        val uid = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid ?: return
+        val current = storeConfig ?: com.gomezmart.app.data.ProductStoreConfig()
+        com.gomezmart.app.dialog.ProductStoreLogisticsDialog.show(this, current) { updated ->
+            storeConfig = updated
+            renderShippingSummary()
+            val fields = mutableMapOf<String, Any>("product_store_config" to updated.toFirestoreMap())
+            if (updated.isOnlineOnly) {
+                val zone = updated.deliveryZoneLabel.ifBlank { "Envíos a domicilio" }
+                fields["business_address"] = "Tienda online · $zone"
+                fields["latitude"] = 0.0
+                fields["longitude"] = 0.0
+            }
+            com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                .collection("users").document(uid).collection("settings").document("PRODUCTS")
+                .set(fields, com.google.firebase.firestore.SetOptions.merge())
+                .addOnFailureListener {
+                    Toast.makeText(this, "No se pudo guardar el envío", Toast.LENGTH_SHORT).show()
+                }
+        }
+    }
+
+    /** Días elegidos en "Destacar al publicar" (0 = no por ahora). */
+    private fun featureDaysOnPublish(): Int = when (binding.toggleFeatureOnPublish.checkedButtonId) {
+        R.id.btnFeature7 -> 7
+        R.id.btnFeature30 -> 30
+        else -> 0
     }
 
     private fun generateDescriptionWithNexi() {
@@ -588,6 +752,7 @@ class AddProductActivity : BaseActivity() {
                 .putBoolean(PREF_LAST_MODE_MARKET, market).apply()
         }
         updateRequirements()
+        applyMarketSteps()
     }
 
     private fun applyFormatToggle() {
@@ -1729,6 +1894,7 @@ class AddProductActivity : BaseActivity() {
     private fun captureForm(): FormSnapshot? {
         val name = binding.etProdNombre.text?.toString()?.trim().orEmpty()
         if (name.isBlank()) {
+            if (isMarketWizard() && marketStep != 1) showMarketStep(1)
             binding.layoutProdNombre.error = "Escribe el nombre del producto"
             binding.etProdNombre.requestFocus()
             return null
@@ -1743,6 +1909,7 @@ class AddProductActivity : BaseActivity() {
         val desc = binding.etProdDescripcion.text?.toString()?.trim().orEmpty()
         // Para el Mercado la descripción es obligatoria (los compradores necesitan saber qué es).
         if (isMarketMode && !ProductMarketplacePolicy.isValidDescription(desc)) {
+            if (isMarketWizard() && marketStep != 1) showMarketStep(1)
             binding.layoutProdNotas.error =
                 "Describe el producto (mín. ${ProductMarketplacePolicy.MIN_DESCRIPTION_LENGTH} letras). Si es solo para tu inventario, usa ⚡ Rápido."
             binding.etProdDescripcion.requestFocus()
@@ -1914,18 +2081,34 @@ class AddProductActivity : BaseActivity() {
                     binding.tvAddProductTitle.text = "Editar producto"
                     binding.btnSaveAndNext.visibility = View.GONE
                     binding.btnDeleteProduct.visibility = View.VISIBLE
+                    applyMarketSteps()
                 }
                 .setCancelable(false)
                 .show()
         } else {
             val msg = if (eligibility.isPublishedInMarketplace) "Producto guardado · 🌐 En Mercado" else "Producto guardado"
             Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            // "Destacar al publicar": abre el flujo de Destacados con este producto ya marcado.
+            val featureDays = if (form.market && eligibility.isPublishedInMarketplace) featureDaysOnPublish() else 0
+            if (featureDays > 0) {
+                startActivity(
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.intent(
+                        this, "PRODUCTS", open = com.gomezmart.app.featured.FeaturedPromoteActivity.OPEN_PRODUCTS
+                    )
+                        .putExtra(com.gomezmart.app.featured.FeaturedPromoteActivity.EXTRA_PRESELECT_PRODUCT_ID, product.id)
+                        .putExtra(com.gomezmart.app.featured.FeaturedPromoteActivity.EXTRA_DAYS, featureDays)
+                )
+            }
             finish()
         }
     }
 
     /** Limpia nombre, precio, fotos y códigos; mantiene categoría y modo; foco en Nombre. */
     private fun resetFormForNext() {
+        if (isMarketWizard()) {
+            binding.toggleFeatureOnPublish.check(R.id.btnFeatureNone)
+            showMarketStep(1)
+        }
         binding.etProdNombre.setText("")
         binding.etProdVenta.setText("")
         binding.etProdStock.setText("1")

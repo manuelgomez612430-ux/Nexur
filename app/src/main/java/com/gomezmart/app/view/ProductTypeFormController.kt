@@ -3,6 +3,7 @@ package com.gomezmart.app.view
 import android.content.Context
 import android.text.InputType
 import android.util.TypedValue
+import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.EditText
@@ -60,7 +61,10 @@ class ProductTypeFormController(private val container: LinearLayout) {
         container.addView(fieldsBox)
         chipGroup.setOnCheckedStateChangeListener { group, ids ->
             val code = ids.firstOrNull()?.let { group.findViewById<Chip>(it)?.tag as? String } ?: return@setOnCheckedStateChangeListener
-            if (code != selectedType) showType(code)
+            if (code != selectedType) {
+                showType(code)
+                onTypeChanged?.invoke(code)
+            }
         }
         setValues(ProductTypeCatalog.TYPE_GENERAL, emptyMap())
     }
@@ -75,6 +79,26 @@ class ProductTypeFormController(private val container: LinearLayout) {
     }
 
     fun reset() = setValues(ProductTypeCatalog.TYPE_GENERAL, emptyMap())
+
+    /** true si el tipo elegido tiene detalles que llenar (tallas, números, marca...). */
+    fun hasDetailFields(): Boolean = ProductTypeCatalog.typeFor(selectedType).fields.isNotEmpty()
+
+    /**
+     * Pasos de "Para Mercado": el paso 1 muestra solo el selector de tipo y el paso 2 solo los
+     * detalles. Fuera de los pasos se ven los dos (modo Rápido y edición).
+     */
+    fun setSections(showPicker: Boolean, showDetails: Boolean) {
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            child.visibility = when {
+                child === fieldsBox -> if (showDetails) View.VISIBLE else View.GONE
+                else -> if (showPicker) View.VISIBLE else View.GONE
+            }
+        }
+    }
+
+    /** Avisa cuando cambia el tipo (para saber si el paso 2 hace falta). */
+    var onTypeChanged: ((String) -> Unit)? = null
 
     /** Código para guardar ("" = General) y JSON de detalles. */
     fun typeCodeForSave(): String = ProductTypeCatalog.normalizeTypeCode(selectedType)
