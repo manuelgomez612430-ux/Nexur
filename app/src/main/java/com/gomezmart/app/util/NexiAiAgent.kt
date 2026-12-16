@@ -67,10 +67,40 @@ object NexiAiAgent {
     data class AgentStructuredOutput(
         val reply: String,
         val mood: String = "NEUTRAL",
-        val action: AgentAction = AgentAction()
+        val action: AgentAction = AgentAction(),
+        /** Si la IA pide datos exactos: nombre de herramienta local (ver [NexiToolbox]) y sus argumentos. */
+        val toolName: String? = null,
+        val toolArgs: JSONObject = JSONObject()
     )
 
+    /** Rondas máximas de herramientas por pregunta (cada ronda es otra llamada a la IA). */
+    private const val MAX_TOOL_ROUNDS = 2
+
     private val conversationHistory = mutableListOf<ConversationTurn>()
+
+    /**
+     * Busca por nombre con [NexiNameMatcher]. Devuelve el elemento solo si es único; si no hay o hay
+     * varios parecidos, devuelve el mensaje para preguntar al usuario.
+     */
+    private fun <T> matchOrAsk(query: String?, items: List<T>, what: String, name: (T) -> String): Pair<T?, String?> {
+        if (query.isNullOrBlank()) return null to null
+        val outcome = NexiNameMatcher.match(query, items, name)
+        val unique = outcome.unique
+        return if (unique != null) unique to null else null to NexiNameMatcher.askMessage(query, outcome, what, name)
+    }
+
+    /**
+     * Cuando la acción no se pudo preparar, la respuesta de la IA no debe afirmar que algo se hizo
+     * (la IA redacta antes de que la app ejecute nada).
+     */
+    internal fun notDoneReply(aiReply: String): String {
+        val claims = Regex("(?i)\\b(registr[eéa]|listo|hecho|cobr[eéa]|anot[eéa]|guard[eéa]|prorrog[uea]|vend[ií])")
+        return if (claims.containsMatchIn(aiReply)) {
+            "No pude completar esa acción con los datos que tengo. Dime el nombre exacto (y el monto o la cantidad) y lo preparo para que lo confirmes."
+        } else {
+            aiReply
+        }
+    }
 
     @Synchronized
     fun clearHistory() {
@@ -128,19 +158,41 @@ object NexiAiAgent {
         val history = getHistorySnapshot()
         val diagnostics = mutableListOf<String>()
 
-        // Canal 1 (Principal — Firebase AI Logic SDK):
-        var structured = callFirebaseAiSdk(context, businessType, userMessage, snapshot, history, diagnostics)
+        // Agente híbrido: la IA entiende y decide; los números exactos los calculan herramientas
+        // locales (NexiToolbox) con la misma lógica que las pantallas. Si la IA pide una herramienta,
+        // se ejecuta en el teléfono y se le devuelve el resultado (máximo MAX_TOOL_ROUNDS rondas).
+        val toolResults = StringBuilder()
+        var structured: AgentStructuredOutput? = null
         var source = "FirebaseAI"
+        var round = 0
+        while (true) {
+            val context2 = if (toolResults.isEmpty()) snapshot else "$snapshot\n\nRESULTADOS DE HERRAMIENTAS (datos exactos, úsalos tal cual):$toolResults"
 
-        val rejectedByAppCheck = diagnostics.any {
-            it.contains("App Check", ignoreCase = true) || it.contains("AppCheck", ignoreCase = true)
-        }
-        // Canal 2 (Respaldo automático autenticado — Cloud Function `nexiAiProxy` vía Vertex AI):
-        // En builds release, si Firebase AI Logic rechazó por App Check inválido, NO saltar
-        // silenciosamente al proxy para evitar evadir la verificación de integridad.
-        if (structured == null && (BuildConfig.DEBUG || !rejectedByAppCheck)) {
-            structured = callNexiCloudProxyFallback(context, businessType, userMessage, snapshot, history, diagnostics)
-            source = "NexiCloudProxy"
+            // Canal 1 (Principal — Firebase AI Logic SDK):
+            structured = callFirebaseAiSdk(context, businessType, userMessage, context2, history, diagnostics)
+            source = "FirebaseAI"
+
+            val rejectedByAppCheck = diagnostics.any {
+                it.contains("App Check", ignoreCase = true) || it.contains("AppCheck", ignoreCase = true)
+            }
+            // Canal 2 (Respaldo automático autenticado — Cloud Function `nexiAiProxy` vía Vertex AI):
+            // En builds release, si Firebase AI Logic rechazó por App Check inválido, NO saltar
+            // silenciosamente al proxy para evitar evadir la verificación de integridad.
+            if (structured == null && (BuildConfig.DEBUG || !rejectedByAppCheck)) {
+                structured = callNexiCloudProxyFallback(context, businessType, userMessage, context2, history, diagnostics)
+                source = "NexiCloudProxy"
+            }
+
+            val toolName = structured?.toolName ?: break
+            val result = NexiToolbox.run(context, businessType, toolName, structured.toolArgs)
+            Log.i(TAG, "🔧 Herramienta $toolName(${structured.toolArgs}) → ${result.take(120)}")
+            toolResults.append("\n[").append(toolName).append(' ').append(structured.toolArgs).append("]\n").append(result)
+            round++
+            if (round >= MAX_TOOL_ROUNDS) {
+                // Sin más rondas: se responde con el dato exacto de la herramienta, sin otra llamada.
+                structured = AgentStructuredOutput(reply = result)
+                break
+            }
         }
 
         if (structured == null) {
@@ -466,8 +518,6 @@ object NexiAiAgent {
         var interestCollected = 0.0
         val capitalLentBusiness = activeLoans.filter { !it.isPersonal }.sumOf { it.amount }
         val capitalLentPersonal = activeLoans.filter { it.isPersonal }.sumOf { it.amount }
-        val totalLateFees = payments.sumOf { it.lateFeeAmount }
-        val businessExpenses = expenses.filter { !it.isPersonal }.sumOf { it.amount }
 
         val activeLoanSummaries = mutableListOf<String>()
         val activeLoanIds = activeLoans.map { it.id }.toSet()
@@ -496,7 +546,15 @@ object NexiAiAgent {
             )
         }
 
-        val netProfit = interestCollected + totalLateFees - businessExpenses
+        // Misma ganancia neta que el Inicio y Rendimiento (incluye préstamos ya pagados y la mora).
+        val netSummary = com.gomezmart.app.performance.LoansPerformanceEngine.summarize(
+            loans = loans.associateBy { it.id },
+            payments = payments,
+            insts = emptyList(),
+            expenses = expenses.filter { !it.isPersonal && it.isPaid },
+            from = 0L, to = Long.MAX_VALUE - 1, now = now
+        )
+        val netProfit = netSummary.net
         val pendingInstallments = installments.filter { it.loanId in activeLoanIds && it.status != "PAID" }
         val overdueInsts = pendingInstallments.filter { it.dueDate in 1 until calStartToday }
         val todayDueInsts = pendingInstallments.filter { it.dueDate in calStartToday..calEndToday }
@@ -512,7 +570,7 @@ object NexiAiAgent {
                 "Saldo total por cobrar=$currency${CurrencyManager.formatNumber(outstandingBalance)}, " +
                 "Ganancia estimada=$currency${CurrencyManager.formatNumber(estimatedProfit)}, " +
                 "Ganancia neta obtenida=$currency${CurrencyManager.formatNumber(netProfit)}, " +
-                "Gastos negocio=$currency${CurrencyManager.formatNumber(businessExpenses)}"
+                "Gastos negocio=$currency${CurrencyManager.formatNumber(netSummary.expenses)}"
         )
         if (budget != null) {
             sb.appendLine("Presupuesto (${budget.period}): Base=$currency${CurrencyManager.formatNumber(budget.amount)}")
@@ -624,7 +682,7 @@ object NexiAiAgent {
     ): AgentStructuredOutput? {
         val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history)
         val genConfig = com.google.firebase.ai.type.generationConfig {
-            maxOutputTokens = 650
+            maxOutputTokens = 900
         }
         // Prioridad: Vertex AI / Agent Platform en ubicación "global" (requerido para Gemini 3.x / 4.x en plan Blaze).
         val backends = listOf(
@@ -803,7 +861,7 @@ object NexiAiAgent {
         val text = callCloudAiProxy(
             prompt = prompt,
             preferredModel = remoteModel,
-            maxOutputTokens = 650,
+            maxOutputTokens = 900,
             temperature = 0.25,
             diagnostics = diagnostics
         ) ?: return null
@@ -822,6 +880,7 @@ object NexiAiAgent {
         snapshot: String,
         history: List<ConversationTurn>
     ): String {
+        val toolsGuide = NexiToolbox.promptGuide(businessType)
         val roleAndPublishGuide = """
 CONOCIMIENTO OFICIAL SOBRE ROLES Y PUBLICACIÓN EN GOMEZMART (úsalos si el usuario pregunta cómo funciona su rol, por qué aparece como Comprador o cómo publicar su negocio):
 1. Gestión privada: El usuario puede registrar productos, habitaciones, préstamos o clientes de forma privada para su uso personal; mientras no publique su página, su perfil público sigue siendo **Comprador** y nadie ve una tienda vacía.
@@ -851,6 +910,8 @@ ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Usa EXCLUSIVAMENTE los datos reales del negocio; nunca inventes información.
 
 $roleAndPublishGuide
+
+$toolsGuide
 
 RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con esta estructura:
 {
@@ -901,6 +962,8 @@ ESTILO DE RESPUESTA (MUY IMPORTANTE):
 
 $roleAndPublishGuide
 
+$toolsGuide
+
 RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con esta estructura:
 {
   "reply": "Respuesta breve y directa en español",
@@ -946,6 +1009,8 @@ ESTILO DE RESPUESTA (MUY IMPORTANTE):
 - Usa EXCLUSIVAMENTE los datos reales del hotel; nunca inventes información.
 
 $roleAndPublishGuide
+
+$toolsGuide
 
 RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con esta estructura:
 {
@@ -1007,6 +1072,17 @@ $userMessage
 
         return try {
             val obj = JSONObject(cleaned.substring(startIdx, endIdx + 1))
+            // Pedido de herramienta: {"tool":{"name":"...","args":{...}}}
+            obj.optJSONObject("tool")?.let { tool ->
+                val toolName = tool.optString("name", "").trim()
+                if (toolName.isNotEmpty()) {
+                    return AgentStructuredOutput(
+                        reply = obj.optString("reply", "").trim(),
+                        toolName = toolName,
+                        toolArgs = tool.optJSONObject("args") ?: JSONObject()
+                    )
+                }
+            }
             val reply = obj.optString("reply", "").trim()
             if (reply.isBlank()) return null
 
@@ -1065,11 +1141,7 @@ $userMessage
                 "QUICK_SALE" -> {
                     val queryName = action.productName ?: action.description
                     val qty = (action.quantity ?: 1).coerceAtLeast(1)
-                    val matched = if (!queryName.isNullOrBlank()) {
-                        db.productDao().allProducts.firstOrNull {
-                            it.nombre.contains(queryName, ignoreCase = true)
-                        }
-                    } else null
+                    val (matched, askMsg) = matchOrAsk(queryName, db.productDao().allProducts, "producto") { it.nombre }
                     if (matched != null) {
                         val total = matched.precioVenta * qty
                         val saleAction = NexiInlineAction(
@@ -1084,21 +1156,19 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma la venta de **$qty × ${matched.nombre}** (${CurrencyManager.format(total, context)}) aquí mismo:",
+                            // El texto de confirmación sale de los datos reales, no de la IA (que podía
+                            // decir "venta registrada" antes de que existiera la venta).
+                            message = "Confirma la venta de **$qty × ${matched.nombre}** (${CurrencyManager.format(total, context)}) aquí mismo:",
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = saleAction
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "PAY_DEBTOR" -> {
                     val name = action.clientName ?: action.description
-                    val debtor = if (!name.isNullOrBlank()) {
-                        db.debtorDao().getAllDebtors().firstOrNull {
-                            it.nombre.contains(name, ignoreCase = true) && it.deudaTotal > 0.01
-                        }
-                    } else null
+                    val (debtor, askMsg) = matchOrAsk(name, db.debtorDao().getAllDebtors().filter { it.deudaTotal > 0.01 }, "deudor") { it.nombre }
                     if (debtor != null) {
                         val payAmt = action.amount?.takeIf { it > 0.0 } ?: debtor.deudaTotal
                         val payAction = NexiInlineAction(
@@ -1112,12 +1182,12 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma el abono de **${debtor.nombre}** (${CurrencyManager.format(payAmt, context)}):",
+                            message = "Confirma el abono de **${debtor.nombre}** (${CurrencyManager.format(payAmt, context)}). Debe en total **${CurrencyManager.format(debtor.deudaTotal, context)}**:",
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = payAction
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "RESTOCK_PRODUCT" -> {
@@ -1129,11 +1199,7 @@ $userMessage
                     }
                     val queryName = action.productName ?: action.description
                     val qty = action.quantity ?: 0
-                    val matched = if (!queryName.isNullOrBlank()) {
-                        db.productDao().allProducts.firstOrNull {
-                            it.nombre.contains(queryName, ignoreCase = true)
-                        }
-                    } else null
+                    val (matched, askMsg) = matchOrAsk(queryName, db.productDao().allProducts, "producto") { it.nombre }
                     if (matched != null && qty > 0) {
                         val restockAction = NexiInlineAction(
                             label = "📦 Confirmar Reposición",
@@ -1145,12 +1211,12 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma la reposición de **+$qty** unidad(es) para **${matched.nombre}**:",
+                            message = "Confirma la reposición de **+$qty** unidad(es) para **${matched.nombre}** (stock actual **${matched.stock}**):",
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = restockAction
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "PAY_COMMITMENT" -> {
@@ -1277,9 +1343,7 @@ $userMessage
             return when (action.type) {
                 "COLLECT_INSTALLMENT" -> {
                     val cName = action.clientName ?: action.description.orEmpty()
-                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
-                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
-                    }
+                    val (client, askMsg) = matchOrAsk(cName, db.loanDao().getAllClientsOnce().filter { !it.isDeleted }, "cliente") { it.name }
                     val loan = client?.let { c ->
                         db.loanDao().getLoansByClientSync(c.id).firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
                     }
@@ -1304,12 +1368,12 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma el cobro de **Cuota #${nextInst.installmentNumber}** de **${client.name}** (${CurrencyManager.format(payAmt, context)}):",
+                            message = "Confirma el cobro de **Cuota #${nextInst.installmentNumber}** de **${client.name}** (${CurrencyManager.format(payAmt, context)}):",
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = collectAction
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "POSTPONE_INSTALLMENT" -> {
@@ -1322,9 +1386,7 @@ $userMessage
                         )
                     }
                     val cName = action.clientName ?: action.description.orEmpty()
-                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
-                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
-                    }
+                    val (client, askMsg) = matchOrAsk(cName, db.loanDao().getAllClientsOnce().filter { !it.isDeleted }, "cliente") { it.name }
                     val loan = client?.let { c ->
                         db.loanDao().getLoansByClientSync(c.id).firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
                     }
@@ -1345,19 +1407,17 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma prorrogar **+$extraDays día(s)** la cuota de **${client?.name ?: "este cliente"}**:",
+                            message = "Confirma prorrogar **+$extraDays día(s)** la cuota de **${client?.name ?: "este cliente"}**:",
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = postponeAction
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "WHATSAPP_CLIENT" -> {
                     val cName = action.clientName ?: action.description.orEmpty()
-                    val client = db.loanDao().getAllClientsOnce().firstOrNull {
-                        cName.isNotBlank() && it.name.contains(cName, ignoreCase = true)
-                    }
+                    val (client, askMsg) = matchOrAsk(cName, db.loanDao().getAllClientsOnce().filter { !it.isDeleted }, "cliente") { it.name }
                     if (client != null) {
                         val loan = db.loanDao().getLoansByClientSync(client.id)
                             .firstOrNull { it.status == "ACTIVE" || it.status == "OVERDUE" }
@@ -1383,7 +1443,7 @@ $userMessage
                             )
                         )
                     } else {
-                        NexiHotelBrain.NexiResponse(message = output.reply, soundType = defaultSound)
+                        NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
                 "REGISTER_LOAN_EXPENSE" -> {
