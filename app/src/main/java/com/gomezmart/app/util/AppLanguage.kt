@@ -48,6 +48,24 @@ object AppLanguage {
 
     fun isSpanish(context: Context): Boolean = current(context).tag == "es"
 
+    /**
+     * Se agrega al final de los prompts de Nexi/IA: si el usuario eligió otro idioma, la IA le
+     * responde en ese idioma. En español devuelve "" (los prompts ya están escritos en español).
+     * Las claves JSON y los nombres de acciones no cambian, así el resto del código las sigue leyendo.
+     */
+    fun aiReplyInstruction(context: Context? = Tr.appContext()): String {
+        val ctx = context ?: return ""
+        val language = when (current(ctx).tag) {
+            "en" -> "English"
+            "pt" -> "Brazilian Portuguese"
+            "it" -> "Italian"
+            else -> return ""
+        }
+        return "\n\nLANGUAGE: The user chose $language for the app. Write every text meant for the user " +
+            "(replies, messages, summaries, descriptions, suggestions) in $language, even though these " +
+            "instructions are in Spanish. Keep JSON keys, action/tool names and data values exactly as specified."
+    }
+
     fun set(context: Context, option: Option, syncToCloud: Boolean = true) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, option.tag).commit()
         Tr.invalidate()

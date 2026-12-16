@@ -53,7 +53,7 @@ object NexiHotelBrain {
         val rooms = db.hotelDao().getAllRoomsOnce()
         if (rooms.isEmpty()) {
             return@withContext NexiResponse(
-                message = "Aún no tienes habitaciones registradas en el hotel. Puedes agregarlas desde la pestaña Hotel o configurarlas en el mapa interactivo 🏨.",
+                message = tr(com.gomezmart.app.R.string.c_aun_no_tienes_habitaciones_registradas_e),
                 soundType = SoundType.ALERT
             )
         }
@@ -90,14 +90,14 @@ object NexiHotelBrain {
 
         if (freeRooms.isEmpty()) {
             return@withContext NexiResponse(
-                message = "Actualmente no tienes ninguna habitación disponible. Todas están ocupadas, en limpieza o mantenimiento.",
+                message = tr(com.gomezmart.app.R.string.c_actualmente_no_tienes_ninguna_habitacion),
                 soundType = SoundType.ALERT
             )
         }
 
         val roomNumbers = freeRooms.joinToString(", ") { "Hab. ${it.number}" }
         NexiResponse(
-            message = "🟢 **Habitaciones Disponibles (${freeRooms.size}):**\n\n$roomNumbers\n\n¿Quieres que prepare el hospedaje para alguna? Dime por ejemplo: *\"alquilar la ${freeRooms.first().number}\"*.",
+            message = tr(com.gomezmart.app.R.string.c_habitaciones_disponibles_quieres_que_pre, freeRooms.size, roomNumbers, freeRooms.first().number),
             soundType = SoundType.SUCCESS
         )
     }
@@ -109,14 +109,14 @@ object NexiHotelBrain {
 
         if (dirtyRooms.isEmpty()) {
             return@withContext NexiResponse(
-                message = "✨ ¡Buenas noticias! No hay habitaciones pendientes de aseo. Todas las desocupadas están listas.",
+                message = tr(com.gomezmart.app.R.string.c_buenas_noticias_no_hay_habitaciones_pend),
                 soundType = SoundType.SUCCESS
             )
         }
 
         val list = dirtyRooms.joinToString(", ") { "Hab. ${it.number}" }
         NexiResponse(
-            message = "🧹 **Habitaciones Pendientes de Aseo (${dirtyRooms.size}):**\n\n$list\n\nPuedes decirme: *\"${dirtyRooms.first().number} limpia\"* para liberarla.",
+            message = tr(com.gomezmart.app.R.string.c_habitaciones_pendientes_de_aseo_puedes_d, dirtyRooms.size, list, dirtyRooms.first().number),
             soundType = SoundType.ALERT
         )
     }
@@ -128,7 +128,7 @@ object NexiHotelBrain {
 
         if (occupiedRooms.isEmpty()) {
             return@withContext NexiResponse(
-                message = "🏨 Actualmente no hay ninguna habitación ocupada en el hotel. Todas están libres o en limpieza.",
+                message = tr(com.gomezmart.app.R.string.c_actualmente_no_hay_ninguna_habitacion_oc),
                 soundType = SoundType.POP
             )
         }
@@ -154,7 +154,7 @@ object NexiHotelBrain {
         val room = db.hotelDao().getRoomByNumber(cleanNumber)
         if (room == null) {
             return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\" en el sistema. Verifica el número.",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_en_el, roomNumber),
                 soundType = SoundType.ALERT
             )
         }
@@ -196,7 +196,7 @@ object NexiHotelBrain {
         val rooms = db.hotelDao().getAllRoomsOnce()
         if (rooms.isEmpty()) {
             return@withContext NexiResponse(
-                message = "Aún no tienes habitaciones registradas para consultar tarifas.",
+                message = tr(com.gomezmart.app.R.string.c_aun_no_tienes_habitaciones_registradas_p),
                 soundType = SoundType.ALERT
             )
         }
@@ -266,7 +266,7 @@ object NexiHotelBrain {
 
         if (room == null) {
             return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\" en el sistema. Verifica el número.",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_en_el, roomNumber),
                 soundType = SoundType.ALERT
             )
         }
@@ -287,7 +287,7 @@ object NexiHotelBrain {
         }
 
         NexiResponse(
-            message = "¡Listo! La **Habitación ${room.number}** ahora figura como **$statusLabel**.",
+            message = tr(com.gomezmart.app.R.string.c_listo_la_habitacion_ahora_figura_como, room.number, statusLabel),
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -319,7 +319,7 @@ object NexiHotelBrain {
         } catch (_: Exception) {}
 
         NexiResponse(
-            message = "🔧 **Reporte registrado exitosamente:**\n\"${report.description}\".\nLa habitación ha quedado en revisión de mantenimiento.",
+            message = tr(com.gomezmart.app.R.string.c_reporte_registrado_exitosamente_la_habit, report.description),
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -331,7 +331,7 @@ object NexiHotelBrain {
         val room = db.hotelDao().getRoomByNumber(cleanNumber)
         if (room == null) {
             return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\".",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_2, roomNumber),
                 soundType = SoundType.ALERT
             )
         }
@@ -339,7 +339,7 @@ object NexiHotelBrain {
         val booking = db.hotelDao().getActiveBookingForRoom(room.id)
         if (booking == null) {
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** no tiene ningún huésped hospedado actualmente. Estado actual: ${room.status}.",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_no_tiene_ningun_huesped, room.number, room.status),
                 soundType = SoundType.POP
             )
         }
@@ -367,7 +367,7 @@ object NexiHotelBrain {
         val room = db.hotelDao().getRoomByNumber(cleanNumber)
         if (room == null) {
             return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\" para liquidar salida.",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_para_liquidar, roomNumber),
                 soundType = SoundType.ALERT
             )
         }
@@ -375,7 +375,7 @@ object NexiHotelBrain {
         val booking = db.hotelDao().getActiveBookingForRoom(room.id)
         if (booking == null) {
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** no tiene ningún huésped activo en este momento (Estado: ${room.status}).",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_no_tiene_ningun_huesped_2, room.number, room.status),
                 soundType = SoundType.ALERT
             )
         }
@@ -410,7 +410,7 @@ object NexiHotelBrain {
         } catch (_: Exception) {}
 
         NexiResponse(
-            message = "✅ **Salida registrada para Habitación ${room.number}.**\nEl huésped **${booking.guestName}** fue registrado como saliente y la habitación pasó a estado **En Limpieza 🧹**.",
+            message = tr(com.gomezmart.app.R.string.c_salida_registrada_para_habitacion_el_hue, room.number, booking.guestName),
             soundType = SoundType.SUCCESS,
             actionCompleted = true
         )
@@ -429,7 +429,7 @@ object NexiHotelBrain {
     ): NexiResponse = withContext(Dispatchers.IO) {
         if (amount <= 0.0) {
             return@withContext NexiResponse(
-                message = "El monto del gasto debe ser mayor a cero.",
+                message = tr(com.gomezmart.app.R.string.c_el_monto_del_gasto_debe_ser_2),
                 soundType = SoundType.ALERT
             )
         }
@@ -550,7 +550,7 @@ object NexiHotelBrain {
 
         if (room == null) {
             return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\" en el hotel.",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_en_el_2, roomNumber),
                 soundType = SoundType.ALERT
             )
         }
@@ -558,14 +558,14 @@ object NexiHotelBrain {
         val booking = db.hotelDao().getActiveBookingForRoom(room.id)
         if (booking == null) {
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** no tiene un huésped hospedado en este momento. Estado actual: ${room.status}.",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_no_tiene_un_huesped, room.number, room.status),
                 soundType = SoundType.ALERT
             )
         }
 
         if (amount <= 0.0) {
             return@withContext NexiResponse(
-                message = "El monto del consumo debe ser mayor a cero.",
+                message = tr(com.gomezmart.app.R.string.c_el_monto_del_consumo_debe_ser),
                 soundType = SoundType.ALERT
             )
         }
@@ -660,14 +660,14 @@ object NexiHotelBrain {
 
         val room = if (!roomNumber.isNullOrBlank()) {
             findRoomFlexible(db, roomNumber) ?: return@withContext NexiResponse(
-                message = "No encontré la habitación \"$roomNumber\" para preparar el hospedaje.",
+                message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_para_preparar, roomNumber),
                 soundType = SoundType.ALERT
             )
         } else {
             val freeRooms = db.hotelDao().getAllRoomsOnce().filter { com.gomezmart.app.util.HotelRoomMarketplaceReadiness.isRoomFree(it.status) }
             if (freeRooms.isEmpty()) {
                 return@withContext NexiResponse(
-                    message = "No hay habitaciones libres disponibles en este momento para realizar un hospedaje.",
+                    message = tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_libres_disponibles_e),
                     soundType = SoundType.ALERT
                 )
             }
@@ -677,21 +677,21 @@ object NexiHotelBrain {
         if (room.status == "OCCUPIED") {
             val booking = db.hotelDao().getActiveBookingForRoom(room.id)
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** ya está OCUPADA por **${booking?.guestName ?: "otro huésped"}** 🔴. Debes liquidar salida o elegir otra habitación.",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_ya_esta_ocupada_por, room.number, booking?.guestName ?: "otro huésped"),
                 soundType = SoundType.ALERT
             )
         }
 
         if (room.status == "DIRTY") {
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** figura como **En Limpieza 🧹**.\nSi ya terminaron el aseo, dime: *\"${room.number} limpia\"* y prepararé el hospedaje de inmediato.",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_figura_como_en_limpieza, room.number, room.number),
                 soundType = SoundType.ALERT
             )
         }
 
         if (room.status == "MAINTENANCE") {
             return@withContext NexiResponse(
-                message = "La **Habitación ${room.number}** está en **Mantenimiento 🔧** y no puede ocuparse aún.",
+                message = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_en_mantenimiento_y, room.number),
                 soundType = SoundType.ALERT
             )
         }
@@ -709,7 +709,7 @@ object NexiHotelBrain {
 
         val guestText = if (!guestName.isNullOrBlank()) " para **${guestName.trim()}**" else ""
         NexiResponse(
-            message = "📋 Preparando hospedaje rápido$guestText en **Habitación ${room.number}** (Tarifa: ${CurrencyManager.format(room.baseRate, context)})...",
+            message = tr(com.gomezmart.app.R.string.c_preparando_hospedaje_rapido_en_habitacio, guestText, room.number, CurrencyManager.format(room.baseRate, context)),
             soundType = SoundType.SUCCESS,
             navigationIntent = intent
         )
@@ -767,26 +767,26 @@ object NexiHotelBrain {
             val room = findRoomFlexible(db, roomNumber)
             if (room == null) {
                 return@withContext NexiResponse(
-                    message = "No encontré la habitación \"$roomNumber\". ¿En qué otra habitación deseas hospedar al cliente?",
+                    message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_en_que, roomNumber),
                     soundType = SoundType.ALERT
                 )
             }
             if (room.status == "OCCUPIED") {
                 val booking = db.hotelDao().getActiveBookingForRoom(room.id)
                 return@withContext NexiResponse(
-                    message = "La **Habitación ${room.number}** ya está ocupada por **${booking?.guestName ?: "otro huésped"}** 🔴.\n¿Qué otra habitación libre prefieres usar?",
+                    message = tr(com.gomezmart.app.R.string.c_la_habitacion_ya_esta_ocupada_por_2, room.number, booking?.guestName ?: "otro huésped"),
                     soundType = SoundType.ALERT
                 )
             }
             if (room.status == "DIRTY") {
                 return@withContext NexiResponse(
-                    message = "La **Habitación ${room.number}** figura en limpieza 🧹.\nSi ya terminaron dime *\"${room.number} limpia\"*, o elige otra habitación.",
+                    message = tr(com.gomezmart.app.R.string.c_la_habitacion_figura_en_limpieza_si, room.number, room.number),
                     soundType = SoundType.ALERT
                 )
             }
             if (room.status == "MAINTENANCE") {
                 return@withContext NexiResponse(
-                    message = "La **Habitación ${room.number}** está en mantenimiento 🔧. Por favor elige otra habitación.",
+                    message = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_en_mantenimiento_por, room.number),
                     soundType = SoundType.ALERT
                 )
             }
@@ -815,7 +815,7 @@ object NexiHotelBrain {
                 } else {
                     activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_DOC
                     return@withContext NexiResponse(
-                        message = "¡Anotado **${activeCheckInSession.guestName}**! 👤\n\n¿Cuál es su número de DNI o documento? *(O dime \"omitir\" si vas a escanearlo con la cámara)*.",
+                        message = tr(com.gomezmart.app.R.string.c_anotado_cual_es_su_numero_de, activeCheckInSession.guestName),
                         soundType = SoundType.POP
                     )
                 }
@@ -835,7 +835,7 @@ object NexiHotelBrain {
         if (freeRooms.isEmpty()) {
             activeCheckInSession.reset()
             return@withContext NexiResponse(
-                message = "Actualmente no tienes habitaciones libres disponibles en el hotel para realizar un hospedaje.",
+                message = tr(com.gomezmart.app.R.string.c_actualmente_no_tienes_habitaciones_libre),
                 soundType = SoundType.ALERT
             )
         }
@@ -859,7 +859,7 @@ object NexiHotelBrain {
                 val roomMatch = Regex("\\b(\\d{1,4}[a-zA-Z]?)\\b").find(q)
                 if (roomMatch == null) {
                     return@withContext NexiResponse(
-                        message = "Por favor indícame el número de la habitación (por ejemplo: *\"102\"* o *\"2\"*).",
+                        message = tr(com.gomezmart.app.R.string.c_por_favor_indicame_el_numero_de),
                         soundType = SoundType.ALERT
                     )
                 }
@@ -867,25 +867,25 @@ object NexiHotelBrain {
                 val room = findRoomFlexible(db, roomNum)
                 if (room == null) {
                     return@withContext NexiResponse(
-                        message = "No encontré la habitación \"$roomNum\". ¿Cuál otra habitación deseas usar?",
+                        message = tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion_cual_otra, roomNum),
                         soundType = SoundType.ALERT
                     )
                 }
                 if (room.status == "OCCUPIED") {
                     return@withContext NexiResponse(
-                        message = "La Habitación **${room.number}** está ocupada 🔴. Por favor elige otra de las libres.",
+                        message = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_ocupada_por_favor, room.number),
                         soundType = SoundType.ALERT
                     )
                 }
                 if (room.status == "DIRTY") {
                     return@withContext NexiResponse(
-                        message = "La Habitación **${room.number}** está en limpieza 🧹. Si ya terminaron dime *\"${room.number} limpia\"*, o elige otra.",
+                        message = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_en_limpieza_si, room.number, room.number),
                         soundType = SoundType.ALERT
                     )
                 }
                 if (room.status == "MAINTENANCE") {
                     return@withContext NexiResponse(
-                        message = "La Habitación **${room.number}** está en mantenimiento 🔧. Por favor elige otra.",
+                        message = tr(com.gomezmart.app.R.string.c_la_habitacion_esta_en_mantenimiento_por_2, room.number),
                         soundType = SoundType.ALERT
                     )
                 }
@@ -896,7 +896,7 @@ object NexiHotelBrain {
                 activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_NAME
 
                 NexiResponse(
-                    message = "🏨 Habitación **${room.number}** lista (Tarifa: ${CurrencyManager.format(room.baseRate, context)} / noche).\n\n¿Cuál es el nombre completo del huésped?",
+                    message = tr(com.gomezmart.app.R.string.c_habitacion_lista_tarifa_noche_cual_es, room.number, CurrencyManager.format(room.baseRate, context)),
                     soundType = SoundType.POP
                 )
             }
@@ -913,7 +913,7 @@ object NexiHotelBrain {
                 name = name.replace(Regex("[^a-zA-ZáéíóúÁÉÍÓÚñÑ ]"), "").trim()
                 if (name.length < 2) {
                     return@withContext NexiResponse(
-                        message = "Por favor dime el nombre del huésped para continuar.",
+                        message = tr(com.gomezmart.app.R.string.c_por_favor_dime_el_nombre_del),
                         soundType = SoundType.ALERT
                     )
                 }
@@ -922,7 +922,7 @@ object NexiHotelBrain {
                 activeCheckInSession.currentStep = GuidedCheckInSession.Step.ASK_DOC
 
                 NexiResponse(
-                    message = "Anotado **${activeCheckInSession.guestName}** 👤.\n\n¿Cuál es su número de DNI o documento? *(O dime \"omitir\" si vas a escanearlo con la cámara)*.",
+                    message = tr(com.gomezmart.app.R.string.c_anotado_cual_es_su_numero_de_2, activeCheckInSession.guestName),
                     soundType = SoundType.POP
                 )
             }
@@ -989,7 +989,7 @@ object NexiHotelBrain {
                 activeCheckInSession.reset()
 
                 NexiResponse(
-                    message = "✅ ¡Todo listo! Abriendo el registro de hospedaje para **$guest** en la **Habitación $room** con los datos completados 📋...",
+                    message = tr(com.gomezmart.app.R.string.c_todo_listo_abriendo_el_registro_de, guest, room),
                     soundType = SoundType.SUCCESS,
                     navigationIntent = intent,
                     actionCompleted = true
@@ -1285,7 +1285,7 @@ object NexiHotelBrain {
 
         if (q.contains("gracias") || q.contains("muchas gracias") || q.contains("genial") || q.contains("perfecto")) {
             return NexiResponse(
-                message = "¡Con mucho gusto! 😊 Estoy siempre lista para ayudarte a gestionar el hotel. ¿Deseas hacer algo más?",
+                message = tr(com.gomezmart.app.R.string.c_con_mucho_gusto_estoy_siempre_lista),
                 soundType = SoundType.SUCCESS
             )
         }
@@ -1350,7 +1350,7 @@ object NexiHotelBrain {
             return@withContext VoiceAudioResult(
                 transcription = "",
                 response = NexiResponse(
-                    message = "No alcancé a escucharte con claridad. Por favor habla cerca del micrófono.",
+                    message = tr(com.gomezmart.app.R.string.c_no_alcance_a_escucharte_con_claridad),
                     soundType = SoundType.ALERT
                 )
             )

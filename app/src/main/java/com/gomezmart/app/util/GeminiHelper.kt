@@ -20,7 +20,8 @@ object GeminiHelper {
      * Envía un prompt a Gemini usando Firebase AI Logic (Vertex AI global) con respaldo
      * automático a la Cloud Function autenticada `nexiAiProxy`.
      */
-    private suspend fun askGemini(prompt: String): String? {
+    private suspend fun askGemini(basePrompt: String): String? {
+        val prompt = basePrompt + AppLanguage.aiReplyInstruction()
         try {
             val genModel = Firebase.ai(backend = GenerativeBackend.agentPlatform("global"))
                 .generativeModel(PRIMARY_MODEL)

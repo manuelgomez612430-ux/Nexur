@@ -90,11 +90,19 @@ const SINKS = [
   /^[ \t]*(?:text|hint)\s*=\s*$/m,
 ];
 
-function isSink(before) {
+// Respuestas locales de Nexi (sin IA): failure("...") y message = "..." en los archivos Nexi*.kt.
+// Solo cuando el literal es todo el valor (seguido de , ) o fin de línea), para no dejar frases a medias.
+const NEXI_SINKS = [
+  /(?:^|[^\w.])failure\(\s*$/,
+  /^[ \t]*message\s*=\s*$/m,
+];
+
+function isSink(before, nexiFile) {
   const tail = before.slice(-160);
   const lineStart = tail.lastIndexOf('\n');
   const line = tail.slice(lineStart + 1);
-  return SINKS.some(re => re.test(re.flags.includes('m') ? line : tail));
+  const sinks = nexiFile ? SINKS.concat(NEXI_SINKS) : SINKS;
+  return sinks.some(re => re.test(re.flags.includes('m') ? line : tail));
 }
 
 // Textos que el código compara: no se traducen.
@@ -128,6 +136,7 @@ for (const f of files) {
   const pkg = (/^package\s+([\w.]+)/m.exec(src) || [])[1] || '';
   const hasAppR = pkg === 'com.gomezmart.app' || /^import com\.gomezmart\.app\.R$/m.test(src);
   const rRef = hasAppR ? 'R' : 'com.gomezmart.app.R';
+  const nexiFile = /^Nexi\w*\.kt$/.test(path.basename(f));
   let out = '';
   let last = 0;
   let count = 0;
@@ -140,11 +149,15 @@ for (const f of files) {
     const lineBefore = before.slice(before.lastIndexOf('\n') + 1);
     const plain = lit.parts.filter(p => p.t === 's').map(p => p.v).join('');
     const rawText = src.slice(i + 1, lit.end - 1);
-    let ok = !lineBefore.includes('//') && isSink(before) && HAS_WORD.test(plain) && !compared.has(rawText);
+    let ok = !lineBefore.includes('//') && isSink(before, nexiFile) && HAS_WORD.test(plain) && !compared.has(rawText);
     // Assign "text =" como argumento con nombre: dejarlo (podría ser un dato).
     if (ok && /^[ \t]*(?:text|hint)\s*=\s*$/.test(lineBefore)) {
       const rest = src.slice(lit.end, src.indexOf('\n', lit.end));
       if (/^\s*,/.test(rest)) ok = false;
+    }
+    if (ok && nexiFile && !SINKS.some(re => re.test(re.flags.includes('m') ? lineBefore : before.slice(-160)))) {
+      const rest = src.slice(lit.end, src.indexOf('\n', lit.end));
+      if (!/^\s*(?:[,)]|$)/.test(rest)) ok = false;
     }
     if (ok) {
       const exprs = lit.parts.filter(p => p.t === 'e').map(p => p.v);

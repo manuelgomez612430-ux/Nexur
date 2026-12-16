@@ -323,7 +323,7 @@ object NexiBusinessOperations {
         val amtFmt = CurrencyManager.format(amount, context)
         OperationResult(
             success = true,
-            message = "🧾 **Consumo cargado a Hab. ${summary.room.number}:** ${charge.concept} (**$amtFmt**).",
+            message = tr(com.gomezmart.app.R.string.c_consumo_cargado_a_hab, summary.room.number, charge.concept, amtFmt),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     hotelDao.deleteCharge(charge)
@@ -370,7 +370,7 @@ object NexiBusinessOperations {
         }
         OperationResult(
             success = true,
-            message = "✨ **Hab. ${room.number}** marcada como $label.",
+            message = tr(com.gomezmart.app.R.string.c_hab_marcada_como, room.number, label),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     val reverted = updated.copy(status = oldStatus, lastCleaned = oldLastCleaned, isSynced = false)
@@ -621,7 +621,7 @@ object NexiBusinessOperations {
         val totalFmt = CurrencyManager.format(total, context)
         OperationResult(
             success = true,
-            message = "🛒 **Venta registrada:** $quantity × **${product.nombre}** = **$totalFmt** ($paymentMethod).\nStock restante: **${updatedProduct.stock}**.",
+            message = tr(com.gomezmart.app.R.string.c_venta_registrada_stock_restante, quantity, product.nombre, totalFmt, paymentMethod, updatedProduct.stock),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     // Anulación lógica (isDeleted) para que también se borre en la nube; antes se
@@ -737,7 +737,7 @@ object NexiBusinessOperations {
 
         OperationResult(
             success = true,
-            message = "📦 **Stock actualizado de ${product.nombre}:** +$addQuantity uds → ahora tienes **$newStock**.",
+            message = tr(com.gomezmart.app.R.string.c_stock_actualizado_de_uds_ahora_tienes, product.nombre, addQuantity, newStock),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     val reverted = updated.copy(stock = oldStock, isSynced = false)
@@ -796,7 +796,7 @@ object NexiBusinessOperations {
         sm.scheduleOfflineSync()
         OperationResult(
             success = true,
-            message = "✅ Registré **${product.nombre}**: precio **${CurrencyManager.format(price, context)}**, costo ${CurrencyManager.format(product.precioCosto, context)}, stock **${product.stock}**, categoría ${product.categoria}.",
+            message = tr(com.gomezmart.app.R.string.c_registre_precio_costo_stock_categoria, product.nombre, CurrencyManager.format(price, context), CurrencyManager.format(product.precioCosto, context), product.stock, product.categoria),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     val removed = product.copy(isDeleted = true, isSynced = false, timestamp = System.currentTimeMillis())
@@ -822,7 +822,7 @@ object NexiBusinessOperations {
         val amtFmt = CurrencyManager.format(item.amount, context)
         OperationResult(
             success = true,
-            message = "✅ **Compromiso pagado:** ${item.description} (**$amtFmt**).",
+            message = tr(com.gomezmart.app.R.string.c_compromiso_pagado, item.description, amtFmt),
             undoAction = {
                 withContext(Dispatchers.IO) {
                     dao.updateCommitment(updated.copy(isPaid = false, isSynced = false))
@@ -980,7 +980,7 @@ object NexiBusinessOperations {
         val clientName = client?.name ?: "Cliente"
         OperationResult(
             success = true,
-            message = "📅 **Cuota #${inst.installmentNumber} de $clientName prorrogada +$extraDays ${if (extraDays == 1) "día" else "días"}**.\nNueva fecha: **${df.format(Date(newDueDate))}**.",
+            message = tr(com.gomezmart.app.R.string.c_cuota_de_prorrogada_nueva_fecha, inst.installmentNumber, clientName, extraDays, if (extraDays == 1) "día" else "días", df.format(Date(newDueDate))),
             phone = client?.phone,
             undoAction = {
                 withContext(Dispatchers.IO) {

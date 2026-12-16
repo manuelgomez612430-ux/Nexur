@@ -2384,4 +2384,134 @@
     <string name="c_ya_tienes_un_tipo_con_ese">You already have a type with that name</string>
     <string name="c_zona_de_cobertura_direccion_protegida" formatted="false">📍 Coverage area: %1$s (address protected)</string>
     <string name="c_zona_de_peligro">DANGER ZONE</string>
+    <string name="c_abriendo_cobros_de_hoy">Opening today\'s collections...</string>
+    <string name="c_abriendo_compromisos">Opening Commitments...</string>
+    <string name="c_abriendo_deudores">Opening Debtors...</string>
+    <string name="c_abriendo_ficha_completa_de_hab" formatted="false">Opening the full record of **Room %1$s**...</string>
+    <string name="c_abriendo_inventario">Opening inventory...</string>
+    <string name="c_abriendo_la_ficha_de_para_tomar" formatted="false">Opening **%1$s** to take or choose the photo...</string>
+    <string name="c_abriendo_mantenimiento_y_averias">Opening maintenance and breakdowns...</string>
+    <string name="c_abriendo_marcador_para_llamar_a" formatted="false">📞 Opening the dialer to call **%1$s**...</string>
+    <string name="c_abriendo_nuevo_prestamo">Opening new loan...</string>
+    <string name="c_abriendo_punto_de_venta">Opening point of sale...</string>
+    <string name="c_abriendo_reservas_y_salidas">Opening bookings and check-outs...</string>
+    <string name="c_abriendo_whatsapp_con_el_comprobante_lis">📄 Opening WhatsApp with the receipt ready to send.</string>
+    <string name="c_abriendo_whatsapp_para_contactar_a" formatted="false">💬 Opening WhatsApp to contact **%1$s**...</string>
+    <string name="c_abriendo_whatsapp_para_enviar_recordator" formatted="false">💬 Opening WhatsApp to send a reminder to **%1$s**...</string>
+    <string name="c_abriendo_whatsapp_para_recordar_el_saldo" formatted="false">💬 Opening WhatsApp to remind **%1$s** of the balance...</string>
+    <string name="c_accion_aun_no_disponible">Action not available yet.</string>
+    <string name="c_actualmente_no_hay_ninguna_habitacion_oc">🏨 There are no occupied rooms in the hotel right now. All are free or being cleaned.</string>
+    <string name="c_actualmente_no_tienes_habitaciones_libre">You currently have no free rooms in the hotel for a check-in.</string>
+    <string name="c_actualmente_no_tienes_ninguna_habitacion">You currently have no available rooms. All are occupied, being cleaned or under maintenance.</string>
+    <string name="c_ahora_estas_en_modo_comprador_cuando">You\'re now in Buyer mode. Whenever you want to start a business, go to Account → Downloaded Systems and Modules 📦 to install a system and enable your Interface 🌐 button.</string>
+    <string name="c_al_tocar_interfaz_se_abre_este" formatted="false">Tapping Interface 🌐 opens this selector: choose Online Marketplace to explore or Management to go straight to %1$s.</string>
+    <string name="c_anotado_cual_es_su_numero_de" formatted="false">Got it, **%1$s**! 👤\n\nWhat\'s their ID or document number? *(Or say \"skip\" if you\'ll scan it with the camera)*.</string>
+    <string name="c_anotado_cual_es_su_numero_de_2" formatted="false">Got it, **%1$s** 👤.\n\nWhat\'s their ID or document number? *(Or say \"skip\" if you\'ll scan it with the camera)*.</string>
+    <string name="c_aqui_en_sistemas_y_modulos_descargados">Here in Downloaded Systems and Modules 📦 you can install more business types, open them or uninstall one to free up space.</string>
+    <string name="c_aun_no_tienes_habitaciones_registradas_e">You don\'t have any rooms registered in the hotel yet. You can add them from the Hotel tab or set them up on the interactive map 🏨.</string>
+    <string name="c_aun_no_tienes_habitaciones_registradas_p">You don\'t have any rooms registered yet to check rates.</string>
+    <string name="c_buenas_noticias_no_hay_habitaciones_pend">✨ Good news! There are no rooms waiting to be cleaned. All vacant rooms are ready.</string>
+    <string name="c_cambios_para_precio_actual_stock_revisa" formatted="false">Changes for **%1$s** (current price %2$s, stock %3$s). Review and save:</string>
+    <string name="c_como_tienes_sistemas_descargados_este_bo">Since you have downloaded systems, this Interface 🌐 button lets you switch in one tap between the Online Marketplace and managing your business.</string>
+    <string name="c_completa_los_datos_del_cliente_y">Fill in the customer\'s details and confirm:</string>
+    <string name="c_compromiso_pagado" formatted="false">✅ **Commitment paid:** %1$s (**%2$s**).</string>
+    <string name="c_con_mucho_gusto_estoy_siempre_lista">My pleasure! 😊 I\'m always ready to help you manage the hotel. Anything else?</string>
+    <string name="c_confirma_el_abono_de_debe_en" formatted="false">Confirm the payment from **%1$s** (%2$s). Total owed: **%3$s**:</string>
+    <string name="c_confirma_el_cobro_de_cuota_de" formatted="false">Confirm collecting **Installment #%1$s** from **%2$s** (%3$s):</string>
+    <string name="c_confirma_la_reposicion_de_unidad_es" formatted="false">Confirm restocking **+%1$s** unit(s) of **%2$s** (current stock **%3$s**):</string>
+    <string name="c_confirma_la_venta_de_aqui_mismo" formatted="false">Confirm the sale of **%1$s × %2$s** (%3$s) right here:</string>
+    <string name="c_confirma_marcar_como_pagado" formatted="false">%1$s\n\nConfirm marking **%2$s** as paid (%3$s):</string>
+    <string name="c_confirma_prorrogar_dia_s_la_cuota" formatted="false">Confirm extending the installment of **%2$s** by **+%1$s day(s)**:</string>
+    <string name="c_confirma_registrar_el_gasto_de_hotel" formatted="false">%1$s\n\nConfirm recording the hotel expense **%2$s** for **%3$s**:</string>
+    <string name="c_confirma_registrar_el_gasto_por" formatted="false">%1$s\n\nConfirm recording the expense **%2$s** for **%3$s**:</string>
+    <string name="c_consumo_cargado_a_hab" formatted="false">🧾 **Charge added to Room %1$s:** %2$s (**%3$s**).</string>
+    <string name="c_cuando_quieras_registrate_gratis_desde_a">Whenever you like, sign up for free from here to save your data in the cloud ☁️ and access every feature.</string>
+    <string name="c_cuota_de_prorrogada_nueva_fecha" formatted="false">📅 **Installment #%1$s of %2$s extended +%3$s %4$s**.\nNew date: **%5$s**.</string>
+    <string name="c_desde_el_menu_lateral_accedes_rapido">From the side menu ☰ you quickly reach your orders, bookings and cart, and you can repeat this guide with Nexi anytime.</string>
+    <string name="c_desde_la_barra_superior_buscas_negocios">From the top bar you search businesses, change your reach (Local, National or Global) and see how published stores look.</string>
+    <string name="c_detecte_en_tu_dispositivo_te_ensenare" formatted="false">%1$s I found %2$s %3$s on your device. I\'ll quickly show you how to use this dual interface.%4$s</string>
+    <string name="c_el_monto_del_consumo_debe_ser">The charge amount must be greater than zero.</string>
+    <string name="c_el_monto_del_gasto_debe_ser">The expense amount must be greater than 0.</string>
+    <string name="c_el_monto_del_gasto_debe_ser_2">The expense amount must be greater than zero.</string>
+    <string name="c_elige_tu_ubicacion_alterna_entre_local">Choose your location 📍, switch between Local, National or Global and filter by Products, Hotels or Loans instantly.</string>
+    <string name="c_en_mensajes_atiendes_consultas_de_compra">In Messages you answer buyers\' questions, receive orders in real time and stay in touch with your community.</string>
+    <string name="c_esta_accion_ya_no_se_puede">This action can\'t be undone.</string>
+    <string name="c_gasto_registrado" formatted="false">✅ Expense recorded: **%1$s** (%2$s)</string>
+    <string name="c_hab_marcada_como" formatted="false">✨ **Room %1$s** marked as %2$s.</string>
+    <string name="c_hab_saldo" formatted="false">%1$s\n\n**Room %2$s · %3$s** · Balance: **%4$s**</string>
+    <string name="c_habitacion_lista_tarifa_noche_cual_es" formatted="false">🏨 Room **%1$s** ready (Rate: %2$s / night).\n\nWhat\'s the guest\'s full name?</string>
+    <string name="c_habitacion_noche_lista_para_el_ingreso" formatted="false">Room **%1$s** (%2$s/night) ready for check-in. Fill in the guest\'s details and confirm:</string>
+    <string name="c_habitaciones_disponibles_quieres_que_pre" formatted="false">🟢 **Available Rooms (%1$s):**\n\n%2$s\n\nShall I prepare a check-in for one of them? Tell me, for example: *\"alquilar la %3$s\"*.</string>
+    <string name="c_habitaciones_pendientes_de_aseo_puedes_d" formatted="false">🧹 **Rooms Waiting to Be Cleaned (%1$s):**\n\n%2$s\n\nYou can tell me: *\"%3$s limpia\"* to free it.</string>
+    <string name="c_la_fecha_no_es_valida">The date isn\'t valid.</string>
+    <string name="c_la_habitacion_esta_en_limpieza_si" formatted="false">Room **%1$s** is being cleaned 🧹. If they\'re done, tell me *\"%2$s limpia\"*, or choose another.</string>
+    <string name="c_la_habitacion_esta_en_mantenimiento_por" formatted="false">**Room %1$s** is under maintenance 🔧. Please choose another room.</string>
+    <string name="c_la_habitacion_esta_en_mantenimiento_por_2" formatted="false">Room **%1$s** is under maintenance 🔧. Please choose another.</string>
+    <string name="c_la_habitacion_esta_en_mantenimiento_y" formatted="false">**Room %1$s** is under **Maintenance 🔧** and can\'t be occupied yet.</string>
+    <string name="c_la_habitacion_esta_ocupada_por_favor" formatted="false">Room **%1$s** is occupied 🔴. Please choose one of the free ones.</string>
+    <string name="c_la_habitacion_figura_como_en_limpieza" formatted="false">**Room %1$s** is marked as **Being Cleaned 🧹**.\nIf the cleaning is done, tell me: *\"%2$s limpia\"* and I\'ll prepare the check-in right away.</string>
+    <string name="c_la_habitacion_figura_en_limpieza_si" formatted="false">**Room %1$s** is being cleaned 🧹.\nIf they\'re done, tell me *\"%2$s limpia\"*, or choose another room.</string>
+    <string name="c_la_habitacion_no_tiene_ningun_huesped" formatted="false">**Room %1$s** has no guest staying right now. Current status: %2$s.</string>
+    <string name="c_la_habitacion_no_tiene_ningun_huesped_2" formatted="false">**Room %1$s** has no active guest at the moment (Status: %2$s).</string>
+    <string name="c_la_habitacion_no_tiene_un_huesped" formatted="false">**Room %1$s** has no guest staying at the moment. Current status: %2$s.</string>
+    <string name="c_la_habitacion_ya_esta_ocupada_por" formatted="false">**Room %1$s** is already OCCUPIED by **%2$s** 🔴. Check them out or choose another room.</string>
+    <string name="c_la_habitacion_ya_esta_ocupada_por_2" formatted="false">**Room %1$s** is already occupied by **%2$s** 🔴.\nWhich other free room would you like to use?</string>
+    <string name="c_listo_la_habitacion_ahora_figura_como" formatted="false">Done! **Room %1$s** is now marked as **%2$s**.</string>
+    <string name="c_no_alcance_a_escucharte_con_claridad">I couldn\'t hear you clearly. Please speak close to the microphone.</string>
+    <string name="c_no_encontre_al_cliente_deudor">I couldn\'t find the debtor.</string>
+    <string name="c_no_encontre_el_producto">I couldn\'t find the product.</string>
+    <string name="c_no_encontre_el_producto_a_reponer">I couldn\'t find the product to restock.</string>
+    <string name="c_no_encontre_el_reporte_de_averia">I couldn\'t find the breakdown report.</string>
+    <string name="c_no_encontre_ese_compromiso">I couldn\'t find that commitment.</string>
+    <string name="c_no_encontre_la_cuota_a_cobrar">I couldn\'t find the installment to collect.</string>
+    <string name="c_no_encontre_la_cuota_a_prorrogar">I couldn\'t find the installment to extend.</string>
+    <string name="c_no_encontre_la_habitacion">I couldn\'t find the room.</string>
+    <string name="c_no_encontre_la_habitacion_2" formatted="false">I couldn\'t find room \"%1$s\".</string>
+    <string name="c_no_encontre_la_habitacion_cual_otra" formatted="false">I couldn\'t find room \"%1$s\". Which other room would you like to use?</string>
+    <string name="c_no_encontre_la_habitacion_en_el" formatted="false">I couldn\'t find room \"%1$s\" in the system. Check the number.</string>
+    <string name="c_no_encontre_la_habitacion_en_el_2" formatted="false">I couldn\'t find room \"%1$s\" in the hotel.</string>
+    <string name="c_no_encontre_la_habitacion_en_que" formatted="false">I couldn\'t find room \"%1$s\". Which other room should the guest stay in?</string>
+    <string name="c_no_encontre_la_habitacion_para_liquidar" formatted="false">I couldn\'t find room \"%1$s\" to check out.</string>
+    <string name="c_no_encontre_la_habitacion_para_preparar" formatted="false">I couldn\'t find room \"%1$s\" to prepare the check-in.</string>
+    <string name="c_no_encontre_la_reserva_a_extender">I couldn\'t find the booking to extend.</string>
+    <string name="c_no_encontre_la_reserva_para_cargar">I couldn\'t find the booking to add the charge to.</string>
+    <string name="c_no_encontre_la_reserva_para_registrar">I couldn\'t find the booking to record the check-out.</string>
+    <string name="c_no_encontre_la_reserva_para_registrar_2">I couldn\'t find the booking to record the payment.</string>
+    <string name="c_no_hay_comprobante_generado">No receipt has been generated.</string>
+    <string name="c_no_hay_habitaciones_libres_del_por" formatted="false">No rooms free from %1$s for %2$s night(s).</string>
+    <string name="c_no_hay_habitaciones_libres_disponibles_e">There are no free rooms available right now for a check-in.</string>
+    <string name="c_no_hay_numero_de_telefono_registrado">No phone number on record.</string>
+    <string name="c_no_tienes_permiso_para_agregar_productos">You don\'t have permission to add products to the inventory.</string>
+    <string name="c_no_tienes_permiso_para_agregar_productos_2">You don\'t have permission to add products in this business.</string>
+    <string name="c_no_tienes_permiso_para_cerrar_la">You don\'t have permission to close the register.</string>
+    <string name="c_no_tienes_permiso_para_hacer_reservas">You don\'t have permission to make bookings.</string>
+    <string name="c_no_tienes_permiso_para_modificar_el">You don\'t have permission to change the inventory.</string>
+    <string name="c_no_tienes_permiso_para_modificar_el_2">You don\'t have permission to change the inventory in this business.</string>
+    <string name="c_no_tienes_permiso_para_pagar_compromisos">You don\'t have permission to pay commitments.</string>
+    <string name="c_no_tienes_permiso_para_pagar_compromisos_2">You don\'t have permission to pay commitments in this business.</string>
+    <string name="c_no_tienes_permiso_para_prorrogar_cuotas">You don\'t have permission to extend loan installments.</string>
+    <string name="c_no_tienes_permiso_para_prorrogar_cuotas_2">You don\'t have permission to extend installments in this business.</string>
+    <string name="c_no_tienes_permiso_para_registrar_cliente">You don\'t have permission to register customers.</string>
+    <string name="c_no_tienes_permiso_para_registrar_gastos">You don\'t have permission to record expenses in this business.</string>
+    <string name="c_no_tienes_permiso_para_registrar_gastos_2">You don\'t have permission to record expenses.</string>
+    <string name="c_no_tienes_permiso_para_registrar_gastos_3">You don\'t have permission to record loan expenses.</string>
+    <string name="c_no_tienes_permiso_para_registrar_gastos_4">You don\'t have permission to record loan expenses in this business.</string>
+    <string name="c_no_tienes_permiso_para_registrar_prestam">You don\'t have permission to register loans.</string>
+    <string name="c_no_tienes_permiso_para_registrar_prestam_2">You don\'t have permission to register loans in this business.</string>
+    <string name="c_no_tienes_permiso_para_vender">You don\'t have permission to sell.</string>
+    <string name="c_por_favor_dime_el_nombre_del">Please tell me the guest\'s name to continue.</string>
+    <string name="c_por_favor_indicame_el_numero_de">Please tell me the room number (for example: *\"102\"* or *\"2\"*).</string>
+    <string name="c_preparando_hospedaje_rapido_en_habitacio" formatted="false">📋 Preparing a quick check-in%1$s in **Room %2$s** (Rate: %3$s)...</string>
+    <string name="c_registre_precio_costo_stock_categoria" formatted="false">✅ Registered **%1$s**: price **%2$s**, cost %3$s, stock **%4$s**, category %5$s.</string>
+    <string name="c_reporte_registrado_exitosamente_la_habit" formatted="false">🔧 **Report recorded successfully:**\n\"%1$s\".\nThe room is now under maintenance review.</string>
+    <string name="c_salida_registrada_para_habitacion_el_hue" formatted="false">✅ **Check-out recorded for Room %1$s.**\nGuest **%2$s** was checked out and the room is now **Being Cleaned 🧹**.</string>
+    <string name="c_selecciona_un_producto_para_vender">Select a product to sell.</string>
+    <string name="c_solo_quedan_de_no_alcanza_para" formatted="false">Only **%1$s** of **%2$s** left; not enough to sell %3$s on credit.</string>
+    <string name="c_solo_quedan_de_pediste" formatted="false">Only **%1$s** of **%2$s** left (you asked for %3$s).</string>
+    <string name="c_stock_actualizado_de_uds_ahora_tienes" formatted="false">📦 **%1$s stock updated:** +%2$s units → you now have **%3$s**.</string>
+    <string name="c_ticket_total_confirma" formatted="false">🧾 Receipt:\n%1$s\n**Total %2$s**. Confirm:</string>
+    <string name="c_todo_listo_abriendo_el_registro_de" formatted="false">✅ All set! Opening the check-in form for **%1$s** in **Room %2$s** with the details filled in 📋...</string>
+    <string name="c_usa_el_buscador_para_encontrar_tiendas">Use the search to find stores, products or hotels, and tap the heart ❤️ to save your favorite places.</string>
+    <string name="c_venta_registrada_stock_restante" formatted="false">🛒 **Sale recorded:** %1$s × **%2$s** = **%3$s** (%4$s).\nStock left: **%5$s**.</string>
+    <string name="c_ya_tienes_stock_precio_cuantas_unidades" formatted="false">You already have **%1$s** (stock **%2$s**, price %3$s). How many units should I add?</string>
 </resources>

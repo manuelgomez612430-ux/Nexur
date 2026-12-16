@@ -747,7 +747,8 @@ object NexiAiAgent {
         history: List<ConversationTurn>,
         diagnostics: MutableList<String>
     ): AgentStructuredOutput? {
-        val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history)
+        val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history) +
+            AppLanguage.aiReplyInstruction(context)
         val genConfig = com.google.firebase.ai.type.generationConfig {
             maxOutputTokens = 900
         }
@@ -923,7 +924,8 @@ object NexiAiAgent {
         history: List<ConversationTurn>,
         diagnostics: MutableList<String>
     ): AgentStructuredOutput? {
-        val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history)
+        val prompt = buildFullJsonPrompt(businessType, userMessage, snapshot, history) +
+            AppLanguage.aiReplyInstruction(context)
         val remoteModel = AppRemoteConfigGuard.getNexiGeminiModel(context).takeIf { it.isNotBlank() }
         val text = callCloudAiProxy(
             prompt = prompt,
@@ -1254,7 +1256,7 @@ $userMessage
                         NexiHotelBrain.NexiResponse(
                             // El texto de confirmación sale de los datos reales, no de la IA (que podía
                             // decir "venta registrada" antes de que existiera la venta).
-                            message = "Confirma la venta de **$qty × ${matched.nombre}** (${CurrencyManager.format(total, context)}) aquí mismo:",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_la_venta_de_aqui_mismo, qty, matched.nombre, CurrencyManager.format(total, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = saleAction
                         )
@@ -1278,7 +1280,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "Confirma el abono de **${debtor.nombre}** (${CurrencyManager.format(payAmt, context)}). Debe en total **${CurrencyManager.format(debtor.deudaTotal, context)}**:",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_el_abono_de_debe_en, debtor.nombre, CurrencyManager.format(payAmt, context), CurrencyManager.format(debtor.deudaTotal, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = payAction
                         )
@@ -1303,14 +1305,14 @@ $userMessage
                     val merged = lines.groupBy { it.first.id }.map { (_, rows) -> rows.first().first to rows.sumOf { it.second } }
                     merged.firstOrNull { (p, q) -> p.stock < q }?.let { (p, q) ->
                         return NexiHotelBrain.NexiResponse(
-                            message = "Solo quedan **${p.stock}** de **${p.nombre}** (pediste $q).",
+                            message = tr(com.gomezmart.app.R.string.c_solo_quedan_de_pediste, p.stock, p.nombre, q),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
                     val total = merged.sumOf { (p, q) -> p.precioVenta * q }
                     val detail = merged.joinToString("\n") { (p, q) -> "• $q × ${p.nombre} = ${CurrencyManager.format(p.precioVenta * q, context)}" }
                     NexiHotelBrain.NexiResponse(
-                        message = "🧾 Ticket:\n$detail\n**Total ${CurrencyManager.format(total, context)}**. Confirma:",
+                        message = tr(com.gomezmart.app.R.string.c_ticket_total_confirma, detail, CurrencyManager.format(total, context)),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
                             label = "🧾 Cobrar ${CurrencyManager.format(total, context)}",
@@ -1356,7 +1358,7 @@ $userMessage
                     val qty = (action.quantity ?: 1).coerceAtLeast(1)
                     if (matched.stock < qty) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "Solo quedan **${matched.stock}** de **${matched.nombre}**; no alcanza para fiar $qty.",
+                            message = tr(com.gomezmart.app.R.string.c_solo_quedan_de_no_alcanza_para, matched.stock, matched.nombre, qty),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1400,7 +1402,7 @@ $userMessage
                         return NexiHotelBrain.NexiResponse(message = askMsg ?: "¿Qué producto quieres cambiar?", soundType = defaultSound)
                     }
                     NexiHotelBrain.NexiResponse(
-                        message = "Cambios para **${matched.nombre}** (precio actual ${CurrencyManager.format(matched.precioVenta, context)}, stock ${matched.stock}). Revisa y guarda:",
+                        message = tr(com.gomezmart.app.R.string.c_cambios_para_precio_actual_stock_revisa, matched.nombre, CurrencyManager.format(matched.precioVenta, context), matched.stock),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
                             label = "✏️ Editar ${matched.nombre}",
@@ -1419,7 +1421,7 @@ $userMessage
                 "CREATE_PRODUCT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para agregar productos en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_agregar_productos_2),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1430,7 +1432,7 @@ $userMessage
                     }
                     if (existing != null) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "Ya tienes **${existing.nombre}** (stock **${existing.stock}**, precio ${CurrencyManager.format(existing.precioVenta, context)}). ¿Cuántas unidades le sumo?",
+                            message = tr(com.gomezmart.app.R.string.c_ya_tienes_stock_precio_cuantas_unidades, existing.nombre, existing.stock, CurrencyManager.format(existing.precioVenta, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = NexiInlineAction(
                                 label = "📦 Reponer ${existing.nombre}",
@@ -1471,7 +1473,7 @@ $userMessage
                 "RESTOCK_PRODUCT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para modificar el inventario en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_modificar_el_2),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1489,7 +1491,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "Confirma la reposición de **+$qty** unidad(es) para **${matched.nombre}** (stock actual **${matched.stock}**):",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_la_reposicion_de_unidad_es, qty, matched.nombre, matched.stock),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = restockAction
                         )
@@ -1500,7 +1502,7 @@ $userMessage
                 "PAY_COMMITMENT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para pagar compromisos en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_pagar_compromisos_2),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1519,7 +1521,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma marcar como pagado **${match.description}** (${CurrencyManager.format(match.amount, context)}):",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_marcar_como_pagado, output.reply, match.description, CurrencyManager.format(match.amount, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = payCommitAction
                         )
@@ -1530,7 +1532,7 @@ $userMessage
                 "REGISTER_EXPENSE" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para registrar gastos en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1546,7 +1548,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma registrar el gasto **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_registrar_el_gasto_por, output.reply, desc, CurrencyManager.format(amount, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = expenseAction
                         )
@@ -1632,7 +1634,7 @@ $userMessage
                     }
                     val phone = action.description?.filter { it.isDigit() || it == '+' }?.takeIf { it.length >= 6 }
                     NexiHotelBrain.NexiResponse(
-                        message = "Completa los datos del cliente y confirma:",
+                        message = tr(com.gomezmart.app.R.string.c_completa_los_datos_del_cliente_y),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = NexiInlineAction(
                             label = "👤 Nuevo cliente",
@@ -1647,7 +1649,7 @@ $userMessage
                 "CREATE_LOAN" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para registrar préstamos en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_prestam_2),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1721,7 +1723,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "Confirma el cobro de **Cuota #${nextInst.installmentNumber}** de **${client.name}** (${CurrencyManager.format(payAmt, context)}):",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_el_cobro_de_cuota_de, nextInst.installmentNumber, client.name, CurrencyManager.format(payAmt, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = collectAction
                         )
@@ -1734,7 +1736,7 @@ $userMessage
                         com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)
                     if (!canPostpone) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para prorrogar cuotas en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_prorrogar_cuotas_2),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1760,7 +1762,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "Confirma prorrogar **+$extraDays día(s)** la cuota de **${client?.name ?: "este cliente"}**:",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_prorrogar_dia_s_la_cuota, extraDays, client?.name ?: "este cliente"),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = postponeAction
                         )
@@ -1802,7 +1804,7 @@ $userMessage
                 "REGISTER_LOAN_EXPENSE" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_EXPENSES)) {
                         return NexiHotelBrain.NexiResponse(
-                            message = "No tienes permiso para registrar gastos de préstamos en este negocio.",
+                            message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos_4),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                     }
@@ -1818,7 +1820,7 @@ $userMessage
                             requiresInlineForm = true
                         )
                         NexiHotelBrain.NexiResponse(
-                            message = "${output.reply}\n\nConfirma registrar el gasto **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                            message = tr(com.gomezmart.app.R.string.c_confirma_registrar_el_gasto_por, output.reply, desc, CurrencyManager.format(amount, context)),
                             soundType = NexiHotelBrain.SoundType.POP,
                             pendingInlineForm = loanExpenseAction
                         )
@@ -2098,7 +2100,7 @@ $userMessage
                         )
                     )
                     NexiHotelBrain.NexiResponse(
-                        message = "${output.reply}\n\n**Hab. ${summary.room.number} · ${summary.booking.guestName}** · Saldo: **$balFmt**",
+                        message = tr(com.gomezmart.app.R.string.c_hab_saldo, output.reply, summary.room.number, summary.booking.guestName, balFmt),
                         soundType = NexiHotelBrain.SoundType.POP,
                         inlineActions = inlineOps
                     )
@@ -2141,7 +2143,7 @@ $userMessage
                 } else {
                     free.firstOrNull()
                         ?: return NexiHotelBrain.NexiResponse(
-                            message = "No hay habitaciones libres del ${NexiHotelOperations.formatDate(checkIn)} por $nights noche(s).",
+                            message = tr(com.gomezmart.app.R.string.c_no_hay_habitaciones_libres_del_por, NexiHotelOperations.formatDate(checkIn), nights),
                             soundType = NexiHotelBrain.SoundType.ALERT
                         )
                 }
@@ -2191,7 +2193,7 @@ $userMessage
                         requiresInlineForm = true
                     )
                     NexiHotelBrain.NexiResponse(
-                        message = "Habitación **${room.number}** (${CurrencyManager.format(room.baseRate, context)}/noche) lista para el ingreso. Completa los datos del huésped y confirma:",
+                        message = tr(com.gomezmart.app.R.string.c_habitacion_noche_lista_para_el_ingreso, room.number, CurrencyManager.format(room.baseRate, context)),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = quickCheckIn
                     )
@@ -2251,7 +2253,7 @@ $userMessage
             "REGISTER_EXPENSE" -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
                     return NexiHotelBrain.NexiResponse(
-                        message = "No tienes permiso para registrar gastos en este negocio.",
+                        message = tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos),
                         soundType = NexiHotelBrain.SoundType.ALERT
                     )
                 }
@@ -2267,7 +2269,7 @@ $userMessage
                         requiresInlineForm = true
                     )
                     NexiHotelBrain.NexiResponse(
-                        message = "${output.reply}\n\nConfirma registrar el gasto de hotel **$desc** por **${CurrencyManager.format(amount, context)}**:",
+                        message = tr(com.gomezmart.app.R.string.c_confirma_registrar_el_gasto_de_hotel, output.reply, desc, CurrencyManager.format(amount, context)),
                         soundType = NexiHotelBrain.SoundType.POP,
                         pendingInlineForm = hotelExpenseAction
                     )

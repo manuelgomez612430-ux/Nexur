@@ -31,7 +31,7 @@ object NexiActionExecutor {
         val undoFn = undoRegistry.remove(tokenId)
             ?: return@withContext NexiActionOutcome(
                 success = false,
-                message = "Esta acción ya no se puede deshacer.",
+                message = tr(com.gomezmart.app.R.string.c_esta_accion_ya_no_se_puede),
                 soundType = NexiHotelBrain.SoundType.ALERT
             )
         val msg = undoFn.invoke()
@@ -48,7 +48,7 @@ object NexiActionExecutor {
         when (action.type) {
             // ======================== HOTEL ========================
             NexiInlineActionType.HOTEL_CHECK_OUT -> {
-                val bookingId = action.bookingId ?: return@withContext failure("No encontré la reserva para registrar la salida.")
+                val bookingId = action.bookingId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_para_registrar))
                 val res = NexiBusinessOperations.performHotelCheckOut(
                     context = context,
                     bookingId = bookingId,
@@ -98,7 +98,7 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.HOTEL_EXTEND_STAY -> {
-                val bookingId = action.bookingId ?: return@withContext failure("No encontré la reserva a extender.")
+                val bookingId = action.bookingId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_a_extender))
                 val res = NexiBusinessOperations.extendHotelStay(context, bookingId, action.extraDays.coerceAtLeast(1))
                 if (!res.success) return@withContext failure(res.message)
                 val remainingAlerts = NexiAlertCenter.refreshAlerts(context)
@@ -130,7 +130,7 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.HOTEL_REGISTER_PAYMENT -> {
-                val bookingId = action.bookingId ?: return@withContext failure("No encontré la reserva para registrar el pago.")
+                val bookingId = action.bookingId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_para_registrar_2))
                 val res = NexiBusinessOperations.registerHotelPayment(
                     context = context,
                     bookingId = bookingId,
@@ -165,7 +165,7 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.HOTEL_ADD_CHARGE -> {
-                val bookingId = action.bookingId ?: return@withContext failure("No encontré la reserva para cargar consumo.")
+                val bookingId = action.bookingId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_reserva_para_cargar))
                 val res = NexiBusinessOperations.addHotelCharge(
                     context = context,
                     bookingId = bookingId,
@@ -203,7 +203,7 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.HOTEL_RESOLVE_MAINTENANCE -> {
-                val reportId = action.entityId ?: return@withContext failure("No encontré el reporte de avería.")
+                val reportId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_el_reporte_de_averia))
                 val res = NexiBusinessOperations.resolveMaintenanceReport(context, reportId)
                 if (!res.success) return@withContext failure(res.message)
                 val remaining = NexiAlertCenter.refreshAlerts(context)
@@ -244,18 +244,18 @@ object NexiActionExecutor {
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
-                    message = "💬 Abriendo WhatsApp para contactar a **$guest**...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_whatsapp_para_contactar_a, guest),
                     soundType = NexiHotelBrain.SoundType.POP,
                     openIntent = intent
                 )
             }
 
             NexiInlineActionType.HOTEL_SEND_RECEIPT_WHATSAPP -> {
-                val receipt = action.receiptText ?: return@withContext failure("No hay comprobante generado.")
+                val receipt = action.receiptText ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_hay_comprobante_generado))
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, receipt)
                 NexiActionOutcome(
                     success = true,
-                    message = "📄 Abriendo WhatsApp con el comprobante listo para enviar.",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_whatsapp_con_el_comprobante_lis),
                     soundType = NexiHotelBrain.SoundType.SUCCESS,
                     openIntent = intent
                 )
@@ -263,10 +263,10 @@ object NexiActionExecutor {
 
             NexiInlineActionType.HOTEL_CALL_GUEST, NexiInlineActionType.LOANS_CALL_CLIENT -> {
                 val intent = NexiBusinessOperations.buildDialIntent(action.phone)
-                    ?: return@withContext failure("No hay número de teléfono registrado.")
+                    ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_hay_numero_de_telefono_registrado))
                 NexiActionOutcome(
                     success = true,
-                    message = "📞 Abriendo marcador para llamar a **${action.entityName ?: "contacto"}**...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_marcador_para_llamar_a, action.entityName ?: "contacto"),
                     soundType = NexiHotelBrain.SoundType.POP,
                     openIntent = intent
                 )
@@ -279,7 +279,7 @@ object NexiActionExecutor {
                 }
                 NexiActionOutcome(
                     success = true,
-                    message = "Abriendo ficha completa de **Hab. ${action.roomNumber ?: ""}**...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_ficha_completa_de_hab, action.roomNumber ?: ""),
                     openIntent = intent,
                     shouldDismissSheet = true
                 )
@@ -289,7 +289,7 @@ object NexiActionExecutor {
                 val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelBookingsActivity")
                 NexiActionOutcome(
                     success = true,
-                    message = "Abriendo reservas y salidas...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_reservas_y_salidas),
                     openIntent = intent,
                     shouldDismissSheet = true
                 )
@@ -299,7 +299,7 @@ object NexiActionExecutor {
                 val intent = Intent().setClassName(context.packageName, "com.gomezmart.feature_hotel.HotelMaintenanceActivity")
                 NexiActionOutcome(
                     success = true,
-                    message = "Abriendo mantenimiento y averías...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_mantenimiento_y_averias),
                     openIntent = intent,
                     shouldDismissSheet = true
                 )
@@ -307,9 +307,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.HOTEL_REGISTER_EXPENSE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
-                    return@withContext failure("No tienes permiso para registrar gastos en este negocio.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos))
                 }
-                if (action.amount <= 0.0) return@withContext failure("El monto del gasto debe ser mayor a 0.")
+                if (action.amount <= 0.0) return@withContext failure(tr(com.gomezmart.app.R.string.c_el_monto_del_gasto_debe_ser))
                 val exec = NexiHotelBrain.registerExpense(
                     context = context,
                     amount = action.amount,
@@ -328,7 +328,7 @@ object NexiActionExecutor {
 
             // ======================== PRODUCTS ========================
             NexiInlineActionType.PRODUCTS_QUICK_SALE -> {
-                val prodId = action.entityId ?: return@withContext failure("Selecciona un producto para vender.")
+                val prodId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_selecciona_un_producto_para_vender))
                 val res = NexiBusinessOperations.performQuickSale(
                     context = context,
                     productId = prodId,
@@ -348,7 +348,7 @@ object NexiActionExecutor {
             }
 
             NexiInlineActionType.PRODUCTS_PAY_DEBTOR -> {
-                val debtorId = action.entityId ?: return@withContext failure("No encontré al cliente deudor.")
+                val debtorId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_al_cliente_deudor))
                 val res = NexiBusinessOperations.payDebtorBalance(
                     context = context,
                     debtorId = debtorId,
@@ -368,9 +368,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
-                    return@withContext failure("No tienes permiso para modificar el inventario.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_modificar_el))
                 }
-                val prodId = action.entityId ?: return@withContext failure("No encontré el producto a reponer.")
+                val prodId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_el_producto_a_reponer))
                 val res = NexiBusinessOperations.restockProduct(context, prodId, action.quantity.coerceAtLeast(1))
                 if (!res.success) return@withContext failure(res.message)
                 val remaining = NexiAlertCenter.refreshAlerts(context)
@@ -386,7 +386,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_CREATE_PRODUCT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
-                    return@withContext failure("No tienes permiso para agregar productos al inventario.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_agregar_productos))
                 }
                 val (res, productId) = NexiBusinessOperations.createProduct(
                     context,
@@ -418,7 +418,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_MULTI_SALE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                    return@withContext failure("No tienes permiso para vender.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender))
                 }
                 val res = NexiStoreOperations.multiSale(context, NexiStoreOperations.decodeItems(action.receiptText), action.paymentMethod)
                 if (!res.success) return@withContext failure(res.message)
@@ -434,7 +434,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_CLOSE_CASH -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                    return@withContext failure("No tienes permiso para cerrar la caja.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_cerrar_la))
                 }
                 val res = NexiStoreOperations.closeCash(context, action.amount, action.concept.orEmpty())
                 if (!res.success) return@withContext failure(res.message)
@@ -451,10 +451,10 @@ object NexiActionExecutor {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_BOOKINGS) &&
                     !com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.HOTEL_FRONTDESK)
                 ) {
-                    return@withContext failure("No tienes permiso para hacer reservas.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_hacer_reservas))
                 }
-                val roomId = action.roomId ?: return@withContext failure("No encontré la habitación.")
-                val checkIn = NexiHotelOperations.parseDate(action.receiptText) ?: return@withContext failure("La fecha no es válida.")
+                val roomId = action.roomId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_habitacion))
+                val checkIn = NexiHotelOperations.parseDate(action.receiptText) ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_la_fecha_no_es_valida))
                 val res = NexiHotelOperations.createReservation(
                     context, roomId, action.entityName.orEmpty(), action.phone.orEmpty(), checkIn, action.extraDays, action.amount
                 )
@@ -470,9 +470,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_CREDIT_SALE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
-                    return@withContext failure("No tienes permiso para vender.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_vender))
                 }
-                val prodId = action.entityId ?: return@withContext failure("No encontré el producto.")
+                val prodId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_el_producto))
                 val res = NexiStoreOperations.creditSale(context, prodId, action.quantity.coerceAtLeast(1), action.concept.orEmpty())
                 if (!res.success) return@withContext failure(res.message)
                 NexiActionOutcome(
@@ -487,9 +487,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
-                    return@withContext failure("No tienes permiso para modificar el inventario.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_modificar_el))
                 }
-                val prodId = action.entityId ?: return@withContext failure("No encontré el producto.")
+                val prodId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_el_producto))
                 val res = NexiStoreOperations.updateProduct(context, prodId, action.entityName.orEmpty(), action.amount, action.baseRate, action.quantity, action.receiptText.orEmpty())
                 if (!res.success) return@withContext failure(res.message)
                 NexiActionOutcome(
@@ -503,7 +503,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_EDIT_PRODUCT_PHOTO -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo la ficha de **${action.entityName.orEmpty()}** para tomar o elegir la foto...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_la_ficha_de_para_tomar, action.entityName.orEmpty()),
                 openIntent = Intent(context, com.gomezmart.app.AddProductActivity::class.java)
                     .putExtra(com.gomezmart.app.AddProductActivity.EXTRA_PRODUCT_ID, action.entityId),
                 shouldDismissSheet = true
@@ -511,9 +511,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
-                    return@withContext failure("No tienes permiso para pagar compromisos.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_pagar_compromisos))
                 }
-                val commitId = action.entityId ?: return@withContext failure("No encontré ese compromiso.")
+                val commitId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_ese_compromiso))
                 val res = NexiBusinessOperations.markCommitmentPaid(context, commitId)
                 if (!res.success) return@withContext failure(res.message)
                 val remaining = NexiAlertCenter.refreshAlerts(context)
@@ -529,9 +529,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.EXPENSES)) {
-                    return@withContext failure("No tienes permiso para registrar gastos.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos_2))
                 }
-                if (action.amount <= 0.0) return@withContext failure("El monto del gasto debe ser mayor a 0.")
+                if (action.amount <= 0.0) return@withContext failure(tr(com.gomezmart.app.R.string.c_el_monto_del_gasto_debe_ser))
                 val exec = NexiHotelBrain.registerExpense(
                     context = context,
                     amount = action.amount,
@@ -607,7 +607,7 @@ object NexiActionExecutor {
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
-                    message = "💬 Abriendo WhatsApp para recordar el saldo a **$name**...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_whatsapp_para_recordar_el_saldo, name),
                     soundType = NexiHotelBrain.SoundType.POP,
                     openIntent = intent
                 )
@@ -615,35 +615,35 @@ object NexiActionExecutor {
 
             NexiInlineActionType.PRODUCTS_OPEN_SALES -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo punto de venta...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_punto_de_venta),
                 openIntent = Intent(context, VentasActivity::class.java),
                 shouldDismissSheet = true
             )
 
             NexiInlineActionType.PRODUCTS_OPEN_DEBTORS -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo Deudores...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_deudores),
                 openIntent = Intent(context, com.gomezmart.app.DeudoresActivity::class.java),
                 shouldDismissSheet = true
             )
 
             NexiInlineActionType.PRODUCTS_OPEN_INVENTORY -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo inventario...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_inventario),
                 openIntent = Intent(context, VentasActivity::class.java),
                 shouldDismissSheet = true
             )
 
             NexiInlineActionType.PRODUCTS_OPEN_COMMITMENTS -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo Compromisos...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_compromisos),
                 openIntent = Intent(context, com.gomezmart.app.CommitmentsActivity::class.java),
                 shouldDismissSheet = true
             )
 
             // ======================== LOANS ========================
             NexiInlineActionType.LOANS_COLLECT_INSTALLMENT -> {
-                val instId = action.entityId ?: return@withContext failure("No encontré la cuota a cobrar.")
+                val instId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_cuota_a_cobrar))
                 val res = NexiBusinessOperations.collectLoanInstallment(
                     context = context,
                     installmentId = instId,
@@ -666,9 +666,9 @@ object NexiActionExecutor {
                 val canPostpone = com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_COLLECT) ||
                     com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)
                 if (!canPostpone) {
-                    return@withContext failure("No tienes permiso para prorrogar cuotas de préstamos.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_prorrogar_cuotas))
                 }
-                val instId = action.entityId ?: return@withContext failure("No encontré la cuota a prorrogar.")
+                val instId = action.entityId ?: return@withContext failure(tr(com.gomezmart.app.R.string.c_no_encontre_la_cuota_a_prorrogar))
                 val res = NexiBusinessOperations.postponeLoanInstallment(context, instId, action.extraDays.coerceAtLeast(1))
                 if (!res.success) return@withContext failure(res.message)
                 val remaining = NexiAlertCenter.refreshAlerts(context)
@@ -683,7 +683,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.LOANS_REGISTER_CLIENT -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
-                    return@withContext failure("No tienes permiso para registrar clientes.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_cliente))
                 }
                 val res = NexiLoanClientOperations.registerClient(context, action.entityName.orEmpty(), action.phone.orEmpty(), action.concept.orEmpty())
                 if (!res.success) return@withContext failure(res.message)
@@ -698,7 +698,7 @@ object NexiActionExecutor {
 
             NexiInlineActionType.LOANS_CREATE_LOAN -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
-                    return@withContext failure("No tienes permiso para registrar préstamos.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_prestam))
                 }
                 val res = NexiLoanOperations.createOrIncreaseLoan(
                     context,
@@ -721,9 +721,9 @@ object NexiActionExecutor {
 
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> {
                 if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_EXPENSES)) {
-                    return@withContext failure("No tienes permiso para registrar gastos de préstamos.")
+                    return@withContext failure(tr(com.gomezmart.app.R.string.c_no_tienes_permiso_para_registrar_gastos_3))
                 }
-                if (action.amount <= 0.0) return@withContext failure("El monto del gasto debe ser mayor a 0.")
+                if (action.amount <= 0.0) return@withContext failure(tr(com.gomezmart.app.R.string.c_el_monto_del_gasto_debe_ser))
                 val desc = action.concept?.takeIf { it.isNotBlank() } ?: "Gasto operativo"
                 val db = com.gomezmart.app.data.AppDatabase.getDatabase(context)
                 val expense = com.gomezmart.app.data.LoanExpenseEntity(
@@ -751,7 +751,7 @@ object NexiActionExecutor {
                 } catch (_: Exception) {}
                 NexiActionOutcome(
                     success = true,
-                    message = "✅ Gasto registrado: **$desc** (${CurrencyManager.format(action.amount, context)})",
+                    message = tr(com.gomezmart.app.R.string.c_gasto_registrado, desc, CurrencyManager.format(action.amount, context)),
                     reactionType = NexiHotelBrain.ReactionType.MONEY,
                     soundType = NexiHotelBrain.SoundType.SUCCESS,
                     dataChanged = true
@@ -776,7 +776,7 @@ object NexiActionExecutor {
                 val intent = NexiBusinessOperations.buildWhatsAppIntent(context, action.phone, text)
                 NexiActionOutcome(
                     success = true,
-                    message = "💬 Abriendo WhatsApp para enviar recordatorio a **$name**...",
+                    message = tr(com.gomezmart.app.R.string.c_abriendo_whatsapp_para_enviar_recordator, name),
                     soundType = NexiHotelBrain.SoundType.POP,
                     openIntent = intent
                 )
@@ -784,19 +784,19 @@ object NexiActionExecutor {
 
             NexiInlineActionType.LOANS_OPEN_COLLECTIONS -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo Cobros de hoy...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_cobros_de_hoy),
                 openIntent = Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity"),
                 shouldDismissSheet = true
             )
 
             NexiInlineActionType.LOANS_OPEN_NEW_LOAN -> NexiActionOutcome(
                 success = true,
-                message = "Abriendo nuevo préstamo...",
+                message = tr(com.gomezmart.app.R.string.c_abriendo_nuevo_prestamo),
                 openIntent = Intent().setClassName(context.packageName, "com.gomezmart.feature_loans.AddLoanActivity"),
                 shouldDismissSheet = true
             )
 
-            else -> failure("Acción aún no disponible.")
+            else -> failure(tr(com.gomezmart.app.R.string.c_accion_aun_no_disponible))
         }
     }
 

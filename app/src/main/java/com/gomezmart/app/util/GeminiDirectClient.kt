@@ -40,9 +40,10 @@ object GeminiDirectClient {
     suspend fun generate(
         context: Context,
         model: String,
-        prompt: String,
+        basePrompt: String,
         timeoutMs: Int = 25000
     ): String? = withContext(Dispatchers.IO) {
+        val prompt = basePrompt + AppLanguage.aiReplyInstruction(context)
         val fromSdk = try {
             withTimeoutOrNull(timeoutMs.toLong()) {
                 model(model, temperature = 0.7f, maxOutputTokens = 2048).generateContent(prompt).text

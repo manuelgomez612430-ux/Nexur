@@ -28,6 +28,9 @@ object Tr {
         cached = null
     }
 
+    /** Contexto de la app (null antes de Application.attachBaseContext). */
+    fun appContext(): Context? = appContext
+
     fun resources(): Resources {
         val ctx = appContext ?: return Resources.getSystem()
         val tag = AppLanguage.current(ctx).tag

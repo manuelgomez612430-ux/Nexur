@@ -352,7 +352,7 @@ class NexiGuestTourController(
         val finalStep = if (resolution.isGuest) {
             TourStep(
                 title = "Tu cuenta y respaldo",
-                message = "Cuando quieras, regístrate gratis desde aquí para guardar tus datos en la nube ☁️ y acceder a todas las funciones.",
+                message = tr(R.string.c_cuando_quieras_registrate_gratis_desde_a),
                 targetViewIds = listOf(R.id.cardGuestActionPrompt, R.id.btnNavAccount),
                 targetTab = 2,
                 scrollToViewId = R.id.cardGuestActionPrompt,
@@ -369,7 +369,7 @@ class NexiGuestTourController(
         } else {
             TourStep(
                 title = "Menú rápido y ¡a explorar!",
-                message = "Desde el menú lateral ☰ accedes rápido a tus pedidos, reservas, carrito y puedes repetir esta guía con Nexi cuando quieras.",
+                message = tr(R.string.c_desde_el_menu_lateral_accedes_rapido),
                 targetViewIds = listOf(R.id.btnOpenMenu),
                 targetTab = 0,
                 nexiBias = HorizontalBias.LEFT,
@@ -399,7 +399,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Busca y guarda favoritos",
-                message = "Usa el buscador para encontrar tiendas, productos u hoteles, y toca el corazón ❤️ para guardar tus lugares favoritos.",
+                message = tr(R.string.c_usa_el_buscador_para_encontrar_tiendas),
                 targetViewIds = listOf(R.id.cardSearchMarketplace, R.id.btnFavorites),
                 targetTab = 0,
                 nexiBias = HorizontalBias.RIGHT,
@@ -411,7 +411,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Ubicación, alcance y rubros",
-                message = "Elige tu ubicación 📍, alterna entre Local, Nacional o Global y filtra por Productos, Hoteles o Préstamos al instante.",
+                message = tr(R.string.c_elige_tu_ubicacion_alterna_entre_local),
                 targetViewIds = listOf(R.id.btnLocationSelector, R.id.cardMarketScopeBar, R.id.hsvCategoryTabs),
                 targetTab = 0,
                 nexiBias = HorizontalBias.LEFT,
@@ -435,7 +435,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "¿Tienes un negocio? Descarga sistemas aquí",
-                message = "Ahora estás en modo Comprador. Cuando quieras emprender, entra a Cuenta → Sistemas y Módulos Descargados 📦 para instalar un sistema y habilitar tu botón Interfaz 🌐.",
+                message = tr(R.string.c_ahora_estas_en_modo_comprador_cuando),
                 targetViewIds = listOf(R.id.cardDownloadedModulesAccount),
                 targetTab = 2,
                 scrollToViewId = R.id.cardDownloadedModulesAccount,
@@ -474,7 +474,7 @@ class NexiGuestTourController(
         return listOf(
             TourStep(
                 title = "¡Al parecer tienes sistemas descargados! 🚀",
-                message = "$greeting Detecté $systemsText $installedWord en tu dispositivo. Te enseñaré rápido cómo usar esta interfaz dual.$guestExtra",
+                message = tr(R.string.c_detecte_en_tu_dispositivo_te_ensenare, greeting, systemsText, installedWord, guestExtra),
                 targetViewIds = emptyList(),
                 targetTab = 0,
                 accent = NexiTourSpotlightView.AccentStyle.GOLD_SYSTEM,
@@ -488,7 +488,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Botón Interfaz 🌐: tu puente principal",
-                message = "Como tienes sistemas descargados, este botón Interfaz 🌐 te permite cambiar en un toque entre el Mercado en Línea y la gestión de tu negocio.",
+                message = tr(R.string.c_como_tienes_sistemas_descargados_este_bo),
                 targetViewIds = listOf(R.id.btnNavGestion),
                 targetTab = 0,
                 accent = NexiTourSpotlightView.AccentStyle.GOLD_SYSTEM,
@@ -501,7 +501,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Vista previa: Mercado vs. Gestión",
-                message = "Al tocar Interfaz 🌐 se abre este selector: elige Mercado en Línea para explorar o Gestión para entrar directo a $systemsText.",
+                message = tr(R.string.c_al_tocar_interfaz_se_abre_este, systemsText),
                 targetViewIds = listOf(R.id.cardInterfaceMenuOverlay),
                 targetTab = 0,
                 previewInterfaceMenu = true,
@@ -515,7 +515,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Mercado, ubicación y rubros",
-                message = "Desde la barra superior buscas negocios, cambias tu alcance (Local, Nacional o Global) y ves cómo lucen las tiendas publicadas.",
+                message = tr(R.string.c_desde_la_barra_superior_buscas_negocios),
                 targetViewIds = listOf(R.id.cardSearchMarketplace, R.id.btnLocationSelector, R.id.hsvCategoryTabs),
                 targetTab = 0,
                 nexiBias = HorizontalBias.LEFT,
@@ -527,7 +527,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Mensajes con clientes y contactos",
-                message = "En Mensajes atiendes consultas de compradores, recibes pedidos en tiempo real y mantienes contacto con tu comunidad.",
+                message = tr(R.string.c_en_mensajes_atiendes_consultas_de_compra),
                 targetViewIds = listOf(R.id.btnNavChats),
                 targetTab = 0,
                 nexiBias = HorizontalBias.AUTO_TARGET,
@@ -539,7 +539,7 @@ class NexiGuestTourController(
             ),
             TourStep(
                 title = "Administra tus sistemas en Cuenta",
-                message = "Aquí en Sistemas y Módulos Descargados 📦 puedes instalar más rubros, abrirlos o desinstalar alguno para liberar espacio.",
+                message = tr(R.string.c_aqui_en_sistemas_y_modulos_descargados),
                 targetViewIds = listOf(R.id.cardDownloadedModulesAccount),
                 targetTab = 2,
                 scrollToViewId = R.id.cardDownloadedModulesAccount,
