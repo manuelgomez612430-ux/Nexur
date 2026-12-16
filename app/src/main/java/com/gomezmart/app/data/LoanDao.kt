@@ -597,9 +597,9 @@ interface LoanDao {
 
                 val correctTotal = if (primary.interestRate > 0.0) primary.totalToPay else primary.amount
                 
+                // La mora diaria (lateFeeAmount) la configura el usuario: no se toca aquí.
                 val sanitizedLoan = primary.copy(
                     totalToPay = correctTotal,
-                    lateFeeAmount = 0.0,
                     isDeleted = false,
                     isSynced = false
                 )

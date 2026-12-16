@@ -545,7 +545,9 @@ class HotelManageRoomActivity : BaseActivity() {
             database.hotelDao().insertCharge(extraCharge)
             SyncManager(this@HotelManageRoomActivity).syncHotelChargeToCloud(extraCharge)
             
-            val updatedBooking = booking.copy(checkOutDate = cal.timeInMillis, totalAmount = booking.totalAmount + extraChargeAmount)
+            // La extensión ya queda como cargo; la cuenta es estancia + cargos, así que totalAmount no
+            // se toca (antes se sumaba también aquí y la extensión se cobraba dos veces).
+            val updatedBooking = booking.copy(checkOutDate = cal.timeInMillis)
             database.hotelDao().updateBooking(updatedBooking)
             SyncManager(this@HotelManageRoomActivity).syncHotelBookingToCloud(updatedBooking)
             

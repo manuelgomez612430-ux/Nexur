@@ -1723,6 +1723,23 @@ class LoanDetailsActivity : BaseActivity() {
                 val feeToPay = Math.min(lateFee, remainingPayment)
                 remainingPayment -= feeToPay
                 val pendingInstallments = currentInstallments.filter { it.status != "PAID" }
+                // Si el abono solo alcanza para la mora, igual queda registrado como pago
+                // (antes el dinero entraba a la cuenta pero no aparecía en el historial).
+                if (feeToPay > 0.0 && remainingPayment <= 0.0) {
+                    val target = pendingInstallments.firstOrNull() ?: currentInstallments.firstOrNull()
+                    if (target != null) {
+                        database.loanDao().insertPaymentTransaction(LoanPaymentEntity(
+                            loanId = target.loanId,
+                            installmentId = target.id,
+                            amount = 0.0,
+                            lateFeeAmount = feeToPay,
+                            accountId = accountId,
+                            accountName = accountName,
+                            receiptPhotoPath = receiptPhotoPath,
+                            isSynced = false
+                        ))
+                    }
+                }
                 for (inst in pendingInstallments) {
                     if (remainingPayment <= 0.0) break
                     val debtInThisInst = inst.amount - inst.amountPaid

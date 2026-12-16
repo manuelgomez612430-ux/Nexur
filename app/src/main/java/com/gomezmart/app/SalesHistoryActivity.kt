@@ -375,8 +375,9 @@ class SalesHistoryActivity : BaseActivity() {
 
                 val product = database.productDao().getProductById(sale.productId)
                 if (product != null) {
+                    // Solo se devuelve el stock: precioCosto es el costo UNITARIO y no cambia al anular
+                    // (antes se le sumaba costo × cantidad y el producto quedaba con un costo inflado).
                     product.stock += sale.cantidad
-                    product.precioCosto += (sale.costoUnitario * sale.cantidad)
                     product.isSynced = false
                     database.productDao().update(product)
                 }

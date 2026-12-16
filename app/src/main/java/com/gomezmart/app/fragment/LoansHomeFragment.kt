@@ -284,10 +284,7 @@ class LoansHomeFragment : Fragment() {
                         capitalInStreet += remCapital
                     }
 
-                    val baseCapital = com.gomezmart.app.util.SafePrefs.float(requireContext().getSharedPreferences("BusinessPrefs", Context.MODE_PRIVATE), "base_budget_amount", 500f).toDouble()
-                    if (baseCapital > 0.0 && capitalInStreet >= baseCapital * 0.90 && capitalInStreet <= baseCapital * 1.30) {
-                        capitalInStreet = baseCapital
-                    }
+                    // Se muestra el capital real; antes se reemplazaba por el capital base si estaba a ±10-30 %.
 
                     // 3. Gastos registrados DESDE que se inició este presupuesto
                     // FILTRAR: Solo gastos de negocio (No personales)
@@ -791,25 +788,23 @@ class LoansHomeFragment : Fragment() {
 
         dashboardJob = viewLifecycleOwner.lifecycleScope.launch {
             val totalExpensesFlow = dbInstance.loanDao().getAllExpenses()
-            val totalLateFeesFlow = dbInstance.loanDao().getTotalLateFeesFlow()
+            val allPaymentsFlow = dbInstance.loanDao().getAllPaymentsFlowV2()
             val allInstallmentsFlow = dbInstance.loanDao().getAllInstallmentsFlow()
             val allLoansFlow = dbInstance.loanDao().getAllLoans()
 
-            combine(allInstallmentsFlow, allLoansFlow, totalExpensesFlow, totalLateFeesFlow) { insts, loans, expenses, lateFees ->
+            combine(allInstallmentsFlow, allLoansFlow, totalExpensesFlow, allPaymentsFlow) { insts, loans, expenses, payments ->
                 val activeLoans = loans.filter { !it.isDeleted && (it.status == "ACTIVE" || it.status == "OVERDUE") }
                 // Pagado por préstamo en una sola pasada (antes: filtrar todas las cuotas por cada préstamo).
                 val paidByLoan = HashMap<String, Double>()
                 insts.forEach { if (!it.isDeleted) paidByLoan[it.loanId] = (paidByLoan[it.loanId] ?: 0.0) + it.amountPaid }
 
                 val rawBizCap = activeLoans.filter { !it.isPersonal }.sumOf { it.amount }
-                val baseCapital = com.gomezmart.app.util.SafePrefs.float(prefs, "base_budget_amount", 500f).toDouble()
-                val capitalLentBusiness = if (rawBizCap >= baseCapital * 0.90 && rawBizCap <= baseCapital * 1.30) baseCapital else rawBizCap
+                // Capital real (antes se reemplazaba por el capital base si estaba a ±10-30 %).
+                val capitalLentBusiness = rawBizCap
                 val capitalLentPersonal = activeLoans.filter { it.isPersonal }.sumOf { it.amount }
                 val capitalLentTotal = capitalLentBusiness + capitalLentPersonal
                 var outstandingBalance = 0.0
                 var estimatedProfit = 0.0
-                var interestCollected = 0.0
-
                 activeLoans.forEach { loan ->
                     val totalPaid = paidByLoan[loan.id] ?: 0.0
                     val totalToPay = loan.totalToPay
@@ -825,11 +820,20 @@ class LoansHomeFragment : Fragment() {
 
                     estimatedProfit += remInterest
                     outstandingBalance += (remCapital + remInterest)
-                    interestCollected += interestPaid
                 }
 
-                val businessExpenses = expenses?.filter { !it.isPersonal }?.sumOf { it.amount } ?: 0.0
-                val netProfit = interestCollected + (lateFees ?: 0.0) - businessExpenses
+                // Ganancia neta histórica con el mismo cálculo que Rendimiento: intereses y mora de TODOS
+                // los cobros (también de préstamos ya pagados) menos los gastos de negocio pagados.
+                // Antes solo contaba préstamos activos y sumaba una mora que nunca se guardaba.
+                val netProfit = com.gomezmart.app.performance.LoansPerformanceEngine.summarize(
+                    loans = loans.filter { !it.isDeleted }.associateBy { it.id },
+                    payments = payments.filter { !it.isDeleted },
+                    insts = emptyList(),
+                    expenses = expenses.orEmpty().filter { !it.isDeleted && !it.isPersonal && it.isPaid },
+                    from = 0L,
+                    to = Long.MAX_VALUE - 1,
+                    now = System.currentTimeMillis()
+                ).net
 
                 doubleArrayOf(capitalLentTotal, outstandingBalance, estimatedProfit, netProfit, capitalLentBusiness, capitalLentPersonal)
             }
