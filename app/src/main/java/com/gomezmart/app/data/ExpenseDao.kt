@@ -34,6 +34,10 @@ interface ExpenseDao {
     @Query("SELECT SUM(monto) FROM expenses WHERE isPaid = 1 AND isDeleted = 0 AND isPersonal = 0 AND fecha >= :startTime")
     suspend fun getExpensesAmountFrom(startTime: Long): Double?
 
+    /** Igual que [getExpensesAmountFrom] pero solo de un sistema (PRODUCTS, HOTEL, LOANS). */
+    @Query("SELECT SUM(monto) FROM expenses WHERE isPaid = 1 AND isDeleted = 0 AND isPersonal = 0 AND fecha >= :startTime AND UPPER(businessSystem) = UPPER(:system)")
+    suspend fun getExpensesAmountFromForSystem(startTime: Long, system: String): Double?
+
     @Query("SELECT SUM(monto) FROM expenses WHERE isPaid = 1 AND isDeleted = 0 AND fecha >= :startTime AND fecha <= :endTime")
     suspend fun getExpensesAmountInRange(startTime: Long, endTime: Long): Double?
 

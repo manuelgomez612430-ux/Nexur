@@ -605,15 +605,17 @@ object NexiBusinessOperations {
             timestamp = System.currentTimeMillis(),
             isSynced = false
         )
-        saleDao.insert(sale)
+        // Venta y descuento de stock juntos; el stock se descuenta en la base, sin pisar el producto.
+        db.runInTransaction {
+            saleDao.insert(sale)
+            productDao.adjustStock(product.id, -quantity)
+        }
         syncManager.syncSaleToCloud(sale)
 
-        val updatedProduct = product.copy(
+        val updatedProduct = productDao.getProductById(product.id) ?: product.copy(
             stock = (product.stock - quantity).coerceAtLeast(0),
-            timestamp = System.currentTimeMillis(),
             isSynced = false
         )
-        productDao.update(updatedProduct)
         syncManager.syncProductToCloud(updatedProduct)
 
         val totalFmt = CurrencyManager.format(total, context)
@@ -622,11 +624,17 @@ object NexiBusinessOperations {
             message = "🛒 **Venta registrada:** $quantity × **${product.nombre}** = **$totalFmt** ($paymentMethod).\nStock restante: **${updatedProduct.stock}**.",
             undoAction = {
                 withContext(Dispatchers.IO) {
-                    saleDao.deleteById(sale.id)
-                    val restored = updatedProduct.copy(stock = oldStock, isSynced = false)
-                    productDao.update(restored)
-                    syncManager.syncProductToCloud(restored)
-                    "↩️ Venta anulada y stock de **${product.nombre}** restaurado a **$oldStock**."
+                    // Anulación lógica (isDeleted) para que también se borre en la nube; antes se
+                    // borraba solo en el teléfono y la venta podía volver con la sincronización.
+                    val voided = sale.copy(isDeleted = true, isSynced = false)
+                    db.runInTransaction {
+                        saleDao.update(voided)
+                        productDao.adjustStock(product.id, quantity)
+                    }
+                    syncManager.syncSaleToCloud(voided)
+                    val restored = productDao.getProductById(product.id)
+                    restored?.let { syncManager.syncProductToCloud(it) }
+                    "↩️ Venta anulada y stock de **${product.nombre}** devuelto (ahora **${restored?.stock ?: oldStock}**)."
                 }
             }
         )

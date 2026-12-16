@@ -67,22 +67,33 @@ object LoanScheduleCalculator {
             set(Calendar.MILLISECOND, 999)
         }
 
+        val base = cal.timeInMillis
+        val isDaily = frequency != FREQ_WEEKLY && frequency != FREQ_MONTHLY
+
         return amounts.mapIndexed { i, amount ->
-            if (i > 0) {
-                do {
-                    when (frequency) {
-                        FREQ_DAILY -> cal.add(Calendar.DAY_OF_YEAR, 1)
-                        FREQ_WEEKLY -> cal.add(Calendar.WEEK_OF_YEAR, 1)
-                        FREQ_MONTHLY -> cal.add(Calendar.MONTH, 1)
-                        else -> cal.add(Calendar.DAY_OF_YEAR, 1)
-                    }
-                } while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
-            } else {
-                while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
-                    cal.add(Calendar.DAY_OF_YEAR, 1)
+            if (isDaily) {
+                // Diario: se avanza día a día; los domingos saltados no cuentan como cuota.
+                if (i > 0) {
+                    do {
+                        cal.add(Calendar.DAY_OF_YEAR, 1)
+                    } while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY)
+                } else {
+                    moveOffSunday(cal, skipSundays)
                 }
+            } else {
+                // Semanal/mensual: cada cuota se calcula desde la primera fecha (base + i periodos), así
+                // 31 ene → 28 feb → 31 mar, y un domingo movido al lunes no corre las cuotas siguientes.
+                cal.timeInMillis = base
+                if (frequency == FREQ_MONTHLY) cal.add(Calendar.MONTH, i) else cal.add(Calendar.WEEK_OF_YEAR, i)
+                moveOffSunday(cal, skipSundays)
             }
             ScheduledInstallment(firstNumber + i, amount, if (hasDueDate) cal.timeInMillis else 0L)
+        }
+    }
+
+    private fun moveOffSunday(cal: Calendar, skipSundays: Boolean) {
+        while (skipSundays && cal.get(Calendar.DAY_OF_WEEK) == Calendar.SUNDAY) {
+            cal.add(Calendar.DAY_OF_YEAR, 1)
         }
     }
 }

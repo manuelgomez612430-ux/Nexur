@@ -93,4 +93,43 @@ class LoanScheduleCalculatorTest {
         assertEquals(23, endOfDay.get(Calendar.HOUR_OF_DAY))
         assertEquals(59, endOfDay.get(Calendar.MINUTE))
     }
+
+    @Test
+    fun mensual_noSeCorreElDiaDelMes() {
+        // Antes: 31 ene → 28 feb → 28 mar. Ahora cada cuota sale de la primera fecha.
+        val s = LoanScheduleCalculator.buildSchedule(
+            total = 900.0, installments = 3, frequency = "MONTHLY",
+            hasPaymentPlan = true, hasDueDate = true, firstDueDate = date(2026, 1, 31), skipSundays = false,
+            timeZone = tz
+        )
+        assertEquals(
+            listOf(Triple(2026, 1, 31), Triple(2026, 2, 28), Triple(2026, 3, 31)),
+            s.map { it.dueDate.fields() }
+        )
+    }
+
+    @Test
+    fun mensual_domingoMovidoNoCorreLasSiguientes() {
+        // 6 nov 2026 (viernes) → 6 dic cae domingo → lunes 7; la tercera vuelve al 6 ene.
+        val s = LoanScheduleCalculator.buildSchedule(
+            total = 900.0, installments = 3, frequency = "MONTHLY",
+            hasPaymentPlan = true, hasDueDate = true, firstDueDate = date(2026, 11, 6), skipSundays = true,
+            timeZone = tz
+        )
+        assertEquals(
+            listOf(Triple(2026, 11, 6), Triple(2026, 12, 7), Triple(2027, 1, 6)),
+            s.map { it.dueDate.fields() }
+        )
+    }
+
+    @Test
+    fun semanal_domingoMovidoNoCorreLasSiguientes() {
+        // Primera cuota domingo 6 dic → lunes 7; las siguientes siguen en lunes (13 dic → 14).
+        val s = LoanScheduleCalculator.buildSchedule(
+            total = 300.0, installments = 2, frequency = "WEEKLY",
+            hasPaymentPlan = true, hasDueDate = true, firstDueDate = date(2026, 12, 6), skipSundays = true,
+            timeZone = tz
+        )
+        assertEquals(listOf(Triple(2026, 12, 7), Triple(2026, 12, 14)), s.map { it.dueDate.fields() })
+    }
 }

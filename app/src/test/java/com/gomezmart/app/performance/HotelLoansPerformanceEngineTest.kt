@@ -36,6 +36,20 @@ class HotelLoansPerformanceEngineTest {
     }
 
     @Test
+    fun hotelPendienteIncluyeConsumos() {
+        val rooms = listOf(HotelRoomEntity(id = "r1", number = "101"))
+        // Estancia 300 + consumo 40, pagó 200 → debe 140 (antes salía 100, sin el consumo).
+        val b = HotelBookingEntity(id = "b1", roomId = "r1", guestName = "Ana", checkInDate = start,
+            checkOutDate = start + 3 * day, totalAmount = 300.0, deposit = 200.0, status = "CHECKED_IN", timestamp = start)
+        val p = HotelPaymentEntity(bookingId = "b1", amount = 200.0, timestamp = start)
+        val c = com.gomezmart.app.data.HotelChargeEntity(bookingId = "b1", concept = "Bebidas", amount = 40.0, timestamp = start + day)
+        val r = HotelPerformanceEngine.compute(listOf(p), listOf(b), rooms, emptyList(), listOf(c), emptyList(),
+            start, start + 10 * day - 1, start - 10 * day, start - 1, start + 2 * day, tz)
+        assertEquals(140.0, r.pendingNow, 0.001)
+        assertEquals(1, r.pendingGuests)
+    }
+
+    @Test
     fun loansInterestCollectionAndAging() {
         val now = start + 20 * day
         val loan = LoanEntity(id = "L1", clientId = "c1", amount = 100.0, totalToPay = 120.0, startDate = start)

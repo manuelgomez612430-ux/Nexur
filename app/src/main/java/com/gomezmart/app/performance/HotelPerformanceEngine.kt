@@ -170,9 +170,15 @@ object HotelPerformanceEngine {
         val cancelPct = if (created.isNotEmpty()) created.count { it.status == "CANCELLED" } * 100 / created.size else 0
 
         // Pendiente de huéspedes alojados ahora
-        val paidByBooking = pays.groupBy { it.bookingId }.mapValues { it.value.sumOf { p -> p.amount } }
+        // Misma regla que la ficha del huésped: estancia + consumos - pagos (antes faltaban los consumos).
+        val paysByBooking = pays.groupBy { it.bookingId }
+        val chargesByBooking = charges.filter { !it.isDeleted }.groupBy { it.bookingId }
         val inHouse = books.filter { it.status == "CHECKED_IN" }
-        val pendingList = inHouse.map { b -> (b.totalAmount - (paidByBooking[b.id] ?: b.deposit)).coerceAtLeast(0.0) }
+        val pendingList = inHouse.map { b ->
+            com.gomezmart.app.util.PaymentGuard.hotelPendingBalance(
+                b, chargesByBooking[b.id].orEmpty(), paysByBooking[b.id].orEmpty()
+            )
+        }
         val pendingNow = pendingList.sum()
         val pendingGuests = pendingList.count { it > 0.009 }
 

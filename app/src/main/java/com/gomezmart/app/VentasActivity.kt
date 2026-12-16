@@ -565,12 +565,15 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
                 val savedSales = pairs.map { it.first }
                 val totalVenta = savedSales.sumOf { it.total }
 
-                for ((sale, product) in pairs) {
-                    database.saleDao().insert(sale)
-                    if (product != null) {
-                        product.stock = (product.stock - sale.cantidad).coerceAtLeast(0)
-                        product.isSynced = false
-                        database.productDao().update(product)
+                // Todo o nada: si la app se cierra a la mitad no queda una venta incompleta.
+                // El stock se descuenta en la base (stock - cantidad) y no con la copia del carrito,
+                // que pudo cambiar por otra venta o por la sincronización.
+                database.runInTransaction {
+                    for ((sale, product) in pairs) {
+                        database.saleDao().insert(sale)
+                        if (product != null) {
+                            database.productDao().adjustStock(product.id, -sale.cantidad)
+                        }
                     }
                 }
 

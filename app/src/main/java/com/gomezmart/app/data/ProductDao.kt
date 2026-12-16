@@ -55,6 +55,13 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE id = :id LIMIT 1")
     fun getProductById(id: String): ProductEntity?
 
+    /**
+     * Suma [delta] al stock en la propia base (negativo = descontar), sin pisar el resto del producto
+     * con una copia vieja. Nunca baja de 0. Devuelve las filas afectadas.
+     */
+    @Query("UPDATE products SET stock = MAX(0, stock + :delta), isSynced = 0 WHERE id = :id")
+    fun adjustStock(id: String, delta: Int): Int
+
     @Query("SELECT * FROM products WHERE stock <= 0 AND isDeleted = 0 ORDER BY nombre ASC")
     fun getAgotados(): List<ProductEntity>
 

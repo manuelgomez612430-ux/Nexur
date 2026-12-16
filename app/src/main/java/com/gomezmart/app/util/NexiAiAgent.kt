@@ -377,7 +377,8 @@ object NexiAiAgent {
 
         val todaySales = try { db.saleDao().getSalesAmountFrom(calStart) } catch (_: Exception) { 0.0 }
         val todayProfit = try { db.saleDao().getProfitFrom(calStart) } catch (_: Exception) { 0.0 }
-        val todayExpenses = try { db.expenseDao().getExpensesAmountFrom(calStart) ?: 0.0 } catch (_: Exception) { 0.0 }
+        // Solo gastos de la Tienda (antes se mezclaban los de Hotel y Préstamos).
+        val todayExpenses = try { db.expenseDao().getExpensesAmountFromForSystem(calStart, "PRODUCTS") ?: 0.0 } catch (_: Exception) { 0.0 }
         val allProducts = try { db.productDao().allProducts } catch (_: Exception) { emptyList() }
         val outOfStock = try { db.productDao().getAgotados() } catch (_: Exception) { emptyList() }
         val lowStock = try { db.productDao().getPocoStock() } catch (_: Exception) { emptyList() }
@@ -389,7 +390,9 @@ object NexiAiAgent {
         sb.appendLine("Fecha y hora actual: ${sdf.format(Date(now))}")
         sb.appendLine("Moneda: $currency")
         sb.appendLine(
-            "Caja de hoy: Ventas=$currency${CurrencyManager.formatNumber(todaySales)} (${todaySalesList.size} ítems vendidos), " +
+            "Caja de hoy: Ventas=$currency${CurrencyManager.formatNumber(todaySales)} " +
+                "(${todaySalesList.map { it.transactionId.ifBlank { it.id } }.toSet().size} tickets, " +
+                "${todaySalesList.sumOf { it.cantidad }} unidades), " +
                 "Utilidad=$currency${CurrencyManager.formatNumber(todayProfit)}, " +
                 "Gastos=$currency${CurrencyManager.formatNumber(todayExpenses)}, " +
                 "Balance neto=$currency${CurrencyManager.formatNumber(todaySales - todayExpenses)}, " +

@@ -369,17 +369,15 @@ class SalesHistoryActivity : BaseActivity() {
     private fun deleteTransaction(items: List<SaleEntity>) {
         lifecycleScope.launch(Dispatchers.IO) {
             items.forEach { sale ->
-                sale.isDeleted = true
-                sale.isSynced = false
-                database.saleDao().update(sale)
-
-                val product = database.productDao().getProductById(sale.productId)
-                if (product != null) {
-                    // Solo se devuelve el stock: precioCosto es el costo UNITARIO y no cambia al anular
-                    // (antes se le sumaba costo × cantidad y el producto quedaba con un costo inflado).
-                    product.stock += sale.cantidad
-                    product.isSynced = false
-                    database.productDao().update(product)
+                // Anular la línea y devolver su stock van juntos. Solo se devuelve el stock: precioCosto
+                // es el costo UNITARIO y no cambia al anular (antes se le sumaba costo × cantidad).
+                database.runInTransaction {
+                    sale.isDeleted = true
+                    sale.isSynced = false
+                    database.saleDao().update(sale)
+                    if (sale.productId.isNotBlank()) {
+                        database.productDao().adjustStock(sale.productId, sale.cantidad)
+                    }
                 }
 
                 val log = MovementLogEntity(
