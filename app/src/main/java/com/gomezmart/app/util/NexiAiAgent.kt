@@ -982,7 +982,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
+    "type": "NONE | QUICK_SALE | PAY_DEBTOR | RESTOCK_PRODUCT | CREATE_PRODUCT | CREDIT_SALE | UPDATE_PRODUCT | PAY_COMMITMENT | REGISTER_EXPENSE | OPEN_SALES | OPEN_CASHBOX | OPEN_EXPENSES | OPEN_DEBTORS | OPEN_DELIVERIES | OPEN_HISTORY | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "productName": null,
@@ -999,6 +999,8 @@ Reglas de acciones (prioriza las acciones INLINE antes que OPEN_*):
 - "QUICK_SALE": registrar venta rápida inline (productName, quantity >= 1, paymentMethod opcional: EFECTIVO/DIGITAL/TARJETA).
 - "PAY_DEBTOR": registrar abono o pago de un deudor inline (clientName y amount opcional; si falta amount se cobra el total o se pide confirmación).
 - "RESTOCK_PRODUCT": sumar unidades al stock de un producto inline (productName y quantity > 0).
+- "CREDIT_SALE": vender al fiado / a crédito (productName, quantity, clientName). La venta se registra y el total se suma a la deuda del cliente.
+- "UPDATE_PRODUCT": cambiar datos de un producto existente (productName = el producto actual; amount = precio nuevo, cost = costo nuevo, quantity = stock nuevo total, category = categoría nueva, description = nombre nuevo). Solo pon los campos que cambian.
 - "CREATE_PRODUCT": registrar un producto NUEVO en el inventario (productName, amount = precio de venta, cost = costo, quantity = stock inicial, category). Úsalo aunque falten datos: la app muestra una vista previa editable donde el usuario completa lo que falte y luego puede agregar la foto. Si el usuario dice "hazlo tú", "regístralo" o similar después de hablar de un producto, usa CREATE_PRODUCT con lo que ya sabes del historial.
 - "PAY_COMMITMENT": marcar pagado un compromiso pendiente (description).
 - "REGISTER_EXPENSE": anotar un gasto del negocio (requiere amount > 0 y description).
@@ -1036,7 +1038,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
   "reply": "Respuesta breve y directa en español",
   "mood": "NEUTRAL | HAPPY | ALERT",
   "action": {
-    "type": "NONE | CREATE_LOAN | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
+    "type": "NONE | CREATE_LOAN | REGISTER_CLIENT | COLLECT_INSTALLMENT | POSTPONE_INSTALLMENT | WHATSAPP_CLIENT | REGISTER_LOAN_EXPENSE | OPEN_COLLECTIONS | OPEN_NEW_LOAN | OPEN_LOAN_EXPENSES | OPEN_ACCOUNTS | OPEN_REORGANIZATION | OPEN_MOVEMENTS | OPEN_COMMITMENTS",
     "amount": null,
     "description": null,
     "clientName": null,
@@ -1050,6 +1052,7 @@ RESPONDE ÚNICAMENTE CON UN JSON VÁLIDO (sin texto extra fuera del JSON) con es
 
 Reglas de acciones (prioriza acciones INLINE antes que OPEN_*):
 - "NONE": consultas de cartera, saldo por cobrar, ganancias, clientes atrasados, cobros de hoy o redacción de recordatorios.
+- "REGISTER_CLIENT": registrar un cliente SIN préstamo (clientName; description = teléfono si lo dice).
 - "CREATE_LOAN": prestar dinero a un cliente (clientName, amount = capital, interest = % de interés, quantity = número de cuotas, frequency = DAILY | WEEKLY | MONTHLY | NONE). Úsalo aunque falten datos: la app muestra una vista previa editable. Si el cliente ya tiene un préstamo activo, la app suma al mismo préstamo (aumentar deuda); no crees otro.
 - "COLLECT_INSTALLMENT": cobrar cuota pendiente/vencida de un cliente inline (requiere clientName; amount opcional, paymentMethod opcional).
 - "POSTPONE_INSTALLMENT": prorrogar la cuota pendiente de un cliente (requiere clientName; nights = cantidad de días extra, por defecto 1).
@@ -1266,6 +1269,77 @@ $userMessage
                         NexiHotelBrain.NexiResponse(message = askMsg ?: notDoneReply(output.reply), soundType = defaultSound)
                     }
                 }
+                "CREDIT_SALE" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para vender en este negocio.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    }
+                    val (matched, askMsg) = matchOrAsk(action.productName, db.productDao().allProducts.filter { !it.isDeleted }, "producto") { it.nombre }
+                    if (matched == null) {
+                        return NexiHotelBrain.NexiResponse(message = askMsg ?: "¿Qué producto vas a fiar y a quién?", soundType = defaultSound)
+                    }
+                    val qty = (action.quantity ?: 1).coerceAtLeast(1)
+                    if (matched.stock < qty) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = "Solo quedan **${matched.stock}** de **${matched.nombre}**; no alcanza para fiar $qty.",
+                            soundType = NexiHotelBrain.SoundType.ALERT
+                        )
+                    }
+                    // Si el cliente ya es deudor, se usa su nombre tal cual (para sumarle la deuda).
+                    val typedClient = action.clientName.orEmpty().trim()
+                    val debtorMatch = NexiNameMatcher.match(typedClient, db.debtorDao().getAllDebtors().filter { !it.isDeleted }) { it.nombre }
+                    if (typedClient.isNotBlank() && debtorMatch.ambiguous) {
+                        return NexiHotelBrain.NexiResponse(
+                            message = NexiNameMatcher.askMessage(typedClient, debtorMatch, "cliente") { it.nombre },
+                            soundType = NexiHotelBrain.SoundType.POP
+                        )
+                    }
+                    val debtor = debtorMatch.unique?.takeIf { NexiNameMatcher.score(typedClient, it.nombre) >= 80 }
+                    val clientName = debtor?.nombre ?: typedClient
+                    NexiHotelBrain.NexiResponse(
+                        message = if (debtor != null) {
+                            "**${debtor.nombre}** ya debe **${CurrencyManager.format(debtor.deudaTotal, context)}**; esto se le suma. Confirma:"
+                        } else {
+                            "Fiado de **$qty × ${matched.nombre}** (${CurrencyManager.format(matched.precioVenta * qty, context)}). Confirma:"
+                        },
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "📝 Fiado ${matched.nombre}",
+                            type = NexiInlineActionType.PRODUCTS_CREDIT_SALE,
+                            style = NexiActionStyle.PRIMARY,
+                            entityId = matched.id,
+                            entityName = matched.nombre,
+                            amount = matched.precioVenta,
+                            quantity = qty,
+                            concept = clientName,
+                            requiresInlineForm = true
+                        )
+                    )
+                }
+                "UPDATE_PRODUCT" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para modificar el inventario.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    }
+                    val (matched, askMsg) = matchOrAsk(action.productName, db.productDao().allProducts.filter { !it.isDeleted }, "producto") { it.nombre }
+                    if (matched == null) {
+                        return NexiHotelBrain.NexiResponse(message = askMsg ?: "¿Qué producto quieres cambiar?", soundType = defaultSound)
+                    }
+                    NexiHotelBrain.NexiResponse(
+                        message = "Cambios para **${matched.nombre}** (precio actual ${CurrencyManager.format(matched.precioVenta, context)}, stock ${matched.stock}). Revisa y guarda:",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "✏️ Editar ${matched.nombre}",
+                            type = NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT,
+                            style = NexiActionStyle.PRIMARY,
+                            entityId = matched.id,
+                            entityName = action.description?.takeIf { it.isNotBlank() && it.length <= 80 } ?: matched.nombre,
+                            amount = action.amount?.takeIf { it > 0 } ?: matched.precioVenta,
+                            baseRate = action.cost?.takeIf { it >= 0 } ?: matched.precioCosto,
+                            quantity = action.quantity ?: matched.stock,
+                            receiptText = action.category ?: matched.categoria,
+                            requiresInlineForm = true
+                        )
+                    )
+                }
                 "CREATE_PRODUCT" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
                         return NexiHotelBrain.NexiResponse(
@@ -1469,6 +1543,31 @@ $userMessage
 
         if (businessType == "LOANS") {
             return when (action.type) {
+                "REGISTER_CLIENT" -> {
+                    if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
+                        return NexiHotelBrain.NexiResponse(message = "No tienes permiso para registrar clientes.", soundType = NexiHotelBrain.SoundType.ALERT)
+                    }
+                    val typed = action.clientName.orEmpty().trim()
+                    val existing = db.loanDao().getAllClientsOnce().firstOrNull {
+                        !it.isDeleted && typed.isNotBlank() && NexiNameMatcher.normalize(it.name) == NexiNameMatcher.normalize(typed)
+                    }
+                    if (existing != null) {
+                        return NexiHotelBrain.NexiResponse(message = "**${existing.name}** ya está registrado. ¿Le hago un préstamo?", soundType = NexiHotelBrain.SoundType.POP)
+                    }
+                    val phone = action.description?.filter { it.isDigit() || it == '+' }?.takeIf { it.length >= 6 }
+                    NexiHotelBrain.NexiResponse(
+                        message = "Completa los datos del cliente y confirma:",
+                        soundType = NexiHotelBrain.SoundType.POP,
+                        pendingInlineForm = NexiInlineAction(
+                            label = "👤 Nuevo cliente",
+                            type = NexiInlineActionType.LOANS_REGISTER_CLIENT,
+                            style = NexiActionStyle.PRIMARY,
+                            entityName = typed,
+                            phone = phone,
+                            requiresInlineForm = true
+                        )
+                    )
+                }
                 "CREATE_LOAN" -> {
                     if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
                         return NexiHotelBrain.NexiResponse(

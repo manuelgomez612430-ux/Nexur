@@ -98,6 +98,8 @@ class NexiInlineFormController(
             NexiInlineActionType.PRODUCTS_QUICK_SALE -> bindQuickSaleForm(action)
             NexiInlineActionType.PRODUCTS_RESTOCK_PRODUCT -> bindRestockForm(action)
             NexiInlineActionType.PRODUCTS_CREATE_PRODUCT -> bindCreateProductForm(action)
+            NexiInlineActionType.PRODUCTS_CREDIT_SALE -> bindCreditSaleForm(action)
+            NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> bindUpdateProductForm(action)
             NexiInlineActionType.PRODUCTS_PAY_COMMITMENT -> bindSimpleConfirmationForm(
                 title = "✅ Confirmar Pago de Compromiso",
                 summary = "Se marcará como pagado **${action.entityName ?: "este compromiso"}** (${CurrencyManager.format(action.amount, context)}).",
@@ -107,6 +109,7 @@ class NexiInlineFormController(
             NexiInlineActionType.PRODUCTS_REGISTER_EXPENSE,
             NexiInlineActionType.HOTEL_REGISTER_EXPENSE,
             NexiInlineActionType.LOANS_CREATE_LOAN -> bindCreateLoanForm(action)
+            NexiInlineActionType.LOANS_REGISTER_CLIENT -> bindRegisterClientForm(action)
             NexiInlineActionType.LOANS_REGISTER_EXPENSE -> bindSimpleConfirmationForm(
                 title = "💸 Confirmar Registro de Gasto",
                 summary = "Concepto: ${action.concept ?: "Gasto operativo"}\nMonto: ${CurrencyManager.format(action.amount, context)}",
@@ -670,6 +673,112 @@ class NexiInlineFormController(
                     concept = frequency,
                     label = if (isIncrease) "➕ Aumentar deuda de $client" else "🆕 Préstamo a $client",
                     requiresInlineForm = false
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 8. VENTA AL FIADO (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindCreditSaleForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "📝 Fiado · ${action.entityName.orEmpty()}"
+        binding.btnInlineFormConfirm.text = "Registrar fiado"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#F43F5E"))
+        val body = binding.layoutInlineFormBody
+        val etClient = createStyledEditText("¿A quién le fías?", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etQty = createStyledEditText("Cantidad", action.quantity.coerceAtLeast(1).toString(), InputType.TYPE_CLASS_NUMBER)
+        fun refresh() {
+            val q = etQty.text.toString().toIntOrNull() ?: 0
+            binding.tvInlineFormSummary.text = "Total fiado: ${CurrencyManager.format(action.amount * q, context)} · se suma a la deuda del cliente."
+        }
+        body.addView(createFieldLabel("Cliente"))
+        body.addView(etClient)
+        body.addView(createFieldLabel("Cantidad"))
+        body.addView(etQty)
+        etQty.addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+            override fun afterTextChanged(s: Editable?) = refresh()
+        })
+        refresh()
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val client = etClient.text.toString().trim()
+            val q = etQty.text.toString().toIntOrNull() ?: 0
+            if (client.length < 2) { etClient.error = "Escribe el nombre"; return@setOnClickListener }
+            if (q <= 0) { etQty.error = "Cantidad inválida"; return@setOnClickListener }
+            hide()
+            onSubmitAction(action.copy(concept = client, quantity = q, label = "📝 Fiado a $client", requiresInlineForm = false))
+        }
+    }
+
+    // =========================================================================
+    // 9. EDITAR PRODUCTO (PRODUCTOS)
+    // =========================================================================
+
+    private fun bindUpdateProductForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "✏️ Editar producto"
+        binding.tvInlineFormSummary.text = "Revisa los cambios y guarda."
+        binding.btnInlineFormConfirm.text = "Guardar cambios"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#7C3AED"))
+        val body = binding.layoutInlineFormBody
+        fun num(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+        val etName = createStyledEditText("Nombre", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        val etPrice = createStyledEditText("Precio de venta", num(action.amount), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etCost = createStyledEditText("Costo", num(action.baseRate), InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL)
+        val etStock = createStyledEditText("Stock", action.quantity.coerceAtLeast(0).toString(), InputType.TYPE_CLASS_NUMBER)
+        val etCategory = createStyledEditText("Categoría", action.receiptText.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_SENTENCES)
+        listOf("Nombre" to etName, "Precio de venta" to etPrice, "Costo" to etCost, "Stock" to etStock, "Categoría" to etCategory).forEach {
+            body.addView(createFieldLabel(it.first))
+            body.addView(it.second)
+        }
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val name = etName.text.toString().trim()
+            val price = etPrice.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val cost = etCost.text.toString().replace(",", ".").toDoubleOrNull() ?: 0.0
+            val stock = etStock.text.toString().toIntOrNull() ?: -1
+            when {
+                name.length < 2 -> { etName.error = "Escribe el nombre"; return@setOnClickListener }
+                price <= 0.0 -> { etPrice.error = "Escribe el precio"; return@setOnClickListener }
+                stock < 0 -> { etStock.error = "Stock inválido"; return@setOnClickListener }
+            }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    entityName = name, amount = price, baseRate = cost, quantity = stock,
+                    receiptText = etCategory.text.toString().trim(),
+                    label = "✏️ Guardar $name", requiresInlineForm = false
+                )
+            )
+        }
+    }
+
+    // =========================================================================
+    // 10. REGISTRAR CLIENTE (PRÉSTAMOS)
+    // =========================================================================
+
+    private fun bindRegisterClientForm(action: NexiInlineAction) {
+        binding.tvInlineFormTitle.text = "👤 Nuevo cliente"
+        binding.tvInlineFormSummary.text = "El teléfono sirve para mandarle recordatorios por WhatsApp."
+        binding.btnInlineFormConfirm.text = "Registrar cliente"
+        binding.btnInlineFormConfirm.backgroundTintList = ColorStateList.valueOf(Color.parseColor("#2563EB"))
+        val body = binding.layoutInlineFormBody
+        val etName = createStyledEditText("Nombre completo", action.entityName.orEmpty(), InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS)
+        val etPhone = createStyledEditText("Teléfono (opcional)", action.phone.orEmpty(), InputType.TYPE_CLASS_PHONE)
+        val etDoc = createStyledEditText("Documento (opcional)", action.concept.orEmpty(), InputType.TYPE_CLASS_TEXT)
+        listOf("Nombre" to etName, "Teléfono" to etPhone, "Documento" to etDoc).forEach {
+            body.addView(createFieldLabel(it.first))
+            body.addView(it.second)
+        }
+        binding.btnInlineFormConfirm.setOnClickListener {
+            val name = etName.text.toString().trim()
+            if (name.length < 2) { etName.error = "Escribe el nombre"; return@setOnClickListener }
+            hide()
+            onSubmitAction(
+                action.copy(
+                    entityName = name, phone = etPhone.text.toString().trim(), concept = etDoc.text.toString().trim(),
+                    label = "👤 Registrar $name", requiresInlineForm = false
                 )
             )
         }

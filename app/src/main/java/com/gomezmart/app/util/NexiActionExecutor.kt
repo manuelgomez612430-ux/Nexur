@@ -416,6 +416,39 @@ object NexiActionExecutor {
                 )
             }
 
+            NexiInlineActionType.PRODUCTS_CREDIT_SALE -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_SELL)) {
+                    return@withContext failure("No tienes permiso para vender.")
+                }
+                val prodId = action.entityId ?: return@withContext failure("No encontré el producto.")
+                val res = NexiStoreOperations.creditSale(context, prodId, action.quantity.coerceAtLeast(1), action.concept.orEmpty())
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    reactionType = NexiHotelBrain.ReactionType.MONEY,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
+            NexiInlineActionType.PRODUCTS_UPDATE_PRODUCT -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.PRODUCTS_CATALOG)) {
+                    return@withContext failure("No tienes permiso para modificar el inventario.")
+                }
+                val prodId = action.entityId ?: return@withContext failure("No encontré el producto.")
+                val res = NexiStoreOperations.updateProduct(context, prodId, action.entityName.orEmpty(), action.amount, action.baseRate, action.quantity, action.receiptText.orEmpty())
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
             NexiInlineActionType.PRODUCTS_EDIT_PRODUCT_PHOTO -> NexiActionOutcome(
                 success = true,
                 message = "Abriendo la ficha de **${action.entityName.orEmpty()}** para tomar o elegir la foto...",
@@ -590,6 +623,21 @@ object NexiActionExecutor {
                 NexiActionOutcome(
                     success = true,
                     message = res.message + buildNextEmergencySuffix(remaining),
+                    soundType = NexiHotelBrain.SoundType.SUCCESS,
+                    dataChanged = true,
+                    undoToken = registerUndo(res.undoAction)
+                )
+            }
+
+            NexiInlineActionType.LOANS_REGISTER_CLIENT -> {
+                if (!com.gomezmart.app.team.TeamAccess.can(context, com.gomezmart.app.team.TeamPermissions.LOANS_MANAGE)) {
+                    return@withContext failure("No tienes permiso para registrar clientes.")
+                }
+                val res = NexiLoanClientOperations.registerClient(context, action.entityName.orEmpty(), action.phone.orEmpty(), action.concept.orEmpty())
+                if (!res.success) return@withContext failure(res.message)
+                NexiActionOutcome(
+                    success = true,
+                    message = res.message,
                     soundType = NexiHotelBrain.SoundType.SUCCESS,
                     dataChanged = true,
                     undoToken = registerUndo(res.undoAction)

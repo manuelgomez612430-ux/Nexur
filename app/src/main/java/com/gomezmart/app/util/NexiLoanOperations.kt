@@ -189,3 +189,50 @@ object NexiLoanOperations {
     private fun formatPercent(v: Double): String =
         if (v % 1.0 == 0.0) v.toLong().toString() else String.format(Locale.US, "%.2f", v)
 }
+
+/** Registrar un cliente de préstamos sin préstamo (nombre, teléfono y documento). */
+object NexiLoanClientOperations {
+    suspend fun registerClient(
+        context: Context,
+        name: String,
+        phone: String,
+        doc: String
+    ): NexiBusinessOperations.OperationResult = withContext(Dispatchers.IO) {
+        val clean = name.trim().replace(Regex("\\s+"), " ")
+        if (clean.length < 2) return@withContext NexiBusinessOperations.OperationResult(false, "Dime el nombre del cliente.")
+        val db = AppDatabase.getDatabase(context)
+        val dao = db.loanDao()
+        val existing = dao.getAllClientsOnce().firstOrNull {
+            !it.isDeleted && NexiNameMatcher.normalize(it.name) == NexiNameMatcher.normalize(clean)
+        }
+        if (existing != null) {
+            return@withContext NexiBusinessOperations.OperationResult(false, "**${existing.name}** ya está registrado como cliente.")
+        }
+        val client = LoanClientEntity(
+            name = clean.split(' ').joinToString(" ") { w -> w.replaceFirstChar { it.uppercase() } },
+            phone = phone.trim(),
+            doc = doc.trim()
+        )
+        dao.insertClient(client)
+        val log = MovementLogEntity(
+            type = "CLIENT_CREATED", title = "Nuevo Cliente",
+            description = "Cliente registrado por Nexi: ${client.name}", value = "",
+            colorHex = "#3B82F6", iconRes = android.R.drawable.ic_input_add
+        )
+        db.movementLogDao().insert(log)
+        val sm = SyncManager(context)
+        sm.syncLogToCloud(log)
+        sm.scheduleOfflineSync()
+        NexiBusinessOperations.OperationResult(
+            success = true,
+            message = "👤 Cliente **${client.name}** registrado" + (if (client.phone.isNotBlank()) " (tel. ${client.phone})" else "") + ". ¿Le hago un préstamo?",
+            undoAction = {
+                withContext(Dispatchers.IO) {
+                    dao.updateClient(client.copy(isDeleted = true, isSynced = false))
+                    sm.scheduleOfflineSync()
+                    "↩️ Quité al cliente **${client.name}**."
+                }
+            }
+        )
+    }
+}
