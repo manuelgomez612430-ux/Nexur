@@ -2,7 +2,6 @@ package com.gomezmart.app.util
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import android.os.Environment
 import android.util.Base64
@@ -446,7 +445,7 @@ object ProductAiPhotoStudioClient {
 
     private fun encodeOptimizedBase64(file: File, maxDim: Int = 768): String? {
         return try {
-            val raw = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+            val raw = BitmapSampling.decodeFile(file.absolutePath, maxDim) ?: return null
             val oriented = applyExifOrientation(raw, file)
             if (oriented !== raw) raw.recycle()
             val scaled = if (oriented.width > maxDim || oriented.height > maxDim) {
@@ -515,9 +514,9 @@ object ProductAiPhotoStudioClient {
     ): File? {
         return try {
             val bytes = Base64.decode(base64, Base64.DEFAULT)
-            val src = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return null
             val outW = format.outputWidth
             val outH = format.outputHeight
+            val src = BitmapSampling.decodeByteArray(bytes, maxOf(outW, outH)) ?: return null
             val targetRatio = outW.toFloat() / outH.toFloat()
             val srcRatio = src.width.toFloat() / src.height.toFloat()
 

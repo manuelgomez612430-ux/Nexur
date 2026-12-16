@@ -86,14 +86,15 @@ class BuyerSettingsFragment : Fragment() {
         AlertDialog.Builder(requireContext())
             .setTitle("📄 Política de Privacidad y Datos")
             .setMessage(
-                "GoMezMart protege tu privacidad y la seguridad de tus datos conforme a las políticas de Google Play Store.\n\n" +
-                "• Recolección de Datos: Solo procesamos tu nombre, teléfono y ubicación para gestionar tus pedidos y envíos.\n" +
-                "• Eliminación de Cuenta: Puedes solicitar la eliminación definitiva de tu cuenta y datos en cualquier momento desde 'Perfil y Seguridad de Cuenta'.\n\n" +
+                "GoMezMart protege tu privacidad conforme a la Ley N.° 29733 de Protección de Datos Personales del Perú y a las políticas de Google Play.\n\n" +
+                "• Datos que usamos: tu cuenta y perfil, pedidos y direcciones de entrega, mensajes, ubicación (con tu permiso), fotos y voz que eliges enviar, y datos técnicos y de anuncios.\n" +
+                "• No vendemos tus datos personales.\n" +
+                "• Eliminación de cuenta: puedes eliminar tus datos o tu cuenta en cualquier momento desde 'Perfil y Seguridad de Cuenta'.\n\n" +
                 "¿Deseas abrir la Política de Privacidad completa en la web?"
             )
             .setPositiveButton("Ver en la Web") { _, _ ->
                 try {
-                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://gomezmart.com/privacy"))
+                    val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse("https://sites.google.com/view/polticadeprivacidad-gomezmart/p%C3%A1gina-principal"))
                     startActivity(browserIntent)
                 } catch (e: Exception) {}
             }

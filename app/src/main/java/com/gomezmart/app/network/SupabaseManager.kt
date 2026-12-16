@@ -2,10 +2,10 @@ package com.gomezmart.app.network
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.os.Build
 import android.util.Base64
 import android.util.Log
+import com.gomezmart.app.util.BitmapSampling
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -278,7 +278,7 @@ object SupabaseManager {
         startQuality: Int = 78
     ): ByteArray? {
         return try {
-            val original = BitmapFactory.decodeFile(file.absolutePath) ?: return null
+            val original = BitmapSampling.decodeFile(file.absolutePath, maxDim) ?: return null
             val w = original.width
             val h = original.height
             val scaled = if (w > maxDim || h > maxDim) {
@@ -343,8 +343,8 @@ object SupabaseManager {
 
     private fun encodeFileAsCompressedDataUri(file: File): String? {
         return try {
-            val original = BitmapFactory.decodeFile(file.absolutePath) ?: return null
             val maxDim = 900
+            val original = BitmapSampling.decodeFile(file.absolutePath, maxDim) ?: return null
             val w = original.width
             val h = original.height
             val scaled = if (w > maxDim || h > maxDim) {

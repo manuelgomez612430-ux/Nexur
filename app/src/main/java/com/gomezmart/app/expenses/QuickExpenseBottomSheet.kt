@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.DatePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
@@ -34,6 +33,7 @@ import com.gomezmart.app.R
 import com.gomezmart.app.data.AccountEntity
 import com.gomezmart.app.data.ExpenseCategoryEntity
 import com.gomezmart.app.databinding.BottomSheetQuickExpenseBinding
+import com.gomezmart.app.util.BitmapSampling
 import com.gomezmart.app.util.CurrencyManager
 import com.gomezmart.app.util.VoiceRecognitionHelper
 import kotlinx.coroutines.Dispatchers
@@ -603,7 +603,8 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
 
         lifecycleScope.launch {
             val bitmap = withContext(Dispatchers.IO) {
-                BitmapFactory.decodeFile(file.absolutePath)
+                // Nexi IA reduce la boleta a 1024 px: no hace falta cargar la foto completa.
+                BitmapSampling.decodeFile(file.absolutePath, 1024)
             }
             if (bitmap == null) {
                 showAiBanner(loading = false, message = "Comprobante adjuntado. Ingresa el monto.")
@@ -687,7 +688,7 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
             .setTitle("Comprobante adjunto")
             .setItems(options) { _, which ->
                 if (which == 0) {
-                    val bmp = BitmapFactory.decodeFile(receiptPhotoPath)
+                    val bmp = BitmapSampling.decodeFile(receiptPhotoPath, 1600)
                     if (bmp != null) {
                         val iv = ImageView(requireContext()).apply {
                             setImageBitmap(bmp)
