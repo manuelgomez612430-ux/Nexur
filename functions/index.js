@@ -3125,6 +3125,23 @@ exports.redeemAiCreditPurchase = onCall({ region: "us-central1" }, async (reques
 });
 
 /**
+ * Nexi: cobra 1 crédito IA por una tarea con IA cuando el plan ya no tiene cuota diaria.
+ * La app lo llama cuando Nexi respondió bien con IA; idempotente por requestId.
+ */
+exports.spendNexiCredit = onCall({ region: "us-central1" }, async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid) throw new HttpsError("unauthenticated", "Inicia sesión para usar Nexi.");
+  if (isRateLimited(`nexiSpend:${uid}`)) {
+    throw new HttpsError("resource-exhausted", "Demasiadas consultas seguidas. Espera un momento.");
+  }
+  try {
+    return await getAiCredits().spendForNexi(uid, String(request.data?.requestId || ""));
+  } catch (err) {
+    throw toCreditsHttpsError(err);
+  }
+});
+
+/**
  * Créditos IA por anuncios (functions/adRewards.js): callback de verificación del lado del servidor
  * (SSV) de AdMob. Google llama por GET con la recompensa firmada; solo aquí se suman los anuncios
  * vistos y, cada `viewsPerCredit`, 1 crédito. La app nunca acredita por su cuenta.

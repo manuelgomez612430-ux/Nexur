@@ -597,3 +597,19 @@ test("5 planes: subida en mismo ciclo (BASIC -> PRO -> BUSINESS -> VIP) y bonos 
   assert.equal(computePackCredits("ai_credits_90", 1, "BUSINESS").bonusPercent, 0);
   assert.equal(computePackCredits("ai_credits_90", 1, "VIP").bonusPercent, 0);
 });
+
+test("Nexi: cobra 1 crédito por tarea, idempotente por requestId y falla sin saldo", async () => {
+  const { db, credits } = setup();
+  const none = await credits.spendForNexi(UID, "nexiTask0001");
+  assert.equal(none.ok, false);
+  assert.equal(none.code, "INSUFFICIENT_CREDITS");
+  db.store.set(`ai_wallets/${UID}`, { planCredits: 1, purchasedCredits: 5 });
+  const r = await credits.spendForNexi(UID, "nexiTask0002");
+  assert.equal(r.ok, true);
+  assert.equal(r.wallet.total, 5);
+  assert.equal(r.wallet.planCredits, 0);
+  const again = await credits.spendForNexi(UID, "nexiTask0002");
+  assert.equal(again.alreadyCharged, true);
+  assert.equal(again.wallet.total, 5);
+  await assert.rejects(() => credits.spendForNexi(UID, "x"));
+});

@@ -57,6 +57,8 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
     private var bottomSheetContainer: View? = null
     private var typingJob: kotlinx.coroutines.Job? = null
     private var inlineFormController: NexiInlineFormController? = null
+    /** Acciones encadenadas que esperan su turno de confirmación (etapa 2 del agente). */
+    private val pendingFormQueue = ArrayDeque<NexiInlineAction>()
     private var currentActionableAlerts: List<NexiAlert> = emptyList()
     private var currentAlertIndex: Int = 0
     private var activeUndoToken: NexiUndoToken? = null
@@ -223,6 +225,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             },
             onFormClosed = {
                 characterAnimator?.playWink()
+                showNextQueuedForm(skipped = true)
             }
         )
     }
@@ -584,7 +587,19 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             characterAnimator?.setThinkingMode(false)
             binding.progressNexiThinking.visibility = View.GONE
             applyOutcomeToUi(ctx, outcome)
+            showNextQueuedForm(skipped = false)
         }
+    }
+
+    /** Muestra la siguiente acción encadenada, si queda alguna. */
+    private fun showNextQueuedForm(skipped: Boolean) {
+        val next = pendingFormQueue.removeFirstOrNull() ?: return
+        if (_binding == null) return
+        val left = pendingFormQueue.size
+        val head = if (skipped) "Saltada. " else ""
+        val tail = if (left > 0) " (quedan $left después de esta)" else ""
+        appendSessionEntry(NexiChatEntry(isUser = false, text = "${head}Siguiente: **${next.label}**$tail"))
+        inlineFormController?.show(next)
     }
 
     private fun runQuickCheckIn(
@@ -1560,6 +1575,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     2 -> {
                         stopSpeaking()
                         NexiAiAgent.clearHistory()
+                        pendingFormQueue.clear()
                         sessionFeedEntries.clear()
                         renderSessionFeed()
                         inlineFormController?.hide()
@@ -1691,24 +1707,22 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
         val status = NexiQuotaManager.getQuotaStatus(context)
         if (!status.canMakeQuery) {
-            applyNormalResponseCard()
-            binding.cardNexiAlertAction.visibility = View.GONE
-            updateQuotaUi()
-            val targetName = when (bType) {
-                "HOTEL" -> "tu hotel"
-                "LOANS" -> "tu cartera de préstamos"
-                else -> "tu negocio"
-            }
-            val msg = if (status.isFreeUser) {
-                "Ya usaste tus **${status.limit} pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando $targetName con IA."
-            } else {
-                "Has alcanzado tu límite de **${status.limit} consultas diarias** de hoy en tu plan. Tu cuota se reinicia automáticamente mañana a medianoche."
-            }
-            setFormattedResponse(msg)
-            NexiSoundManager.playAlert(context)
-            activity?.let { act ->
-                dismissAllowingStateLoss()
-                NexiQuotaManager.showUpgradeOrLimitDialog(act)
+            // Sin cuota del plan: las consultas que la app responde sola siguen siendo gratis, y si
+            // hay créditos IA en la billetera se usa 1 crédito por tarea con IA.
+            viewLifecycleOwner.lifecycleScope.launch {
+                val local = NexiAiAgent.tryLocalAnswer(context, query)
+                if (!isAdded || _binding == null) return@launch
+                if (local != null) {
+                    appendSessionEntry(NexiChatEntry(isUser = true, text = query))
+                    showAgentResponse(context, bType, local, payWithCredit = false)
+                    return@launch
+                }
+                val credits = AiCreditsManager.cachedWallet(context)?.let { it.planCredits + it.rewardCredits + it.purchasedCredits }
+                if (credits == null || credits >= NexiQuotaManager.NEXI_CREDIT_COST) {
+                    runAgentQuery(context, query, bType, payWithCredit = true)
+                } else {
+                    showQuotaExhausted(context, bType, status)
+                }
             }
             return
         }
@@ -1717,8 +1731,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
         if (bType == "HOTEL" && currentAct is NexiCheckInFormFiller) {
             val fillResult = tryFillCheckInForm(currentAct, query)
             if (fillResult != null) {
-                NexiQuotaManager.consumeQuery(context)
-                updateQuotaUi()
+                // Relleno local de la ficha (sin IA): no gasta cuota.
                 applyNormalResponseCard()
                 binding.cardNexiAlertAction.visibility = View.GONE
                 characterAnimator?.setThinkingMode(false)
@@ -1731,12 +1744,46 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
         }
 
+        runAgentQuery(context, query, bType, payWithCredit = false)
+    }
+
+    private fun showQuotaExhausted(context: Context, bType: String, status: NexiQuotaManager.QuotaStatus) {
+        run {
+            applyNormalResponseCard()
+            binding.cardNexiAlertAction.visibility = View.GONE
+            updateQuotaUi()
+            val targetName = when (bType) {
+                "HOTEL" -> "tu hotel"
+                "LOANS" -> "tu cartera de préstamos"
+                else -> "tu negocio"
+            }
+            val msg = if (status.isFreeUser) {
+                "Ya usaste tus **${status.limit} pruebas gratis** de Nexi.\n\nActiva el **Plan Profesional** (10 consultas/día) o **Empresarial** (50 consultas/día) para seguir gestionando $targetName con IA."
+            } else {
+                "Has alcanzado tu límite de **${status.limit} consultas diarias** de hoy en tu plan y no tienes créditos IA. Tu cuota se reinicia mañana; también puedes comprar créditos IA (1 crédito = 1 tarea de Nexi)."
+            }
+            setFormattedResponse(msg)
+            NexiSoundManager.playAlert(context)
+            activity?.let { act ->
+                dismissAllowingStateLoss()
+                NexiQuotaManager.showUpgradeOrLimitDialog(act)
+            }
+        }
+    }
+
+    /** Muestra la respuesta del agente (local o con IA), su tarjeta de confirmación y la cola de acciones. */
+    private fun showAgentResponse(context: Context, bType: String, response: NexiHotelBrain.NexiResponse, payWithCredit: Boolean) {
+        handleAgentResponse(context, bType, response, payWithCredit)
+    }
+
+    private fun runAgentQuery(context: Context, query: String, bType: String, payWithCredit: Boolean) {
         binding.cardNexiResponseContainer.visibility = View.VISIBLE
         applyNormalResponseCard()
         binding.cardNexiAlertAction.visibility = View.GONE
         binding.layoutResponseFollowUpActions.visibility = View.GONE
         bindUndoButton(null)
         inlineFormController?.hide()
+        pendingFormQueue.clear()
         appendSessionEntry(NexiChatEntry(isUser = true, text = query))
         characterAnimator?.setThinkingMode(true)
         binding.progressNexiThinking.visibility = View.VISIBLE
@@ -1753,7 +1800,12 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
             }
             android.util.Log.d("NexiDialog", "[$bType] Query: '$query' -> Response: '${response.message}', hasNavIntent: ${response.navigationIntent != null}")
             if (!isAdded || _binding == null) return@launch
+            handleAgentResponse(context, bType, response, payWithCredit)
+        }
+    }
 
+    private fun handleAgentResponse(context: Context, bType: String, response: NexiHotelBrain.NexiResponse, payWithCredit: Boolean) {
+        run {
             characterAnimator?.setThinkingMode(false)
             binding.progressNexiThinking.visibility = View.GONE
             binding.tvVoiceStateHint.visibility = View.GONE
@@ -1780,8 +1832,15 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                 setFormattedResponse(response.message, animateWordByWord = false)
                 speakIfEnabled("Error de conexión con la inteligencia artificial.")
             } else {
-                // Solo descontar cuota cuando Nexi respondió exitosamente (nunca descontar en errores)
-                NexiQuotaManager.consumeQuery(context)
+                // Solo se cobra cuando Nexi respondió bien y usó la IA (las respuestas locales son gratis).
+                // Una tarea cuenta 1 aunque haya pedido herramientas o encadene varias acciones.
+                if (response.usedAi) {
+                    if (payWithCredit) {
+                        viewLifecycleOwner.lifecycleScope.launch { NexiQuotaManager.chargeCreditForTask(context) }
+                    } else {
+                        NexiQuotaManager.consumeQuery(context)
+                    }
+                }
                 updateQuotaUi()
                 applyNormalResponseCard()
                 pendingCelebrateAfterReply = response.actionCompleted
@@ -1798,9 +1857,12 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
                     populateActionButtons(binding.layoutResponseFollowUpActions, response.inlineActions)
                 }
                 bindUndoButton(response.undoToken)
-                response.pendingInlineForm?.let { formAction ->
-                    inlineFormController?.show(formAction)
-                }
+                // Acciones encadenadas: se muestra la primera y las demás esperan en cola; cada una
+                // tiene su propia confirmación con datos reales.
+                pendingFormQueue.clear()
+                pendingFormQueue.addAll(response.queuedInlineForms)
+                val first = response.pendingInlineForm ?: pendingFormQueue.removeFirstOrNull()
+                first?.let { formAction -> inlineFormController?.show(formAction) }
             }
 
             when (response.soundType) {
@@ -1813,7 +1875,7 @@ class NexiHotelBottomSheetDialog : BottomSheetDialogFragment() {
 
             if (response.actionCompleted) {
                 completedActionInSession = true
-                NexiAlertCenter.refreshAlerts(context)
+                viewLifecycleOwner.lifecycleScope.launch { NexiAlertCenter.refreshAlerts(context) }
                 onActionCompleted?.invoke()
             }
 

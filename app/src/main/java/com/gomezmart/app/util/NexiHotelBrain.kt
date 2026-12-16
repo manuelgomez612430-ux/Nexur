@@ -37,7 +37,11 @@ object NexiHotelBrain {
         val reactionType: ReactionType = ReactionType.NONE,
         val inlineActions: List<NexiInlineAction> = emptyList(),
         val pendingInlineForm: NexiInlineAction? = null,
-        val undoToken: NexiUndoToken? = null
+        val undoToken: NexiUndoToken? = null,
+        /** Más acciones pedidas en el mismo mensaje; se confirman una por una después de pendingInlineForm. */
+        val queuedInlineForms: List<NexiInlineAction> = emptyList(),
+        /** false si la app respondió sola sin llamar a la IA (no gasta cuota ni créditos). */
+        val usedAi: Boolean = true
     )
 
     enum class SoundType {

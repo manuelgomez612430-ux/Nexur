@@ -213,6 +213,7 @@ object AiCreditsManager {
         "ADMIN_ADJUST" -> "🛠️ Ajuste de soporte"
         "FEATURED" -> "⭐ Destacado en el Mercado"
         "FEATURED_REFUND" -> "↩️ Devolución de un destacado"
+        "NEXI_SPEND" -> "🤖 Tarea de Nexi"
         else -> "Movimiento"
     }
 

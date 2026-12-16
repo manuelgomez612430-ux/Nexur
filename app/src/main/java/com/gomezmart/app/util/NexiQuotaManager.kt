@@ -222,6 +222,21 @@ object NexiQuotaManager {
         return true
     }
 
+    /** Créditos IA que cuesta una tarea de Nexi con IA cuando el plan ya no tiene cuota diaria. */
+    const val NEXI_CREDIT_COST = 1
+
+    /**
+     * Cobra 1 crédito IA de la billetera por una tarea de Nexi (después de que respondió bien).
+     * Devuelve true si se cobró.
+     */
+    suspend fun chargeCreditForTask(context: Context): Boolean {
+        val requestId = "nx" + java.util.UUID.randomUUID().toString().replace("-", "")
+        val r = AiCreditsApi.call("spendNexiCredit", org.json.JSONObject().put("requestId", requestId))
+        val ok = r.ok && r.result?.optBoolean("ok", false) == true
+        if (!ok) android.util.Log.w("NexiQuota", "No se pudo cobrar el crédito de Nexi: ${r.code} ${r.result?.optString("code")}")
+        return ok
+    }
+
     fun getTotalLifetimeQueries(context: Context): Int {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lifetime = prefs.getInt(KEY_TOTAL_LIFETIME, 0)

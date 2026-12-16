@@ -47,7 +47,65 @@ Si la pregunta necesita un dato que NO aparece en el estado actual (un producto,
 {"tool":{"name":"<herramienta>","args":{...}}}
 $tools
 Cuando recibas RESULTADOS DE HERRAMIENTAS, responde con el JSON normal usando esas cifras tal cual (no las recalcules). Si la herramienta dice que no encontró algo, dilo.
+
+VARIAS ACCIONES EN UN MENSAJE:
+Si el usuario pide varias cosas a la vez (por ejemplo "vende 2 gaseosas y anota un gasto de 10"), pon la primera en "action" y las demás, en orden, en "actions": [ {...}, {...} ] con el mismo formato que "action" (máximo 3 más). Cada una se confirmará por separado. En "reply" NO digas que ya las hiciste: di que las preparaste para confirmar.
         """.trimIndent()
+    }
+
+    /** Máximo de acciones extra que se encadenan en un mensaje. */
+    const val MAX_CHAINED_ACTIONS = 3
+
+    /**
+     * Preguntas frecuentes que la app responde sola, sin IA (gratis e instantáneo). Devuelve la
+     * herramienta y sus argumentos, o null si hace falta la IA (órdenes, análisis, redacción…).
+     */
+    fun detectQuickIntent(businessType: String, message: String): Pair<String, Map<String, String>>? {
+        val q = NexiNameMatcher.normalize(message)
+        if (q.isBlank() || q.length > 80) return null
+        // Órdenes o pedidos que necesitan la IA: nunca se responden con el atajo.
+        val needsAi = Regex(
+            "\\b(vende|vendele|registra|anota|cobra|cobrale|cobrar a|paga|abona|agrega|suma|resta|cambia|marca|extiende|prorroga|" +
+                "haz|hazme|manda|mandale|envia|enviale|redacta|escribe|analiza|por que|porque|recomienda|compara|explica|" +
+                "sube|baja|crea|borra|elimina|reporta|libera|y luego|despues)\\b"
+        )
+        if (needsAi.containsMatchIn(q)) return null
+        fun args(vararg kv: Pair<String, String>) = mapOf(*kv)
+        return when (businessType) {
+            "HOTEL" -> when {
+                Regex("\\b(habitacion|hab|cuarto)\\s*(\\w*\\d\\w*)").find(q)?.let { m ->
+                    Regex("\\b(como esta|estado|saldo|debe|cuenta|quien esta|ocupad|libre)").containsMatchIn(q)
+                } == true -> "habitacion" to args("numero" to Regex("\\b(habitacion|hab|cuarto)\\s*(\\w*\\d\\w*)").find(q)!!.groupValues[2])
+                Regex("\\b(ocupacion|habitaciones libres|cuartos libres|cuantas (habitaciones )?(libres|ocupadas)|que habitaciones|salidas de hoy|quien sale hoy|resumen del hotel)").containsMatchIn(q) ->
+                    "ocupacion" to emptyMap()
+                else -> null
+            }
+            "LOANS" -> when {
+                Regex("\\b(vencid|atrasad|moros)").containsMatchIn(q) && Regex("\\b(quien|quienes|que|cuant|lista|cuales|ver)").containsMatchIn(q) ->
+                    "cobros" to args("tipo" to "vencidos")
+                Regex("\\bcobr").containsMatchIn(q) && Regex("\\bhoy\\b").containsMatchIn(q) ->
+                    "cobros" to args("tipo" to "hoy")
+                Regex("\\b(cartera|cuanto (gane|he ganado|tengo por cobrar|me deben)|ganancia (neta|total)?|resumen de prestamos)").containsMatchIn(q) ->
+                    "cartera" to emptyMap()
+                else -> null
+            }
+            else -> when {
+                Regex("\\b(cuanto|cuantas|cuantos|que|resumen|total|como)\\b").containsMatchIn(q) && Regex("\\b(vend|venta)").containsMatchIn(q) -> {
+                    val periodo = when {
+                        Regex("\\bayer\\b").containsMatchIn(q) -> "ayer"
+                        Regex("\\bsemana\\b").containsMatchIn(q) -> "semana"
+                        Regex("\\bmes\\b").containsMatchIn(q) -> "mes"
+                        else -> "hoy"
+                    }
+                    "ventas" to args("periodo" to periodo)
+                }
+                Regex("\\b(stock bajo|poco stock|agotad|se acab|sin stock|que me falta|que debo reponer)").containsMatchIn(q) ->
+                    "stock_bajo" to emptyMap()
+                Regex("\\b(quien(es)? me debe|deudores|cuanto me deben)").containsMatchIn(q) ->
+                    "deudores" to emptyMap()
+                else -> null
+            }
+        }
     }
 
     suspend fun run(context: Context, businessType: String, name: String, args: JSONObject): String = try {

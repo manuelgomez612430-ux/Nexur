@@ -68,6 +68,8 @@ object NexiAiAgent {
         val reply: String,
         val mood: String = "NEUTRAL",
         val action: AgentAction = AgentAction(),
+        /** Acciones encadenadas en el mismo mensaje (etapa 2). */
+        val extraActions: List<AgentAction> = emptyList(),
         /** Si la IA pide datos exactos: nombre de herramienta local (ver [NexiToolbox]) y sus argumentos. */
         val toolName: String? = null,
         val toolArgs: JSONObject = JSONObject()
@@ -136,6 +138,7 @@ object NexiAiAgent {
         context: Context,
         userMessage: String
     ): NexiHotelBrain.NexiResponse = withContext(Dispatchers.IO) {
+        tryLocalAnswer(context, userMessage)?.let { return@withContext it }
         if (!isNetworkAvailable(context)) {
             val offlineMsg = "**Error de conexión con la IA**\n\n" +
                 "• **Causa:** Este dispositivo no tiene acceso a internet.\n" +
@@ -208,7 +211,63 @@ object NexiAiAgent {
         Log.i(TAG, "✅ Respuesta IA real [$businessType] vía $source | action=${structured.action.type}")
         appendTurn(userMessage, structured.reply)
 
-        executeAgentAction(context, businessType, structured)
+        executeChain(context, businessType, structured)
+    }
+
+    /**
+     * Atajo sin IA: si la pregunta es una consulta frecuente (ventas de hoy, cobros de hoy,
+     * ocupación…), la responde la app con NexiToolbox. Gratis, instantáneo y funciona sin internet.
+     */
+    suspend fun tryLocalAnswer(context: Context, userMessage: String): NexiHotelBrain.NexiResponse? = withContext(Dispatchers.IO) {
+        val businessType = resolveBusinessType(context)
+        val (tool, args) = NexiToolbox.detectQuickIntent(businessType, userMessage) ?: return@withContext null
+        val text = NexiToolbox.run(context, businessType, tool, JSONObject(args))
+        Log.i(TAG, "⚡ Respuesta local sin IA [$businessType] $tool")
+        appendTurn(userMessage, text)
+        NexiHotelBrain.NexiResponse(message = text, soundType = NexiHotelBrain.SoundType.POP, usedAi = false)
+    }
+
+    /**
+     * Ejecuta la acción principal y prepara las acciones encadenadas (cada una con su propia
+     * confirmación). Las que no se pueden preparar se explican en el mensaje, no se inventan.
+     */
+    private suspend fun executeChain(context: Context, businessType: String, structured: AgentStructuredOutput): NexiHotelBrain.NexiResponse {
+        val all = (listOf(structured.action) + structured.extraActions)
+            .filter { it.type != "NONE" }
+            .take(1 + NexiToolbox.MAX_CHAINED_ACTIONS)
+        // Abrir pantallas no se encadena (cerraría a Nexi a mitad de la cola).
+        if (all.size <= 1 || all.any { it.type.startsWith("OPEN_") }) {
+            return executeAgentAction(context, businessType, structured.copy(action = all.firstOrNull() ?: structured.action))
+        }
+        val forms = mutableListOf<NexiInlineAction>()
+        val notes = mutableListOf<String>()
+        var firstResponse: NexiHotelBrain.NexiResponse? = null
+        for (action in all) {
+            val r = executeAgentAction(context, businessType, structured.copy(action = action, reply = ""))
+            if (firstResponse == null) firstResponse = r
+            val form = r.pendingInlineForm
+            when {
+                form != null -> forms += form
+                r.message.isNotBlank() -> notes += r.message
+                else -> notes += "No pude preparar una de las acciones; dime el nombre exacto y el monto o la cantidad."
+            }
+        }
+        val base = firstResponse ?: return executeAgentAction(context, businessType, structured)
+        val msg = buildString {
+            if (forms.isNotEmpty()) {
+                append("Preparé **${forms.size} acciones** para que las confirmes una por una:\n")
+                forms.forEachIndexed { i, f -> append("${i + 1}. ${f.label} · ${f.entityName ?: f.concept ?: ""}\n") }
+            }
+            if (notes.isNotEmpty()) {
+                if (isNotEmpty()) append("\n")
+                append(notes.joinToString("\n"))
+            }
+        }.trim()
+        return base.copy(
+            message = msg.ifBlank { structured.reply },
+            pendingInlineForm = forms.firstOrNull(),
+            queuedInlineForms = forms.drop(1)
+        )
     }
 
     private fun isNetworkAvailable(context: Context): Boolean {
@@ -1087,8 +1146,19 @@ $userMessage
             if (reply.isBlank()) return null
 
             val mood = obj.optString("mood", "NEUTRAL").uppercase(Locale.ROOT)
-            val actionObj = obj.optJSONObject("action")
-            val action = if (actionObj != null) {
+            val action = obj.optJSONObject("action")?.let { parseAction(it) } ?: AgentAction()
+            val extra = obj.optJSONArray("actions")?.let { arr ->
+                (0 until arr.length()).mapNotNull { i -> arr.optJSONObject(i)?.let { parseAction(it) } }
+            }.orEmpty()
+
+            AgentStructuredOutput(reply = reply, mood = mood, action = action, extraActions = extra)
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo parsear JSON del agente: ${e.message}")
+            null
+        }
+    }
+
+    private fun parseAction(actionObj: JSONObject): AgentAction =
                 AgentAction(
                     type = actionObj.optString("type", "NONE").uppercase(Locale.ROOT),
                     roomNumber = actionObj.optStringOrNull("roomNumber"),
@@ -1105,16 +1175,6 @@ $userMessage
                     productName = actionObj.optStringOrNull("productName"),
                     paymentMethod = actionObj.optStringOrNull("paymentMethod")?.uppercase(Locale.ROOT)
                 )
-            } else {
-                AgentAction()
-            }
-
-            AgentStructuredOutput(reply = reply, mood = mood, action = action)
-        } catch (e: Exception) {
-            Log.w(TAG, "No se pudo parsear JSON del agente: ${e.message}")
-            null
-        }
-    }
 
     private fun JSONObject.optStringOrNull(key: String): String? {
         if (!has(key) || isNull(key)) return null

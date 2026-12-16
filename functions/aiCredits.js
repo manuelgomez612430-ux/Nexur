@@ -89,7 +89,12 @@ const LEDGER_TYPES = Object.freeze({
   STUDIO_REFUND: "STUDIO_REFUND",
   ADMIN_ADJUST: "ADMIN_ADJUST",
   AD_REWARD: "AD_REWARD",
+  NEXI_SPEND: "NEXI_SPEND",
 });
+
+/** Nexi: 1 crédito por tarea con IA cuando ya no queda cuota diaria del plan; tope diario de seguridad. */
+const NEXI_COST = 1;
+const NEXI_DAILY_PAID_TASKS = 150;
 
 /** Precio de lista en soles de cada pack (para el ingreso bruto estimado del panel). */
 const PACK_PRICES_PEN = Object.freeze({ ai_credits_30: 10, ai_credits_90: 25, ai_credits_210: 55 });
@@ -413,6 +418,49 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         },
         wallet: after,
       };
+    });
+  }
+
+  /**
+   * Cobra NEXI_COST créditos por una tarea de Nexi con IA (cuando el plan ya no tiene cuota diaria).
+   * Idempotente por requestId: reintentar la misma tarea no cobra dos veces.
+   */
+  async function spendForNexi(uid, requestId) {
+    const id = String(requestId || "").trim();
+    if (!/^[A-Za-z0-9_-]{8,80}$/.test(id)) {
+      throw new AiCreditsError("INVALID_REQUEST", "Solicitud inválida.");
+    }
+    const ts = now();
+    const day = dayKey(ts);
+    const uRef = db.collection("ai_usage").doc(`${uid}_nexi_${day}`);
+    const lRef = ledgerRef(`nexi_${uid}_${id}`);
+    return db.runTransaction(async (tx) => {
+      const [wSnap, uSnap, lSnap] = await Promise.all([tx.get(walletRef(uid)), tx.get(uRef), tx.get(lRef)]);
+      const wallet = wSnap.exists ? wSnap.data() || {} : {};
+      if (lSnap.exists) return { ok: true, alreadyCharged: true, wallet: walletView(wallet) };
+      const used = uSnap.exists ? toInt((uSnap.data() || {}).count) : 0;
+      if (used >= NEXI_DAILY_PAID_TASKS) {
+        return { ok: false, code: "DAILY_LIMIT", dailyUsed: used, dailyLimit: NEXI_DAILY_PAID_TASKS, wallet: walletView(wallet) };
+      }
+      const spend = computeSpend(wallet, NEXI_COST);
+      if (!spend.ok) return { ok: false, code: "INSUFFICIENT_CREDITS", wallet: walletView(wallet) };
+      const before = walletView(wallet);
+      const next = {
+        planCredits: before.planCredits - spend.fromPlan,
+        rewardCredits: before.rewardCredits - spend.fromReward,
+        purchasedCredits: before.purchasedCredits - spend.fromPurchased,
+      };
+      const after = walletView(next);
+      tx.set(walletRef(uid), { uid, ...next, updatedAt: ts }, { merge: true });
+      tx.set(uRef, { uid, feature: "nexi", day, count: used + 1, updatedAt: ts }, { merge: true });
+      tx.set(
+        lRef,
+        ledgerEntry(uid, LEDGER_TYPES.NEXI_SPEND, NEXI_COST, -spend.fromPlan, -spend.fromPurchased, after, {
+          requestId: id,
+          rewardDelta: -spend.fromReward,
+        })
+      );
+      return { ok: true, wallet: after };
     });
   }
 
@@ -954,6 +1002,10 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
         case LEDGER_TYPES.STUDIO_REFUND:
           out.creditsRefunded += amount;
           break;
+        case LEDGER_TYPES.NEXI_SPEND:
+          out.creditsSpent += amount;
+          out.nexiTasks = (out.nexiTasks || 0) + 1;
+          break;
         case LEDGER_TYPES.AD_REWARD:
           out.creditsFromAds += amount;
           break;
@@ -983,6 +1035,7 @@ function createAiCredits({ db, now = () => Date.now(), playClient = null }) {
     adminStats,
     reserveCredits,
     refundCredits,
+    spendForNexi,
     grantPlanCycle,
     redeemPack,
     syncPlanCredits,
@@ -1045,6 +1098,8 @@ module.exports = {
   SUBSCRIPTION_TIERS,
   STUDIO_COST,
   STUDIO_DAILY_GENERATIONS,
+  NEXI_COST,
+  NEXI_DAILY_PAID_TASKS,
   LEDGER_TYPES,
   PACK_PRICES_PEN,
   VERTEX_COST_PER_PHOTO_USD,
