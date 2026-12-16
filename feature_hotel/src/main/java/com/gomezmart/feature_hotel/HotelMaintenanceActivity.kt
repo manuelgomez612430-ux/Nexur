@@ -50,6 +50,13 @@ class HotelMaintenanceActivity : BaseActivity() {
     private lateinit var adapter: MaintenanceAdapter
     private var allRooms: List<HotelRoomEntity> = emptyList()
 
+    private val requestCameraPermissionLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchCamera()
+        else Toast.makeText(this, "Permiso de cámara necesario para tomar fotos", Toast.LENGTH_SHORT).show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         try {
@@ -275,9 +282,15 @@ class HotelMaintenanceActivity : BaseActivity() {
     }
 
     private fun launchCamera() {
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestCameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+            return
+        }
         try {
             val intent = Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
-            val photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "maint_${System.currentTimeMillis()}.jpg")
+            val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)?.apply { mkdirs() }
+                ?: File(filesDir, "camera_captures").apply { mkdirs() }
+            val photoFile = File(dir, "maint_${System.currentTimeMillis()}.jpg")
             currentPhotoPath = photoFile.absolutePath
             val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
             intent.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, uri)

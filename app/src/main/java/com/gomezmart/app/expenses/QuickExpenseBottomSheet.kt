@@ -121,6 +121,13 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
         if (uri != null) processReceiptUri(uri)
     }
 
+    private val requestCameraPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) launchCameraForReceipt()
+        else Toast.makeText(requireContext(), "Permiso de cámara requerido para tomar fotos", Toast.LENGTH_SHORT).show()
+    }
+
     private val takeCameraPhoto = registerForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { ok ->
@@ -551,14 +558,19 @@ class QuickExpenseBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun launchCameraForReceipt() {
+        val ctx = requireContext()
+        if (ContextCompat.checkSelfPermission(ctx, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestCameraPermission.launch(Manifest.permission.CAMERA)
+            return
+        }
         try {
-            val dir = File(requireContext().filesDir, "expense_receipts").apply { mkdirs() }
+            val dir = File(ctx.filesDir, "expense_receipts").apply { mkdirs() }
             val file = File(dir, "receipt_${System.currentTimeMillis()}.jpg")
             pendingCameraFile = file
-            val uri = FileProvider.getUriForFile(requireContext(), "${requireContext().packageName}.provider", file)
+            val uri = FileProvider.getUriForFile(ctx, "${ctx.packageName}.provider", file)
             takeCameraPhoto.launch(uri)
         } catch (e: Exception) {
-            Toast.makeText(requireContext(), "No se pudo abrir la cámara: ${e.message}", Toast.LENGTH_SHORT).show()
+            Toast.makeText(ctx, "No se pudo abrir la cámara: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 

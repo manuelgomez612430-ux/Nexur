@@ -497,7 +497,7 @@
                     android:insetTop="0dp"
                     android:insetBottom="0dp"
                     android:paddingHorizontal="10dp"
-                    android:text="🖨️ Imprimir ticket"
+                    android:text="🧾 Nota de venta"
                     android:textAllCaps="false"
                     android:textColor="@color/slate_900"
                     android:textSize="13sp"
@@ -507,23 +507,24 @@
                     app:strokeColor="@color/slate_300" />
             </LinearLayout>
 
-            <!-- Acción de comprobante formal -->
+            <!-- Acción de comprobante formal (próximamente) -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/btnSuccessEmitDoc"
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:layout_marginTop="10dp"
+                android:alpha="0.82"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
-                android:text="🧾 Emitir Boleta / Factura"
+                android:text="🔒 Boleta / Factura · Próximamente"
                 android:textAllCaps="false"
-                android:textColor="@color/purple_700"
-                android:textSize="14sp"
+                android:textColor="@color/slate_600"
+                android:textSize="13sp"
                 android:textStyle="bold"
-                app:backgroundTint="@color/purple_50"
+                app:backgroundTint="@color/slate_100"
                 app:cornerRadius="14dp"
-                app:strokeColor="@color/purple_200"
+                app:strokeColor="@color/slate_300"
                 app:strokeWidth="1dp" />
 
             <!-- Acción principal -->

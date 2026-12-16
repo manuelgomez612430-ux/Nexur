@@ -38,6 +38,10 @@ import com.gomezmart.app.pos.PosCheckoutSheet
 import com.gomezmart.app.pos.PosCheckoutSheetHost
 import com.gomezmart.app.pos.PosQuickSaleSheet
 import com.gomezmart.app.pos.PosQuickSaleSheetHost
+import com.gomezmart.app.pos.PosSaleNoteHost
+import com.gomezmart.app.pos.PosSaleNotePreviewSheet
+import com.gomezmart.app.pos.PosUnregisteredHistory
+import com.gomezmart.app.pos.UnregisteredProductSuggestion
 import com.gomezmart.app.util.ApiTokenStore
 import com.gomezmart.app.util.AppSounds
 import com.gomezmart.app.util.CodeScannerHelper
@@ -57,7 +61,7 @@ import java.util.Locale
 import java.util.UUID
 import kotlin.math.max
 
-class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, PosQuickSaleSheetHost {
+class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, PosQuickSaleSheetHost, PosSaleNoteHost {
 
     private lateinit var binding: ActivityVentasBinding
     private lateinit var catalogAdapter: PosCatalogAdapter
@@ -68,6 +72,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
     private var currentTransactionId: String = UUID.randomUUID().toString()
     private var allProducts: List<ProductEntity> = emptyList()
     private var topSellingUnits: Map<String, Int> = emptyMap()
+    private var unregisteredSuggestions: List<UnregisteredProductSuggestion> = emptyList()
     private var selectedCategory: String = PosCatalogFilter.CATEGORY_TOP_SELLING
     private var searchQuery: String = ""
     private var isCashOpen: Boolean = true
@@ -83,6 +88,7 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
 
     // Venta pendiente de imprimir mientras se pide el permiso de Bluetooth (Android 12+)
     private var pendingTicketItems: List<SaleEntity>? = null
+    private var currentSaleNoteItems: List<SaleEntity> = emptyList()
 
     private val bluetoothPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -224,10 +230,16 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
             } catch (_: Exception) {
                 null
             }
+            val recentUnregistered = try {
+                PosUnregisteredHistory.buildSuggestions(database.saleDao().getRecentUnregisteredSales(200))
+            } catch (_: Exception) {
+                emptyList()
+            }
 
             allProducts = products
             topSellingUnits = topRanks.associate { it.productId to it.totalUnits }
             isCashOpen = openSession != null
+            unregisteredSuggestions = recentUnregistered
 
             val categories = PosCatalogFilter.extractCategories(products)
 
@@ -245,7 +257,13 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         val matched = PosCatalogFilter.findByBarcode(allProducts, scannedCode)
         if (matched != null) {
             handleCatalogIncrement(matched)
+            AppSounds.play(this, AppSounds.Sound.ESCANEO)
+            shortVibrate()
+            val priceStr = CurrencyManager.format(matched.precioVenta, this)
+            binding.cardScanBanner.visibility = View.VISIBLE
+            binding.tvScanBannerText.text = "+1 ${matched.nombre} · $priceStr"
         } else {
+            AppSounds.play(this, AppSounds.Sound.ERROR)
             Toast.makeText(this, "Producto no encontrado: $scannedCode", Toast.LENGTH_SHORT).show()
         }
     }
@@ -417,13 +435,32 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
 
     // region PosQuickSaleSheetHost
 
+    override fun getUnregisteredSuggestions(): List<UnregisteredProductSuggestion> = unregisteredSuggestions
+
     override fun onQuickSaleAdded(
         name: String,
         unitPrice: Double,
         quantity: Int,
+        photoPath: String?,
         openCheckoutImmediately: Boolean
     ) {
-        val added = cartEngine.addManualItem(name, unitPrice, cantidad = quantity) ?: return
+        val added = cartEngine.addManualItem(
+            nombre = name,
+            precioVenta = unitPrice,
+            cantidad = quantity,
+            localPhotoPath = photoPath
+        ) ?: return
+        // Actualizar en memoria para que aparezca de inmediato si se agrega otro ítem en la misma venta
+        val freshRow = com.gomezmart.app.data.UnregisteredSaleRow(
+            nombreProducto = added.nombre,
+            precioVenta = added.precioVenta,
+            timestamp = System.currentTimeMillis()
+        )
+        unregisteredSuggestions = PosUnregisteredHistory.buildSuggestions(
+            listOf(freshRow) + unregisteredSuggestions.map {
+                com.gomezmart.app.data.UnregisteredSaleRow(it.name, it.lastPrice, it.lastUsedAt)
+            }
+        )
         binding.root.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
         updateCartBottomBar()
         if (openCheckoutImmediately) {
@@ -594,21 +631,26 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
     }
 
     override fun onPrintPosBluetoothTicket(items: List<SaleEntity>) {
-        printBluetoothTicket(items)
+        if (supportFragmentManager.findFragmentByTag(PosSaleNotePreviewSheet.TAG) != null) return
+        currentSaleNoteItems = items
+        PosSaleNotePreviewSheet().show(supportFragmentManager, PosSaleNotePreviewSheet.TAG)
     }
+
+    override fun getSaleNoteItems(): List<SaleEntity> = currentSaleNoteItems
 
     override fun onEmitFormalReceipt(
         items: List<SaleEntity>,
         onUpdated: (updatedItems: List<SaleEntity>, customerPhone: String) -> Unit
     ) {
-        val options = arrayOf("📄 Boleta de Venta", "🏢 Factura Electrónica")
         AlertDialog.Builder(this)
-            .setTitle("Tipo de Comprobante")
-            .setItems(options) { _, which ->
-                val type = if (which == 0) "BOLETA" else "FACTURA"
-                showCustomerDataDialog(items, type, onUpdated)
-            }
-            .setNegativeButton("Cancelar", null)
+            .setTitle("Comprobantes de Pago")
+            .setMessage(
+                "✅ Nota de Venta — Activa (emitida automáticamente)\n" +
+                    "🔒 Boleta Electrónica — Próximamente\n" +
+                    "🔒 Factura Electrónica — Próximamente\n\n" +
+                    "Estamos preparando la integración oficial con SUNAT. Por ahora solo está habilitada la emisión de Nota de Venta."
+            )
+            .setPositiveButton("Entendido", null)
             .show()
     }
 
@@ -690,6 +732,14 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         cAddress: String,
         onDone: (List<SaleEntity>) -> Unit
     ) {
+        if (docType != "NOTA_VENTA") {
+            Toast.makeText(
+                this,
+                "Boleta y Factura electrónica estarán disponibles próximamente. Usa Nota de Venta.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         val docPrefs = getSharedPreferences("DocumentPrefs", MODE_PRIVATE)
         val first = items.firstOrNull()
         val sameTypeAlreadyAssigned = first != null && first.documentType == docType && first.correlative > 0
@@ -793,14 +843,18 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         sb.append("$name\n")
         if (!phone.isNullOrEmpty()) sb.append("Tel: $phone\n")
         items.firstOrNull()?.let { first ->
-            if (first.series.isNotBlank() && first.correlative > 0) {
-                val label = when (first.documentType) {
-                    "BOLETA" -> "BOLETA"
-                    "FACTURA" -> "FACTURA"
-                    else -> "NOTA DE VENTA"
-                }
-                sb.append("$label ${first.series}-${String.format(Locale.getDefault(), "%05d", first.correlative)}\n")
+            val label = when (first.documentType) {
+                "BOLETA" -> "BOLETA DE VENTA"
+                "FACTURA" -> "FACTURA ELECTRONICA"
+                else -> "NOTA DE VENTA"
             }
+            if (first.series.isNotBlank() && first.correlative > 0) {
+                sb.append("$label ${first.series}-${String.format(Locale.getDefault(), "%05d", first.correlative)}\n")
+            } else {
+                sb.append("$label\n")
+            }
+            val sdf = java.text.SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+            sb.append("${sdf.format(java.util.Date(first.timestamp))}\n")
         }
         sb.append("--------------------------------\n")
         items.forEach {
@@ -809,8 +863,11 @@ class VentasActivity : BaseActivity(), PosCartSheetHost, PosCheckoutSheetHost, P
         }
         sb.append("--------------------------------\n")
         val total = items.sumOf { it.total }
-        sb.append("TOTAL: ${CurrencyManager.format(total, currency)}\n\n")
-        sb.append("¡Gracias por su compra!\n\n\n")
+        sb.append("TOTAL: ${CurrencyManager.format(total, currency)}\n")
+        items.firstOrNull()?.paymentMethod?.takeIf { it.isNotBlank() }?.let { method ->
+            sb.append("Pago: $method\n")
+        }
+        sb.append("\n¡Gracias por su compra!\n\n\n")
         return sb.toString()
     }
 

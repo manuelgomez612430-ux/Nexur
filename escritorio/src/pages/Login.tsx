@@ -42,7 +42,7 @@ export default function Login() {
           <img src="/logo.png" alt="GoMezMart" className="hero-logo" />
           <h2>Tu negocio, ahora también en la PC</h2>
           <ul>
-            <li>🧾 Caja rápida con boleta, factura y nota de venta</li>
+            <li>🧾 Caja rápida con nota de venta (boleta y factura próximamente)</li>
             <li>🛵 Pedidos del Mercado en tiempo real</li>
             <li>🏨 Hotel: habitaciones, reservas y huéspedes</li>
             <li>💰 Préstamos: cartera, cuotas y cobranza</li>

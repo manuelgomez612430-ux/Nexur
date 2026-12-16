@@ -83,6 +83,9 @@ class AddProductActivity : BaseActivity() {
         const val EXTRA_PRODUCT_ID = "PRODUCT_ID"
         /** Opcional: "MARKET" o "QUICK" para forzar el modo inicial de un producto nuevo. */
         const val EXTRA_START_MODE = "START_MODE"
+        const val EXTRA_PREFILL_NAME = "PREFILL_NAME"
+        const val EXTRA_PREFILL_PRICE = "PREFILL_PRICE"
+        const val EXTRA_PREFILL_PHOTO_PATH = "PREFILL_PHOTO_PATH"
         private const val PREFS = "AddProductPrefs"
         private const val PREF_LAST_MODE_MARKET = "last_mode_market"
         private const val PREF_LAST_FORMAT = "last_card_format"
@@ -326,7 +329,26 @@ class AddProductActivity : BaseActivity() {
             binding.btnSaveAndNext.visibility = View.GONE
             loadProduct(productId)
         } else {
-            binding.etProdNombre.requestFocus()
+            val prefillName = intent.getStringExtra(EXTRA_PREFILL_NAME)?.trim().orEmpty()
+            val prefillPrice = intent.getDoubleExtra(EXTRA_PREFILL_PRICE, 0.0)
+            val prefillPhoto = intent.getStringExtra(EXTRA_PREFILL_PHOTO_PATH)?.trim().orEmpty()
+            if (prefillName.isNotEmpty()) {
+                binding.etProdNombre.setText(prefillName)
+            }
+            if (prefillPrice > 0.0) {
+                binding.etProdVenta.setText(formatNumber(prefillPrice))
+            }
+            if (prefillPhoto.isNotEmpty() && java.io.File(prefillPhoto).exists()) {
+                photoSlots.clear()
+                photoSlots.add(PhotoSlot(path = prefillPhoto, url = ""))
+                renderPhotoSlots()
+                updateRequirements()
+            }
+            if (prefillName.isEmpty()) {
+                binding.etProdNombre.requestFocus()
+            } else {
+                binding.etProdStock.requestFocus()
+            }
         }
     }
 

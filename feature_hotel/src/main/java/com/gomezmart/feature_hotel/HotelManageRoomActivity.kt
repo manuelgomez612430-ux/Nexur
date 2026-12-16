@@ -775,16 +775,38 @@ class HotelManageRoomActivity : BaseActivity() {
     }
 
     private fun showReceiptOptions(booking: HotelBookingEntity, charges: List<HotelChargeEntity>, payments: List<HotelPaymentEntity>) {
-        val options = arrayOf("Emitir Boleta", "Emitir Factura", "Solo Salida (Sin comprobante)")
-        AlertDialog.Builder(this).setTitle("Comprobante de Pago").setItems(options) { _, which ->
-            when (which) { 0 -> startReceiptFlow("BOLETA", booking, charges, payments); 1 -> startReceiptFlow("FACTURA", booking, charges, payments); 2 -> finishCheckOut(booking) }
-        }.show()
+        val options = arrayOf(
+            "🧾 Emitir Nota de Venta",
+            "🔒 Boleta Electrónica · Próximamente",
+            "🔒 Factura Electrónica · Próximamente",
+            "Solo Salida (Sin comprobante)"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("Comprobante de Pago")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> startReceiptFlow("NOTA DE VENTA", booking, charges, payments)
+                    1, 2 -> {
+                        Toast.makeText(
+                            this,
+                            "Boleta y Factura electrónica estarán disponibles próximamente. Puedes emitir una Nota de Venta.",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                        showReceiptOptions(booking, charges, payments)
+                    }
+                    3 -> finishCheckOut(booking)
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     private fun startReceiptFlow(type: String, booking: HotelBookingEntity, charges: List<HotelChargeEntity>, payments: List<HotelPaymentEntity>) {
+        // Boleta y Factura electrónica bloqueadas hasta completar integración SUNAT; solo Nota de Venta activa.
+        val safeType = "NOTA DE VENTA"
         val loading = AlertDialog.Builder(this)
             .setView(android.widget.ProgressBar(this).apply { setPadding(50, 50, 50, 50) })
-            .setMessage("Generando $type...")
+            .setMessage("Generando $safeType...")
             .setCancelable(false)
             .show()
         pendingReceiptRunnable?.let { handler.removeCallbacks(it) }
@@ -792,7 +814,7 @@ class HotelManageRoomActivity : BaseActivity() {
             pendingReceiptRunnable = null
             if (!isFinishing && !isDestroyed) {
                 if (loading.isShowing) loading.dismiss()
-                showReceiptPreview(type, booking, charges, payments)
+                showReceiptPreview(safeType, booking, charges, payments)
             }
         }
         pendingReceiptRunnable = runnable

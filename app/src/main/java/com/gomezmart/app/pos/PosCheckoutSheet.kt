@@ -46,6 +46,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
 
     private var selectedMethod: String = METHOD_CASH
     private var totalAmount: Double = 0.0
+    private var quickBillAmounts: List<Double> = emptyList()
     private var isProcessing: Boolean = false
     private var saleCompleted: Boolean = false
     private var completedItems: List<SaleEntity> = emptyList()
@@ -162,6 +163,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
         binding.tilAmountReceived.prefixText = "$sym "
 
         val suggestions = PosChangeCalculator.suggestQuickAmounts(totalAmount)
+        quickBillAmounts = suggestions
         binding.chipGroupQuickBills.removeAllViews()
 
         suggestions.forEachIndexed { idx, amount ->
@@ -171,6 +173,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
                 } else {
                     if (amount % 1.0 == 0.0) "$sym ${amount.toInt()}" else CurrencyManager.format(amount, ctx)
                 }
+                tag = idx
                 isCheckable = false
                 setEnsureMinTouchTargetSize(false)
                 setChipBackgroundColorResource(R.color.white)
@@ -200,6 +203,36 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
         updateChangeDisplay()
     }
 
+    private fun updateQuickBillSelection(rawText: String, parsedAmount: Double?) {
+        val ctx = requireContext()
+        val selectedIndex = if (rawText.isEmpty()) {
+            0
+        } else if (parsedAmount != null) {
+            val rounded = PosChangeCalculator.round2(parsedAmount)
+            quickBillAmounts.indexOfFirst { idxAmount ->
+                PosChangeCalculator.round2(idxAmount) == rounded
+            }
+        } else {
+            -1
+        }
+
+        for (i in 0 until binding.chipGroupQuickBills.childCount) {
+            val chip = binding.chipGroupQuickBills.getChildAt(i) as? Chip ?: continue
+            val isSelected = i == selectedIndex
+            if (isSelected) {
+                chip.setChipBackgroundColorResource(R.color.emerald_600)
+                chip.setChipStrokeColorResource(R.color.emerald_700)
+                chip.chipStrokeWidth = dpToPx(1.5f).toFloat()
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.white))
+            } else {
+                chip.setChipBackgroundColorResource(R.color.white)
+                chip.setChipStrokeColorResource(R.color.slate_300)
+                chip.chipStrokeWidth = dpToPx(1f).toFloat()
+                chip.setTextColor(ContextCompat.getColor(ctx, R.color.slate_800))
+            }
+        }
+    }
+
     private fun updateChangeDisplay() {
         if (_binding == null) return
         val ctx = requireContext()
@@ -212,6 +245,7 @@ class PosCheckoutSheet : BottomSheetDialogFragment() {
 
         val rawText = binding.etAmountReceived.text?.toString()?.trim().orEmpty()
         val parsed = rawText.replace(",", ".").toDoubleOrNull()
+        updateQuickBillSelection(rawText, parsed)
         val received = if (rawText.isEmpty()) null else (parsed ?: 0.0)
         val result = PosChangeCalculator.calculate(totalAmount, received)
         completedChange = result.change

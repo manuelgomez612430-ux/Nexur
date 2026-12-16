@@ -13,7 +13,8 @@ data class PosCartItem(
     val categoria: String,
     val precioVenta: Double,
     val costoUnitario: Double,
-    val cantidad: Int
+    val cantidad: Int,
+    val localPhotoPath: String? = null
 ) {
     val subtotal: Double
         get() = ((cantidad * precioVenta) * 100.0).roundToLong() / 100.0
@@ -103,7 +104,8 @@ class PosCartEngine {
         nombre: String,
         precioVenta: Double,
         cantidad: Int = 1,
-        categoria: String = "Varios"
+        categoria: String = "Varios",
+        localPhotoPath: String? = null
     ): PosCartItem? {
         val cleanName = nombre.trim().ifEmpty { "Venta rápida" }
         val safeQty = cantidad.coerceAtLeast(1)
@@ -118,7 +120,8 @@ class PosCartEngine {
             categoria = categoria.ifBlank { "Varios" },
             precioVenta = precioVenta,
             costoUnitario = 0.0,
-            cantidad = safeQty
+            cantidad = safeQty,
+            localPhotoPath = localPhotoPath?.takeIf { it.isNotBlank() }
         )
         lines.add(0, created)
         return created

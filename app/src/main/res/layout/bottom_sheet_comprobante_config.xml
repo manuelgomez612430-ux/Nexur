@@ -33,7 +33,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Personaliza los datos del emisor, series y pie de página para tus Boletas y Facturas PDF."
+            android:text="Personaliza los datos del emisor y pie de página para tu Nota de Venta PDF (Boleta y Factura: próximamente)."
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp" />
 
@@ -111,12 +111,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
-                android:hint="Serie Boleta (ej. B001)">
+                android:alpha="0.55"
+                android:enabled="false"
+                android:hint="Serie Boleta (Próximamente)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etConfigSerieBoleta"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:enabled="false"
                     android:inputType="textCapCharacters"
                     android:maxLength="8"
                     android:maxLines="1" />
@@ -128,12 +131,15 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:hint="Serie Factura (ej. F001)">
+                android:alpha="0.55"
+                android:enabled="false"
+                android:hint="Serie Factura (Próximamente)">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etConfigSerieFactura"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:enabled="false"
                     android:inputType="textCapCharacters"
                     android:maxLength="8"
                     android:maxLines="1" />

@@ -76,7 +76,7 @@ object NexiActionExecutor {
                 if (!res.receiptText.isNullOrBlank()) {
                     followUps.add(
                         NexiInlineAction(
-                            label = "📄 Enviar Boleta WhatsApp",
+                            label = "📄 Enviar Nota de Venta WhatsApp",
                             type = NexiInlineActionType.HOTEL_SEND_RECEIPT_WHATSAPP,
                             style = NexiActionStyle.WHATSAPP,
                             phone = res.phone ?: action.phone,

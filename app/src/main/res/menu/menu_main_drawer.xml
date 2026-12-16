@@ -39,7 +39,7 @@
             <item
                 android:id="@+id/menu_emitir_comprobante"
                 android:icon="@android:drawable/ic_menu_agenda"
-                android:title="Emitir Boleta / Factura" />
+                android:title="Comprobantes (Nota de Venta)" />
         </menu>
     </item>
 

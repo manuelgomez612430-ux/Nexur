@@ -12,10 +12,14 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.bumptech.glide.Glide
 import com.gomezmart.app.databinding.ItemPosCartRowBinding
 import com.gomezmart.app.databinding.SheetPosCartBinding
 import com.gomezmart.app.util.CurrencyManager
+import com.gomezmart.app.util.ProductCardVisualHelper
+import com.gomezmart.app.util.ProductMarketplacePolicy
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import java.io.File
 import kotlin.math.max
 
 interface PosCartSheetHost {
@@ -163,6 +167,37 @@ class PosCartSheet : BottomSheetDialogFragment() {
                 rb.tvCartRowUnitPrice.text = "${CurrencyManager.format(item.precioVenta, ctx)} c/u"
                 rb.tvCartRowSubtotal.text = CurrencyManager.format(item.subtotal, ctx)
                 rb.tvCartRowQty.text = item.cantidad.toString()
+
+                // Foto del producto (inventario o foto local de venta rápida)
+                val productModel: Any? = item.product?.let { prod ->
+                    ProductCardVisualHelper.resolveModel(prod.photoPath, prod.photoUrl)
+                        ?: runCatching {
+                            ProductMarketplacePolicy.readSlots(prod).asSequence()
+                                .mapNotNull { ProductCardVisualHelper.resolveModel(it.path, it.url) }
+                                .firstOrNull()
+                        }.getOrNull()
+                }
+                val quickPhotoFile = item.localPhotoPath
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { File(it) }
+                    ?.takeIf { it.exists() && it.length() > 0L }
+                val imageModel: Any? = productModel ?: quickPhotoFile
+
+                if (imageModel != null) {
+                    rb.ivCartRowPhoto.visibility = View.VISIBLE
+                    rb.tvCartRowInitial.visibility = View.GONE
+                    ProductCardVisualHelper.loadProductImage(
+                        imageView = rb.ivCartRowPhoto,
+                        model = imageModel,
+                        centerCrop = false,
+                        preferThumbnail = true
+                    )
+                } else {
+                    Glide.with(rb.ivCartRowPhoto).clear(rb.ivCartRowPhoto)
+                    rb.ivCartRowPhoto.visibility = View.GONE
+                    rb.tvCartRowInitial.visibility = View.VISIBLE
+                    rb.tvCartRowInitial.text = item.nombre.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "P"
+                }
 
                 val stock = item.product?.stock
                 if (showStock && stock != null && item.cantidad > stock) {

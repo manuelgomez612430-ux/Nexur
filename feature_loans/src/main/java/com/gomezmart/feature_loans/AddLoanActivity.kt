@@ -59,6 +59,19 @@ class AddLoanActivity : BaseActivity() {
     private var docPhotoPath: String? = null
     private var collateralPhotoPath: String? = null
     private var activeCaptureType: String? = null
+    private var pendingCameraPermissionType: String? = null
+
+    private val requestCameraPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val type = pendingCameraPermissionType
+        pendingCameraPermissionType = null
+        if (granted && type != null) {
+            launchCamera(type)
+        } else if (!granted) {
+            Toast.makeText(this, "Permiso de cámara necesario para tomar fotos", Toast.LENGTH_SHORT).show()
+        }
+    }
     
     private var selectedStartDate = System.currentTimeMillis()
     private var selectedDueDate = System.currentTimeMillis() + (24 * 60 * 60 * 1000)
@@ -430,19 +443,30 @@ class AddLoanActivity : BaseActivity() {
     }
 
     private fun launchCamera(type: String) {
-        activeCaptureType = type
-        val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
-        val photoFile = File(getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES), "loan_${type}_${System.currentTimeMillis()}.jpg")
-        when(type) {
-            "CLIENT" -> clientPhotoPath = photoFile.absolutePath
-            "DOC" -> docPhotoPath = photoFile.absolutePath
-            "COLLATERAL" -> collateralPhotoPath = photoFile.absolutePath
+        if (androidx.core.content.ContextCompat.checkSelfPermission(this, android.Manifest.permission.CAMERA) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            pendingCameraPermissionType = type
+            requestCameraPermissionLauncher.launch(android.Manifest.permission.CAMERA)
+            return
         }
-        
-        val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
-        intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
-        takePhotoLauncher.launch(intent)
+        try {
+            activeCaptureType = type
+            val intent = Intent(MediaStore.ACTION_IMAGE_CAPTURE)
+            val dir = getExternalFilesDir(android.os.Environment.DIRECTORY_PICTURES)?.apply { mkdirs() }
+                ?: File(filesDir, "camera_captures").apply { mkdirs() }
+            val photoFile = File(dir, "loan_${type}_${System.currentTimeMillis()}.jpg")
+            when(type) {
+                "CLIENT" -> clientPhotoPath = photoFile.absolutePath
+                "DOC" -> docPhotoPath = photoFile.absolutePath
+                "COLLATERAL" -> collateralPhotoPath = photoFile.absolutePath
+            }
+            
+            val uri = FileProvider.getUriForFile(this, "$packageName.provider", photoFile)
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, uri)
+            intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+            takePhotoLauncher.launch(intent)
+        } catch (_: Exception) {
+            Toast.makeText(this, "No se pudo abrir la cámara", Toast.LENGTH_SHORT).show()
+        }
     }
 
     private var hasConfiguredBudget = false

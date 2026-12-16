@@ -282,16 +282,28 @@
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Boleta"
-                            android:textSize="13sp" />
+                            android:alpha="0.72"
+                            android:checkable="false"
+                            android:text="🔒 Boleta · Próximamente"
+                            android:textColor="@color/slate_500"
+                            android:textSize="12sp"
+                            app:chipBackgroundColor="@color/slate_100"
+                            app:chipStrokeColor="@color/slate_300"
+                            app:chipStrokeWidth="1dp" />
 
                         <com.google.android.material.chip.Chip
                             android:id="@+id/chipDocFactura"
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Factura"
-                            android:textSize="13sp" />
+                            android:alpha="0.72"
+                            android:checkable="false"
+                            android:text="🔒 Factura · Próximamente"
+                            android:textColor="@color/slate_500"
+                            android:textSize="12sp"
+                            app:chipBackgroundColor="@color/slate_100"
+                            app:chipStrokeColor="@color/slate_300"
+                            app:chipStrokeWidth="1dp" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <com.google.android.material.card.MaterialCardView
@@ -299,7 +311,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:visibility="gone"
+                        android:visibility="visible"
                         app:cardBackgroundColor="@color/amber_50"
                         app:cardCornerRadius="12dp"
                         app:cardElevation="0dp"
@@ -311,7 +323,7 @@
                             android:layout_height="wrap_content"
                             android:paddingHorizontal="12dp"
                             android:paddingVertical="9dp"
-                            android:text="Modo simulación · La emisión oficial requiere activar Facturación SUNAT"
+                            android:text="Solo Nota de Venta está activa · Boleta y Factura electrónica SUNAT estarán disponibles próximamente."
                             android:textColor="@color/amber_700"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -1037,7 +1049,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:hint="Serie Boleta"
+                            android:alpha="0.55"
+                            android:enabled="false"
+                            android:hint="Serie Boleta (Próximamente)"
                             app:boxCornerRadiusBottomEnd="12dp"
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
@@ -1047,6 +1061,7 @@
                                 android:id="@+id/etSerieBoleta"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:enabled="false"
                                 android:inputType="textCapCharacters"
                                 android:maxLength="8"
                                 android:maxLines="1"
@@ -1059,7 +1074,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:hint="Serie Factura"
+                            android:alpha="0.55"
+                            android:enabled="false"
+                            android:hint="Serie Factura (Próximamente)"
                             app:boxCornerRadiusBottomEnd="12dp"
                             app:boxCornerRadiusBottomStart="12dp"
                             app:boxCornerRadiusTopEnd="12dp"
@@ -1069,6 +1086,7 @@
                                 android:id="@+id/etSerieFactura"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
+                                android:enabled="false"
                                 android:inputType="textCapCharacters"
                                 android:maxLength="8"
                                 android:maxLines="1"

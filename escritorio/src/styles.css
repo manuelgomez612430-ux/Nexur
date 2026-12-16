@@ -282,6 +282,11 @@ nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.1); border-color: t
 .seg button.on { background: var(--card); color: var(--p700); box-shadow: var(--shadow); }
 [data-theme="dark"] .seg button.on { color: var(--p300); background: var(--p100); }
 .seg.mini button { padding: 6px 10px; }
+.seg.seg-docs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.15; }
+.seg button.soon { opacity: .68; cursor: not-allowed; }
+.seg button.soon:hover { opacity: .84; background: rgba(148,163,184,.12); }
+.soon-tag { font-size: 9px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; padding: 1px 6px; border-radius: 999px; background: rgba(245,158,11,.16); color: #b45309; }
+[data-theme="dark"] .soon-tag { background: rgba(245,158,11,.22); color: #fbbf24; }
 .toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .toolbar select { width: auto; }
 .search { flex: 1; min-width: 220px; }

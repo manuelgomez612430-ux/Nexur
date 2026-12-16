@@ -1998,7 +1998,23 @@ class MainActivity : BaseActivity() {
         )
     }
     fun startInteractiveTutorial() { showTutorialDialog() }
-    fun startDirectScanner() = Toast.makeText(this, "Escáner...", Toast.LENGTH_SHORT).show()
+    fun startDirectScanner() {
+        val options = com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_ALL_FORMATS)
+            .enableAutoZoom()
+            .build()
+
+        com.gomezmart.app.util.CodeScannerHelper.startScan(this, options)
+            .addOnSuccessListener { barcode ->
+                val code = barcode.rawValue?.trim().orEmpty()
+                if (code.isNotEmpty()) {
+                    val intent = Intent(this, VentasActivity::class.java).apply {
+                        putExtra("EXTRA_SCANNED_CODE", code)
+                    }
+                    startActivityWithFade(intent)
+                }
+            }
+    }
 
     fun manualSync() { SyncManager(this).scheduleOfflineSync() }
     private fun showTutorialDialog() { currentTutorialStep = 0; showNextTutorialStep() }

@@ -13,10 +13,10 @@ const PAY = [
   { id: "TARJETA", label: "💳 Tarjeta" },
 ];
 const DOCS = [
-  { id: "NOTA_VENTA", label: "Nota de venta", series: "NV01" },
-  { id: "BOLETA", label: "Boleta", series: "B001" },
-  { id: "FACTURA", label: "Factura", series: "F001" },
-];
+  { id: "NOTA_VENTA", label: "Nota de venta", series: "NV01", enabled: true },
+  { id: "BOLETA", label: "Boleta", series: "B001", enabled: false },
+  { id: "FACTURA", label: "Factura", series: "F001", enabled: false },
+] as const;
 
 export default function Caja({ go }: { go: (id: string) => void }) {
   const app = useApp();
@@ -86,13 +86,11 @@ export default function Caja({ go }: { go: (id: string) => void }) {
 
   const checkout = async () => {
     if (!cart.length) return;
-    if (docType === "FACTURA" && (cust.doc.replace(/\D/g, "").length !== 11 || !cust.name.trim()))
-      return app.toast("Para factura ingresa el RUC (11 dígitos) y la razón social", "error");
-    if (docType === "BOLETA" && total >= 700 && !cust.doc.trim())
-      return app.toast("Boletas de S/ 700 o más requieren DNI del cliente", "error");
+    // Boleta y Factura electrónica bloqueadas hasta integrar SUNAT; solo Nota de Venta activa.
+    const effectiveDocType = "NOTA_VENTA";
     setBusy(true);
-    const doc = DOCS.find((d) => d.id === docType)!;
-    const correlative = nextCorrelative(docType);
+    const doc = DOCS[0];
+    const correlative = nextCorrelative(effectiveDocType);
     const tx = newId();
     const now = Date.now();
     const ops: { name: string; id: string; data: Record<string, unknown> }[] = [];
@@ -102,7 +100,7 @@ export default function Caja({ go }: { go: (id: string) => void }) {
         name: "sales", id, data: {
           transactionId: tx, productId: l.productId, nombreProducto: l.name, categoria: l.categoria, cantidad: l.qty,
           precioVenta: l.price, costoUnitario: l.cost, total: Math.round(l.price * l.qty * 100) / 100, paymentMethod: pay, timestamp: now,
-          documentType: docType, series: doc.series, correlative, customerDoc: cust.doc.trim(), customerName: cust.name.trim(),
+          documentType: effectiveDocType, series: doc.series, correlative, customerDoc: cust.doc.trim(), customerName: cust.name.trim(),
           customerAddress: cust.address.trim(), deleted: false,
         },
       });
@@ -190,15 +188,26 @@ export default function Caja({ go }: { go: (id: string) => void }) {
           )}
 
           <div className="cart-section">
-            <div className="seg">{DOCS.map((d) => <button key={d.id} className={docType === d.id ? "on" : ""} onClick={() => setDocType(d.id)}>{d.label}</button>)}</div>
-            {docType !== "NOTA_VENTA" && (
-              <div className="cust-fields">
-                <input placeholder={docType === "FACTURA" ? "RUC" : "DNI (opcional)"} value={cust.doc} onChange={(e) => setCust({ ...cust, doc: e.target.value })} />
-                <input placeholder={docType === "FACTURA" ? "Razón social" : "Nombre del cliente"} value={cust.name} list="cust-list" onChange={(e) => setCust({ ...cust, name: e.target.value })} />
-                {docType === "FACTURA" && <input placeholder="Dirección fiscal" value={cust.address} onChange={(e) => setCust({ ...cust, address: e.target.value })} />}
-                <datalist id="cust-list">{customers.data.map((c) => <option key={c.id} value={c.nombre} />)}</datalist>
-              </div>
-            )}
+            <div className="seg seg-docs">
+              {DOCS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  className={d.enabled ? (docType === d.id ? "on" : "") : "soon"}
+                  title={d.enabled ? d.label : `${d.label} electrónica disponible próximamente`}
+                  onClick={() => {
+                    if (!d.enabled) {
+                      app.toast("Boleta y Factura electrónica estarán disponibles próximamente. Por ahora emite con Nota de Venta.", "info");
+                      return;
+                    }
+                    setDocType(d.id);
+                  }}
+                >
+                  <span>{d.label}</span>
+                  {!d.enabled && <span className="soon-tag">Próximamente</span>}
+                </button>
+              ))}
+            </div>
             <div className="seg">{PAY.map((p) => <button key={p.id} className={pay === p.id ? "on" : ""} onClick={() => setPay(p.id)}>{p.label}</button>)}</div>
             {pay === "EFECTIVO" && cart.length > 0 && (
               <div className="cash-row">
@@ -210,7 +219,7 @@ export default function Caja({ go }: { go: (id: string) => void }) {
           </div>
 
           <div className="cart-total">
-            <div><span className="muted">{items} artículo(s)</span><span className="muted tiny">Op. gravada {soles(total / 1.18)} · IGV {soles(total - total / 1.18)}</span></div>
+            <div><span className="muted">{items} artículo(s)</span><span className="muted tiny">Nota de venta · Boleta y Factura próximamente</span></div>
             <b>{soles(total)}</b>
           </div>
           <button className="btn primary full xl" disabled={!cart.length || busy} onClick={checkout}>{busy ? "Registrando…" : <>Cobrar {soles(total)} <kbd>F9</kbd></>}</button>

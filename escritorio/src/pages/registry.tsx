@@ -31,7 +31,7 @@ export interface PageDef {
 
 export const PAGES: PageDef[] = [
   { id: "resumen", label: "Resumen", icon: "◈", module: "PRODUCTS", component: Resumen, hint: "Indicadores del día y del mes" },
-  { id: "caja", label: "Caja (vender)", icon: "🧾", module: "PRODUCTS", component: Caja, hint: "Registrar ventas, boletas y cierres de caja" },
+  { id: "caja", label: "Caja (vender)", icon: "🧾", module: "PRODUCTS", component: Caja, hint: "Registrar ventas, notas de venta y cierres de caja" },
   { id: "pedidos", label: "Pedidos", icon: "🛵", module: "PRODUCTS", component: Pedidos, hint: "Pedidos del Mercado GoMezMart" },
   { id: "productos", label: "Productos", icon: "📦", module: "PRODUCTS", component: Productos, hint: "Inventario, precios y stock" },
   { id: "ventas", label: "Ventas", icon: "📈", module: "PRODUCTS", component: Ventas, hint: "Historial, comprobantes y anulaciones" },

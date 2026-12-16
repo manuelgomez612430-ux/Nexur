@@ -76,8 +76,14 @@ interface SaleDao {
     /** Productos más vendidos desde [fromTime] ordenados por unidades vendidas (POS). */
     @Query("SELECT productId, SUM(cantidad) AS totalUnits FROM sales WHERE isDeleted = 0 AND timestamp >= :fromTime AND productId != '' GROUP BY productId ORDER BY totalUnits DESC LIMIT :limit")
     fun getTopSellingProductIds(fromTime: Long, limit: Int): List<ProductSalesRank>
+
+    /** Ventas recientes sin registro en inventario (productId vacío) para historial de sugerencias en POS. */
+    @Query("SELECT nombreProducto, precioVenta, timestamp FROM sales WHERE isDeleted = 0 AND productId = '' AND nombreProducto != '' ORDER BY timestamp DESC LIMIT :limit")
+    fun getRecentUnregisteredSales(limit: Int): List<UnregisteredSaleRow>
 }
 
 data class ProductLastSale(val productId: String, val lastSale: Long)
 
 data class ProductSalesRank(val productId: String, val totalUnits: Int)
+
+data class UnregisteredSaleRow(val nombreProducto: String, val precioVenta: Double, val timestamp: Long)

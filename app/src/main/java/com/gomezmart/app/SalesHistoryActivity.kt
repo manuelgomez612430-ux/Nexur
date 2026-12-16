@@ -191,25 +191,29 @@ class SalesHistoryActivity : BaseActivity() {
     }
 
     private fun showComprobanteDialog(items: List<SaleEntity>) {
-        val total = items.sumOf { it.total }
-        val options = arrayOf("Nota de Venta (Interno)", "Boleta Electrónica", "Factura Electrónica")
-        var selectedType = 0
-
-        AlertDialog.Builder(this)
-            .setTitle("Emitir Comprobante Legal")
-            .setSingleChoiceItems(options, 0) { _, which -> selectedType = which }
-            .setPositiveButton("Continuar") { _, _ ->
-                when (selectedType) {
-                    0 -> finalizeEmissionWithDetails(items, "NOTA_VENTA", "", "", "")
-                    1 -> {
-                        if (total > 700) showCustomerDataDialog(items, "BOLETA", true)
-                        else showCustomerDataDialog(items, "BOLETA", false)
-                    }
-                    2 -> showCustomerDataDialog(items, "FACTURA", true)
+        val options = arrayOf(
+            "🧾 Nota de Venta (Activa)",
+            "🔒 Boleta Electrónica · Próximamente",
+            "🔒 Factura Electrónica · Próximamente"
+        )
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Emitir Comprobante")
+            .setSingleChoiceItems(options, 0) { d, which ->
+                if (which != 0) {
+                    Toast.makeText(
+                        this,
+                        "Boleta y Factura electrónica estarán disponibles próximamente. Por ahora emite con Nota de Venta.",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    (d as? AlertDialog)?.listView?.setItemChecked(0, true)
                 }
             }
+            .setPositiveButton("Emitir Nota de Venta") { _, _ ->
+                finalizeEmissionWithDetails(items, "NOTA_VENTA", "", "", "")
+            }
             .setNegativeButton("Cancelar", null)
-            .show()
+            .create()
+        dialog.show()
     }
 
     private fun showCustomerDataDialog(items: List<SaleEntity>, docType: String, isMandatory: Boolean) {
@@ -296,6 +300,14 @@ class SalesHistoryActivity : BaseActivity() {
     }
 
     private fun finalizeEmissionWithDetails(items: List<SaleEntity>, docType: String, cDoc: String, cName: String, cAddress: String) {
+        if (docType != "NOTA_VENTA") {
+            Toast.makeText(
+                this,
+                "Boleta y Factura electrónica estarán disponibles próximamente. Usa Nota de Venta.",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
         val docPrefs = getSharedPreferences("DocumentPrefs", MODE_PRIVATE)
         val series = when(docType) {
             "BOLETA" -> "B001"

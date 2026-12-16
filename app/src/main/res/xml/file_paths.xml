@@ -11,4 +11,5 @@
     <files-path name="camera_captures" path="camera_captures/" />
     <files-path name="crop_temp" path="crop_temp/" />
     <files-path name="product_photos" path="product_photos/" />
+    <files-path name="unregistered_pos_photos" path="unregistered_pos_photos/" />
 </paths>

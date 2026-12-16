@@ -419,16 +419,32 @@ class EmitirComprobanteActivity : BaseActivity() {
             refreshTicketPreview()
         }
 
-        binding.chipGroupDocType.setOnCheckedStateChangeListener { _, checkedIds ->
+        binding.chipGroupDocType.setOnCheckedStateChangeListener { _, _ ->
             if (isPopulatingForm) return@setOnCheckedStateChangeListener
-            val id = checkedIds.firstOrNull() ?: return@setOnCheckedStateChangeListener
-            selectedDocType = when (id) {
-                R.id.chipDocBoleta -> DOC_BOLETA
-                R.id.chipDocFactura -> DOC_FACTURA
-                else -> DOC_NOTA_VENTA
+            selectedDocType = DOC_NOTA_VENTA
+            if (!binding.chipDocNotaVenta.isChecked) {
+                isPopulatingForm = true
+                binding.chipGroupDocType.check(R.id.chipDocNotaVenta)
+                isPopulatingForm = false
             }
             updateDocTypeUi()
             refreshTicketPreview()
+        }
+
+        binding.chipDocBoleta.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Boleta electrónica disponible próximamente. Por ahora emite con Nota de Venta.",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+
+        binding.chipDocFactura.setOnClickListener {
+            Toast.makeText(
+                this,
+                "Factura electrónica disponible próximamente. Por ahora emite con Nota de Venta.",
+                Toast.LENGTH_SHORT
+            ).show()
         }
 
         binding.btnPickInventoryProduct.setOnClickListener {
@@ -567,8 +583,8 @@ class EmitirComprobanteActivity : BaseActivity() {
     }
 
     private fun updateDocTypeUi() {
-        val showSunatNotice = selectedDocType == DOC_BOLETA || selectedDocType == DOC_FACTURA
-        binding.cardSunatNotice.visibility = if (showSunatNotice) View.VISIBLE else View.GONE
+        selectedDocType = DOC_NOTA_VENTA
+        binding.cardSunatNotice.visibility = View.VISIBLE
     }
 
     private fun buildCurrentConfig(): ComprobantePdfGenerator.ComprobanteConfig {

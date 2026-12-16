@@ -34,6 +34,9 @@ import com.gomezmart.app.inventory.InventoryLabels
 import com.gomezmart.app.inventory.InventoryProSheets
 import com.gomezmart.app.inventory.InventoryQuickSheet
 import com.gomezmart.app.inventory.InventoryStockOps
+import com.gomezmart.app.inventory.UnregisteredProductsSheet
+import com.gomezmart.app.pos.PosUnregisteredHistory
+import com.gomezmart.app.pos.UnregisteredProductSuggestion
 import com.gomezmart.app.performance.PerformanceReportPdf
 import com.gomezmart.app.performance.PerformanceUi
 import com.gomezmart.app.util.CurrencyManager
@@ -100,6 +103,7 @@ class StockFragment : Fragment() {
     private var cachedSales: List<SaleEntity> = emptyList()
     private var cachedLastSale: Map<String, Long> = emptyMap()
     private var cachedSalesAt: Long = 0L
+    private var pendingUnregistered: List<UnregisteredProductSuggestion> = emptyList()
 
     fun openDrawer() {
         if (_binding != null) binding.drawerLayoutInventario.openDrawer(GravityCompat.START)
@@ -444,6 +448,12 @@ class StockFragment : Fragment() {
         binding.btnDrawerCount.setOnClickListener { closeDrawer(); openCount() }
         binding.btnMultiDelete.setOnClickListener { closeDrawer(); toggleMultiSelectMode(true) }
         binding.btnExportExcel.setOnClickListener { closeDrawer(); exportInventoryToCsv() }
+        binding.cardUnregisteredProducts.setOnClickListener {
+            if (pendingUnregistered.isNotEmpty() && childFragmentManager.findFragmentByTag(UnregisteredProductsSheet.TAG) == null) {
+                UnregisteredProductsSheet.newInstance(pendingUnregistered)
+                    .show(childFragmentManager, UnregisteredProductsSheet.TAG)
+            }
+        }
     }
 
     private fun closeDrawer() = binding.drawerLayoutInventario.closeDrawer(GravityCompat.START)
@@ -797,6 +807,12 @@ class StockFragment : Fragment() {
                 }
                 val insights = InventoryInsights.analyze(all, cachedSales, cachedLastSale, threshold, now)
                 val summary = InventoryInsights.summarize(all, insights, threshold)
+                val unregisteredPending = runCatching {
+                    PosUnregisteredHistory.pendingForInventory(
+                        dbInstance.saleDao().getRecentUnregisteredSales(250),
+                        all
+                    )
+                }.getOrDefault(emptyList())
                 if (!isActive) return@launch
 
                 var list = all.asSequence()
@@ -837,6 +853,17 @@ class StockFragment : Fragment() {
                     lastInsights = insights
                     lastSummary = summary
                     lastAllProducts = all
+                    pendingUnregistered = unregisteredPending
+                    if (unregisteredPending.isNotEmpty()) {
+                        binding.cardUnregisteredProducts.visibility = View.VISIBLE
+                        binding.tvUnregisteredBannerTitle.text = if (unregisteredPending.size == 1) {
+                            "1 producto vendido sin inventario"
+                        } else {
+                            "${unregisteredPending.size} productos vendidos sin inventario"
+                        }
+                    } else {
+                        binding.cardUnregisteredProducts.visibility = View.GONE
+                    }
 
                     val empty = finalList.isEmpty()
                     binding.rvInventario.visibility = if (empty) View.GONE else View.VISIBLE
