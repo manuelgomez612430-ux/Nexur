@@ -768,6 +768,27 @@
         app:cardElevation="16dp">
 
         <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:orientation="vertical">
+
+        <!-- Dueño viendo su propio producto: aviso fijo (los botones cambian a Editar y Destacar). -->
+        <TextView
+            android:id="@+id/tvOwnProductNotice"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/purple_50"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="8dp"
+            android:text="👀 Así ven tu producto los clientes · Es tu negocio, no puedes comprarlo"
+            android:textColor="@color/purple_700"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <LinearLayout
             android:id="@+id/layoutProductDetailBottomButtons"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -797,6 +818,7 @@
                 android:textSize="12sp"
                 app:cornerRadius="16dp"
                 app:backgroundTint="@color/purple_600" />
+        </LinearLayout>
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 

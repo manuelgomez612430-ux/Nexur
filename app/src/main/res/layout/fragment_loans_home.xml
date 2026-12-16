@@ -973,9 +973,9 @@
                             <ImageView
                                 android:layout_width="32dp"
                                 android:layout_height="32dp"
-                                android:contentDescription="Clientes"
+                                android:contentDescription="Simulador"
                                 android:scaleType="fitCenter"
-                                android:src="@drawable/ic_gm3d_guests" />
+                                android:src="@drawable/ic_gm3d_metrics" />
 
                             <TextView
                                 android:layout_width="wrap_content"
@@ -983,7 +983,7 @@
                                 android:layout_marginTop="5dp"
                                 android:ellipsize="end"
                                 android:maxLines="1"
-                                android:text="Clientes"
+                                android:text="Simulador"
                                 android:textColor="@color/slate_900"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />

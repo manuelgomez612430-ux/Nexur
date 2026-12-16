@@ -640,8 +640,11 @@ class LoansHomeFragment : Fragment() {
 
         binding.btnConfigBudget.setOnClickListener { showBudgetConfigDialog() }
         
-        binding.toolLoansClients.setOnClickListener { 
-            (activity as? MainActivity)?.navigateToStock() // Pestaña de clientes
+        // "Clientes" ya está en la barra de abajo: este cuadro abre el Simulador de préstamo.
+        binding.toolLoansClients.setOnClickListener {
+            com.gomezmart.app.dialog.LoanQuickSimulatorSheet.show(requireContext()) { intent ->
+                startLoansTool(intent)
+            }
         }
         binding.cardTodayCollections.setOnClickListener {
             val intent = Intent().setClassName(requireContext().packageName, "com.gomezmart.feature_loans.LoansCollectionsActivity")

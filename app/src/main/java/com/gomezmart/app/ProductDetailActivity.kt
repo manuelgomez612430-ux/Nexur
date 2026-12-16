@@ -1042,13 +1042,8 @@ class ProductDetailActivity : BaseActivity() {
         // Dueño viendo su propio producto/habitación: se ve igual que un cliente, pero sin auto-compras
         if (isOwnProduct) {
             val guard = com.gomezmart.app.util.OwnBusinessGuard
-            guard.lock(binding.btnDetailAddToCartOnly, "agregar tus productos al carrito")
-            guard.lock(
-                binding.btnDetailDirectOrder,
-                if (currentStoreType == "HOTEL") "reservar en tu propio hospedaje" else "hacerte pedidos a ti mismo"
-            )
-            guard.lock(binding.btnDetailChatStore, "chatear contigo mismo")
             guard.lock(binding.btnSubmitProductReview, "calificar tu propio producto")
+            applyOwnProductActions()
         }
     }
 
@@ -1108,6 +1103,50 @@ class ProductDetailActivity : BaseActivity() {
         
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         dialog.show()
+    }
+
+    /**
+     * Dueño viendo su propio producto: aviso fijo de por qué no puede comprarlo y, en lugar de
+     * "Añadir al carrito" / "Hacer pedido", acciones útiles para él: Editar producto y Destacar.
+     */
+    private fun applyOwnProductActions() {
+        val isHotel = currentStoreType.equals("HOTEL", ignoreCase = true)
+        binding.tvOwnProductNotice.text = if (isHotel) {
+            "👀 Así ven tu habitación los clientes · Es tu negocio, no puedes reservarla"
+        } else {
+            "👀 Así ven tu producto los clientes · Es tu negocio, no puedes comprarlo"
+        }
+        binding.tvOwnProductNotice.visibility = View.VISIBLE
+        binding.btnDetailChatStore.visibility = View.GONE
+
+        binding.btnDetailAddToCartOnly.apply {
+            visibility = View.VISIBLE
+            alpha = 1f
+            text = if (isHotel) "✏️ Editar habitación" else "✏️ Editar producto"
+            setOnClickListener {
+                if (isHotel) {
+                    Toast.makeText(context, "Edita tus habitaciones desde el sistema Hotel", Toast.LENGTH_SHORT).show()
+                } else {
+                    startActivity(
+                        Intent(this@ProductDetailActivity, AddProductActivity::class.java)
+                            .putExtra(AddProductActivity.EXTRA_PRODUCT_ID, currentProductId)
+                    )
+                }
+            }
+        }
+        binding.btnDetailDirectOrder.apply {
+            alpha = 1f
+            text = "⭐ Destacar"
+            setOnClickListener {
+                val type = if (isHotel) "HOTEL" else "PRODUCTS"
+                startActivity(
+                    com.gomezmart.app.featured.FeaturedPromoteActivity.intent(
+                        this@ProductDetailActivity, type,
+                        open = if (isHotel) null else com.gomezmart.app.featured.FeaturedPromoteActivity.OPEN_PRODUCTS
+                    ).putExtra(com.gomezmart.app.featured.FeaturedPromoteActivity.EXTRA_PRESELECT_PRODUCT_ID, currentProductId)
+                )
+            }
+        }
     }
 
     private fun updateAddToCartUI() {

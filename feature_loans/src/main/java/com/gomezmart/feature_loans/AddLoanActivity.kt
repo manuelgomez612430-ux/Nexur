@@ -226,6 +226,8 @@ class AddLoanActivity : BaseActivity() {
                 }
             }
 
+            applySimulatorPrefill()
+
             val refinanceAmount = intent.getDoubleExtra("REFINANCE_AMOUNT", 0.0)
             if (refinanceAmount > 0) {
                 binding.etLoanAmount.setText(refinanceAmount.toString())
@@ -605,6 +607,30 @@ class AddLoanActivity : BaseActivity() {
                 }
             }
         }
+    }
+
+    /** Datos que vienen del Simulador de préstamo (Herramientas de Préstamos). */
+    private fun applySimulatorPrefill() {
+        val amount = intent.getDoubleExtra("SIM_AMOUNT", 0.0)
+        if (amount <= 0.0) return
+        val interest = intent.getDoubleExtra("SIM_INTEREST", 0.0)
+        val count = intent.getIntExtra("SIM_INSTALLMENTS", 1).coerceAtLeast(1)
+        fun plain(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() else v.toString()
+        binding.etLoanAmount.setText(plain(amount))
+        binding.etLoanInterest.setText(plain(interest))
+        if (count > 1) {
+            binding.switchEnablePaymentPlan.isChecked = true
+            binding.toggleLoanFrequency.check(
+                when (intent.getStringExtra("SIM_FREQUENCY")) {
+                    "WEEKLY" -> R.id.btnFreqWeekly
+                    "MONTHLY" -> R.id.btnFreqMonthly
+                    else -> R.id.btnFreqDaily
+                }
+            )
+            // Después del cambio de frecuencia (que pone 24 por defecto), fija el número del simulador.
+            binding.etLoanInstallments.setText(count.toString())
+        }
+        calculate()
     }
 
     private fun calculate() {
