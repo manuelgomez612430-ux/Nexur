@@ -1815,7 +1815,7 @@ class LoanDetailsActivity : BaseActivity() {
                 val log = MovementLogEntity(
                     type = "PAYMENT_REGISTERED",
                     title = "Abono Registrado",
-                    description = "Abono de ${client.name}$accSuffix • ${CurrencyManager.formatNumber(amount)}",
+                    description = "Abono de ${client.name}$accSuffix • ${CurrencyManager.formatNumberGrouped(amount)}",
                     value = CurrencyManager.format(amount, this@LoanDetailsActivity),
                     colorHex = "#059669",
                     iconRes = android.R.drawable.ic_menu_agenda
@@ -2150,7 +2150,7 @@ class LoanDetailsActivity : BaseActivity() {
                     type = "PAYMENT_REVERSED",
                     title = "Cobro Deshecho",
                     description = "Se anuló el cobro de ${client?.name ?: CurrencyManager.format(total, this@LoanDetailsActivity)}" +
-                            " • ${CurrencyManager.formatNumber(total)}",
+                            " • ${CurrencyManager.formatNumberGrouped(total)}",
                     value = CurrencyManager.format(total, this@LoanDetailsActivity),
                     colorHex = "#DC2626",
                     iconRes = android.R.drawable.ic_menu_revert

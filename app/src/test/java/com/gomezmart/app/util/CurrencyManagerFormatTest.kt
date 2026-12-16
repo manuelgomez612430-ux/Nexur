@@ -47,9 +47,22 @@ class CurrencyManagerFormatTest {
     fun `format applies currency symbol with integer rule`() {
         assertEquals("S/ 60", CurrencyManager.format(60.0, "S/"))
         assertEquals("S/ 173", CurrencyManager.format(173.0, "S/ "))
-        assertEquals("S/ 1381", CurrencyManager.format(1381.0, "S/"))
+        assertEquals("S/ 1,381", CurrencyManager.format(1381.0, "S/"))
+        assertEquals("S/ 1,500", CurrencyManager.format(1500.0, "S/"))
+        assertEquals("S/ 1,999.99", CurrencyManager.format(1999.99, "S/"))
+        assertEquals("S/ 49.90", CurrencyManager.format(49.9, "S/"))
+        assertEquals("S/ 40", CurrencyManager.format(40.0, "S/"))
+        assertEquals("S/ 1,250,000", CurrencyManager.format(1250000.0, "S/"))
         assertEquals("S/ 10.50", CurrencyManager.format(10.5, "S/"))
         assertEquals("$ 250", CurrencyManager.format(250.0, "$"))
         assertEquals("€ 45.90", CurrencyManager.format(45.9, "€"))
+    }
+
+    @Test
+    fun `parseAmount reads back grouped amounts`() {
+        assertEquals(1500.0, CurrencyManager.parseAmount("S/ 1,500"), 0.0001)
+        assertEquals(1999.99, CurrencyManager.parseAmount("S/ 1,999.99"), 0.0001)
+        assertEquals(-1500.0, CurrencyManager.parseAmount("- S/1,500"), 0.0001)
+        assertEquals(49.9, CurrencyManager.parseAmount("49.90"), 0.0001)
     }
 }

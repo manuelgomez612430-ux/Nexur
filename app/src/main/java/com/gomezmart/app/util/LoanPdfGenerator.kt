@@ -514,7 +514,7 @@ class LoanPdfGenerator(private val context: Context) {
                 
                 canvas.drawText(client?.name ?: "Desconocido", 50f, y, rowPaint)
                 canvas.drawText("#${inst.installmentNumber}", 300f, y, rowPaint)
-                canvas.drawText(CurrencyManager.formatNumber(inst.amount), 450f, y, rowPaint)
+                canvas.drawText(CurrencyManager.formatNumberGrouped(inst.amount), 450f, y, rowPaint)
                 total += inst.amount
                 y += 25f
                 canvas.drawLine(50f, y - 15f, 545f, y - 15f, Paint().apply { color = Color.parseColor("#F1F5F9") })

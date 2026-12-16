@@ -632,7 +632,7 @@ object ThermalPrinterManager {
     }
 
     private fun formatMoney(value: Double): String {
-        return String.format(Locale.US, "%.2f", value)
+        return CurrencyManager.formatNumberGrouped(value)
     }
 
     private fun repeatChar(ch: Char, count: Int): String {

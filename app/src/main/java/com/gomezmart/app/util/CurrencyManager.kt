@@ -174,11 +174,13 @@ object CurrencyManager {
     }
 
     /**
-     * Formatea un monto numérico con un símbolo específico.
+     * Formatea un monto numérico con un símbolo específico, con coma de miles y decimales
+     * solo cuando el monto los tiene. Ejemplos: "S/ 40", "S/ 1,500", "S/ 1,999.99".
+     * Para rellenar campos de texto editables usar [formatNumber] (sin comas).
      */
     fun format(amount: Double, symbol: String): String {
         val cleanSymbol = symbol.trim()
-        return "$cleanSymbol ${formatNumber(amount)}"
+        return "$cleanSymbol ${formatNumberGrouped(amount)}"
     }
 
     /**
@@ -231,7 +233,7 @@ object CurrencyManager {
             .replace("la noche", "", ignoreCase = true)
             .replace("por noche", "", ignoreCase = true)
             .replace(",", "")
-            .trim()
+            .replace(Regex("\\s+"), "")
         return cleaned.toDoubleOrNull() ?: 0.0
     }
 

@@ -761,7 +761,7 @@ class EmitirComprobanteActivity : BaseActivity() {
                 }
 
                 val tvUnit = TextView(this).apply {
-                    text = "$currency ${CurrencyManager.formatNumber(item.unitPrice)}"
+                    text = "$currency ${CurrencyManager.formatNumberGrouped(item.unitPrice)}"
                     setTextColor(Color.parseColor("#334155"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
                     gravity = Gravity.END
@@ -769,7 +769,7 @@ class EmitirComprobanteActivity : BaseActivity() {
                 }
 
                 val tvImporte = TextView(this).apply {
-                    text = "$currency ${CurrencyManager.formatNumber(lineTotal)}"
+                    text = "$currency ${CurrencyManager.formatNumberGrouped(lineTotal)}"
                     setTextColor(Color.parseColor("#0F172A"))
                     setTextSize(TypedValue.COMPLEX_UNIT_SP, 8.5f)
                     setTypeface(typeface, Typeface.BOLD)
@@ -798,13 +798,13 @@ class EmitirComprobanteActivity : BaseActivity() {
             val igv = grandTotal - subtotal
             binding.layoutA4SubtotalRow.visibility = View.VISIBLE
             binding.layoutA4IgvRow.visibility = View.VISIBLE
-            binding.tvA4Subtotal.text = "$currency ${CurrencyManager.formatNumber(subtotal)}"
-            binding.tvA4Igv.text = "$currency ${CurrencyManager.formatNumber(igv)}"
+            binding.tvA4Subtotal.text = "$currency ${CurrencyManager.formatNumberGrouped(subtotal)}"
+            binding.tvA4Igv.text = "$currency ${CurrencyManager.formatNumberGrouped(igv)}"
         } else {
             binding.layoutA4SubtotalRow.visibility = View.GONE
             binding.layoutA4IgvRow.visibility = View.GONE
         }
-        binding.tvA4Total.text = "$currency ${CurrencyManager.formatNumber(grandTotal)}"
+        binding.tvA4Total.text = "$currency ${CurrencyManager.formatNumberGrouped(grandTotal)}"
 
         // Pie de página
         val footer = cfg.footerMessage.trim()
@@ -997,7 +997,7 @@ class EmitirComprobanteActivity : BaseActivity() {
 
             val subtotal = item.unitPrice * item.quantity
             val tvPrice = TextView(this).apply {
-                text = "$currencySymbol ${CurrencyManager.formatNumber(item.unitPrice)} c/u · Subtotal: $currencySymbol ${CurrencyManager.formatNumber(subtotal)}"
+                text = "$currencySymbol ${CurrencyManager.formatNumberGrouped(item.unitPrice)} c/u · Subtotal: $currencySymbol ${CurrencyManager.formatNumberGrouped(subtotal)}"
                 setTextColor(Color.parseColor("#64748B"))
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
             }
@@ -1040,7 +1040,7 @@ class EmitirComprobanteActivity : BaseActivity() {
         }
 
         val total = simulatedItems.sumOf { it.unitPrice * it.quantity }
-        binding.tvSimulationTotal.text = "$currencySymbol ${CurrencyManager.formatNumber(total)}"
+        binding.tvSimulationTotal.text = "$currencySymbol ${CurrencyManager.formatNumberGrouped(total)}"
     }
 
     private fun createStepperButton(
@@ -1149,7 +1149,7 @@ class EmitirComprobanteActivity : BaseActivity() {
     }
 
     private fun formatProductPickerRow(product: ProductEntity): String {
-        val price = "$currencySymbol ${CurrencyManager.formatNumber(product.precioVenta)}"
+        val price = "$currencySymbol ${CurrencyManager.formatNumberGrouped(product.precioVenta)}"
         val codeSuffix = if (product.codigo.isNotBlank()) " · ${product.codigo}" else ""
         return "${product.nombre}\n$price$codeSuffix"
     }

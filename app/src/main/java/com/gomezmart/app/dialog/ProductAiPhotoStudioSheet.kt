@@ -825,7 +825,7 @@ object ProductAiPhotoStudioSheet {
                     tvConfigPrice.text = "Ref: ${com.gomezmart.app.util.CurrencyManager.format(info.priceSuggestedPen, "S/")}"
                     if (info.priceMinPen > 0 && info.priceMaxPen > 0) {
                         tvConfigPriceRange.visibility = View.VISIBLE
-                        tvConfigPriceRange.text = "Rango: S/ ${"%.0f".format(java.util.Locale.US, info.priceMinPen)} – S/ ${"%.0f".format(java.util.Locale.US, info.priceMaxPen)}"
+                        tvConfigPriceRange.text = "Rango: ${com.gomezmart.app.util.CurrencyManager.format(info.priceMinPen, "S/")} – ${com.gomezmart.app.util.CurrencyManager.format(info.priceMaxPen, "S/")}"
                     } else {
                         tvConfigPriceRange.visibility = View.GONE
                     }

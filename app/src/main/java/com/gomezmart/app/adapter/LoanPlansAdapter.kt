@@ -79,9 +79,9 @@ class LoanPlansAdapter(
             tvSubtitle.text = plan.subtitle.ifBlank { "Evaluación transparente sin pagos por adelantado" }
             tvAmountRange.text = String.format(
                 Locale.US,
-                "%s %,.0f – %s %,.0f",
-                currencySymbol, plan.minAmount,
-                currencySymbol, plan.maxAmount
+                "%s %s – %s %s",
+                currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(plan.minAmount),
+                currencySymbol, com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(plan.maxAmount)
             )
 
             val unitLabel = LoanStoreConfig.formatUnitLabel(plan.termUnit, plan.maxTermCount != 1)

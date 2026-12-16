@@ -831,13 +831,8 @@ class BuyerMarketplaceFragment : Fragment() {
         }
     }
 
-    private fun formatCompactFilterPrice(value: Double): String {
-        return if (value % 1.0 == 0.0) {
-            value.toLong().toString()
-        } else {
-            String.format(Locale.US, "%.2f", value)
-        }
-    }
+    private fun formatCompactFilterPrice(value: Double): String =
+        com.gomezmart.app.util.CurrencyManager.formatNumberGrouped(value)
 
     private fun updateSearchFilterBarUI() {
         val b = _binding ?: return
@@ -907,8 +902,8 @@ class BuyerMarketplaceFragment : Fragment() {
         }
         refreshSortChips()
 
-        searchMinPrice?.let { sheetBinding.etFilterPriceMin.setText(formatCompactFilterPrice(it)) }
-        searchMaxPrice?.let { sheetBinding.etFilterPriceMax.setText(formatCompactFilterPrice(it)) }
+        searchMinPrice?.let { sheetBinding.etFilterPriceMin.setText(com.gomezmart.app.util.CurrencyManager.formatNumber(it)) }
+        searchMaxPrice?.let { sheetBinding.etFilterPriceMax.setText(com.gomezmart.app.util.CurrencyManager.formatNumber(it)) }
 
         fun parsePriceField(raw: CharSequence?): Double? =
             raw?.toString()?.trim()?.replace(",", ".")?.toDoubleOrNull()?.takeIf { it >= 0.0 }

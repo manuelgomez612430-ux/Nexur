@@ -318,8 +318,8 @@ class ComprobantePdfGenerator(private val context: Context) {
                 canvas.drawText(name, 100f, y, paint)
             }
 
-            canvas.drawText(CurrencyManager.formatNumber(item.precioVenta), 420f, y, paint)
-            canvas.drawText(CurrencyManager.formatNumber(item.total), 500f, y, paint)
+            canvas.drawText(CurrencyManager.formatNumberGrouped(item.precioVenta), 420f, y, paint)
+            canvas.drawText(CurrencyManager.formatNumberGrouped(item.total), 500f, y, paint)
             y += 20f
             if (y > 680) break // Evitar desborde
         }
@@ -333,13 +333,13 @@ class ComprobantePdfGenerator(private val context: Context) {
         if (firstSale.documentType == "FACTURA") {
             val subtotal = total / 1.18
             val igv = total - subtotal
-            canvas.drawText("Gravada: $currency", 350f, y, paint); canvas.drawText(CurrencyManager.formatNumber(subtotal), 500f, y, paint); y += 15f
-            canvas.drawText("IGV (18%): $currency", 350f, y, paint); canvas.drawText(CurrencyManager.formatNumber(igv), 500f, y, paint); y += 15f
+            canvas.drawText("Gravada: $currency", 350f, y, paint); canvas.drawText(CurrencyManager.formatNumberGrouped(subtotal), 500f, y, paint); y += 15f
+            canvas.drawText("IGV (18%): $currency", 350f, y, paint); canvas.drawText(CurrencyManager.formatNumberGrouped(igv), 500f, y, paint); y += 15f
         }
 
         boldPaint.textSize = 12f
         canvas.drawText("TOTAL: $currency", 350f, y, boldPaint)
-        canvas.drawText(CurrencyManager.formatNumber(total), 500f, y, boldPaint)
+        canvas.drawText(CurrencyManager.formatNumberGrouped(total), 500f, y, boldPaint)
 
         y += 35f
         paint.textSize = 10f; paint.isFakeBoldText = true
