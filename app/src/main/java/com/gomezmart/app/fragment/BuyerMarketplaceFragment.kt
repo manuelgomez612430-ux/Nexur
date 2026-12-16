@@ -548,6 +548,33 @@ class BuyerMarketplaceFragment : Fragment() {
         val countryName = cached.resolvedCountryName
         val cityLabel = cached.cleanCity
 
+        // Local · Nacional · Global dentro de la hoja de ubicación (misma lógica que la barra anterior).
+        sheetBinding.btnSheetScopeLocal.text = getString(R.string.mk_scope_local)
+        sheetBinding.btnSheetScopeNational.text = getString(R.string.mk_scope_national, flag)
+        sheetBinding.btnSheetScopeGlobal.text = getString(R.string.mk_scope_global)
+        val sheetScopes = listOf(
+            sheetBinding.btnSheetScopeLocal to MarketplaceGeoHelper.MarketScope.LOCAL,
+            sheetBinding.btnSheetScopeNational to MarketplaceGeoHelper.MarketScope.NATIONAL,
+            sheetBinding.btnSheetScopeGlobal to MarketplaceGeoHelper.MarketScope.GLOBAL
+        )
+        val activeColor = ContextCompat.getColor(ctx, R.color.white)
+        val idleColor = ContextCompat.getColor(ctx, R.color.slate_600)
+        sheetScopes.forEach { (btn, scope) ->
+            if (scope == currentScope) {
+                btn.setBackgroundResource(R.drawable.bg_marketplace_chip_active)
+                btn.setTextColor(activeColor)
+                btn.setTypeface(null, Typeface.BOLD)
+            } else {
+                btn.background = null
+                btn.setTextColor(idleColor)
+                btn.setTypeface(null, Typeface.NORMAL)
+            }
+            btn.setOnClickListener {
+                dialog.dismiss()
+                setMarketScope(scope)
+            }
+        }
+
         sheetBinding.tvSheetCountryFlag.text = flag
         sheetBinding.tvSheetLocationTitle.text = if (cityLabel.isNotEmpty()) {
             "$cityLabel, $countryName"

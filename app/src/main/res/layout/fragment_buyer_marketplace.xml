@@ -229,9 +229,10 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
-                <!-- 2.5 BARRA DE ALCANCE GEOGRÁFICO EN 1 TOQUE (LOCAL · NACIONAL · GLOBAL) -->
+                <!-- 2.5 BARRA DE ALCANCE: oculta; el alcance ahora se elige dentro del botón de ubicación -->
                 <com.google.android.material.card.MaterialCardView
                     android:id="@+id/cardMarketScopeBar"
+                    android:visibility="gone"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginHorizontal="16dp"
