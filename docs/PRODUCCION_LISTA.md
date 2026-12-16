@@ -20,7 +20,13 @@ Revisión del 16-12-2026. Lo que ya estaba bien, lo que cambié y lo que necesit
    vez cada 15 minutos. Con 10 000 usuarios activos eso baja unas 33 millones de lecturas al día a
    unas 14 millones. Test nuevo en `UserDirectorySyncPolicyTest`.
 
-## Pasos que necesitan tu OK (en este orden)
+## Estado al 16-12-2026, 11:50 (hora Lima)
+
+Hecho con tu OK: función de comunicados desplegada, copias diarias de Firestore (7 días),
+`delta_sync` encendida y políticas de Supabase Storage aplicadas (bucket privado creado).
+Falta: alerta de presupuesto (paso 1), limpieza de imágenes (paso 7) y App Check (paso 6, todavía no).
+
+## Pasos que necesitaban tu OK (en este orden)
 
 ### 1. Alertas de presupuesto (5 min, sin riesgo)
 Google Cloud → Facturación → Presupuestos y alertas → Crear presupuesto para `naxor-9d571`, con
